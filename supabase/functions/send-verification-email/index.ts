@@ -40,7 +40,7 @@
 // persisted, OTP lookup failed) fails CLOSED with 503 — an outage must never be
 // answered with an unmetered send or a legitimate-looking 404. The controls are
 // covered by resend-limit_test.ts (deno test).
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1";
 
 import { corsHeaders } from "../_shared/cors.ts";

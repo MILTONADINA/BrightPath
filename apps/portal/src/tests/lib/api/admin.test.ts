@@ -36,7 +36,6 @@ import {
   fetchIntegrations,
   updateIntegration,
   testMpesaConnection,
-  createApiKey,
   fetchSchoolProfile,
   updateSchoolProfile,
   fetchAcademicYearsForSettings,
@@ -200,17 +199,6 @@ describe('admin API', () => {
     mockPost.mockResolvedValue({ data: { success: true } });
     const result = await testMpesaConnection({ consumer_key: 'ck' });
     expect(result.success).toBe(true);
-  });
-
-  it('createApiKey creates key', async () => {
-    mockPost.mockResolvedValue({ data: { key: 'bp_abc123' } });
-    const result = await createApiKey('My Key', ['read']);
-    expect(result.key).toBe('bp_abc123');
-    // tenant is derived server-side — the body must not leak a tenant_id.
-    expect(mockPost).toHaveBeenCalledWith('/security/api-keys', {
-      name: 'My Key',
-      permissions: ['read'],
-    });
   });
 
   // ---- School Profile ----

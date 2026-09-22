@@ -156,6 +156,85 @@ def require_failing_codegen_step(workflow_name: str, workflow: str) -> None:
             )
 
 
+def strict_analysis_issues(script: str, cwd: Path) -> list[str]:
+    """Execute the real shell step against the analyzer's severity contract."""
+    issues: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="brightpath-strict-analyzer-") as temp:
+        fake_bin = Path(temp) / "bin"
+        fake_bin.mkdir()
+        marker = Path(temp) / "analyzer-called"
+        executable(
+            fake_bin / "flutter",
+            "#!/usr/bin/env python3\n"
+            "import os, sys\n"
+            "from pathlib import Path\n"
+            "if sys.argv[1:2] != ['analyze']: raise SystemExit(97)\n"
+            "Path(os.environ['ANALYZER_PROBE_MARKER']).touch()\n"
+            "severity = os.environ['ANALYZER_PROBE_SEVERITY']\n"
+            "if severity == 'clean': raise SystemExit(0)\n"
+            "if severity != 'crash' and '--no-fatal-' + severity in sys.argv:\n"
+            "    raise SystemExit(0)\n"
+            "raise SystemExit(53)\n",
+        )
+        for severity in ("clean", "infos", "warnings", "crash"):
+            marker.unlink(missing_ok=True)
+            result = subprocess.run(
+                ["/bin/bash", "-c", script],
+                cwd=cwd,
+                env=os.environ | {
+                    "PATH": f"{fake_bin}:{os.environ['PATH']}",
+                    "ANALYZER_PROBE_MARKER": str(marker),
+                    "ANALYZER_PROBE_SEVERITY": severity,
+                },
+                capture_output=True,
+                text=True,
+            )
+            if not marker.is_file():
+                issues.append(f"{severity}: analyzer never ran")
+            elif (result.returncode == 0) != (severity == "clean"):
+                issues.append(f"{severity}: wrong analyzer gate status {result.returncode}")
+    return issues
+
+
+# These are executable mutations, not an assertion that the desired command
+# text exists. A stub that always fails must not satisfy the clean case either.
+analysis_cwd = root / "apps/flutter"
+if strict_analysis_issues("flutter analyze", analysis_cwd):
+    failures.append("strict analyzer guard rejects an intact command")
+for mutant in (
+    "flutter analyze --no-fatal-infos",
+    "flutter analyze --no-fatal-warnings",
+    "flutter analyze || true",
+    "flutter analyze; true",
+    "echo 'flutter analyze'",
+    "exit 1",
+):
+    if not strict_analysis_issues(mutant, analysis_cwd):
+        failures.append(f"strict analyzer guard accepts mutant: {mutant}")
+
+for workflow_name in ("flutter-ci.yml", "ios-build.yml", "android-build.yml"):
+    workflow = read(f".github/workflows/{workflow_name}")
+    step = indented_block(workflow, "      - name: Analyze", 6)
+    if "continue-on-error:" in step:
+        failures.append(f"{workflow_name}: analysis must not continue on error")
+    for issue in strict_analysis_issues(run_script(step), analysis_cwd):
+        failures.append(f"{workflow_name}: strict analysis: {issue}")
+
+local_mirror = read("scripts/ci-local-gates.sh")
+local_analysis = re.search(
+    r"^  FLUTTER_ANALYZE_OUT=.*?(?=^  FLUTTER_TEST_OUT=)",
+    local_mirror,
+    re.MULTILINE | re.DOTALL,
+)
+if not local_analysis:
+    failures.append("ci-local-gates.sh: analyzer gate cannot be located")
+else:
+    for issue in strict_analysis_issues(
+        'fail=0\n' + local_analysis.group() + '\nexit "$fail"', root,
+    ):
+        failures.append(f"ci-local-gates.sh: strict analysis: {issue}")
+
+
 release = read(".github/workflows/flutter-release.yml")
 if not re.search(
     r">\s*android/app/brightpath-release\.jks(?:\s|$)",
@@ -191,7 +270,7 @@ require_failing_flutter_step(
     "ios-build.yml",
     ios,
     "Analyze",
-    "flutter analyze --no-fatal-infos",
+    "flutter analyze",
 )
 
 ios_build = indented_block(
@@ -345,7 +424,7 @@ require_failing_flutter_step(
     "android-build.yml",
     android,
     "Analyze",
-    "flutter analyze --no-fatal-infos",
+    "flutter analyze",
 )
 
 flutter_version_file = read("apps/flutter/.fvmrc")

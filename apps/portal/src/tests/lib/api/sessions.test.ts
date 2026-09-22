@@ -36,7 +36,6 @@ import {
   updateSecuritySettings,
   fetchAPIKeyInventory,
   fetchAPIKeys,
-  createAPIKey,
   revokeAPIKey,
   fetchErrorLogs,
   createErrorLog,
@@ -343,15 +342,6 @@ describe('Sessions API', () => {
       await expect(fetchAPIKeyInventory()).rejects.toThrow(
         'API-key enforcement status is missing',
       );
-    });
-  });
-
-  describe('createAPIKey', () => {
-    it('should create API key', async () => {
-      mockPost.mockResolvedValue({ data: { key: { id: 'k1' }, secret: 'sec123' } });
-      const res = await createAPIKey({ name: 'Test Key', permissions: ['read'] });
-      expect(mockPost).toHaveBeenCalledWith('/security/api-keys', { name: 'Test Key', permissions: ['read'] });
-      expect(res.secret).toBe('sec123');
     });
   });
 

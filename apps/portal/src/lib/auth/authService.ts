@@ -6,6 +6,7 @@
 
 import { supabase } from '@/lib/auth/supabase-client';
 import type { Provider } from '@supabase/supabase-js';
+import { GENERIC_LOGIN_FAILURE } from './primary-auth-errors';
 
 // ========== OAUTH ==========
 export type OAuthProvider = 'google' | 'azure' | 'facebook' | 'twitter';
@@ -82,13 +83,17 @@ export async function getSession() {
 
 // ========== SIGN IN WITH PASSWORD ==========
 export async function signInWithPassword(email: string, password: string) {
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
 
-  if (error) throw error;
-  return data;
+    if (error) throw new Error(GENERIC_LOGIN_FAILURE);
+    return data;
+  } catch {
+    throw new Error(GENERIC_LOGIN_FAILURE);
+  }
 }
 
 // ========== EXCHANGE CODE FOR SESSION (OAuth callback) ==========

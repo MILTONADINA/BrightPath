@@ -1,40 +1,32 @@
 ---
 name: ci-health
-description: Check whether GitHub Actions is actually able to run BEFORE pushing or claiming CI-green — detects the recurring quota-exhaustion blocker (jobs startup-fail in ~5s with 0 steps) and distinguishes it from real failures. Use before any push that expects CI, when a run "fails" suspiciously fast, or when deciding whether a red check is code or billing.
+description: Use when assessing GitHub Actions health for a BrightPath commit or pull request.
 ---
 
-# ci-health — is CI able to run right now?
+# BrightPath CI-health adapter
 
-GitHub Actions quota exhaustion is a RECURRING external blocker here
-(2026-04-18, 2026-06-03, 2026-06-13 …). Its signature is distinctive and must
-never be misread as a code failure — nor a code failure excused as quota.
+This assessment is read-only. Use `docs/ops/BRANCHING_STRATEGY.md` for the
+governed required-check policy and the applicable clauses in
+`docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` for disputed requirements.
+`docs/audit/VERIFICATION.md` defines local verification; completion labels remain
+those in `docs/architecture/MASTERPIECE_WORKFLOW.md`.
 
-## The check
+Resolve the exact repository, pull request, head SHA, base branch, workflow
+revision, required-check policy, and observation time. Inspect current runs and
+job/step evidence with read-only GitHub commands. Classify:
 
-```bash
-gh run list --limit 10 --json name,conclusion,status,createdAt,updatedAt,displayTitle \
-  --jq '.[] | [.createdAt, .conclusion // .status, .name, .displayTitle] | @tsv'
-```
+- `PASS`: every currently required check succeeded on the exact SHA and the
+  required-check set itself matches the governed branch policy;
+- `CODE_OR_TEST_FAILURE`: a required job executed and failed, timed out, or was
+  cancelled for a code/test reason;
+- `PLATFORM_OR_ACCOUNT_FAILURE`: current job/run metadata directly proves a
+  platform, billing, permission, capacity, or startup failure;
+- `PENDING`: required work has not reached a terminal state; or
+- `UNKNOWN`: evidence, authorization, logs, or policy identity is unavailable.
 
-Read the signature:
-- **Quota-exhausted**: `startup_failure` conclusions, runs completing in
-  seconds with 0 steps, EVERY workflow affected regardless of content.
-  Verify duration: `gh run view <id> --json jobs --jq '.jobs[] | [.name, .conclusion, .startedAt, .completedAt] | @tsv'`
-  — startup failures show no jobs or 0-step jobs.
-- **Real failure**: specific jobs fail with steps executed and logs
-  (`gh run view <id> --log-failed | tail -50`).
-- **Healthy**: recent `success` conclusions with normal durations.
-
-## Decision table
-
-| Signature | Action |
-|---|---|
-| Quota-exhausted | Do NOT burn pushes expecting green. Keep committing locally per [[feedback_push_only_when_loop_done]]; verification authority = the local /docker-verify battery. Tell Milton CI is billing-blocked (his action). |
-| Real failure | It's code — pull `--log-failed`, fix, re-verify locally, push the fix. Never park a real failure as "quota". |
-| Healthy | Proceed; after pushing, confirm the new run starts (status `queued`/`in_progress`) before claiming CI will validate. |
-
-## Rule
-
-"CI green" may only ever be claimed from an actual `conclusion: success` on
-the pushed SHA — never from local green + assumed CI, and never while the
-quota signature is present.
+Duration or a familiar historical signature is only a lead. Never excuse a
+real failure as quota, or call CI healthy from an unrelated prior run. Local
+verification is separate evidence and never becomes an Actions success. This
+skill does not push, rerun/cancel workflows, approve jobs, alter protections,
+or change billing. Complete the assessment with the classification, supporting
+run/policy identities, missing evidence, and any exact external owner action.

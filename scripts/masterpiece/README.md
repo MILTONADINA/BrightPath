@@ -1,4 +1,13 @@
-# Masterpiece loop
+# Masterpiece engineering graph and repair loop
+
+Use `docs/architecture/ENGINEERING_GRAPH.md` and `engineering_graph.py next
+--evidence-dir <retained-private-directory>` as the primary work selector.
+Its `run` and `execution-status` commands delegate to bounded executors;
+`authority-status` replays existing canonical review/convergence validators.
+Durable review handoffs and checkpoints preserve ownership across sessions;
+product implementation dispatch and completion integration remain open. Local-check success
+never satisfies the sweep stop test below. The graph schedules every workstream;
+repair loops and helper tools operate within its nodes.
 
 A self-improving, spec-driven audit/fix cycle. It stops **only** after two
 consecutive calibrated, fully-covered **exact-repeat sweeps** find zero
@@ -28,10 +37,10 @@ Each mechanism exists because this loop paid for the lesson:
 
 | Mechanism | The lesson that bought it |
 |---|---|
-| `fixed_titles` grows every round and is injected as "do not re-report" | rounds kept re-finding solved bugs and burning budget |
+| `fixed_titles` is retained for post-detection triage and is never injected as a skip list | a reintroduced defect must be detected again, not hidden by its historical title |
 | A failure class seen 3+ times is promoted into **every** angle's brief | the same class kept reappearing in a new file each round |
 | A qualifying matrix is frozen for exact repeats | changing angles measures new territory rather than whether fixes converged |
-| Angle deaths shrink the file budget automatically | 6 unbounded angles burned ~6M tokens and died writing nothing |
+| Every task is admitted against fixed byte/character ceilings before any fan-out | unbounded and count-only shards exhausted context and died without durable evidence |
 | Over-reach mutation results become mandatory preservation requirements | fixes kept becoming the next round's regressions (12→7→9→8) |
 | Refutation causes become mandatory brief amendments | a 56% false-positive sweep hid a reachability bias; requiring a production caller moved an independent sample from 31% to 88% confirmed |
 
@@ -362,9 +371,10 @@ remain valid.
    merely hard-coded nonzero cannot qualify. Artifact entries are
    repository-relative paths and must be non-empty after central verification.
 
-3. With `known_open` empty and the immutable R122 receipt plus every required
-   roll-forward transition valid, atomically activate the anchor. This does not
-   increment a zero streak. It consumes the planned fresh round atomically
+3. With no unresolved `known_open` entry (resolved `FIXED_NOT_LIVE` entries
+remain visible with their owner actions) and the immutable R122 receipt plus
+every required roll-forward transition valid, atomically activate the anchor.
+This does not increment a zero streak. It consumes the planned fresh round atomically
    (R124 here), so it cannot rewind activation to R123:
 
        python3 scripts/masterpiece/control_plane.py activate-anchor \

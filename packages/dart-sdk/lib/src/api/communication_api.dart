@@ -16,6 +16,7 @@ import 'package:brightpath_api/src/model/comm_create_broadcast_dto.dart';
 import 'package:brightpath_api/src/model/comm_create_message_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_announcement_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_message_dto.dart';
+import 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
 import 'package:brightpath_api/src/model/communication_messages_read_controller_get_messages200_response.dart';
 import 'package:brightpath_api/src/model/create_approval_dto.dart';
 import 'package:brightpath_api/src/model/create_automation_workflow_dto.dart';
@@ -1284,7 +1285,7 @@ class CommunicationApi {
     return _response;
   }
 
-  /// Role-permission records for the audience selector
+  /// Caller-applicable capabilities for the audience selector
   ///
   ///
   /// Parameters:
@@ -1295,9 +1296,10 @@ class CommunicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CommunicationConfigControllerAllowedRecipients200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> communicationConfigControllerAllowedRecipients({
+  Future<Response<CommunicationConfigControllerAllowedRecipients200Response>>
+  communicationConfigControllerAllowedRecipients({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1326,7 +1328,39 @@ class CommunicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CommunicationConfigControllerAllowedRecipients200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommunicationConfigControllerAllowedRecipients200Response,
+                  ),
+                )
+                as CommunicationConfigControllerAllowedRecipients200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CommunicationConfigControllerAllowedRecipients200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a single communication template

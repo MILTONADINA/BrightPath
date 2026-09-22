@@ -2,7 +2,6 @@ import {
   Injectable,
   ForbiddenException,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -11,7 +10,6 @@ import { MessagesThreadService } from './messages-thread.service';
 import { MessagesStatsService } from './messages-stats.service';
 import { listMessages } from './messages-list.helper';
 import { CommMessageFolder } from './dto/comm-messages.dto';
-import { EventsService } from '../events/events.service';
 
 /**
  * Communication Messages Service
@@ -26,7 +24,6 @@ export class MessagesService {
     private prisma: PrismaService,
     private threadService: MessagesThreadService,
     private statsService: MessagesStatsService,
-    @Optional() private events?: EventsService,
   ) {}
 
   async create(data: CommunicationCreateMessageDto, senderId: string) {
@@ -83,13 +80,6 @@ export class MessagesService {
 
       return message;
     });
-    for (const recipientId of [...new Set(recipients ?? [])]) {
-      this.events?.emitMessage(sender.tenant_id, recipientId, {
-        id: message.id,
-        subject: message.subject,
-        senderId,
-      });
-    }
     return message;
   }
 

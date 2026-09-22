@@ -11,14 +11,10 @@
 # were dead weight: a rule could be broken, or a new violation introduced, and
 # no gate would ever notice.
 #
-# It cannot be a hard 0-gate today because of a known pre-existing baseline
-# (see .semgrep-baseline and docs/audit/FINDINGS_REGISTER.md): the
-# `no-float-money` regex matches TypeScript `amount: number` signatures that
-# hold already-converted values, and there is one real
-# `no-supabase-from-in-clients` violation in the portal's signup consent path.
-# The original baseline was one total (54), which let a removed false positive
-# pay for a new violation anywhere else — including another finding in the
-# same rule. The scalar remains only as a human-readable total; the gate uses
+# The current machine state is a hard zero. Historical nonzero debt demonstrated
+# why one scalar cannot establish identity: removing one finding could pay for a
+# new violation elsewhere. The scalar remains only as a human-readable total;
+# the gate uses
 # scripts/semgrep-invariants-baseline.json as a multiset of stable fingerprints
 # derived from rule + repo-relative path + source position + normalized match.
 # Position churn requires a reviewed baseline update, but no old occurrence —

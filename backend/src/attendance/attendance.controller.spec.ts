@@ -92,6 +92,8 @@ describe('AttendanceController', () => {
 
   const req: any = {
     user: { sub: 'u1', tenant_id: 't1' },
+    tenantId: 't1',
+    authorizedRoleRows: [{ role: 'teacher', organization_id: 'school-1' }],
     organizationScope: {
       tenantWide: false,
       organizationIds: ['school-1'],
@@ -127,12 +129,18 @@ describe('AttendanceController', () => {
       };
       await controller.markBulkAttendance(req, dto);
       expect(mockAttendanceService.markBulkAttendance).toHaveBeenCalledWith(
-        'u1',
+        expect.objectContaining({
+          userId: 'u1',
+          tenantId: 't1',
+          authorizedRoleRows: [
+            { role: 'teacher', organization_id: 'school-1' },
+          ],
+          organizationScope: req.organizationScope,
+        }),
         'c1',
         expect.any(Date),
         ['s1', 's2'],
         'present',
-        req.userRoles, // object-level authz: caller roles are forwarded
       );
     });
   });

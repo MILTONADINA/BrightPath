@@ -211,8 +211,6 @@ import {
   fetchRecentSubscriptionInvoices,
   fetchUpcomingDueInvoices,
   fetchBankAccounts,
-  fetchBankTransactions,
-  syncBankAccount,
   fetchPaymentGateways,
   configurePaymentGateway,
   togglePaymentGateway,
@@ -2206,33 +2204,6 @@ describe('Financial API Service', () => {
       const result = await fetchBankAccounts();
       expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts');
       expect(result[0].bank_name).toBe('KCB');
-    });
-  });
-
-  describe('fetchBankTransactions', () => {
-    it('should get transactions with default limit', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchBankTransactions('ba1');
-      expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts/ba1/transactions', {
-        params: { limit: 100 },
-      });
-    });
-
-    it('should get transactions with custom limit', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchBankTransactions('ba1', 50);
-      expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts/ba1/transactions', {
-        params: { limit: 50 },
-      });
-    });
-  });
-
-  describe('syncBankAccount', () => {
-    it('should post sync request', async () => {
-      mockPost.mockResolvedValue({ data: { success: true } });
-      const result = await syncBankAccount('ba1');
-      expect(mockPost).toHaveBeenCalledWith('/finance/bank-accounts/ba1/sync');
-      expect(result.success).toBe(true);
     });
   });
 

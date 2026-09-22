@@ -3,80 +3,26 @@
  * Implements FIDO2 passkey registration and authentication
  */
 
-import { supabase } from "@/lib/auth/supabase-client";
-
-// Helper functions for robust Base64 URL encoding/decoding
-function bufferToBase64Url(buffer: ArrayBuffer): string {
-  return btoa(String.fromCharCode(...new Uint8Array(buffer)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=/g, '');
-}
-
-function base64UrlToBuffer(base64url: string): ArrayBuffer {
-  const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
-  const binStr = atob(base64);
-  const bin = new Uint8Array(binStr.length);
-  for (let i = 0; i < binStr.length; i++) {
-    bin[i] = binStr.charCodeAt(i);
-  }
-  return bin.buffer;
-}
-
-export interface PasskeyRegistrationOptions {
-  challenge: string;
-  rp: {
-    name: string;
-    id: string;
-  };
-  user: {
-    id: string;
-    name: string;
-    displayName: string;
-  };
-  pubKeyCredParams: Array<{
-    type: "public-key";
-    alg: number;
-  }>;
-  authenticatorSelection?: {
-    authenticatorAttachment?: "platform" | "cross-platform";
-    userVerification?: "required" | "preferred" | "discouraged";
-    requireResidentKey?: boolean;
-  };
-  timeout?: number;
-  attestation?: "none" | "indirect" | "direct";
-}
-
-export interface PasskeyCredential {
-  id: string;
-  rawId: ArrayBuffer;
-  response: {
-    clientDataJSON: ArrayBuffer;
-    attestationObject: ArrayBuffer;
-  };
-  type: "public-key";
-}
-
-async function retryPasskeyRegistrationVerification(
-  body: Record<string, unknown>,
-) {
-  const first = await supabase.functions.invoke("webauthn-verify", { body });
-  if (!first.error) return first;
-  // The first response may have been lost after the credential committed. Keep
-  // the exact attestation request and let the server's durable receipt recover
-  // it; never ask the authenticator to create a different credential here.
-  return await supabase.functions.invoke("webauthn-verify", { body });
-}
+import { backendApi } from '@/lib/api/backendApi';
+import { supabase } from '@/lib/auth/supabase-client';
+import {
+  base64UrlToBuffer,
+  bufferToBase64Url,
+  passkeyError,
+  retryPasskeyRegistrationVerification,
+} from './passkey-browser.helper';
 
 /**
  * Check if WebAuthn is supported in the browser
  */
 export function isWebAuthnSupported(): boolean {
   try {
-    return typeof window !== "undefined" &&
-      typeof window.PublicKeyCredential !== "undefined" &&
-      typeof navigator.credentials !== "undefined" &&
-      typeof navigator.credentials.create !== "undefined";
+    return (
+      typeof window !== 'undefined' &&
+      typeof window.PublicKeyCredential !== 'undefined' &&
+      typeof navigator.credentials !== 'undefined' &&
+      typeof navigator.credentials.create !== 'undefined'
+    );
   } catch {
     return false;
   }
@@ -85,52 +31,78 @@ export function isWebAuthnSupported(): boolean {
 /**
  * Register a new passkey for the user
  */
-export async function registerPasskey(userId: string, userName: string, userDisplayName: string): Promise<{ credentialId: string; success: boolean; error?: string }> {
+export async function registerPasskey(
+  userId: string,
+  userName: string,
+  userDisplayName: string,
+): Promise<{ credentialId: string; success: boolean; error?: string }> {
   if (!isWebAuthnSupported()) {
-    return { credentialId: "", success: false, error: "WebAuthn is not supported in this browser" };
+    return {
+      credentialId: '',
+      success: false,
+      error: 'WebAuthn is not supported in this browser',
+    };
   }
 
   try {
+    // Identity comes exclusively from the authenticated backend principal.
+    // Retain the legacy arguments only for source compatibility with callers.
+    void userId;
+    void userName;
     // Get registration options from server
-    const { data: optionsData, error: optionsError } = await supabase.functions.invoke("webauthn-register", {
-      body: {
-        userId,
-        userName,
-        userDisplayName,
-      },
-    });
+    const optionsData = (
+      await backendApi.post('/auth/passkeys/registration/options', {
+        name: userDisplayName,
+      })
+    ).data;
 
-    if (optionsError || !optionsData?.options) {
-      return { credentialId: "", success: false, error: optionsError?.message || "Failed to get registration options" };
+    if (!optionsData?.options || typeof optionsData.ceremonyId !== 'string') {
+      return {
+        credentialId: '',
+        success: false,
+        error: 'Failed to get registration options',
+      };
     }
 
     const options = optionsData.options as CredentialCreationOptions;
+    const ceremonyId = optionsData.ceremonyId as string;
 
     // Convert base64url challenge to ArrayBuffer
-    if (options.publicKey && typeof options.publicKey.challenge === "string") {
-      options.publicKey.challenge = base64UrlToBuffer(options.publicKey.challenge);
+    if (options.publicKey && typeof options.publicKey.challenge === 'string') {
+      options.publicKey.challenge = base64UrlToBuffer(
+        options.publicKey.challenge,
+      );
     }
 
     // Convert user.id to ArrayBuffer if it's a string
-    if (options.publicKey?.user?.id && typeof options.publicKey.user.id === "string") {
+    if (
+      options.publicKey?.user?.id &&
+      typeof options.publicKey.user.id === 'string'
+    ) {
       options.publicKey.user.id = base64UrlToBuffer(options.publicKey.user.id);
     }
 
     // Convert excludeCredentials IDs to ArrayBuffer (stored as base64url)
     if (options.publicKey?.excludeCredentials) {
-      options.publicKey.excludeCredentials = options.publicKey.excludeCredentials.map(cred => ({
-        ...cred,
-        id: typeof cred.id === "string"
-          ? base64UrlToBuffer(cred.id)
-          : cred.id,
-      }));
+      options.publicKey.excludeCredentials =
+        options.publicKey.excludeCredentials.map((cred) => ({
+          ...cred,
+          id:
+            typeof cred.id === 'string' ? base64UrlToBuffer(cred.id) : cred.id,
+        }));
     }
 
     // Create credential
-    const credential = (await navigator.credentials.create(options)) as PublicKeyCredential | null;
+    const credential = (await navigator.credentials.create(
+      options,
+    )) as PublicKeyCredential | null;
 
     if (!credential) {
-      return { credentialId: "", success: false, error: "Failed to create passkey" };
+      return {
+        credentialId: '',
+        success: false,
+        error: 'Failed to create passkey',
+      };
     }
 
     // Convert ArrayBuffers to base64url for transmission
@@ -141,25 +113,34 @@ export async function registerPasskey(userId: string, userName: string, userDisp
 
     // Send credential to server for verification and storage
     const verificationBody = {
-      userId,
+      ceremonyId,
       credentialId,
       clientDataJSON,
       attestationObject,
-      rawId: credentialId,
+      authenticatorAttachment: credential.authenticatorAttachment ?? undefined,
+      clientExtensionResults: credential.getClientExtensionResults(),
+      transports:
+        typeof response.getTransports === 'function'
+          ? response.getTransports()
+          : undefined,
     };
-    const { data: verifyData, error: verifyError } =
+    const verifyData =
       await retryPasskeyRegistrationVerification(verificationBody);
 
-    if (verifyError || !verifyData?.success) {
-      return { credentialId: "", success: false, error: verifyError?.message || "Failed to verify passkey" };
+    if (!verifyData?.success) {
+      return {
+        credentialId: '',
+        success: false,
+        error: 'Failed to verify passkey',
+      };
     }
 
     return { credentialId, success: true };
   } catch (error) {
     return {
-      credentialId: "",
+      credentialId: '',
       success: false,
-      error: error instanceof Error ? error.message : "Unknown error occurred"
+      error: passkeyError(error, 'Unknown error occurred'),
     };
   }
 }
@@ -167,47 +148,57 @@ export async function registerPasskey(userId: string, userName: string, userDisp
 /**
  * Authenticate using a passkey
  */
-export async function authenticateWithPasskey(userId?: string): Promise<{ success: boolean; userId?: string; error?: string }> {
+export async function authenticateWithPasskey(
+  userId?: string,
+): Promise<{ success: boolean; userId?: string; error?: string }> {
   if (!isWebAuthnSupported()) {
-    return { success: false, error: "WebAuthn is not supported in this browser" };
+    return {
+      success: false,
+      error: 'WebAuthn is not supported in this browser',
+    };
   }
 
   try {
     // Get authentication options from server
-    const { data: optionsData, error: optionsError } = await supabase.functions.invoke("webauthn-authenticate", {
-      body: { userId },
-    });
+    const optionsData = (
+      await backendApi.post(
+        '/auth/passkeys/authentication/options',
+        { userId },
+        { skipAuthentication: true },
+      )
+    ).data;
 
-    if (
-      optionsError || !optionsData?.options ||
-      typeof optionsData?.ceremonyId !== "string"
-    ) {
-      return { success: false, error: optionsError?.message || "Failed to get authentication options" };
+    if (!optionsData?.options || typeof optionsData?.ceremonyId !== 'string') {
+      return { success: false, error: 'Failed to get authentication options' };
     }
 
     const options = optionsData.options as CredentialRequestOptions;
     const ceremonyId = optionsData.ceremonyId as string;
 
     // Convert base64url challenge to ArrayBuffer
-    if (options.publicKey && typeof options.publicKey.challenge === "string") {
-      options.publicKey.challenge = base64UrlToBuffer(options.publicKey.challenge);
+    if (options.publicKey && typeof options.publicKey.challenge === 'string') {
+      options.publicKey.challenge = base64UrlToBuffer(
+        options.publicKey.challenge,
+      );
     }
 
     // Convert allowCredentials IDs to ArrayBuffer
     if (options.publicKey?.allowCredentials) {
-      options.publicKey.allowCredentials = options.publicKey.allowCredentials.map(cred => ({
-        ...cred,
-        id: typeof cred.id === "string"
-          ? base64UrlToBuffer(cred.id)
-          : cred.id,
-      }));
+      options.publicKey.allowCredentials =
+        options.publicKey.allowCredentials.map((cred) => ({
+          ...cred,
+          id:
+            typeof cred.id === 'string' ? base64UrlToBuffer(cred.id) : cred.id,
+        }));
     }
 
     // Get credential
-    const credential = (await navigator.credentials.get(options)) as PublicKeyCredential | null;
+    const credential = (await navigator.credentials.get(
+      options,
+    )) as PublicKeyCredential | null;
 
     if (!credential) {
-      return { success: false, error: "Failed to authenticate with passkey" };
+      return { success: false, error: 'Failed to authenticate with passkey' };
     }
 
     // Convert ArrayBuffers to base64url for transmission
@@ -221,34 +212,42 @@ export async function authenticateWithPasskey(userId?: string): Promise<{ succes
       : undefined;
 
     // Verify credential with server
-    const { data: verifyData, error: verifyError } = await supabase.functions.invoke("webauthn-verify-auth", {
-      body: {
-        ceremonyId,
-        credentialId,
-        clientDataJSON,
-        authenticatorData,
-        signature,
-        userHandle,
-      },
-    });
+    const verifyData = (
+      await backendApi.post(
+        '/auth/passkeys/authentication/verify',
+        {
+          ceremonyId,
+          credentialId,
+          clientDataJSON,
+          authenticatorData,
+          signature,
+          userHandle,
+          authenticatorAttachment:
+            credential.authenticatorAttachment ?? undefined,
+          clientExtensionResults: credential.getClientExtensionResults(),
+        },
+        { skipAuthentication: true },
+      )
+    ).data;
 
     if (
-      verifyError || verifyData?.assertionVerified !== true ||
-      typeof verifyData?.exchangeTokenHash !== "string" ||
-      verifyData?.exchangeType !== "magiclink"
+      verifyData?.assertionVerified !== true ||
+      typeof verifyData?.exchangeTokenHash !== 'string' ||
+      verifyData?.exchangeType !== 'magiclink'
     ) {
-      return { success: false, error: verifyError?.message || "Failed to verify authentication" };
+      return { success: false, error: 'Failed to verify authentication' };
     }
 
     const { data: exchangeData, error: exchangeError } =
       await supabase.auth.verifyOtp({
         token_hash: verifyData.exchangeTokenHash,
-        type: "magiclink",
+        type: 'magiclink',
       });
     if (exchangeError || !exchangeData.session?.user?.id) {
       return {
         success: false,
-        error: exchangeError?.message || "Failed to establish authenticated session",
+        error:
+          exchangeError?.message || 'Failed to establish authenticated session',
       };
     }
 
@@ -256,7 +255,7 @@ export async function authenticateWithPasskey(userId?: string): Promise<{ succes
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Unknown error occurred"
+      error: passkeyError(error, 'Unknown error occurred'),
     };
   }
 }

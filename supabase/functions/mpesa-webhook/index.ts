@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { timingSafeEqual } from "../_shared/constant-time.ts";
 import {

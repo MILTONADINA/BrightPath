@@ -4,6 +4,14 @@ import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { JobDrainService, DrainResult } from './job-drain.service';
 import { ProvisioningCleanupService } from './provisioning-cleanup.service';
 import { ProvisioningAttemptReconciliationService } from './provisioning-attempt-reconciliation.service';
+import {
+  BulkImportProcessorService,
+  type BulkImportDrainResult,
+} from '../import/bulk-import-processor.service';
+
+interface JobQueueDrainResult extends DrainResult {
+  bulkImports: BulkImportDrainResult;
+}
 
 /**
  * Internal job-queue drain endpoint.
@@ -20,23 +28,25 @@ export class JobQueueController {
     private readonly drainService: JobDrainService,
     private readonly provisioningAttempts: ProvisioningAttemptReconciliationService,
     private readonly provisioningCleanup: ProvisioningCleanupService,
+    private readonly bulkImports: BulkImportProcessorService,
   ) {}
 
   @Get('drain')
-  async drain(): Promise<DrainResult> {
+  async drain(): Promise<JobQueueDrainResult> {
     // Loop-until-empty within a time budget so a single cron invocation clears
     // the whole backlog (function maxDuration is 300s; default budget 50s leaves
     // ample headroom and the next minute's cron picks up anything left).
     // Concurrent crons are safe — claim() uses FOR UPDATE SKIP LOCKED.
     const budgetMs = Number(process.env.JOB_DRAIN_BUDGET_MS ?? 50_000);
     const batch = Number(process.env.JOB_DRAIN_BATCH ?? 50);
-    const [, result] = await Promise.all([
+    const [, result, bulkImports] = await Promise.all([
       (async () => {
         await this.provisioningAttempts.reconcilePending(batch);
         await this.provisioningCleanup.repairPending(batch);
       })(),
       this.drainService.drain(batch, { budgetMs }),
+      this.bulkImports.drain(Math.min(batch, 20), Math.min(budgetMs, 45_000)),
     ]);
-    return result;
+    return { ...result, bulkImports };
   }
 }

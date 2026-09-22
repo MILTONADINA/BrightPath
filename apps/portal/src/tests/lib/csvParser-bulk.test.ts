@@ -122,6 +122,8 @@ describe('bulkImportStudents', () => {
     expect(result.failed).toBe(1);
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0].row).toBe(2);
+    expect(result.errors[0].error).toContain('full_name: Name must be at least 2 characters');
+    expect(dataOps.createStudentWithProfile).not.toHaveBeenCalled();
   });
 
   it('handles quota rejection', async () => {
@@ -313,6 +315,17 @@ describe('bulkImportStaff', () => {
 
 describe('bulkImportCourses', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('reports the invalid course field and row without writing any course', async () => {
+    const result = await bulkImportCourses([{ code: 'X', name: 'Valid Course', _rowNumber: 9 }], context);
+    expect(result.success).toBe(0);
+    expect(result.failed).toBe(1);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0].row).toBe(9);
+    expect(result.errors[0].error).toContain('code: Course code must be at least 2 characters');
+    expect(dataOps.createCourse).not.toHaveBeenCalled();
+    expect(dataOps.ensureProgramExists).not.toHaveBeenCalled();
+  });
 
   it('imports valid courses', async () => {
     const data = [

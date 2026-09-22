@@ -92,8 +92,9 @@ export function StudentFeeSearch() {
       setActiveSearch(validated);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        setValidationError(error.errors[0].message);
-        toast.error(error.errors[0].message);
+        const message = error.issues[0]?.message ?? "Invalid search input";
+        setValidationError(message);
+        toast.error(message);
       }
     }
   };

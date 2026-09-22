@@ -1,7 +1,7 @@
 /**
  * Tests for usePlatformSettings hooks
  *
- * Tests API keys, changelog, maintenance, HOD audit, CRM, and plan catalog hooks.
+ * Tests API-key diagnostics, changelog, HOD audit, CRM, and plan catalog hooks.
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -44,7 +44,6 @@ vi.mock('@/lib/api/platform', () => ({
         authenticates_requests: false,
       },
     ]),
-  saveApiKeys: vi.fn().mockResolvedValue(undefined),
   fetchChangelogEntries: vi
     .fn()
     .mockResolvedValue([
@@ -58,10 +57,6 @@ vi.mock('@/lib/api/platform', () => ({
       },
     ]),
   saveChangelogEntries: vi.fn().mockResolvedValue(undefined),
-  fetchMaintenanceConfig: vi
-    .fn()
-    .mockResolvedValue({ enabled: false, message: '', scheduled_start: null, scheduled_end: null }),
-  saveMaintenanceConfig: vi.fn().mockResolvedValue(undefined),
   fetchOrphanedHODs: vi.fn().mockResolvedValue([{ id: 'hod1', name: 'Dr. Smith' }]),
   fetchDepartmentsForAudit: vi.fn().mockResolvedValue([{ id: 'dept1', name: 'Science' }]),
   assignHodToDepartment: vi.fn().mockResolvedValue({ success: true }),
@@ -119,15 +114,10 @@ import * as platformApi from '@/lib/api/platform';
 
 import {
   useApiKeys,
-  useCreateApiKey,
-  useDeleteApiKey,
-  useToggleApiKey,
   useChangelogEntries,
   useSaveChangelogEntry,
   useDeleteChangelogEntry,
   usePublishChangelogEntry,
-  useMaintenanceConfig,
-  useSaveMaintenanceConfig,
   useOrphanedHODs,
   useDepartmentsForAudit,
   useBulkAssignHODs,
@@ -173,12 +163,6 @@ describe('usePlatformSettings hooks', () => {
     const { result } = renderHook(() => useChangelogEntries(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data![0].title).toBe('v1.0');
-  });
-
-  it('useMaintenanceConfig fetches config', async () => {
-    const { result } = renderHook(() => useMaintenanceConfig(), { wrapper: createWrapper() });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data!.enabled).toBe(false);
   });
 
   it('useOrphanedHODs fetches orphaned HODs', async () => {
@@ -269,26 +253,6 @@ describe('usePlatformSettings hooks', () => {
   });
 
   // Mutations
-  it('useCreateApiKey refuses to mint a non-authenticating credential', async () => {
-    const { result } = renderHook(() => useCreateApiKey(), { wrapper: createWrapper() });
-    await expect(
-      result.current.mutateAsync({ name: 'New Key', permissions: ['read'] })
-    ).rejects.toThrow('issuance is unavailable');
-    expect(platformApi.saveApiKeys).not.toHaveBeenCalled();
-  });
-
-  it('useDeleteApiKey refuses a misleading key mutation', async () => {
-    const { result } = renderHook(() => useDeleteApiKey(), { wrapper: createWrapper() });
-    await expect(result.current.mutateAsync('k1')).rejects.toThrow('changes are unavailable');
-    expect(platformApi.saveApiKeys).not.toHaveBeenCalled();
-  });
-
-  it('useToggleApiKey refuses a misleading active state', async () => {
-    const { result } = renderHook(() => useToggleApiKey(), { wrapper: createWrapper() });
-    await expect(result.current.mutateAsync('k1')).rejects.toThrow('changes are unavailable');
-    expect(platformApi.saveApiKeys).not.toHaveBeenCalled();
-  });
-
   it('useSaveChangelogEntry refuses a successful no-op', async () => {
     const { result } = renderHook(() => useSaveChangelogEntry(), { wrapper: createWrapper() });
     await expect(
@@ -318,17 +282,6 @@ describe('usePlatformSettings hooks', () => {
       'Changelog changes are unavailable'
     );
     expect(platformApi.saveChangelogEntries).not.toHaveBeenCalled();
-  });
-
-  it('useSaveMaintenanceConfig saves config', async () => {
-    const { result } = renderHook(() => useSaveMaintenanceConfig(), { wrapper: createWrapper() });
-    await result.current.mutateAsync({
-      enabled: true,
-      message: 'Down for maintenance',
-      scheduled_start: null,
-      scheduled_end: null,
-    } as never);
-    expect(platformApi.saveMaintenanceConfig).toHaveBeenCalled();
   });
 
   it('useBulkAssignHODs assigns HODs', async () => {

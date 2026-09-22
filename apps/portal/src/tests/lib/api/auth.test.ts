@@ -192,6 +192,22 @@ describe('auth API', () => {
       const result = await signInWithPassword('a@b.com', 'pass');
       expect(result.user!.id).toBe('u1');
     });
+
+    it('maps resolved and thrown provider diagnostics to one stable failure', async () => {
+      vi.mocked(supabase.auth.signInWithPassword)
+        .mockResolvedValueOnce({
+          data: { user: null, session: null },
+          error: { message: 'User not found' },
+        } as never)
+        .mockRejectedValueOnce(new Error('account disabled internally'));
+
+      await expect(signInWithPassword('a@b.com', 'pass')).rejects.toThrow(
+        'Invalid email or password',
+      );
+      await expect(signInWithPassword('a@b.com', 'pass')).rejects.toThrow(
+        'Invalid email or password',
+      );
+    });
   });
 
   describe('initializeStandaloneTenant', () => {

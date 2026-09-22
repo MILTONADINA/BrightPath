@@ -2,8 +2,7 @@
  * Extended tests for usePlatformSettings hooks
  *
  * Covers mutation hooks and edge cases not covered by the base test:
- * useCreateApiKey, useDeleteApiKey, useToggleApiKey, useSaveChangelogEntry,
- * useDeleteChangelogEntry, usePublishChangelogEntry, useSaveMaintenanceConfig,
+ * useSaveChangelogEntry, useDeleteChangelogEntry, usePublishChangelogEntry,
  * useBulkAssignHODs, useSaveTenantCRM, useCreateContractOverride,
  * useDeletePlanCatalogItem, useSavePlatformSettingsArrayItem,
  * useDeletePlatformSettingsArrayItem, useSavePlatformSettingsValue
@@ -46,7 +45,6 @@ vi.mock('@/lib/api/platform', () => ({
         authenticates_requests: false,
       },
     ]),
-  saveApiKeys: vi.fn().mockResolvedValue(undefined),
   fetchChangelogEntries: vi
     .fn()
     .mockResolvedValue([
@@ -60,10 +58,6 @@ vi.mock('@/lib/api/platform', () => ({
       },
     ]),
   saveChangelogEntries: vi.fn().mockResolvedValue(undefined),
-  fetchMaintenanceConfig: vi
-    .fn()
-    .mockResolvedValue({ enabled: false, message: '', scheduled_start: null, scheduled_end: null }),
-  saveMaintenanceConfig: vi.fn().mockResolvedValue(undefined),
   fetchOrphanedHODs: vi.fn().mockResolvedValue([{ id: 'hod1', name: 'Dr. Smith' }]),
   fetchDepartmentsForAudit: vi.fn().mockResolvedValue([{ id: 'dept1', name: 'Science' }]),
   assignHodToDepartment: vi.fn().mockResolvedValue({ success: true }),
@@ -116,13 +110,9 @@ vi.mock('sonner', () => ({
 
 import * as platformApi from '@/lib/api/platform';
 import {
-  useCreateApiKey,
-  useDeleteApiKey,
-  useToggleApiKey,
   useSaveChangelogEntry,
   useDeleteChangelogEntry,
   usePublishChangelogEntry,
-  useSaveMaintenanceConfig,
   useBulkAssignHODs,
   useSaveTenantCRM,
   useCreateContractOverride,
@@ -151,41 +141,6 @@ function createWrapper() {
 
 describe('usePlatformSettings Extended Mutations', () => {
   beforeEach(() => vi.clearAllMocks());
-
-  describe('useCreateApiKey', () => {
-    it('refuses to mint a fake platform credential', async () => {
-      const { result } = renderHook(() => useCreateApiKey(), { wrapper: createWrapper() });
-      await act(async () => {
-        await expect(
-          result.current.mutateAsync({
-            name: 'New Key',
-            permissions: ['read', 'write'],
-          })
-        ).rejects.toThrow('issuance is unavailable');
-      });
-      expect(platformApi.saveApiKeys).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('useDeleteApiKey', () => {
-    it('refuses to mutate a non-authenticating API-key record', async () => {
-      const { result } = renderHook(() => useDeleteApiKey(), { wrapper: createWrapper() });
-      await act(async () => {
-        await expect(result.current.mutateAsync('k1')).rejects.toThrow('changes are unavailable');
-      });
-      expect(platformApi.saveApiKeys).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('useToggleApiKey', () => {
-    it('refuses to label a non-authenticating record active', async () => {
-      const { result } = renderHook(() => useToggleApiKey(), { wrapper: createWrapper() });
-      await act(async () => {
-        await expect(result.current.mutateAsync('k1')).rejects.toThrow('changes are unavailable');
-      });
-      expect(platformApi.saveApiKeys).not.toHaveBeenCalled();
-    });
-  });
 
   describe('useSaveChangelogEntry', () => {
     it('refuses to report a new entry persisted without durable CRUD', async () => {
@@ -249,39 +204,6 @@ describe('usePlatformSettings Extended Mutations', () => {
           'Changelog changes are unavailable'
         );
       });
-    });
-  });
-
-  describe('useSaveMaintenanceConfig', () => {
-    it('should save maintenance config with enabled=true', async () => {
-      const { result } = renderHook(() => useSaveMaintenanceConfig(), { wrapper: createWrapper() });
-
-      await act(async () => {
-        result.current.mutate({
-          enabled: true,
-          message: 'Maintenance in progress',
-          scheduled_start: null,
-          scheduled_end: null,
-        });
-      });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(platformApi.saveMaintenanceConfig).toHaveBeenCalled();
-    });
-
-    it('should save maintenance config with enabled=false', async () => {
-      const { result } = renderHook(() => useSaveMaintenanceConfig(), { wrapper: createWrapper() });
-
-      await act(async () => {
-        result.current.mutate({
-          enabled: false,
-          message: '',
-          scheduled_start: null,
-          scheduled_end: null,
-        });
-      });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
     });
   });
 

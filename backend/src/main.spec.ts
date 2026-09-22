@@ -182,7 +182,7 @@ describe('main.ts bootstrap', () => {
     expect(SwaggerModule.setup).toHaveBeenCalled();
   });
 
-  it('should skip Swagger in production unless SWAGGER_ENABLED=true', async () => {
+  it('should skip runtime Swagger in production', async () => {
     process.env.NODE_ENV = 'production';
     const { SwaggerModule } = require('@nestjs/swagger');
     SwaggerModule.setup.mockClear();
@@ -196,7 +196,7 @@ describe('main.ts bootstrap', () => {
     expect(SwaggerModule.setup).not.toHaveBeenCalled();
   });
 
-  it('should enable Swagger in production when SWAGGER_ENABLED=true', async () => {
+  it('does not let SWAGGER_ENABLED expose the unreleased contract in production', async () => {
     process.env.NODE_ENV = 'production';
     process.env.SWAGGER_ENABLED = 'true';
     const { SwaggerModule } = require('@nestjs/swagger');
@@ -207,7 +207,7 @@ describe('main.ts bootstrap', () => {
     });
     await new Promise((r) => setTimeout(r, 100));
 
-    expect(SwaggerModule.setup).toHaveBeenCalled();
+    expect(SwaggerModule.setup).not.toHaveBeenCalled();
   });
 
   it('should export OpenAPI spec when SWAGGER_EXPORT=true', async () => {

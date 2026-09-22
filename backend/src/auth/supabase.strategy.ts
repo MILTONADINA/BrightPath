@@ -11,6 +11,10 @@ import {
 import { resolveLockoutPolicy } from '../security/lockout-policy.helper';
 import type { Request } from 'express';
 import {
+  supabaseTokenSettings,
+  verifyBffProviderToken,
+} from './supabase-token-verification.helper';
+import {
   impersonationTokenFromRequest,
   resolveEffectiveImpersonation,
   shouldApplyImpersonation,
@@ -29,50 +33,21 @@ import {
 @Injectable()
 export class SupabaseStrategy extends PassportStrategy(Strategy) {
   private readonly logger = new Logger(SupabaseStrategy.name);
+  readonly #tokenSettings: ReturnType<typeof supabaseTokenSettings>;
 
   constructor(private readonly prisma: PrismaService) {
-    const jwtSecret = process.env.SUPABASE_JWT_SECRET;
-
-    if (!jwtSecret) {
-      throw new UnauthorizedException(
-        'SUPABASE_JWT_SECRET environment variable is required. ' +
-          'Find it in Supabase Dashboard: Settings > API > JWT Secret',
-      );
-    }
-
-    // Supabase mints access tokens with audience "authenticated" and an
-    // issuer of "<project-url>/auth/v1". Validate both so tokens signed for a
-    // different audience/project (or anon tokens) are rejected by passport-jwt.
-    const supabaseUrl =
-      process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-
-    // SEC-5 (owner-approved 2026-06-10): the issuer check is a hard boot
-    // requirement, like the JWT secret above. Without it, a token from a
-    // DIFFERENT Supabase project sharing the same secret (misconfigured
-    // staging/prod split) would be accepted in any environment that forgot
-    // the variable — fail fast instead of silently skipping the check.
-    if (!supabaseUrl) {
-      throw new UnauthorizedException(
-        'SUPABASE_URL environment variable is required so the JWT issuer ' +
-          'is always validated. Set it to the Supabase project URL.',
-      );
-    }
-    const issuer = `${supabaseUrl.replace(/\/$/, '')}/auth/v1`;
-
+    const settings = supabaseTokenSettings();
     super({
+      ...settings,
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      ignoreExpiration: false,
-      secretOrKey: jwtSecret,
-      audience: 'authenticated',
-      issuer,
       passReqToCallback: true,
-      // F-075 (defense-in-depth): pin the accepted signing algorithm to HS256.
-      // passport-jwt already defaults to HS256 for a string secret, so alg=none
-      // and wrong-secret forgeries are rejected today; making the allowlist
-      // explicit keeps it resilient if the verifying key ever changes (e.g. a
-      // future move to JWKS) which could otherwise silently widen accepted algs.
-      algorithms: ['HS256'],
     });
+    this.#tokenSettings = settings;
+  }
+
+  /** BFF credentials must be verified before reaching the shared live-account boundary. */
+  async validateProviderAccessToken(token: string) {
+    return this.validate(verifyBffProviderToken(token, this.#tokenSettings));
   }
 
   /**

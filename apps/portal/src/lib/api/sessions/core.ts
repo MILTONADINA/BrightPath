@@ -169,12 +169,6 @@ export interface APIKeyEnforcement {
   notes: string[];
 }
 
-export interface APIKeyCreateResponse {
-  key: APIKey;
-  secret: string;
-  enforcement: APIKeyEnforcement;
-}
-
 interface APIKeyPage {
   items: APIKey[];
   total: number;
@@ -185,17 +179,6 @@ interface APIKeyPage {
 export interface APIKeyInventory {
   keys: APIKey[];
   enforcement: APIKeyEnforcement | null;
-}
-
-export function canIssueAPIKeys(
-  enforcement: APIKeyEnforcement | null | undefined,
-): boolean {
-  return Boolean(
-    enforcement?.authenticates_requests &&
-    enforcement.scopes_enforced &&
-    enforcement.rate_limit_enforced &&
-    enforcement.expiry_enforced,
-  );
 }
 
 export async function fetchAPIKeyInventory(): Promise<APIKeyInventory> {
@@ -231,19 +214,6 @@ export async function fetchAPIKeyInventory(): Promise<APIKeyInventory> {
 
 export async function fetchAPIKeys(): Promise<APIKey[]> {
   return (await fetchAPIKeyInventory()).keys;
-}
-
-export async function createAPIKey(params: {
-  name: string;
-  permissions: string[];
-  rate_limit?: number;
-  expires_at?: string;
-}): Promise<APIKeyCreateResponse> {
-  const { data } = await backendApi.post<APIKeyCreateResponse>(
-    '/security/api-keys',
-    params
-  );
-  return data;
 }
 
 export async function revokeAPIKey(id: string): Promise<void> {

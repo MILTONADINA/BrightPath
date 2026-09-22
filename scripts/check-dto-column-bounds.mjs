@@ -42,7 +42,13 @@ const MIN_PRISMA_MODELS = 280;
 // The live floor moved from 89 to 86 only when the three client-authored
 // broadcast-counter fields and their write route were removed together; stale
 // bindings to deleted contracts are failures, not useful coverage.
-const MIN_BINDINGS = 86;
+// R124: 86 -> 85 retires CreateApiKeyDto.rate_limit only. INV-CONTRACT-027
+// removed tenant key issuance (no supported authentication path); the current
+// SecurityApiKeysController exposes GET inventory and DELETE revocation only,
+// and SecurityApiKeysService has no key-creation write. Its runtime route
+// inventory is pinned by security-onprem.controller.spec.ts. Do not restore
+// an unsupported API to satisfy this checker (INV-CONTRACT-007).
+const MIN_BINDINGS = 85;
 
 const tracedBinding = (
   dto,
@@ -236,7 +242,6 @@ const BINDINGS = [
   tracedBinding('backend/src/lms/dto/material-progress.dto.ts', 'TrackMaterialProgressDto', 'time_spent_seconds', 'Max', 'material_progress', 'time_spent_seconds'),
   tracedBinding('backend/src/misc/dto/misc-misc.dto.ts', 'CourseUnitImportRowDto', 'credits', 'Max', 'course_units', 'credits'),
   tracedBinding('backend/src/misc/dto/misc-misc.dto.ts', 'CourseUnitImportRowDto', 'order_number', 'Max', 'course_units', 'order_number'),
-  tracedBinding('backend/src/security/dto/security-onprem.dto.ts', 'CreateApiKeyDto', 'rate_limit', 'Max', 'api_keys', 'rate_limit_per_hour'),
   tracedBinding('backend/src/timetable/dto/timetable.dto.ts', 'CreateTimetableEntryDto', 'period_number', 'Max', 'timetable_entries', 'period_number'),
   tracedBinding('backend/src/transport/dto/transport.dto.ts', 'UpdateVehicleDto', 'capacity', 'Max', 'transport_vehicles', 'capacity'),
   tracedBinding('backend/src/transport/dto/transport.dto.ts', 'CreateRouteDto', 'capacity', 'Max', 'transport_routes', 'capacity'),

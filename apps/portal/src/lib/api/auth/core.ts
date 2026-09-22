@@ -4,6 +4,7 @@
 
 import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from '../backendApi';
+import { GENERIC_LOGIN_FAILURE } from '../../auth/primary-auth-errors';
 
 // ============================================================================
 // TYPES
@@ -64,8 +65,13 @@ export async function getOrCreateSession(email: string, password: string): Promi
 }
 
 export async function signInWithPassword(email: string, password: string): Promise<{ user: { id: string } | null }> {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error; return { user: data.user };
+    try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw new Error(GENERIC_LOGIN_FAILURE);
+        return { user: data.user };
+    } catch {
+        throw new Error(GENERIC_LOGIN_FAILURE);
+    }
 }
 
 // ============================================================================

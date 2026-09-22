@@ -3,14 +3,10 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
-  NotImplementedException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  BatchOperationsQueryDto,
-  CreateBatchOperationDto,
-} from './dto/misc-enrollment.dto';
+import { BatchOperationsQueryDto } from './dto/misc-enrollment.dto';
 
 /** Bulk-enrollment job tracking (batch_operations). Tenant from caller. */
 @Injectable()
@@ -38,33 +34,6 @@ export class MiscBatchOperationsService {
       orderBy: { created_at: 'desc' },
       take: 100,
     });
-  }
-
-  /**
-   * F0955 — this used to INSERT a `pending` batch_operations row and return it,
-   * which the portal renders as "Batch Operation Queued / Operation has been
-   * scheduled for processing". Nothing consumes that row: repository-wide there
-   * is no worker, cron, database trigger, or edge function that claims pending
-   * batch_operations or reads the client records parked in `error_details` — the
-   * only other production writes are this service's own list and cancel. The
-   * requested enrollment / promotion / transfer / withdrawal therefore never
-   * happened, and the caller was told it had been scheduled.
-   *
-   * Queued success must not be reported without a runnable job, so this fails
-   * closed and names the endpoints that DO apply the change. Restore the create
-   * only together with a durable job enqueued in the same transaction and an
-   * idempotent worker with progress, failure, and cancellation fencing.
-   */
-  async create(userId: string, dto: CreateBatchOperationDto) {
-    // Tenant resolution stays first so a caller with no tenant still gets the
-    // same 403 it always did instead of this diagnostic.
-    await this.resolveTenant(userId);
-    throw new NotImplementedException(
-      `Batch "${dto.type}" operations are not processed: no worker consumes ` +
-        'batch_operations. Apply the change with POST /enrollments/bulk-students, ' +
-        'POST /enrollments/batch-promote, POST /enrollments/batch-withdraw or ' +
-        'POST /enrollments/:id/transfer, which run synchronously.',
-    );
   }
 
   async cancel(userId: string, operationId: string) {

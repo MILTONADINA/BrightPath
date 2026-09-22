@@ -1,12 +1,6 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-  NotImplementedException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MiscBatchOperationsService } from './misc-batch-operations.service';
-import { CreateBatchOperationDto } from './dto/misc-enrollment.dto';
 
 const USER = 'user-1';
 const TENANT = 'tenant-1';
@@ -30,39 +24,6 @@ function makeService(
     prisma,
   };
 }
-
-const dto: CreateBatchOperationDto = {
-  type: 'promotion',
-  // Tagged: if a row were still written, this payload would be the giveaway.
-  records: [{ marker: 'BATCH-RECORD-SHOULD-NEVER-PERSIST' }],
-};
-
-describe('MiscBatchOperationsService.create (F0955)', () => {
-  it('refuses to report a queued operation that no worker will ever run', async () => {
-    const { service, prisma } = makeService();
-
-    await expect(service.create(USER, dto)).rejects.toBeInstanceOf(
-      NotImplementedException,
-    );
-    // Nothing is persisted: no tracking row that silently never executes.
-    expect(prisma.batch_operations.create).not.toHaveBeenCalled();
-  });
-
-  it('names the endpoints that actually apply the change', async () => {
-    const { service } = makeService();
-
-    await expect(service.create(USER, dto)).rejects.toThrow(/batch-promote/);
-  });
-
-  it('still rejects a tenant-less caller with Forbidden, not the diagnostic', async () => {
-    const { service, prisma } = makeService({ tenant_id: null });
-
-    await expect(service.create(USER, dto)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-    expect(prisma.batch_operations.create).not.toHaveBeenCalled();
-  });
-});
 
 describe('MiscBatchOperationsService — surviving read/cancel paths', () => {
   it('lists operations scoped to the caller tenant', async () => {

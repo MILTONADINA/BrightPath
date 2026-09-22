@@ -19,7 +19,7 @@ export const GATE_COMMANDS = Object.freeze({
   backend: 'node scripts/canonical-backend-verification.mjs run',
   portal: 'npm --prefix apps/portal test',
   local: 'bash scripts/ci-local-gates.sh',
-  deno: 'deno test --no-lock --no-check --allow-all supabase/functions/',
+  deno: 'bash scripts/test-edge-functions.sh supabase/functions/',
   flutter: 'cd apps/flutter && dart run build_runner build && FLUTTER_SUPPRESS_ANALYTICS=true flutter test',
 });
 

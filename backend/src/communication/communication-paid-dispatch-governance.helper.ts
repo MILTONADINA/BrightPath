@@ -17,6 +17,10 @@ import {
 import type { PrismaService } from '../prisma/prisma.service';
 import type { CommunicationActorContext } from './communication-actor-scope.helper';
 import {
+  canonicalCommunicationChannel,
+  communicationMatrixRowsForChannel,
+} from './comm-send-permission-channel.helper';
+import {
   authorizedCommunicationRecipientKeys,
   isAuthorizedCommunicationRecipient,
 } from './communication-recipient-authorization.helper';
@@ -55,10 +59,8 @@ type LockedRecipient = {
   delivery_status: string | null;
 };
 
-const normalizeChannel = (value: string): string => value.trim().toLowerCase();
-
 export function isPaidCommunicationChannel(channel: string): boolean {
-  const normalized = normalizeChannel(channel);
+  const normalized = canonicalCommunicationChannel(channel);
   return normalized === 'sms' || normalized === 'whatsapp';
 }
 
@@ -76,7 +78,7 @@ export function consumePaidCommunicationDispatchPermit(
   return (
     permit.tenantId === tenantId &&
     permit.communicationId === communication.id &&
-    permit.channel === normalizeChannel(communication.type) &&
+    permit.channel === canonicalCommunicationChannel(communication.type) &&
     Number.isInteger(permit.recipientCount) &&
     permit.recipientCount > 0
   );
@@ -121,7 +123,7 @@ export async function claimCommunicationDispatch(
       );
     }
 
-    const channel = normalizeChannel(communication.type);
+    const channel = canonicalCommunicationChannel(communication.type);
     let paidRecipientCount: number | undefined;
     if (channel === 'whatsapp') {
       // There is no pre-effect WhatsApp entitlement + atomic quota reservation
@@ -163,7 +165,7 @@ export async function claimCommunicationDispatch(
 
   const communication: DispatchCommunication = {
     id: claimed.communication.id,
-    type: normalizeChannel(claimed.communication.type),
+    type: canonicalCommunicationChannel(claimed.communication.type),
     subject: claimed.communication.subject,
     body: claimed.communication.body,
   };
@@ -225,23 +227,23 @@ async function governSmsDraft(
       'One or more communication recipients are unavailable',
     );
   }
-  const matrixRows = await tx.communication_role_permissions.findMany({
-    // INV-TRUTH-004: the permission verdict requires the complete tenant/channel
-    // configuration matrix; truncation could hide the caller's configured row.
-    where: {
-      tenant_id: tenantId,
-      channel: { equals: 'sms', mode: 'insensitive' },
-    },
+  const tenantMatrixRows = await tx.communication_role_permissions.findMany({
+    // INV-TRUTH-004 / INV-AUTHZ-027: fetch the complete tenant matrix, then use
+    // the shared channel equivalence so legacy whitespace cannot evade paid
+    // dispatch governance.
+    where: { tenant_id: tenantId },
     select: {
       role: true,
+      channel: true,
       can_send: true,
       can_broadcast: true,
       requires_approval: true,
       daily_limit: true,
     },
-    // prisma-scan-allow-unbounded: every matrix row participates in the
-    // fail-open-per-unconfigured-role permission semantics.
+    // prisma-scan-allow-unbounded: legacy channel spelling is canonicalized
+    // after the tenant-scoped read, so every matrix row must be considered.
   });
+  const matrixRows = communicationMatrixRowsForChannel(tenantMatrixRows, 'sms');
   const audience = recipientCount > 1 ? 'broadcast' : 'send';
   const dailyLimit = await resolveSmsRecipientPolicy(
     tx,

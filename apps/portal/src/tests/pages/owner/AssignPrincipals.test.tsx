@@ -66,11 +66,12 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('AssignPrincipals', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     qc.clear();
     ownerApi.context.mockResolvedValue({ organization_id: 'org-1', organization_name: 'BrightPath Network', tenant_id: 'tenant-1', school_id: null });
     ownerApi.schools.mockResolvedValue([
-      { id: 'school-1', name: 'Sunrise Academy', principal_id: 'principal-1', principal_name: 'Alice Mwangi', principal_email: 'alice@sunrise.test' },
-      { id: 'school-2', name: 'Valley High', principal_id: null, principal_name: null, principal_email: null },
+      { id: 'school-1', organization_id: 'leaf-1', name: 'Sunrise Academy', principal_id: 'principal-1', principal_name: 'Alice Mwangi', principal_email: 'alice@sunrise.test' },
+      { id: 'school-2', organization_id: 'leaf-2', name: 'Valley High', principal_id: null, principal_name: null, principal_email: null },
     ]);
     ownerApi.users.mockResolvedValue([]);
   });
@@ -104,5 +105,16 @@ describe('AssignPrincipals', () => {
     expect(await screen.findByTestId('owner-read-error')).toHaveTextContent('directory unavailable');
     fireEvent.click(screen.getByTestId('owner-read-error'));
     await waitFor(() => expect(ownerApi.schools.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it('loads principal candidates only from the selected school leaf (INV-TENANCY-009)', async () => {
+    wrap(<AssignPrincipals />);
+    await screen.findByText('Valley High');
+
+    expect(ownerApi.users).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Assign Principal'));
+
+    await waitFor(() => expect(ownerApi.users).toHaveBeenCalledWith('leaf-2'));
+    expect(ownerApi.users).not.toHaveBeenCalledWith('org-1');
   });
 });

@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTerms } from "@/hooks/useAcademicData";
 import { generateTimetable, saveTimetableToDatabase, type GenerationConfig, type GenerationResult } from "@/lib/timetable-generator";
+import { fetchActiveTimetable } from "@/lib/api/scheduling";
 import { Box } from "@mui/material";
 import { TimetableConfigForm, type TimetableConfig } from "./TimetableConfigForm";
 import { TimetableGenerationResults } from "./TimetableGenerationResults";
@@ -62,8 +63,9 @@ export function TimetableGeneratorDialog({
     setGenerationResult(null);
 
     try {
+      const selectedTerm = terms?.find((term) => term.id === config.termId);
       const generationConfig: GenerationConfig = {
-        academicYearId: "",
+        academicYearId: selectedTerm?.academic_year_id ?? "",
         termId: config.termId,
         schoolId: profile.school_id,
         startTime: config.startTime,
@@ -108,9 +110,16 @@ export function TimetableGeneratorDialog({
     if (!generationResult) return;
 
     try {
+      const target = await fetchActiveTimetable();
+      if (!target) {
+        throw new Error("Activate a timetable before saving generated entries");
+      }
+      if (target.term_id !== config.termId) {
+        throw new Error("The active timetable does not belong to the selected term");
+      }
       const result = await saveTimetableToDatabase(
         generationResult.assignments,
-        config.termId
+        target.id
       );
 
       if (result.success) {

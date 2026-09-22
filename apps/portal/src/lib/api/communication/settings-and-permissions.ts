@@ -34,6 +34,15 @@ export interface CommunicationPermission {
   updated_at: string;
 }
 
+/** Caller-only operational projection; never the administrative catalogue. */
+export interface CommunicationOperationalPermission {
+  role: string;
+  channel: string;
+  can_send: boolean;
+  can_broadcast: boolean;
+  requires_approval: boolean;
+}
+
 export async function fetchCommunicationSettings(
   _tenantId?: string
 ): Promise<CommunicationSettings | null> {
@@ -115,8 +124,12 @@ export async function updateCommunicationPermission(
   return data;
 }
 
-export async function fetchAllowedRecipients() {
-  const { data } = await backendApi.get('/communication/allowed-recipients');
+export async function fetchAllowedRecipients(): Promise<
+  CommunicationOperationalPermission[]
+> {
+  const { data } = await backendApi.get<CommunicationOperationalPermission[]>(
+    '/communication/allowed-recipients'
+  );
   return data;
 }
 

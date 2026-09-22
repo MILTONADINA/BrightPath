@@ -3,7 +3,6 @@ import {
   BadRequestException,
   ForbiddenException,
   NotFoundException,
-  NotImplementedException,
 } from '@nestjs/common';
 import { MiscEnrollmentHistoryService } from './misc-enrollment-history.service';
 import { MiscBatchOperationsService } from './misc-batch-operations.service';
@@ -291,28 +290,6 @@ describe('MiscBatchOperationsService', () => {
     expect(prisma.batch_operations.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tenant_id: 't1' } }),
     );
-  });
-
-  // F0955: creating a `pending` batch_operations row reported work as scheduled
-  // that nothing in the repository ever claims. No queued success without a
-  // runnable job — see misc-batch-operations.service.create.
-  it('create refuses a records-less batch instead of banking a no-op row', async () => {
-    await expect(
-      service.create('u1', { type: 'enrollment' } as never),
-    ).rejects.toBeInstanceOf(NotImplementedException);
-
-    expect(prisma.batch_operations.create).not.toHaveBeenCalled();
-  });
-
-  it('create refuses a populated batch instead of reporting it queued', async () => {
-    await expect(
-      service.create('u1', {
-        type: 'enrollment',
-        records: [{ a: 1 }, { b: 2 }],
-      }),
-    ).rejects.toBeInstanceOf(NotImplementedException);
-
-    expect(prisma.batch_operations.create).not.toHaveBeenCalled();
   });
 
   it('cancel 404s when not found', async () => {

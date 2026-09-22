@@ -1,18 +1,28 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { sanitizeImportError } from '../common/errors/sanitize-import-error';
 import { StudentsCreateHelpersService } from './students-create-helpers.service';
 import { ChildConsentPolicyService } from './child-consent-policy.service';
 import { normalizeAdmissionNumber } from './student-admission-number.helper';
-import { runStudentSerializableTransaction } from './student-transaction.helper';
+import {
+  runStudentReceiptTransaction,
+  runStudentSerializableTransaction,
+} from './student-transaction.helper';
 import { auditCreatedStudent } from './student-create-audit.helper';
 import { assertTenantSeatAvailable } from '../entitlements/tenant-seat-quota.helper';
 import { QuotaCounterKey } from '../entitlements/quota-counter-key';
 import { resolveStudentCreationCalendarDates } from './student-creation-calendar-date.helper';
+import {
+  claimStudentBulkImportEffect,
+  reconcileStudentBulkImportEffect,
+  type StudentBulkImportEffectIdentity,
+} from './student-bulk-import-effect.helper';
+import { runLegacyStudentBulkImport } from './students-mutations-bulk-import.helper';
 
 @Injectable()
 export class StudentsMutationsService {
@@ -32,6 +42,7 @@ export class StudentsMutationsService {
       profileId?: string;
       currentStatus?: string;
       organizationId?: string;
+      bulkImportEffect?: StudentBulkImportEffectIdentity;
     } = {},
   ) {
     const user = userId
@@ -62,6 +73,17 @@ export class StudentsMutationsService {
         ErrorCode.RESOURCE_NOT_FOUND,
         'Organization ID is required and could not be resolved',
       );
+    const effect = options.bulkImportEffect;
+    if (
+      effect &&
+      (effect.tenantId !== tenant_id ||
+        effect.organizationId !== organization_id)
+    ) {
+      throw new DomainException(
+        ErrorCode.AUTH_TENANT_MISMATCH,
+        'Bulk import effect scope does not match the authenticated actor',
+      );
+    }
 
     const { dateOfBirth: dob, enrollmentDate } =
       await resolveStudentCreationCalendarDates(this.prisma, tenant_id, {
@@ -70,103 +92,98 @@ export class StudentsMutationsService {
       });
     const admissionNumber = normalizeAdmissionNumber(data.admission_number);
 
-    const student = await runStudentSerializableTransaction(
-      this.prisma,
-      async (tx) => {
-        // INV-CONC-030: policy decision, student, and legal basis share one
-        // serializable history, so no pre-transaction policy snapshot commits.
-        const consentPolicy = await this.consentPolicy.getPolicy(tenant_id, tx);
-        const { age, isMinor } = this.consentPolicy.enforceAtCreation(
-          data,
-          consentPolicy,
-        );
-        await assertTenantSeatAvailable(
-          tx,
+    const effectId = effect ? randomUUID() : null;
+    const operation = async (tx: Prisma.TransactionClient) => {
+      if (effect) {
+        const replay = await reconcileStudentBulkImportEffect(tx, effect);
+        if (replay) return { student: replay, replayed: true };
+        await claimStudentBulkImportEffect(tx, effect, effectId!);
+      }
+      // INV-CONC-030: policy decision, student, and legal basis share one
+      // serializable history, so no pre-transaction policy snapshot commits.
+      const consentPolicy = await this.consentPolicy.getPolicy(tenant_id, tx);
+      const { age, isMinor } = this.consentPolicy.enforceAtCreation(
+        data,
+        consentPolicy,
+      );
+      await assertTenantSeatAvailable(
+        tx,
+        tenant_id,
+        QuotaCounterKey.MAX_STUDENTS,
+      );
+      const student = await tx.students.create({
+        data: {
+          ...(effectId ? { id: effectId } : {}),
+          first_name: data.first_name,
+          middle_name: data.middle_name || null,
+          last_name: data.last_name,
+          preferred_name: data.preferred_name || null,
+          admission_number: admissionNumber,
+          date_of_birth: dob,
+          gender: data.gender,
+          nationality: data.nationality?.trim().toUpperCase() || null,
+          national_id: data.national_id?.trim() || null,
+          special_needs: data.special_needs || null,
+          enrollment_date: enrollmentDate,
           tenant_id,
-          QuotaCounterKey.MAX_STUDENTS,
-        );
-        const student = await tx.students.create({
-          data: {
-            first_name: data.first_name,
-            middle_name: data.middle_name || null,
-            last_name: data.last_name,
-            preferred_name: data.preferred_name || null,
-            admission_number: admissionNumber,
-            date_of_birth: dob,
-            gender: data.gender,
-            nationality: data.nationality?.trim().toUpperCase() || null,
-            national_id: data.national_id?.trim() || null,
-            special_needs: data.special_needs || null,
-            enrollment_date: enrollmentDate,
-            tenant_id,
-            organization_id,
-            profile_id: options.profileId ?? null,
-            ...(options.currentStatus && {
-              current_status: options.currentStatus,
-            }),
-          },
+          organization_id,
+          profile_id: options.profileId ?? null,
+          ...(options.currentStatus && {
+            current_status: options.currentStatus,
+          }),
+        },
+      });
+
+      await this.createHelpers.attachGuardian(tx, student.id, data, tenant_id);
+      await this.createHelpers.attachMedicalRecord(
+        tx,
+        student.id,
+        data,
+        tenant_id,
+      );
+      await this.createHelpers.attachEnrollment(
+        tx,
+        student.id,
+        data,
+        tenant_id,
+      );
+
+      if (consentPolicy.enabled && isMinor) {
+        await this.consentPolicy.recordConsent(tx, {
+          tenantId: tenant_id,
+          studentId: student.id,
+          policy: consentPolicy,
+          age,
+          recordedBy: userId,
         });
+      }
 
-        await this.createHelpers.attachGuardian(
-          tx,
-          student.id,
-          data,
-          tenant_id,
-        );
-        await this.createHelpers.attachMedicalRecord(
-          tx,
-          student.id,
-          data,
-          tenant_id,
-        );
-        await this.createHelpers.attachEnrollment(
-          tx,
-          student.id,
-          data,
-          tenant_id,
-        );
+      return { student, replayed: false };
+    };
+    const outcome = effect
+      ? await runStudentReceiptTransaction(this.prisma, operation)
+      : await runStudentSerializableTransaction(this.prisma, operation);
 
-        if (consentPolicy.enabled && isMinor) {
-          await this.consentPolicy.recordConsent(tx, {
-            tenantId: tenant_id,
-            studentId: student.id,
-            policy: consentPolicy,
-            age,
-            recordedBy: userId,
-          });
-        }
+    if (!outcome.replayed) {
+      auditCreatedStudent(
+        this.auditService,
+        outcome.student,
+        tenant_id,
+        userId,
+        data,
+      );
+    }
 
-        return student;
-      },
-    );
-
-    auditCreatedStudent(this.auditService, student, tenant_id, userId, data);
-
-    return student;
+    return outcome.student;
   }
 
   async bulkImport(students: unknown[], tenantId: string, userId: string) {
-    let successful = 0;
-    let failed = 0;
-    // Preserve a safe diagnostic per failed input row.
-    const errors: { row: number; message: string }[] = [];
-    const rows = students as Record<string, unknown>[];
-    for (let i = 0; i < rows.length; i++) {
-      try {
-        await this.create(
-          { ...rows[i], tenant_id: tenantId } as unknown as CreateStudentDto,
-          userId,
-        );
-        successful++;
-      } catch (e) {
-        failed++;
-        // sanitizeImportError logs raw detail and returns only a safe message.
-        errors.push({
-          row: i,
-          message: sanitizeImportError(this.logger, e, i),
-        });
-      }
-    }
-    return { successful, failed, errors, context: { tenantId, userId } };
+    return runLegacyStudentBulkImport(
+      students,
+      tenantId,
+      userId,
+      (data, actor) => this.create(data, actor),
+      this.logger,
+    );
   }
 }

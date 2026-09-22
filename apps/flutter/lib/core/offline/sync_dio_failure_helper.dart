@@ -14,7 +14,8 @@ Future<bool> handleSyncDioFailure(
 ) async {
   final status = error.response?.statusCode;
   if (status == 401) {
-    // AuthInterceptor exhausted refresh and cleared the durable session fence.
+    // Refresh may be unavailable or credentials may require sign-in. Neither
+    // outcome establishes that this queued business intent itself is invalid.
     // Preserve every edit's retry budget and stop before charging siblings.
     await queue.touchAttempt(op.id, 'authentication required');
     return true;

@@ -1,9 +1,7 @@
 import Box from "@mui/material/Box";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import DescriptionIcon from "@mui/icons-material/Description";
-import ErrorIcon from "@mui/icons-material/Error";
 import SettingsIcon from "@mui/icons-material/Settings";
-import TimelineIcon from "@mui/icons-material/Timeline";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -23,8 +21,6 @@ export function PlatformSystemCards({ onNavigate }: PlatformSystemCardsProps) {
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {[
               { icon: SettingsIcon, label: "Feature Flags", path: "/platform-admin/feature-flags" },
-              { icon: TimelineIcon, label: "Rate Limits", path: "/admin/rate-limits" },
-              { icon: ErrorIcon, label: "Maintenance Mode", path: "/platform-admin/maintenance" },
               { icon: DescriptionIcon, label: "Global Announcements", path: "/admin/announcements" },
             ].map((item) => (
               <Button key={item.label} variant="outline" sx={{ width: '100%', justifyContent: 'flex-start' }}

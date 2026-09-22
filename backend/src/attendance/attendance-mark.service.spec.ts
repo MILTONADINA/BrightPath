@@ -5,6 +5,7 @@ import { AttendanceBulkService } from './attendance-bulk.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notifications/notification.service';
+import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 
 describe('AttendanceMarkService', () => {
   let service: AttendanceMarkService;
@@ -36,7 +37,7 @@ describe('AttendanceMarkService', () => {
       classes: {
         findFirst: jest.fn().mockResolvedValue({
           class_teacher_id: null,
-          organization_id: null,
+          organization_id: 'organization-1',
         }),
       },
       profiles: { findUnique: jest.fn() },
@@ -77,6 +78,11 @@ describe('AttendanceMarkService', () => {
       },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
+          classes: prisma.classes,
+          class_sections: prisma.class_sections,
+          class_subjects: prisma.class_subjects,
+          staff: prisma.staff,
+          student_enrollments: prisma.student_enrollments,
           attendance_records: {
             upsert: prisma.attendance_records.upsert,
             findMany: jest.fn().mockImplementation(({ where }: any) =>
@@ -112,6 +118,20 @@ describe('AttendanceMarkService', () => {
   });
 
   describe('markBulkAttendance', () => {
+    const authorization = (
+      userId = 'user-1',
+      role = 'teacher',
+      organizationId: string | null = null,
+    ) =>
+      createAttendanceMarkAuthorization({
+        userId,
+        tenantId: 'tenant-1',
+        authorizedRoleRows: [{ role, organization_id: organizationId }],
+        organizationScope: organizationId
+          ? { tenantWide: false, organizationIds: [organizationId] }
+          : { tenantWide: true, organizationIds: [] },
+      });
+
     const setupHappyPath = () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
       prisma.student_enrollments.findMany.mockResolvedValue([
@@ -128,30 +148,54 @@ describe('AttendanceMarkService', () => {
       prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
     };
 
-    it('rejects when profile not found', async () => {
-      prisma.profiles.findUnique.mockResolvedValue(null);
+    it('rejects a forged authorization object before any database read', async () => {
       await expect(
         service.markBulkAttendance(
-          'user-1',
+          {
+            userId: 'user-1',
+            tenantId: 'tenant-1',
+            authorizedRoleRows: [{ role: 'teacher', organization_id: null }],
+            organizationScope: { tenantWide: true, organizationIds: [] },
+          } as any,
           'class-1',
           new Date(),
           ['s1'],
           'present',
         ),
       ).rejects.toThrow(ForbiddenException);
+      expect(prisma.classes.findFirst).not.toHaveBeenCalled();
     });
 
-    it('rejects when profile has no tenant_id', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+    it('rejects even a frozen clone that copied the private brand', async () => {
+      const copiedBrand = Object.freeze({
+        ...authorization(),
+        userId: 'forged-user',
+      });
+
       await expect(
         service.markBulkAttendance(
-          'user-1',
+          copiedBrand,
           'class-1',
           new Date(),
           ['s1'],
           'present',
         ),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toThrow('Trusted attendance authorization is required');
+      expect(prisma.classes.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('uses the immutable authorization snapshot without profile or role rereads', async () => {
+      setupHappyPath();
+      await service.markBulkAttendance(
+        authorization(),
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1'],
+        'present',
+      );
+
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
     });
 
     /**
@@ -171,7 +215,7 @@ describe('AttendanceMarkService', () => {
 
       await expect(
         service.markBulkAttendance(
-          'user-1',
+          authorization(),
           'class-1',
           future,
           ['s1'],
@@ -201,7 +245,7 @@ describe('AttendanceMarkService', () => {
       prisma.class_subjects.findFirst.mockResolvedValue(null);
       await expect(
         service.markBulkAttendance(
-          'teacher-B',
+          authorization('teacher-B'),
           'class-1',
           new Date(),
           ['s1'],
@@ -224,12 +268,11 @@ describe('AttendanceMarkService', () => {
       prisma.class_subjects.findFirst.mockResolvedValue(null);
       await expect(
         service.markBulkAttendance(
-          'admin-1',
+          authorization('admin-1', 'admin'),
           'class-1',
           new Date(),
           ['s1', 's2'],
           'present',
-          ['admin'],
         ),
       ).resolves.toBeDefined();
     });
@@ -247,13 +290,74 @@ describe('AttendanceMarkService', () => {
       prisma.class_subjects.findFirst.mockResolvedValue(null);
       await expect(
         service.markBulkAttendance(
-          'user-1',
+          authorization(),
           'class-1',
           new Date(),
           ['s1', 's2'],
           'present',
         ),
       ).resolves.toBeDefined();
+    });
+
+    it('fails when a same-school teacher assignment is removed before the transactional proof', async () => {
+      setupHappyPath();
+      prisma.class_subjects.findFirst
+        .mockResolvedValueOnce({ id: 'assignment-before-transaction' })
+        .mockResolvedValueOnce(null);
+
+      await expect(
+        service.markBulkAttendance(
+          authorization(),
+          'class-1',
+          new Date('2026-04-01'),
+          ['s1'],
+          'present',
+        ),
+      ).rejects.toThrow('only mark attendance for a class you are assigned to');
+      expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+        isolationLevel: 'Serializable',
+      });
+      expect(prisma.attendance_records.upsert).not.toHaveBeenCalled();
+      expect(audit.log).not.toHaveBeenCalled();
+    });
+
+    it('authorizes enrollment on the captured attendance day inside the serializable commit', async () => {
+      setupHappyPath();
+      const capturedDay = new Date('2026-02-10T00:00:00.000Z');
+
+      await service.markBulkAttendance(
+        authorization(),
+        'class-1',
+        capturedDay,
+        ['s1'],
+        'present',
+      );
+
+      expect(prisma.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            enrollment_date: { lte: capturedDay },
+            OR: [
+              { completion_date: null },
+              { completion_date: { gte: capturedDay } },
+            ],
+            AND: [
+              {
+                OR: [
+                  { deleted_at: null },
+                  { deleted_at: { gte: capturedDay } },
+                ],
+              },
+            ],
+          }),
+        }),
+      );
+      expect(
+        prisma.student_enrollments.findMany.mock.calls[0][0].where,
+      ).not.toHaveProperty('status');
+      expect(prisma.$transaction.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.student_enrollments.findMany.mock.invocationCallOrder[0],
+      );
     });
 
     it('upserts a draft record and completes it only after every entry', async () => {
@@ -268,7 +372,7 @@ describe('AttendanceMarkService', () => {
       prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
 
       await service.markBulkAttendance(
-        'user-1',
+        authorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1'],
@@ -318,14 +422,14 @@ describe('AttendanceMarkService', () => {
       prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
 
       const r1 = service.markBulkAttendance(
-        'user-1',
+        authorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1'],
         'present',
       );
       const r2 = service.markBulkAttendance(
-        'user-2',
+        authorization('user-2'),
         'class-1',
         new Date('2026-04-01'),
         ['s1'],
@@ -341,7 +445,7 @@ describe('AttendanceMarkService', () => {
     it('writes an audit log entry on success', async () => {
       setupHappyPath();
       await service.markBulkAttendance(
-        'user-1',
+        authorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1', 's2'],
@@ -362,7 +466,7 @@ describe('AttendanceMarkService', () => {
     it('does not call notifyAbsence when status is not "absent"', async () => {
       setupHappyPath();
       await service.markBulkAttendance(
-        'user-1',
+        authorization(),
         'class-1',
         new Date(),
         ['s1', 's2'],
@@ -393,7 +497,7 @@ describe('AttendanceMarkService', () => {
       ]);
 
       await service.markBulkAttendance(
-        'user-1',
+        authorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1', 's2'],
@@ -448,7 +552,7 @@ describe('AttendanceMarkService', () => {
       ]);
 
       await service.markBulkAttendance(
-        'user-1',
+        authorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1', 's2'],
@@ -482,7 +586,7 @@ describe('AttendanceMarkService', () => {
       );
 
       await service.markBulkAttendance(
-        'user-1',
+        authorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1'],
@@ -516,7 +620,7 @@ describe('AttendanceMarkService', () => {
       ]);
 
       await service.markBulkAttendance(
-        'user-1',
+        authorization(),
         'class-1',
         new Date(),
         ['s1', 's2'],
@@ -556,7 +660,7 @@ describe('AttendanceMarkService', () => {
       ]);
 
       await service.markBulkAttendance(
-        'user-1',
+        authorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1'],
@@ -564,7 +668,7 @@ describe('AttendanceMarkService', () => {
       );
       await new Promise((resolve) => setImmediate(resolve));
       await service.markBulkAttendance(
-        'user-1',
+        authorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1'],
@@ -592,7 +696,7 @@ describe('AttendanceMarkService', () => {
       // Should not throw — Promise.allSettled handles the rejection.
       await expect(
         service.markBulkAttendance(
-          'user-1',
+          authorization(),
           'class-1',
           new Date(),
           ['s1'],
@@ -611,7 +715,7 @@ describe('AttendanceMarkService', () => {
 
       await expect(
         service.markBulkAttendance(
-          'user-1',
+          authorization(),
           'class-1',
           new Date(),
           ['s1'],
@@ -627,7 +731,7 @@ describe('AttendanceMarkService', () => {
       setupHappyPath();
 
       await service.markBulkAttendance(
-        'user-1',
+        authorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1', 's2'],
@@ -678,7 +782,7 @@ describe('AttendanceMarkService', () => {
       prisma.attendance_entries.update.mockResolvedValue({ id: 'existing-e1' });
 
       await service.markBulkAttendance(
-        'user-1',
+        authorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1'],

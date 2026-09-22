@@ -26,21 +26,59 @@ const APP_URL = process.env.APP_URL || 'http://localhost:8080';
 // security assertions against the wrong server instead of reporting NOT
 // VERIFIED. An empty URL is absence, not a value.
 const API_URL = process.env.API_URL || 'http://localhost:3000/api/v1';
+const AUTH_TOKEN_REQUEST = /\/auth\/v1\/token(?:\?|$)/;
+const REVEALING_PROVIDER_ERROR = 'User not found: email does not exist';
+const GENERIC_LOGIN_ERROR = 'Invalid email or password';
 
-// ---------------------------------------------------------------------------
-// Helper: inject content into a visible input by selector or label
-// ---------------------------------------------------------------------------
-async function fillIfVisible(page: Page, selector: string, value: string): Promise<boolean> {
-  try {
-    const el = page.locator(selector).first();
-    if (await el.isVisible({ timeout: 2000 })) {
-      await el.fill(value);
-      return true;
-    }
-  } catch {
-    // Element not found or not visible — skip
-  }
-  return false;
+async function requireAuthForm(page: Page) {
+  await page.goto(`${APP_URL}/auth`, { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(/\/auth(?:[/?#]|$)/);
+
+  const emailInput = page.locator('#email-login');
+  const passwordInput = page.locator('#password');
+  const submitButton = page.getByRole('button', { name: /^sign in$/i });
+
+  // These are preconditions, not optional conveniences. A blank app shell or
+  // a broken /auth route must fail every form-backed security assertion.
+  await expect(emailInput).toBeVisible();
+  await expect(emailInput).toHaveAccessibleName('Email');
+  await expect(passwordInput).toBeVisible();
+  await expect(passwordInput).toHaveAccessibleName('Password');
+  await expect(submitButton).toBeVisible();
+  return { emailInput, passwordInput, submitButton };
+}
+
+async function submitRejectedAuthForm(page: Page, email: string, password: string) {
+  let interceptedRequests = 0;
+  await page.route(AUTH_TOKEN_REQUEST, async (route) => {
+    interceptedRequests += 1;
+    await route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        code: 'user_not_found',
+        message: REVEALING_PROVIDER_ERROR,
+        msg: REVEALING_PROVIDER_ERROR,
+      }),
+    });
+  });
+
+  const { emailInput, passwordInput, submitButton } = await requireAuthForm(page);
+  await emailInput.fill(email);
+  await passwordInput.fill(password);
+  await expect(emailInput).toHaveValue(email);
+
+  const submittedRequest = page.waitForRequest(AUTH_TOKEN_REQUEST);
+  await submitButton.click();
+  const request = await submittedRequest;
+
+  expect(request.method()).toBe('POST');
+  expect(request.postDataJSON()).toMatchObject({ email, password });
+  expect(interceptedRequests).toBe(1);
+  await expect(page.getByText(GENERIC_LOGIN_ERROR, { exact: true })).toBeVisible();
+  await expect(page.getByText(REVEALING_PROVIDER_ERROR, { exact: false })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/auth(?:[/?#]|$)/);
+  return { emailInput };
 }
 
 // ---------------------------------------------------------------------------
@@ -48,50 +86,42 @@ async function fillIfVisible(page: Page, selector: string, value: string): Promi
 // ---------------------------------------------------------------------------
 test.describe('XSS Prevention', () => {
   const XSS_VECTORS = [
-    '<script>window.__xss_triggered=true</script>',
-    '"><img src=x onerror="window.__xss_triggered=true">',
-    "';window.__xss_triggered=true;//",
-    '<svg onload="window.__xss_triggered=true">',
-    'javascript:window.__xss_triggered=true',
+    '<script>window.__xss_triggered=true</script>@test.invalid',
+    '"><img src=x onerror="window.__xss_triggered=true">@test.invalid',
+    "';window.__xss_triggered=true;//@test.invalid",
+    '<svg onload="window.__xss_triggered=true">@test.invalid',
+    'javascript:window.__xss_triggered=true@test.invalid',
   ];
 
   for (const payload of XSS_VECTORS) {
-    test(`XSS payload is not executed: ${payload.slice(0, 40)}`, async ({ page }) => {
+    test(`Auth submission treats XSS vector as inert input: ${payload.slice(0, 40)}`, async ({
+      page,
+    }) => {
       // Track if any JS from our payload executes
       await page.addInitScript(() => {
         (window as Window & { __xss_triggered?: boolean }).__xss_triggered = false;
       });
 
-      // Navigate to auth — a commonly available unauthenticated page
-      await page.goto(`${APP_URL}/auth`, { waitUntil: 'domcontentloaded' });
+      const { emailInput } = await submitRejectedAuthForm(page, payload, 'XssProbePassword123!');
 
-      // Try injecting into any visible text input
-      const inputs = ['input[type="text"]', 'input[type="email"]', 'input[name="email"]'];
-      for (const selector of inputs) {
-        await fillIfVisible(page, selector, payload);
-      }
-
-      // Attempt to submit if a submit button is visible
-      try {
-        const submitBtn = page.locator('button[type="submit"], button:has-text("Sign in"), button:has-text("Login")').first();
-        if (await submitBtn.isVisible({ timeout: 1000 })) {
-          await submitBtn.click({ timeout: 2000 });
-          // Wait briefly for any reactive rendering
-          await page.waitForTimeout(500);
-        }
-      } catch {
-        // No submit button found — that's fine
-      }
+      // The claim is deliberately narrow: the production form submitted the
+      // exact hostile value, rendered only the generic rejection, preserved
+      // it as input text, and did not interpret it as markup/script.
+      await expect(emailInput).toHaveValue(payload);
 
       // Verify XSS did not execute
       const xssTriggered = await page.evaluate(
-        () => (window as Window & { __xss_triggered?: boolean }).__xss_triggered ?? false,
+        () => (window as Window & { __xss_triggered?: boolean }).__xss_triggered ?? false
       );
       expect(xssTriggered, `XSS payload executed: ${payload}`).toBe(false);
     });
   }
 
-  test('Content-Type is application/json for API responses (prevents MIME sniffing XSS)', async ({ request: req }: { request: APIRequestContext }) => {
+  test('Content-Type is application/json for API responses (prevents MIME sniffing XSS)', async ({
+    request: req,
+  }: {
+    request: APIRequestContext;
+  }) => {
     const response = await req.get(`${API_URL}/health`).catch(() => null);
     if (!requireApi(response, test.info().title)) return;
     const contentType = response.headers()['content-type'] ?? '';
@@ -113,12 +143,14 @@ test.describe('CSRF Protection', () => {
     ];
 
     for (const { method, path } of endpoints) {
-      const response = await req.fetch(`${API_URL}${path}`, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        data: JSON.stringify({ test: 'csrf-probe' }),
-        failOnStatusCode: false,
-      }).catch(() => null);
+      const response = await req
+        .fetch(`${API_URL}${path}`, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          data: JSON.stringify({ test: 'csrf-probe' }),
+          failOnStatusCode: false,
+        })
+        .catch(() => null);
 
       // A bare `continue` used to sit here. Nothing listens on API_URL in any
       // CI job — playwright.config only starts the Vite server on 8080 and no
@@ -133,20 +165,24 @@ test.describe('CSRF Protection', () => {
 
       expect(
         [401, 403],
-        `${method} ${path} should require auth (got ${response.status()})`,
+        `${method} ${path} should require auth (got ${response.status()})`
       ).toContain(response.status());
     }
   });
 
-  test('Cross-origin request to API returns no auth cookie (SameSite enforcement)', async ({ context }) => {
+  test('Cross-origin request to API returns no auth cookie (SameSite enforcement)', async ({
+    context,
+  }) => {
     // Create a page that simulates an attacker origin
     const attackPage = await context.newPage();
     await attackPage.setExtraHTTPHeaders({ Origin: 'https://evil-site.example.com' });
 
-    const response = await attackPage.request.post(`${API_URL}/auth/login`, {
-      data: { email: 'csrf@test.invalid', password: 'wrong' },
-      failOnStatusCode: false,
-    }).catch(() => null);
+    const response = await attackPage.request
+      .post(`${API_URL}/auth/login`, {
+        data: { email: 'csrf@test.invalid', password: 'wrong' },
+        failOnStatusCode: false,
+      })
+      .catch(() => null);
 
     if (!response) {
       // Close the page BEFORE the guard: requireApi throws under
@@ -157,10 +193,9 @@ test.describe('CSRF Protection', () => {
     }
 
     const corsHeader = response.headers()['access-control-allow-origin'] ?? '';
-    expect(
-      corsHeader,
-      'Evil origin must not be granted CORS access',
-    ).not.toContain('evil-site.example.com');
+    expect(corsHeader, 'Evil origin must not be granted CORS access').not.toContain(
+      'evil-site.example.com'
+    );
 
     await attackPage.close();
   });
@@ -170,20 +205,23 @@ test.describe('CSRF Protection', () => {
 // 3. Authentication Bypass Attempts
 // ---------------------------------------------------------------------------
 test.describe('Authentication Bypass', () => {
-  const PROTECTED_ROUTES = [
-    '/admin/dashboard',
-    '/finance/dashboard',
-    '/staff',
-    '/teacher/home',
-  ];
+  const PROTECTED_ROUTES = ['/admin/dashboard', '/finance/dashboard', '/staff', '/teacher/home'];
 
   for (const route of PROTECTED_ROUTES) {
     test(`Unauthenticated access to ${route} is redirected`, async ({ page }) => {
       // Navigate to root first to clear storage on the correct origin
       await page.goto(APP_URL, { waitUntil: 'domcontentloaded' });
       await page.evaluate(() => {
-        try { window.localStorage.clear(); } catch { /* ignore */ }
-        try { window.sessionStorage.clear(); } catch { /* ignore */ }
+        try {
+          window.localStorage.clear();
+        } catch {
+          /* ignore */
+        }
+        try {
+          window.sessionStorage.clear();
+        } catch {
+          /* ignore */
+        }
       });
       await page.context().clearCookies();
 
@@ -198,12 +236,11 @@ test.describe('Authentication Bypass', () => {
       const parsedUrl = new URL(finalUrl);
 
       // The app redirects unauthenticated users to / (landing) or /auth
-      const isRedirectedAway =
-        !parsedUrl.pathname.startsWith(route);
+      const isRedirectedAway = !parsedUrl.pathname.startsWith(route);
 
       expect(
         isRedirectedAway,
-        `${route} is accessible without authentication (URL: ${finalUrl})`,
+        `${route} is accessible without authentication (URL: ${finalUrl})`
       ).toBe(true);
     });
   }
@@ -212,21 +249,22 @@ test.describe('Authentication Bypass', () => {
     // Craft a plausible-looking but unsigned JWT (header.payload.invalidsig)
     const fakeHeader = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
     const fakePayload = btoa(
-      JSON.stringify({ sub: 'attacker', role: 'platform_admin', iat: Date.now() }),
+      JSON.stringify({ sub: 'attacker', role: 'platform_admin', iat: Date.now() })
     );
     const fakeJwt = `${fakeHeader}.${fakePayload}.invalidsignature`;
 
-    const response = await req.get(`${API_URL}/students`, {
-      headers: { Authorization: `Bearer ${fakeJwt}` },
-      failOnStatusCode: false,
-    }).catch(() => null);
+    const response = await req
+      .get(`${API_URL}/students`, {
+        headers: { Authorization: `Bearer ${fakeJwt}` },
+        failOnStatusCode: false,
+      })
+      .catch(() => null);
 
     if (!requireApi(response, test.info().title)) return;
 
-    expect(
-      [401, 403],
-      `Forged JWT should be rejected (got ${response.status()})`,
-    ).toContain(response.status());
+    expect([401, 403], `Forged JWT should be rejected (got ${response.status()})`).toContain(
+      response.status()
+    );
   });
 
   test('Expired JWT is rejected', async ({ request: req }) => {
@@ -237,21 +275,22 @@ test.describe('Authentication Bypass', () => {
         sub: 'test-user',
         exp: Math.floor(Date.now() / 1000) - 3600, // 1 hour in the past
         iat: Math.floor(Date.now() / 1000) - 7200,
-      }),
+      })
     );
     const expiredJwt = `${fakeHeader}.${fakePayload}.invalidsignature`;
 
-    const response = await req.get(`${API_URL}/students`, {
-      headers: { Authorization: `Bearer ${expiredJwt}` },
-      failOnStatusCode: false,
-    }).catch(() => null);
+    const response = await req
+      .get(`${API_URL}/students`, {
+        headers: { Authorization: `Bearer ${expiredJwt}` },
+        failOnStatusCode: false,
+      })
+      .catch(() => null);
 
     if (!requireApi(response, test.info().title)) return;
 
-    expect(
-      [401, 403],
-      `Expired JWT should be rejected (got ${response.status()})`,
-    ).toContain(response.status());
+    expect([401, 403], `Expired JWT should be rejected (got ${response.status()})`).toContain(
+      response.status()
+    );
   });
 });
 
@@ -285,14 +324,14 @@ test.describe('Session Fixation', () => {
     // did not create or consume it — JWT-based auth is inherently resistant
     // to session fixation.
     const authCookies = cookies.filter(
-      (c) => (c.name.includes('auth') || c.name.includes('token')) && c.value !== INJECTED_SESSION,
+      (c) => (c.name.includes('auth') || c.name.includes('token')) && c.value !== INJECTED_SESSION
     );
 
     // The app should not have set any auth-related cookies from the injected session
     // (Supabase stores tokens in localStorage, not cookies)
     expect(
       authCookies.length,
-      'App should not create auth cookies from an injected session cookie',
+      'App should not create auth cookies from an injected session cookie'
     ).toBe(0);
   });
 });
@@ -318,20 +357,21 @@ test.describe('Clickjacking Prevention', () => {
     expect(
       hasXFrameDeny || hasCspFrameAncestors,
       `Neither X-Frame-Options nor CSP frame-ancestors set. ` +
-      `X-Frame-Options="${xFrameOptions}", CSP frame-ancestors present: ${hasCspFrameAncestors}`,
+        `X-Frame-Options="${xFrameOptions}", CSP frame-ancestors present: ${hasCspFrameAncestors}`
     ).toBe(true);
   });
 
   test('API endpoint returns X-Frame-Options: DENY', async ({ request: req }) => {
-    const response = await req.get(`${API_URL}/health`, { failOnStatusCode: false }).catch(() => null);
+    const response = await req
+      .get(`${API_URL}/health`, { failOnStatusCode: false })
+      .catch(() => null);
 
     if (!requireApi(response, test.info().title)) return;
 
     const xFrameOptions = response.headers()['x-frame-options'] ?? '';
-    expect(
-      xFrameOptions.toUpperCase(),
-      'API should not be embeddable in iframes',
-    ).toContain('DENY');
+    expect(xFrameOptions.toUpperCase(), 'API should not be embeddable in iframes').toContain(
+      'DENY'
+    );
   });
 });
 
@@ -339,22 +379,14 @@ test.describe('Clickjacking Prevention', () => {
 // 6. Sensitive Data Exposure
 // ---------------------------------------------------------------------------
 test.describe('Sensitive Data Exposure', () => {
-  test('Login error does not reveal whether email exists', async ({ page }) => {
-    await page.goto(`${APP_URL}/auth`, { waitUntil: 'domcontentloaded' });
+  test('Generic invalid-credentials response does not reveal whether an account exists', async ({
+    page,
+  }) => {
+    const submittedEmail = 'nonexistent-user@test.invalid';
+    const submittedPassword = 'WrongPassword123!';
+    await submitRejectedAuthForm(page, submittedEmail, submittedPassword);
 
-    // Try a non-existent email
-    await fillIfVisible(page, 'input[type="email"], input[name="email"]', 'nonexistent-user@test.invalid');
-    await fillIfVisible(page, 'input[type="password"], input[name="password"]', 'WrongPassword123!');
-
-    const submitBtn = page.locator(
-      'button[type="submit"], button:has-text("Sign in"), button:has-text("Login")',
-    ).first();
-    if (await submitBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await submitBtn.click();
-      await page.waitForTimeout(1500);
-    }
-
-    const pageText = (await page.textContent('body') ?? '').toLowerCase();
+    const pageText = ((await page.textContent('body')) ?? '').toLowerCase();
 
     // The error message must NOT confirm whether the email account exists
     const USER_ENUMERATION_PHRASES = [
@@ -368,7 +400,7 @@ test.describe('Sensitive Data Exposure', () => {
     for (const phrase of USER_ENUMERATION_PHRASES) {
       expect(
         pageText,
-        `Error message reveals account existence (phrase: "${phrase}")`,
+        `Error message reveals account existence (phrase: "${phrase}")`
       ).not.toContain(phrase);
     }
   });
@@ -379,7 +411,7 @@ test.describe('Sensitive Data Exposure', () => {
       waitUntil: 'domcontentloaded',
     });
 
-    const bodyText = (await page.textContent('body') ?? '').toLowerCase();
+    const bodyText = ((await page.textContent('body')) ?? '').toLowerCase();
     const STACK_TRACE_INDICATORS = [
       'at object.<anonymous>',
       'at module.exports',
@@ -392,13 +424,17 @@ test.describe('Sensitive Data Exposure', () => {
     for (const indicator of STACK_TRACE_INDICATORS) {
       expect(
         bodyText,
-        `Stack trace exposed on error page (indicator: "${indicator}")`,
+        `Stack trace exposed on error page (indicator: "${indicator}")`
       ).not.toContain(indicator);
     }
   });
 
-  test('API /health endpoint does not expose internal version or DB connection strings', async ({ request: req }) => {
-    const response = await req.get(`${API_URL}/health`, { failOnStatusCode: false }).catch(() => null);
+  test('API /health endpoint does not expose internal version or DB connection strings', async ({
+    request: req,
+  }) => {
+    const response = await req
+      .get(`${API_URL}/health`, { failOnStatusCode: false })
+      .catch(() => null);
 
     if (!requireApi(response, test.info().title)) return;
 
@@ -412,10 +448,9 @@ test.describe('Sensitive Data Exposure', () => {
     ];
 
     for (const pattern of SENSITIVE_PATTERNS) {
-      expect(
-        body,
-        `Health endpoint exposes sensitive info matching: ${pattern}`,
-      ).not.toMatch(pattern);
+      expect(body, `Health endpoint exposes sensitive info matching: ${pattern}`).not.toMatch(
+        pattern
+      );
     }
   });
 });
@@ -446,7 +481,7 @@ test.describe('Security Headers via Browser', () => {
     const xContentType = headers['x-content-type-options'];
     expect(
       xContentType,
-      'X-Content-Type-Options is missing — responses can be MIME-sniffed',
+      'X-Content-Type-Options is missing — responses can be MIME-sniffed'
     ).toBeTruthy();
     expect((xContentType ?? '').toLowerCase()).toContain('nosniff');
   });

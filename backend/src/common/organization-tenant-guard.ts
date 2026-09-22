@@ -129,21 +129,28 @@ export async function resolveActorCapabilityOrganizationId(
 }
 
 /**
- * Resolve the `organization_id` for a NOT-NULL org FK that the client must NOT
- * be trusted to supply — stamps it from the caller's tenant. Mirrors the
- * tenant→org resolution in activities-core / course-materials. Throws 404 when
- * the tenant has no organization (a misconfigured tenant), which is the same
- * fail-closed behaviour those services use, rather than letting a NULL hit the
- * NOT-NULL column and surface as an opaque 500.
+ * Resolve the only non-group leaf for legacy paths that have no actor scope.
+ * A group root is never an operational default, and more than one leaf is
+ * ambiguous, so this helper fails closed instead of choosing query-order state.
+ * New writes should use resolveActorCapabilityOrganizationId whenever an actor
+ * identity is available.
  */
 export async function resolveTenantOrganizationId(
   prisma: PrismaService,
   tenantId: string,
 ): Promise<string> {
-  const org = await prisma.organizations.findFirst({
-    where: { tenant_id: tenantId },
+  const organizations = await prisma.organizations.findMany({
+    where: { tenant_id: tenantId, type: { not: 'group' } },
     select: { id: true },
+    take: 2,
   });
-  if (!org) throw new NotFoundException('Organization not found for tenant');
-  return org.id;
+  if (organizations.length === 0) {
+    throw new NotFoundException('School organization not found for tenant');
+  }
+  if (organizations.length > 1) {
+    throw new ForbiddenException(
+      'This tenant holds several schools; the school scope is required',
+    );
+  }
+  return organizations[0].id;
 }

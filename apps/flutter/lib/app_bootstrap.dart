@@ -37,24 +37,31 @@ Future<void> initCritical() async {
     url: supabaseBuildUrl,
     publishableKey: supabaseBuildPublishableKey,
   );
-  await Supabase.initialize(
-    url: supabaseBuildUrl,
-    // F-056: anonKey is deprecated in supabase_flutter; publishableKey is the
-    // replacement (same value source — the project's publishable/anon key).
-    publishableKey: supabaseBuildPublishableKey,
-    // Persist the session (incl. the long-lived refresh_token) in the
-    // hardware-backed keystore, not plaintext shared_prefs XML. The default
-    // SharedPreferencesLocalStorage leaves the refresh token readable on rooted
-    // devices / adb backups / FS-reading malware — a silent-takeover vector.
-    authOptions: FlutterAuthClientOptions(
-      localStorage: SecureSupabaseLocalStorage(
-        // Mirror supabase_flutter's default key so any pre-existing plaintext
-        // session is found and migrated into the keystore on first run.
-        persistSessionKey:
-            'sb-${Uri.parse(supabaseBuildUrl).host.split('.').first}-auth-token',
-      ),
-    ),
+  final sessionStorage = SecureSupabaseLocalStorage(
+    persistSessionKey:
+        'sb-${Uri.parse(supabaseBuildUrl).host.split('.').first}-auth-token',
   );
+  // Finish migration before the SDK constructs a client or reads credentials.
+  // Its second initialize call is idempotent after this successful preflight.
+  await sessionStorage.initialize();
+  try {
+    await Supabase.initialize(
+      url: supabaseBuildUrl,
+      // F-056: anonKey is deprecated in supabase_flutter; publishableKey is the
+      // replacement (same value source — the project's publishable/anon key).
+      publishableKey: supabaseBuildPublishableKey,
+      // Platform-backed session custody; backup and device compromise properties
+      // still require the separately approved native custody evidence.
+      authOptions: FlutterAuthClientOptions(
+        localStorage: sessionStorage,
+      ),
+    );
+  } catch (_) {
+    // SDK initialization marks its singleton initialized before storage reads.
+    // Retrying must not silently reuse a partially initialized client.
+    await Supabase.instance.dispose();
+    rethrow;
+  }
 }
 
 /// Initialise services that are NOT required for the first rendered frame.

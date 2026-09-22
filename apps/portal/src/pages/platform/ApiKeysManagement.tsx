@@ -5,10 +5,8 @@
 
 import CircularProgress from "@mui/material/CircularProgress";
 import KeyIcon from "@mui/icons-material/Key";
-import AddIcon from "@mui/icons-material/Add";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
@@ -47,17 +45,13 @@ export default function ApiKeysManagement() {
   return (
     <DashboardLayout>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box>
           <div>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>API Keys</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
               Review metadata-only records; none authenticate platform requests
             </Box>
           </div>
-          <Button disabled title="Unavailable until API-key authentication is implemented">
-            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
-            Issuance unavailable
-          </Button>
         </Box>
 
         <APIKeyAvailabilityNotice />
@@ -101,7 +95,7 @@ export default function ApiKeysManagement() {
         <Card>
           <CardHeader>
             <CardTitle>API Keys</CardTitle>
-            <CardDescription>Metadata retained for review and deletion</CardDescription>
+            <CardDescription>Metadata retained for read-only review</CardDescription>
           </CardHeader>
           <CardContent>
             {apiKeys && apiKeys.length > 0 ? (

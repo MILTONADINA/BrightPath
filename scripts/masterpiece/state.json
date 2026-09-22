@@ -83,7 +83,7 @@
     },
     {
       "cause": "no-production-reachability",
-      "remedy": "REMEDY \u2014 PROVE PRODUCTION REACHABILITY BEFORE REPORTING: Name the production entry point, route/screen/job, caller chain, and active role or capability that lets a real user execute the exact branch. A mounted component is still unreachable when no active capability can open it. If this proof fails, classify dead/config code accurately; do not report a user-facing defect. This requirement moved an independent sample from 31% to 88% confirmed.",
+      "remedy": "REMEDY \u2014 PROVE BOTH REACHABILITY AXES BEFORE REPORTING: First name the current production entry point, route/screen/job, caller chain, and active role/capability, or state that current live impact is contained. Then prove whether the exact code is compiled, mounted, catalogued, or otherwise admitted for a claimed or intended release profile. A temporary/global deny may refute present user impact; it does not refute an activation blocker in dormant product code. Only code proven dead, removed, or authoritatively out of scope may be dismissed on reachability alone. Classify the outcome accurately. The original current-impact check moved an independent sample from 31% to 88% confirmed; this refinement prevents containment from laundering dormant defects.",
       "source_round": 124,
       "refutations": 3,
       "timestamp": "2026-09-02T01:45:00-05:00",

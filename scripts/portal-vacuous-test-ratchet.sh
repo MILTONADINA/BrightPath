@@ -72,7 +72,7 @@ cd "$(dirname "$0")/.." || { echo "FAIL: repo root not found"; exit 1; }
 # too — gate [11]'s assertion-free ratchet only ever counted `catch (_) {}`
 # swallow blocks, and gate [34] only ever walked apps/portal/src, so a backend
 # `it()` with NO assertion at all was invisible to both while still feeding the
-# 99/99/99/80 coverage gate. Override SCAN_ROOT/BASELINE_FILE/TEST_SUFFIXES/
+# 99/99/99/81 coverage gate. Override SCAN_ROOT/BASELINE_FILE/TEST_SUFFIXES/
 # MIN_* to point it at another tree; the defaults remain the portal.
 BASELINE_FILE="${BASELINE_FILE:-apps/portal/.vacuous-test-baseline}"
 SCAN_ROOT="${SCAN_ROOT:-apps/portal/src}"

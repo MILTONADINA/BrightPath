@@ -12,6 +12,7 @@ import { AttendanceSessionsService } from './attendance-sessions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { AuditService } from '../audit/audit.service';
+import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 
 describe('AttendanceService', () => {
   let service: AttendanceService;
@@ -155,7 +156,13 @@ describe('AttendanceService', () => {
     (mockPrismaService as any).attendance_records.findMany = jest
       .fn()
       .mockImplementation(({ where }: any) =>
-        Promise.resolve((where.id?.in ?? []).map((id: string) => ({ id }))),
+        Promise.resolve(
+          (where.id?.in ?? []).map((id: string) => ({
+            id,
+            class_id: 'class-1',
+            date: new Date('2026-02-10T00:00:00.000Z'),
+          })),
+        ),
       );
     (mockPrismaService as any).students.findMany = jest
       .fn()
@@ -165,6 +172,11 @@ describe('AttendanceService', () => {
   };
 
   const withAttendanceVersion = (tx: any) => {
+    tx.classes ??= mockPrismaService.classes;
+    tx.class_sections ??= mockPrismaService.class_sections;
+    tx.class_subjects ??= mockPrismaService.class_subjects;
+    tx.staff ??= mockPrismaService.staff;
+    tx.student_enrollments ??= mockPrismaService.student_enrollments;
     tx.attendance_records ??= {};
     tx.attendance_records.findMany ??= jest
       .fn()
@@ -198,6 +210,14 @@ describe('AttendanceService', () => {
         ),
     };
   };
+
+  const markAuthorization = (userId = 'user-1') =>
+    createAttendanceMarkAuthorization({
+      userId,
+      tenantId: 'tenant-1',
+      authorizedRoleRows: [{ role: 'teacher', organization_id: null }],
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    });
 
   // ===== createRecord =====
 
@@ -507,7 +527,13 @@ describe('AttendanceService', () => {
       const recordInClass1 = () => {
         (mockPrismaService as any).attendance_records.findMany = jest
           .fn()
-          .mockResolvedValue([{ id: 'rec-1', class_id: 'class-1' }]);
+          .mockResolvedValue([
+            {
+              id: 'rec-1',
+              class_id: 'class-1',
+              date: new Date('2026-02-10T00:00:00.000Z'),
+            },
+          ]);
       };
 
       const allowWrite = () => {
@@ -596,6 +622,8 @@ describe('AttendanceService', () => {
   // ===== validateStudentEnrollments =====
 
   describe('validateStudentEnrollments', () => {
+    const attendanceDate = new Date('2026-02-10T00:00:00.000Z');
+
     it('should pass when all students are enrolled', async () => {
       (mockPrismaService as any).student_enrollments = {
         findMany: jest
@@ -604,7 +632,12 @@ describe('AttendanceService', () => {
       };
 
       await expect(
-        service.validateStudentEnrollments(['s1', 's2'], 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          ['s1', 's2'],
+          'class-1',
+          'tenant-1',
+          attendanceDate,
+        ),
       ).resolves.toBeUndefined();
     });
 
@@ -618,13 +651,19 @@ describe('AttendanceService', () => {
           ['s1', 's2', 's3'],
           'class-1',
           'tenant-1',
+          attendanceDate,
         ),
       ).rejects.toThrow('Students not enrolled in this class: s2, s3');
     });
 
     it('should do nothing for empty student list', async () => {
       await expect(
-        service.validateStudentEnrollments([], 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          [],
+          'class-1',
+          'tenant-1',
+          attendanceDate,
+        ),
       ).resolves.toBeUndefined();
     });
   });
@@ -1288,7 +1327,7 @@ describe('AttendanceService', () => {
         .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       const result = await service.markBulkAttendance(
-        'user-1',
+        markAuthorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1', 's2'],
@@ -1343,7 +1382,7 @@ describe('AttendanceService', () => {
         .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       await service.markBulkAttendance(
-        'user-1',
+        markAuthorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1'],
@@ -1366,18 +1405,16 @@ describe('AttendanceService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('should throw when user has no tenant', async () => {
-      mockUserProfile(null);
-
+    it('should reject an untrusted partial authorization context', async () => {
       await expect(
         service.markBulkAttendance(
-          'user-1',
+          { userId: 'user-1', tenantId: '' } as any,
           'class-1',
           new Date(),
           ['s1'],
           'present',
         ),
-      ).rejects.toThrow('User not found or no tenant associated');
+      ).rejects.toThrow('Trusted attendance authorization is required');
     });
 
     it('should throw when students not enrolled', async () => {
@@ -1388,7 +1425,7 @@ describe('AttendanceService', () => {
 
       await expect(
         service.markBulkAttendance(
-          'user-1',
+          markAuthorization(),
           'class-1',
           new Date(),
           ['s1', 's2'],

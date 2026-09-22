@@ -6,6 +6,7 @@ import {
   evaluateCommSendPermission,
   type CommSendVerdict,
 } from '../communication/comm-send-permission.guard';
+import { communicationMatrixRowsForChannel } from '../communication/comm-send-permission-channel.helper';
 import { loadConversationRecipientIds } from './messages-participant-read.helper';
 import { listAuthorizedRelationshipConversationRecipientIds } from './conversation-recipient-directory.helper';
 import {
@@ -127,21 +128,24 @@ export class ConversationSendPolicyService {
     tenantId: string,
     senderRoles: string[],
   ): Promise<CommSendVerdict> {
-    const rows = await this.prisma.communication_role_permissions.findMany({
-      // prisma-scan-allow-unbounded: every row in the finite in-app role
-      // matrix contributes to its configured/unconfigured union semantics.
-      where: {
-        tenant_id: tenantId,
-        channel: { equals: 'in_app', mode: 'insensitive' },
-      },
-      select: {
-        role: true,
-        can_send: true,
-        can_broadcast: true,
-        requires_approval: true,
-        daily_limit: true,
-      },
-    });
-    return evaluateCommSendPermission(rows, senderRoles, 'send');
+    const tenantRows =
+      await this.prisma.communication_role_permissions.findMany({
+        where: { tenant_id: tenantId },
+        select: {
+          role: true,
+          channel: true,
+          can_send: true,
+          can_broadcast: true,
+          requires_approval: true,
+          daily_limit: true,
+        },
+        // prisma-scan-allow-unbounded: every tenant row is needed because legacy
+        // channel spelling is canonicalized after the read.
+      });
+    return evaluateCommSendPermission(
+      communicationMatrixRowsForChannel(tenantRows, 'in_app'),
+      senderRoles,
+      'send',
+    );
   }
 }

@@ -57,7 +57,7 @@ describe('PRODUCTION_CSP', () => {
 
   it('allows Supabase in connect-src', () => {
     expect(PRODUCTION_CSP['connect-src']).toContain('https://*.supabase.co');
-    expect(PRODUCTION_CSP['connect-src']).toContain('wss://*.supabase.co');
+    expect(PRODUCTION_CSP['connect-src']).not.toContain('wss://*.supabase.co');
   });
 
   it('allows Google Fonts in font-src and style-src', () => {

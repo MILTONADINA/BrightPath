@@ -1,4 +1,4 @@
-import { Injectable, Inject, forwardRef, Optional } from '@nestjs/common';
+import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { resolveCreateLetterGrade } from './grades-create-letter.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -20,7 +20,6 @@ import {
   calculateLetterGrade,
   loadGradeRanges,
 } from './grades-scale.helper';
-import { EventsService } from '../events/events.service';
 
 // Re-exported for backward compatibility with prior `GradeRange` import sites.
 export type { GradeRange } from './grades-scale.helper';
@@ -32,7 +31,6 @@ export class GradesCrudService {
     @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
     private upsertService: GradesUpsertService,
     private ownership: GradesOwnershipService,
-    @Optional() private events?: EventsService,
   ) {}
 
   calculateLetterGrade(
@@ -145,12 +143,7 @@ export class GradesCrudService {
   async publish(id: string, tenantId: string, userId: string) {
     await this.findGradeOrThrow(id, tenantId); // 404 if absent/deleted
     await publishGradeCas(this.prisma, this.auditService, id, tenantId, userId);
-    const grade = await this.findGradeOrThrow(id, tenantId);
-    this.events?.emitGradePosted(tenantId, userId, {
-      id: grade.id,
-      studentId: grade.student_id,
-    });
-    return grade;
+    return this.findGradeOrThrow(id, tenantId);
   }
 
   async publishBulk(ids: string[], tenantId: string, userId: string) {

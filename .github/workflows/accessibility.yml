@@ -2,7 +2,7 @@ name: Accessibility Testing
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, dev]
     paths:
       - 'apps/portal/**'
       - 'packages/**'
@@ -11,7 +11,7 @@ on:
       - 'pnpm-workspace.yaml'
       - '.github/workflows/accessibility.yml'
   pull_request:
-    branches: [main, develop]
+    branches: [main, dev]
     paths:
       - 'apps/portal/**'
       - 'packages/**'

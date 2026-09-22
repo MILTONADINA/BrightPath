@@ -172,6 +172,7 @@ describe('communication current canonical coverage closure', () => {
           findMany: jest.fn().mockResolvedValue([
             {
               role: 'admin',
+              channel: 'sms',
               can_send: true,
               can_broadcast: true,
               requires_approval: false,
@@ -183,6 +184,8 @@ describe('communication current canonical coverage closure', () => {
       const request = {
         user: { tenant_id: 'tenant-a' },
         authorizedRoles: ['admin'],
+        authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+        organizationScope: { tenantWide: true, organizationIds: [] },
       };
       const context = {
         getHandler: () => undefined,
@@ -240,9 +243,22 @@ describe('communication current canonical coverage closure', () => {
     });
 
     it('persists an explicit approval requirement on an existing matrix row', async () => {
-      const prisma = {
+      const tx = {
         communication_role_permissions: {
-          findFirst: jest.fn().mockResolvedValue({ id: 'permission-a' }),
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: 'permission-a',
+              tenant_id: 'tenant-a',
+              role: 'teacher',
+              channel: 'email',
+              can_send: true,
+              can_broadcast: false,
+              requires_approval: false,
+              daily_limit: null,
+              created_at: null,
+              updated_at: null,
+            },
+          ]),
           update: jest.fn().mockResolvedValue({
             id: 'permission-a',
             role: 'teacher',
@@ -253,6 +269,11 @@ describe('communication current canonical coverage closure', () => {
           }),
         },
       };
+      const prisma = {
+        $transaction: jest.fn(
+          (operation: (client: typeof tx) => Promise<unknown>) => operation(tx),
+        ),
+      };
       await new CommunicationRolePermissionsService(prisma as never).upsert(
         'tenant-a',
         {
@@ -260,8 +281,9 @@ describe('communication current canonical coverage closure', () => {
           requires_approval: true,
         },
       );
-      expect(prisma.communication_role_permissions.update).toHaveBeenCalledWith(
+      expect(tx.communication_role_permissions.update).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { id: 'permission-a', tenant_id: 'tenant-a' },
           data: expect.objectContaining({ requires_approval: true }),
         }),
       );

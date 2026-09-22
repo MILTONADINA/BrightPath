@@ -15,27 +15,14 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({
-    profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' },
-    roles: [{ role: 'admin' }],
-    hasRole: () => true,
-    isLoading: false,
-    user: { id: 'u1' },
-    tenantId: 't1',
-    getCurrentTenantId: () => 't1',
-  }),
-}));
-
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
 }));
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  invokeEdgeFunction: vi.fn(),
-}));
+const { downloadUserGuidePdf } = vi.hoisted(() => ({ downloadUserGuidePdf: vi.fn() }));
+vi.mock('@/lib/user-guide-pdf', () => ({ downloadUserGuidePdf }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => (
@@ -74,7 +61,6 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 import { UserGuideSection } from '@/components/settings/UserGuideSection';
-import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -90,19 +76,11 @@ describe('UserGuideSection', () => {
     expect(container).toBeTruthy();
   });
 
-  it('requests the authenticated primary role and makes no school-personalization claim', async () => {
-    vi.mocked(invokeEdgeFunction).mockResolvedValue(new Uint8Array([1, 2, 3]));
-    vi.stubGlobal('URL', {
-      ...URL,
-      createObjectURL: vi.fn(() => 'blob:guide'),
-      revokeObjectURL: vi.fn(),
-    });
+  it('downloads the version-controlled guide without an Edge transport', async () => {
+    downloadUserGuidePdf.mockResolvedValue(undefined);
     wrap(<UserGuideSection />);
     fireEvent.click(screen.getByText('Download PDF User Guide'));
-    await waitFor(() =>
-      expect(invokeEdgeFunction).toHaveBeenCalledWith('generate-user-guide', { role: 'admin' })
-    );
-    expect(document.body.textContent).not.toMatch(/personalized for your school/i);
-    vi.unstubAllGlobals();
+    await waitFor(() => expect(downloadUserGuidePdf).toHaveBeenCalledTimes(1));
+    expect(document.body.textContent).toMatch(/generated locally from version-controlled/i);
   });
 });

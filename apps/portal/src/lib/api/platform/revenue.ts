@@ -1,11 +1,10 @@
 /**
- * Platform API — Revenue, Plan Catalog, DB-replacement helpers, Maintenance Mode (extended)
+ * Platform API — Revenue, plan catalog, and DB-replacement helpers
  */
 
 import { backendApi } from '../backend-api-client';
 import { fetchAllPlatformTenantRows } from './tenant-pages';
 import { fetchAllFilteredAuditLogs } from './audit-log-pages';
-import type { RateLimitConfig } from './types';
 import { mapPlanCatalog, mapPlanFeatures, unwrapList, type BackendPlan } from './revenue-mappers';
 import { normalizeMrrData, normalizeMonthlyRevenue, normalizeOutstanding, normalizeRevenueByCountry, normalizeRevenueByPlan, normalizeTopTenants } from './revenue-response';
 import { requireCurrencyBuckets, requireExactWireMoney, requireRecord } from './exact-response';
@@ -254,42 +253,4 @@ export async function fetchPlanFeatures(): Promise<PlanFeatureItem[]> {
 export async function deletePlanCatalogItem(planId: string): Promise<void> {
   // Plan deletion lives under the finance platform-writes controller.
   await backendApi.delete(`/finance/subscription-plans/${planId}`);
-}
-
-// ============================================================================
-// MAINTENANCE MODE (direct DB replacement helpers)
-// ============================================================================
-
-export interface PlatformMaintenanceConfig {
-  id?: string;
-  enabled: boolean;
-  message: string;
-  scheduled_start?: string;
-  scheduled_end?: string;
-  allowed_ips?: string[];
-  updated_at?: string;
-  updated_by?: string;
-}
-
-export async function fetchPlatformMaintenanceMode(): Promise<PlatformMaintenanceConfig> {
-  // Canonical route is /platform/maintenance (not /maintenance-mode).
-  const { data } = await backendApi.get<PlatformMaintenanceConfig>('/platform/maintenance');
-  return data;
-}
-
-export async function updatePlatformMaintenanceMode(config: Partial<PlatformMaintenanceConfig>): Promise<void> {
-  await backendApi.put('/platform/maintenance', config);
-}
-
-// ============================================================================
-// RATE LIMIT CONFIG (direct DB replacement helpers)
-// ============================================================================
-
-export async function fetchRateLimitConfigsList(): Promise<RateLimitConfig[]> {
-  const { data } = await backendApi.get<RateLimitConfig[]>('/platform/rate-limits');
-  return data;
-}
-
-export async function updateRateLimitConfigById(id: string, updates: Partial<RateLimitConfig>): Promise<void> {
-  await backendApi.patch(`/platform/rate-limits/${id}`, updates);
 }

@@ -1,4 +1,28 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+const primaryAuthenticationFailureMessage = 'Invalid email or password';
+
+/// Deliberately contains no provider code or diagnostic text. Unauthenticated
+/// callers must not be able to distinguish unknown, disabled, or rejected
+/// identities from the exception that crosses this adapter boundary.
+class PrimaryAuthenticationFailure implements Exception {
+  const PrimaryAuthenticationFailure();
+
+  @override
+  String toString() => primaryAuthenticationFailureMessage;
+}
+
+@visibleForTesting
+Future<void> runOpaquePrimaryAuthentication(
+  Future<void> Function() providerSignIn,
+) async {
+  try {
+    await providerSignIn();
+  } catch (_) {
+    throw const PrimaryAuthenticationFailure();
+  }
+}
 
 // Credential calls, kept as free functions so `auth_service.dart` stays under
 // the 200-line Flutter cap. They are DELIBERATELY not an
@@ -14,12 +38,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 Future<void> supabaseSignIn({
   required String email,
   required String password,
-}) async {
-  await Supabase.instance.client.auth.signInWithPassword(
-    email: email,
-    password: password,
-  );
-}
+}) =>
+    runOpaquePrimaryAuthentication(
+      () async => Supabase.instance.client.auth.signInWithPassword(
+        email: email,
+        password: password,
+      ),
+    );
 
 /// Send a password-reset email for [email]. Supabase delivers a recovery
 /// link to the address on file; the caller must surface a deliberately

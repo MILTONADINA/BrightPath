@@ -1,19 +1,14 @@
-import {
-  Injectable,
-  Logger,
-  ForbiddenException,
-  Inject,
-  forwardRef,
-  Optional,
-} from '@nestjs/common';
+import { Injectable, Logger, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notifications/notification.service';
-import { AttendanceBulkService } from './attendance-bulk.service';
-import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import { resolveAttendanceClassOrganizationFromSnapshot } from './attendance-class-ownership.helper';
+import {
+  consumeAttendanceMarkAuthorization,
+  type AttendanceMarkAuthorization,
+} from './attendance-mark-authorization.helper';
 import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
 import { commitBulkAttendance } from './attendance-mark-transaction.helper';
-import { EventsService } from '../events/events.service';
 
 @Injectable()
 export class AttendanceMarkService {
@@ -22,59 +17,46 @@ export class AttendanceMarkService {
   constructor(
     private prisma: PrismaService,
     private notificationService: NotificationService,
-    private bulk: AttendanceBulkService,
     @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
-    @Optional() private events?: EventsService,
   ) {}
 
   async markBulkAttendance(
-    userId: string,
+    authorization: AttendanceMarkAuthorization,
     classId: string,
     date: Date,
     studentIds: string[],
     status: string,
-    roles?: string[],
   ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user || !user.tenant_id)
-      throw new ForbiddenException('User not found or no tenant associated');
+    const snapshot = consumeAttendanceMarkAuthorization(authorization);
+    const { userId, tenantId, authorizedRoleRows } = snapshot;
 
     // R113-37: the real "no future day" bound. The DTO validator can only
     // sanity-check the shape against UTC (it has no tenant, so no timezone);
     // this rejects anything past the TENANT's own calendar day before a single
     // row is written or a single guardian absence alert fans out.
-    await assertNotFutureTenantDay(this.prisma, user.tenant_id, date);
+    await assertNotFutureTenantDay(this.prisma, tenantId, date);
 
     // Object-level authz: a plain teacher may only mark a class assigned to them.
-    await assertCanMarkClass(
+    const organizationId = await resolveAttendanceClassOrganizationFromSnapshot(
       this.prisma,
       userId,
       classId,
-      user.tenant_id,
-      roles,
-    );
-
-    await this.bulk.validateStudentEnrollments(
-      studentIds,
-      classId,
-      user.tenant_id,
+      tenantId,
+      authorizedRoleRows,
     );
 
     const { record, results, newlyAbsentStudentIds } =
       await commitBulkAttendance(this.prisma, {
-        tenantId: user.tenant_id,
-        userId,
+        authorization: snapshot,
         classId,
+        organizationId,
         date,
         studentIds,
         status,
       });
 
     this.auditService.log({
-      tenantId: user.tenant_id,
+      tenantId,
       userId,
       action: 'CREATE',
       resourceType: 'BulkAttendance',
@@ -86,18 +68,10 @@ export class AttendanceMarkService {
         status,
       },
     });
-    this.events?.emitAttendanceUpdate(user.tenant_id, {
-      recordId: record.id,
-      classId,
-      date: date.toISOString(),
-      studentCount: studentIds.length,
-      status,
-    });
-
     if (newlyAbsentStudentIds.length > 0) {
       void this.notifyGuardiansOfAbsence(
         newlyAbsentStudentIds,
-        user.tenant_id,
+        tenantId,
         date,
       ).catch((e) =>
         this.logger.warn(`Failed to notify absent students: ${String(e)}`),

@@ -89,8 +89,9 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
       setSelectedMethod("all");
     } catch (error) {
       if (error instanceof z.ZodError) {
-        setValidationError(error.errors[0].message);
-        toast.error(error.errors[0].message);
+        const message = error.issues[0]?.message ?? "Invalid export request";
+        setValidationError(message);
+        toast.error(message);
       } else {
         const message =
           (axios.isAxiosError(error) &&

@@ -19,7 +19,6 @@ import {
   fetchScheduledJobs,
   fetchSystemHealth,
   fetchLiveActivityFeed,
-  fetchRateLimitConfigs,
   fetchFilteredAuditLogs,
   fetchAuditLogActions,
   fetchAuditLogEntityTypes,
@@ -30,13 +29,12 @@ import {
   type AuditLogEntry,
   type SecurityAuditEvent,
   type ScheduledJob,
-  type RateLimitConfig,
   type AuditLogFilters,
   type FilteredAuditLogEntry,
 } from '@/lib/api/platform';
 
 // Re-export types
-export type { PlatformStats, Tenant, SubscriptionPlan, SupportTicket, AuditLogEntry, SecurityAuditEvent, ScheduledJob, RateLimitConfig, AuditLogFilters, FilteredAuditLogEntry };
+export type { PlatformStats, Tenant, SubscriptionPlan, SupportTicket, AuditLogEntry, SecurityAuditEvent, ScheduledJob, AuditLogFilters, FilteredAuditLogEntry };
 
 // Platform Dashboard
 export function usePlatformStats() {
@@ -162,14 +160,6 @@ export function useBulkTenants() {
       const { fetchTenantsWithPlans } = await import('@/lib/api/platform');
       return fetchTenantsWithPlans();
     },
-  });
-}
-
-// Rate Limit Configuration
-export function useRateLimitConfigs() {
-  return useQuery({
-    queryKey: ['rate-limit-configs'],
-    queryFn: fetchRateLimitConfigs,
   });
 }
 

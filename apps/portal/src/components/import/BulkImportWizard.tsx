@@ -50,6 +50,9 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
     handleValidate,
     handleCommit,
     downloadErrorsCSV,
+    importJob,
+    cancelImportJob,
+    retryImportJob,
   } = useImportWizard(onComplete);
 
   const stepProgress = { upload: 25, "map-preview": 50, validate: 75 };
@@ -123,6 +126,9 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
               onBack={() => setStep("map-preview")}
               onCommit={handleCommit}
               onDownloadErrors={downloadErrorsCSV}
+              importJob={importJob}
+              onCancel={cancelImportJob}
+              onRetry={retryImportJob}
             />
           )}
         </CardContent>

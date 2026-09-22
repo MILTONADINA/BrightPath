@@ -6,12 +6,10 @@
 import { useState } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { EmptyState } from "@/components/shared/EmptyState";
-import AddIcon from "@mui/icons-material/Add";
 import KeyIcon from "@mui/icons-material/Key";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { IconButton, Tooltip } from "@mui/material";
@@ -109,14 +107,6 @@ export default function APIKeysManagement() {
             </Box>
           </CardContent>
         </Card>
-      </Box>
-
-      {/* Actions */}
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <Button disabled aria-label="API-key issuance unavailable" title="Unavailable until API-key authentication is implemented">
-          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          Issuance unavailable
-        </Button>
       </Box>
 
       {/* API Keys Table */}

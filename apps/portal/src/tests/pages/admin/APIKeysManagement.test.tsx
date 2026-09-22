@@ -61,7 +61,6 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/pages/admin/APIKeyDialogs', () => ({
-  CreateAPIKeyDialog: (props: any) => <div data-testid="CreateAPIKeyDialog">{props.children || 'CreateAPIKeyDialog'}</div>,
   RevokeAPIKeyDialog: (props: any) => <div data-testid="RevokeAPIKeyDialog">{props.children || 'RevokeAPIKeyDialog'}</div>
 }));
 
@@ -78,8 +77,9 @@ describe('APIKeysManagement', () => {
     expect(container).toBeTruthy();
     expect(screen.getByText('API-key authentication is not available')).toBeInTheDocument();
     expect(screen.getByText('Not accepted')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'API-key issuance unavailable' })).toBeDisabled();
+    expect(screen.queryByText('Issuance unavailable')).not.toBeInTheDocument();
     expect(screen.queryByText('Create API Key')).not.toBeInTheDocument();
     expect(screen.queryByText('Active')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Revoke key' })).toBeInTheDocument();
   });
 });

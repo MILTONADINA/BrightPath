@@ -5,6 +5,7 @@ import {
   USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE,
 } from "@/lib/invitations/invitationEmail";
 import { setupSchema } from "./acceptInvitationSchema";
+import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 
 export type ValidationErrors = Record<string, string>;
 
@@ -135,9 +136,13 @@ export async function signInInvitedUser(email: string, password: string): Promis
     throw new Error(authenticatedInvitee.error);
   }
 
-  const { error } = await supabase.auth.signInWithPassword({
-    email: normalizedEmail,
-    password,
-  });
-  if (error) throw error;
+  try {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: normalizedEmail,
+      password,
+    });
+    if (error) throw new Error(GENERIC_LOGIN_FAILURE);
+  } catch {
+    throw new Error(GENERIC_LOGIN_FAILURE);
+  }
 }

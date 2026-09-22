@@ -1,5 +1,9 @@
 # Sprint 4: Business Logic Verification
 
+> **HISTORICAL EVIDENCE (2026-03-31).** The Render target below records the
+> environment tested then; it is not current deployment evidence. See
+> [`ADR-002`](architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md).
+
 Date: 2026-03-31
 Tester: CTO (Milton) + Claude Code
 Backend: https://brightpath-1-8lx7.onrender.com

@@ -5,6 +5,9 @@ import { OwnerAnalyticsService } from './owner-analytics.service';
 import { OwnerDashboardService } from './owner-dashboard.service';
 import { OwnerAggregatedReportService } from './owner-aggregated-report.service';
 import { OwnerContextService } from './owner-context.service';
+import type { CreateInstitutionDto } from './dto/create-institution.dto';
+import type { CreateSchoolDto } from './dto/create-school.dto';
+import type { UpdateSchoolDto } from './dto/update-school.dto';
 
 @Injectable()
 export class OwnerService {
@@ -64,16 +67,7 @@ export class OwnerService {
     return this.networkSvc.getInstitutions(tenantId);
   }
 
-  createInstitution(
-    data: {
-      name: string;
-      slug?: string;
-      admin_email: string;
-      admin_name: string;
-      plan_id?: string;
-    },
-    parentTenantId: string,
-  ) {
+  createInstitution(data: CreateInstitutionDto, parentTenantId: string) {
     return this.networkSvc.createInstitution(data, parentTenantId);
   }
 
@@ -82,35 +76,36 @@ export class OwnerService {
   createSchool(
     organizationId: string,
     tenantId: string,
-    data: {
-      name: string;
-      address?: string;
-      phone?: string;
-      email?: string;
-      type?: string;
-    },
+    data: CreateSchoolDto,
     actorUserId: string,
+    operationKey: string,
   ) {
     return this.schoolsSvc.createSchool(
       organizationId,
       tenantId,
       data,
       actorUserId,
+      operationKey,
     );
   }
 
-  updateSchool(
-    schoolId: string,
-    data: {
-      name?: string;
-      address?: string;
-      phone?: string;
-      email?: string;
-      type?: string;
-      is_active?: boolean;
-    },
+  findSchoolProvisioning(
+    organizationId: string,
     tenantId: string,
+    actorUserId: string,
+    operationKey: string,
+    data: CreateSchoolDto,
   ) {
+    return this.schoolsSvc.findSchoolProvisioning(
+      organizationId,
+      tenantId,
+      actorUserId,
+      operationKey,
+      data,
+    );
+  }
+
+  updateSchool(schoolId: string, data: UpdateSchoolDto, tenantId: string) {
     return this.schoolsSvc.updateSchool(schoolId, data, tenantId);
   }
 

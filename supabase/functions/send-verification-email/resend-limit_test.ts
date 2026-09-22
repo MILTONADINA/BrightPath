@@ -266,7 +266,7 @@ class FakeDb {
 const ENTRYPOINT = new URL("./index.ts", import.meta.url);
 
 const loaded = await loadEdgeHandler(ENTRYPOINT, {
-  "https://deno.land/std@0.220.0/http/server.ts": new URL(
+  "../_shared/release-contained-serve.ts": new URL(
     "../_shared/testing/serve-capture.ts",
     import.meta.url,
   ).href,
@@ -465,9 +465,9 @@ async function seedIssuedCode(
 
 Deno.test("the subject under test is the deployed entrypoint, not a copy", () => {
   assertEquals(
-    loaded.rewrites["https://deno.land/std@0.220.0/http/server.ts"],
+    loaded.rewrites["../_shared/release-contained-serve.ts"],
     new URL("../_shared/testing/serve-capture.ts", import.meta.url).href,
-    "serve must be captured, never bound to a port",
+    "the contained serve boundary must be captured, never bound to a port",
   );
   assert(
     loaded.rewrites["./resend-limit.ts"]?.endsWith(

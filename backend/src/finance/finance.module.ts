@@ -108,6 +108,9 @@ import { ServiceRoleBearerGuard } from '../common/guards/service-role-bearer.gua
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { FinanceStudentRecordGuard } from './finance-student-record.guard';
 import { FinanceQuarantineService } from './finance-quarantine.service';
+import { SubscriptionPaymentInitiationController } from './subscription-payment-initiation.controller';
+import { SubscriptionStripePaymentService } from './subscription-stripe-payment.service';
+import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.service';
 
 @Module({
   imports: [PrismaModule, CommonModule, EntitlementsModule],
@@ -161,6 +164,7 @@ import { FinanceQuarantineService } from './finance-quarantine.service';
     PaymentCleanupCronController,
     MobileMoneySettlementController,
     StripeSettlementController,
+    SubscriptionPaymentInitiationController,
   ],
   providers: [
     FeeStructuresService,
@@ -224,6 +228,8 @@ import { FinanceQuarantineService } from './finance-quarantine.service';
     SubscriptionCacheService,
     FinanceStudentRecordGuard,
     FinanceQuarantineService,
+    SubscriptionStripePaymentService,
+    SubscriptionMpesaPaymentService,
   ],
   exports: [
     FeeStructuresService,

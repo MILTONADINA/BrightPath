@@ -9,7 +9,7 @@ on:
       - 'scripts/validate-schema.ts'
       - '.github/workflows/schema-validation.yml'
   push:
-    branches: [main, develop]
+    branches: [main, dev]
     paths:
       - 'supabase/migrations/**'
       - 'apps/portal/src/lib/api/**'

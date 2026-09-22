@@ -1,12 +1,12 @@
 // Minimal DER (ASN.1) reader — just enough to locate the
 // `SubjectPublicKeyInfo` field inside an X.509 certificate.
 //
-// Why this exists: `scripts/extract-cert-pin.sh` (and the openssl recipe in
-// `certificate_pinner.dart`) generate the pin as
+// Why this exists: `scripts/extract-cert-pin.sh` generates a candidate pin as
 // `SHA-256(SubjectPublicKeyInfo DER)`. Hashing the *whole* certificate DER
 // produces a completely different value, so a correctly generated pin could
-// never match and enabling pinning would lock every client out. We therefore
-// extract the SPKI sub-structure and hash exactly those bytes.
+// never match and a future pinning design would lock every client out. We
+// therefore extract the SPKI sub-structure and hash exactly those bytes; this
+// parser is inert and supplies no transport activation path.
 //
 // ```
 // Certificate  ::=  SEQUENCE  {

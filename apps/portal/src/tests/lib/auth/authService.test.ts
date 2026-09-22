@@ -199,13 +199,22 @@ describe('authService', () => {
       expect(result.user.id).toBe('u1');
     });
 
-    it('throws on invalid credentials', async () => {
+    it('maps resolved provider detail to the stable credential failure', async () => {
       auth.signInWithPassword.mockResolvedValueOnce({
         data: null,
-        error: new Error('Invalid login credentials'),
+        error: new Error('User not found'),
       });
       await expect(signInWithPassword('user@test.com', 'wrong')).rejects.toThrow(
-        'Invalid login credentials'
+        'Invalid email or password'
+      );
+    });
+
+    it('maps a thrown provider diagnostic to the same stable failure', async () => {
+      auth.signInWithPassword.mockRejectedValueOnce(
+        new Error('account disabled: internal diagnostic'),
+      );
+      await expect(signInWithPassword('user@test.com', 'wrong')).rejects.toThrow(
+        'Invalid email or password',
       );
     });
   });

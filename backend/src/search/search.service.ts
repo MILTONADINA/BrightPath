@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { MeiliSearch, Index } from 'meilisearch';
 import { initializeSearchIndexes } from './search-index-bootstrap.helper';
+import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 
 export interface SearchResult {
   hits: Record<string, unknown>[];
@@ -57,6 +58,18 @@ export class SearchService implements OnModuleInit {
 
     this.client = new MeiliSearch({ host, apiKey });
     this.logger.log(`Meilisearch client initialized: ${host}`);
+
+    // Index creation/settings updates are external provider mutations, not
+    // harmless client initialization. While no production profile is approved,
+    // INV-AUTHZ-028 requires those mutations to stay behind the same release
+    // boundary as HTTP work. A future accepted release envelope must move this
+    // into an explicitly catalogued, fenced control-plane operation.
+    if (isReleaseRestrictedRuntime(process.env)) {
+      this.logger.warn(
+        'Meilisearch index bootstrap withheld: release authority is unavailable',
+      );
+      return;
+    }
 
     await this.initializeIndexes();
   }

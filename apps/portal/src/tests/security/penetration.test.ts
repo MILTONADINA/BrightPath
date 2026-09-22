@@ -338,7 +338,7 @@ describe('Security Tests - Penetration Testing', () => {
     it('lets the first five attempts through to the identity provider', async () => {
       for (let i = 0; i < 5; i++) {
         const { error } = await attempt();
-        expect(error?.message).toBe('Invalid login credentials');
+        expect(error?.message).toBe('Invalid email or password');
       }
 
       expect(supabase.auth.signInWithPassword).toHaveBeenCalledTimes(5);
@@ -364,7 +364,7 @@ describe('Security Tests - Penetration Testing', () => {
         new RateLimiter('login', 5, 15 * 60 * 1000),
       );
 
-      expect(error?.message).toBe('Invalid login credentials');
+      expect(error?.message).toBe('Invalid email or password');
       expect(supabase.auth.signInWithPassword).toHaveBeenCalledTimes(1);
     });
 
@@ -387,7 +387,11 @@ describe('Security Tests - Penetration Testing', () => {
 
       await attempt();
 
-      expect(logLoginFailure).toHaveBeenCalledWith(attacker, 'Invalid login credentials');
+      expect(logLoginFailure).toHaveBeenCalledWith(attacker, 'Invalid email or password');
+      expect(logLoginFailure).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.stringContaining('Invalid login credentials'),
+      );
     });
   });
 

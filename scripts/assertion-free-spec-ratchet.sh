@@ -7,7 +7,7 @@
 #
 # They execute the code, swallow every exception, and assert NOTHING. The test
 # passes whether the method returns correctly, returns garbage, or throws — so
-# it protects nothing while counting toward the 99/99/99/80 coverage gate. The
+# it protects nothing while counting toward the 99/99/99/81 coverage gate. The
 # headline coverage number is therefore inflated by this padding, and a
 # regression to throwing on these paths would ship green.
 #

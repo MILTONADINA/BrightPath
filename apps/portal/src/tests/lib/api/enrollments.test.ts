@@ -46,7 +46,6 @@ import {
   batchWithdrawStudents,
   fetchSchoolIdByTenant,
   fetchBatchOperations,
-  createBatchOperation,
   cancelBatchOperation,
 } from '@/lib/api/enrollments';
 
@@ -341,12 +340,6 @@ describe('enrollments API', () => {
     mockGet.mockResolvedValueOnce({ data: [{ id: 'op1' }] } as any);
     const result = await fetchBatchOperations('enrollment', 'pending');
     expect(result).toHaveLength(1);
-  });
-
-  it('createBatchOperation creates operation', async () => {
-    mockPost.mockResolvedValueOnce({ data: { id: 'op1', type: 'enrollment' } } as any);
-    const result = await createBatchOperation('enrollment', [{ student_id: 's1' }]);
-    expect(result.type).toBe('enrollment');
   });
 
   it('cancelBatchOperation posts cancel', async () => {

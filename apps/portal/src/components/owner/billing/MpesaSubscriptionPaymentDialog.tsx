@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useState } from "react";
 import { toast } from "sonner";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
+import { initiateSubscriptionMpesaPayment } from "@/lib/api/financial/subscription-payment-initiation";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { formatSubscriptionMoney } from "@/lib/subscription-currency";
@@ -43,30 +43,19 @@ export function MpesaSubscriptionPaymentDialog({
     try {
       // Format phone number
       let phone = phoneNumber.replace(/\s/g, "");
-      if (phone.startsWith("0")) {
+      if (phone.startsWith("+254")) {
+        phone = phone.substring(1);
+      } else if (phone.startsWith("0")) {
         phone = "254" + phone.substring(1);
       } else if (!phone.startsWith("254")) {
         phone = "254" + phone;
       }
 
-      // The edge function destructures snake_case keys (phone_number,
-      // invoice_id) and derives the charge from the invoice server-side, so a
-      // client-supplied amount is ignored. camelCase keys here would leave
-      // phone_number/invoice_id undefined and always 400.
-      const data = await invokeEdgeFunction<{ success: boolean; error?: string }>(
-        'initiate-mpesa-payment',
-        {
-          invoice_id: invoice.id,
-          phone_number: phone,
-        }
-      );
-
-      if (data?.success) {
-        toast.success("M-Pesa prompt sent! Check your phone.");
-        setTimeout(() => onOpenChange(false), 2000);
-      } else {
-        throw new Error(data?.error || "Failed to initiate payment");
-      }
+      // Nest authorizes the tenant-wide billing role, locks the invoice and
+      // derives its exact outstanding KES balance before contacting Daraja.
+      await initiateSubscriptionMpesaPayment(invoice.id, phone);
+      toast.success("M-Pesa prompt sent! Check your phone.");
+      setTimeout(() => onOpenChange(false), 2000);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Payment failed");
     } finally {

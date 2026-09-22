@@ -83,7 +83,12 @@ describe('Owner API', () => {
 
   describe('fetchOwnerContext', () => {
     it('should get owner context', async () => {
-      const ctx = { organization_id: 'o1', organization_name: 'Org', tenant_id: 't1', school_id: null };
+      const ctx = {
+        organization_id: 'o1',
+        organization_name: 'Org',
+        tenant_id: 't1',
+        school_id: null,
+      };
       mockGet.mockResolvedValue({ data: ctx });
       const res = await fetchOwnerContext();
       expect(mockGet).toHaveBeenCalledWith('/owner/context');
@@ -136,7 +141,20 @@ describe('Owner API', () => {
 
   describe('fetchOwnerOrgViaRoles', () => {
     it('should return formatted org', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'o1', name: 'Org', tenant_id: 't1', slug: null, description: null, logo_url: null, created_at: '', updated_at: '' }] });
+      mockGet.mockResolvedValue({
+        data: [
+          {
+            id: 'o1',
+            name: 'Org',
+            tenant_id: 't1',
+            slug: null,
+            description: null,
+            logo_url: null,
+            created_at: '',
+            updated_at: '',
+          },
+        ],
+      });
       const res = await fetchOwnerOrgViaRoles();
       expect(res).toEqual({ school_id: null, organizations: { name: 'Org' } });
     });
@@ -173,9 +191,18 @@ describe('Owner API', () => {
 
   describe('fetchNetworkMetrics', () => {
     it('should get metrics with date range', async () => {
-      const metrics = { attendance_rate: 95, collection_rate: 80, total_revenue: '100000.00', total_invoiced: '120000.00', currency: 'KES' };
+      const metrics = {
+        attendance_rate: 95,
+        collection_rate: 80,
+        total_revenue: '100000.00',
+        total_invoiced: '120000.00',
+        currency: 'KES',
+      };
       mockGet.mockResolvedValue({ data: metrics });
-      const res = await fetchNetworkMetrics({ start: '2026-01-01', end: '2026-03-31' });
+      const res = await fetchNetworkMetrics({
+        start: '2026-01-01',
+        end: '2026-03-31',
+      });
       expect(mockGet).toHaveBeenCalledWith('/owner/network/metrics', {
         params: { start: '2026-01-01', end: '2026-03-31' },
       });
@@ -193,19 +220,37 @@ describe('Owner API', () => {
         if (url === '/owner/schools') {
           return Promise.resolve({
             data: [
-              { id: 's1', name: 'A', type: 'primary', is_active: false, principal_id: 'p1', address: 'x' },
+              {
+                id: 's1',
+                name: 'A',
+                type: 'primary',
+                is_active: false,
+                principal_id: 'p1',
+                address: 'x',
+              },
             ],
           });
         }
         return Promise.resolve({
           data: [
-            { id: 's1', name: 'A', principal_name: 'Jane', student_count: 5, staff_count: 2, status: 'inactive' },
+            {
+              id: 's1',
+              name: 'A',
+              principal_name: 'Jane',
+              student_count: 5,
+              staff_count: 2,
+              status: 'inactive',
+            },
           ],
         });
       });
       const res = await fetchSchoolsDirectoryList('test');
-      expect(mockGet).toHaveBeenCalledWith('/owner/schools', { params: { search: 'test' } });
-      expect(mockGet).toHaveBeenCalledWith('/owner/dashboard/schools', { params: { search: 'test' } });
+      expect(mockGet).toHaveBeenCalledWith('/owner/schools', {
+        params: { search: 'test' },
+      });
+      expect(mockGet).toHaveBeenCalledWith('/owner/dashboard/schools', {
+        params: { search: 'test' },
+      });
       expect(res[0]).toMatchObject({
         id: 's1',
         school_type: 'primary',
@@ -220,7 +265,9 @@ describe('Owner API', () => {
     it('falls back to is_active when a school has no dashboard stats', async () => {
       mockGet.mockImplementation((url: string) => {
         if (url === '/owner/schools') {
-          return Promise.resolve({ data: [{ id: 's9', name: 'Z', type: 'tvet', is_active: true }] });
+          return Promise.resolve({
+            data: [{ id: 's9', name: 'Z', type: 'tvet', is_active: true }],
+          });
         }
         return Promise.resolve({ data: [] });
       });
@@ -240,11 +287,15 @@ describe('Owner API', () => {
     it('uses only server-scoped raw rows and stats for a selected organization', async () => {
       mockGet.mockImplementation((url: string) => {
         if (url === '/owner/organizations/o1/schools') {
-          return Promise.resolve({ data: [{ id: 's1', name: 'Query Academy' }] });
+          return Promise.resolve({
+            data: [{ id: 's1', name: 'Query Academy' }],
+          });
         }
         if (url === '/owner/dashboard/schools') {
           return Promise.resolve({
-            data: [{ id: 's1', student_count: 9, staff_count: 2, status: 'active' }],
+            data: [
+              { id: 's1', student_count: 9, staff_count: 2, status: 'active' },
+            ],
           });
         }
         return Promise.reject(new Error(`unexpected unscoped read: ${url}`));
@@ -255,7 +306,10 @@ describe('Owner API', () => {
       expect(mockGet).toHaveBeenCalledWith('/owner/dashboard/schools', {
         params: { search: 'query', organizationId: 'o1' },
       });
-      expect(mockGet).not.toHaveBeenCalledWith('/owner/schools', expect.anything());
+      expect(mockGet).not.toHaveBeenCalledWith(
+        '/owner/schools',
+        expect.anything(),
+      );
       expect(schools).toEqual([
         expect.objectContaining({ id: 's1', student_count: 9, staff_count: 2 }),
       ]);
@@ -294,7 +348,9 @@ describe('Owner API', () => {
 
   describe('fetchDashboardMetrics', () => {
     it('should get dashboard metrics', async () => {
-      mockGet.mockResolvedValue({ data: { recentEnrollments: 10, collectionRates: [] } });
+      mockGet.mockResolvedValue({
+        data: { recentEnrollments: 10, collectionRates: [] },
+      });
       const res = await fetchDashboardMetrics();
       expect(mockGet).toHaveBeenCalledWith('/owner/dashboard/metrics');
       expect(res?.recentEnrollments).toBe(10);
@@ -314,10 +370,16 @@ describe('Owner API', () => {
   describe('fetchSchoolComparison', () => {
     it('should get school comparison data', async () => {
       mockGet.mockResolvedValue({ data: [{ school_id: 's1' }] });
-      const res = await fetchSchoolComparison({ start: '2026-01-01', end: '2026-03-31' });
-      expect(mockGet).toHaveBeenCalledWith('/owner/analytics/school-comparison', {
-        params: { start: '2026-01-01', end: '2026-03-31' },
+      const res = await fetchSchoolComparison({
+        start: '2026-01-01',
+        end: '2026-03-31',
       });
+      expect(mockGet).toHaveBeenCalledWith(
+        '/owner/analytics/school-comparison',
+        {
+          params: { start: '2026-01-01', end: '2026-03-31' },
+        },
+      );
       // Metrics the endpoint never computes arrive as null ("not measured"),
       // never as a zero that would read as a measured figure (INV-TRUTH-002).
       expect(res).toEqual([
@@ -339,19 +401,46 @@ describe('Owner API', () => {
 
   describe('fetchAggregatedReport', () => {
     it('should get aggregated report', async () => {
-      const report = { total_schools: 5, total_students: 500, total_staff: 50, total_revenue: '100000.00', avg_collection_rate: 80, avg_attendance_rate: 95, avg_gpa: 3.5, enrollment_trend: [], revenue_trend: [], measured_metrics: ['avg_attendance_rate', 'avg_gpa'] };
+      const report = {
+        total_schools: 5,
+        total_students: 500,
+        total_staff: 50,
+        total_revenue: '100000.00',
+        avg_collection_rate: 80,
+        avg_attendance_rate: 95,
+        avg_gpa: 3.5,
+        enrollment_trend: [],
+        revenue_trend: [],
+        measured_metrics: ['avg_attendance_rate', 'avg_gpa'],
+      };
       mockGet.mockResolvedValue({ data: report });
-      const res = await fetchAggregatedReport({ start: '2026-01-01', end: '2026-03-31' });
+      const res = await fetchAggregatedReport({
+        start: '2026-01-01',
+        end: '2026-03-31',
+      });
       expect(res.total_schools).toBe(5);
       expect(res.avg_attendance_rate).toBe(95);
       expect(res.avg_gpa).toBe(3.5);
     });
 
     it('should fallback on error', async () => {
-      mockGet.mockRejectedValueOnce(new Error('fail'))
-        .mockResolvedValueOnce({ data: { attendance_rate: 90, collection_rate: 75, total_revenue: '50000.00', total_invoiced: '60000.00' } })
-        .mockResolvedValueOnce({ data: { totalSchools: 3, totalStudents: 300, totalStaff: 30 } });
-      const res = await fetchAggregatedReport({ start: '2026-01-01', end: '2026-03-31' });
+      mockGet
+        .mockRejectedValueOnce(new Error('fail'))
+        .mockResolvedValueOnce({
+          data: {
+            attendance_rate: 90,
+            collection_rate: 75,
+            total_revenue: '50000.00',
+            total_invoiced: '60000.00',
+          },
+        })
+        .mockResolvedValueOnce({
+          data: { totalSchools: 3, totalStudents: 300, totalStaff: 30 },
+        });
+      const res = await fetchAggregatedReport({
+        start: '2026-01-01',
+        end: '2026-03-31',
+      });
       expect(res.total_schools).toBe(3);
       expect(res.total_revenue).toBe('50000.00');
     });
@@ -372,7 +461,9 @@ describe('Owner API', () => {
 
   describe('fetchSchoolsWithPrincipals', () => {
     it('should get schools with principals', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 's1', principal_name: 'John' }] });
+      mockGet.mockResolvedValue({
+        data: [{ id: 's1', principal_name: 'John' }],
+      });
       const res = await fetchSchoolsWithPrincipals();
       expect(mockGet).toHaveBeenCalledWith('/owner/schools/with-principals');
       expect(res[0].principal_name).toBe('John');
@@ -389,7 +480,9 @@ describe('Owner API', () => {
     it('should get available principals', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
       const res = await fetchAvailablePrincipals('o1');
-      expect(mockGet).toHaveBeenCalledWith('/owner/organizations/o1/available-principals');
+      expect(mockGet).toHaveBeenCalledWith(
+        '/owner/organizations/o1/available-principals',
+      );
       expect(res).toEqual([{ id: 'p1' }]);
     });
   });
@@ -398,17 +491,33 @@ describe('Owner API', () => {
     it('should assign principal', async () => {
       mockPost.mockResolvedValue({ data: undefined });
       await assignPrincipal('s1', 'u1');
-      expect(mockPost).toHaveBeenCalledWith('/owner/schools/s1/assign-principal', { userId: 'u1' });
+      expect(mockPost).toHaveBeenCalledWith(
+        '/owner/schools/s1/assign-principal',
+        { userId: 'u1' },
+      );
     });
   });
 
   describe('invitePrincipal', () => {
     it('should invite principal', async () => {
-      mockPost.mockResolvedValue({ data: undefined });
-      await invitePrincipal('s1', 'test@example.com', 'John');
-      expect(mockPost).toHaveBeenCalledWith('/owner/schools/s1/invite-principal', {
-        email: 'test@example.com', name: 'John',
-      });
+      const receipt = {
+        success: true,
+        schoolId: 's1',
+        principalId: 'u1',
+        staffId: 'staff-1',
+        invitationStatus: 'completed' as const,
+      };
+      mockPost.mockResolvedValue({ data: receipt });
+      await expect(
+        invitePrincipal('s1', 'test@example.com', 'John'),
+      ).resolves.toEqual(receipt);
+      expect(mockPost).toHaveBeenCalledWith(
+        '/owner/schools/s1/invite-principal',
+        {
+          email: 'test@example.com',
+          name: 'John',
+        },
+      );
     });
   });
 
@@ -419,22 +528,102 @@ describe('Owner API', () => {
   describe('createSchool', () => {
     it('maps school_type to the CreateSchoolDto `type` field and drops blanks', async () => {
       mockPost.mockResolvedValue({ data: { id: 's1' } });
-      const data = { name: 'New School', address: '123 Main', phone: '555-0000', email: 'school@test.com', school_type: 'secondary' };
-      const res = await createSchool('o1', data);
-      expect(mockPost).toHaveBeenCalledWith('/owner/organizations/o1/schools', {
+      const data = {
         name: 'New School',
         address: '123 Main',
         phone: '555-0000',
         email: 'school@test.com',
-        type: 'secondary',
-      });
+        school_type: 'secondary',
+      };
+      const res = await createSchool('o1', data);
+      expect(mockPost).toHaveBeenCalledWith(
+        '/owner/organizations/o1/schools',
+        {
+          name: 'New School',
+          address: '123 Main',
+          phone: '555-0000',
+          email: 'school@test.com',
+          type: 'secondary',
+        },
+        { headers: { 'Idempotency-Key': expect.any(String) } },
+      );
       expect(res.id).toBe('s1');
     });
 
     it('omits empty optional fields (no empty email fails @IsEmail)', async () => {
       mockPost.mockResolvedValue({ data: { id: 's2' } });
-      await createSchool('o1', { name: 'Bare', address: '', phone: '', email: '', school_type: '' });
-      expect(mockPost).toHaveBeenCalledWith('/owner/organizations/o1/schools', { name: 'Bare' });
+      await createSchool('o1', {
+        name: 'Bare',
+        address: '',
+        phone: '',
+        email: '',
+        school_type: '',
+      });
+      expect(mockPost).toHaveBeenCalledWith(
+        '/owner/organizations/o1/schools',
+        { name: 'Bare' },
+        { headers: { 'Idempotency-Key': expect.any(String) } },
+      );
+    });
+
+    it('sends extended school geography with a durable idempotency key', async () => {
+      mockPost.mockResolvedValue({ data: { id: 's3' } });
+      await createSchool(
+        'o1',
+        {
+          name: 'Lagos Academy',
+          address: 'Ikeja',
+          phone: '',
+          email: '',
+          school_type: 'secondary',
+          level: 'secondary',
+          city: 'Lagos',
+          country: 'NG',
+        },
+        'group-school-key',
+      );
+      expect(mockPost).toHaveBeenCalledWith(
+        '/owner/organizations/o1/schools',
+        {
+          name: 'Lagos Academy',
+          address: 'Ikeja',
+          type: 'secondary',
+          level: 'secondary',
+          city: 'Lagos',
+          country: 'NG',
+        },
+        { headers: { 'Idempotency-Key': 'group-school-key' } },
+      );
+    });
+
+    it('reconciles an ambiguous create using the exact original request body', async () => {
+      const ambiguous = Object.assign(new Error('timeout'), {
+        isAxiosError: true,
+      });
+      mockPost
+        .mockRejectedValueOnce(ambiguous)
+        .mockResolvedValueOnce({
+          data: { status: 'completed', school_id: 'recovered-school' },
+        });
+
+      await expect(
+        createSchool(
+          'o1',
+          {
+            name: 'Recovered School',
+            address: '',
+            phone: '',
+            email: '',
+            school_type: 'secondary',
+          },
+          'operation-123456',
+        ),
+      ).resolves.toEqual({ id: 'recovered-school' });
+      expect(mockPost).toHaveBeenNthCalledWith(
+        2,
+        '/owner/organizations/o1/schools/provisioning/operation-123456/reconcile',
+        { name: 'Recovered School', type: 'secondary' },
+      );
     });
   });
 
@@ -442,14 +631,18 @@ describe('Owner API', () => {
     it('should update school', async () => {
       mockPatch.mockResolvedValue({ data: { id: 's1', name: 'Updated' } });
       const res = await updateSchool('s1', { name: 'Updated' });
-      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', { name: 'Updated' });
+      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', {
+        name: 'Updated',
+      });
       expect(res.name).toBe('Updated');
     });
 
     it('maps school_type to `type` on update', async () => {
       mockPatch.mockResolvedValue({ data: { id: 's1' } });
       await updateSchool('s1', { school_type: 'primary' });
-      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', { type: 'primary' });
+      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', {
+        type: 'primary',
+      });
     });
   });
 
@@ -465,14 +658,18 @@ describe('Owner API', () => {
     it('suspends via is_active=false (UpdateSchoolDto has no status field)', async () => {
       mockPatch.mockResolvedValue({ data: { id: 's1', status: 'suspended' } });
       const res = await suspendSchool('s1', true);
-      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', { is_active: false });
+      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', {
+        is_active: false,
+      });
       expect(res.status).toBe('suspended');
     });
 
     it('reactivates via is_active=true', async () => {
       mockPatch.mockResolvedValue({ data: { id: 's1', status: 'active' } });
       const res = await suspendSchool('s1', false);
-      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', { is_active: true });
+      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', {
+        is_active: true,
+      });
       expect(res.status).toBe('active');
     });
   });
@@ -483,8 +680,18 @@ describe('Owner API', () => {
 
   describe('fetchNetworkDashboardStats', () => {
     it('should compose stats from multiple endpoints', async () => {
-      mockGet.mockResolvedValueOnce({ data: { totalSchools: 5, totalStudents: 500, totalStaff: 50 } })
-        .mockResolvedValueOnce({ data: { attendance_rate: 95, collection_rate: 80, total_revenue: '100000.00', total_invoiced: '120000.00' } });
+      mockGet
+        .mockResolvedValueOnce({
+          data: { totalSchools: 5, totalStudents: 500, totalStaff: 50 },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            attendance_rate: 95,
+            collection_rate: 80,
+            total_revenue: '100000.00',
+            total_invoiced: '120000.00',
+          },
+        });
       const res = await fetchNetworkDashboardStats();
       expect(res.total_schools).toBe(5);
       expect(res.total_revenue).toBe('100000.00');
@@ -507,7 +714,11 @@ describe('Owner API', () => {
   describe('createInstitution', () => {
     it('should create institution', async () => {
       mockPost.mockResolvedValue({ data: { id: 'i1' } });
-      const data = { name: 'New Institution', admin_email: 'admin@test.com', admin_name: 'Admin' };
+      const data = {
+        name: 'New Institution',
+        admin_email: 'admin@test.com',
+        admin_name: 'Admin',
+      };
       const res = await createInstitution(data);
       expect(mockPost).toHaveBeenCalledWith('/owner/institutions', data);
       expect(res.id).toBe('i1');
@@ -520,7 +731,9 @@ describe('Owner API', () => {
 
   describe('fetchLatestUsageSnapshot', () => {
     it('should get usage snapshot', async () => {
-      mockGet.mockResolvedValue({ data: { student_count: 100, storage_gb: 5 } });
+      mockGet.mockResolvedValue({
+        data: { student_count: 100, storage_gb: 5 },
+      });
       const res = await fetchLatestUsageSnapshot();
       expect(res.student_count).toBe(100);
     });
@@ -528,7 +741,9 @@ describe('Owner API', () => {
     it('propagates an outage instead of fabricating a zero-usage snapshot', async () => {
       mockGet.mockRejectedValue(new Error('usage snapshot unavailable'));
 
-      await expect(fetchLatestUsageSnapshot()).rejects.toThrow('usage snapshot unavailable');
+      await expect(fetchLatestUsageSnapshot()).rejects.toThrow(
+        'usage snapshot unavailable',
+      );
     });
   });
 
@@ -545,7 +760,9 @@ describe('Owner API', () => {
 
   describe('fetchUsageMetrics', () => {
     it('should get usage metrics', async () => {
-      mockGet.mockResolvedValue({ data: { studentsCount: 100, staffCount: 20, storageUsedMb: 500 } });
+      mockGet.mockResolvedValue({
+        data: { studentsCount: 100, staffCount: 20, storageUsedMb: 500 },
+      });
       const res = await fetchUsageMetrics();
       expect(mockGet).toHaveBeenCalledWith('/owner/usage/metrics');
       expect(res.studentsCount).toBe(100);
@@ -599,12 +816,22 @@ describe('Owner API', () => {
       const params = {
         tenantId: 't1',
         items: [
-          { description: 'Extra students', quantity: 10, unit_price: '100.00', amount: '1000.00' },
+          {
+            description: 'Extra students',
+            quantity: 10,
+            unit_price: '100.00',
+            amount: '1000.00',
+          },
         ],
       };
       const res = await generateOverageInvoice(params);
-      expect(mockPost).toHaveBeenCalledWith('/owner/billing/overage-invoice', params);
-      const body = mockPost.mock.calls[0][1] as { items: Array<Record<string, unknown>> };
+      expect(mockPost).toHaveBeenCalledWith(
+        '/owner/billing/overage-invoice',
+        params,
+      );
+      const body = mockPost.mock.calls[0][1] as {
+        items: Array<Record<string, unknown>>;
+      };
       expect(typeof body.items[0].unit_price).toBe('string');
       expect(typeof body.items[0].amount).toBe('string');
       expect(res).toEqual({ id: 'inv1' });
@@ -614,9 +841,16 @@ describe('Owner API', () => {
   describe('generatePlanInvoice', () => {
     it('should generate an owner-scoped plan invoice', async () => {
       mockPost.mockResolvedValue({ data: { id: 'inv1' } });
-      const params = { planInstanceId: 'pi1', billingPeriodStart: '2026-04-01', billingPeriodEnd: '2026-04-30' };
+      const params = {
+        planInstanceId: 'pi1',
+        billingPeriodStart: '2026-04-01',
+        billingPeriodEnd: '2026-04-30',
+      };
       const res = await generatePlanInvoice(params);
-      expect(mockPost).toHaveBeenCalledWith('/owner/billing/generate-invoice', params);
+      expect(mockPost).toHaveBeenCalledWith(
+        '/owner/billing/generate-invoice',
+        params,
+      );
       expect(res.id).toBe('inv1');
     });
   });
@@ -647,7 +881,9 @@ describe('Owner API', () => {
     it('should PATCH the plan template', async () => {
       mockPatch.mockResolvedValue({ data: { id: 'pt1', name: 'New' } });
       const res = await updatePlanTemplate('pt1', { name: 'New' });
-      expect(mockPatch).toHaveBeenCalledWith('/plan-templates/pt1', { name: 'New' });
+      expect(mockPatch).toHaveBeenCalledWith('/plan-templates/pt1', {
+        name: 'New',
+      });
       expect(res).toEqual({ id: 'pt1', name: 'New' });
     });
   });
@@ -665,7 +901,9 @@ describe('Owner API', () => {
     it('should PATCH status to archived', async () => {
       mockPatch.mockResolvedValue({ data: { id: 'pt1', status: 'archived' } });
       const res = await archivePlanTemplate('pt1');
-      expect(mockPatch).toHaveBeenCalledWith('/plan-templates/pt1', { status: 'archived' });
+      expect(mockPatch).toHaveBeenCalledWith('/plan-templates/pt1', {
+        status: 'archived',
+      });
       expect(res).toEqual({ id: 'pt1', status: 'archived' });
     });
   });
@@ -680,7 +918,9 @@ describe('Owner API', () => {
       const res = await fetchOwnerAuditLogs(10);
       // Owner-level audit logs are served by the platform audit-logs route
       // (there is no dedicated /owner/audit-logs controller route).
-      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs', { params: { limit: 10 } });
+      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs', {
+        params: { limit: 10 },
+      });
       expect(res).toEqual([{ id: 'al1' }]);
     });
   });
@@ -702,7 +942,10 @@ describe('Owner API', () => {
     it('should review upgrade request', async () => {
       mockPost.mockResolvedValue({ data: undefined });
       await reviewUpgradeRequest('ur1', 'approve');
-      expect(mockPost).toHaveBeenCalledWith('/owner/upgrade-requests/ur1/review', { action: 'approve' });
+      expect(mockPost).toHaveBeenCalledWith(
+        '/owner/upgrade-requests/ur1/review',
+        { action: 'approve' },
+      );
     });
   });
 
@@ -714,7 +957,9 @@ describe('Owner API', () => {
     it('should get eligible principals', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
       const res = await fetchEligiblePrincipals('s1');
-      expect(mockGet).toHaveBeenCalledWith('/owner/schools/s1/eligible-principals');
+      expect(mockGet).toHaveBeenCalledWith(
+        '/owner/schools/s1/eligible-principals',
+      );
       expect(res).toEqual([{ id: 'p1' }]);
     });
   });
@@ -722,9 +967,16 @@ describe('Owner API', () => {
   describe('requestPrincipalTransfer', () => {
     it('should request transfer', async () => {
       mockPost.mockResolvedValue({ data: undefined });
-      const params = { schoolId: 's1', requestedPrincipalId: 'p2', reason: 'Rotation' };
+      const params = {
+        schoolId: 's1',
+        requestedPrincipalId: 'p2',
+        reason: 'Rotation',
+      };
       await requestPrincipalTransfer(params);
-      expect(mockPost).toHaveBeenCalledWith('/owner/principal-transfer-requests', params);
+      expect(mockPost).toHaveBeenCalledWith(
+        '/owner/principal-transfer-requests',
+        params,
+      );
     });
   });
 });

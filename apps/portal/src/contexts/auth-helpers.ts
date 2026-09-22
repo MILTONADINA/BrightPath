@@ -12,6 +12,7 @@ import {
   logLogout,
 } from "@/lib/auth/securityAuditLogger";
 import { backendApi } from "@/lib/api/backendApi";
+import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 import type { TenantSetupData } from "./auth-types";
 import { recordSuccessfulLogin } from "./auth-login-recording";
 
@@ -125,22 +126,40 @@ export async function signInUser(
     return { error: new Error("Please sign in with your email address") };
   }
 
-  const { error } = await supabase.auth.signInWithPassword({
-    email: identifier,
-    password,
-  });
+  const opaqueFailure = async (): Promise<{ error: Error }> => {
+    try {
+      await logLoginFailure(identifier, GENERIC_LOGIN_FAILURE);
+    } catch {
+      // Audit transport availability must not alter the public auth result.
+    }
+    return { error: new Error(GENERIC_LOGIN_FAILURE) };
+  };
 
-  if (!error) {
-    await recordSuccessfulLogin();
-
-    // Reset rate limit on successful login
-    await loginRateLimiter.reset(identifierKey);
-  } else {
-    // Log failed login attempt
-    await logLoginFailure(identifier, error.message);
+  let providerResult: Awaited<
+    ReturnType<typeof supabase.auth.signInWithPassword>
+  >;
+  try {
+    providerResult = await supabase.auth.signInWithPassword({
+      email: identifier,
+      password,
+    });
+  } catch {
+    // Thrown SDK/transport failures can carry the same identity-sensitive
+    // detail as resolved AuthApiError values, so they follow the same path.
+    return opaqueFailure();
   }
 
-  return { error: error ? new Error(error.message) : null };
+  // INV-SEC-020: provider detail is diagnostic data, not public copy.
+  if (providerResult.error) return opaqueFailure();
+
+  await recordSuccessfulLogin();
+  try {
+    await loginRateLimiter.reset(identifierKey);
+  } catch {
+    // Local cleanup cannot turn an established provider session into a false
+    // credential failure. The limiter naturally expires this stale entry.
+  }
+  return { error: null };
 }
 
 /**

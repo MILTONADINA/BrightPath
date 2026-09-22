@@ -6,7 +6,8 @@ import { SecurityApiKeysService } from './security-apikeys.service';
 import { SecuritySettingsService } from './security-settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 
 describe('SecurityOnpremController', () => {
   let controller: SecurityOnpremController;
@@ -21,7 +22,6 @@ describe('SecurityOnpremController', () => {
   };
   const apiKeys = {
     listKeys: jest.fn(),
-    createKey: jest.fn(),
     revokeKey: jest.fn(),
   };
   const settings = {
@@ -137,20 +137,29 @@ describe('SecurityOnpremController', () => {
     expect(apiKeys.listKeys).not.toHaveBeenCalled();
   });
 
-  it('createApiKey forwards the body', async () => {
-    apiKeys.createKey.mockResolvedValue({ key: {}, secret: 's' });
-    await apiController.create(req, {
-      name: 'CI',
-      permissions: ['read'],
-      rate_limit: 100,
-      expires_at: '2027-01-01',
+  it('publishes only legacy inventory and revocation (INV-CONTRACT-027)', () => {
+    const routes = Object.getOwnPropertyNames(
+      SecurityApiKeysController.prototype,
+    ).flatMap((name) => {
+      if (name === 'constructor') return [];
+      const handler =
+        SecurityApiKeysController.prototype[
+          name as keyof SecurityApiKeysController
+        ];
+      if (typeof handler !== 'function') return [];
+      const path = Reflect.getMetadata(PATH_METADATA, handler) as
+        string | undefined;
+      const method = Reflect.getMetadata(METHOD_METADATA, handler) as
+        RequestMethod | undefined;
+      return path === undefined || method === undefined
+        ? []
+        : [{ method, path }];
     });
-    expect(apiKeys.createKey).toHaveBeenCalledWith('u-1', {
-      name: 'CI',
-      permissions: ['read'],
-      rate_limit: 100,
-      expires_at: '2027-01-01',
-    });
+
+    expect(routes).toEqual([
+      { method: RequestMethod.GET, path: '/' },
+      { method: RequestMethod.DELETE, path: ':id' },
+    ]);
   });
 
   it('revokeApiKey delegates with id', async () => {

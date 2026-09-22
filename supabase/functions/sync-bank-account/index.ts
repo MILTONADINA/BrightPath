@@ -1,5 +1,5 @@
 // Edge Function: Sync Bank Account
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { bankIntegrationUnavailable } from "../_shared/bank-integration.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";

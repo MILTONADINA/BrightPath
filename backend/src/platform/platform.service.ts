@@ -124,26 +124,8 @@ export class PlatformService {
   getLiveActivityFeed(limit?: number) {
     return this.system.getLiveActivityFeed(limit);
   }
-  getMaintenanceConfig() {
-    return this.system.getMaintenanceConfig();
-  }
-  saveMaintenanceConfig(config: Record<string, unknown>) {
-    return this.system.saveMaintenanceConfig(config);
-  }
-  getRateLimitConfigs() {
-    return this.system.getRateLimitConfigs();
-  }
-  saveRateLimitConfigs(configs: Array<Record<string, unknown>>) {
-    return this.system.saveRateLimitConfigs(configs);
-  }
-  updateRateLimitConfig(id: string, patch: Record<string, unknown>) {
-    return this.system.updateRateLimitConfig(id, patch);
-  }
   getApiKeys() {
     return this.system.getApiKeys();
-  }
-  saveApiKeys(keys: Array<Record<string, unknown>>) {
-    return this.system.saveApiKeys(keys);
   }
   getTransferRequests(query: TransferRequestsQueryDto) {
     return this.system.getTransferRequests(query);

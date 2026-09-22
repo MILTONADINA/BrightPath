@@ -50,6 +50,16 @@ import {
 } from 'node:path';
 import ts from 'typescript';
 import { updateShrinkOnlyRatchetBundle } from './shrink-only-ratchet.mjs';
+import {
+  clauseFieldValues,
+  clauseStructureProblems,
+  parseClauses,
+} from './spec-clause-grammar.mjs';
+export {
+  clauseFieldValues,
+  clauseStructureProblems,
+  parseClauses,
+} from './spec-clause-grammar.mjs';
 
 const SPEC_FILE = 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md';
 const GATES_FILE = 'scripts/ci-local-gates.sh';
@@ -98,7 +108,6 @@ const MIN_PROCESS_AGENTS = 10;
 const MIN_PROCESS_SKILLS = 10;
 const MIN_PROCESS_CONTROLS = 1;
 
-const CLAUSE_HEADING = /^###\s+(INV-[A-Z]+-\d{3})\s+—\s+(.+?)\s*$/;
 const SUPERSEDED = /^\*\*SUPERSEDED BY\s+(INV-[A-Z]+-\d{3})\*\*/;
 /**
  * "A clause is **falsifiable**: it names the observation that would prove a
@@ -108,11 +117,18 @@ const SUPERSEDED = /^\*\*SUPERSEDED BY\s+(INV-[A-Z]+-\d{3})\*\*/;
  * "no violations found" means only that nobody knew what to look at.
  */
 const FALSIFIED = /^\*\*Falsified by:\*\*/m;
+const WHY = /^\*\*Why:\*\*/m;
 
 /** Whether a clause body states the observation that would prove a violation. */
 export function statesFalsification(body) {
   return FALSIFIED.test(body);
 }
+
+/** A clause explains the concrete risk or evidence that justifies its cost. */
+export function statesRationale(body) {
+  return WHY.test(body);
+}
+
 
 /**
  * The falsifiability ratchet, as a pure comparison so it can be exercised.
@@ -153,30 +169,6 @@ export function falsifiabilityProblems(
     }
   }
   return problems;
-}
-
-/** Clause blocks, in document order. */
-export function parseClauses(md) {
-  const lines = md.split('\n');
-  const out = [];
-  let current = null;
-  for (const line of lines) {
-    const heading = line.match(CLAUSE_HEADING);
-    if (heading) {
-      if (current) out.push(current);
-      current = { id: heading[1], title: heading[2], body: [] };
-      continue;
-    }
-    // Any other h1/h2/h3 ends the clause body.
-    if (current && /^#{1,3}\s/.test(line)) {
-      out.push(current);
-      current = null;
-      continue;
-    }
-    if (current) current.body.push(line);
-  }
-  if (current) out.push(current);
-  return out.map((c) => ({ ...c, body: c.body.join('\n') }));
 }
 
 /** The `**Enforced by:**` value of a clause, or null when the field is absent. */
@@ -710,7 +702,9 @@ function collectedTest(path, runnerText) {
   )
     return /\bvitest\s+run\b/.test(runnerText);
   if (/^supabase\/functions\/.+_test\.ts$/.test(path)) {
-    return /deno\s+test[^\n]*supabase\/functions\//.test(runnerText);
+    return /(?:deno\s+test|bash\s+scripts\/test-edge-functions\.sh)[^\n]*supabase\/functions\//.test(
+      runnerText,
+    );
   }
   if (/^apps\/flutter\/test\/.+_test\.dart$/.test(path)) {
     return /flutter\s+test\b/.test(runnerText);
@@ -939,6 +933,18 @@ const SELFTEST = [
     },
   },
   {
+    name: 'the locked Edge wrapper collects Deno tests without a raw permission bypass',
+    run: () =>
+      collectedTest(
+        'supabase/functions/example/example_test.ts',
+        'bash scripts/test-edge-functions.sh supabase/functions/',
+      ) &&
+      !collectedTest(
+        'supabase/functions/example/example_test.ts',
+        'echo no edge suite',
+      ),
+  },
+  {
     name: 'a backend package script is collected only when its invoked command reaches Jest',
     run: () => {
       const scripts = { 'test:integration': 'jest --config test/jest.json' };
@@ -1129,6 +1135,57 @@ const SELFTEST = [
       ),
   },
   {
+    name: 'a clause states its rationale only with an explicit Why field',
+    run: () =>
+      statesRationale(
+        '**Normative:** x MUST y.\n**Why:** y protects the user.\n',
+      ) &&
+      !statesRationale(
+        '**Normative:** x MUST y because it is useful.\n',
+      ) &&
+      !statesRationale(
+        '**Normative:** the prose mentions why but has no field.\n',
+      ),
+  },
+  {
+    name: 'clause grammar rejects headings, duplicates, weak fields, and wrong order',
+    run: () => {
+      const happy = {
+        id: 'INV-A-001',
+        body: '**Applies to:** every test\n\n**Normative:** Every test MUST exercise product code.\n\n**Falsified by:** a product mutation leaving the test green.\n\n**Why:** Green tests otherwise provide false confidence.\n\n**Enforced by:** gate `[1]`',
+      };
+      const headingOnly = { id: 'INV-A-002', body: '' };
+      const duplicate = {
+        ...happy,
+        id: 'INV-A-003',
+        body: `${happy.body}\n\n**Why:** A second rationale must not be hidden.`,
+      };
+      const weak = {
+        ...happy,
+        id: 'INV-A-004',
+        body: happy.body
+          .replace('Every test MUST exercise product code.', 'Tests are useful.')
+          .replace('a product mutation leaving the test green.', 'x'),
+      };
+      const wrongOrder = {
+        ...happy,
+        id: 'INV-A-005',
+        body: happy.body.replace(
+          '**Falsified by:** a product mutation leaving the test green.\n\n**Why:** Green tests otherwise provide false confidence.',
+          '**Why:** Green tests otherwise provide false confidence.\n\n**Falsified by:** a product mutation leaving the test green.',
+        ),
+      };
+      return (
+        clauseStructureProblems(happy).length === 0 &&
+        clauseStructureProblems(headingOnly).length === 5 &&
+        clauseStructureProblems(duplicate).some((item) => item.includes('Why') && item.includes('found 2')) &&
+        clauseStructureProblems(weak).some((item) => item.includes('MUST or MUST NOT')) &&
+        clauseStructureProblems(weak).some((item) => item.includes('Falsified by') && item.includes('not substantive')) &&
+        clauseStructureProblems(wrongOrder).some((item) => item.includes('canonical order'))
+      );
+    },
+  },
+  {
     // INV-VERIFY-002 / R121-25: a large workflow/agent corpus must not hide a
     // missing Husky tree. Each enforcement tree owns an independent floor.
     name: 'a missing enforcement tree fails even when every sibling exceeds its floor',
@@ -1217,6 +1274,7 @@ function main() {
   const citedGates = new Set();
   const falsifiableIds = new Set();
   const unfalsifiedIds = new Set();
+  const rationaleIds = new Set();
   const enforcedIds = new Set();
   const processIds = new Set();
   const unenforcedIds = new Set();
@@ -1232,14 +1290,16 @@ function main() {
 
     if (SUPERSEDED.test(clause.body)) continue;
 
-    if (!/^\*\*Normative:\*\*/m.test(clause.body)) {
-      problems.push(
-        `${clause.id} has no **Normative:** statement — a clause must say MUST or MUST NOT.`,
-      );
-    }
+    problems.push(...clauseStructureProblems(clause));
 
     if (statesFalsification(clause.body)) falsifiableIds.add(clause.id);
     else unfalsifiedIds.add(clause.id);
+    if (statesRationale(clause.body)) rationaleIds.add(clause.id);
+    else {
+      problems.push(
+        `${clause.id} has no **Why:** statement — a normative rule must identify the concrete risk or evidence that justifies its cost.`,
+      );
+    }
 
     const enforcement = enforcedBy(clause.body);
     if (!enforcement) {
@@ -1399,7 +1459,8 @@ function main() {
     `spec traceability: ${clauses.length} clauses, ${gateIds.length} gates, ` +
       `${enforcedIds.size} mechanical, ${processIds.size} PROCESS, ` +
       `${unenforcedIds.size} UNENFORCED, ` +
-      `${falsifiableIds.size} falsifiable / ${unfalsifiedIds.size} not`,
+      `${falsifiableIds.size} falsifiable / ${unfalsifiedIds.size} not, ` +
+      `${rationaleIds.size} justified`,
   );
   if (problems.length) {
     console.error('FAIL:');

@@ -5,41 +5,22 @@ import MenuBookIcon from '@mui/icons-material/MenuBook';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/useToast';
-import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
+import { downloadUserGuidePdf } from '@/lib/user-guide-pdf';
 import { Box } from '@mui/material';
-import { useAuth } from '@/contexts/AuthContext';
 
 export function UserGuideSection() {
   const [isGenerating, setIsGenerating] = useState(false);
   const { toast } = useToast();
-  const { roles } = useAuth();
 
   const handleDownloadGuide = async () => {
     setIsGenerating(true);
 
     try {
-      const data = await invokeEdgeFunction<Blob | ArrayBuffer>('generate-user-guide', {
-        role: roles[0]?.role ?? 'teacher',
+      await downloadUserGuidePdf();
+      toast({
+        title: 'Guide Downloaded',
+        description: 'The current BrightPath user guide has been downloaded successfully',
       });
-
-      // The response should be the PDF blob
-      if (data) {
-        // Create download link
-        const blob = new Blob([data], { type: 'application/pdf' });
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `School_Hub_User_Guide_${new Date().toISOString().split('T')[0]}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
-
-        toast({
-          title: 'Guide Downloaded',
-          description: 'Your role-specific user guide has been downloaded successfully',
-        });
-      }
     } catch (error) {
       const { prodConsole } = await import('@/lib/production-logger');
       prodConsole.error('Error downloading guide:', error);
@@ -61,7 +42,7 @@ export function UserGuideSection() {
           <CardTitle>User Guide</CardTitle>
         </Box>
         <CardDescription>
-          Download a BrightPath PDF guide for the workflows available to your role
+          Download the current BrightPath quick-start, offline, privacy, and support guidance
         </CardDescription>
       </CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -89,9 +70,9 @@ export function UserGuideSection() {
               color: 'text.secondary',
             }}
           >
-            <Box component="li">Getting started with your role dashboard</Box>
-            <Box component="li">Core daily workflows available to your role</Box>
-            <Box component="li">Communication guidance where supported</Box>
+            <Box component="li">Choosing the correct web or native surface</Box>
+            <Box component="li">Offline acknowledgement and recovery guidance</Box>
+            <Box component="li">Privacy, payment, and support essentials</Box>
           </Box>
         </Box>
 
@@ -118,7 +99,7 @@ export function UserGuideSection() {
           component="p"
           sx={{ fontSize: '0.75rem', color: 'text.secondary', textAlign: 'center' }}
         >
-          The guide is generated for your primary role from the currently published guide content
+          The guide is generated locally from version-controlled BrightPath guidance
         </Box>
       </CardContent>
     </Card>

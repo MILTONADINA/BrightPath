@@ -19,10 +19,6 @@ vi.mock('@/lib/api/verification', () => ({
   resendVerificationCode: vi.fn().mockResolvedValue({ success: true }),
 }));
 
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  sendVerificationEmail: vi.fn().mockResolvedValue({}),
-}));
-
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,

@@ -70,7 +70,7 @@ export async function bulkImportStudents(
       // Validate with Zod schema
       const validationResult = studentCSVSchema.safeParse(row);
       if (!validationResult.success) {
-        const errors = validationResult.error.errors
+        const errors = validationResult.error.issues
           .map((e) => `${e.path.join(".")}: ${e.message}`)
           .join("; ");
         throw new Error(`Validation failed: ${errors}`);

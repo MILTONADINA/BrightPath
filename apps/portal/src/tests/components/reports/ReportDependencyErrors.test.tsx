@@ -51,10 +51,6 @@ vi.mock('@/hooks/usePDFGeneration', () => ({
   usePDFGeneration: () => ({ generateBulkReportCards }),
 }));
 
-vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: { functions: { invoke: vi.fn() } },
-}));
-
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn() } }));
 vi.mock('@/lib/api/financial', () => ({
   fetchAcademicYears: vi.fn(),

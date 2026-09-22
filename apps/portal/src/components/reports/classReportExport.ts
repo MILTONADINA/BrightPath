@@ -3,7 +3,7 @@
 // unit-testable without driving the full component + Radix selects.
 
 export type EnrichedGrade = {
-  score: number;
+  score: number | null;
   student_id: string;
   assessment_id: string;
   assessments?: { name?: string } | null;
@@ -11,7 +11,7 @@ export type EnrichedGrade = {
 
 export type EnrollmentRowType = {
   student_id: string;
-  students: { profile_id: string } | null;
+  students: { profile_id: string | null } | null;
 };
 
 export interface ClassPerformanceData {
@@ -25,7 +25,7 @@ export interface ClassPerformanceData {
 export interface ClassPerformanceExportRow {
   Student: string;
   Assessment: string;
-  Score: number;
+  Score: number | 'N/A';
 }
 
 export function formatScoreRange(
@@ -52,7 +52,7 @@ export function buildClassPerformanceExportRows(
     return {
       Student: studentName,
       Assessment: grade.assessments?.name || 'N/A',
-      Score: grade.score,
+      Score: grade.score ?? 'N/A',
     };
   });
 }

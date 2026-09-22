@@ -124,47 +124,16 @@ export interface BankAccount {
   bank_name: string;
   bank_code?: string;
   is_primary: boolean;
-  balance?: string;
-  last_synced_at?: string;
-  created_at: string;
-}
-
-export interface BankTransaction {
-  id: string;
-  account_id: string;
-  type: 'credit' | 'debit';
-  amount: string;
-  description: string;
-  reference?: string;
-  reference_number?: string;
-  category?: string;
-  is_reconciled?: boolean;
-  bank_accounts?: { name: string; bank_name: string };
-  balance_after: string;
-  transaction_date: string;
+  currency?: string;
+  balance?: null;
+  balance_available?: false;
+  balance_source?: 'unavailable';
+  last_synced_at?: null;
   created_at: string;
 }
 
 export async function fetchBankAccounts(): Promise<BankAccount[]> {
   const { data } = await backendApi.get<BankAccount[]>('/finance/bank-accounts');
-  return data;
-}
-
-export async function fetchBankTransactions(
-  accountId: string,
-  limit = 100
-): Promise<BankTransaction[]> {
-  const { data } = await backendApi.get<BankTransaction[]>(
-    `/finance/bank-accounts/${accountId}/transactions`,
-    { params: { limit } }
-  );
-  return data;
-}
-
-export async function syncBankAccount(accountId: string): Promise<{ success: boolean }> {
-  const { data } = await backendApi.post<{ success: boolean }>(
-    `/finance/bank-accounts/${accountId}/sync`
-  );
   return data;
 }
 

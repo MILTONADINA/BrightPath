@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { OwnerController } from './owner.controller';
 import { OwnerSchoolsController } from './owner-schools.controller';
 import { OwnerAnalyticsController } from './owner-analytics.controller';
+import { OwnerOrganizationSchoolsController } from './owner-organization-schools.controller';
 import { OwnerService } from './owner.service';
 import { OwnerOrganizationService } from './owner-organization.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -12,6 +13,7 @@ describe('OwnerController', () => {
   let controller: OwnerController;
   let schoolsController: OwnerSchoolsController;
   let analyticsController: OwnerAnalyticsController;
+  let organizationSchoolsController: OwnerOrganizationSchoolsController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -19,6 +21,7 @@ describe('OwnerController', () => {
         OwnerController,
         OwnerSchoolsController,
         OwnerAnalyticsController,
+        OwnerOrganizationSchoolsController,
       ],
       providers: [
         { provide: OwnerService, useValue: {} },
@@ -38,6 +41,10 @@ describe('OwnerController', () => {
     analyticsController = module.get<OwnerAnalyticsController>(
       OwnerAnalyticsController,
     );
+    organizationSchoolsController =
+      module.get<OwnerOrganizationSchoolsController>(
+        OwnerOrganizationSchoolsController,
+      );
   });
 
   it('should be defined', () => {
@@ -49,6 +56,7 @@ describe('OwnerController', () => {
   // =========================================================================
   const mockReq = (overrides?: Record<string, unknown>) =>
     ({
+      headers: { 'idempotency-key': 'operation-123456' },
       user: {
         tenant_id: 'tenant-1',
         sub: 'user-1',
@@ -135,10 +143,11 @@ describe('OwnerController', () => {
         .fn()
         .mockResolvedValue([{ id: 's1' }]);
 
-      const result = await controller.findOrganizationSchools(
-        'org-1',
-        mockReq(),
-      );
+      const result =
+        await organizationSchoolsController.findOrganizationSchools(
+          'org-1',
+          mockReq(),
+        );
 
       expect(
         getMockOwnerService().findOrganizationSchools,
@@ -154,7 +163,7 @@ describe('OwnerController', () => {
         .mockResolvedValue({ id: 's1' });
 
       const dto = { name: 'Test School' };
-      const result = await controller.createSchool(
+      const result = await organizationSchoolsController.createSchool(
         'org-1',
         dto as any,
         mockReq(),
@@ -165,8 +174,33 @@ describe('OwnerController', () => {
         'tenant-1',
         dto,
         'user-1',
+        'operation-123456',
       );
       expect(result.id).toBe('s1');
+    });
+  });
+
+  describe('findSchoolProvisioning', () => {
+    it('reconciles the stable create identity in the caller tenant', async () => {
+      getMockOwnerService().findSchoolProvisioning = jest
+        .fn()
+        .mockResolvedValue({ status: 'completed', school_id: 'school-1' });
+
+      await expect(
+        organizationSchoolsController.findSchoolProvisioning(
+          'org-1',
+          'operation-123456',
+          { name: 'Recovered school' },
+          mockReq(),
+        ),
+      ).resolves.toEqual({ status: 'completed', school_id: 'school-1' });
+      expect(getMockOwnerService().findSchoolProvisioning).toHaveBeenCalledWith(
+        'org-1',
+        'tenant-1',
+        'user-1',
+        'operation-123456',
+        { name: 'Recovered school' },
+      );
     });
   });
 
@@ -176,7 +210,7 @@ describe('OwnerController', () => {
         .fn()
         .mockResolvedValue([]);
 
-      const result = await controller.getAvailablePrincipals(
+      const result = await organizationSchoolsController.getAvailablePrincipals(
         'org-1',
         mockReq(),
       );
@@ -654,17 +688,27 @@ describe('OwnerController', () => {
   });
   it('findOrganizationSchools null', async () => {
     try {
-      await controller.findOrganizationSchools('id1', {} as any);
+      await organizationSchoolsController.findOrganizationSchools(
+        'id1',
+        {} as any,
+      );
     } catch {}
   });
   it('createSchool null', async () => {
     try {
-      await controller.createSchool('id1', {} as any, {} as any);
+      await organizationSchoolsController.createSchool(
+        'id1',
+        {} as any,
+        {} as any,
+      );
     } catch {}
   });
   it('getAvailablePrincipals null', async () => {
     try {
-      await controller.getAvailablePrincipals('id1', {} as any);
+      await organizationSchoolsController.getAvailablePrincipals(
+        'id1',
+        {} as any,
+      );
     } catch {}
   });
   it('getNetworkStats null', async () => {

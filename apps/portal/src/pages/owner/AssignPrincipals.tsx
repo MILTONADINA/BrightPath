@@ -56,14 +56,16 @@ const AssignPrincipals = () => {
     enabled: !!organizationId,
   });
 
-  // Get available users (staff who could be principals)
+  // Candidate eligibility is school-scoped. The group root is an
+  // administrative container and must never supply a network-wide picker.
+  const selectedSchoolOrganizationId = selectedSchool?.organization_id;
   const { data: availableUsers, isLoading: usersLoading, error: usersError, refetch: refetchUsers } = useQuery({
-    queryKey: ["available-principals", organizationId],
+    queryKey: ["available-principals", selectedSchoolOrganizationId],
     queryFn: async (): Promise<AvailablePrincipal[]> => {
-      if (!organizationId) return [];
-      return fetchAvailablePrincipals(organizationId);
+      if (!selectedSchoolOrganizationId) return [];
+      return fetchAvailablePrincipals(selectedSchoolOrganizationId);
     },
-    enabled: !!organizationId,
+    enabled: isAssignDialogOpen && !!selectedSchoolOrganizationId,
   });
 
   // Assign principal mutation
@@ -184,7 +186,7 @@ const AssignPrincipals = () => {
     },
   ];
 
-  if (schoolsLoading || usersLoading) {
+  if (schoolsLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
@@ -194,11 +196,10 @@ const AssignPrincipals = () => {
 
   // A failed directory read is not an organization with no schools or staff;
   // keep outages distinct from genuine empty tables (INV-TRUTH-001).
-  if (contextError || schoolsError || usersError) {
-    return <ErrorState error={contextError || schoolsError || usersError} retry={() => {
+  if (contextError || schoolsError) {
+    return <ErrorState error={contextError || schoolsError} retry={() => {
       void refetchContext();
       void refetchSchools();
-      void refetchUsers();
     }} />;
   }
 
@@ -257,6 +258,9 @@ const AssignPrincipals = () => {
         onInvitePrincipal={handleInvitePrincipal}
         assignPending={assignPrincipalMutation.isPending}
         invitePending={invitePrincipalMutation.isPending}
+        candidatesLoading={usersLoading}
+        candidatesError={usersError}
+        onRetryCandidates={() => void refetchUsers()}
       />
     </Box>
   );

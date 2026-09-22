@@ -127,19 +127,13 @@ DECLARE
   inherited_role text;
 BEGIN
   FOR inherited_role IN
-    WITH RECURSIVE browser_roles(oid) AS (
-      SELECT 'anon'::regrole::oid
-      UNION
-      SELECT 'authenticated'::regrole::oid
-      UNION
-      SELECT membership.roleid
-      FROM pg_auth_members membership
-      JOIN browser_roles browser ON browser.oid = membership.member
-    )
     SELECT role.rolname
-    FROM browser_roles browser
-    JOIN pg_roles role ON role.oid = browser.oid
+    FROM pg_roles role
     WHERE role.rolname NOT IN ('anon', 'authenticated')
+      AND (
+        pg_has_role('anon', role.oid, 'USAGE')
+        OR pg_has_role('authenticated', role.oid, 'USAGE')
+      )
     ORDER BY role.rolname
   LOOP
     EXECUTE format(
@@ -158,37 +152,22 @@ BEGIN
 END
 $inherited_privileges$;
 
--- Default ACLs belong to the object-creating role, not necessarily the role
--- executing this migration. Revoke browser defaults for every actual public
--- object owner and every role with a public-schema default ACL. A caller that
--- cannot administer one of those owners fails here and rolls the transaction
--- back instead of leaving a partial privilege cutover.
+-- Default ACLs belong to the object-creating role. BrightPath migrations and
+-- the application objects in public are owned by the linked migration role
+-- (`postgres` in hosted Supabase), so neutralize that role's defaults. Do not
+-- enumerate Supabase's provider-owned `supabase_admin` defaults: hosted
+-- `postgres` is intentionally not allowed to alter them, and doing so makes a
+-- clean chronological push fail before this boundary can commit. Existing
+-- public objects remain covered independently by the effective assertions.
 DO $default_privileges$
 DECLARE
   owner_name text;
   inherited_role text;
 BEGIN
   FOR owner_name IN
-    SELECT DISTINCT owner_role.rolname
-    FROM pg_roles owner_role
-    JOIN (
-      SELECT relation.relowner AS owner_oid
-      FROM pg_class relation
-      JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
-      WHERE namespace.nspname = 'public'
-      UNION
-      SELECT routine.proowner
-      FROM pg_proc routine
-      JOIN pg_namespace namespace ON namespace.oid = routine.pronamespace
-      WHERE namespace.nspname = 'public'
-      UNION
-      SELECT defaults.defaclrole
-      FROM pg_default_acl defaults
-      LEFT JOIN pg_namespace namespace ON namespace.oid = defaults.defaclnamespace
-      WHERE namespace.nspname = 'public'
-         OR defaults.defaclnamespace = 0
-    ) owner_ids ON owner_ids.owner_oid = owner_role.oid
-    ORDER BY owner_role.rolname
+    SELECT role.rolname
+    FROM pg_roles role
+    WHERE role.oid = current_user::regrole
   LOOP
     EXECUTE format(
       'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public REVOKE ALL PRIVILEGES ON TABLES FROM anon, authenticated, PUBLIC',
@@ -219,19 +198,13 @@ BEGIN
       owner_name
     );
     FOR inherited_role IN
-      WITH RECURSIVE browser_roles(oid) AS (
-        SELECT 'anon'::regrole::oid
-        UNION
-        SELECT 'authenticated'::regrole::oid
-        UNION
-        SELECT membership.roleid
-        FROM pg_auth_members membership
-        JOIN browser_roles browser ON browser.oid = membership.member
-      )
       SELECT role.rolname
-      FROM browser_roles browser
-      JOIN pg_roles role ON role.oid = browser.oid
+      FROM pg_roles role
       WHERE role.rolname NOT IN ('anon', 'authenticated')
+        AND (
+          pg_has_role('anon', role.oid, 'USAGE')
+          OR pg_has_role('authenticated', role.oid, 'USAGE')
+        )
       ORDER BY role.rolname
     LOOP
       EXECUTE format(
@@ -567,16 +540,17 @@ BEGIN
     END LOOP;
   END LOOP;
 
-  WITH RECURSIVE browser_grantees(oid) AS (
+  WITH browser_grantees(oid) AS (
     SELECT 0::oid
     UNION
     SELECT 'anon'::regrole::oid
     UNION
     SELECT 'authenticated'::regrole::oid
     UNION
-    SELECT membership.roleid
-    FROM pg_auth_members membership
-    JOIN browser_grantees inherited ON inherited.oid = membership.member
+    SELECT role.oid
+    FROM pg_roles role
+    WHERE pg_has_role('anon', role.oid, 'USAGE')
+       OR pg_has_role('authenticated', role.oid, 'USAGE')
   )
   SELECT string_agg(
     format(
@@ -597,6 +571,7 @@ BEGIN
       namespace.nspname = 'public'
       OR defaults.defaclnamespace = 0
     )
+    AND defaults.defaclrole = current_user::regrole
     AND defaults.defaclobjtype IN ('r', 'S', 'f');
 
   IF unsafe_default IS NOT NULL THEN

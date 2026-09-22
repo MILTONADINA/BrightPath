@@ -174,7 +174,7 @@ describe('useRoleNavigation', () => {
   // =========================================================================
 
   describe('platform admin navigation', () => {
-    it('should include all platform admin items', () => {
+    it('includes registered platform workflows without a phantom deployment control', () => {
       accessibleRoutes = ['/platform-admin'];
 
       const { result } = renderHook(() => useRoleNavigation());
@@ -185,7 +185,10 @@ describe('useRoleNavigation', () => {
       expect(labels).toContain('Transfers');
       expect(labels).toContain('Presets');
       expect(labels).toContain('Feature Flags');
-      expect(labels).toContain('Deployments');
+      // INV-TRUTH-003 / INV-CONTRACT-027: deployments are external release
+      // operations, not a registered portal capability.
+      expect(labels).not.toContain('Deployments');
+      expect(result.current.navigationItems.map(i => i.href)).not.toContain('/platform-admin/deployments');
       expect(labels).toContain('Audit Logs');
       expect(labels).not.toContain('Payment Settings');
     });

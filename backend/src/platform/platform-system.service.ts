@@ -45,26 +45,8 @@ export class PlatformSystemService {
   }
 
   // ===== SYSTEM SETTINGS (CACHE) =====
-  getMaintenanceConfig() {
-    return this.settings.getMaintenanceConfig();
-  }
-  saveMaintenanceConfig(config: Record<string, unknown>) {
-    return this.settings.saveMaintenanceConfig(config);
-  }
-  getRateLimitConfigs() {
-    return this.settings.getRateLimitConfigs();
-  }
-  saveRateLimitConfigs(configs: Array<Record<string, unknown>>) {
-    return this.settings.saveRateLimitConfigs(configs);
-  }
-  updateRateLimitConfig(id: string, patch: Record<string, unknown>) {
-    return this.settings.updateRateLimitConfig(id, patch);
-  }
   getApiKeys() {
     return this.settings.getApiKeys();
-  }
-  saveApiKeys(keys: Array<Record<string, unknown>>) {
-    return this.settings.saveApiKeys(keys);
   }
 
   // ===== PRINCIPAL TRANSFERS =====

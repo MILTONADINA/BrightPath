@@ -13,8 +13,8 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  invokeEdgeFunction: vi.fn().mockResolvedValue({ success: true }),
+vi.mock('@/lib/api/financial/subscription-payment-initiation', () => ({
+  initiateSubscriptionMpesaPayment: vi.fn().mockResolvedValue({ success: true }),
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -43,10 +43,10 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { MpesaSubscriptionPaymentDialog } from '@/components/owner/billing/MpesaSubscriptionPaymentDialog';
-import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
+import { initiateSubscriptionMpesaPayment } from '@/lib/api/financial/subscription-payment-initiation';
 import { BillingInvoice } from '@/types/common';
 
-const mockedInvoke = invokeEdgeFunction as unknown as ReturnType<typeof vi.fn>;
+const mockedInvoke = initiateSubscriptionMpesaPayment as unknown as ReturnType<typeof vi.fn>;
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -165,7 +165,7 @@ describe('MpesaSubscriptionPaymentDialog', () => {
     expect((input as HTMLInputElement).value).toBe('254712345678');
   });
 
-  it('submits the snake_case keys the edge function destructures (no amount)', async () => {
+  it('submits only invoice identity and phone to the canonical backend (no amount)', async () => {
     const { getByPlaceholderText, getByText } = wrap(
       <MpesaSubscriptionPaymentDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />
     );
@@ -173,14 +173,18 @@ describe('MpesaSubscriptionPaymentDialog', () => {
     fireEvent.click(getByText('Send STK Push'));
 
     await waitFor(() => expect(mockedInvoke).toHaveBeenCalledTimes(1));
-    expect(mockedInvoke).toHaveBeenCalledWith('initiate-mpesa-payment', {
-      invoice_id: 'inv1',
-      phone_number: '254712345678',
-    });
-    const payload = mockedInvoke.mock.calls[0][1];
-    expect(payload).not.toHaveProperty('invoiceId');
-    expect(payload).not.toHaveProperty('phoneNumber');
-    expect(payload).not.toHaveProperty('amount');
+    expect(mockedInvoke).toHaveBeenCalledWith('inv1', '254712345678');
+  });
+
+  it('preserves an international Kenyan number without duplicating its country code', async () => {
+    const { getByPlaceholderText, getByText } = wrap(
+      <MpesaSubscriptionPaymentDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />
+    );
+    fireEvent.change(getByPlaceholderText('254712345678'), { target: { value: '+254712345678' } });
+    fireEvent.click(getByText('Send STK Push'));
+
+    await waitFor(() => expect(mockedInvoke).toHaveBeenCalledTimes(1));
+    expect(mockedInvoke).toHaveBeenCalledWith('inv1', '254712345678');
   });
 
   it('shows the real subscription-invoice amount before authorizing STK Push', () => {

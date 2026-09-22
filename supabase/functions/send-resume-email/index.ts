@@ -22,7 +22,7 @@
 // cannot be bypassed by a caller who only holds the public anon key. The
 // fail-closed decisions and reserve-before-deliver ordering are exercised in
 // integrity_test.ts with injected persistence/provider dependencies.
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";

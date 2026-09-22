@@ -1,12 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../monitoring/sentry_service.dart';
 import '../offline/sync_replay_scope.dart';
 import 'auth_retry_identity_signal.dart';
 import 'auth_session_clear.dart';
+import 'native_session_refresh.dart';
 
 // ---------------------------------------------------------------------------
 // Auth interceptor — attaches JWT and handles 401 token refresh
@@ -15,15 +15,18 @@ import 'auth_session_clear.dart';
 class AuthInterceptor extends Interceptor {
   final FlutterSecureStorage _storage;
   final Dio _dio;
+  final NativeSessionRefresh _sessionRefresh;
 
-  /// Single in-flight refresh shared by all concurrent 401s. Supabase rotates
-  /// refresh tokens, so firing N parallel refreshes would invalidate all but
-  /// one — the losers would null out and clear the user's session. By holding
-  /// one shared Future, concurrent 401s await the same refresh and reuse its
-  /// result instead of racing.
+  /// Concurrent 401s on this interceptor share one refresh result. This avoids
+  /// redundant rotations here; it is not coordination across other clients or
+  /// engines, and provider reuse tolerance cannot replace that coordination.
   Future<String?>? _refreshing;
 
-  AuthInterceptor(this._storage, this._dio);
+  AuthInterceptor(
+    this._storage,
+    this._dio, {
+    NativeSessionRefresh? sessionRefresh,
+  }) : _sessionRefresh = sessionRefresh ?? NativeSessionRefresh(_storage);
 
   @override
   void onRequest(
@@ -64,7 +67,15 @@ class AuthInterceptor extends Interceptor {
     // The 'retried' flag in requestOptions.extra prevents infinite retry loops.
     if (err.response?.statusCode == 401 &&
         !err.requestOptions.extra.containsKey('retried')) {
-      final newToken = await _coalescedRefresh();
+      String? newToken;
+      try {
+        newToken = await _coalescedRefresh();
+      } catch (_) {
+        // No proof of revocation: retain local identity and the original 401.
+        // The sync drain pauses on 401 without consuming the intent's budget.
+        handler.next(err.copyWith(error: const SessionRefreshUnavailable()));
+        return;
+      }
       if (newToken != null) {
         // Attach the new token and mark the request as a retry so that a
         // second 401 (e.g. server-side token revocation) does not loop.
@@ -85,7 +96,7 @@ class AuthInterceptor extends Interceptor {
           // Non-Dio failure — propagate without touching the session.
         }
       } else {
-        // Refresh impossible (refresh token expired/revoked, or no token).
+        // No usable refresh credential or an explicit provider rejection.
         await clearLocalAuthSession(_storage);
       }
     }
@@ -118,72 +129,10 @@ class AuthInterceptor extends Interceptor {
     });
   }
 
-  /// Refresh the access token, persisting the rotated tokens. Returns the new
-  /// access token, or null if refresh is impossible.
-  ///
-  /// Foreground requests use the Supabase SDK so its in-memory session/auth
-  /// stream stay coherent. In a background WorkManager isolate, `Supabase
-  /// .instance` is NOT initialized (initialize() only runs in main()), so the
-  /// SDK call throws — we then fall back to a raw HTTP refresh that needs no
-  /// SDK, so an expired token can still be refreshed while the app is killed
-  /// instead of burning the offline op's retry budget (audit MED-8).
-  ///
-  /// Always invoked through [_coalescedRefresh], so it never runs concurrently
-  /// with itself. `@visibleForTesting` so a subclass can count invocations.
+  /// Null means no usable credential or explicit provider rejection. A failed
+  /// or indeterminate refresh throws; it must never cause local sign-out.
+  /// Coalescing here is per interceptor, not cross-engine serialization.
   @protected
   @visibleForTesting
-  Future<String?> refreshAccessToken() async {
-    try {
-      final res = await Supabase.instance.client.auth.refreshSession();
-      final token = res.session?.accessToken;
-      if (token != null) {
-        await _storage.write(key: 'access_token', value: token);
-        final refresh = res.session?.refreshToken;
-        if (refresh != null) {
-          await _storage.write(key: 'refresh_token', value: refresh);
-        }
-        return token;
-      }
-    } catch (_) {
-      // SDK unavailable (background isolate) or SDK refresh failed — fall back.
-    }
-    return _refreshViaRawHttp();
-  }
-
-  /// Isolate-safe refresh: POST the stored refresh token to the Supabase token
-  /// endpoint directly (no SDK). Uses a bare Dio (NOT _dio) to avoid recursing
-  /// through this interceptor. The Supabase URL + anon key are compile-time
-  /// constants, so they resolve in any isolate.
-  Future<String?> _refreshViaRawHttp() async {
-    final refreshToken = await _storage.read(key: 'refresh_token');
-    if (refreshToken == null) return null;
-    const supabaseUrl = String.fromEnvironment(
-      'SUPABASE_URL',
-      defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co',
-    );
-    const anonKey =
-        String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: '');
-    try {
-      final resp = await Dio().post<Map<String, dynamic>>(
-        '$supabaseUrl/auth/v1/token?grant_type=refresh_token',
-        data: {'refresh_token': refreshToken},
-        options: Options(
-          headers: {'apikey': anonKey, 'Content-Type': 'application/json'},
-        ),
-      );
-      final data = resp.data;
-      final newAccess = data?['access_token'] as String?;
-      final newRefresh = data?['refresh_token'] as String?;
-      if (newAccess != null) {
-        await _storage.write(key: 'access_token', value: newAccess);
-        if (newRefresh != null) {
-          await _storage.write(key: 'refresh_token', value: newRefresh);
-        }
-        return newAccess;
-      }
-    } catch (_) {
-      // Refresh token revoked/expired or network error — refresh impossible.
-    }
-    return null;
-  }
+  Future<String?> refreshAccessToken() => _sessionRefresh.refresh();
 }

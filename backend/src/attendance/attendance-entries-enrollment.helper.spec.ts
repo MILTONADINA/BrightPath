@@ -6,6 +6,7 @@
  * attendance for a student not enrolled in the record's class.
  */
 describe('validateStudentEnrollmentsForClass (DI-free path)', () => {
+  const ATTENDANCE_DATE = new Date('2026-02-10T00:00:00.000Z');
   const makePrisma = (sections: string[], enrolled: string[]) =>
     ({
       class_sections: {
@@ -27,6 +28,7 @@ describe('validateStudentEnrollmentsForClass (DI-free path)', () => {
         ['stu-1'],
         'class-1',
         'tenant-1',
+        ATTENDANCE_DATE,
       ),
     ).rejects.toThrow('not enrolled');
   });
@@ -40,6 +42,7 @@ describe('validateStudentEnrollmentsForClass (DI-free path)', () => {
         ['stu-1'],
         'class-1',
         'tenant-1',
+        ATTENDANCE_DATE,
       ),
     ).resolves.toBeUndefined();
   });
@@ -53,6 +56,7 @@ describe('validateStudentEnrollmentsForClass (DI-free path)', () => {
         ['stu-1'],
         'class-1',
         'tenant-1',
+        ATTENDANCE_DATE,
       ),
     ).rejects.toThrow('not enrolled');
   });
@@ -76,6 +80,7 @@ describe('validateStudentEnrollmentsForClass (DI-free path)', () => {
         ['student-late'],
         'class-1',
         'tenant-1',
+        ATTENDANCE_DATE,
       ),
     ).resolves.toBeUndefined();
     expect(prisma.class_sections.findMany).not.toHaveBeenCalled();
@@ -110,6 +115,7 @@ describe('validateStudentEnrollmentsForClass (DI-free path)', () => {
         ['stu-1', 'stu-2'],
         'class-1',
         'tenant-1',
+        ATTENDANCE_DATE,
       ),
     ).resolves.toBeUndefined();
     expect(

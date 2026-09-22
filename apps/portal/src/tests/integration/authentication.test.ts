@@ -46,10 +46,12 @@ describe('authentication service integration boundary', () => {
     });
   });
 
-  it('propagates password sign-in failures', async () => {
-    const failure = new Error('invalid credentials');
+  it('keeps password sign-in provider failures identity-opaque', async () => {
+    const failure = new Error('user does not exist');
     auth.signInWithPassword.mockResolvedValue({ data: null, error: failure });
-    await expect(signInWithPassword('amina@example.com', 'wrong')).rejects.toBe(failure);
+    await expect(signInWithPassword('amina@example.com', 'wrong')).rejects.toThrow(
+      'Invalid email or password',
+    );
   });
 
   it('unwraps the current session from the provider envelope', async () => {

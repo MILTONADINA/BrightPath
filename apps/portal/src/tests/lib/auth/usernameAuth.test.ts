@@ -39,8 +39,10 @@ import {
   updateLastReauth,
   isReauthRequired,
   loginWithUsernameOrEmail,
+  GENERIC_LOGIN_FAILURE,
 } from '@/lib/auth/usernameAuth';
 import { supabase } from '@/lib/auth/supabase-client';
+import { prodConsole } from '@/lib/production-logger';
 
 describe('usernameAuth', () => {
   beforeEach(() => {
@@ -276,14 +278,14 @@ describe('usernameAuth', () => {
       expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
 
-    it('returns error when supabase auth fails', async () => {
+    it('maps revealing provider auth failures to one opaque credential error', async () => {
       (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
         data: { user: null },
-        error: { message: 'Invalid credentials' },
+        error: { message: 'User not found: email does not exist' },
       });
       const result = await loginWithUsernameOrEmail('user@test.com', 'wrong');
-      expect(result.success).toBe(false);
-      expect(result.error).toBe('Invalid credentials');
+      expect(result).toEqual({ success: false, error: GENERIC_LOGIN_FAILURE });
+      expect(result.error).not.toMatch(/user not found|email does not exist/i);
     });
 
     it('returns error when no user returned', async () => {
@@ -293,16 +295,18 @@ describe('usernameAuth', () => {
       });
       const result = await loginWithUsernameOrEmail('user@test.com', 'pass');
       expect(result.success).toBe(false);
-      expect(result.error).toBe('Login failed');
+      expect(result.error).toBe(GENERIC_LOGIN_FAILURE);
     });
 
-    it('handles thrown exceptions', async () => {
+    it('keeps thrown provider details out of the response and client diagnostics', async () => {
       (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
-        new Error('Network timeout')
+        new Error('User not found: email does not exist')
       );
       const result = await loginWithUsernameOrEmail('user@test.com', 'pass');
       expect(result.success).toBe(false);
-      expect(result.error).toBe('Network timeout');
+      expect(result.error).toBe(GENERIC_LOGIN_FAILURE);
+      expect(prodConsole.error).not.toHaveBeenCalled();
+      expect(prodConsole.warn).not.toHaveBeenCalled();
     });
   });
 });

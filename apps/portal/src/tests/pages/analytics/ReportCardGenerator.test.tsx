@@ -42,6 +42,10 @@ vi.mock('@/lib/api/enrollments/core', () => ({
     fetchClassEnrollmentsWithDetails(...args),
 }));
 
+vi.mock('@/lib/api/grades/core', () => ({
+  generateReportCard: vi.fn(),
+}));
+
 vi.mock('@/lib/utils/download', () => ({
   downloadFile: vi.fn()
 }));
@@ -86,7 +90,7 @@ describe('ReportCardGenerator', () => {
   it('loads real tenant terms from the backend (not hardcoded placeholder ids)', async () => {
     wrap(<ReportCardGenerator />);
     // Term dropdown is data-driven: it must query the real backend terms route
-    // so a genuine term UUID is sent to the generate-report-card edge function.
+    // so a genuine term UUID is sent to the canonical report-card endpoint.
     await waitFor(() => {
       expect(backendGet).toHaveBeenCalledWith('/academic/terms');
     });

@@ -16,6 +16,9 @@ part 'create_school_dto.g.dart';
 /// * [phone] - School phone number
 /// * [email] - School email address
 /// * [type] - School type (e.g. primary, secondary)
+/// * [level] - Institution level
+/// * [city] - City, county, or region
+/// * [country] - Supported ISO 3166-1 alpha-2 country preset identifier
 @BuiltValue()
 abstract class CreateSchoolDto
     implements Built<CreateSchoolDto, CreateSchoolDtoBuilder> {
@@ -38,6 +41,18 @@ abstract class CreateSchoolDto
   /// School type (e.g. primary, secondary)
   @BuiltValueField(wireName: r'type')
   String? get type;
+
+  /// Institution level
+  @BuiltValueField(wireName: r'level')
+  String? get level;
+
+  /// City, county, or region
+  @BuiltValueField(wireName: r'city')
+  String? get city;
+
+  /// Supported ISO 3166-1 alpha-2 country preset identifier
+  @BuiltValueField(wireName: r'country')
+  String? get country;
 
   CreateSchoolDto._();
 
@@ -95,6 +110,27 @@ class _$CreateSchoolDtoSerializer
       yield r'type';
       yield serializers.serialize(
         object.type,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.level != null) {
+      yield r'level';
+      yield serializers.serialize(
+        object.level,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.city != null) {
+      yield r'city';
+      yield serializers.serialize(
+        object.city,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.country != null) {
+      yield r'country';
+      yield serializers.serialize(
+        object.country,
         specifiedType: const FullType(String),
       );
     }
@@ -169,6 +205,33 @@ class _$CreateSchoolDtoSerializer
                   )
                   as String;
           result.type = valueDes;
+          break;
+        case r'level':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.level = valueDes;
+          break;
+        case r'city':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.city = valueDes;
+          break;
+        case r'country':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.country = valueDes;
           break;
         default:
           unhandled.add(key);

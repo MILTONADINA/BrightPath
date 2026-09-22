@@ -5,6 +5,11 @@ import { ConfigService } from '@nestjs/config';
 
 describe('SearchService', () => {
   let service: SearchService;
+  const originalRuntimeEnvironment = {
+    nodeEnv: process.env.NODE_ENV,
+    vercel: process.env.VERCEL,
+    vercelEnv: process.env.VERCEL_ENV,
+  };
 
   const mockConfigService = {
     get: jest.fn().mockImplementation((key: string, defaultValue?: string) => {
@@ -36,6 +41,9 @@ describe('SearchService', () => {
   };
 
   beforeEach(async () => {
+    process.env.NODE_ENV = 'test';
+    delete process.env.VERCEL;
+    delete process.env.VERCEL_ENV;
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SearchService,
@@ -54,6 +62,18 @@ describe('SearchService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  afterAll(() => {
+    if (originalRuntimeEnvironment.nodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else process.env.NODE_ENV = originalRuntimeEnvironment.nodeEnv;
+    if (originalRuntimeEnvironment.vercel === undefined) {
+      delete process.env.VERCEL;
+    } else process.env.VERCEL = originalRuntimeEnvironment.vercel;
+    if (originalRuntimeEnvironment.vercelEnv === undefined) {
+      delete process.env.VERCEL_ENV;
+    } else process.env.VERCEL_ENV = originalRuntimeEnvironment.vercelEnv;
   });
 
   it('should be defined', () => {
@@ -300,10 +320,22 @@ describe('SearchService', () => {
 
   describe('onModuleInit', () => {
     it('constructs the production client without throwing', async () => {
-      jest
+      const initialize = jest
         .spyOn(service as any, 'initializeIndexes')
         .mockResolvedValue(undefined);
       await service.onModuleInit();
+      expect(initialize).toHaveBeenCalledTimes(1);
+    });
+
+    it('withholds external index mutations in production', async () => {
+      process.env.NODE_ENV = 'production';
+      const initialize = jest
+        .spyOn(service as any, 'initializeIndexes')
+        .mockResolvedValue(undefined);
+
+      await service.onModuleInit();
+
+      expect(initialize).not.toHaveBeenCalled();
     });
   });
 

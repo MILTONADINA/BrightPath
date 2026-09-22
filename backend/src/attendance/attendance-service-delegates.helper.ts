@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type { AttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { AttendanceMarkService } from './attendance-mark.service';
 import { AttendanceRecordsService } from './attendance-records.service';
@@ -40,11 +41,13 @@ export class AttendanceServiceDelegates {
     studentIds: string[],
     classId: string,
     tenantId: string,
+    attendanceDate: Date,
   ) {
     return this.bulkSvc.validateStudentEnrollments(
       studentIds,
       classId,
       tenantId,
+      attendanceDate,
     );
   }
 
@@ -128,20 +131,18 @@ export class AttendanceServiceDelegates {
   }
 
   markBulkAttendance(
-    userId: string,
+    authorization: AttendanceMarkAuthorization,
     classId: string,
     date: Date,
     studentIds: string[],
     status: string,
-    roles?: string[],
   ) {
     return this.markSvc.markBulkAttendance(
-      userId,
+      authorization,
       classId,
       date,
       studentIds,
       status,
-      roles,
     );
   }
 

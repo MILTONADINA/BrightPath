@@ -81,6 +81,8 @@ jobs:
           python3 scripts/semgrep-target-roots.py --selftest || status=1
           python3 scripts/check-flutter-money-scale.py --selftest || status=1
           node scripts/check-spec-traceability.mjs --selftest || status=1
+          node --test scripts/check-masterpiece-lifecycle.test.mjs || status=1
+          node scripts/check-masterpiece-lifecycle.mjs || status=1
           node scripts/check-ratchet-maintenance-policy.mjs --selftest || status=1
           node scripts/check-ratchet-maintenance-policy.mjs || status=1
           exit "$status"

@@ -6,8 +6,8 @@ const mocks = vi.hoisted(() => ({
   organizations: vi.fn(),
 }));
 
-vi.mock("@/lib/services/edgeFunctionService", () => ({
-  bulkImportOrganizations: () => mocks.organizations(),
+vi.mock("@/lib/api/imports", () => ({
+  getBulkImportOrganizations: () => mocks.organizations(),
 }));
 
 describe("useImportOrganizationScope", () => {

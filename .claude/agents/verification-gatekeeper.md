@@ -55,6 +55,15 @@ a singleton that cannot fit, a widened bound, and an omitted candidate. Any
 attempt/result directory or child launch before the whole pending set passes
 admission, any silent truncation or path indirection that leaves the inspection
 workload unbounded, or any input-limit rejection counted as terminal is REOPEN.
+Also prove semantic admission: each required result must be decidable from its
+own bound payload; live defects, repaired-but-unproven items, unresolved
+inspection, and spec gaps must remain distinct nonterminal states; and a child
+must not own an unstated result-derived cross-slice fixed-path union or proof-
+group allocation. Mutation-test the proof-debt/live-defect distinction and an
+incomplete global manifest. A prompt that makes honest proof debt
+indistinguishable from a live defect, or can converge only through accidental
+coordination between independent children, is REOPEN even when every rendered
+byte fits the provider limit.
 
 EVIDENCE PUBLICATION CONTROL (INV-VERIFY-044): before accepting a repaired
 immutable new-only publisher at an audit-adjudication or control-plane import,
@@ -88,6 +97,100 @@ INV-VERIFY-026/041 (`state.json`, `state.json.bak`, and `audited_files.json`)
 under their locked and validated atomic-replacement contract. Prove every
 overwrite-capable entry point rejects an arbitrary lookalike path outside the
 intended checkout; do not extend the exception to another path by analogy.
+
+PROOF DECLARATION CONTROL (INV-VERIFY-045): before accepting any transition
+proof plan, trace `seal_discovery_review`, the proof-declaration template/review
+and `seal_proof_declarations` stages, and `build_proof_plan`; prove that
+discovery contains no executable recipe and that one
+central stage accounts for the complete reviewed discovery inventory and exact
+origin-to-HEAD changed-path manifest before an author template can exist. List
+the discovery author/reviewer, proof author, and proof reviewer identity sets;
+require them to be pairwise disjoint as the clause specifies. Recompute every
+group's exact membership/source/path/test/role digest and require a distinct
+review attestation bound to that group and its immutable author-draft digest.
+Mutation-test missing/extra accounting, a discovery identity reused as author
+or reviewer, a changed group after review, an aggregate-only attestation, and
+the direct/all-fixed `build_proof_declarations_from_discovery` compatibility
+route. Any legacy, direct, compatibility,
+or resume entry point that reaches an executable plan without the same central
+accounting and independent author/reviewer chain is REOPEN.
+
+PROOF EXECUTION CONTROL (INV-VERIFY-046): for every supported proof framework,
+trace `execute_proof_receipts`, replace the admitted executable after hashing,
+and prove the executor refuses
+rather than spawning the replacement. Inventory and bind the loader-visible
+dependency/toolchain closure each command can consume, including mutable or
+ignored framework and runtime inputs, then substitute each class after review
+and before execution; refusal is required. Do not demand a fresh or hermetic
+install when exact closure binding suffices. Seed hostile ambient variables and
+prove the child receives only the reviewed allowlist, with the exact
+environment, argv, cwd, executable identity/bytes, closure, and runtime version
+bound into the receipt. Require a strict machine report with exactly one
+selected and executed test whose full identity, file, status, aggregate counts,
+and exit status agree. For every RED role require a structured assertion-class
+error at the reviewed file and exact line. Mutation-test zero and multiple
+results, wrong file, wrong line, suite/setup/compile/runtime/timeout failure,
+contradictory aggregate status, free-form marker text, and unstructured stack
+text for Jest, Vitest, Playwright, Deno, Flutter, and custom runners. Acceptance
+by any runner is REOPEN for the whole proof protocol.
+Record the finite TCB explicitly: OS/runtime and no coordinated same-UID writer
+during child loading. This is not hermeticity. Independently attest the closure
+before review and recompute it immediately before spawn and after child exit so
+persistent substitution at every in-scope boundary still refuses.
+
+PINNED EVIDENCE TRANSFORM CONTROL (INV-VERIFY-047): inventory every validator,
+normalizer, sealer, builder, adapter, and publisher that accepts or records a
+SHA-256-bound evidence file. At each boundary, race pathname replacement after
+digest comparison and after semantic validation, using both different bytes and
+byte-identical valid content. Require pin comparison, parsing, validation,
+derivation, source binding, and output construction to consume one retained
+no-follow capture of the same literal parent/file identity and bytes; any later
+recapture must require that original identity and bytes. Instrument or mock
+path reads to prove no second pathname read can become the accepted value.
+`sha_file(path)` followed by `read_json(path)`, validate-A/read-B provenance, or
+acceptance of a same-digest inode replacement is REOPEN.
+
+TERMINAL EVIDENCE DERIVATION CONTROL (INV-VERIFY-048): before accepting final
+ledgers from `build_final_ledgers` or roll-forward inputs from
+`build_roll_forward_inputs`, inventory every authoritative top-level input
+and require an independent caller SHA-256 or exact recursive directory-tree pin
+at the command boundary. Omit, malform, stale, and substitute each pin in turn;
+the command must refuse before output creation and must not bless the live path
+by hashing it itself. Derive the complete expected ledger/handoff from the
+captured inputs, then independently run its strict schema, semantic, lineage,
+and exact-private-tree validation before atomic publication. Mutation-test a
+wrong slice index/result tree, proof set/plan, final-ledger set,
+reconciliation/correction, and verification-plan lineage, plus a structurally
+valid staged output that is not the exact transform. Require later consumers to
+validate the published handoff against the same bindings. A self-consistent
+embedded digest, self-derived caller pin, or structural-only validation is
+REOPEN.
+
+TOOL-BUNDLE PROVENANCE CONTROL (INV-VERIFY-049): before accepting any evidence
+from an external/versioned transition bundle, independently review its manifest
+and, outside that bundle, hash the exact regular files `reseal_builder.py`,
+`dispatch_reinspection.py`, `README.md`, and `test_reseal_builder.py`. Record the
+expected manifest path and SHA-256 separately. Invoke every CLI only through an
+independently anchored launcher outside the mutable bundle; prove the launcher
+captures and validates the manifest and exact member identities/bytes, then
+rebinds the original CLI/helper paths to those retained captures immediately
+before execution with the pinned runtime and controlled environment, and
+recaptures them after exit. Record the finite no-coordinated-same-UID-writer
+loader-window TCB. Direct bundle invocation is non-qualifying. Also prove
+the selected CLI receives both manifest values and validates the captured
+manifest plus its executing source and helper before reading audit inputs,
+creating output state, spawning, or publishing.
+Mutation-test each required member after manifest review and between every pair
+of stages, a missing/malformed/stale manifest pin, a substituted manifest, and
+an unpinned helper, plus a substituted CLI that ignores its own self-check; each
+must refuse before effects. Inspect every discovery,
+review, declaration, plan, receipt, proof-set, terminal-result, ledger, and
+roll-forward artifact and require the identical bundle-manifest binding to be
+revalidated through control-plane reconciliation. A dropped/rebound binding or
+a digest derived only from the live bundle is REOPEN. Record the independent
+bootstrap checker and expected digest plus the OS/filesystem, executable loader,
+and language runtime as the admitted TCB. Do not accept or demand a recursive
+claim that bundle code proves its own checker or those foundations trustworthy.
 
 DEFINITION OF DONE: walk every checkbox in the engagement's §7 list; each gets
 PASS / FAIL / BLOCKED-EXTERNAL with evidence. Any FAIL ⇒ the engagement is not

@@ -14,18 +14,6 @@ vi.mock('@/lib/api/sessions', () => ({
       notes: ['Not enforced'],
     },
   }),
-  canIssueAPIKeys: vi.fn(() => false),
-  createAPIKey: vi.fn().mockResolvedValue({
-    key: { id: 'k1' },
-    secret: 'bp_test',
-    enforcement: {
-      authenticates_requests: false,
-      scopes_enforced: false,
-      rate_limit_enforced: false,
-      expiry_enforced: false,
-      notes: ['Not enforced'],
-    },
-  }),
   revokeAPIKey: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -65,22 +53,17 @@ describe('useAPIKeys', () => {
     expect(result.current).toBeDefined();
   });
 
-  it('exposes inventory, enforcement, and unavailable issuance distinctly', async () => {
+  it('exposes inventory, enforcement, and cleanup revocation only', async () => {
     const { result } = renderHook(() => useAPIKeys(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current).toHaveProperty('apiKeys');
     expect(result.current).toHaveProperty('isLoading');
     expect(result.current).toHaveProperty('error');
     expect(result.current).toHaveProperty('refetch');
-    expect(result.current).toHaveProperty('createAPIKey');
     expect(result.current).toHaveProperty('revokeAPIKey');
     expect(result.current.enforcement?.authenticates_requests).toBe(false);
-    expect(result.current.issuanceAvailable).toBe(false);
-  });
-
-  it('createAPIKey is a function', () => {
-    const { result } = renderHook(() => useAPIKeys(), { wrapper });
-    expect(typeof result.current.createAPIKey).toBe('function');
+    expect(result.current).not.toHaveProperty('createAPIKey');
+    expect(result.current).not.toHaveProperty('issuanceAvailable');
   });
 
   it('revokeAPIKey is a function', () => {
@@ -104,14 +87,4 @@ describe('useAPIKeys', () => {
     expect(settled).toBe(true);
   });
 
-  it('refuses issuance before calling the create endpoint when enforcement is absent', async () => {
-    const { result } = renderHook(() => useAPIKeys(), { wrapper });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    await act(async () => {
-      await expect(
-        result.current.createAPIKey({ name: 'CI', permissions: ['read'] }),
-      ).rejects.toThrow('API-key issuance is unavailable');
-    });
-    expect(sessionsApi.createAPIKey).not.toHaveBeenCalled();
-  });
 });

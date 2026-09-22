@@ -7,7 +7,7 @@ import '../auth/sync_session_fence.dart';
 ///
 /// Extracted from AuthInterceptor so both terminal paths share one
 /// implementation (the interceptor is at its 200-line budget):
-///   * refresh is impossible — the refresh token is expired or revoked;
+///   * no usable refresh credential remains or the provider explicitly rejects it;
 ///   * refresh SUCCEEDED and the retried response explicitly identifies the
 ///     identity as revoked, locked, suspended, archived, or disabled.
 ///

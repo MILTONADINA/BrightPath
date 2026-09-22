@@ -1,4 +1,3 @@
-import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import Box from "@mui/material/Box";
@@ -35,10 +34,6 @@ export function APIKeysTab() {
                 Review legacy API-key records; none authenticate requests
               </CardDescription>
             </Box>
-            <Button disabled title="Unavailable until API-key authentication is implemented">
-              <AddIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
-              Issuance unavailable
-            </Button>
           </Box>
         </CardHeader>
         <CardContent>

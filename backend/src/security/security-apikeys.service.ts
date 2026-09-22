@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   API_KEY_ENFORCEMENT,
@@ -67,27 +63,6 @@ export class SecurityApiKeysService {
       },
       enforcement: API_KEY_ENFORCEMENT,
     };
-  }
-
-  /** Refuse issuance until a request path actually authenticates these keys. */
-  async createKey(
-    userId: string,
-    _input: {
-      name: string;
-      permissions: string[];
-      rate_limit?: number;
-      expires_at?: string;
-    },
-  ): Promise<never> {
-    const tenantId = await this.tenantOf(userId);
-    if (!tenantId) throw new NotFoundException('Tenant context required');
-
-    throw new ServiceUnavailableException({
-      code: 'API_KEY_AUTHENTICATION_UNAVAILABLE',
-      message:
-        'API-key issuance is unavailable until request authentication and policy enforcement are implemented.',
-      enforcement: API_KEY_ENFORCEMENT,
-    });
   }
 
   /** Soft-revoke a key (only within the caller's tenant). */

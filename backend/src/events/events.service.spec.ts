@@ -1,202 +1,212 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { HttpException } from '@nestjs/common';
-import { EventsService, SSE_CONNECTION_LIMITS } from './events.service';
+/**
+ * PENDING-MIGRATION-COVERAGE: realtime_events @ 20260904120000_durable_realtime_event_feed.sql
+ * PENDING-MIGRATION-COVERAGE: realtime_event_retention @ 20260904120000_durable_realtime_event_feed.sql
+ */
+import { ForbiddenException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { PrismaService } from '../prisma/prisma.service';
+import { EventFeedCursorService } from './event-feed-cursor.service';
+import type { EventFeedRow } from './event-feed.types';
+import { EventsService } from './events.service';
 
-describe('EventsService', () => {
-  let service: EventsService;
+const principal = { tenantId: 'tenant-1', userId: 'user-1' };
+const occurredAt = new Date('2026-09-04T12:00:00.000Z');
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [EventsService],
-    }).compile();
+function row(
+  cursor: bigint,
+  overrides: Partial<EventFeedRow> = {},
+): EventFeedRow {
+  return {
+    cursor,
+    id: `00000000-0000-4000-8000-${cursor.toString().padStart(12, '0')}`,
+    tenant_id: principal.tenantId,
+    organization_id: null,
+    user_id: principal.userId,
+    event_type: 'new_notification',
+    entity_type: 'notification',
+    entity_id: `10000000-0000-4000-8000-${cursor.toString().padStart(12, '0')}`,
+    payload: { notificationId: `notification-${cursor}` },
+    created_at: occurredAt,
+    ...overrides,
+  };
+}
 
-    service = module.get<EventsService>(EventsService);
+function fixture() {
+  const prisma = {
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
+    realtime_events: {
+      findFirst: jest.fn().mockResolvedValue({ cursor: 3n }),
+      findMany: jest.fn(),
+    },
+    realtime_event_retention: {
+      findUnique: jest.fn().mockResolvedValue(null),
+    },
+    notifications: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'visible' }),
+    },
+    message_recipients: { findFirst: jest.fn() },
+    conversation_messages: { findFirst: jest.fn() },
+    conversation_participants: { findFirst: jest.fn() },
+    attendance_records: { findFirst: jest.fn() },
+    classes: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn() },
+    grades: { findFirst: jest.fn() },
+  };
+  const cursor = new EventFeedCursorService(
+    new ConfigService({ SUPABASE_JWT_SECRET: 'feed-test-secret' }),
+  );
+  return {
+    prisma,
+    cursor,
+    service: new EventsService(prisma as unknown as PrismaService, cursor),
+  };
+}
+
+describe('EventsService durable cursor feed [PENDING MIGRATION — NOT DEPLOYED: realtime_events] [PENDING MIGRATION — NOT DEPLOYED: realtime_event_retention]', () => {
+  it('returns a current opaque anchor on the first bounded poll', async () => {
+    const { service, cursor, prisma } = fixture();
+    const result = await service.list(principal, { limit: 25 });
+
+    expect(result).toMatchObject({
+      events: [],
+      has_more: false,
+      resync_required: false,
+      retry_after_ms: 10_000,
+    });
+    expect(
+      cursor.decode(result.next_cursor, principal.tenantId, principal.userId)
+        ?.cursor,
+    ).toBe(3n);
+    expect(prisma.realtime_events.findMany).not.toHaveBeenCalled();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
+  it('returns authorized hints and advances the principal-bound cursor', async () => {
+    const { service, cursor, prisma } = fixture();
+    const event = row(1n, { payload: ['never-trust-event-body'] });
+    prisma.realtime_events.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([event]);
+    const after = cursor.encode(principal.tenantId, principal.userId, 0n);
 
-  describe('subscribe', () => {
-    it('should return an observable for a connected client', () => {
-      const observable = service.subscribe('client-1', 'user-1', 'tenant-1');
+    const result = await service.list(principal, { after, limit: 25 });
 
-      expect(observable).toBeDefined();
-      expect(observable.subscribe).toBeDefined();
-    });
-
-    it('allows three legitimate tabs for one token session', () => {
-      const received = [0, 0, 0];
-      for (let index = 0; index < SSE_CONNECTION_LIMITS.perSession; index++) {
-        service
-          .subscribe(`tab-${index}`, 'user-tabs', 'tenant-tabs', 'jwt-session')
-          .subscribe(() => received[index]++);
-      }
-
-      expect(service.getClientCount()).toBe(3);
-      service.emitNotification('tenant-tabs', 'user-tabs', { id: 'tab-event' });
-      expect(received).toEqual([1, 1, 1]);
-    });
-
-    it('replaces the oldest stream when one JWT session fans out again', () => {
-      const oldestComplete = jest.fn();
-      service
-        .subscribe('oldest', 'user-fanout', 'tenant-fanout', 'same-jwt')
-        .subscribe({ complete: oldestComplete });
-      service.subscribe('tab-2', 'user-fanout', 'tenant-fanout', 'same-jwt');
-      service.subscribe('tab-3', 'user-fanout', 'tenant-fanout', 'same-jwt');
-
-      const newest = service.subscribe(
-        'tab-4',
-        'user-fanout',
-        'tenant-fanout',
-        'same-jwt',
-      );
-
-      expect(oldestComplete).toHaveBeenCalledTimes(1);
-      expect(service.getClientCount()).toBe(3);
-      const received: string[] = [];
-      newest.subscribe((event) => received.push(JSON.parse(event.data).type));
-      service.emitMessage('tenant-fanout', 'user-fanout', {
-        id: 'newest-only',
-      });
-      expect(received).toEqual(['new_message']);
-    });
-
-    it('rejects a new session when a tenant retains the bounded maximum', () => {
-      for (let index = 0; index < SSE_CONNECTION_LIMITS.perTenant; index++) {
-        service.subscribe(
-          `tenant-client-${index}`,
-          `tenant-user-${index}`,
-          'tenant-at-cap',
-          `tenant-session-${index}`,
-        );
-      }
-
-      expect(() =>
-        service.subscribe(
-          'tenant-overflow',
-          'tenant-overflow-user',
-          'tenant-at-cap',
-          'tenant-overflow-session',
-        ),
-      ).toThrow(HttpException);
-      expect(service.getClientCount()).toBe(SSE_CONNECTION_LIMITS.perTenant);
-    });
-
-    it('rejects new admission at the global retained-stream maximum', () => {
-      for (let index = 0; index < SSE_CONNECTION_LIMITS.global; index++) {
-        service.subscribe(
-          `global-client-${index}`,
-          `global-user-${index}`,
-          `tenant-${Math.floor(index / 99)}`,
-          `global-session-${index}`,
-        );
-      }
-
-      expect(() =>
-        service.subscribe(
-          'global-overflow',
-          'global-overflow-user',
-          'fresh-tenant',
-          'global-overflow-session',
-        ),
-      ).toThrow(HttpException);
-      expect(service.getClientCount()).toBe(SSE_CONNECTION_LIMITS.global);
-    });
-  });
-
-  describe('emit', () => {
-    it('should broadcast events to subscribed clients of the same tenant', (done) => {
-      const observable = service.subscribe('client-1', 'user-1', 'tenant-1');
-
-      observable.subscribe((event) => {
-        expect(event).toBeDefined();
-        done();
-      });
-
-      service.emit({
+    expect(result.events).toEqual([
+      {
+        id: event.id,
         type: 'new_notification',
-        tenantId: 'tenant-1',
-        data: { message: 'test' },
-      });
+        entity_type: 'notification',
+        entity_id: event.entity_id,
+        payload: {},
+        occurred_at: occurredAt.toISOString(),
+      },
+    ]);
+    expect(result).toMatchObject({
+      has_more: false,
+      resync_required: false,
+      retry_after_ms: 2_000,
+    });
+    expect(
+      cursor.decode(result.next_cursor, principal.tenantId, principal.userId)
+        ?.cursor,
+    ).toBe(1n);
+    expect(prisma.notifications.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: event.entity_id,
+        tenant_id: principal.tenantId,
+        recipient_id: principal.userId,
+        deleted_at: null,
+      },
+      select: { id: true },
     });
   });
 
-  describe('unsubscribe', () => {
-    it('should remove client from tracking', () => {
-      service.subscribe('c1', 'u1', 't1');
-      expect(service.getClientCount()).toBe(1);
-      service.unsubscribe('c1');
-      expect(service.getClientCount()).toBe(0);
-    });
+  it('requires resync for invalid, cross-principal, or ahead cursors', async () => {
+    const { service, cursor, prisma } = fixture();
+    const otherUserCursor = cursor.encode(principal.tenantId, 'user-2', 1n);
+
+    await expect(
+      service.list(principal, { after: otherUserCursor, limit: 25 }),
+    ).resolves.toMatchObject({ resync_required: true, events: [] });
+    const ahead = cursor.encode(principal.tenantId, principal.userId, 99n);
+    await expect(
+      service.list(principal, { after: ahead, limit: 25 }),
+    ).resolves.toMatchObject({ resync_required: true, events: [] });
+    expect(prisma.realtime_events.findMany).not.toHaveBeenCalled();
   });
 
-  describe('emitNotification', () => {
-    it('should emit new_notification event', (done) => {
-      const obs = service.subscribe('c2', 'u2', 't2');
-      obs.subscribe((event) => {
-        const parsed = JSON.parse(event.data);
-        expect(parsed.type).toBe('new_notification');
-        done();
-      });
-      service.emitNotification('t2', 'u2', { id: 'n1' });
-    });
+  it('requires resync when structurally visible history expired', async () => {
+    const { service, cursor, prisma } = fixture();
+    prisma.realtime_events.findMany.mockResolvedValueOnce([row(1n)]);
+    const after = cursor.encode(principal.tenantId, principal.userId, 0n);
+
+    await expect(
+      service.list(principal, { after, limit: 25 }),
+    ).resolves.toMatchObject({ events: [], resync_required: true });
+    expect(prisma.notifications.findFirst).not.toHaveBeenCalled();
   });
 
-  describe('emitMessage', () => {
-    it('should emit new_message event', (done) => {
-      const obs = service.subscribe('c3', 'u3', 't3');
-      obs.subscribe((event) => {
-        const parsed = JSON.parse(event.data);
-        expect(parsed.type).toBe('new_message');
-        done();
-      });
-      service.emitMessage('t3', 'u3', { id: 'm1' });
-    });
+  it('closes a cleanup race with the durable retention watermark', async () => {
+    const { service, cursor, prisma } = fixture();
+    prisma.realtime_event_retention.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ pruned_through_cursor: 2n });
+    prisma.realtime_events.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
+    const after = cursor.encode(principal.tenantId, principal.userId, 0n);
+
+    const result = await service.list(principal, { after, limit: 25 });
+    expect(result).toMatchObject({ events: [], resync_required: true });
+    expect(
+      cursor.decode(result.next_cursor, principal.tenantId, principal.userId)
+        ?.cursor,
+    ).toBe(3n);
   });
 
-  describe('tenant isolation', () => {
-    it('should not deliver events to different tenant', (done) => {
-      const obs = service.subscribe('c4', 'u4', 'tenant-A');
-      let received = false;
-      obs.subscribe(() => {
-        received = true;
-      });
-      service.emit({
-        type: 'new_notification',
-        tenantId: 'tenant-B',
-        data: {},
-      });
-      setTimeout(() => {
-        expect(received).toBe(false);
-        done();
-      }, 50);
-    });
+  it('paginates authorized rows deterministically without skipping', async () => {
+    const { service, cursor, prisma } = fixture();
+    prisma.realtime_events.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([row(1n), row(2n)]);
+    const after = cursor.encode(principal.tenantId, principal.userId, 0n);
+
+    const result = await service.list(principal, { after, limit: 1 });
+    expect(result.events).toHaveLength(1);
+    expect(result.has_more).toBe(true);
+    expect(
+      cursor.decode(result.next_cursor, principal.tenantId, principal.userId)
+        ?.cursor,
+    ).toBe(1n);
   });
 
-  describe('emitAttendanceUpdate (line 125)', () => {
-    it('should emit', () => {
-      service.emitAttendanceUpdate('t1', {});
-    });
-  });
-  describe('emitGradePosted (line 133)', () => {
-    it('should emit', () => {
-      service.emitGradePosted('t1', 'u1', {});
-    });
+  it('advances across revoked rows and advertises an immediately known scan', async () => {
+    const { service, cursor, prisma } = fixture();
+    prisma.realtime_events.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        row(1n, { entity_type: 'removed_entity' }),
+        row(2n, { entity_type: 'removed_entity' }),
+      ]);
+    const after = cursor.encode(principal.tenantId, principal.userId, 0n);
+
+    const result = await service.list(principal, { after, limit: 1 });
+    expect(result.events).toEqual([]);
+    expect(result.has_more).toBe(true);
+    expect(
+      cursor.decode(result.next_cursor, principal.tenantId, principal.userId)
+        ?.cursor,
+    ).toBe(2n);
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('filter — branch edge cases', async () => {
-    try {
-      await service.filter();
-    } catch (_) {}
-  });
-
-  it('filter — branch edge cases', async () => {
-    try {
-      await service.filter();
-    } catch (_) {}
+  it('fails closed when the principal has no active recognized role', async () => {
+    const { service, prisma } = fixture();
+    prisma.user_roles.findMany.mockResolvedValue([{ role: 'invented_role' }]);
+    await expect(service.list(principal, { limit: 25 })).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 });

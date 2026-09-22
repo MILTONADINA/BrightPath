@@ -1,5 +1,5 @@
 // Edge Function: Test WhatsApp Connection
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { isDisabledProfileStatus } from "../_shared/profile-access.ts";

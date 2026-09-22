@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/offline/cache_refresh_contract.dart';
 import '../../../core/offline/offline_error.dart';
 import '../../../core/offline/sync_owner_scope.dart';
+import '../../../core/realtime/durable_event_feed.dart';
 import '../../../core/validation/sync_text_constraints.dart';
 import '../data/message_history_cache.dart';
 import '../data/message_history_metadata.dart';
@@ -22,6 +23,8 @@ part 'conversation_messages_history.dart';
 part 'conversation_messages_load.dart';
 part 'conversation_messages_backfill.dart';
 part 'conversation_messages_realtime_insert.dart';
+part 'conversation_messages_event_reconcile.dart';
+part 'conversation_messages_read.dart';
 
 class ConversationMessagesController {
   final MessagesRepository _repo;
@@ -46,6 +49,9 @@ class ConversationMessagesController {
   final List<void Function()> _listeners = [];
   String? _nextCursor;
   MessageRealtimeCancel? _cancelRealtime;
+  Future<void> _initialLoadFuture = Future<void>.value();
+  Future<void>? _eventReconciliation;
+  bool _eventReconcileAgain = false;
   bool _isBackfilling = false;
   bool _disposed = false;
   CacheLoadToken? _initialLoadToken;
@@ -66,6 +72,7 @@ class ConversationMessagesController {
     MessageHistoryReplace? historyReplace,
     MessageHistoryStore? historyStore,
     Future<void> Function(Iterable<Message>)? committedAcknowledge,
+    DurableEventFeed? eventFeed,
     MessageRealtimeSubscribe? realtimeSubscribe,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
@@ -79,15 +86,24 @@ class ConversationMessagesController {
         _historyStore = historyStore,
         _committedAcknowledge = committedAcknowledge,
         _state = ConversationMessagesState(messages: queuedMessages) {
-    _loadInitial();
-    _cancelRealtime = (realtimeSubscribe ?? subscribeMessages)(
-      conversationId,
-      _handleRealtimeInsert,
-      _backfillLatest,
-    );
+    _initialLoadFuture = _loadInitial();
+    if (eventFeed != null) {
+      final cancel = subscribeConversationMessageEvents(
+        eventFeed,
+        conversationId,
+        _requestEventReconciliation,
+      );
+      _cancelRealtime = () async => cancel();
+    } else if (realtimeSubscribe != null) {
+      _cancelRealtime = realtimeSubscribe(
+        conversationId,
+        _handleRealtimeInsert,
+        () => unawaited(_backfillLatest().then((_) {})),
+      );
+    }
   }
 
-  /// Test-only constructor that skips async init and Supabase subscription.
+  /// Test-only constructor that skips async init and event-feed subscription.
   @visibleForTesting
   ConversationMessagesController.forTesting({
     required MessagesRepository repo,
@@ -145,6 +161,8 @@ class ConversationMessagesController {
 
   Future<void> loadMore() => ConversationMessagesLoad(this).loadMorePage();
 
+  Future<void> markAsRead() => ConversationMessagesRead(this).markAsRead();
+
   @visibleForTesting
   void handleRealtimeInsert(Map<String, dynamic> newRecord) =>
       _handleRealtimeInsert(newRecord);
@@ -161,20 +179,6 @@ class ConversationMessagesController {
         attachmentUrl: attachmentUrl,
         replyToId: replyToId,
       );
-
-  Future<void> markAsRead() async {
-    if (_state.messages.isEmpty) return;
-    final lastMessage = _state.messages.last;
-    if (lastMessage.id.startsWith('pending_')) return;
-    try {
-      await _repo.markAsRead(
-        conversationId: conversationId,
-        lastReadMessageId: lastMessage.id,
-      );
-    } catch (_) {
-      // Non-critical
-    }
-  }
 
   void dispose() {
     _disposed = true;

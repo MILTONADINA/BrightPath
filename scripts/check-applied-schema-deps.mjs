@@ -28,6 +28,7 @@ import {
   statSync,
 } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
+import ts from 'typescript';
 import { APPLIED_THROUGH } from './vendor-applied-ddl.mjs';
 import {
   compareIdentityRecordDebt,
@@ -650,8 +651,10 @@ export function rawSqlSnippetsIn(src) {
         visit(nested.source, baseIndex + nested.index);
     }
 
+    // PostgreSQL Pool/Client query() fixtures execute SQL too. Inspect only
+    // actual call arguments; comments and strings containing calls are masked.
     const unsafe =
-      /\b[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\.\$(?:queryRawUnsafe|executeRawUnsafe)\s*\(/g;
+      /\b[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\.(?:\$(?:queryRawUnsafe|executeRawUnsafe)|query)\s*(?:<[\s\S]{0,1000}?>)?\s*\(/g;
     for (const match of structure.matchAll(unsafe)) {
       const literal = readStaticStringAt(
         fragment,
@@ -1064,24 +1067,105 @@ export function validateBaseline(value) {
 }
 
 /**
- * INV-VERIFY-023: a spec may model desired post-migration behavior, but it must
+ * INV-CONTRACT-008: a spec may model desired post-migration behavior, but it must
  * say so in source and in an actual Jest title. Comments cannot spoof either
  * the fixture reference or visible label; stale markers fail closed.
  */
 function jestTitlesIn(src) {
-  const structure = jsCodeOnly(src, true);
-  const titles = [];
-  const patterns = [
-    /\b(?:describe|it|test)(?:\.(?:skip|only|todo))?\s*\(\s*['"`]/g,
-    /\b(?:it|test)\.each\s*\([\s\S]{0,2_000}?\)\s*\(\s*['"`]/g,
-  ];
-  for (const pattern of patterns) {
-    for (const match of structure.matchAll(pattern)) {
-      const quoteIndex = match.index + match[0].length - 1;
-      const literal = readStaticStringAt(src, quoteIndex);
-      if (literal) titles.push(literal.value);
+  const filename = 'pending-fixture.ts';
+  const file = ts.createSourceFile(filename, src, ts.ScriptTarget.Latest, true);
+  const options = { noLib: true, noResolve: true };
+  const program = ts.createProgram([filename], options, {
+    ...ts.createCompilerHost(options),
+    getSourceFile: (name) => (name === filename ? file : undefined),
+    fileExists: (name) => name === filename,
+    readFile: (name) => (name === filename ? src : undefined),
+  });
+  const checker = program.getTypeChecker();
+  const unwrapped = (node) => {
+    while (
+      ts.isParenthesizedExpression(node) ||
+      ts.isAsExpression(node) ||
+      ts.isNonNullExpression(node)
+    )
+      node = node.expression;
+    return node;
+  };
+  const undefinedValue = (node) =>
+    ts.isIdentifier(node) &&
+    node.text === 'undefined' &&
+    !checker.getSymbolAtLocation(node)?.declarations?.length;
+  function calleeKinds(value, visited = new Set()) {
+    const node = unwrapped(value);
+    if (visited.has(node)) return new Set(['other']);
+    const next = new Set([...visited, node]);
+    if (ts.isConditionalExpression(node)) {
+      return new Set([
+        ...calleeKinds(node.whenTrue, next),
+        ...calleeKinds(node.whenFalse, next),
+      ]);
     }
+    if (ts.isArrowFunction(node)) {
+      const body = unwrapped(node.body);
+      return new Set([
+        undefinedValue(body) ||
+        (ts.isBlock(body) && body.statements.length === 0)
+          ? 'noop'
+          : 'other',
+      ]);
+    }
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      ['skip', 'only', 'todo'].includes(node.name.text)
+    )
+      return calleeKinds(node.expression, next);
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'each'
+    )
+      return calleeKinds(node.expression.expression, next);
+    if (!ts.isIdentifier(node)) return new Set(['other']);
+    const declarations = checker.getSymbolAtLocation(node)?.declarations ?? [];
+    if (!declarations.length)
+      return new Set([
+        ['describe', 'it', 'test'].includes(node.text) ? 'jest' : 'other',
+      ]);
+    if (declarations.length !== 1) return new Set(['other']);
+    const declaration = declarations[0];
+    if (
+      ts.isVariableDeclaration(declaration) &&
+      declaration.initializer &&
+      ts.isVariableDeclarationList(declaration.parent) &&
+      declaration.parent.flags & ts.NodeFlags.Const
+    )
+      return calleeKinds(declaration.initializer, next);
+    if (ts.isImportSpecifier(declaration)) {
+      const imported = declaration.propertyName?.text ?? declaration.name.text;
+      const module = declaration.parent.parent.parent.moduleSpecifier;
+      if (
+        ts.isStringLiteral(module) &&
+        module.text === '@jest/globals' &&
+        ['describe', 'it', 'test'].includes(imported)
+      )
+        return new Set(['jest']);
+    }
+    return new Set(['other']);
   }
+  const titles = [];
+  function visit(node) {
+    if (
+      ts.isCallExpression(node) &&
+      node.arguments[0] &&
+      ts.isStringLiteralLike(node.arguments[0])
+    ) {
+      const kinds = calleeKinds(node.expression);
+      if (kinds.has('jest') && !kinds.has('other'))
+        titles.push(node.arguments[0].text);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
   return titles;
 }
 
@@ -1100,7 +1184,7 @@ export function pendingFixtureIssues(src, missingTables) {
     );
   const fixtureCode = jsCodeOnly(fixtureSource);
   const fixtureAssertions = jsCommentsOnly(fixtureSource);
-  const visibleTitles = new Set(jestTitlesIn(src));
+  let visibleTitles;
   for (const [table, migration] of missingTables) {
     const tableRegex = new RegExp(
       `(?:^|[^A-Za-z0-9_])${escapedRegex(table)}(?:$|[^A-Za-z0-9_])`,
@@ -1122,6 +1206,7 @@ export function pendingFixtureIssues(src, missingTables) {
       );
     }
     const label = `[PENDING MIGRATION — NOT DEPLOYED: ${table}]`;
+    visibleTitles ??= new Set(jestTitlesIn(src));
     if (![...visibleTitles].some((title) => title.includes(label))) {
       issues.push(`missing Jest test/describe label for ${table}`);
     }
@@ -1563,6 +1648,93 @@ const SELFTEST = [
       }),
   },
   {
+    name: 'driver query fixtures require truthful pending markers and executable titles',
+    run: () => {
+      const pending = new Map([['future_rows', '20260817000000_future.sql']]);
+      const marker =
+        '// PENDING-MIGRATION-COVERAGE: future_rows @ 20260817000000_future.sql';
+      const title =
+        "describe('contract [PENDING MIGRATION — NOT DEPLOYED: future_rows]', () => {});";
+      const queries = [
+        "await pool.query('SELECT * FROM future_rows WHERE id=$1', [id]);",
+        'await client.query("UPDATE public.future_rows SET value=$1", [value]);',
+        'await pool.query(`INSERT INTO "public"."future_rows" (id) VALUES ($1)`, [id]);',
+        "await client.query<Row>('DELETE FROM future_rows WHERE id=$1', [id]);",
+      ];
+      return queries.every(
+        (query) =>
+          pendingFixtureIssues(`${marker}\n${title}\n${query}`, pending)
+            .length === 0 &&
+          pendingFixtureIssues(`${title}\n${query}`, pending).some((issue) =>
+            issue.includes('missing marker'),
+          ) &&
+          pendingFixtureIssues(`${marker}\n${query}`, pending).some((issue) =>
+            issue.includes('missing Jest'),
+          ),
+      );
+    },
+  },
+  {
+    name: 'driver query fixture references cannot be forged with comments or SQL literals',
+    run: () => {
+      const pending = new Map([['future_rows', '20260817000000_future.sql']]);
+      const label =
+        "// PENDING-MIGRATION-COVERAGE: future_rows @ 20260817000000_future.sql\ndescribe('contract [PENDING MIGRATION — NOT DEPLOYED: future_rows]', () => {});";
+      return [
+        "// pool.query('SELECT * FROM future_rows');",
+        "/* pool.query('SELECT * FROM future_rows'); */",
+        'const decoy = "pool.query(\'SELECT * FROM future_rows\')";',
+        'pool.query("SELECT \'FROM future_rows\' AS message");',
+        "pool.query('SELECT 1 /* FROM future_rows */');",
+      ].every((decoy) =>
+        pendingFixtureIssues(`${label}\n${decoy}`, pending).some((issue) =>
+          issue.includes('no fixture reference'),
+        ),
+      );
+    },
+  },
+  {
+    name: 'pending fixture labels follow real immutable Jest aliases and conditional registration',
+    run: () => {
+      const pending = new Map([['future_rows', '20260817000000_future.sql']]);
+      const fixture =
+        '// PENDING-MIGRATION-COVERAGE: future_rows @ 20260817000000_future.sql\nconst prisma = { future_rows: {} };\n';
+      const title =
+        "'contract [PENDING MIGRATION — NOT DEPLOYED: future_rows]'";
+      return [
+        `const suite = describe; suite(${title}, () => {});`,
+        `const suite = process.env.PROOF ? describe : (_name: string, _body: () => void) => undefined; suite(${title}, () => {});`,
+        `const suite = process.env.PROOF ? describe : describe.skip; suite(${title}, () => {});`,
+        `import { describe as suite } from '@jest/globals'; suite(${title}, () => {});`,
+        `const cases = test.each([1]); cases(${title}, () => {});`,
+      ].every(
+        (body) => pendingFixtureIssues(fixture + body, pending).length === 0,
+      );
+    },
+  },
+  {
+    name: 'pending fixture labels reject non-Jest aliases, shadowed bindings and comment spoofs',
+    run: () => {
+      const pending = new Map([['future_rows', '20260817000000_future.sql']]);
+      const fixture =
+        '// PENDING-MIGRATION-COVERAGE: future_rows @ 20260817000000_future.sql\nconst prisma = { future_rows: {} };\n';
+      const title =
+        "'contract [PENDING MIGRATION — NOT DEPLOYED: future_rows]'";
+      return [
+        `const suite = (_name: string, _body: () => void) => undefined; suite(${title}, () => {});`,
+        `import { describe as suite } from './not-jest'; suite(${title}, () => {});`,
+        `function body(describe: Function) { describe(${title}, () => {}); }`,
+        `const describe = () => undefined; describe(${title}, () => {});`,
+        `const suite = process.env.PROOF ? describe : arbitraryHelper; suite(${title}, () => {});`,
+        `// const suite = describe;\nsuite(${title}, () => {});`,
+      ].every((body) =>
+        pendingFixtureIssues(fixture + body, pending).some((issue) =>
+          issue.includes('missing Jest'),
+        ),
+      );
+    },
+  },
+  {
     name: 'pending fixtures require actual refs, markers, and real Jest labels',
     run: () => {
       const pending = new Map([['future_rows', '20260817000000_future.sql']]);
@@ -1936,7 +2108,7 @@ function main() {
   }
   if (fixtureIssues.length) {
     console.error(
-      'FAIL: specs simulate unapplied tables without truthful pending-migration coverage labels (INV-VERIFY-023):',
+      'FAIL: specs simulate unapplied tables without truthful pending-migration coverage labels (INV-CONTRACT-008):',
     );
     for (const issue of fixtureIssues) console.error(`  ${issue}`);
     process.exit(1);

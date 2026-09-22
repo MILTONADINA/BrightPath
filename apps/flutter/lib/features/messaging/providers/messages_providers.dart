@@ -6,6 +6,7 @@ import '../../../core/database/database_provider.dart';
 import '../../../core/offline/sync_service.dart';
 import '../../../core/offline/sync_owner_scope.dart';
 import '../../../core/offline/sync_ordering.dart';
+import '../../../core/realtime/event_feed_provider.dart';
 import '../data/message_offline_queue.dart';
 import '../data/message_history_cache.dart';
 import '../data/message_outbox_handoff.dart';
@@ -13,10 +14,11 @@ import '../models/message_models.dart';
 import '../repositories/messages_repository.dart';
 import 'conversation_messages_controller.dart';
 
-// Re-export so callers importing messages_providers.dart keep seeing
-// ConversationMessagesController and ConversationMessagesState.
 export 'conversation_messages_controller.dart'
-    show ConversationMessagesController, ConversationMessagesState;
+    show
+        ConversationMessagesController,
+        ConversationMessagesRead,
+        ConversationMessagesState;
 
 final messagesRepositoryProvider = Provider<MessagesRepository>((ref) {
   return MessagesRepository(ref.read(apiClientProvider));
@@ -77,8 +79,6 @@ final conversationsMayBeTruncatedProvider = Provider<bool>((ref) {
   return ref.read(conversationsProvider.notifier).mayBeTruncated;
 });
 
-// ── Available Recipients Provider ──────────────────────────────────────
-
 /// People the current user can start a new conversation with (tenant-scoped).
 final availableRecipientsProvider =
     FutureProvider.autoDispose<List<MessageRecipient>>((ref) async {
@@ -112,6 +112,7 @@ final conversationMessagesProvider =
       repo: repo,
       conversationId: conversationId,
       currentUserId: authState.user?.id ?? '',
+      eventFeed: ref.watch(durableEventFeedProvider),
       // Offline sends are kept + queued for replay (DATA-LOSS fix) instead of
       // being silently dropped on a connectivity DioException.
       offlineEnqueue: ref.read(messageOfflineEnqueueProvider),

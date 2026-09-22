@@ -17,7 +17,7 @@ describe('OrganizationController', () => {
     getSchoolBasic: jest.fn(),
   };
 
-  const user = { sub: 'u1', tenant_id: 't1' };
+  const user = { sub: 'u1', email: 'signed@example.test', tenant_id: 't1' };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -103,6 +103,22 @@ describe('OrganizationController', () => {
       expect(await controller.initializeOrganization(user, dto)).toEqual({
         tenantId: 't1',
       });
+      expect(service.initializeOrganization).toHaveBeenCalledWith(
+        dto,
+        'u1',
+        'signed@example.test',
+        'Admin',
+      );
+    });
+
+    it('rejects setup when the authenticated identity has no email', async () => {
+      await expect(
+        controller.initializeOrganization({ sub: 'u1' }, {
+          orgName: 'Test',
+          email: 'untrusted@example.test',
+        } as any),
+      ).rejects.toThrow(/authenticated account email/i);
+      expect(service.initializeOrganization).not.toHaveBeenCalled();
     });
 
     it('does not log PII (DTO contact fields / full user object) on initialize', async () => {

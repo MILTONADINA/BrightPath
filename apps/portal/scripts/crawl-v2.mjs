@@ -5,10 +5,9 @@
 // rapid clicking is artifact-prone and ignored). Run: node scripts/crawl-v2.mjs
 import { chromium } from '@playwright/test';
 import fs from 'fs';
+import { resolveCrawlConfig } from './crawl-config.mjs';
 
-const BASE = 'http://localhost:8080';
-const EMAIL = 'admin@brightpathdemo.school';
-const PASSWORD = 'BrowserQA!2026';
+const { baseUrl: BASE, email: EMAIL, password: PASSWORD } = resolveCrawlConfig();
 const IDS = { student: '74231011-be41-49ba-b58d-4c8cf33378a2', class: '4f114e32-0b7a-48c3-baef-b812379914ee', subject: '7a70cb33-faff-4b67-a51b-fdde777b97d0', assessment: 'aab722d1-045f-4062-a6c9-f05831ce89d2' };
 
 // Real JS errors worth flagging (not warnings, not network aborts).

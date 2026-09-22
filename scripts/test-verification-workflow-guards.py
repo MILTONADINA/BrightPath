@@ -8,6 +8,7 @@ Usage:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -21,6 +22,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 failures: list[str] = []
 scanned_files: set[str] = set()
 ci_comprehensive_scenarios = 0
+RULESET_REST_FIXTURE = json.loads(
+    (REPO_ROOT / "scripts/fixtures/github-ruleset-response.json").read_text(
+        encoding="utf-8"
+    )
+)
 
 
 def read(relative_path: str) -> str:
@@ -150,57 +156,275 @@ def require_trigger_paths(
                 )
 
 
-EXPECTED_BRANCH_CHECKS = (
-    "Local gates (mirror of scripts/ci-local-gates.sh)",
-    "Edge functions (Deno)",
-    "OpenAPI spec freshness",
-    "God-file line limits",
-    "No unbounded Prisma queries",
-    "sast-semgrep",
-    "Secret & Credential Scanning",
-    "Enforcement machinery",
-    "Build & Test Backend",
-    "workflow-guards",
+GITHUB_ACTIONS_APP_ID = 15368
+DEDICATED_PR_APP_ID = 7_654_321
+DEDICATED_PR_APP_SLUG = "brightpath-pr-spec-attestor"
+BRANCH_GOVERNANCE_ISSUE = "🚨 Branch governance verification failed"
+EXPECTED_BRANCH_CHECK_SOURCES = (
+    (
+        "Local gates (mirror of scripts/ci-local-gates.sh)",
+        ".github/workflows/code-quality-gates.yml",
+        "local-gates-mirror",
+        "Local gates (mirror of scripts/ci-local-gates.sh)",
+    ),
+    (
+        "Edge functions (Deno)",
+        ".github/workflows/code-quality-gates.yml",
+        "edge-function-tests",
+        "Edge functions (Deno)",
+    ),
+    (
+        "OpenAPI spec freshness",
+        ".github/workflows/code-quality-gates.yml",
+        "openapi-freshness",
+        "OpenAPI spec freshness",
+    ),
+    (
+        "God-file line limits",
+        ".github/workflows/code-quality-gates.yml",
+        "god-files",
+        "God-file line limits",
+    ),
+    (
+        "No unbounded Prisma queries",
+        ".github/workflows/code-quality-gates.yml",
+        "unbounded-queries",
+        "No unbounded Prisma queries",
+    ),
+    ("sast-semgrep", ".github/workflows/security.yml", "sast-semgrep", "sast-semgrep"),
+    (
+        "Secret & Credential Scanning",
+        ".github/workflows/security-scan.yml",
+        "secret-scan",
+        "Secret & Credential Scanning",
+    ),
+    ("Scan for secrets", ".github/workflows/gitleaks.yml", "gitleaks", "Scan for secrets"),
+    (
+        "Enforcement machinery",
+        ".github/workflows/gate-integrity.yml",
+        "gate-integrity",
+        "Enforcement machinery",
+    ),
+    (
+        "PR specification contract",
+        ".github/workflows/pr-spec-contract.yml",
+        "pr-spec-contract",
+        "PR specification contract executor",
+    ),
+)
+EXPECTED_BRANCH_CHECKS = tuple(
+    source[0] for source in EXPECTED_BRANCH_CHECK_SOURCES
 )
 
+# Exact reviewed job semantics. External action versions are normalized but
+# action identities are retained, so Dependabot may update only an action ref;
+# any trigger/permission/job/step/run/mask change requires root maintenance.
+EXPECTED_REQUIRED_JOB_DIGESTS = {
+    # INV-VERIFY-057: exact Deno 2.9.0 in both jobs, locked least-privilege
+    # wrapper for all Edge executions, and the wrapper's hostile proof suite.
+    # The full-suite exit/ignored/test-floor checks remain unchanged.
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "917bd342d513dc047514f22e5e2ba7f17383e07a74f70df36fb30dfff225e10e",
+    "Edge functions (Deno)": "c1c8fa16fc4601a4c4c9e0770ae2e93d1110f1f11d65e341c254a543a38434a5",
+    "OpenAPI spec freshness": "31a8384350e47e2cf8603b1352b2e69ec8211d4f1d96b7b9604b5442a7380e31",
+    "God-file line limits": "2d19ce5f794f9891ff84e2e5835d0b454bd10aa4c6a1d01a5c4991df97b67863",
+    "No unbounded Prisma queries": "eb29e73a547c98a902d9de7770987b6714ec682dc5a8eb9863819f908e9a8993",
+    "sast-semgrep": "3c243d8dfc2f6e652974d08f8c9d9f83d2847ef8fa83620d8a8566962f269774",
+    "Secret & Credential Scanning": "e3d7ce0c2e4d5caaeb92b46d95b5bc700c7109ff872069fe40fc2e81de299380",
+    "Scan for secrets": "3c85d3947c5721350d8383b4b09599db97cf8c92755492b9527df2f5c718cb22",
+    "Enforcement machinery": "7a8604826145ecdf04b0e146336781dbba0bafba116de0b54cc6a2d14b527a3e",
+    "PR specification contract": "a140fda55e826bfd858fe381bf1fbdd8f51d9a26ffa9290996918b2b34839b13",
+}
+TRUSTED_PR_WORKFLOW_DIGEST = (
+    "e366cd48345607e4dddf3979c445ab1efc8c848ba2094155f05489d3c568c261"
+)
+TRUSTED_BRANCH_WORKFLOW_DIGEST = (
+    "95137d1706c8d89c7ed9e1c2f86907163bbc2cb82633fb9bdbca7bc651437d69"
+)
+APPROVED_PRIVILEGED_ACTIONS = {
+    "actions/checkout": "11d5960a326750d5838078e36cf38b85af677262",
+    "actions/create-github-app-token": "bcd2ba49218906704ab6c1aa796996da409d3eb1",
+    "actions/github-script": "3a2844b7e9c422d3c10d287c895573f7108da1b3",
+}
 
-def protected_rules(checks: tuple[str, ...] | None) -> list[dict[str, object]]:
-    rules: list[dict[str, object]] = [
+
+def canonical_ruleset(
+    approvals: int,
+    *,
+    checks: tuple[str, ...] = EXPECTED_BRANCH_CHECKS,
+    bypass_actors: list[dict[str, object]] | None = None,
+) -> dict[str, object]:
+    ruleset = json.loads(json.dumps(RULESET_REST_FIXTURE))
+    ruleset["bypass_actors"] = [] if bypass_actors is None else bypass_actors
+    pull = next(
+        rule for rule in ruleset["rules"] if rule["type"] == "pull_request"
+    )
+    pull["parameters"]["required_approving_review_count"] = approvals
+    status = next(
+        rule
+        for rule in ruleset["rules"]
+        if rule["type"] == "required_status_checks"
+    )
+    status["parameters"]["required_status_checks"] = [
         {
-            "type": "pull_request",
-            "parameters": {"required_approving_review_count": 1},
-        },
-        {"type": "non_fast_forward"},
-        {"type": "deletion"},
+            "context": context,
+            "integration_id": (
+                DEDICATED_PR_APP_ID
+                if context == "PR specification contract"
+                else GITHUB_ACTIONS_APP_ID
+            ),
+        }
+        for context in checks
     ]
-    if checks is not None:
-        rules.append(
+    return ruleset
+
+
+def valid_governance_scenario(*, team: bool = False) -> dict[str, object]:
+    collaborators: list[dict[str, object]] = [
+        {
+            "login": "owner",
+            "type": "User",
+            "permissions": {"admin": True},
+        },
+        {
+            "login": "dependabot[bot]",
+            "type": "Bot",
+            "permissions": {"push": True},
+        },
+    ]
+    if team:
+        collaborators.append(
             {
-                "type": "required_status_checks",
-                "parameters": {
-                    "required_status_checks": [
-                        {"context": context} for context in checks
-                    ]
-                },
+                "login": "reviewer",
+                "type": "User",
+                "role_name": "write",
+                "permissions": {"push": True},
             }
         )
-    return rules
-
-
-def classic_protection(
-    contexts: tuple[str, ...], checks: tuple[str, ...] = ()
-) -> dict[str, object]:
+    approvals = 1 if team else 0
     return {
-        "required_status_checks": {
-            "contexts": list(contexts),
-            "checks": [{"context": context} for context in checks],
+        "hasGovernanceToken": True,
+        "prSpecAppId": str(DEDICATED_PR_APP_ID),
+        "prSpecAppSlug": DEDICATED_PR_APP_SLUG,
+        "repository": {
+            "id": 1067021582,
+            "full_name": "MILTONADINA/BrightPath",
+            "default_branch": "main",
+            "allow_squash_merge": True,
+            "allow_rebase_merge": True,
+            "allow_merge_commit": True,
+            "private": True,
+            "allow_forking": False,
         },
-        "required_pull_request_reviews": {
-            "required_approving_review_count": 1
+        "forkPolicy": {
+            "run_workflows_from_fork_pull_requests": False,
+            "send_write_tokens_to_workflows": False,
+            "send_secrets_and_variables": False,
+            "require_approval_for_fork_pr_workflows": False,
         },
-        "allow_force_pushes": {"enabled": False},
-        "allow_deletions": {"enabled": False},
+        "governanceEnvironment": {
+            "name": "branch-governance",
+            "deployment_branch_policy": {
+                "protected_branches": False,
+                "custom_branch_policies": True,
+            },
+        },
+        "governanceBranchPolicies": {
+            "total_count": 1,
+            "branch_policies": [
+                {"id": 1, "name": "main", "type": "branch"}
+            ],
+        },
+        "repositorySecrets": {"total_count": 0, "secrets": []},
+        "governanceEnvironmentSecrets": {
+            "total_count": 1,
+            "secrets": [{"name": "BRANCH_GOVERNANCE_TOKEN"}],
+        },
+        "prAttestationEnvironment": {
+            "name": "pr-spec-contract",
+            "deployment_branch_policy": {
+                "protected_branches": False,
+                "custom_branch_policies": True,
+            },
+            "protection_rules": [{"type": "branch_policy"}],
+        },
+        "prAttestationBranchPolicies": {
+            "total_count": 1,
+            "branch_policies": [
+                {"id": 2, "name": "main", "type": "branch"}
+            ],
+        },
+        "prAttestationEnvironmentSecrets": {
+            "total_count": 1,
+            "secrets": [{"name": "PR_SPEC_APP_PRIVATE_KEY"}],
+        },
+        "repositoryVariables": {
+            "PR_SPEC_APP_ID": {
+                "name": "PR_SPEC_APP_ID",
+                "value": str(DEDICATED_PR_APP_ID),
+            },
+            "PR_SPEC_APP_SLUG": {
+                "name": "PR_SPEC_APP_SLUG",
+                "value": DEDICATED_PR_APP_SLUG,
+            },
+        },
+        "prAttestationApp": {
+            "id": DEDICATED_PR_APP_ID,
+            "slug": DEDICATED_PR_APP_SLUG,
+            "owner": {"login": "MILTONADINA", "id": 106546372},
+            "permissions": {
+                "contents": "read",
+                "metadata": "read",
+                "pull_requests": "read",
+                "statuses": "write",
+            },
+            "events": [],
+        },
+        "branches": {
+            "main": {"name": "main", "commit": {"sha": "a" * 40}},
+            "dev": {"name": "dev", "commit": {"sha": "a" * 40}},
+        },
+        "workflowStates": {
+            workflow: {"path": workflow, "state": "active"}
+            for workflow in {
+                *(item[1] for item in EXPECTED_BRANCH_CHECK_SOURCES),
+                ".github/workflows/branch-protection-check.yml",
+            }
+        },
+        "hotfixPulls": [],
+        "reconciliationPulls": [],
+        "comparisons": {f"{'a' * 40}...{'a' * 40}": {"status": "identical"}},
+        "commits": {},
+        "collaborators": collaborators,
+        "rulesetSummaries": [
+            {
+                "id": 91,
+                "name": "BrightPath protected branches",
+                "target": "branch",
+                "enforcement": "active",
+            }
+        ],
+        "rulesetDetails": {"91": canonical_ruleset(approvals)},
+        "classicStatus": {"main": 404, "dev": 404},
+        "issues": [],
     }
+
+
+def clone_scenario(scenario: dict[str, object]) -> dict[str, object]:
+    return json.loads(json.dumps(scenario))
+
+
+def scenario_rule(scenario: dict[str, object], rule_type: str) -> dict[str, object]:
+    ruleset_details = scenario["rulesetDetails"]
+    assert isinstance(ruleset_details, dict)
+    ruleset = ruleset_details["91"]
+    assert isinstance(ruleset, dict)
+    rules = ruleset["rules"]
+    assert isinstance(rules, list)
+    return next(
+        rule
+        for rule in rules
+        if isinstance(rule, dict) and rule.get("type") == rule_type
+    )
 
 
 def run_branch_protection_script(
@@ -209,36 +433,183 @@ def run_branch_protection_script(
     """Run the shipped actions/github-script body against deterministic APIs."""
     harness = f"""
 const scenario = {json.dumps(scenario)};
-const outcome = {{ failed: [], info: [], warnings: [], issues: [], classicCalls: 0 }};
+const outcome = {{ failed: [], info: [], created: [], updated: [], requests: [] }};
 const context = {{ repo: {{ owner: 'brightpath', repo: 'brightpath' }} }};
 const core = {{
   setFailed: (message) => outcome.failed.push(String(message)),
   info: (message) => outcome.info.push(String(message)),
-  warning: (message) => outcome.warnings.push(String(message)),
 }};
+const fixtureError = (fixture, fallbackStatus, fallbackMessage) => {{
+  const error = new Error(fixture?.message ?? fallbackMessage);
+  error.status = fixture?.status ?? fallbackStatus;
+  return error;
+}};
+const issueListEndpoint = () => undefined;
 const github = {{
-  request: async () => {{
-    if (scenario.rulesError) {{
-      const error = new Error(scenario.rulesError.message);
-      error.status = scenario.rulesError.status;
-      throw error;
+  request: async (route, parameters) => {{
+    outcome.requests.push({{ route, parameters }});
+    if (route === 'GET /repos/{{owner}}/{{repo}}') {{
+      if (scenario.repositoryError) {{
+        throw fixtureError(scenario.repositoryError, 500, 'repository fixture error');
+      }}
+      return {{ data: scenario.repository }};
     }}
-    return {{ data: scenario.rules }};
+    if (route === 'GET /repos/{{owner}}/{{repo}}/actions/permissions/fork-pr-workflows-private-repos') {{
+      if (scenario.forkPolicyError) {{
+        throw fixtureError(scenario.forkPolicyError, 500, 'fork policy fixture error');
+      }}
+      return {{ data: scenario.forkPolicy }};
+    }}
+    if (route === 'GET /repos/{{owner}}/{{repo}}/environments/{{environment_name}}') {{
+      const isPrAttestation = parameters.environment_name === 'pr-spec-contract';
+      const fixture = isPrAttestation ? scenario.prAttestationEnvironment : scenario.governanceEnvironment;
+      const fixtureFailure = isPrAttestation ? scenario.prAttestationEnvironmentError : scenario.governanceEnvironmentError;
+      if (fixtureFailure) {{
+        throw fixtureError(fixtureFailure, 500, 'environment fixture error');
+      }}
+      return {{ data: fixture }};
+    }}
+    if (route === 'GET /repos/{{owner}}/{{repo}}/environments/{{environment_name}}/deployment-branch-policies') {{
+      const isPrAttestation = parameters.environment_name === 'pr-spec-contract';
+      const fixture = isPrAttestation ? scenario.prAttestationBranchPolicies : scenario.governanceBranchPolicies;
+      const fixtureFailure = isPrAttestation ? scenario.prAttestationBranchPoliciesError : scenario.governanceBranchPoliciesError;
+      if (fixtureFailure) {{
+        throw fixtureError(fixtureFailure, 500, 'environment branch policy fixture error');
+      }}
+      return {{ data: fixture }};
+    }}
+    if (route === 'GET /repos/{{owner}}/{{repo}}/actions/secrets') {{
+      if (scenario.repositorySecretsError) {{
+        throw fixtureError(scenario.repositorySecretsError, 500, 'repository secrets fixture error');
+      }}
+      return {{ data: scenario.repositorySecrets }};
+    }}
+    if (route === 'GET /repositories/{{repository_id}}/environments/{{environment_name}}/secrets') {{
+      const isPrAttestation = parameters.environment_name === 'pr-spec-contract';
+      const fixture = isPrAttestation ? scenario.prAttestationEnvironmentSecrets : scenario.governanceEnvironmentSecrets;
+      const fixtureFailure = isPrAttestation ? scenario.prAttestationEnvironmentSecretsError : scenario.governanceEnvironmentSecretsError;
+      if (fixtureFailure) {{
+        throw fixtureError(fixtureFailure, 500, 'environment secrets fixture error');
+      }}
+      return {{ data: fixture }};
+    }}
+    if (route === 'GET /repos/{{owner}}/{{repo}}/actions/variables/{{name}}') {{
+      if (scenario.repositoryVariableError) {{
+        throw fixtureError(scenario.repositoryVariableError, 500, 'repository variable fixture error');
+      }}
+      const value = scenario.repositoryVariables?.[parameters.name];
+      if (!value) throw fixtureError(null, 404, 'repository variable not found');
+      return {{ data: value }};
+    }}
+    if (route === 'GET /apps/{{app_slug}}') {{
+      if (scenario.prAttestationAppError) {{
+        throw fixtureError(scenario.prAttestationAppError, 500, 'attestation App fixture error');
+      }}
+      if (parameters.app_slug !== scenario.prAttestationApp?.slug) {{
+        throw fixtureError(null, 404, 'attestation App not found');
+      }}
+      return {{ data: scenario.prAttestationApp }};
+    }}
+    if (route === 'GET /repos/{{owner}}/{{repo}}/actions/workflows/{{workflow_id}}') {{
+      if (scenario.workflowStateErrors?.[parameters.workflow_id]) {{
+        throw fixtureError(scenario.workflowStateErrors[parameters.workflow_id], 500, 'workflow state error');
+      }}
+      const path = `.github/workflows/${{parameters.workflow_id}}`;
+      const value = scenario.workflowStates?.[path];
+      if (!value) throw fixtureError(null, 404, 'workflow not found');
+      return {{ data: value }};
+    }}
+    if (route === 'GET /repos/{{owner}}/{{repo}}/branches/{{branch}}') {{
+      const branch = parameters.branch;
+      if (scenario.branchErrors?.[branch]) {{
+        throw fixtureError(scenario.branchErrors[branch], 500, 'branch fixture error');
+      }}
+      const value = scenario.branches?.[branch];
+      if (!value) throw fixtureError(null, 404, 'branch not found');
+      return {{ data: value }};
+    }}
+    if (route === 'GET /repos/{{owner}}/{{repo}}/branches/{{branch}}/protection') {{
+      const branch = parameters.branch;
+      const status = scenario.classicStatus?.[branch] ?? 404;
+      if (status !== 200) {{
+        throw fixtureError(
+          scenario.classicErrors?.[branch],
+          status,
+          'classic protection fixture response',
+        );
+      }}
+      return {{ data: scenario.classicProtection?.[branch] ?? {{}} }};
+    }}
+    if (route === 'GET /repos/{{owner}}/{{repo}}/rulesets/{{ruleset_id}}') {{
+      if (scenario.rulesetDetailError) {{
+        throw fixtureError(scenario.rulesetDetailError, 500, 'ruleset detail error');
+      }}
+      const value = scenario.rulesetDetails?.[String(parameters.ruleset_id)];
+      if (!value) throw fixtureError(null, 404, 'ruleset not found');
+      return {{ data: value }};
+    }}
+    if (route === 'GET /repos/{{owner}}/{{repo}}/compare/{{basehead}}') {{
+      if (scenario.comparisonError) {{
+        throw fixtureError(scenario.comparisonError, 500, 'comparison error');
+      }}
+      const value = scenario.comparisons?.[parameters.basehead];
+      if (!value) throw fixtureError(null, 404, 'comparison not found');
+      return {{ data: value }};
+    }}
+    if (route === 'GET /repos/{{owner}}/{{repo}}/commits/{{ref}}') {{
+      const value = scenario.commits?.[parameters.ref];
+      if (!value) throw fixtureError(null, 404, 'commit not found');
+      return {{ data: value }};
+    }}
+    throw fixtureError(null, 599, `unexpected request: ${{route}}`);
+  }},
+  paginate: async (route, parameters) => {{
+    outcome.requests.push({{ route: String(route), parameters }});
+    if (route === 'GET /repos/{{owner}}/{{repo}}/collaborators') {{
+      if (scenario.collaboratorsError) {{
+        throw fixtureError(scenario.collaboratorsError, 500, 'collaborator error');
+      }}
+      return scenario.collaborators ?? [];
+    }}
+    if (route === 'GET /repos/{{owner}}/{{repo}}/rulesets') {{
+      if (scenario.rulesetsError) {{
+        throw fixtureError(scenario.rulesetsError, 500, 'rulesets error');
+      }}
+      return scenario.rulesetSummaries ?? [];
+    }}
+    if (route === 'GET /repos/{{owner}}/{{repo}}/pulls') {{
+      if (scenario.reconciliationPullsError) {{
+        throw fixtureError(scenario.reconciliationPullsError, 500, 'pull list error');
+      }}
+      return parameters.base === 'main'
+        ? (scenario.hotfixPulls ?? [])
+        : (scenario.reconciliationPulls ?? []);
+    }}
+    if (route === issueListEndpoint) {{
+      if (scenario.issueListError) {{
+        throw fixtureError(scenario.issueListError, 500, 'issue list error');
+      }}
+      return scenario.issues ?? [];
+    }}
+    throw fixtureError(null, 599, 'unexpected paginate endpoint');
   }},
   rest: {{
-    repos: {{
-      getBranchProtection: async () => {{
-        outcome.classicCalls += 1;
-        if (scenario.classicStatus !== 200) {{
-          const error = new Error('classic fixture response');
-          error.status = scenario.classicStatus;
-          throw error;
-        }}
-        return {{ data: scenario.classicProtection }};
-      }},
-    }},
     issues: {{
-      create: async (issue) => {{ outcome.issues.push(issue); return {{ data: issue }}; }},
+      listForRepo: issueListEndpoint,
+      create: async (issue) => {{
+        if (scenario.issueCreateError) {{
+          throw fixtureError(scenario.issueCreateError, 500, 'issue create error');
+        }}
+        outcome.created.push(issue);
+        return {{ data: issue }};
+      }},
+      update: async (issue) => {{
+        if (scenario.issueUpdateError) {{
+          throw fixtureError(scenario.issueUpdateError, 500, 'issue update error');
+        }}
+        outcome.updated.push(issue);
+        return {{ data: issue }};
+      }},
     }},
   }},
 }};
@@ -263,9 +634,11 @@ const github = {{
             cwd=REPO_ROOT,
             env=os.environ
             | {
-                "HAS_ADMIN_TOKEN": (
-                    "true" if scenario.get("hasAdminToken") else "false"
-                )
+                "HAS_GOVERNANCE_TOKEN": (
+                    "true" if scenario.get("hasGovernanceToken") else "false"
+                ),
+                "PR_SPEC_APP_ID": str(scenario.get("prSpecAppId", "")),
+                "PR_SPEC_APP_SLUG": str(scenario.get("prSpecAppSlug", "")),
             },
             capture_output=True,
             text=True,
@@ -284,9 +657,1173 @@ const github = {{
     return outcome, None
 
 
+RUBY_YAML_AST = r"""
+require "json"
+require "psych"
+
+def scalar_value(node, key = false)
+  value = node.value
+  return value if key
+  return nil if node.plain && value.empty?
+  case value.downcase
+  when "true" then true
+  when "false" then false
+  when "null", "~" then nil
+  else
+    return value.to_i if value.match?(/\A-?(?:0|[1-9][0-9]*)\z/)
+    value
+  end
+end
+
+def convert(node, key = false)
+  case node
+  when Psych::Nodes::Document
+    convert(node.root)
+  when Psych::Nodes::Mapping
+    result = {}
+    node.children.each_slice(2) do |key_node, value_node|
+      parsed_key = convert(key_node, true)
+      raise "non-scalar mapping key" unless parsed_key.is_a?(String)
+      raise "duplicate mapping key: #{parsed_key}" if result.key?(parsed_key)
+      result[parsed_key] = convert(value_node)
+    end
+    result
+  when Psych::Nodes::Sequence
+    node.children.map { |child| convert(child) }
+  when Psych::Nodes::Scalar
+    scalar_value(node, key)
+  when Psych::Nodes::Alias
+    raise "YAML aliases are not accepted in workflow governance inputs"
+  else
+    raise "unsupported YAML AST node: #{node.class}"
+  end
+end
+
+stream = Psych.parse_stream(STDIN.read)
+raise "expected exactly one YAML document" unless stream.children.length == 1
+puts JSON.generate(convert(stream.children.first))
+"""
+
+
+def parse_workflow_yaml(workflow: str) -> dict[str, object]:
+    """Parse a workflow through Psych's YAML AST without YAML-1.1 key coercion."""
+    result = subprocess.run(
+        ["ruby", "-e", RUBY_YAML_AST],
+        input=workflow,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise ValueError(result.stderr.strip() or "Ruby YAML parser failed")
+    parsed = json.loads(result.stdout)
+    if not isinstance(parsed, dict):
+        raise ValueError("workflow root is not a mapping")
+    return parsed
+
+
+def workflow_job_blocks(workflow: str) -> dict[str, dict[str, object]]:
+    parsed = parse_workflow_yaml(workflow)
+    jobs = parsed.get("jobs")
+    if not isinstance(jobs, dict):
+        return {}
+    return {
+        str(job_id): job
+        for job_id, job in jobs.items()
+        if isinstance(job_id, str) and isinstance(job, dict)
+    }
+
+
+def static_job_display_name(job_id: str, job: dict[str, object]) -> str:
+    value = job.get("name", job_id)
+    return value.strip() if isinstance(value, str) else ""
+
+
+def global_job_name_errors(workflows: dict[str, str]) -> list[str]:
+    """Reject ambiguous check-run display names across every Actions job."""
+    owners: dict[str, list[str]] = {}
+    for workflow_path, workflow in workflows.items():
+        for job_id, job in workflow_job_blocks(workflow).items():
+            name = static_job_display_name(job_id, job)
+            if not name or "${{" in name:
+                owners.setdefault("<non-static>", []).append(
+                    f"{workflow_path}:{job_id}={name!r}"
+                )
+                continue
+            owners.setdefault(name, []).append(f"{workflow_path}:{job_id}")
+    errors = [
+        f"GitHub Actions job display name {name!r} is duplicated by "
+        + ", ".join(locations)
+        for name, locations in sorted(owners.items())
+        if name != "<non-static>" and len(locations) > 1
+    ]
+    errors.extend(
+        f"GitHub Actions job display name is not static: {location}"
+        for location in owners.get("<non-static>", [])
+    )
+    return errors
+
+
+def job_step_blocks(job: dict[str, object]) -> list[dict[str, object]]:
+    steps = job.get("steps")
+    if not isinstance(steps, list):
+        return []
+    return [step for step in steps if isinstance(step, dict)]
+
+
+def normalized_job_semantics(value: object) -> object:
+    """Normalize only an external action's immutable version, never identity."""
+    if isinstance(value, list):
+        return [normalized_job_semantics(item) for item in value]
+    if isinstance(value, dict):
+        normalized: dict[str, object] = {}
+        for key, item in value.items():
+            if (
+                key == "uses"
+                and isinstance(item, str)
+                and not item.startswith("./")
+                and "@" in item
+            ):
+                normalized[key] = f"{item.rsplit('@', 1)[0]}@<REF>"
+            else:
+                normalized[key] = normalized_job_semantics(item)
+        return normalized
+    return value
+
+
+def job_semantic_digest(job: dict[str, object]) -> str:
+    canonical = json.dumps(
+        normalized_job_semantics(job),
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def required_check_reachability_errors(
+    workflow: str,
+    context_name: str,
+    job_id: str,
+    *,
+    expected_job_name: str | None = None,
+    event_name: str = "pull_request",
+    required_types: set[str] | None = None,
+    expected_environment: str | None = None,
+) -> list[str]:
+    errors: list[str] = []
+    try:
+        parsed = parse_workflow_yaml(workflow)
+    except (ValueError, json.JSONDecodeError) as error:
+        return [f"required context {context_name} has invalid YAML: {error}"]
+    triggers = parsed.get("on")
+    trigger_present = isinstance(triggers, dict) and event_name in triggers
+    trigger = triggers.get(event_name) if isinstance(triggers, dict) else None
+    if not trigger_present:
+        errors.append(f"required context {context_name} has no {event_name} trigger")
+    elif trigger is not None and not isinstance(trigger, dict):
+        errors.append(f"required context {context_name} has malformed {event_name} trigger")
+    else:
+        trigger_map = trigger if isinstance(trigger, dict) else {}
+        if any(key in trigger_map for key in ("paths", "paths-ignore", "branches-ignore")):
+            errors.append(
+                f"required context {context_name} has a filtered PR trigger"
+            )
+        types = trigger_map.get("types")
+        if required_types is None:
+            if "types" in trigger_map:
+                errors.append(
+                    f"required context {context_name} narrows {event_name} event types"
+                )
+        elif not isinstance(types, list) or set(types) != required_types or len(types) != len(required_types):
+            errors.append(
+                f"required context {context_name} must use exactly "
+                f"{sorted(required_types)} {event_name} event types"
+            )
+        branches = trigger_map.get("branches")
+        if branches is not None and (
+            not isinstance(branches, list)
+            or set(branches) != {"main", "dev"}
+            or len(branches) != 2
+        ):
+            errors.append(
+                f"required context {context_name} is not reachable on exactly "
+                "main and dev PRs"
+            )
+
+    job = workflow_job_blocks(workflow).get(job_id, "")
+    if not job:
+        errors.append(f"declared required-check job {job_id} is missing")
+        return errors
+    actual_context = static_job_display_name(job_id, job)
+    reviewed_job_name = expected_job_name or context_name
+    if actual_context != reviewed_job_name:
+        errors.append(
+            f"job {job_id} emits {actual_context!r}, not reviewed job name "
+            f"{reviewed_job_name!r}"
+        )
+    expected_digest = EXPECTED_REQUIRED_JOB_DIGESTS.get(context_name)
+    if expected_digest and job_semantic_digest(job) != expected_digest:
+        errors.append(
+            f"required-check job {job_id} differs from its exact reviewed "
+            "semantic allowlist"
+        )
+    job_if = job.get("if")
+    safe_if_values = {
+        "github.event_name == 'pull_request'",
+        'github.event_name == "pull_request"',
+        "${{ github.event_name == 'pull_request' }}",
+        '${{ github.event_name == "pull_request" }}',
+    }
+    if job_if is not None and (not isinstance(job_if, str) or job_if.strip() not in safe_if_values):
+        errors.append(f"required-check job {job_id} has a conditional skip path")
+    if "needs" in job:
+        errors.append(f"required-check job {job_id} has a dependency skip path")
+    if "continue-on-error" in job:
+        errors.append(f"required-check job {job_id} may mask its own failure")
+    if "strategy" in job:
+        errors.append(
+            f"required-check job {job_id} has unsupported strategy fan-out/gating"
+        )
+    if expected_environment is None and "environment" in job:
+        errors.append(
+            f"required-check job {job_id} has unsupported environment fan-out/gating"
+        )
+    elif expected_environment is not None and job.get("environment") != expected_environment:
+        errors.append(
+            f"required-check job {job_id} must use reviewed environment {expected_environment}"
+        )
+    strategy = job.get("strategy")
+    if isinstance(strategy, dict) and "matrix" in strategy:
+        errors.append(f"required-check job {job_id} has matrix fan-out")
+    for index, step in enumerate(job_step_blocks(job), start=1):
+        allowed_finalizer = (
+            event_name == "pull_request_target"
+            and step.get("name") == "Publish head attestation result"
+            and step.get("if") == "always()"
+        )
+        if "if" in step and not allowed_finalizer:
+            errors.append(
+                f"required-check job {job_id} step {index} has a conditional skip path"
+            )
+        if "continue-on-error" in step:
+            errors.append(
+                f"required-check job {job_id} step {index} may mask its failure"
+            )
+        run = step.get("run")
+        executable_lines = "\n".join(
+            line for line in run.splitlines() if not line.lstrip().startswith("#")
+        ) if isinstance(run, str) else ""
+        if executable_lines and re.search(
+            r"(?:\bfalse\s*\|\|\s*true\b|\|\|\s*(?:true|:)(?:\s|$)|;\s*true(?:\s|$))",
+            executable_lines,
+            flags=re.IGNORECASE,
+        ):
+            errors.append(
+                f"required-check job {job_id} step {index} has a shell failure mask"
+            )
+    return errors
+
+
+def check_declared_check_reachability(script: str) -> None:
+    """Bind every declared required context to one universal PR job."""
+    array_match = re.search(
+        r"const REQUIRED_CHECK_SOURCES = \[(.*?)^\];",
+        script,
+        flags=re.DOTALL | re.MULTILINE,
+    )
+    declared: list[tuple[str, str, str]] = []
+    if not array_match:
+        failures.append(
+            "branch-protection-check.yml: REQUIRED_CHECK_SOURCES is missing"
+        )
+    else:
+        object_pattern = re.compile(
+            r"\{\s*"
+            r"context:\s*'([^']+)',\s*"
+            r"workflow:\s*'([^']+)',\s*"
+            r"job:\s*'([^']+)',\s*"
+            r"job_name:\s*'([^']+)',\s*"
+            r"pull_request_bases:\s*\['main',\s*'dev'\],?\s*\}",
+            flags=re.DOTALL,
+        )
+        declared = [
+            match.groups()
+            for match in object_pattern.finditer(array_match.group(1))
+        ]
+        if sorted(declared) != sorted(EXPECTED_BRANCH_CHECK_SOURCES):
+            failures.append(
+                "branch-protection-check.yml: required-check reachability "
+                "declarations do not exactly match the governed context set"
+            )
+
+    action_workflows = {
+        str(path.relative_to(REPO_ROOT)): read(str(path.relative_to(REPO_ROOT)))
+        for path in sorted((REPO_ROOT / ".github/workflows").iterdir())
+        if path.suffix in {".yml", ".yaml"}
+    }
+    for error in global_job_name_errors(action_workflows):
+        failures.append(f"branch-protection-check.yml: {error}")
+
+    for context_name, workflow_path, job_id, job_name in EXPECTED_BRANCH_CHECK_SOURCES:
+        workflow = action_workflows.get(workflow_path, "")
+        trusted_metadata = workflow_path == ".github/workflows/pr-spec-contract.yml"
+        for error in required_check_reachability_errors(
+            workflow,
+            context_name,
+            job_id,
+            expected_job_name=job_name,
+            event_name=("pull_request_target" if trusted_metadata else "pull_request"),
+            required_types=(
+                {"opened", "reopened", "synchronize", "edited"}
+                if trusted_metadata
+                else None
+            ),
+            expected_environment=("pr-spec-contract" if trusted_metadata else None),
+        ):
+            failures.append(f"{workflow_path}: {error}")
+
+    # Reviewer mutations: block-style filtering and job-level skip paths must
+    # be understood structurally, not disappear behind an inline-list regex.
+    fixture = read(".github/workflows/gitleaks.yml")
+    block_filtered = fixture.replace(
+        "  pull_request:\n",
+        "  pull_request:\n    branches:\n      - main\n",
+        1,
+    )
+    if not any(
+        "not reachable on exactly main and dev" in error
+        for error in required_check_reachability_errors(
+            block_filtered, "Scan for secrets", "gitleaks"
+        )
+    ):
+        failures.append(
+            "branch-protection-check.yml: block-style branch filter mutation passed"
+        )
+    narrowed_types = fixture.replace(
+        "  pull_request:\n",
+        "  pull_request:\n    types: [opened, synchronize]\n",
+        1,
+    )
+    if not any(
+        "narrows pull_request event types" in error
+        for error in required_check_reachability_errors(
+            narrowed_types, "Scan for secrets", "gitleaks"
+        )
+    ):
+        failures.append(
+            "branch-protection-check.yml: pull_request.types mutation passed"
+        )
+    conditional = fixture.replace(
+        "  gitleaks:\n",
+        "  gitleaks:\n    if: github.actor == 'owner'\n",
+        1,
+    )
+    if not any(
+        "conditional skip path" in error
+        for error in required_check_reachability_errors(
+            conditional, "Scan for secrets", "gitleaks"
+        )
+    ):
+        failures.append(
+            "branch-protection-check.yml: job-level if mutation passed"
+        )
+    dependent = fixture.replace(
+        "  gitleaks:\n", "  gitleaks:\n    needs: optional-setup\n", 1
+    )
+    if not any(
+        "dependency skip path" in error
+        for error in required_check_reachability_errors(
+            dependent, "Scan for secrets", "gitleaks"
+        )
+    ):
+        failures.append(
+            "branch-protection-check.yml: job dependency mutation passed"
+        )
+    job_continue = fixture.replace(
+        "  gitleaks:\n", "  gitleaks:\n    continue-on-error: true\n", 1
+    )
+    if not any(
+        "may mask its own failure" in error
+        for error in required_check_reachability_errors(
+            job_continue, "Scan for secrets", "gitleaks"
+        )
+    ):
+        failures.append(
+            "branch-protection-check.yml: job continue-on-error mutation passed"
+        )
+    strategy = fixture.replace(
+        "  gitleaks:\n",
+        "  gitleaks:\n    strategy:\n      matrix:\n        os: [ubuntu-latest]\n",
+        1,
+    )
+    strategy_errors = required_check_reachability_errors(
+        strategy, "Scan for secrets", "gitleaks"
+    )
+    if not any("unsupported strategy" in error for error in strategy_errors):
+        failures.append(
+            "branch-protection-check.yml: required-job strategy mutation passed"
+        )
+    if not any("matrix fan-out" in error for error in strategy_errors):
+        failures.append(
+            "branch-protection-check.yml: required-job matrix mutation passed"
+        )
+    environment = fixture.replace(
+        "  gitleaks:\n",
+        "  gitleaks:\n    environment: production\n",
+        1,
+    )
+    if not any(
+        "unsupported environment" in error
+        for error in required_check_reachability_errors(
+            environment, "Scan for secrets", "gitleaks"
+        )
+    ):
+        failures.append(
+            "branch-protection-check.yml: required-job environment mutation passed"
+        )
+    step_if = fixture.replace(
+        "      - name: Run gitleaks\n",
+        "      - name: Run gitleaks\n        if: github.actor == 'owner'\n",
+        1,
+    )
+    if not any(
+        "step 2 has a conditional skip path" in error
+        for error in required_check_reachability_errors(
+            step_if, "Scan for secrets", "gitleaks"
+        )
+    ):
+        failures.append(
+            "branch-protection-check.yml: required-step if mutation passed"
+        )
+    step_continue = fixture.replace(
+        "      - name: Run gitleaks\n",
+        "      - name: Run gitleaks\n        continue-on-error: true\n",
+        1,
+    )
+    if not any(
+        "step 2 may mask its failure" in error
+        for error in required_check_reachability_errors(
+            step_continue, "Scan for secrets", "gitleaks"
+        )
+    ):
+        failures.append(
+            "branch-protection-check.yml: required-step continue-on-error mutation passed"
+        )
+    duplicate = fixture.replace("  gitleaks:\n", "  duplicate-gitleaks:\n", 1)
+    if not global_job_name_errors(
+        {".github/workflows/a.yml": fixture, ".github/workflows/b.yml": duplicate}
+    ):
+        failures.append(
+            "branch-protection-check.yml: duplicate global job-name mutation passed"
+        )
+    folded_duplicate = duplicate.replace(
+        "    name: Scan for secrets\n",
+        "    name: >\n      Scan for secrets\n",
+        1,
+    )
+    if not global_job_name_errors(
+        {
+            ".github/workflows/a.yml": fixture,
+            ".github/workflows/b.yml": folded_duplicate,
+        }
+    ):
+        failures.append(
+            "branch-protection-check.yml: folded duplicate job-name mutation passed"
+        )
+    dynamic_name = fixture.replace(
+        "    name: Scan for secrets\n",
+        "    name: ${{ github.event_name }}\n",
+        1,
+    )
+    if not any(
+        "not static" in error
+        for error in global_job_name_errors(
+            {".github/workflows/dynamic.yml": dynamic_name}
+        )
+    ):
+        failures.append(
+            "branch-protection-check.yml: dynamic job-name mutation passed"
+        )
+
+    # AST-hostile syntax that defeated the former indentation/regex parser.
+    quoted_job = fixture.replace("  gitleaks:\n", '  "gitleaks":\n', 1)
+    if required_check_reachability_errors(
+        quoted_job, "Scan for secrets", "gitleaks"
+    ):
+        failures.append(
+            "branch-protection-check.yml: quoted required job ID was not parsed"
+        )
+    commented_name = fixture.replace(
+        "    name: Scan for secrets\n",
+        "    name: Scan for secrets # display-name comment\n",
+        1,
+    )
+    if required_check_reachability_errors(
+        commented_name, "Scan for secrets", "gitleaks"
+    ):
+        failures.append(
+            "branch-protection-check.yml: YAML comment changed the job display name"
+        )
+    flow_conditional = """\
+name: hostile
+on: {pull_request: null}
+jobs: {"gitleaks": {name: "Scan for secrets", runs-on: ubuntu-latest, if: false, steps: [{run: "false || true", continue-on-error: true}]}}
+"""
+    flow_errors = required_check_reachability_errors(
+        flow_conditional, "Scan for secrets", "gitleaks"
+    )
+    for marker in (
+        "conditional skip path",
+        "may mask its failure",
+        "shell failure mask",
+    ):
+        if not any(marker in error for error in flow_errors):
+            failures.append(
+                f"branch-protection-check.yml: flow-map hostile mutation missed {marker}"
+            )
+
+    # Required jobs are whole-object allowlisted, so masks that a token regex
+    # routinely misses (and an unreviewed fail-closed `if !`) cannot enter by
+    # hiding in otherwise valid YAML. Existing reviewed capture/propagation
+    # patterns remain valid only as part of their exact semantic job object.
+    for label, run in {
+        "or-echo mask": "false || echo ignored",
+        "set-plus-e mask": "set +e\nfalse\necho continued",
+        "pipeline mask": "false | true",
+        "unpropagated status": "false\nstatus=$?\necho \"$status\"",
+        "unreviewed if-not": "if ! false; then echo ignored; fi",
+    }.items():
+        mutation = fixture.replace(
+            "      - name: Run gitleaks\n",
+            f"      - name: Hostile {label}\n        run: |\n"
+            + "\n".join(f"          {line}" for line in run.splitlines())
+            + "\n      - name: Run gitleaks\n",
+            1,
+        )
+        if not any(
+            "exact reviewed semantic allowlist" in error
+            for error in required_check_reachability_errors(
+                mutation, "Scan for secrets", "gitleaks"
+            )
+        ):
+            failures.append(
+                f"branch-protection-check.yml: hostile {label} required-job mutation passed"
+            )
+
+    target = action_workflows.get(".github/workflows/pr-spec-contract.yml", "")
+    narrowed_target = target.replace(
+        "types: [opened, reopened, synchronize, edited]",
+        "types: [opened, reopened, synchronize]",
+        1,
+    )
+    if not any(
+        "must use exactly" in error
+        for error in required_check_reachability_errors(
+            narrowed_target,
+            "PR specification contract",
+            "pr-spec-contract",
+            event_name="pull_request_target",
+            required_types={"opened", "reopened", "synchronize", "edited"},
+            expected_environment="pr-spec-contract",
+        )
+    ):
+        failures.append(
+            "pr-spec-contract.yml: body-edit event mutation passed"
+        )
+    status_collision = target.replace(
+        "name: PR specification contract executor",
+        "name: PR specification contract",
+        1,
+    )
+    if not any(
+        "not reviewed job name" in error
+        for error in required_check_reachability_errors(
+            status_collision,
+            "PR specification contract",
+            "pr-spec-contract",
+            expected_job_name="PR specification contract executor",
+            event_name="pull_request_target",
+            required_types={"opened", "reopened", "synchronize", "edited"},
+            expected_environment="pr-spec-contract",
+        )
+    ):
+        failures.append(
+            "pr-spec-contract.yml: automatic job/status context collision mutation passed"
+        )
+
+
+def trusted_pr_workflow_errors(workflow: str) -> list[str]:
+    """Match the complete privileged workflow to one reviewed semantic object."""
+    errors: list[str] = []
+    try:
+        parsed = parse_workflow_yaml(workflow)
+    except (ValueError, json.JSONDecodeError) as error:
+        return [f"invalid YAML: {error}"]
+    normalized = json.dumps(parsed, sort_keys=True, separators=(",", ":"))
+    if hashlib.sha256(normalized.encode("utf-8")).hexdigest() != TRUSTED_PR_WORKFLOW_DIGEST:
+        errors.append("normalized workflow digest is not the reviewed trust root")
+    triggers = parsed.get("on")
+    target = triggers.get("pull_request_target") if isinstance(triggers, dict) else None
+    if not isinstance(triggers, dict) or set(triggers) != {"pull_request_target"}:
+        errors.append("must use pull_request_target only")
+    elif target != {
+        "branches": ["main", "dev"],
+        "types": ["opened", "reopened", "synchronize", "edited"],
+    }:
+        errors.append("pull_request_target scope/order is not exact")
+    if parsed.get("permissions") != {
+        "actions": "read",
+        "contents": "read",
+        "issues": "read",
+        "pull-requests": "read",
+    }:
+        errors.append("permissions are not the minimal reviewed set")
+    if parsed.get("concurrency") != {
+        "group": "pr-spec-contract-${{ github.event.pull_request.number }}",
+        "cancel-in-progress": True,
+    }:
+        errors.append("per-PR cancellation concurrency is not exact")
+    jobs = parsed.get("jobs")
+    if not isinstance(jobs, dict) or set(jobs) != {"pr-spec-contract"}:
+        return errors + ["trusted workflow must contain exactly one reviewed job"]
+    job = jobs.get("pr-spec-contract") if isinstance(jobs, dict) else None
+    if not isinstance(job, dict):
+        return errors + ["trusted job is missing"]
+    if (
+        set(job) != {"name", "runs-on", "environment", "steps"}
+        or job.get("name") != "PR specification contract executor"
+        or job.get("runs-on") != "ubuntu-latest"
+        or job.get("environment") != "pr-spec-contract"
+    ):
+        errors.append("trusted job keys/name/runner are not exact")
+    steps = job.get("steps")
+    if not isinstance(steps, list) or len(steps) != 6 or not all(
+        isinstance(step, dict) for step in steps
+    ):
+        return errors + ["trusted job must contain exactly six reviewed steps"]
+    by_name = {step.get("name"): step for step in steps}
+    expected_names = [
+        "Mint dedicated attestation App token",
+        "Authenticate App and mark head attestation pending",
+        "Checkout immutable default-branch trust root",
+        "Prove the immutable-root contract fails closed",
+        "Validate canonical PR metadata and machine receipt",
+        "Publish head attestation result",
+    ]
+    if [step.get("name") for step in steps] != expected_names:
+        errors.append("trusted steps are missing, duplicated, added, or reordered")
+    app_token = by_name.get("Mint dedicated attestation App token", {})
+    if (
+        not isinstance(app_token, dict)
+        or app_token.get("id") != "app-token"
+        or app_token.get("uses")
+        != "actions/create-github-app-token@"
+        + APPROVED_PRIVILEGED_ACTIONS["actions/create-github-app-token"]
+        or app_token.get("with")
+        != {
+            "app-id": "${{ vars.PR_SPEC_APP_ID }}",
+            "private-key": "${{ secrets.PR_SPEC_APP_PRIVATE_KEY }}",
+            "owner": "${{ github.repository_owner }}",
+            "repositories": "${{ github.event.repository.name }}",
+        }
+    ):
+        errors.append("dedicated App token minting is not exact and repository-scoped")
+    checkout = by_name.get("Checkout immutable default-branch trust root", {})
+    checkout_with = checkout.get("with") if isinstance(checkout, dict) else None
+    if (
+        checkout.get("uses")
+        != f"actions/checkout@{APPROVED_PRIVILEGED_ACTIONS['actions/checkout']}"
+        or not isinstance(checkout_with, dict)
+        or checkout_with
+        != {
+            "ref": "${{ github.workflow_sha }}",
+            "fetch-depth": 1,
+            "persist-credentials": False,
+        }
+    ):
+        errors.append("checkout is not pinned to the immutable default workflow SHA")
+    proof = by_name.get("Prove the immutable-root contract fails closed", {})
+    proof_run = proof.get("run", "") if isinstance(proof, dict) else ""
+    for marker in (
+        "scripts/check-pr-spec-contract.test.mjs",
+        '"$tests" -lt 99',
+        '"$pass" -ne "$tests"',
+    ):
+        if marker not in proof_run:
+            errors.append(f"immutable-root proof is missing {marker}")
+    validation = by_name.get(
+        "Validate canonical PR metadata and machine receipt", {}
+    )
+    if not isinstance(validation, dict) or validation.get("run") != (
+        'node scripts/check-pr-spec-contract.mjs --event "$GITHUB_EVENT_PATH"'
+    ) or validation.get("env") != {
+        "GITHUB_TOKEN": "${{ github.token }}",
+        "TRUST_ROOT_SHA": "${{ github.workflow_sha }}",
+    }:
+        errors.append("live validator command/token binding is not exact")
+    for name in (
+        "Authenticate App and mark head attestation pending",
+        "Publish head attestation result",
+    ):
+        publisher = by_name.get(name, {})
+        script = publisher.get("with", {}).get("script", "") if isinstance(publisher, dict) else ""
+        publisher_token = publisher.get("with", {}).get("github-token") if isinstance(publisher, dict) else None
+        if (
+            publisher.get("uses")
+            != f"actions/github-script@{APPROVED_PRIVILEGED_ACTIONS['actions/github-script']}"
+            or publisher_token != "${{ steps.app-token.outputs.token }}"
+            or "createCommitStatus" not in script
+            or re.search(
+                r"\b(?:eval|Function|require|fetch)\s*\(|\bimport\s*\(|"
+                r"github\.graphql|repos\.getContent|"
+                r"git\.(?:getBlob|getTree|getCommit)|issues\.(?:create|update)",
+                script,
+            )
+        ):
+            errors.append(f"{name} is not a metadata-only status publisher")
+    app_authenticator = by_name.get(
+        "Authenticate App and mark head attestation pending", {}
+    )
+    app_auth_script = (
+        app_authenticator.get("with", {}).get("script", "")
+        if isinstance(app_authenticator, dict)
+        else ""
+    )
+    for marker in (
+        "appId === 15368",
+        "GET /apps/{app_slug}",
+        "GET /installation/repositories",
+        "scope?.total_count !== 1",
+        "canonical(app?.permissions) !== canonical(expectedPermissions)",
+        "statuses: 'write'",
+    ):
+        if marker not in app_auth_script:
+            errors.append(f"dedicated App authentication is missing {marker}")
+    # No shell step may interpolate, fetch, source, or evaluate PR-head bytes.
+    for step in steps:
+        run = step.get("run")
+        if isinstance(run, str) and (
+            "pull_request.head" in run
+            or "github.head_ref" in run
+            or re.search(r"\bgit\s+(?:fetch|checkout|show)\b", run)
+            or re.search(r"\b(?:eval|source|require|curl|wget)\b|\bimport\s*\(", run)
+        ):
+            errors.append("a shell step reads or executes PR-head material")
+    return errors
+
+
+def check_branch_topology_wiring() -> None:
+    e2e = read(".github/workflows/e2e-tests.yml")
+    pull_request = indented_block(e2e, "  pull_request:", 2)
+    if "branches: [main, dev]" not in pull_request:
+        failures.append("e2e-tests.yml: PR trigger must cover main and dev")
+
+    dependabot = read(".github/dependabot.yml")
+    update_blocks = re.split(r"(?m)^  - package-ecosystem:", dependabot)[1:]
+    if len(update_blocks) != 4:
+        failures.append(
+            f"dependabot.yml: expected 4 version-update blocks, found {len(update_blocks)}"
+        )
+    for index, block in enumerate(update_blocks, start=1):
+        if not re.search(r'^    target-branch:\s*["\']dev["\']$', block, re.MULTILINE):
+            failures.append(
+                f"dependabot.yml: update block {index} does not target dev"
+            )
+
+    release = read("docs/ops/RELEASE_PROCESS.md")
+    for marker in (
+        "workflow is\n# manual",
+        "release/* → dev PR",
+        "dev → main PR",
+    ):
+        if marker not in release:
+            failures.append(f"RELEASE_PROCESS.md: missing release rule {marker!r}")
+    if "Triggers staging deploy" in release:
+        failures.append(
+            "RELEASE_PROCESS.md: incorrectly claims a release push deploys staging"
+        )
+
+    contributing = read("CONTRIBUTING.md")
+    for marker in (
+        "Use the canonical repository",
+        "Branch from `dev`",
+        "Push and open a PR to `dev`",
+        "an urgent `hotfix/*` instead targets\n   `main`",
+        "use a merge\n   commit for `dev` → `main`",
+        "immediate `main` → `dev` reconciliation",
+    ):
+        if marker not in contributing:
+            failures.append(
+                f"CONTRIBUTING.md: missing non-contradictory hotfix rule {marker!r}"
+            )
+    if "Fork and clone" in contributing:
+        failures.append("CONTRIBUTING.md: still advertises the disabled fork route")
+
+    root_rules = {name: read(name) for name in ("AGENTS.md", "CLAUDE.md")}
+    branch_sections: dict[str, str] = {}
+    for name, rules in root_rules.items():
+        match = re.search(
+            r"^### Canonical branch topology\n(.*?)(?=^### |^## )",
+            rules,
+            flags=re.DOTALL | re.MULTILINE,
+        )
+        if not match:
+            failures.append(f"{name}: canonical branch topology section is missing")
+            continue
+        section = match.group(1).strip()
+        branch_sections[name] = section
+        for marker in (
+            "`main` is the permanent production branch",
+            "`dev` is the permanent integration",
+            "`feature/*`, `fix/*`, and `chore/*`",
+            "`dev` → `main` pull request",
+            "`hotfix/*` starts from `main`",
+            "`main` → `dev` reconciliation PR",
+            "does not accept fork PRs",
+            "docs/ops/BRANCHING_STRATEGY.md",
+        ):
+            if marker not in section:
+                failures.append(f"{name}: branch section is missing {marker!r}")
+    if len(set(branch_sections.values())) > 1:
+        failures.append("AGENTS.md and CLAUDE.md branch topology sections diverge")
+    backend_package = json.loads(read("backend/package.json"))
+    backend_scripts = backend_package.get("scripts", {})
+    for name, rules in root_rules.items():
+        for marker in (
+            "pnpm --filter backend start:dev",
+            "pnpm --filter backend swagger:export",
+            "BrightPath runs NestJS on Vercel (serverless — Render\n  was removed)",
+        ):
+            if marker not in rules:
+                failures.append(f"{name}: runtime command/hosting truth is missing {marker!r}")
+        if "BrightPath runs NestJS on Render" in rules:
+            failures.append(f"{name}: stale Render hosting claim remains")
+    if "start:dev" not in backend_scripts or "swagger:export" not in backend_scripts:
+        failures.append(
+            "backend/package.json: documented start:dev/swagger:export scripts are absent"
+        )
+
+    branching = read("docs/ops/BRANCHING_STRATEGY.md")
+    for marker in (
+        "stored\nfine-grained personal access token",
+        "`Administration: Read and write`",
+        "`Actions: Read`",
+        "`Contents: Read and write`",
+        "`Pull requests: Read`",
+        "`Issues: Read and write`",
+        "rotate the secret before that\ndate",
+        "Repository forking and private-fork workflow execution",
+        "environment secret `BRANCH_GOVERNANCE_TOKEN`",
+        "one custom deployment branch policy matching exactly `main`",
+        "repository-dispatch",
+        "pull_request_target` for exactly `opened`, `reopened`,",
+        "brightpath-conformance/v3",
+        "provenance-preserving two-parent",
+        "ADR-004-PROTECTED-BRANCH-GRAPH-PRESERVATION.md",
+    ):
+        if marker not in branching:
+            failures.append(
+                f"BRANCHING_STRATEGY.md: missing credential rule {marker!r}"
+            )
+    if "freshly minted GitHub App token" in branching:
+        failures.append(
+            "BRANCHING_STRATEGY.md: treats an expiring App token as a stored secret"
+        )
+
+    contract_workflow = read(".github/workflows/pr-spec-contract.yml")
+    for error in trusted_pr_workflow_errors(contract_workflow):
+        failures.append(f"pr-spec-contract.yml: {error}")
+    head_checkout = contract_workflow.replace(
+        "ref: ${{ github.workflow_sha }}",
+        "ref: ${{ github.event.pull_request.head.sha }}",
+        1,
+    )
+    if not trusted_pr_workflow_errors(head_checkout):
+        failures.append(
+            "pr-spec-contract.yml: hostile head-checkout mutation passed"
+        )
+    ordinary_pr = contract_workflow.replace(
+        "pull_request_target:", "pull_request:", 1
+    )
+    if not trusted_pr_workflow_errors(ordinary_pr):
+        failures.append(
+            "pr-spec-contract.yml: self-authorizing pull_request mutation passed"
+        )
+    privileged_mutations = {
+        "mutable checkout ref": contract_workflow.replace(
+            f"actions/checkout@{APPROVED_PRIVILEGED_ACTIONS['actions/checkout']}",
+            "actions/checkout@v4",
+            1,
+        ),
+        "mutable github-script ref": contract_workflow.replace(
+            f"actions/github-script@{APPROVED_PRIVILEGED_ACTIONS['actions/github-script']}",
+            "actions/github-script@main",
+            1,
+        ),
+        "mutable App-token action ref": contract_workflow.replace(
+            "actions/create-github-app-token@"
+            + APPROVED_PRIVILEGED_ACTIONS["actions/create-github-app-token"],
+            "actions/create-github-app-token@v3",
+            1,
+        ),
+        "permission expansion": contract_workflow.replace(
+            "pull-requests: read", "pull-requests: read\n  statuses: write", 1
+        ),
+        "GITHUB_TOKEN status publisher": contract_workflow.replace(
+            "github-token: ${{ steps.app-token.outputs.token }}",
+            "github-token: ${{ github.token }}",
+            1,
+        ),
+        "dedicated environment removal": contract_workflow.replace(
+            "    environment: pr-spec-contract\n", "", 1
+        ),
+        "eval injection": contract_workflow.replace(
+            "await github.rest.repos.createCommitStatus({",
+            "eval(context.payload.pull_request.title);\n            await github.rest.repos.createCommitStatus({",
+            1,
+        ),
+        "Function injection": contract_workflow.replace(
+            "await github.rest.repos.createCommitStatus({",
+            "Function(context.payload.pull_request.body)();\n            await github.rest.repos.createCommitStatus({",
+            1,
+        ),
+        "dynamic import injection": contract_workflow.replace(
+            "await github.rest.repos.createCommitStatus({",
+            "await import(context.payload.pull_request.body);\n            await github.rest.repos.createCommitStatus({",
+            1,
+        ),
+        "API-loaded head code": contract_workflow.replace(
+            "await github.rest.repos.createCommitStatus({",
+            "await github.rest.repos.getContent({ref: context.payload.pull_request.head.sha});\n            await github.rest.repos.createCommitStatus({",
+            1,
+        ),
+        "extra privileged write": contract_workflow.replace(
+            "await github.rest.repos.createCommitStatus({",
+            "await github.rest.issues.create({...context.repo, title: 'x'});\n            await github.rest.repos.createCommitStatus({",
+            1,
+        ),
+        "extra shell step": contract_workflow.replace(
+            "      - name: Publish head attestation result",
+            "      - name: Unexpected\n        run: echo unexpected\n\n      - name: Publish head attestation result",
+            1,
+        ),
+    }
+    for label, mutation in privileged_mutations.items():
+        if not trusted_pr_workflow_errors(mutation):
+            failures.append(
+                f"pr-spec-contract.yml: hostile {label} mutation passed"
+            )
+
+    template = read(".github/pull_request_template.md")
+    for heading in (
+        "## Specification clauses",
+        "## Committed conformance manifest",
+        '"schema": "brightpath-conformance/v3"',
+        '"lifecycle"',
+        '"acceptance_criterion"',
+        '"rollback_containment_or_forward_recovery"',
+        '"workflow_blob_sha"',
+        '"test_blob_sha"',
+        '"expected_failure_sha256"',
+        '"run_id"',
+        '"job_id"',
+        '"check_suite_id"',
+    ):
+        if heading not in template:
+            failures.append(f"pull_request_template.md: missing {heading}")
+
+    contract_test = subprocess.run(
+        [
+            "node",
+            "--test",
+            "--test-reporter=tap",
+            "scripts/check-pr-spec-contract.test.mjs",
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if contract_test.returncode != 0 or "# tests 99" not in contract_test.stdout:
+        failures.append(
+            "pr-spec-contract.yml: behavioral contract suite is not 99/99 green"
+        )
+
+    maintenance_test = subprocess.run(
+        [
+            "node",
+            "--test",
+            "--test-reporter=tap",
+            "scripts/branch-governance-maintenance.test.mjs",
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if maintenance_test.returncode != 0 or "# tests 25" not in maintenance_test.stdout:
+        failures.append(
+            "branch-governance-maintenance.mjs: behavioral suite is not 25/25 green"
+        )
+
+
+def privileged_action_pin_errors(
+    workflow: str, job_id: str
+) -> list[str]:
+    parsed = parse_workflow_yaml(workflow)
+    job = parsed.get("jobs", {}).get(job_id, {})
+    steps = job.get("steps", []) if isinstance(job, dict) else []
+    errors: list[str] = []
+    if not isinstance(steps, list):
+        return [f"privileged job {job_id} steps are missing"]
+    for step in steps:
+        uses = step.get("uses") if isinstance(step, dict) else None
+        if not isinstance(uses, str):
+            continue
+        action, separator, ref = uses.rpartition("@")
+        if (
+            not separator
+            or action not in APPROVED_PRIVILEGED_ACTIONS
+            or ref != APPROVED_PRIVILEGED_ACTIONS[action]
+            or not re.fullmatch(r"[0-9a-f]{40}", ref)
+        ):
+            errors.append(f"unapproved or mutable privileged action: {uses}")
+    return errors
+
+
+def trusted_branch_workflow_errors(workflow: str) -> list[str]:
+    """Bind the Administration-token workflow to one default-root-only shape."""
+    try:
+        parsed = parse_workflow_yaml(workflow)
+    except (ValueError, json.JSONDecodeError) as error:
+        return [f"invalid YAML: {error}"]
+    errors: list[str] = []
+    normalized = json.dumps(parsed, sort_keys=True, separators=(",", ":"))
+    if hashlib.sha256(normalized.encode("utf-8")).hexdigest() != (
+        TRUSTED_BRANCH_WORKFLOW_DIGEST
+    ):
+        errors.append("normalized privileged verifier digest is not reviewed")
+    if parsed.get("on") != {
+        "schedule": [{"cron": "0 9 * * 1"}],
+        "repository_dispatch": {"types": ["branch_governance_verify"]},
+    }:
+        errors.append(
+            "privileged verifier triggers must be exact schedule and "
+            "default-root repository_dispatch only"
+        )
+    if parsed.get("permissions") != {"contents": "read", "issues": "write"}:
+        errors.append("privileged verifier permissions are not exact")
+    jobs = parsed.get("jobs")
+    if not isinstance(jobs, dict) or set(jobs) != {"check-protection"}:
+        return errors + ["privileged verifier must contain exactly one job"]
+    job = jobs.get("check-protection")
+    if not isinstance(job, dict) or job.get("environment") != "branch-governance":
+        errors.append("privileged verifier must use the main-only branch-governance environment")
+    return errors
+
+
 def check_branch_protection_workflow() -> None:
     workflow_name = "branch-protection-check.yml"
     workflow = read(f".github/workflows/{workflow_name}")
+    for error in trusted_branch_workflow_errors(workflow):
+        failures.append(f"{workflow_name}: {error}")
+    for label, mutation in {
+        "selectable feature-ref dispatch": workflow.replace(
+            "repository_dispatch:\n    types: [branch_governance_verify]",
+            "workflow_dispatch:",
+            1,
+        ),
+        "pull-request secret exposure": workflow.replace(
+            "  schedule:\n", "  pull_request:\n  schedule:\n", 1
+        ),
+        "environment removal": workflow.replace(
+            "    environment: branch-governance\n", "", 1
+        ),
+    }.items():
+        if not trusted_branch_workflow_errors(mutation):
+            failures.append(f"{workflow_name}: hostile {label} mutation passed")
+    expected_script_action = (
+        "actions/github-script@"
+        + APPROVED_PRIVILEGED_ACTIONS["actions/github-script"]
+    )
+    if privileged_action_pin_errors(workflow, "check-protection"):
+        failures.append(
+            f"{workflow_name}: privileged verifier action is not pinned to "
+            "the approved full commit SHA"
+        )
+    mutable_action = workflow.replace(expected_script_action, "actions/github-script@v9", 1)
+    if not privileged_action_pin_errors(mutable_action, "check-protection"):
+        failures.append(f"{workflow_name}: mutable privileged action mutation passed")
+
+    governance_root = json.loads(read(".github/branch-governance-root.json"))
+    if governance_root.get("approved_privileged_actions") != APPROVED_PRIVILEGED_ACTIONS:
+        failures.append(
+            ".github/branch-governance-root.json: privileged action pins drifted"
+        )
+    if (
+        governance_root.get("governance_environment") != "branch-governance"
+        or governance_root.get("governance_secret")
+        != "BRANCH_GOVERNANCE_TOKEN"
+    ):
+        failures.append(
+            ".github/branch-governance-root.json: environment-secret isolation drifted"
+        )
+    if governance_root.get("pr_attestation") != {
+        "activation_status": "BLOCKED_PENDING_OWNER_CONFIGURATION",
+        "environment": "pr-spec-contract",
+        "app_id_variable": "PR_SPEC_APP_ID",
+        "app_slug_variable": "PR_SPEC_APP_SLUG",
+        "private_key_secret": "PR_SPEC_APP_PRIVATE_KEY",
+        "forbidden_app_ids": [GITHUB_ACTIONS_APP_ID],
+        "required_permissions": {
+            "contents": "read",
+            "metadata": "read",
+            "pull_requests": "read",
+            "statuses": "write",
+        },
+        "required_events": [],
+    }:
+        failures.append(
+            ".github/branch-governance-root.json: dedicated PR App activation template drifted"
+        )
+    for protected in (
+        "scripts/check-pr-spec-contract.mjs",
+        "scripts/check-pr-spec-contract.test.mjs",
+        "scripts/spec-clause-grammar.mjs",
+        "scripts/test-verification-workflow-guards.py",
+        ".github/workflows/",
+        ".cursor/rules/brightpath-masterpiece.mdc",
+        "docs/architecture/ADR/ADR-004-PROTECTED-BRANCH-GRAPH-PRESERVATION.md",
+    ):
+        if protected not in governance_root.get("protected_paths", []):
+            failures.append(
+                ".github/branch-governance-root.json: protected closure is "
+                f"missing {protected}"
+            )
+    ruleset_provenance = read(
+        "scripts/fixtures/github-ruleset-response.provenance.md"
+    )
+    for marker in (
+        "GET /repos/github/docs/rulesets/19633356",
+        "API version: `2022-11-28`",
+        "`ignore_approvals_from_contributors`",
+        "`require_extra_approval_for_unattributed_changes`",
+    ):
+        if marker not in ruleset_provenance:
+            failures.append(
+                "github-ruleset-response.provenance.md: missing live REST "
+                f"calibration marker {marker!r}"
+            )
+    for credential_marker in (
+        "HAS_GOVERNANCE_TOKEN: ${{ secrets.BRANCH_GOVERNANCE_TOKEN != '' }}",
+        "github-token: ${{ secrets.BRANCH_GOVERNANCE_TOKEN }}",
+    ):
+        if credential_marker not in workflow:
+            failures.append(
+                f"{workflow_name}: missing fail-closed credential contract "
+                f"{credential_marker}"
+            )
+    if "BRANCH_GOVERNANCE_TOKEN ||" in workflow:
+        failures.append(
+            f"{workflow_name}: governance reads fall back to a non-Administration token"
+        )
     permissions = indented_block(workflow, "permissions:", 0)
     allowed_permissions = {
         "actions",
@@ -315,108 +1852,826 @@ def check_branch_protection_workflow() -> None:
         )
 
     step = indented_block(
-        workflow, "      - name: Verify main branch protection is real", 6
+        workflow, "      - name: Verify canonical branch governance", 6
     )
     script = literal_block(step, "script")
     if not script:
         failures.append(f"{workflow_name}: github-script body is missing")
         return
 
-    # INV-VERIFY-007 / INV-VERIFY-001 / INV-VERIFY-013: execute the actual
-    # workflow body with a ruleset that has every non-status protection but no
-    # required_status_checks rule. This is the exact presence-guard blind spot:
-    # deleting a requirement MUST turn green to red, and all readable sources
-    # contribute to one decision instead of special-casing either API.
-    first = EXPECTED_BRANCH_CHECKS[:3]
-    remaining = EXPECTED_BRANCH_CHECKS[3:]
+    check_declared_check_reachability(script)
+    check_branch_topology_wiring()
+    if "labels:" in script:
+        failures.append(
+            f"{workflow_name}: issue upsert assumes repository labels exist"
+        )
+
+    valid_solo = valid_governance_scenario()
+    valid_team = valid_governance_scenario(team=True)
+
+    missing_dev = clone_scenario(valid_solo)
+    del missing_dev["branches"]["dev"]  # type: ignore[index]
+
+    permanent_feature = clone_scenario(valid_solo)
+    permanent_feature["branches"]["feature"] = {"name": "feature"}  # type: ignore[index]
+
+    bypass = clone_scenario(valid_solo)
+    bypass["rulesetDetails"]["91"]["bypass_actors"] = [  # type: ignore[index]
+        {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}
+    ]
+
+    absent_governance_token = clone_scenario(valid_solo)
+    absent_governance_token["hasGovernanceToken"] = False
+    del absent_governance_token["rulesetDetails"]["91"]["bypass_actors"]  # type: ignore[index]
+    absent_governance_token["classicStatus"] = {"main": 403, "dev": 403}
+
+    omitted_bypass_field = clone_scenario(valid_solo)
+    del omitted_bypass_field["rulesetDetails"]["91"]["bypass_actors"]  # type: ignore[index]
+
+    classic_protection = clone_scenario(valid_solo)
+    classic_protection["classicStatus"]["main"] = 200  # type: ignore[index]
+
+    classic_api_error = clone_scenario(valid_solo)
+    classic_api_error["classicStatus"]["dev"] = 503  # type: ignore[index]
+    classic_api_error["classicErrors"] = {
+        "dev": {"status": 503, "message": "classic API unavailable"}
+    }
+
+    wrong_app = clone_scenario(valid_solo)
+    scenario_rule(wrong_app, "required_status_checks")["parameters"][  # type: ignore[index]
+        "required_status_checks"
+    ][0]["integration_id"] = 1  # type: ignore[index]
+
+    wrong_approval = clone_scenario(valid_team)
+    scenario_rule(wrong_approval, "pull_request")["parameters"][  # type: ignore[index]
+        "required_approving_review_count"
+    ] = 0
+
+    missing_check = clone_scenario(valid_solo)
+    scenario_rule(missing_check, "required_status_checks")["parameters"][  # type: ignore[index]
+        "required_status_checks"
+    ].pop()
+
+    unexpected_rule = clone_scenario(valid_solo)
+    unexpected_rule["rulesetDetails"]["91"]["rules"].append(  # type: ignore[index]
+        {"type": "required_signatures"}
+    )
+
+    linear_history_deadlock = clone_scenario(valid_solo)
+    linear_history_deadlock["rulesetDetails"]["91"]["rules"].append(  # type: ignore[index]
+        {"type": "required_linear_history"}
+    )
+
+    unexpected_pull_parameter = clone_scenario(valid_solo)
+    scenario_rule(unexpected_pull_parameter, "pull_request")["parameters"][  # type: ignore[index]
+        "unreviewed_default"
+    ] = True
+
+    missing_pull_parameter = clone_scenario(valid_solo)
+    del scenario_rule(missing_pull_parameter, "pull_request")["parameters"][  # type: ignore[index]
+        "require_last_push_approval"
+    ]
+
+    unexpected_pull_rule_field = clone_scenario(valid_solo)
+    scenario_rule(unexpected_pull_rule_field, "pull_request")["enforcement"] = (
+        "active"
+    )
+
+    code_owner_deadlock = clone_scenario(valid_solo)
+    scenario_rule(code_owner_deadlock, "pull_request")["parameters"][  # type: ignore[index]
+        "require_code_owner_review"
+    ] = True
+
+    last_push_deadlock = clone_scenario(valid_solo)
+    scenario_rule(last_push_deadlock, "pull_request")["parameters"][  # type: ignore[index]
+        "require_last_push_approval"
+    ] = True
+
+    ignored_contributor_approvals = clone_scenario(valid_solo)
+    scenario_rule(ignored_contributor_approvals, "pull_request")["parameters"][  # type: ignore[index]
+        "ignore_approvals_from_contributors"
+    ] = True
+
+    unattributed_deadlock = clone_scenario(valid_solo)
+    scenario_rule(unattributed_deadlock, "pull_request")["parameters"][  # type: ignore[index]
+        "require_extra_approval_for_unattributed_changes"
+    ] = True
+
+    required_reviewer = clone_scenario(valid_solo)
+    scenario_rule(required_reviewer, "pull_request")["parameters"][  # type: ignore[index]
+        "required_reviewers"
+    ] = [{"reviewer": {"id": 7, "type": "Team"}, "minimum_approvals": 1}]
+
+    restricted_dismissal = clone_scenario(valid_solo)
+    scenario_rule(restricted_dismissal, "pull_request")["parameters"][  # type: ignore[index]
+        "dismissal_restriction"
+    ] = {"allowed_actors": [{"id": 7, "type": "User"}], "enabled": True}
+
+    merge_method_missing = clone_scenario(valid_solo)
+    scenario_rule(merge_method_missing, "pull_request")["parameters"][  # type: ignore[index]
+        "allowed_merge_methods"
+    ] = ["squash", "rebase"]
+
+    stale_reviews_retained = clone_scenario(valid_solo)
+    scenario_rule(stale_reviews_retained, "pull_request")["parameters"][  # type: ignore[index]
+        "dismiss_stale_reviews_on_push"
+    ] = False
+
+    creation_check_bypass = clone_scenario(valid_solo)
+    scenario_rule(creation_check_bypass, "required_status_checks")["parameters"][  # type: ignore[index]
+        "do_not_enforce_on_create"
+    ] = True
+
+    unexpected_status_parameter = clone_scenario(valid_solo)
+    scenario_rule(
+        unexpected_status_parameter, "required_status_checks"
+    )["parameters"]["future_default"] = True  # type: ignore[index]
+
+    unexpected_status_check_field = clone_scenario(valid_solo)
+    scenario_rule(
+        unexpected_status_check_field, "required_status_checks"
+    )["parameters"]["required_status_checks"][0]["app_slug"] = "actions"  # type: ignore[index]
+
+    parameterized_deletion = clone_scenario(valid_solo)
+    scenario_rule(parameterized_deletion, "deletion")["parameters"] = {}
+
+    unexpected_condition = clone_scenario(valid_solo)
+    unexpected_condition["rulesetDetails"]["91"]["conditions"][  # type: ignore[index]
+        "repository_name"
+    ] = {"include": ["BrightPath"], "exclude": []}
+
+    wrong_refs = clone_scenario(valid_solo)
+    wrong_refs["rulesetDetails"]["91"]["conditions"]["ref_name"][  # type: ignore[index]
+        "include"
+    ] = ["refs/heads/main"]
+
+    duplicate_rulesets = clone_scenario(valid_solo)
+    duplicate_rulesets["rulesetSummaries"].append(  # type: ignore[union-attr]
+        {"id": 92, "name": "shadow", "target": "branch", "enforcement": "active"}
+    )
+
+    unrelated_tag_ruleset = clone_scenario(valid_solo)
+    unrelated_tag_ruleset["rulesetSummaries"].append(  # type: ignore[union-attr]
+        {"id": 93, "name": "release tags", "target": "tag", "enforcement": "active"}
+    )
+
+    active_push_ruleset = clone_scenario(valid_solo)
+    active_push_ruleset["rulesetSummaries"].append(  # type: ignore[union-attr]
+        {"id": 94, "name": "network push", "target": "push", "enforcement": "active"}
+    )
+
+    inherited_canonical = clone_scenario(valid_solo)
+    inherited_canonical["rulesetDetails"]["91"]["source_type"] = "Organization"  # type: ignore[index]
+    inherited_canonical["rulesetDetails"]["91"]["source"] = "brightpath"  # type: ignore[index]
+
+    bypass_capable_reader = clone_scenario(valid_solo)
+    bypass_capable_reader["rulesetDetails"]["91"][  # type: ignore[index]
+        "current_user_can_bypass"
+    ] = "always"
+
+    wrong_default = clone_scenario(valid_solo)
+    wrong_default["repository"]["default_branch"] = "dev"  # type: ignore[index]
+
+    wrong_merge_policy = clone_scenario(valid_solo)
+    wrong_merge_policy["repository"]["allow_merge_commit"] = False  # type: ignore[index]
+
+    forks_enabled = clone_scenario(valid_solo)
+    forks_enabled["repository"]["allow_forking"] = True  # type: ignore[index]
+
+    fork_workflows_enabled = clone_scenario(valid_solo)
+    fork_workflows_enabled["forkPolicy"][  # type: ignore[index]
+        "run_workflows_from_fork_pull_requests"
+    ] = True
+
+    fork_approval_enabled = clone_scenario(valid_solo)
+    fork_approval_enabled["forkPolicy"][  # type: ignore[index]
+        "require_approval_for_fork_pr_workflows"
+    ] = True
+
+    unrestricted_governance_environment = clone_scenario(valid_solo)
+    unrestricted_governance_environment["governanceEnvironment"][  # type: ignore[index]
+        "deployment_branch_policy"
+    ] = {"protected_branches": True, "custom_branch_policies": False}
+
+    wrong_governance_environment_branch = clone_scenario(valid_solo)
+    wrong_governance_environment_branch["governanceBranchPolicies"][  # type: ignore[index]
+        "branch_policies"
+    ][0]["name"] = "feature/*"  # type: ignore[index]
+
+    repository_governance_secret = clone_scenario(valid_solo)
+    repository_governance_secret["repositorySecrets"] = {
+        "total_count": 1,
+        "secrets": [{"name": "BRANCH_GOVERNANCE_TOKEN"}],
+    }
+
+    missing_environment_governance_secret = clone_scenario(valid_solo)
+    missing_environment_governance_secret["governanceEnvironmentSecrets"] = {
+        "total_count": 0,
+        "secrets": [],
+    }
+
+    missing_pr_app_config = clone_scenario(valid_solo)
+    missing_pr_app_config["prSpecAppId"] = ""
+    missing_pr_app_config["prSpecAppSlug"] = ""
+
+    actions_app_spoof = clone_scenario(valid_solo)
+    actions_app_spoof["prSpecAppId"] = str(GITHUB_ACTIONS_APP_ID)
+    actions_app_spoof["prSpecAppSlug"] = "github-actions"
+    actions_app_spoof["repositoryVariables"]["PR_SPEC_APP_ID"]["value"] = str(  # type: ignore[index]
+        GITHUB_ACTIONS_APP_ID
+    )
+    actions_app_spoof["repositoryVariables"]["PR_SPEC_APP_SLUG"][  # type: ignore[index]
+        "value"
+    ] = "github-actions"
+    actions_app_spoof["prAttestationApp"].update(  # type: ignore[union-attr]
+        {"id": GITHUB_ACTIONS_APP_ID, "slug": "github-actions"}
+    )
+    next(
+        check
+        for check in scenario_rule(actions_app_spoof, "required_status_checks")[
+            "parameters"
+        ]["required_status_checks"]
+        if check["context"] == "PR specification contract"
+    )["integration_id"] = GITHUB_ACTIONS_APP_ID
+
+    pat_status_source = clone_scenario(valid_solo)
+    pat_status_source["prSpecAppId"] = ""
+    next(
+        check
+        for check in scenario_rule(pat_status_source, "required_status_checks")[
+            "parameters"
+        ]["required_status_checks"]
+        if check["context"] == "PR specification contract"
+    )["integration_id"] = -1
+
+    broad_pr_attestation_environment = clone_scenario(valid_solo)
+    broad_pr_attestation_environment["prAttestationEnvironment"][  # type: ignore[index]
+        "deployment_branch_policy"
+    ] = {"protected_branches": True, "custom_branch_policies": False}
+
+    wrong_pr_attestation_environment_branch = clone_scenario(valid_solo)
+    wrong_pr_attestation_environment_branch["prAttestationBranchPolicies"][  # type: ignore[index]
+        "branch_policies"
+    ][0]["name"] = "feature/*"  # type: ignore[index]
+
+    missing_pr_private_key = clone_scenario(valid_solo)
+    missing_pr_private_key["prAttestationEnvironmentSecrets"] = {
+        "total_count": 0,
+        "secrets": [],
+    }
+
+    repository_pr_private_key = clone_scenario(valid_solo)
+    repository_pr_private_key["repositorySecrets"] = {
+        "total_count": 1,
+        "secrets": [{"name": "PR_SPEC_APP_PRIVATE_KEY"}],
+    }
+
+    mismatched_pr_app_variable = clone_scenario(valid_solo)
+    mismatched_pr_app_variable["repositoryVariables"]["PR_SPEC_APP_ID"][  # type: ignore[index]
+        "value"
+    ] = "7654322"
+
+    overprivileged_pr_app = clone_scenario(valid_solo)
+    overprivileged_pr_app["prAttestationApp"]["permissions"][  # type: ignore[index]
+        "contents"
+    ] = "write"
+
+    inactive_workflow = clone_scenario(valid_solo)
+    inactive_workflow["workflowStates"][  # type: ignore[index]
+        ".github/workflows/pr-spec-contract.yml"
+    ]["state"] = "disabled_manually"
+
+    reconciled_hotfix = clone_scenario(valid_solo)
+    reconciled_hotfix["branches"] = {
+        "main": {"name": "main", "commit": {"sha": "b" * 40}},
+        "dev": {"name": "dev", "commit": {"sha": "c" * 40}},
+    }
+    reconciled_hotfix["hotfixPulls"] = [
+        {
+            "merged_at": "2026-09-01T10:00:00Z",
+            "merge_commit_sha": "d" * 40,
+            "base": {"sha": "a" * 40},
+            "head": {
+                "ref": "hotfix/auth",
+                "sha": "e" * 40,
+                "repo": {"full_name": "brightpath/brightpath"},
+            },
+        }
+    ]
+    reconciled_hotfix["commits"] = {
+        "d" * 40: {
+            "sha": "d" * 40,
+            "parents": [{"sha": "a" * 40}, {"sha": "e" * 40}],
+        }
+    }
+    reconciled_hotfix["reconciliationPulls"] = [
+        {
+            "state": "open",
+            "created_at": "2026-09-01T10:01:00Z",
+            "base": {"ref": "dev", "sha": "c" * 40},
+            "head": {
+                "ref": "main",
+                "sha": "b" * 40,
+                "repo": {"full_name": "brightpath/brightpath"},
+            },
+        }
+    ]
+    reconciled_hotfix["comparisons"] = {
+        f"{'d' * 40}...{'b' * 40}": {"status": "ahead"},
+        f"{'b' * 40}...{'c' * 40}": {"status": "diverged"},
+    }
+
+    unreconciled_hotfix = clone_scenario(reconciled_hotfix)
+    unreconciled_hotfix["reconciliationPulls"] = []
+
+    maintenance_main_advance = clone_scenario(valid_solo)
+    maintenance_head = "f" * 40
+    prior_dev = "a" * 40
+    maintenance_main_advance["branches"] = {
+        "main": {"name": "main", "commit": {"sha": maintenance_head}},
+        "dev": {"name": "dev", "commit": {"sha": prior_dev}},
+    }
+    maintenance_main_advance["comparisons"] = {
+        f"{maintenance_head}...{prior_dev}": {"status": "diverged"},
+    }
+    maintenance_main_advance["reconciliationPulls"] = [{
+        "state": "open",
+        "created_at": "2026-09-04T12:10:00Z",
+        "base": {"ref": "dev", "sha": prior_dev},
+        "head": {
+            "ref": "main",
+            "sha": maintenance_head,
+            "repo": {"full_name": "brightpath/brightpath"},
+        },
+    }]
+    unreconciled_maintenance_advance = clone_scenario(maintenance_main_advance)
+    unreconciled_maintenance_advance["reconciliationPulls"] = []
+
+    two_cycle_graph = clone_scenario(valid_solo)
+    m0, d1, m1, d2, d3, m2, d4 = (character * 40 for character in "1234567")
+    two_cycle_graph["branches"] = {
+        "main": {"name": "main", "commit": {"sha": m2}},
+        "dev": {"name": "dev", "commit": {"sha": d4}},
+    }
+    two_cycle_graph["hotfixPulls"] = [
+        {
+            "merged_at": "2026-09-03T10:00:00Z",
+            "merge_commit_sha": m2,
+            "base": {"sha": m1},
+            "head": {"ref": "dev", "sha": d3, "repo": {"full_name": "brightpath/brightpath"}},
+        },
+        {
+            "merged_at": "2026-09-01T10:00:00Z",
+            "merge_commit_sha": m1,
+            "base": {"sha": m0},
+            "head": {"ref": "dev", "sha": d1, "repo": {"full_name": "brightpath/brightpath"}},
+        },
+    ]
+    two_cycle_graph["reconciliationPulls"] = [
+        {
+            "state": "closed", "merged_at": "2026-09-03T10:02:00Z", "created_at": "2026-09-03T10:01:00Z",
+            "merge_commit_sha": d4,
+            "base": {"ref": "dev", "sha": d3},
+            "head": {"ref": "main", "sha": m2, "repo": {"full_name": "brightpath/brightpath"}},
+        },
+        {
+            "state": "closed", "merged_at": "2026-09-01T10:02:00Z", "created_at": "2026-09-01T10:01:00Z",
+            "merge_commit_sha": d2,
+            "base": {"ref": "dev", "sha": d1},
+            "head": {"ref": "main", "sha": m1, "repo": {"full_name": "brightpath/brightpath"}},
+        },
+    ]
+    two_cycle_graph["commits"] = {
+        m1: {"sha": m1, "parents": [{"sha": m0}, {"sha": d1}]},
+        d2: {"sha": d2, "parents": [{"sha": d1}, {"sha": m1}]},
+        m2: {"sha": m2, "parents": [{"sha": m1}, {"sha": d3}]},
+        d4: {"sha": d4, "parents": [{"sha": d3}, {"sha": m2}]},
+    }
+    two_cycle_graph["comparisons"] = {
+        f"{m1}...{m1}": {"status": "identical"},
+        f"{m2}...{m2}": {"status": "identical"},
+        f"{d2}...{d4}": {"status": "ahead"},
+        f"{d4}...{d4}": {"status": "identical"},
+        f"{m2}...{d4}": {"status": "ahead"},
+    }
+
+    squash_second_cycle = clone_scenario(two_cycle_graph)
+    squash_second_cycle["commits"][m2]["parents"] = [{"sha": m1}]  # type: ignore[index]
+
+    skipped_first_reconciliation = clone_scenario(two_cycle_graph)
+    skipped_first_reconciliation["reconciliationPulls"] = [  # type: ignore[index]
+        skipped_first_reconciliation["reconciliationPulls"][0]  # type: ignore[index]
+    ]
+
+    branch_api_error = clone_scenario(valid_solo)
+    branch_api_error["branchErrors"] = {
+        "dev": {"status": 503, "message": "branch service unavailable"}
+    }
+
+    collaborator_api_error = clone_scenario(valid_solo)
+    collaborator_api_error["collaboratorsError"] = {
+        "status": 403,
+        "message": "collaborators forbidden",
+    }
+
+    ruleset_api_error = clone_scenario(valid_solo)
+    ruleset_api_error["rulesetsError"] = {
+        "status": 502,
+        "message": "rulesets unavailable",
+    }
+
     scenarios: tuple[
         tuple[str, dict[str, object], bool, str | None], ...
     ] = (
         (
-            "ruleset with no required status checks",
-            {
-                "hasAdminToken": True,
-                "rules": protected_rules(None),
-                "classicStatus": 404,
-            },
+            "valid solo-maintainer governance",
+            valid_solo,
+            False,
+            None,
+        ),
+        (
+            "valid team governance",
+            valid_team,
+            False,
+            None,
+        ),
+        (
+            "absent dev ref",
+            missing_dev,
             True,
-            "No rule requires these checks to merge to main",
+            "Required branch ref dev does not exist",
         ),
         (
-            "classic protection with no required status checks",
-            {
-                "hasAdminToken": True,
-                "rules": protected_rules(None),
-                "classicStatus": 200,
-                "classicProtection": {
-                    "required_pull_request_reviews": {
-                        "required_approving_review_count": 1
-                    },
-                    "allow_force_pushes": {"enabled": False},
-                    "allow_deletions": {"enabled": False},
-                },
-            },
+            "permanent literal feature branch",
+            permanent_feature,
             True,
-            "No rule requires these checks to merge to main",
+            "A permanent branch named feature exists",
         ),
         (
-            "ruleset and classic protection split the required contexts",
-            {
-                "hasAdminToken": True,
-                "rules": protected_rules(first),
-                "classicStatus": 200,
-                "classicProtection": classic_protection(
-                    remaining[:2], remaining[2:]
-                ),
-            },
+            "ruleset bypass actor",
+            bypass,
+            True,
+            "must have no bypass actors",
+        ),
+        (
+            "absent administration credential",
+            absent_governance_token,
+            True,
+            "BRANCH_GOVERNANCE_TOKEN is absent",
+        ),
+        (
+            "bypass field omitted despite credential declaration",
+            omitted_bypass_field,
+            True,
+            "response omitted bypass_actors",
+        ),
+        (
+            "classic protection coexists on main",
+            classic_protection,
+            True,
+            "Classic branch protection exists on main",
+        ),
+        (
+            "classic protection API failure",
+            classic_api_error,
+            True,
+            "Could not prove classic protection is absent on dev",
+        ),
+        (
+            "wrong GitHub Actions App ID",
+            wrong_app,
+            True,
+            "source-bound to App ID 15368",
+        ),
+        (
+            "wrong collaborator-derived approvals",
+            wrong_approval,
+            True,
+            "approval count must be 1",
+        ),
+        (
+            "missing required check",
+            missing_check,
+            True,
+            "must appear exactly once",
+        ),
+        (
+            "unexpected ruleset rule type",
+            unexpected_rule,
+            True,
+            "rule types must be exactly",
+        ),
+        (
+            "linear-history recurrence deadlock",
+            linear_history_deadlock,
+            True,
+            "rule types must be exactly",
+        ),
+        (
+            "unexpected pull-request parameter",
+            unexpected_pull_parameter,
+            True,
+            "Pull-request rule parameters must have exactly",
+        ),
+        (
+            "missing pull-request parameter",
+            missing_pull_parameter,
+            True,
+            "Pull-request rule parameters must have exactly",
+        ),
+        (
+            "unexpected pull-request rule field",
+            unexpected_pull_rule_field,
+            True,
+            "Pull-request rule must have exactly",
+        ),
+        (
+            "solo code-owner-review deadlock",
+            code_owner_deadlock,
+            True,
+            "canonical solo-safe value for require_code_owner_review is false",
+        ),
+        (
+            "solo last-push-review deadlock",
+            last_push_deadlock,
+            True,
+            "canonical solo-safe value for require_last_push_approval is false",
+        ),
+        (
+            "ignored contributor approvals",
+            ignored_contributor_approvals,
+            True,
+            "canonical solo-safe value for ignore_approvals_from_contributors is false",
+        ),
+        (
+            "solo unattributed-change approval deadlock",
+            unattributed_deadlock,
+            True,
+            "require_extra_approval_for_unattributed_changes is false",
+        ),
+        (
+            "hidden required reviewer",
+            required_reviewer,
+            True,
+            "Pull-request rule must have no required reviewers",
+        ),
+        (
+            "review dismissal actor restriction",
+            restricted_dismissal,
+            True,
+            "Review dismissal must have no actor restriction",
+        ),
+        (
+            "merge method omitted from pull-request rule",
+            merge_method_missing,
+            True,
+            "allow exactly merge, squash, and rebase methods",
+        ),
+        (
+            "stale reviews survive new commits",
+            stale_reviews_retained,
+            True,
+            "Stale approvals are not dismissed",
+        ),
+        (
+            "status checks bypass branch creation",
+            creation_check_bypass,
+            True,
+            "must also be enforced when refs are created",
+        ),
+        (
+            "unexpected status-check parameter",
+            unexpected_status_parameter,
+            True,
+            "Required-status-checks parameters must have exactly",
+        ),
+        (
+            "unexpected status-check declaration field",
+            unexpected_status_check_field,
+            True,
+            "status-check declaration must have exactly",
+        ),
+        (
+            "parameterless rule grows parameters",
+            parameterized_deletion,
+            True,
+            "deletion rule must have exactly",
+        ),
+        (
+            "unexpected ruleset condition",
+            unexpected_condition,
+            True,
+            "Ruleset conditions must have exactly",
+        ),
+        (
+            "wrong exact ref coverage",
+            wrong_refs,
+            True,
+            "must include exactly refs/heads/main and refs/heads/dev",
+        ),
+        (
+            "multiple active branch rulesets",
+            duplicate_rulesets,
+            True,
+            "Expected exactly one active effective branch ruleset; found 2",
+        ),
+        (
+            "unrelated active tag ruleset",
+            unrelated_tag_ruleset,
             False,
             None,
         ),
         (
-            "ruleset alone supplies every required context",
-            {
-                "hasAdminToken": False,
-                "rules": protected_rules(EXPECTED_BRANCH_CHECKS),
-                "classicStatus": 500,
-            },
+            "active push ruleset",
+            active_push_ruleset,
+            True,
+            "Active push rulesets conflict",
+        ),
+        (
+            "inherited canonical ruleset",
+            inherited_canonical,
+            True,
+            "must be owned by this repository",
+        ),
+        (
+            "credential can bypass canonical ruleset",
+            bypass_capable_reader,
+            True,
+            "current_user_can_bypass must be never",
+        ),
+        (
+            "wrong repository default branch",
+            wrong_default,
+            True,
+            "default_branch must be main",
+        ),
+        (
+            "repository disables provenance-preserving merge commits",
+            wrong_merge_policy,
+            True,
+            "must enable merge, squash, and rebase",
+        ),
+        (
+            "private repository permits forks",
+            forks_enabled,
+            True,
+            "forking must be disabled",
+        ),
+        (
+            "private-fork workflows enabled",
+            fork_workflows_enabled,
+            True,
+            "disable runs, approval, write tokens, and secrets",
+        ),
+        (
+            "private-fork approval route enabled",
+            fork_approval_enabled,
+            True,
+            "disable runs, approval, write tokens, and secrets",
+        ),
+        (
+            "governance environment permits protected branches broadly",
+            unrestricted_governance_environment,
+            True,
+            "one custom main-only deployment branch policy",
+        ),
+        (
+            "governance environment permits feature refs",
+            wrong_governance_environment_branch,
+            True,
+            "deployment policy must contain exactly branch main",
+        ),
+        (
+            "administration token leaked into repository secrets",
+            repository_governance_secret,
+            True,
+            "must not exist as a repository Actions secret",
+        ),
+        (
+            "governance environment token absent",
+            missing_environment_governance_secret,
+            True,
+            "must contain exactly the BRANCH_GOVERNANCE_TOKEN secret",
+        ),
+        (
+            "dedicated attestation App configuration absent",
+            missing_pr_app_config,
+            True,
+            "PR_SPEC_APP_ID and PR_SPEC_APP_SLUG must identify a dedicated GitHub App",
+        ),
+        (
+            "GitHub Actions App attempts to self-attest",
+            actions_app_spoof,
+            True,
+            "must not use GitHub Actions App ID 15368",
+        ),
+        (
+            "PAT status has no App-bound source",
+            pat_status_source,
+            True,
+            "must identify a dedicated GitHub App",
+        ),
+        (
+            "attestation environment permits protected branches broadly",
+            broad_pr_attestation_environment,
+            True,
+            "PR attestation environment must use one custom main-only deployment branch policy",
+        ),
+        (
+            "attestation environment permits feature refs",
+            wrong_pr_attestation_environment_branch,
+            True,
+            "PR attestation environment deployment policy must contain exactly branch main",
+        ),
+        (
+            "attestation private key absent",
+            missing_pr_private_key,
+            True,
+            "must contain exactly the PR_SPEC_APP_PRIVATE_KEY secret",
+        ),
+        (
+            "attestation private key leaked into repository secrets",
+            repository_pr_private_key,
+            True,
+            "must not exist as a repository Actions secret",
+        ),
+        (
+            "attestation App variable differs from workflow input",
+            mismatched_pr_app_variable,
+            True,
+            "Repository variables differ from the attestation App runtime binding",
+        ),
+        (
+            "attestation App has content write access",
+            overprivileged_pr_app,
+            True,
+            "Dedicated PR attestation App identity, owner, permissions/events are not exact",
+        ),
+        (
+            "required workflow inactive",
+            inactive_workflow,
+            True,
+            "must resolve to an active canonical workflow",
+        ),
+        (
+            "hotfix tracked by exact reconciliation PR",
+            reconciled_hotfix,
             False,
             None,
         ),
         (
-            "classic protection alone supplies every required context",
-            {
-                "hasAdminToken": True,
-                "rules": [],
-                "classicStatus": 200,
-                "classicProtection": classic_protection(
-                    EXPECTED_BRANCH_CHECKS[:4], EXPECTED_BRANCH_CHECKS[4:]
-                ),
-            },
+            "unreconciled hotfix",
+            unreconciled_hotfix,
+            True,
+            "lacks exactly one current open or incorporated provenance-preserving main-to-dev reconciliation PR",
+        ),
+        (
+            "maintenance main advance has exact open reconciliation",
+            maintenance_main_advance,
             False,
             None,
         ),
         (
-            "multiple status-check rules collectively supply every context",
-            {
-                "hasAdminToken": False,
-                "rules": (
-                    protected_rules(first)
-                    + [
-                        {
-                            "type": "required_status_checks",
-                            "parameters": {
-                                "required_status_checks": [
-                                    {"context": context}
-                                    for context in remaining
-                                ]
-                            },
-                        }
-                    ]
-                ),
-                "classicStatus": 500,
-            },
+            "maintenance main advance is unreconciled",
+            unreconciled_maintenance_advance,
+            True,
+            "Current main is not incorporated into dev and lacks exactly one open reconciliation",
+        ),
+        (
+            "two full release/reconciliation graph cycles",
+            two_cycle_graph,
             False,
             None,
+        ),
+        (
+            "second cycle squash loses exact parent provenance",
+            squash_second_cycle,
+            True,
+            "is not a provenance-preserving two-parent merge",
+        ),
+        (
+            "second main advance occurs before first reconciliation",
+            skipped_first_reconciliation,
+            True,
+            "Main advance lacks exactly one reconciliation before the next main advance",
+        ),
+        (
+            "branch API failure",
+            branch_api_error,
+            True,
+            "Could not verify branch ref dev",
+        ),
+        (
+            "collaborator API failure",
+            collaborator_api_error,
+            True,
+            "Could not derive the approval minimum",
+        ),
+        (
+            "ruleset API failure",
+            ruleset_api_error,
+            True,
+            "Could not list repository rulesets",
         ),
     )
 
@@ -439,42 +2694,86 @@ def check_branch_protection_workflow() -> None:
             failures.append(
                 f"{workflow_name}: {label} failed for the wrong reason"
             )
-        issues = outcome.get("issues", [])
-        if should_fail and not issues:
+        created = outcome.get("created", [])
+        if should_fail and not created:
             failures.append(
                 f"{workflow_name}: {label} did not create the remediation issue"
             )
-        if not should_fail and issues:
+        if not should_fail and created:
             failures.append(
                 f"{workflow_name}: {label} created a false remediation issue"
+            )
+        if any("labels" in issue for issue in created):
+            failures.append(
+                f"{workflow_name}: {label} created an issue with assumed labels"
             )
         if not should_fail and not outcome.get("info"):
             failures.append(
                 f"{workflow_name}: {label} did not report verified protection"
             )
 
-    # The no-admin scenario must not accidentally call the classic API, and it
-    # must retain the explicit coverage warning instead of implying both
-    # sources were read.
-    no_admin_outcome, error = run_branch_protection_script(
-        script,
-        {
-            "hasAdminToken": False,
-            "rules": protected_rules(EXPECTED_BRANCH_CHECKS),
-            "classicStatus": 500,
-        },
+    # Mutation proof: one missing base in the executable declaration must turn
+    # an otherwise-valid repository red.
+    unreachable_script = script.replace(
+        "pull_request_bases: ['main', 'dev']",
+        "pull_request_bases: ['main']",
+        1,
+    )
+    if unreachable_script == script:
+        failures.append(f"{workflow_name}: reachability mutation did not apply")
+    unreachable_outcome, error = run_branch_protection_script(
+        unreachable_script, valid_solo
     )
     if error:
-        failures.append(f"{workflow_name}: no-admin coverage note: {error}")
-    elif no_admin_outcome is not None:
-        if no_admin_outcome.get("classicCalls") != 0:
+        failures.append(f"{workflow_name}: missing reachability mutation: {error}")
+    elif unreachable_outcome is not None:
+        joined = " ".join(str(item) for item in unreachable_outcome.get("failed", []))
+        if "does not declare pull-request reachability" not in joined:
             failures.append(
-                f"{workflow_name}: classic API was called without an admin token"
+                f"{workflow_name}: missing reachability declaration passed"
             )
-        if not no_admin_outcome.get("warnings"):
+
+    # Upsert proof: an existing issue is updated, a duplicate is closed, and no
+    # new issue (or nonexistent label reference) is introduced.
+    repeat_failure = clone_scenario(missing_dev)
+    repeat_failure["issues"] = [
+        {"number": 4, "title": BRANCH_GOVERNANCE_ISSUE},
+        {"number": 9, "title": BRANCH_GOVERNANCE_ISSUE},
+        {"number": 10, "title": "unrelated"},
+    ]
+    repeat_outcome, error = run_branch_protection_script(script, repeat_failure)
+    if error:
+        failures.append(f"{workflow_name}: issue upsert scenario: {error}")
+    elif repeat_outcome is not None:
+        if repeat_outcome.get("created"):
+            failures.append(f"{workflow_name}: repeat failure created a duplicate issue")
+        updates = repeat_outcome.get("updated", [])
+        if not isinstance(updates, list) or len(updates) != 2:
             failures.append(
-                f"{workflow_name}: omitted classic coverage is not disclosed"
+                f"{workflow_name}: repeat failure did not update/close duplicate issues"
             )
+        elif (
+            updates[0].get("issue_number") != 4
+            or updates[0].get("state") != "open"
+            or updates[1].get("issue_number") != 9
+            or updates[1].get("state") != "closed"
+        ):
+            failures.append(f"{workflow_name}: issue upsert targeted wrong issues")
+        if any("labels" in issue for issue in updates):
+            failures.append(f"{workflow_name}: issue upsert assumes labels exist")
+
+    issue_api_error = clone_scenario(missing_dev)
+    issue_api_error["issueListError"] = {
+        "status": 503,
+        "message": "issues unavailable",
+    }
+    issue_outcome, error = run_branch_protection_script(script, issue_api_error)
+    if error:
+        failures.append(f"{workflow_name}: issue API failure scenario: {error}")
+    elif issue_outcome is not None:
+        joined = " ".join(str(item) for item in issue_outcome.get("failed", []))
+        if "Could not reconcile the governance issue" not in joined:
+            failures.append(f"{workflow_name}: issue API failure did not fail closed")
 
 
 def check_ts2304_guard() -> None:
@@ -1020,7 +3319,10 @@ def main() -> int:
             return 1
         print(
             "PASS: branch-protection verifier selftest "
-            f"(6 fail/pass scenarios over {len(scanned_files)} workflow file)"
+            f"(table-driven governance scenarios, real-YAML hostile "
+            f"reachability mutations, 99 PR-contract cases, and 25 "
+            f"maintenance-transaction cases over "
+            f"{len(scanned_files)} files)"
         )
         return 0
 

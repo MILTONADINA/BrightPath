@@ -195,14 +195,3 @@ export interface UpsertTenantSubscriptionPayload {
     plan_id: string;
     status?: string;
 }
-
-export interface RateLimitConfig {
-  id: string;
-  endpoint_key: string;
-  max_requests: number;
-  window_seconds: number;
-  scope: 'ip' | 'tenant' | 'user';
-  description?: string;
-  created_at: string;
-  updated_at: string;
-}

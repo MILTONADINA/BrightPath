@@ -13,6 +13,7 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { CommunicationTemplatesService } from './communication-templates.service';
 import { CommunicationDeliveryService } from './communication-delivery.service';
@@ -32,6 +33,8 @@ import {
   auditComm,
 } from './comm-admin.access';
 import type { CommunicationScopedRequest } from './communication-actor-scope.helper';
+import { communicationProjectionRolesFromRequest } from './communication-permission-projection.helper';
+import { CommunicationOperationalPermissionResponseDto } from './dto/communication-operational-permission-response.dto';
 import * as configActions from './communication-config-actions.helper';
 
 type CommReq = CommunicationScopedRequest;
@@ -91,10 +94,18 @@ export class CommunicationConfigController {
   @Get('allowed-recipients')
   @Roles(...COMM_SENDER_ROLES)
   @ApiOperation({
-    summary: 'Role-permission records for the audience selector',
+    summary: 'Caller-applicable capabilities for the audience selector',
   })
-  allowedRecipients(@Req() req: CommReq) {
-    return this.permissions.list(commTenantOrThrow(req));
+  @ApiOkResponse({
+    description: 'Caller-applicable communication capabilities',
+    type: CommunicationOperationalPermissionResponseDto,
+    isArray: true,
+  })
+  allowedRecipients(
+    @Req() req: CommReq,
+  ): Promise<CommunicationOperationalPermissionResponseDto[]> {
+    const roles = communicationProjectionRolesFromRequest(req);
+    return this.permissions.listOperational(commTenantOrThrow(req), roles);
   }
 
   @Get('delivery/:messageId')

@@ -37,5 +37,7 @@ describe('PlatformSystemCards', () => {
     const { container } = wrap(<PlatformSystemCards onNavigate={undefined as any} />);
     expect(container).toBeTruthy();
     expect(container.textContent).not.toContain('Error Monitoring');
+    expect(container.textContent).not.toContain('Rate Limits');
+    expect(container.textContent).not.toContain('Maintenance Mode');
   });
 });

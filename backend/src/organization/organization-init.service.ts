@@ -33,12 +33,16 @@ export class OrganizationInitService {
   ) {
     const countryPreset = await this.prisma.country_presets.findUnique({
       where: { id: dto.countryPresetId },
-      select: { id: true, currency: true },
+      select: { id: true, currency: true, timezone: true },
     });
     if (!countryPreset) throw new NotFoundException('Country preset not found');
 
     const countryCode = countryPreset.id;
-    const currencyCode = dto.currency || countryPreset.currency || 'KES';
+    // Country presets are the canonical regional contract. A crafted client
+    // must not initialize Kenya with NGN or silently retain the group RPC's
+    // historical Africa/Nairobi default for another country.
+    const currencyCode = countryPreset.currency;
+    const timezone = countryPreset.timezone;
 
     // Fail-closed authorization. The route is @SkipRoles() so that genuine
     // first-time signup (no tenant, no roles) works, but a caller who ALREADY
@@ -55,12 +59,21 @@ export class OrganizationInitService {
     );
     if (resumeTenantId) {
       const org = await this.prisma.organizations.findFirst({
-        where: { tenant_id: resumeTenantId },
+        where: {
+          tenant_id: resumeTenantId,
+          parent_organization_id: null,
+          ...(dto.setupType === SetupType.GROUP ? { type: 'group' } : {}),
+        },
         select: { id: true },
       });
+      if (!org) {
+        throw new BadRequestException(
+          'The existing tenant has no compatible root organization',
+        );
+      }
       initData = {
         tenant_id: resumeTenantId,
-        organization_id: org?.id ?? undefined,
+        organization_id: org.id,
         message: 'resumed',
       };
     }
@@ -92,12 +105,12 @@ export class OrganizationInitService {
       }
     }
 
-    if (!initData || !initData.tenant_id) {
+    if (!initData?.tenant_id || !initData.organization_id) {
       throw new BadRequestException('Failed to initialize tenant');
     }
 
     const tenantId = initData.tenant_id;
-    const schoolId = initData.organization_id || null;
+    const organizationId = initData.organization_id;
 
     // F-005: ALL post-RPC writes run in ONE transaction so a mid-way failure
     // cannot leave a tenant half-configured. The body is idempotent, so a
@@ -106,8 +119,10 @@ export class OrganizationInitService {
       applyPostRpcConfiguration(tx, {
         userId,
         tenantId,
-        schoolId,
+        organizationId,
         countryCode,
+        currencyCode,
+        timezone,
         fullName,
         userEmail,
         dto,
@@ -115,7 +130,7 @@ export class OrganizationInitService {
     );
 
     const metadata = {
-      timezone: dto.timezone,
+      timezone,
       locale: dto.locale,
       country_preset_id: dto.countryPresetId,
       group_configuration:
@@ -128,7 +143,11 @@ export class OrganizationInitService {
       tenantId,
     );
 
-    return { success: true, tenant_id: tenantId };
+    return {
+      success: true,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    };
   }
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, fireEvent, waitFor } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,10 +17,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }
 const apiKeysQuery = vi.hoisted(() => ({
   error: null as Error | null,
   refetch: vi.fn(),
-  create: vi.fn(),
-  revoke: vi.fn(),
   keys: [] as Array<{ id: string; name: string; is_active: boolean }>,
-  issuanceAvailable: false,
 }));
 vi.mock('@/hooks/useAPIKeys', () => ({
   useAPIKeys: () => ({
@@ -33,9 +30,6 @@ vi.mock('@/hooks/useAPIKeys', () => ({
       rate_limit_enforced: false, expiry_enforced: false,
       notes: ['No request path accepts API keys'],
     },
-    issuanceAvailable: apiKeysQuery.issuanceAvailable,
-    createAPIKey: apiKeysQuery.create,
-    revokeAPIKey: apiKeysQuery.revoke,
   }),
 }));
 // Mutable so each test can drive the exact server view the page must react to.
@@ -76,12 +70,6 @@ vi.mock('@/components/integrations/SMSConfigDialog', () => ({ SMSConfigDialog: (
 vi.mock('@/components/integrations/WhatsAppConfigDialog', () => ({ WhatsAppConfigDialog: () => <div data-testid="whatsappdialog" /> }));
 vi.mock('@/components/integrations/SSOConfigDialog', () => ({ SSOConfigDialog: () => <div data-testid="ssodialog" /> }));
 vi.mock('@/components/integrations/EmailConfigDialog', () => ({ EmailConfigDialog: () => <div data-testid="emaildialog" /> }));
-vi.mock('@/components/integrations/APIKeySecretDialog', () => ({
-  APIKeySecretDialog: ({ issued }: any) => issued
-    ? <div data-testid="api-key-secret">{issued.secret}</div>
-    : null,
-}));
-
 // Surface the props the page derives, so the seeded form state is assertable.
 vi.mock('@/pages/admin/IntegrationsMpesaConfig', () => ({
   MpesaConfigCard: ({ mpesaForm, isConfigured, onSaveConfiguration, onTestConnection }: any) => (
@@ -97,13 +85,7 @@ vi.mock('@/pages/admin/IntegrationsMpesaConfig', () => ({
   ),
 }));
 vi.mock('@/pages/admin/IntegrationsApiKeys', () => ({
-  ApiKeysCard: ({ issuanceAvailable, onRegenerateKey }: any) => (
-    <button
-      data-testid="apikeyscard"
-      data-issuance-available={String(issuanceAvailable)}
-      onClick={() => onRegenerateKey('production')}
-    >API keys</button>
-  ),
+  ApiKeysCard: () => <div data-testid="apikeyscard">API-key records</div>,
 }));
 
 import { toast } from 'sonner';
@@ -139,16 +121,6 @@ beforeEach(() => {
   mpesa.error = null;
   apiKeysQuery.error = null;
   apiKeysQuery.keys = [];
-  apiKeysQuery.issuanceAvailable = false;
-  apiKeysQuery.create.mockResolvedValue({
-    key: { id: 'issued-key', name: 'Production API Key', is_active: true },
-    secret: 'bp_once_only_secret',
-    enforcement: {
-      authenticates_requests: true, scopes_enforced: true,
-      rate_limit_enforced: true, expiry_enforced: true, notes: [],
-    },
-  });
-  apiKeysQuery.revoke.mockResolvedValue(undefined);
   whatsapp.fetch.mockResolvedValue(null);
 });
 
@@ -167,45 +139,6 @@ describe('Integrations', () => {
     const { getByTestId } = wrap(<Integrations />);
     expect(getByTestId('mpesacard')).toBeTruthy();
     expect(getByTestId('apikeyscard')).toBeTruthy();
-  });
-
-  it('cannot regenerate a key while the backend reports no authentication consumer', () => {
-    const { getByTestId } = wrap(<Integrations />);
-    const card = getByTestId('apikeyscard');
-    expect(card).toHaveAttribute('data-issuance-available', 'false');
-
-    fireEvent.click(card);
-
-    expect(toast.error).toHaveBeenCalledWith(
-      'API-key issuance is unavailable until request authentication is implemented',
-    );
-    expect(apiKeysQuery.create).not.toHaveBeenCalled();
-    expect(apiKeysQuery.revoke).not.toHaveBeenCalled();
-  });
-
-  it('REGRESSION INV-TRUTH-014: presents the one-time secret returned by key issuance', async () => {
-    apiKeysQuery.issuanceAvailable = true;
-
-    const { getByTestId, findByTestId } = wrap(<Integrations />);
-    fireEvent.click(getByTestId('apikeyscard'));
-
-    expect(await findByTestId('api-key-secret')).toHaveTextContent('bp_once_only_secret');
-    expect(apiKeysQuery.create).toHaveBeenCalledTimes(1);
-  });
-
-  it('REGRESSION INV-CONC-010: finishes revocation before creating a replacement key', async () => {
-    apiKeysQuery.issuanceAvailable = true;
-    apiKeysQuery.keys = [{ id: 'old-production', name: 'Production key', is_active: true }];
-    let finishRevocation!: () => void;
-    apiKeysQuery.revoke.mockReturnValue(new Promise<void>((resolve) => { finishRevocation = resolve; }));
-
-    const { getByTestId } = wrap(<Integrations />);
-    fireEvent.click(getByTestId('apikeyscard'));
-
-    expect(apiKeysQuery.revoke).toHaveBeenCalledWith('old-production');
-    expect(apiKeysQuery.create).not.toHaveBeenCalled();
-    finishRevocation();
-    await waitFor(() => expect(apiKeysQuery.create).toHaveBeenCalledTimes(1));
   });
 
   it('REGRESSION INV-TRUTH-001: renders a retryable error instead of an empty API-key card on a non-404 outage', () => {

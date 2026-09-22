@@ -16,12 +16,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  invokeEdgeFunction: vi.fn(),
-}));
-
 import { backendApi } from '@/lib/api/backendApi';
-import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
 import {
   fetchAISettings,
   upsertAISettings,
@@ -82,7 +77,6 @@ const mockGet = vi.mocked(backendApi.get);
 const mockPost = vi.mocked(backendApi.post);
 const mockPut = vi.mocked(backendApi.put);
 const mockPatch = vi.mocked(backendApi.patch);
-const mockInvokeEdge = vi.mocked(invokeEdgeFunction);
 
 describe('Settings API', () => {
   beforeEach(() => {
@@ -457,10 +451,13 @@ describe('Settings API', () => {
   });
 
   describe('testWhatsappConnection', () => {
-    it('should probe the test-whatsapp-connection edge function', async () => {
-      mockInvokeEdge.mockResolvedValue({ success: true });
-      const res = await testWhatsappConnection({ token: 'abc' });
-      expect(mockInvokeEdge).toHaveBeenCalledWith('test-whatsapp-connection', { token: 'abc' });
+    it('should probe WhatsApp through the canonical backend', async () => {
+      mockPost.mockResolvedValue({ data: { success: true } });
+      const res = await testWhatsappConnection({ provider: 'meta', token: 'abc' });
+      expect(mockPost).toHaveBeenCalledWith('/integrations/test/whatsapp', {
+        provider: 'meta',
+        credentials: { provider: 'meta', token: 'abc' },
+      });
       expect(res.success).toBe(true);
     });
   });
@@ -495,10 +492,13 @@ describe('Settings API', () => {
   });
 
   describe('testSmsConnection', () => {
-    it('should probe the test-sms-connection edge function', async () => {
-      mockInvokeEdge.mockResolvedValue({ success: true });
-      const res = await testSmsConnection({ api_key: 'key' });
-      expect(mockInvokeEdge).toHaveBeenCalledWith('test-sms-connection', { api_key: 'key' });
+    it('should probe SMS through the canonical backend', async () => {
+      mockPost.mockResolvedValue({ data: { success: true } });
+      const res = await testSmsConnection({ provider: 'africastalking', api_key: 'key' });
+      expect(mockPost).toHaveBeenCalledWith('/integrations/test/sms', {
+        provider: 'africastalking',
+        credentials: { provider: 'africastalking', api_key: 'key' },
+      });
       expect(res.success).toBe(true);
     });
   });

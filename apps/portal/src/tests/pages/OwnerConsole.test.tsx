@@ -64,10 +64,6 @@ vi.mock('@/components/owner/billing/UsageOverageManager', () => ({
   UsageOverageManager: ({ children, ...props }: any) => <div data-testid="usageoveragemanager" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/owner/TestAccountsTab', () => ({
-  TestAccountsTab: ({ children, ...props }: any) => <div data-testid="testaccountstab" {...props}>{children}</div>
-}));
-
 import OwnerConsole from '@/pages/OwnerConsole';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

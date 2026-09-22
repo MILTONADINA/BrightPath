@@ -22,8 +22,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/lib/auth/supabase-client";
 import { backendApi } from "@/lib/api/backendApi";
+import {
+  AttendanceReportData,
+  fetchAttendanceReport,
+} from "@/lib/api/report-datasets";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
@@ -55,28 +58,24 @@ export function AttendanceReportCard() {
   });
   const classes = classesQuery.data || [];
 
-  // Fetch attendance data via Edge Function
-  const attendanceQuery = useQuery({
-    queryKey: ["attendance-report", selectedClass, startDate, endDate],
+  const attendanceQuery = useQuery<AttendanceReportData | null>({
+    queryKey: [
+      "attendance-report",
+      profile?.tenant_id,
+      selectedClass,
+      startDate,
+      endDate,
+    ],
     queryFn: async () => {
       if (!selectedClass || !startDate || !endDate) return null;
-
-      const { data: result, error: fnError } = await supabase.functions.invoke(
-        "get-attendance-report",
-        {
-          body: {
-            class_section_id: selectedClass,
-            start_date: startDate,
-            end_date: endDate,
-            school_id: profile?.school_id,
-          },
-        }
-      );
-
-      if (fnError) throw fnError;
-      return result?.data || result;
+      return fetchAttendanceReport({
+        classSectionId: selectedClass,
+        startDate,
+        endDate,
+      });
     },
-    enabled: !!selectedClass && !!startDate && !!endDate,
+    enabled:
+      !!profile?.tenant_id && !!selectedClass && !!startDate && !!endDate,
   });
   const attendanceData = attendanceQuery.data;
   const isLoading = attendanceQuery.isLoading;
@@ -87,17 +86,7 @@ export function AttendanceReportCard() {
       return;
     }
 
-    type StudentStat = {
-      studentId: string;
-      studentName: string;
-      totalDays: number;
-      present: number;
-      absent: number;
-      late: number;
-      rate: string;
-    };
-
-    const exportData = (attendanceData.studentStats as StudentStat[]).map(
+    const exportData = attendanceData.studentStats.map(
       (stat) => ({
         Student: stat.studentName,
         "Total Days": stat.totalDays,

@@ -9,7 +9,7 @@
  * Webhooks are server-to-server — no CORS headers are needed or sent.
  */
 
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { verifyGetSubscription, verifyPostSignature } from "./verify.ts";
 import { resolveInboundTenant } from "./tenant-resolution.ts";

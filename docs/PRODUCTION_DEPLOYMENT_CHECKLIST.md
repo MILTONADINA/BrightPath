@@ -1,6 +1,14 @@
 # Production Deployment Checklist
 **BrightPath / SchoolHub Africa - Go/No-Go Decision Framework**
 
+> **SUPERSEDED — DO NOT USE FOR GO/NO-GO.** This 2025 assessment predates the
+> controlled Product register and INV-AUTHZ-028. Its “no blockers,” Edge
+> fallback and immediate-deployment conclusions are false for the current
+> no-profile state. ADR-007 remains Proposed; hosted Edge handlers must return
+> `503`, and `docs/OWNER_ACTIONS.md` records containment as `FIXED_NOT_LIVE`.
+> Current decisions must use the Product register, Blueprint reconciliation,
+> Masterpiece workflow and canonical verification battery.
+
 **Date:** 2025-01-27  
 **Current Status:** 🟡 **APPROACHING PRODUCTION READY**
 

@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 
 describe('AttendanceBulkService', () => {
+  const ATTENDANCE_DATE = new Date('2026-02-10T00:00:00.000Z');
   let service: AttendanceBulkService;
   let prisma: any;
 
@@ -96,7 +97,12 @@ describe('AttendanceBulkService', () => {
   describe('validateStudentEnrollments', () => {
     it('returns immediately for empty input', async () => {
       await expect(
-        service.validateStudentEnrollments([], 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          [],
+          'class-1',
+          'tenant-1',
+          ATTENDANCE_DATE,
+        ),
       ).resolves.toBeUndefined();
       expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
     });
@@ -107,7 +113,12 @@ describe('AttendanceBulkService', () => {
         { student_id: 's2' },
       ]);
       await expect(
-        service.validateStudentEnrollments(['s1', 's2'], 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          ['s1', 's2'],
+          'class-1',
+          'tenant-1',
+          ATTENDANCE_DATE,
+        ),
       ).resolves.toBeUndefined();
     });
 
@@ -120,6 +131,7 @@ describe('AttendanceBulkService', () => {
           ['s1', 's2', 's3'],
           'class-1',
           'tenant-1',
+          ATTENDANCE_DATE,
         ),
       ).rejects.toThrow(DomainException);
     });
@@ -128,7 +140,12 @@ describe('AttendanceBulkService', () => {
       prisma.student_enrollments.findMany.mockResolvedValue([
         { student_id: 's1' },
       ]);
-      await service.validateStudentEnrollments(['s1'], 'class-1', 'tenant-1');
+      await service.validateStudentEnrollments(
+        ['s1'],
+        'class-1',
+        'tenant-1',
+        ATTENDANCE_DATE,
+      );
       expect(prisma.class_sections.findMany).not.toHaveBeenCalled();
       expect(prisma.student_enrollments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -139,20 +156,39 @@ describe('AttendanceBulkService', () => {
               tenant_id: 'tenant-1',
             },
             tenant_id: 'tenant-1',
-            status: { in: ['active', 'enrolled'] },
-            deleted_at: null,
+            enrollment_date: { lte: ATTENDANCE_DATE },
+            OR: [
+              { completion_date: null },
+              { completion_date: { gte: ATTENDANCE_DATE } },
+            ],
+            AND: [
+              {
+                OR: [
+                  { deleted_at: null },
+                  { deleted_at: { gte: ATTENDANCE_DATE } },
+                ],
+              },
+            ],
           }),
         }),
       );
       expect(
         prisma.student_enrollments.findMany.mock.calls[0][0],
       ).not.toHaveProperty('take');
+      expect(
+        prisma.student_enrollments.findMany.mock.calls[0][0].where,
+      ).not.toHaveProperty('status');
     });
 
     it('flags all students as unenrolled when no matching enrollment exists', async () => {
       prisma.student_enrollments.findMany.mockResolvedValue([]);
       await expect(
-        service.validateStudentEnrollments(['s1'], 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          ['s1'],
+          'class-1',
+          'tenant-1',
+          ATTENDANCE_DATE,
+        ),
       ).rejects.toThrow();
     });
 
@@ -171,6 +207,7 @@ describe('AttendanceBulkService', () => {
           ['student-late'],
           'class-1',
           'tenant-1',
+          ATTENDANCE_DATE,
         ),
       ).resolves.toBeUndefined();
       expect(prisma.class_sections.findMany).not.toHaveBeenCalled();
@@ -185,7 +222,12 @@ describe('AttendanceBulkService', () => {
       );
 
       await expect(
-        service.validateStudentEnrollments(studentIds, 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          studentIds,
+          'class-1',
+          'tenant-1',
+          ATTENDANCE_DATE,
+        ),
       ).resolves.toBeUndefined();
       expect(
         prisma.student_enrollments.findMany.mock.calls[0][0],
@@ -215,7 +257,12 @@ describe('AttendanceBulkService', () => {
       );
 
       await expect(
-        service.validateStudentEnrollments(['s1', 's2'], 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          ['s1', 's2'],
+          'class-1',
+          'tenant-1',
+          ATTENDANCE_DATE,
+        ),
       ).resolves.toBeUndefined();
       expect(
         prisma.student_enrollments.findMany.mock.calls[0][0],
@@ -432,7 +479,7 @@ describe('AttendanceBulkService', () => {
     // id; assertCanMarkEntries needs class_id — supply both).
     const recordInClass1 = () =>
       prisma.attendance_records.findMany.mockResolvedValue([
-        { id: 'rec-1', class_id: 'class-1' },
+        { id: 'rec-1', class_id: 'class-1', date: ATTENDANCE_DATE },
       ]);
 
     const allowWrite = () => {
@@ -530,7 +577,7 @@ describe('AttendanceBulkService', () => {
     // class_id prevents a silent skip inside the enrolment guard.
     const recordInClass1 = () =>
       prisma.attendance_records.findMany.mockResolvedValue([
-        { id: 'rec-1', class_id: 'class-1' },
+        { id: 'rec-1', class_id: 'class-1', date: ATTENDANCE_DATE },
       ]);
 
     it('REJECTS a student not enrolled in the record class (before any write)', async () => {
@@ -560,7 +607,19 @@ describe('AttendanceBulkService', () => {
               tenant_id: 'tenant-1',
             },
             tenant_id: 'tenant-1',
-            deleted_at: null,
+            enrollment_date: { lte: ATTENDANCE_DATE },
+            OR: [
+              { completion_date: null },
+              { completion_date: { gte: ATTENDANCE_DATE } },
+            ],
+            AND: [
+              {
+                OR: [
+                  { deleted_at: null },
+                  { deleted_at: { gte: ATTENDANCE_DATE } },
+                ],
+              },
+            ],
           }),
         }),
       );

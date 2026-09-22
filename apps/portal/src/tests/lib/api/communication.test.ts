@@ -343,10 +343,17 @@ describe('Communication API', () => {
 
   describe('fetchAllowedRecipients', () => {
     it('should get allowed recipients', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'r1' }] });
+      const projection = {
+        role: 'teacher',
+        channel: 'email',
+        can_send: true,
+        can_broadcast: false,
+        requires_approval: false,
+      };
+      mockGet.mockResolvedValue({ data: [projection] });
       const res = await fetchAllowedRecipients();
       expect(mockGet).toHaveBeenCalledWith('/communication/allowed-recipients');
-      expect(res).toEqual([{ id: 'r1' }]);
+      expect(res).toEqual([projection]);
     });
   });
 

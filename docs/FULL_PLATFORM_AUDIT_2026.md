@@ -1,4 +1,11 @@
 # BRIGHTPATH PLATFORM — FULL-SPECTRUM AUDIT REPORT
+
+> **HISTORICAL EVIDENCE — not a current specification, deployment record, or
+> release authority.** This report preserves observations from 2026-04-03.
+> Current verification is defined by [`VERIFICATION.md`](audit/VERIFICATION.md),
+> and current backend hosting is governed by
+> [`ADR-002`](architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md).
+
 **Date:** 2026-04-03 (Updated) | **Auditor:** Claude Code (Opus 4.6) | **Scope:** Full monorepo
 **Revision:** v3 — includes testing infrastructure layers, all fixes applied
 

@@ -10,11 +10,9 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/add_trusted_device_dto.dart';
-import 'package:brightpath_api/src/model/api_key_unavailable_response_dto.dart';
 import 'package:brightpath_api/src/model/check_in_visitor_dto.dart';
 import 'package:brightpath_api/src/model/check_ip_whitelist_dto.dart';
 import 'package:brightpath_api/src/model/check_trusted_device_dto.dart';
-import 'package:brightpath_api/src/model/create_api_key_dto.dart';
 import 'package:brightpath_api/src/model/create_error_log_dto.dart';
 import 'package:brightpath_api/src/model/create_ip_whitelist_dto.dart';
 import 'package:brightpath_api/src/model/delete_sessions_dto.dart';
@@ -694,70 +692,7 @@ class SecurityApi {
     return _response;
   }
 
-  /// API-key issuance (unavailable until request authentication exists)
-  ///
-  ///
-  /// Parameters:
-  /// * [createApiKeyDto]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityApiKeysControllerCreate({
-    required CreateApiKeyDto createApiKeyDto,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/security/api-keys';
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(CreateApiKeyDto);
-      _bodyData = _serializers.serialize(createApiKeyDto, specifiedType: _type);
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
-  /// List tenant API keys
+  /// List legacy tenant API-key records
   ///
   ///
   /// Parameters:
@@ -855,7 +790,7 @@ class SecurityApi {
     );
   }
 
-  /// Revoke a tenant API key
+  /// Revoke a legacy tenant API-key record
   ///
   ///
   /// Parameters:

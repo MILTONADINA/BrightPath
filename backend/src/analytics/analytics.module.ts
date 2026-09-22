@@ -41,6 +41,8 @@ import { AnalyticsPredictiveService } from './analytics-predictive.service';
 import { AnalyticsListsService } from './analytics-lists.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
+import { ReportDatasetsController } from './report-datasets.controller';
+import { ReportDatasetsService } from './report-datasets.service';
 
 @Module({
   imports: [PrismaModule, EntitlementsModule],
@@ -59,6 +61,7 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
     AnalyticsGradeLevelsController,
     AnalyticsRiskController,
     AnalyticsPredictiveController,
+    ReportDatasetsController,
   ],
   providers: [
     ActivityFeedService,
@@ -87,6 +90,7 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
     AnalyticsRiskService,
     AnalyticsPredictiveService,
     AnalyticsListsService,
+    ReportDatasetsService,
   ],
 })
 export class AnalyticsModule {}

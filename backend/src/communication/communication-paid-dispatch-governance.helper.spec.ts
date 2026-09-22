@@ -115,15 +115,17 @@ function harness(
     guardians: { findMany: jest.fn().mockResolvedValue([]) },
     communication_role_permissions: {
       findMany: jest.fn().mockResolvedValue(
-        options.matrix ?? [
-          {
-            role: 'admin',
-            can_send: true,
-            can_broadcast: true,
-            requires_approval: false,
-            daily_limit: 20,
-          },
-        ],
+        (
+          options.matrix ?? [
+            {
+              role: 'admin',
+              can_send: true,
+              can_broadcast: true,
+              requires_approval: false,
+              daily_limit: 20,
+            },
+          ]
+        ).map((row) => ({ channel: 'sms', ...row })),
       ),
     },
     tenants: {
@@ -191,10 +193,8 @@ describe('claimCommunicationDispatch (INV-AUTHZ-020)', () => {
 
     expect(tx.communication_role_permissions.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
-          tenant_id: TENANT,
-          channel: { equals: 'sms', mode: 'insensitive' },
-        },
+        where: { tenant_id: TENANT },
+        select: expect.objectContaining({ channel: true }),
       }),
     );
     expect(tx.staff.findMany.mock.calls[0][0].where.organization_id).toEqual({
@@ -243,6 +243,83 @@ describe('claimCommunicationDispatch (INV-AUTHZ-020)', () => {
       ),
     ).toBe(false);
     expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('enforces legacy whitespace/case channels and role aliases before paid dispatch', async () => {
+    const { prisma, tx, rawStatements } = harness({
+      matrix: [
+        {
+          role: ' SCHOOL_ADMIN ',
+          channel: ' SmS ',
+          can_send: false,
+          can_broadcast: false,
+          requires_approval: false,
+          daily_limit: 20,
+        },
+        {
+          role: 'admin',
+          channel: 'email',
+          can_send: true,
+          can_broadcast: true,
+          requires_approval: false,
+          daily_limit: null,
+        },
+      ],
+    });
+
+    await expect(
+      claimCommunicationDispatch(prisma, TENANT, COMMUNICATION, ACTOR),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(
+      rawStatements.some((statement) =>
+        sqlText(statement).includes('INSERT INTO public.rate_limit'),
+      ),
+    ).toBe(false);
+    expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('combines every equivalent legacy row before paid approval and quota enforcement', async () => {
+    const { prisma, tx, rawStatements } = harness({
+      matrix: [
+        {
+          role: 'admin',
+          channel: 'sms',
+          can_send: true,
+          can_broadcast: true,
+          requires_approval: true,
+          daily_limit: 5,
+        },
+        {
+          role: ' SCHOOL_ADMIN ',
+          channel: ' SmS ',
+          can_send: true,
+          can_broadcast: true,
+          requires_approval: false,
+          daily_limit: null,
+        },
+      ],
+    });
+
+    await expect(
+      claimCommunicationDispatch(prisma, TENANT, COMMUNICATION, ACTOR),
+    ).resolves.toMatchObject({ paidPermit: { recipientCount: 3 } });
+    expect(tx.communication_role_permissions.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: TENANT },
+      select: {
+        role: true,
+        channel: true,
+        can_send: true,
+        can_broadcast: true,
+        requires_approval: true,
+        daily_limit: true,
+      },
+    });
+    const daily = rawStatements.find((statement) =>
+      sqlText(statement).includes('INSERT INTO public.rate_limit'),
+    ) as { values: unknown[] };
+    expect(daily.values).toContain(SMS_SYSTEM_DAILY_LIMIT);
+    expect(daily.values).not.toContain(5);
+    expect(tx.communications.updateMany).toHaveBeenCalledTimes(1);
   });
 
   it('requires the canonical paid-route role snapshot', async () => {

@@ -91,7 +91,6 @@ const OfflinePacksManagement = lazyWithRetry(() => import("@/pages/OfflinePacksM
 const CoursesManagement = lazyWithRetry(() => import("@/pages/courses/CoursesManagement"), "CoursesManagement");
 const SecurityDashboard = lazyWithRetry(() => import("@/pages/support/security/Dashboard"), "SecurityDashboard");
 const CalendarEventsPage = lazyWithRetry(() => import("@/pages/admin/CalendarEventsPage"), "CalendarEventsPage");
-const RateLimitConfiguration = lazyWithRetry(() => import("@/pages/platform/RateLimitConfiguration"), "RateLimitConfiguration");
 const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
 
 // HR
@@ -166,7 +165,6 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/hod-assignments", HODAssignmentsPage),
   rbacRoute("/admin/import", ImportWizardPage),
   rbacRoute("/admin/offline-packs", OfflinePacksPage),
-  rbacRoute("/admin/rate-limits", RateLimitConfiguration),
   rbacRoute("/admin/offline-content", OfflinePacksManagement),
 
   // HR Routes

@@ -3,7 +3,6 @@
  */
 
 import { backendApi } from '../backendApi';
-import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
 
 // ============================================================================
 // EXTENDED WHATSAPP SETTINGS
@@ -46,16 +45,14 @@ export async function upsertWhatsappDialogSettings(
   return data;
 }
 
-// The NestJS backend has no /settings/integrations/whatsapp/test handler (it
-// would 404). The live probe is the deployed `test-whatsapp-connection` Supabase
-// edge function, which exercises the provider credentials server-side.
 export async function testWhatsappConnection(
   config: Record<string, unknown>
 ): Promise<{ success: boolean; error?: string }> {
-  return invokeEdgeFunction<{ success: boolean; error?: string }>(
-    'test-whatsapp-connection',
-    config
+  const { data } = await backendApi.post<{ success: boolean; error?: string }>(
+    '/integrations/test/whatsapp',
+    { provider: String(config.provider ?? 'meta'), credentials: config },
   );
+  return data;
 }
 
 // ============================================================================
@@ -103,16 +100,14 @@ export async function upsertSmsDialogSettings(
   return data;
 }
 
-// The NestJS backend has no /settings/integrations/sms/test handler (it would
-// 404). The live probe is the deployed `test-sms-connection` Supabase edge
-// function, which exercises the provider credentials server-side.
 export async function testSmsConnection(
   config: Record<string, unknown>
 ): Promise<{ success: boolean; error?: string }> {
-  return invokeEdgeFunction<{ success: boolean; error?: string }>(
-    'test-sms-connection',
-    config
+  const { data } = await backendApi.post<{ success: boolean; error?: string }>(
+    '/integrations/test/sms',
+    { provider: String(config.provider ?? 'africastalking'), credentials: config },
   );
+  return data;
 }
 
 // ============================================================================

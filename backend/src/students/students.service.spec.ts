@@ -1902,17 +1902,13 @@ describe('StudentsService', () => {
 
       // First call succeeds, second fails with a raw Prisma error whose message
       // carries the failing column/constraint name.
-      let callCount = 0;
-      mockPrismaService.$transaction = jest
-        .fn()
-        .mockImplementation(async () => {
-          callCount++;
-          if (callCount === 2)
-            throw new Error(
-              'Unique constraint failed on the fields: (`admission_number`,`tenant_id`)',
-            );
-          return { id: `student-${callCount}` };
-        });
+      mockPrismaService.students.create
+        .mockResolvedValueOnce({ id: 'student-1', admission_number: 'A1' })
+        .mockRejectedValueOnce(
+          new Error(
+            'Unique constraint failed on the fields: (`admission_number`,`tenant_id`)',
+          ),
+        );
 
       const students = [
         {
@@ -1937,6 +1933,11 @@ describe('StudentsService', () => {
 
       expect(result.successful).toBe(1);
       expect(result.failed).toBe(1);
+      expect(mockPrismaService.students.create).toHaveBeenCalledTimes(2);
+      expect(auditLog).toHaveBeenCalledTimes(1);
+      expect(auditLog).toHaveBeenCalledWith(
+        expect.objectContaining({ resourceId: 'student-1' }),
+      );
       // Per-row diagnostics are surfaced, but SANITIZED — no raw column /
       // constraint / SQL detail may reach the client.
       expect(result.errors).toHaveLength(1);

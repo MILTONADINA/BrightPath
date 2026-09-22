@@ -7,7 +7,7 @@ import type {
   PlatformStats, Tenant, SupportTicket, SupportTicketPage, SubscriptionPlan,
   AuditLogEntry, SecurityAuditEvent, ScheduledJob, TransferRequest,
   ReviewTransferRequestPayload, ReviewTransferRequestResponse,
-  TenantSubscription, UpsertTenantSubscriptionPayload, RateLimitConfig,
+  TenantSubscription, UpsertTenantSubscriptionPayload,
   TenantAnalyticsComparisonRow,
   PlatformRevenueTotal,
 } from './types';
@@ -224,17 +224,6 @@ export async function upsertTenantSubscription(
 export async function fetchAllPlans(): Promise<PlanTemplate[]> {
   const { data } = await backendApi.get<unknown>('/platform/plans');
   return normalizePlanTemplates(data);
-}
-
-// Rate Limits
-export async function fetchRateLimitConfigs(): Promise<RateLimitConfig[]> {
-  const { data } = await backendApi.get<RateLimitConfig[]>('/platform/rate-limits');
-  return data;
-}
-
-export async function updateRateLimitConfig(id: string, config: Partial<RateLimitConfig>): Promise<RateLimitConfig> {
-  const { data } = await backendApi.patch<RateLimitConfig>(`/platform/rate-limits/${id}`, config);
-  return data;
 }
 
 // Platform Layout

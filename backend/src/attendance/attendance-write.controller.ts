@@ -11,11 +11,11 @@ import {
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { AttendanceService } from './attendance.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
+import { attendanceMarkAuthorizationFromRequest } from './attendance-mark-authorization.helper';
 import {
   CreateAttendanceRecordDto,
   UpsertAttendanceEntryDto,
@@ -105,16 +105,15 @@ export class AttendanceWriteController {
       'Primary endpoint for the Flutter attendance screen. Marks all listed students with the same status for a class on a date.',
   })
   markBulkAttendance(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Body() dto: BulkMarkAttendanceDto,
   ) {
     return this.attendanceService.markBulkAttendance(
-      req.user.sub,
+      attendanceMarkAuthorizationFromRequest(req),
       dto.classId,
       new Date(dto.date),
       dto.studentIds,
       dto.status,
-      req.userRoles,
     );
   }
 }

@@ -157,11 +157,11 @@ const WRITE_METHODS = new Set(['insert', 'update', 'upsert']);
  * — a disagreement that shows up as false positives in whichever is weaker.
  *
  * So: read its source, delete the ONE unguarded top-level `main();` call,
- * repoint its single relative import at an absolute file URL, and import the
+ * repoint its relative and package imports at resolved file URLs, and import the
  * result as an inert data: module. If the shape ever changes such that inertness
  * cannot be PROVEN, this fails closed instead of importing something that runs.
  */
-export function inertGate43Source(source, vendorHref, ratchetHref) {
+export function inertGate43Source(source, vendorHref, ratchetHref, typescriptHref) {
   let out = source.replace(/^[ \t]*main\(\);?[ \t]*$/m, '');
   if (/^[ \t]*main\s*\(/m.test(out)) {
     throw new Error(
@@ -180,6 +180,11 @@ export function inertGate43Source(source, vendorHref, ratchetHref) {
   );
   if (out === withVendor) {
     throw new Error(`${GATE_43} no longer imports ./shrink-only-ratchet.mjs — loader is stale`);
+  }
+  const withRatchet = out;
+  out = out.replace(/(['"])typescript\1/, JSON.stringify(typescriptHref));
+  if (out === withRatchet) {
+    throw new Error(`${GATE_43} no longer imports typescript — loader is stale`);
   }
   return out;
 }
@@ -202,6 +207,7 @@ async function loadGate43Parsers() {
     readFileSync(GATE_43, 'utf8'),
     vendorHref,
     ratchetHref,
+    import.meta.resolve('typescript'),
   );
   const mod = await import(
     `data:text/javascript;base64,${Buffer.from(source, 'utf8').toString('base64')}`
@@ -1172,6 +1178,25 @@ const SELFTEST = [
       } catch {
         return ['throws'];
       }
+    },
+    expect: ['throws'],
+  },
+  {
+    name: 'CATALOG: inert parser loading resolves package imports as well as local helpers',
+    run: () => {
+      const source = `import x from './vendor-applied-ddl.mjs';\nimport y from './shrink-only-ratchet.mjs';\nimport ts from 'typescript';\nmain();\n`;
+      const inert = inertGate43Source(source, 'file:///v', 'file:///r', 'file:///typescript.js');
+      return [inert.includes('file:///typescript.js'), !inert.includes("'typescript'"), !inert.includes('main();')].map(String);
+    },
+    expect: ['true', 'true', 'true'],
+  },
+  {
+    name: 'CATALOG: a missing expected package import fails closed',
+    run: () => {
+      try {
+        inertGate43Source(`import x from './vendor-applied-ddl.mjs';\nimport y from './shrink-only-ratchet.mjs';\nmain();\n`, 'file:///v', 'file:///r', 'file:///typescript.js');
+        return ['no-throw'];
+      } catch { return ['throws']; }
     },
     expect: ['throws'],
   },

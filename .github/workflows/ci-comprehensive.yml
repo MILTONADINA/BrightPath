@@ -2,7 +2,7 @@ name: Comprehensive CI/CD Pipeline
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, dev]
     # This pipeline only exercises the portal (vitest, typecheck, lint, build,
     # a11y). Scope it to portal + shared deps so backend-only / docs changes do
     # not burn its ~24 jobs of Actions minutes. Its own workflow and discovery
@@ -16,7 +16,7 @@ on:
       - 'scripts/test-portal-vitest-discovery.mjs'
       - '.github/workflows/ci-comprehensive.yml'
   pull_request:
-    branches: [main, develop]
+    branches: [main, dev]
     paths:
       - 'apps/portal/**'
       - 'packages/**'

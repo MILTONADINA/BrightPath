@@ -6,7 +6,7 @@
 // records (staff, students, guardians) must use their canonical provisioners.
 // Fail explicitly and direct callers to the NestJS invitation workflow instead
 // of emailing links that can never be redeemed.
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { retiredEdgeResponse } from "../_shared/retired-edge.ts";

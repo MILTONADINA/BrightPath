@@ -79,7 +79,9 @@ export interface OrganizationSchool {
 
 export interface SchoolWithPrincipal {
   id: string;
+  organization_id: string;
   name: string;
+  is_active: boolean | null;
   principal_id: string | null;
   principal_name: string | null;
   principal_email: string | null;
@@ -110,6 +112,9 @@ export interface SchoolFormData {
   phone: string;
   email: string;
   school_type: string;
+  level?: string;
+  city?: string;
+  country?: string;
 }
 
 // ============================================================================
@@ -225,9 +230,17 @@ export interface NetworkDashboardStats {
 
 export interface AvailablePrincipal {
   id: string;
-  full_name: string;
-  email: string;
-  phone: string | null;
+  full_name: string | null;
+  email: string | null;
+}
+
+export interface PrincipalInvitationResult {
+  success: boolean;
+  schoolId: string;
+  principalId: string;
+  staffId: string;
+  invitationStatus: 'completed' | 'pending_reconciliation';
+  reconciliationId?: string;
 }
 
 // ============================================================================

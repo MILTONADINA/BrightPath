@@ -5,8 +5,9 @@
 
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import Box from "@mui/material/Box";
+import MuiButton from "@mui/material/Button";
+import { Link as RouterLink } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { APIKeyAvailabilityNotice } from "@/components/integrations/APIKeyAvailabilityNotice";
@@ -22,13 +23,10 @@ interface APIKey {
 interface ApiKeysCardProps {
   apiKeys: APIKey[] | undefined;
   isLoading: boolean;
-  isRegenerating: string | null;
-  issuanceAvailable: boolean;
   enforcementNotes?: string[];
-  onRegenerateKey: (keyType: "production" | "test") => void;
 }
 
-export function ApiKeysCard({ apiKeys, isLoading, isRegenerating, issuanceAvailable, enforcementNotes, onRegenerateKey }: ApiKeysCardProps) {
+export function ApiKeysCard({ apiKeys, isLoading, enforcementNotes }: ApiKeysCardProps) {
   const productionKey = apiKeys?.find((k) => k.name.toLowerCase().includes("production") && k.is_active);
   const testKey = apiKeys?.find((k) => k.name.toLowerCase().includes("test") && k.is_active);
 
@@ -64,15 +62,7 @@ export function ApiKeysCard({ apiKeys, isLoading, isRegenerating, issuanceAvaila
                     </Box>
                   )}
                 </Box>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onRegenerateKey("production")}
-                  disabled={!issuanceAvailable || isRegenerating === "production"}
-                  title={!issuanceAvailable ? "Unavailable until API-key authentication is implemented" : undefined}
-                >
-                  {isRegenerating === "production" ? "Regenerating..." : issuanceAvailable ? "Regenerate" : "Unavailable"}
-                </Button>
+                <Box sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>Read only</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                 <Box>
@@ -86,16 +76,16 @@ export function ApiKeysCard({ apiKeys, isLoading, isRegenerating, issuanceAvaila
                     </Box>
                   )}
                 </Box>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onRegenerateKey("test")}
-                  disabled={!issuanceAvailable || isRegenerating === "test"}
-                  title={!issuanceAvailable ? "Unavailable until API-key authentication is implemented" : undefined}
-                >
-                  {isRegenerating === "test" ? "Regenerating..." : issuanceAvailable ? "Regenerate" : "Unavailable"}
-                </Button>
+                <Box sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>Read only</Box>
               </Box>
+              <MuiButton
+                component={RouterLink}
+                to="/admin/api-keys"
+                variant="outlined"
+                sx={{ alignSelf: 'flex-start' }}
+              >
+                Review and revoke stored records
+              </MuiButton>
             </Box>
           )}
         </CardContent>

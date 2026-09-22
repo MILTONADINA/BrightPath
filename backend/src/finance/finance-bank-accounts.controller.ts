@@ -71,25 +71,6 @@ export class FinanceBankAccountsController {
     return this.accounts.update(this.sub(req), id, dto);
   }
 
-  @Get(':id/transactions')
-  @Roles(...FIN_ROLES)
-  @ApiOperation({ summary: 'Bank account transactions' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  transactions(
-    @Req() req: RoleScopedRequest,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
-    return this.accounts.transactions(this.sub(req), id);
-  }
-
-  @Post(':id/sync')
-  @Roles(...FIN_ROLES)
-  @ApiOperation({ summary: 'Sync a bank account' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  sync(@Req() req: RoleScopedRequest, @Param('id', ParseUUIDPipe) id: string) {
-    return this.accounts.sync(this.sub(req), id);
-  }
-
   @Get(':id')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Get a bank account' })

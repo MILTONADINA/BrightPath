@@ -1,53 +1,42 @@
 ---
 name: edge-deploy-drift
-description: Compute which Supabase edge functions have local fixes newer than their deployed version, and emit the exact deploy command. Use when asking "which edge functions need redeploying", at loop convergence when surfacing the owner-gated backlog, or after any round that edits supabase/functions/**. Exists because merged edge fixes are NOT live until `supabase functions deploy` — a fixed money bug can stay live in prod indefinitely.
+description: Use when comparing BrightPath Supabase Edge Function source with deployed artifacts.
 ---
 
-# edge-deploy-drift — merged-but-not-deployed edge functions
+# BrightPath Edge deployment-drift adapter
 
-Edge functions deploy ONLY via `supabase functions deploy <name>` (owner-gated;
-NOT part of the Vercel deploy). Every audit round that fixes one grows a silent
-backlog. This skill computes the drift list from ground truth, not memory.
+This assessment is read-only. Use the current reviewed Edge deployment or
+containment runbook for the target's activation boundaries, applicable clauses
+in `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` for conformance, and
+`docs/audit/VERIFICATION.md` for the required evidence. Completion labels are
+defined in `docs/architecture/MASTERPIECE_WORKFLOW.md`.
 
-## Step 1 — last local change per function (git, authoritative)
+Git timestamps and provider `updated_at` values can identify candidates; they
+cannot prove byte equality, deployment ordering, configuration, or runtime
+conformance. Dirty or uncommitted source makes commit-time comparison
+especially invalid. Prefer an immutable local bundle manifest and a provider
+deployment receipt that identifies the exact artifact and configuration. Where
+the provider does not expose comparable identity, report `UNKNOWN`, not
+`CURRENT`.
 
-```bash
-cd /Users/milto/Projects/BrightPath
-for d in supabase/functions/*/; do
-  fn=$(basename "$d")
-  [ "$fn" = "_shared" ] && continue
-  ts=$(git log -1 --format=%cI -- "$d" 2>/dev/null)
-  echo "$ts  $fn"
-done | sort -r
-```
+## Read-only assessment
 
-Also include `_shared/` in reasoning: a `_shared` change means EVERY function
-importing the touched file is stale even if its own dir is untouched — check
-`git log -1 --format=%cI -- supabase/functions/_shared/` and grep importers.
+- Inventory every local function and shared dependency by exact digest and
+  importer closure.
+- Inventory deployed functions, versions, timestamps, configuration, and any
+  available artifact identity through read-only provider evidence.
+- Classify each as `EXACT_MATCH`, `DRIFT_CONFIRMED`, `LOCAL_ONLY`,
+  `LIVE_ONLY`, or `UNKNOWN`; include why and the evidence identity and time.
+- Separately determine whether the function is authorized in the current
+  architecture. Disabled or unreachable code may be contained yet still fail
+  activation conformance. Orphan live functions are security findings.
+- Put authentication, authorization, money, entitlement, file, tenant, and
+  webhook boundaries first, but do not silently omit the rest.
 
-## Step 2 — deployed versions (Supabase MCP)
-
-Use the `list_edge_functions` tool on the claude.ai Supabase MCP server (load
-via ToolSearch if deferred). Each entry has `updated_at` (last deploy time) —
-compare against Step 1's commit times. No MCP access → ask Milton to run
-`supabase functions list` and paste the output; do NOT guess deploy times.
-
-## Step 3 — report
-
-Emit a table: function | last local commit | last deploy | STALE/CURRENT, then
-the single command for everything stale:
-
-```
-supabase functions deploy <fn1> <fn2> …
-```
-
-Flag money-path functions (mpesa/airtel/mtn/stripe webhooks, initiate-*
-payments) FIRST — stale there means a fixed money bug is still live.
-
-## Caveats
-
-- Deploying is an OWNER action (needs the linked project + access token). This
-  skill only computes and reports; never run the deploy itself without Milton
-  saying so in this conversation.
-- A function created locally but absent from the deployed list is NEW —
-  deploying it is a product decision (it goes live), surface it separately.
+Do not emit a blanket deploy command. Each production deployment requires its
+reviewed ordered artifact set, dependency closure, secrets and configuration
+preflight, staging or rehearsal evidence, abort thresholds, post-deploy smoke
+and telemetry, observation window, and rollback or forward-recovery procedure.
+Complete the assessment with the per-function classifications, unresolved
+identity gaps, and the owner-gated runbook. A repaired source without live proof
+is `FIXED_NOT_LIVE`; this skill never deploys.

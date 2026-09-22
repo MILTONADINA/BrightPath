@@ -22,6 +22,7 @@ vi.mock('react-router-dom', async () => {
 const onAuthStateChangeCb = vi.hoisted(
   () => [] as Array<(event: string, session: unknown) => void>,
 );
+const mockRateLimiterReset = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('@/lib/auth/supabase-client', () => {
   return {
     supabase: {
@@ -61,7 +62,7 @@ vi.mock('@/lib/api/backend-api-client', () => ({
 vi.mock('@/lib/rate-limiter', () => {
   class MockRateLimiter {
     isAllowed = vi.fn().mockResolvedValue({ allowed: true });
-    reset = vi.fn().mockResolvedValue(undefined);
+    reset = mockRateLimiterReset;
   }
   return { RateLimiter: MockRateLimiter };
 });
@@ -111,6 +112,7 @@ import { FINANCE_AUTHORITY_CHANGED_EVENT } from '@/lib/finance-authority-cache';
 import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from '@/lib/api/backendApi';
 import { trackEvent } from '@/lib/posthog';
+import { logLoginFailure } from '@/lib/auth/securityAuditLogger';
 
 // ---------- wrapper ----------
 
@@ -172,6 +174,7 @@ function AuthoritySnapshotProbe() {
 describe('AuthContext', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockRateLimiterReset.mockResolvedValue(undefined);
     queryClient.clear();
     vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: null } as never);
     // Reset getSession to return no session (unauthenticated default)
@@ -706,6 +709,27 @@ describe('AuthContext', () => {
       expect(trackEvent).toHaveBeenCalledWith('user_login', { method: 'password' });
     });
 
+    it('does not report a credential failure after the provider established a session', async () => {
+      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
+        data: { user: { id: 'u1' }, session: { access_token: 'tok' } },
+        error: null,
+      } as never);
+      mockRateLimiterReset.mockRejectedValueOnce(
+        new Error('local limiter cleanup unavailable'),
+      );
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      let signInResult: { error: Error | null } | undefined;
+      await act(async () => {
+        signInResult = await result.current.signIn('a@b.com', 'Password1!');
+      });
+
+      expect(signInResult?.error).toBeNull();
+      expect(trackEvent).toHaveBeenCalledWith('user_login', { method: 'password' });
+      expect(logLoginFailure).not.toHaveBeenCalled();
+    });
+
     it('does NOT fire the user_login event on a failed sign-in', async () => {
       vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
         data: { user: null, session: null },
@@ -743,7 +767,7 @@ describe('AuthContext', () => {
     it('should return error on failed sign in', async () => {
       vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
         data: { user: null, session: null },
-        error: { message: 'Invalid credentials' },
+        error: { message: 'User not found', code: 'identity_missing' },
       } as never);
 
       const { result } = renderHook(() => useAuth(), { wrapper });
@@ -755,10 +779,18 @@ describe('AuthContext', () => {
       });
 
       expect(signInResult!.error).toBeInstanceOf(Error);
-      expect(signInResult!.error!.message).toBe('Invalid credentials');
+      expect(signInResult!.error!.message).toBe('Invalid email or password');
+      expect(logLoginFailure).toHaveBeenCalledWith(
+        'a@b.com',
+        'Invalid email or password',
+      );
+      expect(logLoginFailure).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.stringContaining('User not found'),
+      );
     });
 
-    it('should handle sign in with failed supabase call gracefully', async () => {
+    it('maps a resolved provider outage to the same stable sign-in failure', async () => {
       vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
         data: { user: null, session: null },
         error: { message: 'Network failure' },
@@ -773,7 +805,51 @@ describe('AuthContext', () => {
       });
 
       expect(signInResult!.error).toBeInstanceOf(Error);
-      expect(signInResult!.error!.message).toBe('Network failure');
+      expect(signInResult!.error!.message).toBe('Invalid email or password');
+    });
+
+    it('maps a thrown provider diagnostic to the stable result without logging it', async () => {
+      vi.mocked(supabase.auth.signInWithPassword).mockRejectedValue(
+        new Error('account disabled for internal-user-419'),
+      );
+
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      let signInResult: { error: Error | null } | undefined;
+      await act(async () => {
+        signInResult = await result.current.signIn('a@b.com', 'pass');
+      });
+
+      expect(signInResult?.error?.message).toBe('Invalid email or password');
+      expect(logLoginFailure).toHaveBeenCalledWith(
+        'a@b.com',
+        'Invalid email or password',
+      );
+      expect(logLoginFailure).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.stringContaining('internal-user-419'),
+      );
+    });
+
+    it('keeps the stable sign-in result when the client audit transport fails', async () => {
+      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
+        data: { user: null, session: null },
+        error: { message: 'Email does not exist' },
+      } as never);
+      vi.mocked(logLoginFailure).mockRejectedValueOnce(
+        new Error('audit endpoint exposed its diagnostic'),
+      );
+
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      let signInResult: { error: Error | null } | undefined;
+      await act(async () => {
+        signInResult = await result.current.signIn('a@b.com', 'pass');
+      });
+
+      expect(signInResult?.error?.message).toBe('Invalid email or password');
     });
   });
 

@@ -1282,80 +1282,9 @@ describe('PlatformService', () => {
   });
 
   // =========================================================================
-  // Redis-backed settings
+  // Read-only legacy API-key diagnostics
   // =========================================================================
-  describe('getMaintenanceConfig', () => {
-    let redis: any;
-
-    beforeEach(() => {
-      redis = (service as any).system.cache;
-    });
-
-    it('should return config from Redis', async () => {
-      redis.get.mockResolvedValue({ enabled: true, message: 'Down' });
-
-      const result = await service.getMaintenanceConfig();
-
-      expect(result).toEqual({ enabled: true, message: 'Down' });
-    });
-
-    it('should return default config when Redis returns null', async () => {
-      redis.get.mockResolvedValue(null);
-
-      const result = await service.getMaintenanceConfig();
-
-      expect(result).toEqual({
-        enabled: false,
-        message: 'System under maintenance',
-        allowed_ips: [],
-      });
-    });
-  });
-
-  describe('saveMaintenanceConfig', () => {
-    it('should save config to Redis', async () => {
-      const redis = (service as any).system.cache;
-      redis.set.mockResolvedValue(undefined);
-
-      const result = await service.saveMaintenanceConfig({ enabled: true });
-
-      expect(result).toEqual({ success: true });
-      expect(redis.set).toHaveBeenCalledWith('system:maintenance', {
-        enabled: true,
-      });
-    });
-  });
-
-  describe('getRateLimitConfigs / saveRateLimitConfigs', () => {
-    it('should return rate limit configs', async () => {
-      const redis = (service as any).system.cache;
-      redis.get.mockResolvedValue([{ endpoint: '/api', limit: 100 }]);
-
-      const result = await service.getRateLimitConfigs();
-
-      expect(result).toHaveLength(1);
-    });
-
-    it('should return empty array when null', async () => {
-      const redis = (service as any).system.cache;
-      redis.get.mockResolvedValue(null);
-
-      const result = await service.getRateLimitConfigs();
-
-      expect(result).toEqual([]);
-    });
-
-    it('should save rate limit configs', async () => {
-      const redis = (service as any).system.cache;
-      redis.set.mockResolvedValue(undefined);
-
-      const result = await service.saveRateLimitConfigs([{ endpoint: '/api' }]);
-
-      expect(result).toEqual({ success: true });
-    });
-  });
-
-  describe('getApiKeys / saveApiKeys', () => {
+  describe('getApiKeys', () => {
     it('should return API keys with the secret stripped (F1010)', async () => {
       const redis = (service as any).system.cache;
       // A plaintext `key` an earlier release persisted must never be re-served,
@@ -1374,15 +1303,6 @@ describe('PlatformService', () => {
       const result = await service.getApiKeys();
 
       expect(result).toEqual([]);
-    });
-
-    it('should save API keys', async () => {
-      const redis = (service as any).system.cache;
-      redis.set.mockResolvedValue(undefined);
-
-      const result = await service.saveApiKeys([]);
-
-      expect(result).toEqual({ success: true });
     });
   });
 
@@ -1892,18 +1812,6 @@ describe('PlatformService', () => {
   it('getLiveActivityFeed — branch edge cases', async () => {
     try {
       await service.getLiveActivityFeed();
-    } catch (_) {}
-  });
-
-  it('getMaintenanceConfig — branch edge cases', async () => {
-    try {
-      await service.getMaintenanceConfig();
-    } catch (_) {}
-  });
-
-  it('getRateLimitConfigs — branch edge cases', async () => {
-    try {
-      await service.getRateLimitConfigs();
     } catch (_) {}
   });
 

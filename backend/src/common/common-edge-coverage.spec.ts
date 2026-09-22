@@ -66,12 +66,12 @@ describe('common fail-closed edge contracts', () => {
   });
 
   it('resolves a tenant organization and rejects a tenant with none', async () => {
-    const findFirst = jest
+    const findMany = jest
       .fn()
-      .mockResolvedValueOnce({ id: 'school-1' })
-      .mockResolvedValueOnce(null);
+      .mockResolvedValueOnce([{ id: 'school-1' }])
+      .mockResolvedValueOnce([]);
     const prisma = {
-      organizations: { findFirst },
+      organizations: { findMany },
     } as unknown as PrismaService;
     await expect(resolveTenantOrganizationId(prisma, 'tenant-1')).resolves.toBe(
       'school-1',
@@ -79,6 +79,24 @@ describe('common fail-closed edge contracts', () => {
     await expect(
       resolveTenantOrganizationId(prisma, 'tenant-without-school'),
     ).rejects.toBeInstanceOf(NotFoundException);
+    expect(findMany).toHaveBeenCalledWith({
+      where: { tenant_id: 'tenant-1', type: { not: 'group' } },
+      select: { id: true },
+      take: 2,
+    });
+  });
+
+  it('does not invent a leaf for a tenant with several schools', async () => {
+    const prisma = {
+      organizations: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'school-1' }, { id: 'school-2' }]),
+      },
+    } as unknown as PrismaService;
+    await expect(
+      resolveTenantOrganizationId(prisma, 'group-tenant'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('recognizes direct PostgreSQL missing table, column, and function states', () => {

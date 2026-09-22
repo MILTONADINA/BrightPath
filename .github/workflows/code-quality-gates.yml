@@ -28,7 +28,9 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - uses: denoland/setup-deno@v2
-        with: { deno-version: v2.x }
+        with: { deno-version: v2.9.0 }
+      - name: Edge runner least-privilege contract
+        run: node --test scripts/test-edge-functions.test.mjs
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
@@ -36,6 +38,11 @@ jobs:
           cache: true
       - name: Install workspace deps (portal ratchet needs them)
         run: pnpm install --frozen-lockfile
+      # The local gate invokes the graph dashboard's real browser test. The
+      # package alone does not include the Chromium binary, so CI must install
+      # the exact browser before it can claim that the same graph contract ran.
+      - name: Install Chromium for graph dashboard verification
+        run: pnpm --filter @brightpath/portal exec playwright install --with-deps chromium
       - name: Install backend deps (tsc build gate needs them)
         run: cd backend && npm ci --workspaces=false --include-workspace-root=false
       # Gate [8] scans .claude/semgrep/brightpath-invariants.yml. Its script
@@ -52,6 +59,14 @@ jobs:
         run: |
           semgrep --version
           bash scripts/ci-local-gates.sh
+      - name: Retain registered graph check receipts and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-graph-checks
+          path: ${{ runner.temp }}/brightpath-graph-ci-*/
+          if-no-files-found: warn
+          retention-days: 14
       # INV-VERIFY-011/012/013: the fingerprint ratchet cannot tell whether a
       # rule became syntactically incapable of seeing its subject. Run positive,
       # negative and live mutation canaries through the real Semgrep engine.
@@ -70,17 +85,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
-        with: { deno-version: v2.x }
+        with: { deno-version: v2.9.0 }
       # Name the replacement behavior suite explicitly. A directory-only run
       # would stay green if the file were accidentally deleted.
       - name: Stripe fee-settlement idempotency behavior
-        run: deno test --no-lock --no-check --allow-all supabase/functions/stripe-webhook/fee-settlement-idempotency_test.ts
+        run: bash scripts/test-edge-functions.sh supabase/functions/stripe-webhook/fee-settlement-idempotency_test.ts
       # setup-tests.ts delegates the portal's HMAC boundary to exactly these two
       # files, so name them: a directory-only run stays green if either is
       # renamed or deleted.
       - name: process-notifications HMAC boundary
         run: |
-          deno test --no-lock --no-check --allow-all \
+          bash scripts/test-edge-functions.sh \
             supabase/functions/process-notifications/hmac-auth_test.ts \
             supabase/functions/process-notifications/index-auth_test.ts
       # --no-check: `deno check` fails on a pre-existing npm:@types/node
@@ -92,7 +107,7 @@ jobs:
       - name: Full edge-function suite
         run: |
           set -o pipefail
-          out=$(deno test --no-lock --no-check --allow-all supabase/functions/ 2>&1) || {
+          out=$(bash scripts/test-edge-functions.sh supabase/functions/ 2>&1) || {
             printf '%s\n' "$out"; exit 1;
           }
           printf '%s\n' "$out" | tail -5

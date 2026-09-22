@@ -42,10 +42,8 @@ import 'package:brightpath_api/src/model/analytics_insight_response_dto.dart';
 import 'package:brightpath_api/src/model/analytics_insights_refresh_response_dto.dart';
 import 'package:brightpath_api/src/model/analytics_insights_response_dto.dart';
 import 'package:brightpath_api/src/model/api_key_enforcement_dto.dart';
-import 'package:brightpath_api/src/model/api_key_item_dto.dart';
 import 'package:brightpath_api/src/model/api_key_page_info_dto.dart';
 import 'package:brightpath_api/src/model/api_key_page_response_dto.dart';
-import 'package:brightpath_api/src/model/api_key_unavailable_response_dto.dart';
 import 'package:brightpath_api/src/model/api_key_view_dto.dart';
 import 'package:brightpath_api/src/model/app_version_controller_version_check200_response.dart';
 import 'package:brightpath_api/src/model/apply_credit_note_dto.dart';
@@ -70,8 +68,11 @@ import 'package:brightpath_api/src/model/assign_subject_dto.dart';
 import 'package:brightpath_api/src/model/assign_teacher_dto.dart';
 import 'package:brightpath_api/src/model/assign_tertiary_invigilator_dto.dart';
 import 'package:brightpath_api/src/model/assign_user_role_dto.dart';
+import 'package:brightpath_api/src/model/attendance_report_response_dto.dart';
+import 'package:brightpath_api/src/model/attendance_student_stat_dto.dart';
 import 'package:brightpath_api/src/model/auth_controller_get_current_user_roles200_response.dart';
 import 'package:brightpath_api/src/model/auto_enroll_core_dto.dart';
+import 'package:brightpath_api/src/model/available_principal_response_dto.dart';
 import 'package:brightpath_api/src/model/average_invoice_analytics_response_dto.dart';
 import 'package:brightpath_api/src/model/award_house_points_dto.dart';
 import 'package:brightpath_api/src/model/backup_metadata_dto.dart';
@@ -92,7 +93,22 @@ import 'package:brightpath_api/src/model/bulk_enroll_students_dto.dart';
 import 'package:brightpath_api/src/model/bulk_enrollment_item_dto.dart';
 import 'package:brightpath_api/src/model/bulk_feature_dto.dart';
 import 'package:brightpath_api/src/model/bulk_grade_entry_dto.dart';
+import 'package:brightpath_api/src/model/bulk_import_controller_create202_response.dart';
+import 'package:brightpath_api/src/model/bulk_import_controller_errors200_response.dart';
+import 'package:brightpath_api/src/model/bulk_import_controller_organizations200_response.dart';
+import 'package:brightpath_api/src/model/bulk_import_controller_validate200_response.dart';
+import 'package:brightpath_api/src/model/bulk_import_duplicate_response_dto.dart';
+import 'package:brightpath_api/src/model/bulk_import_errors_meta_dto.dart';
+import 'package:brightpath_api/src/model/bulk_import_errors_response_dto.dart';
+import 'package:brightpath_api/src/model/bulk_import_issue_response_dto.dart';
+import 'package:brightpath_api/src/model/bulk_import_issue_response_dto_value.dart';
+import 'package:brightpath_api/src/model/bulk_import_job_error_response_dto.dart';
+import 'package:brightpath_api/src/model/bulk_import_job_response_dto.dart';
+import 'package:brightpath_api/src/model/bulk_import_organization_dto.dart';
+import 'package:brightpath_api/src/model/bulk_import_organizations_response_dto.dart';
+import 'package:brightpath_api/src/model/bulk_import_request_dto.dart';
 import 'package:brightpath_api/src/model/bulk_import_students_dto.dart';
+import 'package:brightpath_api/src/model/bulk_import_validation_response_dto.dart';
 import 'package:brightpath_api/src/model/bulk_invoice_dto.dart';
 import 'package:brightpath_api/src/model/bulk_mark_attendance_dto.dart';
 import 'package:brightpath_api/src/model/bulk_notification_item_dto.dart';
@@ -111,6 +127,11 @@ import 'package:brightpath_api/src/model/check_rate_limit_dto.dart';
 import 'package:brightpath_api/src/model/check_role_permission_dto.dart';
 import 'package:brightpath_api/src/model/check_slot_conflicts_dto.dart';
 import 'package:brightpath_api/src/model/check_trusted_device_dto.dart';
+import 'package:brightpath_api/src/model/class_performance_assessment_dto.dart';
+import 'package:brightpath_api/src/model/class_performance_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/class_performance_grade_dto.dart';
+import 'package:brightpath_api/src/model/class_performance_report_response_dto.dart';
+import 'package:brightpath_api/src/model/class_performance_student_dto.dart';
 import 'package:brightpath_api/src/model/class_student_counts_dto.dart';
 import 'package:brightpath_api/src/model/clinic_visit_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/clinic_visit_page_response_dto.dart';
@@ -126,7 +147,9 @@ import 'package:brightpath_api/src/model/comm_message_recipient_dto.dart';
 import 'package:brightpath_api/src/model/comm_message_stats_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_announcement_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_message_dto.dart';
+import 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
 import 'package:brightpath_api/src/model/communication_messages_read_controller_get_messages200_response.dart';
+import 'package:brightpath_api/src/model/communication_operational_permission_response_dto.dart';
 import 'package:brightpath_api/src/model/complete_action_dto.dart';
 import 'package:brightpath_api/src/model/complete_attachment_dto.dart';
 import 'package:brightpath_api/src/model/complete_sanction_dto.dart';
@@ -155,7 +178,6 @@ import 'package:brightpath_api/src/model/create_action_dto.dart';
 import 'package:brightpath_api/src/model/create_activity_assessment_dto.dart';
 import 'package:brightpath_api/src/model/create_activity_dto.dart';
 import 'package:brightpath_api/src/model/create_alumni_dto.dart';
-import 'package:brightpath_api/src/model/create_api_key_dto.dart';
 import 'package:brightpath_api/src/model/create_approval_dto.dart';
 import 'package:brightpath_api/src/model/create_assessment_dto.dart';
 import 'package:brightpath_api/src/model/create_asset_category_dto.dart';
@@ -169,9 +191,9 @@ import 'package:brightpath_api/src/model/create_attendance_session_dto.dart';
 import 'package:brightpath_api/src/model/create_audit_log_dto.dart';
 import 'package:brightpath_api/src/model/create_automation_workflow_dto.dart';
 import 'package:brightpath_api/src/model/create_bank_account_dto.dart';
-import 'package:brightpath_api/src/model/create_batch_operation_dto.dart';
 import 'package:brightpath_api/src/model/create_boarding_allocation_dto.dart';
 import 'package:brightpath_api/src/model/create_book_dto.dart';
+import 'package:brightpath_api/src/model/create_bulk_import_job_dto.dart';
 import 'package:brightpath_api/src/model/create_bulk_notifications_dto.dart';
 import 'package:brightpath_api/src/model/create_calendar_event_dto.dart';
 import 'package:brightpath_api/src/model/create_career_activity_dto.dart';
@@ -352,6 +374,9 @@ import 'package:brightpath_api/src/model/enroll_student_dto.dart';
 import 'package:brightpath_api/src/model/enrollments_transfer_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/entitlements_increment_usage_dto.dart';
 import 'package:brightpath_api/src/model/event_attendee_item_dto.dart';
+import 'package:brightpath_api/src/model/event_feed_item_dto.dart';
+import 'package:brightpath_api/src/model/event_feed_response_dto.dart';
+import 'package:brightpath_api/src/model/events_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/exit_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/fee_reminder_rule_response_dto.dart';
 import 'package:brightpath_api/src/model/fee_reminder_rules_page_meta_dto.dart';
@@ -433,6 +458,8 @@ import 'package:brightpath_api/src/model/import_student_row_dto.dart';
 import 'package:brightpath_api/src/model/increment_usage_dto.dart';
 import 'package:brightpath_api/src/model/initialize_org_dto.dart';
 import 'package:brightpath_api/src/model/initiate_mpesa_payment_dto.dart';
+import 'package:brightpath_api/src/model/initiate_subscription_mpesa_payment_dto.dart';
+import 'package:brightpath_api/src/model/initiate_subscription_stripe_payment_dto.dart';
 import 'package:brightpath_api/src/model/invitation_lookup_error_response_dto.dart';
 import 'package:brightpath_api/src/model/invitation_preview_response_dto.dart';
 import 'package:brightpath_api/src/model/invite_principal_dto.dart';
@@ -516,16 +543,40 @@ import 'package:brightpath_api/src/model/owner_controller_get_network_stats200_r
 import 'package:brightpath_api/src/model/owner_enrollment_trend_response_dto.dart';
 import 'package:brightpath_api/src/model/owner_network_metrics_response_dto.dart';
 import 'package:brightpath_api/src/model/owner_network_stats_response_dto.dart';
+import 'package:brightpath_api/src/model/owner_organization_schools_controller_create_school201_response.dart';
+import 'package:brightpath_api/src/model/owner_organization_schools_controller_find_organization_schools200_response.dart';
+import 'package:brightpath_api/src/model/owner_organization_schools_controller_find_school_provisioning200_response.dart';
+import 'package:brightpath_api/src/model/owner_organization_schools_controller_get_available_principals200_response.dart';
 import 'package:brightpath_api/src/model/owner_plan_definition_summary_dto.dart';
 import 'package:brightpath_api/src/model/owner_plan_instance_dto.dart';
 import 'package:brightpath_api/src/model/owner_plan_tenant_dto.dart';
 import 'package:brightpath_api/src/model/owner_revenue_trend_response_dto.dart';
+import 'package:brightpath_api/src/model/owner_school_provisioning_response_dto.dart';
+import 'package:brightpath_api/src/model/owner_school_response_dto.dart';
 import 'package:brightpath_api/src/model/paginated_conversations_response_dto.dart';
 import 'package:brightpath_api/src/model/paginated_messages_response_dto.dart';
 import 'package:brightpath_api/src/model/parent_consent_batch_dto.dart';
 import 'package:brightpath_api/src/model/parent_consent_decision_dto.dart';
 import 'package:brightpath_api/src/model/parent_grant_consent_dto.dart';
 import 'package:brightpath_api/src/model/parent_to_school_message_dto.dart';
+import 'package:brightpath_api/src/model/passkey_algorithm_dto.dart';
+import 'package:brightpath_api/src/model/passkey_authentication_options_dto.dart';
+import 'package:brightpath_api/src/model/passkey_authentication_options_result_dto.dart';
+import 'package:brightpath_api/src/model/passkey_authentication_public_key_dto.dart';
+import 'package:brightpath_api/src/model/passkey_authentication_request_options_dto.dart';
+import 'package:brightpath_api/src/model/passkey_authentication_result_dto.dart';
+import 'package:brightpath_api/src/model/passkey_authenticator_selection_dto.dart';
+import 'package:brightpath_api/src/model/passkey_controller_authentication_options200_response.dart';
+import 'package:brightpath_api/src/model/passkey_controller_registration_options200_response.dart';
+import 'package:brightpath_api/src/model/passkey_controller_verify_authentication200_response.dart';
+import 'package:brightpath_api/src/model/passkey_credential_descriptor_dto.dart';
+import 'package:brightpath_api/src/model/passkey_registration_creation_options_dto.dart';
+import 'package:brightpath_api/src/model/passkey_registration_options_dto.dart';
+import 'package:brightpath_api/src/model/passkey_registration_options_result_dto.dart';
+import 'package:brightpath_api/src/model/passkey_registration_public_key_dto.dart';
+import 'package:brightpath_api/src/model/passkey_registration_result_dto.dart';
+import 'package:brightpath_api/src/model/passkey_relying_party_dto.dart';
+import 'package:brightpath_api/src/model/passkey_user_entity_dto.dart';
 import 'package:brightpath_api/src/model/payment_analytics_response_dto.dart';
 import 'package:brightpath_api/src/model/payment_by_reference_response_dto.dart';
 import 'package:brightpath_api/src/model/payment_export_page_item_dto.dart';
@@ -628,6 +679,11 @@ import 'package:brightpath_api/src/model/reject_exeat_dto.dart';
 import 'package:brightpath_api/src/model/reject_leave_request_dto.dart';
 import 'package:brightpath_api/src/model/reorder_stops_dto.dart';
 import 'package:brightpath_api/src/model/repeat_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/replace_timetable_entries_dto.dart';
+import 'package:brightpath_api/src/model/replace_timetable_entries_response_dto.dart';
+import 'package:brightpath_api/src/model/replace_timetable_entry_dto.dart';
+import 'package:brightpath_api/src/model/report_datasets_controller_attendance200_response.dart';
+import 'package:brightpath_api/src/model/report_datasets_controller_class_performance200_response.dart';
 import 'package:brightpath_api/src/model/report_template_body_dto.dart';
 import 'package:brightpath_api/src/model/request_data_deletion_dto.dart';
 import 'package:brightpath_api/src/model/request_data_erasure_dto.dart';
@@ -644,11 +700,9 @@ import 'package:brightpath_api/src/model/review_upgrade_request_dto.dart';
 import 'package:brightpath_api/src/model/revoke_consent_dto.dart';
 import 'package:brightpath_api/src/model/room_dto.dart';
 import 'package:brightpath_api/src/model/rsvp_event_dto.dart';
-import 'package:brightpath_api/src/model/save_api_keys_dto.dart';
 import 'package:brightpath_api/src/model/save_credentials_dto.dart';
 import 'package:brightpath_api/src/model/save_draft_dto.dart';
 import 'package:brightpath_api/src/model/save_grades_dto.dart';
-import 'package:brightpath_api/src/model/save_maintenance_config_dto.dart';
 import 'package:brightpath_api/src/model/save_platform_setting_dto.dart';
 import 'package:brightpath_api/src/model/save_platform_setting_item_dto.dart';
 import 'package:brightpath_api/src/model/save_rubric_score_dto.dart';
@@ -712,6 +766,8 @@ import 'package:brightpath_api/src/model/student_statement_summary_response_dto.
 import 'package:brightpath_api/src/model/submit_assignment_dto.dart';
 import 'package:brightpath_api/src/model/submit_practice_test_result_dto.dart';
 import 'package:brightpath_api/src/model/subscribe_to_plan_dto.dart';
+import 'package:brightpath_api/src/model/subscription_mpesa_initiation_response_dto.dart';
+import 'package:brightpath_api/src/model/subscription_stripe_intent_response_dto.dart';
 import 'package:brightpath_api/src/model/suggest_message_dto.dart';
 import 'package:brightpath_api/src/model/suspend_school_dto.dart';
 import 'package:brightpath_api/src/model/sync_attendance_entry_dto.dart';
@@ -834,7 +890,6 @@ import 'package:brightpath_api/src/model/update_policy_dto.dart';
 import 'package:brightpath_api/src/model/update_profile_admin_dto.dart';
 import 'package:brightpath_api/src/model/update_profile_dto.dart';
 import 'package:brightpath_api/src/model/update_program_dto.dart';
-import 'package:brightpath_api/src/model/update_rate_limit_config_dto.dart';
 import 'package:brightpath_api/src/model/update_read_receipt_dto.dart';
 import 'package:brightpath_api/src/model/update_requisition_dto.dart';
 import 'package:brightpath_api/src/model/update_research_project_dto.dart';
@@ -901,6 +956,8 @@ import 'package:brightpath_api/src/model/verify_grades_dto.dart';
 import 'package:brightpath_api/src/model/verify_mfa_dto.dart';
 import 'package:brightpath_api/src/model/verify_mfa_response_dto.dart';
 import 'package:brightpath_api/src/model/verify_otp_dto.dart';
+import 'package:brightpath_api/src/model/verify_passkey_authentication_dto.dart';
+import 'package:brightpath_api/src/model/verify_passkey_registration_dto.dart';
 import 'package:brightpath_api/src/model/verify_phone_otp_dto.dart';
 import 'package:brightpath_api/src/model/verify_receipt_dto.dart';
 import 'package:brightpath_api/src/model/verify_receipt_status_dto.dart';
@@ -944,10 +1001,8 @@ part 'serializers.g.dart';
   AnalyticsInsightsRefreshResponseDto,
   AnalyticsInsightsResponseDto,
   ApiKeyEnforcementDto,
-  ApiKeyItemDto,
   ApiKeyPageInfoDto,
   ApiKeyPageResponseDto,
-  ApiKeyUnavailableResponseDto,
   ApiKeyViewDto,
   AppVersionControllerVersionCheck200Response,
   ApplyCreditNoteDto,
@@ -972,8 +1027,11 @@ part 'serializers.g.dart';
   AssignTeacherDto,
   AssignTertiaryInvigilatorDto,
   AssignUserRoleDto,
+  AttendanceReportResponseDto,
+  AttendanceStudentStatDto,
   AuthControllerGetCurrentUserRoles200Response,
   AutoEnrollCoreDto,
+  AvailablePrincipalResponseDto,
   AverageInvoiceAnalyticsResponseDto,
   AwardHousePointsDto,
   BackupMetadataDto,
@@ -994,7 +1052,22 @@ part 'serializers.g.dart';
   BulkEnrollmentItemDto,
   BulkFeatureDto,
   BulkGradeEntryDto,
+  BulkImportControllerCreate202Response,
+  BulkImportControllerErrors200Response,
+  BulkImportControllerOrganizations200Response,
+  BulkImportControllerValidate200Response,
+  BulkImportDuplicateResponseDto,
+  BulkImportErrorsMetaDto,
+  BulkImportErrorsResponseDto,
+  BulkImportIssueResponseDto,
+  BulkImportIssueResponseDtoValue,
+  BulkImportJobErrorResponseDto,
+  BulkImportJobResponseDto,
+  BulkImportOrganizationDto,
+  BulkImportOrganizationsResponseDto,
+  BulkImportRequestDto,
   BulkImportStudentsDto,
+  BulkImportValidationResponseDto,
   BulkInvoiceDto,
   BulkMarkAttendanceDto,
   BulkNotificationItemDto,
@@ -1013,6 +1086,11 @@ part 'serializers.g.dart';
   CheckRolePermissionDto,
   CheckSlotConflictsDto,
   CheckTrustedDeviceDto,
+  ClassPerformanceAssessmentDto,
+  ClassPerformanceEnrollmentDto,
+  ClassPerformanceGradeDto,
+  ClassPerformanceReportResponseDto,
+  ClassPerformanceStudentDto,
   ClassStudentCountsDto,
   ClinicVisitPageMetaDto,
   ClinicVisitPageResponseDto,
@@ -1028,7 +1106,9 @@ part 'serializers.g.dart';
   CommMessageStatsResponseDto,
   CommUpdateAnnouncementDto,
   CommUpdateMessageDto,
+  CommunicationConfigControllerAllowedRecipients200Response,
   CommunicationMessagesReadControllerGetMessages200Response,
+  CommunicationOperationalPermissionResponseDto,
   CompleteActionDto,
   CompleteAttachmentDto,
   CompleteSanctionDto,
@@ -1057,7 +1137,6 @@ part 'serializers.g.dart';
   CreateActivityAssessmentDto,
   CreateActivityDto,
   CreateAlumniDto,
-  CreateApiKeyDto,
   CreateApprovalDto,
   CreateAssessmentDto,
   CreateAssetCategoryDto,
@@ -1071,9 +1150,9 @@ part 'serializers.g.dart';
   CreateAuditLogDto,
   CreateAutomationWorkflowDto,
   CreateBankAccountDto,
-  CreateBatchOperationDto,
   CreateBoardingAllocationDto,
   CreateBookDto,
+  CreateBulkImportJobDto,
   CreateBulkNotificationsDto,
   CreateCalendarEventDto,
   CreateCareerActivityDto,
@@ -1254,6 +1333,9 @@ part 'serializers.g.dart';
   EnrollmentsTransferEnrollmentDto,
   EntitlementsIncrementUsageDto,
   EventAttendeeItemDto,
+  EventFeedItemDto,
+  EventFeedResponseDto,
+  EventsControllerList200Response,
   ExitEnrollmentDto,
   FeeReminderRuleResponseDto,
   FeeReminderRulesPageMetaDto,
@@ -1335,6 +1417,8 @@ part 'serializers.g.dart';
   IncrementUsageDto,
   InitializeOrgDto,
   InitiateMpesaPaymentDto,
+  InitiateSubscriptionMpesaPaymentDto,
+  InitiateSubscriptionStripePaymentDto,
   InvitationLookupErrorResponseDto,
   InvitationPreviewResponseDto,
   InvitePrincipalDto,
@@ -1418,16 +1502,40 @@ part 'serializers.g.dart';
   OwnerEnrollmentTrendResponseDto,
   OwnerNetworkMetricsResponseDto,
   OwnerNetworkStatsResponseDto,
+  OwnerOrganizationSchoolsControllerCreateSchool201Response,
+  OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response,
+  OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response,
+  OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response,
   OwnerPlanDefinitionSummaryDto,
   OwnerPlanInstanceDto,
   OwnerPlanTenantDto,
   OwnerRevenueTrendResponseDto,
+  OwnerSchoolProvisioningResponseDto,
+  OwnerSchoolResponseDto,
   PaginatedConversationsResponseDto,
   PaginatedMessagesResponseDto,
   ParentConsentBatchDto,
   ParentConsentDecisionDto,
   ParentGrantConsentDto,
   ParentToSchoolMessageDto,
+  PasskeyAlgorithmDto,
+  PasskeyAuthenticationOptionsDto,
+  PasskeyAuthenticationOptionsResultDto,
+  PasskeyAuthenticationPublicKeyDto,
+  PasskeyAuthenticationRequestOptionsDto,
+  PasskeyAuthenticationResultDto,
+  PasskeyAuthenticatorSelectionDto,
+  PasskeyControllerAuthenticationOptions200Response,
+  PasskeyControllerRegistrationOptions200Response,
+  PasskeyControllerVerifyAuthentication200Response,
+  PasskeyCredentialDescriptorDto,
+  PasskeyRegistrationCreationOptionsDto,
+  PasskeyRegistrationOptionsDto,
+  PasskeyRegistrationOptionsResultDto,
+  PasskeyRegistrationPublicKeyDto,
+  PasskeyRegistrationResultDto,
+  PasskeyRelyingPartyDto,
+  PasskeyUserEntityDto,
   PaymentAnalyticsResponseDto,
   PaymentByReferenceResponseDto,
   PaymentExportPageItemDto,
@@ -1530,6 +1638,11 @@ part 'serializers.g.dart';
   RejectLeaveRequestDto,
   ReorderStopsDto,
   RepeatEnrollmentDto,
+  ReplaceTimetableEntriesDto,
+  ReplaceTimetableEntriesResponseDto,
+  ReplaceTimetableEntryDto,
+  ReportDatasetsControllerAttendance200Response,
+  ReportDatasetsControllerClassPerformance200Response,
   ReportTemplateBodyDto,
   RequestDataDeletionDto,
   RequestDataErasureDto,
@@ -1546,11 +1659,9 @@ part 'serializers.g.dart';
   RevokeConsentDto,
   RoomDto,
   RsvpEventDto,
-  SaveApiKeysDto,
   SaveCredentialsDto,
   SaveDraftDto,
   SaveGradesDto,
-  SaveMaintenanceConfigDto,
   SavePlatformSettingDto,
   SavePlatformSettingItemDto,
   SaveRubricScoreDto,
@@ -1614,6 +1725,8 @@ part 'serializers.g.dart';
   SubmitAssignmentDto,
   SubmitPracticeTestResultDto,
   SubscribeToPlanDto,
+  SubscriptionMpesaInitiationResponseDto,
+  SubscriptionStripeIntentResponseDto,
   SuggestMessageDto,
   SuspendSchoolDto,
   SyncAttendanceEntryDto,
@@ -1736,7 +1849,6 @@ part 'serializers.g.dart';
   UpdateProfileAdminDto,
   UpdateProfileDto,
   UpdateProgramDto,
-  UpdateRateLimitConfigDto,
   UpdateReadReceiptDto,
   UpdateRequisitionDto,
   UpdateResearchProjectDto,
@@ -1803,6 +1915,8 @@ part 'serializers.g.dart';
   VerifyMfaDto,
   VerifyMfaResponseDto,
   VerifyOtpDto,
+  VerifyPasskeyAuthenticationDto,
+  VerifyPasskeyRegistrationDto,
   VerifyPhoneOtpDto,
   VerifyReceiptDto,
   VerifyReceiptStatusDto,
@@ -1817,6 +1931,13 @@ part 'serializers.g.dart';
 ])
 Serializers serializers =
     (_$serializers.toBuilder()
+          ..addBuilderFactory(
+            const FullType(BuiltMap, [
+              FullType(String),
+              FullType.nullable(JsonObject),
+            ]),
+            () => MapBuilder<String, JsonObject>(),
+          )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(UpsertAttendanceEntryDto)]),
             () => ListBuilder<UpsertAttendanceEntryDto>(),

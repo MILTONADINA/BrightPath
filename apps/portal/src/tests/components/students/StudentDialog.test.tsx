@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,8 +19,9 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
+const createStudent = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useStudents', () => ({
-  useCreateStudent: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateStudent: () => ({ mutateAsync: createStudent, isPending: false }),
 }));
 
 vi.mock('@/hooks/useTenantConfig', () => ({
@@ -50,14 +51,6 @@ vi.mock('@/components/ui/input', () => ({
 
 vi.mock('@/components/ui/label', () => ({
   Label: ({ children, htmlFor }: any) => <label htmlFor={htmlFor}>{children}</label>,
-}));
-
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value }: any) => <div data-value={value}>{children}</div>,
-  SelectTrigger: ({ children }: any) => <div>{children}</div>,
-  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
 }));
 
 vi.mock('@/components/ui/textarea', () => ({
@@ -154,4 +147,21 @@ describe('StudentDialog (AddStudentDialog)', () => {
     wrap(<AddStudentDialog open={true} onOpenChange={vi.fn()} />);
     expect(screen.getByText('Male')).toBeTruthy();
   });
+
+  it.each([['Female', 'female'], ['Other', 'other']])(
+    'preserves %s from the real select through the student request mapper', async (label, gender) => {
+      const { container } = wrap(<AddStudentDialog open onOpenChange={vi.fn()} />);
+      fireEvent.change(screen.getByTestId('input-full_name'), { target: { value: 'Amina Adina' } });
+      fireEvent.change(screen.getByTestId('input-admission_number'), { target: { value: 'ADM-001' } });
+      fireEvent.change(screen.getByTestId('input-email'), { target: { value: 'amina@example.invalid' } });
+      fireEvent.change(screen.getByTestId('input-date_of_birth'), { target: { value: '2012-01-01' } });
+      fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+      fireEvent.click(await screen.findByRole('option', { name: label }));
+      expect(screen.getAllByRole('combobox')[0].textContent).toBe(label);
+      fireEvent.submit(container.querySelector('form')!);
+      await waitFor(() => expect(createStudent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        first_name: 'Amina', last_name: 'Adina', gender,
+      })));
+    },
+  );
 });

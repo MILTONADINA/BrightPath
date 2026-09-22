@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import {
   API_KEY_ENFORCEMENT,
   SecurityApiKeysService,
@@ -165,33 +165,6 @@ describe('SecurityApiKeysService', () => {
         orderBy: { id: 'desc' },
         take: 3,
       });
-    });
-  });
-
-  describe('createKey', () => {
-    it('throws when caller has no tenant', async () => {
-      noTenant();
-      await expect(
-        service.createKey('u-1', { name: 'x', permissions: [] }),
-      ).rejects.toThrow(NotFoundException);
-    });
-
-    it('refuses issuance while no request path authenticates API keys', async () => {
-      withTenant();
-      await expect(
-        service.createKey('u-1', {
-          name: 'CI Key',
-          permissions: ['read'],
-          rate_limit: 500,
-          expires_at: '2027-01-01T00:00:00Z',
-        }),
-      ).rejects.toMatchObject<ServiceUnavailableException>({
-        response: expect.objectContaining({
-          code: 'API_KEY_AUTHENTICATION_UNAVAILABLE',
-          enforcement: API_KEY_ENFORCEMENT,
-        }),
-      });
-      expect(prisma.api_keys.create).not.toHaveBeenCalled();
     });
   });
 

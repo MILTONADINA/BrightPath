@@ -2,7 +2,7 @@
  * Tests for timetable-generator.ts
  *
  * Tests the pure/synchronous utility functions (generateDefaultSlots, validateTimetable)
- * and the legacy generator. Async functions that call backendApi/supabase are tested
+ * and the legacy generator. Async functions that call backendApi are tested
  * with mocks.
  */
 
@@ -12,14 +12,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     get: vi.fn(),
     post: vi.fn(),
-  },
-}));
-
-vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: {
-    functions: {
-      invoke: vi.fn().mockResolvedValue({ data: null, error: null }),
-    },
+    put: vi.fn(),
   },
 }));
 
@@ -35,7 +28,6 @@ import {
 } from '@/lib/timetable-generator';
 
 import { backendApi } from '@/lib/api/backendApi';
-import { supabase } from '@/lib/auth/supabase-client';
 
 const mockGet = vi.mocked(backendApi.get);
 
@@ -465,15 +457,14 @@ describe('timetable-generator', () => {
       expect(generated.assignments).toHaveLength(1);
       expect(generated.assignments[0]?.room).toBeNull();
 
-      const saved = await saveTimetableToDatabase(generated.assignments, 'tt-1', 'tenant-1');
-      const createBody = vi.mocked(supabase.functions.invoke).mock.calls[1]?.[1]?.body;
+      const saved = await saveTimetableToDatabase(generated.assignments, 'tt-1');
+      const replaceBody = vi.mocked(backendApi.put).mock.calls[0]?.[1];
 
       expect(saved.success).toBe(true);
-      expect(createBody).toEqual({
-        action: 'create_entries',
+      expect(replaceBody).toEqual({
         entries: [expect.objectContaining({ room: null })],
       });
-      expect(JSON.stringify(createBody)).not.toMatch(/R10[1-5]|LAB[12]|TBD/);
+      expect(JSON.stringify(replaceBody)).not.toMatch(/R10[1-5]|LAB[12]|TBD/);
     });
 
     it('should throw when init data fails', async () => {
@@ -500,7 +491,7 @@ describe('timetable-generator', () => {
 
   describe('saveTimetableToDatabase', () => {
     it('should save assignments to database', async () => {
-      vi.mocked(supabase.functions.invoke).mockResolvedValue({ data: null, error: null } as any);
+      vi.mocked(backendApi.put).mockResolvedValue({ data: { success: true } } as any);
 
       const assignments = [
         {
@@ -512,40 +503,29 @@ describe('timetable-generator', () => {
         },
       ];
 
-      const result = await saveTimetableToDatabase(assignments, 'tt-1', 'tenant-1');
+      const result = await saveTimetableToDatabase(assignments, 'tt-1');
 
       expect(result.success).toBe(true);
-      expect(supabase.functions.invoke).toHaveBeenCalledTimes(2); // delete + create
+      expect(backendApi.put).toHaveBeenCalledTimes(1);
+      expect(backendApi.put).toHaveBeenCalledWith(
+        '/timetables/tt-1/entries',
+        { entries: [expect.objectContaining({ class_section_id: 'cs-1' })] },
+        expect.objectContaining({ headers: expect.any(Object) }),
+      );
     });
 
     it('should handle save errors', async () => {
-      vi.mocked(supabase.functions.invoke)
-        .mockResolvedValueOnce({ data: null, error: null } as any) // delete OK
-        .mockResolvedValueOnce({ data: null, error: new Error('Insert failed') } as any); // create fails
+      vi.mocked(backendApi.put).mockRejectedValueOnce(new Error('Replace failed'));
 
-      const result = await saveTimetableToDatabase([], 'tt-1', 'tenant-1');
+      const result = await saveTimetableToDatabase([], 'tt-1');
 
       expect(result.success).toBe(false);
-      expect(result.error).toBeDefined();
-    });
-
-    it('does not create replacement entries when deleting old entries resolves an error', async () => {
-      vi.mocked(supabase.functions.invoke).mockResolvedValueOnce({
-        data: null,
-        error: new Error('Delete failed'),
-      } as any);
-
-      const result = await saveTimetableToDatabase([], 'tt-1', 'tenant-1');
-
-      expect(result).toEqual({ success: false, error: 'Delete failed' });
-      expect(supabase.functions.invoke).toHaveBeenCalledTimes(1);
-      expect(supabase.functions.invoke).toHaveBeenCalledWith('manage-timetable', {
-        body: { action: 'delete_entries', timetableId: 'tt-1' },
-      });
+      expect(result.error).toBe('Replace failed');
+      expect(backendApi.put).toHaveBeenCalledTimes(1);
     });
 
     it('should map day numbers to day names', async () => {
-      vi.mocked(supabase.functions.invoke).mockResolvedValue({ data: null, error: null } as any);
+      vi.mocked(backendApi.put).mockResolvedValue({ data: { success: true } } as any);
 
       const assignments = [
         {
@@ -557,13 +537,11 @@ describe('timetable-generator', () => {
         },
       ];
 
-      await saveTimetableToDatabase(assignments, 'tt-1', 'tenant-1');
+      await saveTimetableToDatabase(assignments, 'tt-1');
 
-      const createCall = vi.mocked(supabase.functions.invoke).mock.calls[1];
-      const body = createCall[1]?.body;
-      if (!body || typeof body !== 'object' || !('entries' in body) || !Array.isArray(body.entries)) {
-        throw new Error('Expected create_entries request body');
-      }
+      const body = vi.mocked(backendApi.put).mock.calls[0][1] as {
+        entries: Array<{ day_of_week: string }>;
+      };
       expect(body.entries[0].day_of_week).toBe('monday');
     });
   });

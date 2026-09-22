@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/enrollments', () => ({
   fetchBatchOperations: vi.fn().mockResolvedValue([]),
-  createBatchOperation: vi.fn().mockResolvedValue({ id: 'batch-1' }),
   cancelBatchOperation: vi.fn().mockResolvedValue({ id: 'batch-1', status: 'cancelled' }),
 }));
 
@@ -50,13 +49,7 @@ describe('useBatchOperations', () => {
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('operations');
     expect(result.current).toHaveProperty('isLoading');
-    expect(result.current).toHaveProperty('createBatchOperation');
     expect(result.current).toHaveProperty('cancelBatchOperation');
-  });
-
-  it('createBatchOperation is a function', () => {
-    const { result } = renderHook(() => useBatchOperations(), { wrapper });
-    expect(typeof result.current.createBatchOperation).toBe('function');
   });
 
   it('cancelBatchOperation is a function', () => {

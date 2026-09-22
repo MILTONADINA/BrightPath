@@ -30,7 +30,11 @@ import { APP_ROLES } from '../auth/app-roles';
  */
 
 /** Canonical active-employment allowlist (principal-hod-assignment.helper). */
-const ACTIVE_EMPLOYMENT = ['active', 'probation', 'on_leave'];
+export const PRINCIPAL_ACTIVE_EMPLOYMENT = [
+  'active',
+  'probation',
+  'on_leave',
+] as const;
 
 /** Full-principal roles; a deputy is deliberately NOT one of these. */
 const PRINCIPAL_ROLES: string[] = [
@@ -66,7 +70,11 @@ async function loadEligibleStaff(
   });
   if (!staff) throw new NotFoundException('Staff member not found');
 
-  if (!ACTIVE_EMPLOYMENT.includes(staff.employment_status.toLowerCase())) {
+  if (
+    !PRINCIPAL_ACTIVE_EMPLOYMENT.includes(
+      staff.employment_status.toLowerCase() as (typeof PRINCIPAL_ACTIVE_EMPLOYMENT)[number],
+    )
+  ) {
     throw new BadRequestException(
       'Staff member is not in active employment and cannot be assigned as principal',
     );

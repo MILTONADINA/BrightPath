@@ -53,9 +53,10 @@ String computeSpkiHashFromDer(Uint8List certificateDer) {
 /// This hashes the SPKI sub-structure, NOT the full certificate DER. Hashing
 /// the whole certificate yields a different digest from the generated pin
 /// (and changes on every renewal even when the key is unchanged), which would
-/// reject every connection once pinning is enabled.
+/// reject every connection if a future accepted ADR used that invalid form.
 ///
 /// Throws [FormatException] when the certificate cannot be parsed; callers
-/// must treat that as a pin failure rather than as a pass.
+/// must treat that as a pin failure rather than as a pass. This utility does
+/// not activate pinning in the application transport.
 String computeSpkiHash(X509Certificate certificate) =>
     computeSpkiHashFromDer(derFromPem(certificate.pem));

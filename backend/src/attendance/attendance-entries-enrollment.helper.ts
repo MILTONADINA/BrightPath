@@ -1,16 +1,23 @@
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+
+type AttendanceRecordReader = Pick<
+  Prisma.TransactionClient,
+  'attendance_records'
+>;
+type AttendanceEnrollmentReader = Pick<
+  Prisma.TransactionClient,
+  'student_enrollments'
+>;
 
 /**
  * Enrolment guard for the DIRECT attendance-entry write endpoints
  * (POST /attendance/entries and POST /attendance/entries/bulk).
  *
- * The mark path (POST /attendance/records/bulk) pre-validates enrolment via
- * AttendanceBulkService.validateStudentEnrollments, but the direct endpoints
- * only tenant-scoped their refs — so attendance could be recorded for an
+ * The mark path (POST /attendance/records/bulk) validates enrolment inside its
+ * serializable commit, but the direct endpoints only tenant-scoped their refs
+ * — so attendance could be recorded for an
  * in-tenant student who is NOT enrolled in the record's class (transferred /
  * withdrawn / wrong class), silently corrupting attendance stats. Resolve each
  * referenced record's class (attendance_records.class_id is NOT NULL) and
@@ -25,13 +32,14 @@ import { ErrorCode } from '../common/errors/error-codes';
  * service cap.
  */
 export async function assertEntriesEnrolledInRecordClasses(
-  prisma: PrismaService,
+  prisma: AttendanceRecordReader,
   entries: Prisma.attendance_entriesUncheckedCreateInput[],
   tenantId: string,
   validateStudentEnrollments: (
     studentIds: string[],
     classId: string,
     tenantId: string,
+    attendanceDate: Date,
   ) => Promise<void>,
 ): Promise<void> {
   if (entries.length === 0) return;
@@ -41,20 +49,37 @@ export async function assertEntriesEnrolledInRecordClasses(
     // recordIds is the de-duplicated input set, so this exact cap cannot hide a
     // second matching row for any requested record.
     where: { id: { in: recordIds }, tenant_id: tenantId },
-    select: { id: true, class_id: true },
+    select: { id: true, class_id: true, date: true },
     take: recordIds.length,
   });
-  const classOfRecord = new Map(records.map((r) => [r.id, r.class_id]));
-  const studentsByClass = new Map<string, Set<string>>();
+  const recordScope = new Map(
+    records.map((record) => [
+      record.id,
+      { classId: record.class_id, attendanceDate: record.date },
+    ]),
+  );
+  const cohorts = new Map<
+    string,
+    { classId: string; attendanceDate: Date; studentIds: Set<string> }
+  >();
   for (const entry of entries) {
-    const classId = classOfRecord.get(entry.attendance_record_id);
-    if (!classId) continue; // foreign record: already rejected upstream
-    let set = studentsByClass.get(classId);
-    if (!set) studentsByClass.set(classId, (set = new Set()));
-    set.add(entry.student_id);
+    const scope = recordScope.get(entry.attendance_record_id);
+    if (!scope) continue; // foreign record: already rejected upstream
+    const key = `${scope.classId}\0${scope.attendanceDate.toISOString()}`;
+    let cohort = cohorts.get(key);
+    if (!cohort) {
+      cohort = { ...scope, studentIds: new Set() };
+      cohorts.set(key, cohort);
+    }
+    cohort.studentIds.add(entry.student_id);
   }
-  for (const [classId, studentIds] of studentsByClass) {
-    await validateStudentEnrollments([...studentIds], classId, tenantId);
+  for (const cohort of cohorts.values()) {
+    await validateStudentEnrollments(
+      [...cohort.studentIds],
+      cohort.classId,
+      tenantId,
+      cohort.attendanceDate,
+    );
   }
 }
 
@@ -66,10 +91,11 @@ export async function assertEntriesEnrolledInRecordClasses(
  * student_enrollments keys on class_section_id.
  */
 export async function validateStudentEnrollmentsForClass(
-  prisma: PrismaService,
+  prisma: AttendanceEnrollmentReader,
   studentIds: string[],
   classId: string,
   tenantId: string,
+  attendanceDate: Date,
 ): Promise<void> {
   if (!studentIds.length) return;
   const enrolled = await prisma.student_enrollments.findMany({
@@ -80,8 +106,16 @@ export async function validateStudentEnrollmentsForClass(
       student_id: { in: studentIds },
       class_sections: { class_id: classId, tenant_id: tenantId },
       tenant_id: tenantId,
-      status: { in: ENROLLED_STATUSES },
-      deleted_at: null,
+      enrollment_date: { lte: attendanceDate },
+      OR: [
+        { completion_date: null },
+        { completion_date: { gte: attendanceDate } },
+      ],
+      AND: [
+        {
+          OR: [{ deleted_at: null }, { deleted_at: { gte: attendanceDate } }],
+        },
+      ],
     },
     select: { student_id: true },
     // prisma-scan-allow-unbounded -- INV-TRUTH-004: Prisma's client-side
@@ -95,7 +129,8 @@ export async function validateStudentEnrollmentsForClass(
   if (missing.length) {
     throw new DomainException(
       ErrorCode.STUDENT_NOT_ENROLLED,
-      `Student(s) not enrolled in this class: ${missing.join(', ')}`,
+      `Students not enrolled in this class: ${missing.join(', ')}`,
+      { unenrolledStudentIds: missing },
     );
   }
 }
@@ -105,7 +140,7 @@ export async function validateStudentEnrollmentsForClass(
  * 200-line cap while running exactly the same check as the bulk path.
  */
 export async function assertSingleEntryEnrolled(
-  prisma: PrismaService,
+  prisma: AttendanceRecordReader & AttendanceEnrollmentReader,
   entry: Prisma.attendance_entriesUncheckedCreateInput,
   tenantId: string,
 ): Promise<void> {
@@ -113,7 +148,13 @@ export async function assertSingleEntryEnrolled(
     prisma,
     [entry],
     tenantId,
-    (ids, classId, tenant) =>
-      validateStudentEnrollmentsForClass(prisma, ids, classId, tenant),
+    (ids, classId, tenant, attendanceDate) =>
+      validateStudentEnrollmentsForClass(
+        prisma,
+        ids,
+        classId,
+        tenant,
+        attendanceDate,
+      ),
   );
 }

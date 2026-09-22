@@ -20,7 +20,7 @@
 //   2. OUTPUT ESCAPING — every reflected field is HTML-escaped before it is
 //      embedded in the email body, and the invitation_url is validated to be an
 //      http(s) URL (rejecting `javascript:` / `data:` and markup injection).
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders, handleCors } from "../_shared/cors.ts";

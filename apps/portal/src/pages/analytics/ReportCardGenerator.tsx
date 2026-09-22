@@ -21,7 +21,7 @@ import { useToast } from "@/hooks/useToast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { backendApi } from "@/lib/backend-api";
 import { fetchClassEnrollmentsWithDetails } from "@/lib/api/enrollments/core";
-import { supabase } from "@/lib/auth/supabase-client";
+import { generateReportCard as fetchReportCardPdf } from "@/lib/api/grades/core";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { downloadFile } from "@/lib/utils/download";
@@ -107,17 +107,10 @@ export default function ReportCardGenerator() {
       // Generate report cards one by one (could be optimized with batch processing)
       for (const studentId of studentIds) {
         try {
-          const { data, error } = await supabase.functions.invoke(
-            "generate-report-card",
-            {
-              body: { studentId, termId: selectedTerm },
-            }
-          );
-
-          if (error) throw error;
-
-          // Create blob from HTML and trigger download
-          const blob = new Blob([data], { type: "text/html" });
+          // The validated NestJS resource performs authorization and renders
+          // the canonical PDF. The browser neither invokes an Edge Function
+          // nor treats server-supplied HTML as an executable document.
+          const blob = await fetchReportCardPdf(studentId, selectedTerm);
           const url = window.URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
@@ -132,7 +125,7 @@ export default function ReportCardGenerator() {
           const fileName = `report-card-${studentName.replace(
             /\s+/g,
             "-"
-          )}-${selectedTerm}.html`;
+          )}-${selectedTerm}.pdf`;
 
           downloadFile(url, fileName);
           window.URL.revokeObjectURL(url);

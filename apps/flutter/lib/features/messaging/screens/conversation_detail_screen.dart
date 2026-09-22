@@ -7,7 +7,8 @@ import '../data/message_client_id.dart';
 import 'conversation_detail_body.dart';
 
 /// Conversation detail screen — shows messages in a conversation with real-time
-/// updates via Supabase Realtime and optimistic message sending.
+/// updates via durable backend hints, authoritative REST catch-up, and
+/// optimistic message sending.
 ///
 /// When [embedded] is true (desktop master-detail), no Scaffold / AppBar is
 /// rendered — the parent shell provides the chrome.

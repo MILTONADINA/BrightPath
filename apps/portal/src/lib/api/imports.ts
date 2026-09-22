@@ -12,11 +12,6 @@ import { backendApi } from './backendApi';
 // TYPES
 // ============================================================================
 
-export interface ImportLockResult {
-  success: boolean;
-  error?: string;
-}
-
 export interface ImportDetails {
   file_name: string;
   entity_type: string;
@@ -28,6 +23,53 @@ export interface ImportDetails {
   failed_records: number | null;
   file_size: number | null;
   error_details?: Record<string, unknown> | null;
+}
+
+export type BulkImportEntityType = 'students' | 'staff';
+
+export interface BulkImportValidationResult {
+  valid: boolean;
+  totalRows: number;
+  validRows: number;
+  invalidRows: number;
+  errors: Array<{ row: number; field: string; message: string; value?: unknown }>;
+  duplicates: Array<{ row: number; type: string; key: string }>;
+  warnings: Array<{ row: number; field?: string; message: string; value?: unknown }>;
+  errorsTotal: number;
+  warningsTotal: number;
+  errorsTruncated: boolean;
+  warningsTruncated: boolean;
+}
+
+export interface BulkImportJob {
+  id: string;
+  entityType: BulkImportEntityType;
+  fileName: string | null;
+  status: 'pending' | 'processing' | 'cancel_requested' | 'cancelled' |
+    'completed' | 'completed_with_errors' | 'failed' | 'reconciliation_required';
+  totalRows: number;
+  processedRows: number;
+  createdRows: number;
+  failedRows: number;
+  errors: Array<{ row: number; message: string }>;
+  errorsTotal: number;
+  errorsTruncated: boolean;
+  canCancel: boolean;
+  canRetry: boolean;
+  createdAt: string;
+  completedAt: string | null;
+}
+
+export interface BulkImportRequest {
+  entityType: BulkImportEntityType;
+  rows: Record<string, unknown>[];
+  organizationId: string;
+  mapping?: Record<string, string>;
+}
+
+export interface BulkImportErrorsPage {
+  data: Array<{ row: number; message: string }>;
+  meta: { total: number; page: number; limit: number; hasMore: boolean };
 }
 
 // ============================================================================
@@ -62,43 +104,77 @@ export async function getTenantIdForUser(_userId: string): Promise<string | null
 }
 
 // ============================================================================
-// IMPORT LOCKS
+// DURABLE BULK IMPORTS
 // ============================================================================
 
-// NOTE: The backend implements no /admin/imports/* routes (no imports
-// controller exists). These helpers throw an explicit "not available" error
-// instead of firing guaranteed-404 requests; callers surface the message via
-// their existing error handling.
-// Re-point to real routes once the backend ships an imports controller.
-const IMPORTS_UNAVAILABLE = 'Bulk import is not available yet.';
-
-/**
- * Acquire import lock
- */
-export async function acquireImportLock(
-  _tenantId: string,
-  _entityType: string,
-  _userId: string
-): Promise<ImportLockResult> {
-  throw new Error(IMPORTS_UNAVAILABLE);
+export async function getBulkImportOrganizations(): Promise<{
+  organizations: Array<{ id: string; name: string }>;
+  hasMore: boolean;
+}> {
+  const { data } = await backendApi.get('/import/bulk/organizations');
+  return data;
 }
 
-/**
- * Release import lock
- */
-export async function releaseImportLock(
-  _tenantId: string,
-  _entityType: string,
-  _userId: string
-): Promise<void> {
-  throw new Error(IMPORTS_UNAVAILABLE);
+export async function validateBulkImport(
+  request: BulkImportRequest,
+): Promise<BulkImportValidationResult> {
+  const { data } = await backendApi.post('/import/bulk/validate', request);
+  return data;
+}
+
+export async function createBulkImportJob(
+  request: BulkImportRequest & {
+    idempotencyKey: string;
+    fileName?: string;
+  },
+): Promise<BulkImportJob> {
+  const { data } = await backendApi.post('/import/bulk/jobs', request);
+  return data;
+}
+
+export async function getBulkImportJob(jobId: string): Promise<BulkImportJob> {
+  const { data } = await backendApi.get(`/import/bulk/jobs/${jobId}`);
+  return data;
+}
+
+export async function getBulkImportJobErrors(
+  jobId: string,
+  page = 1,
+  limit = 100,
+): Promise<BulkImportErrorsPage> {
+  const { data } = await backendApi.get(
+    `/import/bulk/jobs/${jobId}/errors?page=${page}&limit=${limit}`,
+  );
+  return data;
+}
+
+export async function cancelBulkImportJob(jobId: string): Promise<BulkImportJob> {
+  const { data } = await backendApi.post(`/import/bulk/jobs/${jobId}/cancel`);
+  return data;
+}
+
+export async function retryBulkImportJob(jobId: string): Promise<BulkImportJob> {
+  const { data } = await backendApi.post(`/import/bulk/jobs/${jobId}/retry`);
+  return data;
 }
 
 /**
  * Fetch import details by ID
  */
-export async function fetchImportDetails(_importId: string): Promise<ImportDetails | null> {
-  throw new Error(IMPORTS_UNAVAILABLE);
+export async function fetchImportDetails(importId: string): Promise<ImportDetails | null> {
+  const job = await getBulkImportJob(importId);
+  return {
+    file_name: job.fileName ?? 'Bulk import',
+    entity_type: job.entityType,
+    status: job.status,
+    created_at: job.createdAt,
+    completed_at: job.completedAt,
+    total_records: job.totalRows,
+    processed_records: job.processedRows,
+    failed_records: job.failedRows,
+    file_size: null,
+    error_details: { errors: job.errors, errorsTotal: job.errorsTotal },
+  };
 }
 
 /**
@@ -115,5 +191,5 @@ export async function validateBulkUserImport(_params: {
   existingUsernames: string[];
   existingInvitationEmails: string[];
 }> {
-  throw new Error(IMPORTS_UNAVAILABLE);
+  throw new Error('Legacy user validation requires the durable bulk-import contract.');
 }

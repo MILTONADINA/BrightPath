@@ -19,8 +19,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from '@/lib/api/backendApi';
+import {
+  ClassPerformanceData,
+  fetchClassPerformanceReport,
+} from '@/lib/api/report-datasets';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { exportToExcel } from '@/lib/excel-utils';
@@ -74,27 +77,21 @@ export function ClassReportCard() {
   });
   const terms = termsQuery.data || [];
 
-  // Fetch class performance data via Edge Function
-  const performanceQuery = useQuery({
-    queryKey: ['class-performance', selectedClass, selectedTerm],
+  const performanceQuery = useQuery<ClassPerformanceData | null>({
+    queryKey: [
+      'class-performance',
+      profile?.tenant_id,
+      selectedClass,
+      selectedTerm,
+    ],
     queryFn: async () => {
       if (!selectedClass || !selectedTerm) return null;
-
-      const { data: result, error: fnError } = await supabase.functions.invoke(
-        'get-class-performance',
-        {
-          body: {
-            class_section_id: selectedClass,
-            academic_year_id: selectedTerm,
-            school_id: profile?.school_id,
-          },
-        },
-      );
-
-      if (fnError) throw fnError;
-      return result?.data || result;
+      return fetchClassPerformanceReport({
+        classSectionId: selectedClass,
+        academicYearId: selectedTerm,
+      });
     },
-    enabled: !!selectedClass && !!selectedTerm,
+    enabled: !!profile?.tenant_id && !!selectedClass && !!selectedTerm,
   });
   const performanceData = performanceQuery.data;
   const isLoading = performanceQuery.isLoading;

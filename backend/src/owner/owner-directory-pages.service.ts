@@ -6,6 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { OwnerDirectoryPageQueryDto } from './dto/owner-directory-page-query.dto';
+import { ownerSchoolScopeWhere } from './owner-school-scope.helper';
 
 interface NameCursor {
   name: string;
@@ -40,7 +41,10 @@ export class OwnerDirectoryPagesService {
 
   async organizations(tenantId: string, query: OwnerDirectoryPageQueryDto) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const base: Prisma.organizationsWhereInput = { tenant_id: tenantId };
+    const base: Prisma.organizationsWhereInput = {
+      tenant_id: tenantId,
+      parent_organization_id: null,
+    };
     const cursor = decodeNameCursor(query.after);
     const where: Prisma.organizationsWhereInput = cursor
       ? {
@@ -73,10 +77,11 @@ export class OwnerDirectoryPagesService {
     query: OwnerDirectoryPageQueryDto,
   ) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const base: Prisma.schoolsWhereInput = {
-      organization_id: organizationId,
-      tenant_id: tenantId,
-    };
+    const base = await ownerSchoolScopeWhere(
+      this.prisma,
+      organizationId,
+      tenantId,
+    );
     const cursor = decodeNameCursor(query.after);
     const where: Prisma.schoolsWhereInput = cursor
       ? {

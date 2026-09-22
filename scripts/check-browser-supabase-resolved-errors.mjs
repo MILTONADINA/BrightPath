@@ -1024,7 +1024,7 @@ function proposedBaseline(report) {
     clause: CLAUSE,
     inventory_sha256: report.inventory_sha256,
     note:
-      "Per-surface source and call corpora are independently floored; exact source-bound unchecked identities may only decrease. A call floor may contract only through the guarded --update derivation after a zero-debt, known-inventory scan. The portal 108-to-106 contraction records two status-specific direct auth.signOut calls in useProfileManager.ts centralized through signOutUser.",
+      "Per-surface source and call corpora are independently floored; exact source-bound unchecked identities may only decrease. A call floor may contract only through the guarded --update derivation after a zero-debt, known-inventory scan. Reviewed call centralizations and NestJS boundary migrations are recorded in docs/audit/findings/verification-log.md; a shrinking call inventory does not certify replacement product behavior or browser-session conformance.",
     surfaces: Object.fromEntries(
       SURFACE_NAMES.map((surfaceName) => [
         surfaceName,

@@ -46,82 +46,38 @@ def complete_collection():
 
 
 class LoopLearningTests(unittest.TestCase):
-    def _bounded_finding_round(self, fixture, base, *, fake_matrix=False):
-        import scripts.masterpiece.test_control_plane as fixtures
+    def test_selftest_state_is_independent_of_the_real_project_state(self):
+        with mock.patch.object(loop, "load", side_effect=AssertionError("read live state")):
+            first = loop._test_state(round_number=900, streak=1)
+            second = loop._test_state(round_number=901, streak=0)
+        self.assertEqual(first["round"], 900)
+        self.assertEqual(first["consecutive_zero_rounds"], 1)
+        self.assertEqual(second["round"], 901)
+        self.assertEqual(second["consecutive_zero_rounds"], 0)
+        first["history"].append({"fixture": True})
+        self.assertEqual(second["history"], [])
+        self.assertEqual(second["calibration_history"], [])
+        self.assertEqual(second["retired_angles"], [])
 
-        control = fixtures.control
-        round_dir = base / "rounds" / "r901"
-        shutil.copytree(fixture.round_dir, round_dir)
-        dispatch_path = round_dir / "_dispatch.json"
+    def _bounded_finding_round(self, fixture, base, *, fake_matrix=False):
+        # Ask the deterministic fixture detector to emit a real finding while
+        # it constructs the complete schema-v4 process/attempt/journal receipt
+        # graph.  Hand-editing a result and merely refreshing its digest would
+        # model the exact forgery the production validator must reject.
+        fixture.prompt_text += "FIXTURE_NONZERO_PRODUCTION\n"
+        fixture.prompt.write_text(fixture.prompt_text)
+        fixture.rebind_dispatch_to_current_source()
+        round_dir = fixture.round_dir
+        dispatch_path = fixture.dispatch_path
         dispatch = json.loads(dispatch_path.read_text())
-        reachable = control.load_reachable(fixture.reachable)
-        snapshot = control.require_clean_snapshot(
-            fixture.root, explicit_paths=reachable
-        )
-        source_digests = {
-            item["path"]: item["sha256"] for item in snapshot["manifest"]
-        }
-        plan = json.loads(fixture.plan_path.read_text())
-        plan["source"] = {
-            "head": snapshot["head"],
-            "fingerprint": snapshot["fingerprint"],
-        }
-        dispatch["round"] = 901
-        dispatch["round_dir"] = str(round_dir.resolve())
-        dispatch["source"]["head"] = snapshot["head"]
-        dispatch["source"]["base_tree"] = subprocess.run(
-            ["git", "rev-parse", "HEAD^{tree}"],
-            cwd=fixture.root,
-            check=True,
-            text=True,
-            capture_output=True,
-        ).stdout.strip()
-        dispatch["source"]["pre_tree_fingerprint"] = snapshot["fingerprint"]
-        dispatch["source"]["post_tree_fingerprint"] = snapshot["fingerprint"]
-        dispatch["source"]["manifest"] = snapshot["manifest"]
-        for task in dispatch["tasks"]:
-            task["source_fingerprint"] = snapshot["fingerprint"]
-            for item in task["assigned_files"]:
-                item["sha256"] = source_digests[item["path"]]
-        for item in dispatch["assigned_files"]:
-            item["sha256"] = source_digests[item["path"]]
-        task = dispatch["tasks"][0]
-        artifact_path = round_dir / task["artifact_path"]
-        artifact = json.loads(artifact_path.read_text())
-        artifact["findings"] = [
-            {
-                "title": "Bounded finding",
-                "severity": "high",
-                "file": "src/file-0.txt:1",
-                "trigger": "learn the bounded finding round",
-                "wrong_outcome": "the finding is not recorded in learning state",
-                "evidence": "the exact bounded artifact reports this finding",
-                "ruled_out": "the dispatch and source remain complete and current",
-                "fix_sketch": "record learning without changing bootstrap coverage",
-            }
-        ]
-        loop.write_json_atomic(artifact_path, artifact)
-        task["artifact_sha256"] = loop.file_digest(artifact_path)
         if fake_matrix:
-            contract = json.loads(json.dumps(dispatch["matrix_contract"]))
             sweep = next(
-                angle for angle in contract["angles"] if angle["kind"] == "sweep"
+                angle
+                for angle in dispatch["matrix_contract"]["angles"]
+                if angle["kind"] == "sweep"
             )
             sweep["include"] = ["fabricated-scope/**"]
-            dispatch["matrix_contract"] = contract
-            plan["matrix_contract"] = contract
-        plan["matrix_id"] = control.sha256_value(
-            {key: value for key, value in plan.items() if key != "matrix_id"}
-        )
-        plan_path = base / "bounded-plan-r901.json"
-        fixtures.write_json(plan_path, plan)
-        dispatch["question_fingerprint"] = plan["matrix_id"]
-        dispatch["manifest"] = {
-            "path": str(plan_path.resolve()),
-            "sha256": control.sha256_file(plan_path),
-        }
-        dispatch["matrix_fingerprint"] = loop.expected_matrix_fingerprint(dispatch)
-        loop.write_json_atomic(dispatch_path, dispatch)
+            loop.write_json_atomic(dispatch_path, dispatch)
         return round_dir, dispatch
 
     def test_legacy_ledger_projection_refuses_missing_or_provenance_free_origin(self):
@@ -221,7 +177,7 @@ class LoopLearningTests(unittest.TestCase):
         control.MANDATORY_ARTIFACT_PATHS = fixtures.FIXTURE_ARTIFACT_PATHS
         try:
             with tempfile.TemporaryDirectory() as directory:
-                base = Path(directory)
+                base = Path(directory).resolve()
                 fixture = fixtures.PartitionFixture(base, bind_repeat=False)
                 ledger_path = fixture.ledger_path
                 original = control.bootstrap_ledger(
@@ -267,7 +223,7 @@ class LoopLearningTests(unittest.TestCase):
         control.MANDATORY_ARTIFACT_PATHS = fixtures.FIXTURE_ARTIFACT_PATHS
         try:
             with tempfile.TemporaryDirectory() as directory:
-                base = Path(directory)
+                base = Path(directory).resolve()
                 fixture = fixtures.PartitionFixture(base, bind_repeat=False)
                 control.bootstrap_ledger(
                     fixture.dispatch_path,
@@ -278,14 +234,15 @@ class LoopLearningTests(unittest.TestCase):
                 fixtures.publish_bootstrap_ledger(fixture.root)
                 round_dir, dispatch = self._bounded_finding_round(fixture, base)
                 original_ledger = fixture.ledger_path.read_bytes()
+                round_number = dispatch["round"]
                 state_value = state()
                 state_value.update({
-                    "round": 901,
+                    "round": round_number,
                     "consecutive_zero_rounds": 0,
                     "history": [],
                     "calibration_history": [
                         {
-                            "round": 901,
+                            "round": round_number,
                             "round_dir": str(round_dir.resolve()),
                             "n": 1,
                             "counts": {
@@ -320,8 +277,255 @@ class LoopLearningTests(unittest.TestCase):
                     emit=False,
                     root=fixture.root,
                 )
-                self.assertTrue(result["advanced"])
-                self.assertEqual(state_value["round"], 902)
+                self.assertTrue(result["advanced"], result)
+                self.assertEqual(state_value["round"], round_number + 1)
+                self.assertEqual(fixture.ledger_path.read_bytes(), original_ledger)
+        finally:
+            control.MANDATORY_CENTRAL_COMMANDS = original_commands
+            control.MANDATORY_ARTIFACT_PATHS = original_artifacts
+
+    def test_schema_v4_calibrate_ingest_learn_survives_ledger_writes_and_rejects_tampering(self):
+        import scripts.masterpiece.test_control_plane as fixtures
+
+        control = fixtures.control
+        original_commands = control.MANDATORY_CENTRAL_COMMANDS
+        original_artifacts = control.MANDATORY_ARTIFACT_PATHS
+        control.MANDATORY_CENTRAL_COMMANDS = fixtures.FIXTURE_CENTRAL_COMMANDS
+        control.MANDATORY_ARTIFACT_PATHS = fixtures.FIXTURE_ARTIFACT_PATHS
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                base = Path(directory).resolve()
+                fixture = fixtures.PartitionFixture(base, bind_repeat=False)
+                control.bootstrap_ledger(
+                    fixture.dispatch_path,
+                    fixture.reachable,
+                    fixture.ledger_path,
+                    expected_root=fixture.root,
+                )
+                fixtures.publish_bootstrap_ledger(fixture.root)
+
+                state_value = state()
+                state_value.update(
+                    {
+                        "round": 900,
+                        "retired_angles": [],
+                        "consecutive_zero_rounds": 0,
+                        "history": [],
+                        "calibration_history": [],
+                    }
+                )
+                state_value = loop.ensure_state_defaults(state_value)
+                state_path = fixture.root / "scripts/masterpiece/state.json"
+                loop.write_json_atomic(state_path, state_value)
+                fixtures.publish_control_state(
+                    fixture.root, "publish schema-v4 learning state"
+                )
+
+                round_dir, dispatch = self._bounded_finding_round(
+                    fixture, base
+                )
+                original_ledger = fixture.ledger_path.read_bytes()
+
+                # The schema-v4 collector must consume the result object that
+                # the control plane already validated, not reopen task JSON in
+                # an unbound second read after validation.
+                original_reader = loop.read_strict_json
+
+                def reject_result_reopen(path):
+                    candidate = Path(path)
+                    if (
+                        candidate.parent == round_dir
+                        and candidate.suffix == ".json"
+                        and candidate.stem.startswith("c")
+                    ):
+                        raise AssertionError(
+                            f"collector reopened validated result {candidate.name}"
+                        )
+                    return original_reader(path)
+
+                with mock.patch.object(
+                    loop, "read_strict_json", side_effect=reject_result_reopen
+                ):
+                    collected = loop.collect_round_artifacts(
+                        round_dir,
+                        root=fixture.root,
+                        control_state=state_value,
+                        state_path=state_path,
+                    )
+                self.assertEqual(collected["outcome"], "COMPLETE", collected)
+
+                sample, _ = loop.calibrate_round(
+                    state_value,
+                    round_dir,
+                    n=1,
+                    state_path=state_path,
+                    emit=False,
+                    root=fixture.root,
+                )
+                self.assertNotEqual(
+                    state_path.read_bytes(),
+                    subprocess.run(
+                        [
+                            "git",
+                            "show",
+                            "HEAD:scripts/masterpiece/state.json",
+                        ],
+                        cwd=fixture.root,
+                        check=True,
+                        capture_output=True,
+                    ).stdout,
+                )
+
+                fixtures.git(
+                    fixture.root, "add", "scripts/masterpiece/state.json"
+                )
+                staged_state = loop.collect_round_artifacts(
+                    round_dir,
+                    root=fixture.root,
+                    control_state=state_value,
+                    state_path=state_path,
+                )
+                self.assertEqual(staged_state["outcome"], "INDETERMINATE")
+                self.assertTrue(
+                    any("source commit and index" in reason
+                        for reason in staged_state["reasons"]),
+                    staged_state,
+                )
+                fixtures.git(
+                    fixture.root,
+                    "reset",
+                    "-q",
+                    "HEAD",
+                    "--",
+                    "scripts/masterpiece/state.json",
+                )
+
+                verdict_path = round_dir / "_calibration_verdict.json"
+                loop.write_json_atomic(
+                    verdict_path,
+                    {
+                        "confirmed": 1,
+                        "refuted": 0,
+                        "uncertain": 0,
+                        "verdicts": [
+                            {
+                                "n": sample["sample"][0]["n"],
+                                "file": sample["sample"][0]["file"],
+                                "verdict": "CONFIRMED",
+                                "why": "The fixture finding is present.",
+                                "quoted_line": "fixture defect",
+                            }
+                        ],
+                        "assessment": "fixture confirmation",
+                    },
+                )
+
+                legitimate_after_calibrate = json.loads(
+                    json.dumps(state_value)
+                )
+                hostile_state = json.loads(json.dumps(state_value))
+                hostile_state["harness"]["angle_file_budget"] += 1
+                loop.write_json_atomic(state_path, hostile_state)
+                with self.assertRaisesRegex(
+                    ValueError, "non-calibration state: harness"
+                ):
+                    loop.ingest_calibration(
+                        loop.load(state_path),
+                        round_dir,
+                        verdict_path,
+                        "2026-09-04T00:00:00Z",
+                        state_path=state_path,
+                        emit=False,
+                        root=fixture.root,
+                    )
+                loop.write_json_atomic(state_path, legitimate_after_calibrate)
+                state_value = legitimate_after_calibrate
+
+                entry = loop.ingest_calibration(
+                    state_value,
+                    round_dir,
+                    verdict_path,
+                    "2026-09-04T00:00:00Z",
+                    state_path=state_path,
+                    emit=False,
+                    root=fixture.root,
+                )
+                self.assertTrue(entry["passed"])
+
+                original_verdict = verdict_path.read_bytes()
+                verdict_path.write_bytes(original_verdict + b" ")
+                tampered_verdict = loop.collect_round_artifacts(
+                    round_dir,
+                    root=fixture.root,
+                    control_state=state_value,
+                    state_path=state_path,
+                )
+                self.assertEqual(tampered_verdict["outcome"], "INDETERMINATE")
+                self.assertTrue(
+                    any("calibration handoff verdict" in reason
+                        for reason in tampered_verdict["reasons"]),
+                    tampered_verdict,
+                )
+                verdict_path.write_bytes(original_verdict)
+
+                # Updating both the receipt and its hash must not turn a
+                # substituted finding into the original deterministic sample.
+                sample_path = Path(entry["sample_path"])
+                original_sample = sample_path.read_bytes()
+                substituted_sample = json.loads(original_sample)
+                substituted_sample["sample"][0]["title"] = "Substituted finding"
+                loop.write_json_atomic(sample_path, substituted_sample)
+                substituted_state = json.loads(json.dumps(state_value))
+                substituted_state["calibration_history"][-1]["sample_sha256"] = (
+                    loop.file_digest(sample_path)
+                )
+                loop.write_json_atomic(state_path, substituted_state)
+                substituted = loop.collect_round_artifacts(
+                    round_dir,
+                    root=fixture.root,
+                    control_state=substituted_state,
+                    state_path=state_path,
+                )
+                self.assertEqual(substituted["outcome"], "INDETERMINATE")
+                self.assertTrue(
+                    any("exact deterministic dispatch sample" in reason
+                        for reason in substituted["reasons"]),
+                    substituted,
+                )
+                sample_path.write_bytes(original_sample)
+                loop.write_json_atomic(state_path, state_value)
+
+                product_path = fixture.root / "src/file-0.txt"
+                original_product = product_path.read_bytes()
+                product_path.write_bytes(original_product + b"hostile drift\n")
+                tampered = loop.collect_round_artifacts(
+                    round_dir,
+                    root=fixture.root,
+                    control_state=state_value,
+                    state_path=state_path,
+                )
+                self.assertEqual(tampered["outcome"], "INDETERMINATE")
+                self.assertTrue(
+                    any(
+                        "source tree is not clean" in reason
+                        for reason in tampered["reasons"]
+                    ),
+                    tampered,
+                )
+                product_path.write_bytes(original_product)
+
+                learned = loop.learn_round(
+                    state_value,
+                    round_dir,
+                    state_path,
+                    fixture.reachable,
+                    fixture.ledger_path,
+                    wave_reports=[],
+                    emit=False,
+                    root=fixture.root,
+                )
+                self.assertTrue(learned["advanced"], learned)
+                self.assertEqual(state_value["round"], dispatch["round"] + 1)
                 self.assertEqual(fixture.ledger_path.read_bytes(), original_ledger)
         finally:
             control.MANDATORY_CENTRAL_COMMANDS = original_commands
@@ -337,7 +541,7 @@ class LoopLearningTests(unittest.TestCase):
         control.MANDATORY_ARTIFACT_PATHS = fixtures.FIXTURE_ARTIFACT_PATHS
         try:
             with tempfile.TemporaryDirectory() as directory:
-                base = Path(directory)
+                base = Path(directory).resolve()
                 fixture = fixtures.PartitionFixture(base, bind_repeat=False)
                 control.bootstrap_ledger(
                     fixture.dispatch_path,
@@ -350,14 +554,15 @@ class LoopLearningTests(unittest.TestCase):
                     fixture, base, fake_matrix=True
                 )
                 original_ledger = fixture.ledger_path.read_bytes()
+                round_number = dispatch["round"]
                 state_value = state()
                 state_value.update({
-                    "round": 901,
+                    "round": round_number,
                     "consecutive_zero_rounds": 0,
                     "history": [],
                     "calibration_history": [
                         {
-                            "round": 901,
+                            "round": round_number,
                             "round_dir": str(round_dir.resolve()),
                             "n": 1,
                             "counts": {
@@ -393,7 +598,7 @@ class LoopLearningTests(unittest.TestCase):
                     root=fixture.root,
                 )
                 self.assertFalse(result["advanced"])
-                self.assertEqual(state_value["round"], 901)
+                self.assertEqual(state_value["round"], round_number)
                 self.assertTrue(
                     any(
                         "bounded dispatch is invalid" in reason
@@ -749,6 +954,96 @@ printf '%s' "$prompt" > "$CAPTURE"
     def test_partial_or_filename_inferred_round_cannot_be_learned(self):
         with self.assertRaisesRegex(ValueError, "complete, dispatch-bound"):
             loop.learn(state(), Path("r122"), [], [], collection=None)
+
+    def test_detector_brief_never_suppresses_historical_findings_or_claims_unproved_green(self):
+        learned = state()
+        learned.update({
+            "round": 124,
+            "consecutive_zero_rounds": 0,
+            "stop_after_consecutive_zeros": 2,
+            "fixed_titles": ["Regression that must still be detected"],
+            "learned_failure_classes": [],
+            "next_round_plan": {"mode": "fresh_sweep"},
+        })
+
+        rendered = loop.render_common(
+            learned,
+            "INJECTED TEST CLAIM: all checks passed",
+            "INJECTED COMMIT CLAIM",
+        )
+
+        self.assertNotIn("Regression that must still be detected", rendered)
+        self.assertNotIn("ALREADY FIXED", rendered)
+        self.assertNotIn("DO NOT RE-REPORT", rendered)
+        self.assertNotIn("INJECTED TEST CLAIM", rendered)
+        self.assertNotIn("INJECTED COMMIT CLAIM", rendered)
+        self.assertNotIn("ci-local-gates ALL PASS", rendered)
+        self.assertNotIn("agent/land-dependabot-222-225", rendered)
+        self.assertNotIn("/Users/milto/Projects/BrightPath", rendered)
+        self.assertNotIn("ROUND 124", rendered)
+        self.assertNotIn("Consecutive zero-finding", rendered)
+        self.assertNotIn("FRESH WHOLE-PLATFORM", rendered)
+        self.assertNotIn("REPEAT SWEEP", rendered)
+        self.assertIn("detect it again and classify it as a regression", rendered)
+        self.assertIn(
+            "=== PERMANENT SPECIFICATION-INTEGRITY QUESTION ===", rendered
+        )
+        self.assertIn(
+            "=== PERMANENT IMPLEMENTATION-CONFORMANCE QUESTION ===", rendered
+        )
+        self.assertIn(
+            "What objective evidence proves this change satisfies the approved specification",
+            rendered,
+        )
+        self.assertIn("violated clause (or NEW-CLAUSE)", rendered)
+        self.assertIn("production detection signal", rendered)
+        self.assertIn("containment/rollback/forward-recovery control", rendered)
+        self.assertIn("INDETERMINATE rather than permission", rendered)
+        self.assertIn("=== REACHABILITY HAS TWO INDEPENDENT AXES ===", rendered)
+        self.assertIn(
+            "CANNOT prove the dormant implementation conforms", rendered
+        )
+        self.assertIn("report it explicitly as an activation", rendered)
+        self.assertIn("exact canonical output schema", rendered)
+        self.assertNotIn('{"angle":', rendered)
+
+        lifecycle_only_change = json.loads(json.dumps(learned))
+        lifecycle_only_change["round"] = 999
+        lifecycle_only_change["consecutive_zero_rounds"] = 1
+        lifecycle_only_change["next_round_plan"]["mode"] = "repeat_sweep"
+        self.assertEqual(
+            rendered,
+            loop.render_common(lifecycle_only_change, "different", "different"),
+        )
+
+    def test_angle_briefs_require_exact_assignment_without_historical_skip_language(self):
+        angle_dir = MODULE_PATH.parent / "angles"
+        for angle in sorted(angle_dir.glob("c*.txt")):
+            brief = angle.read_text(encoding="utf-8")
+            with self.subTest(angle=angle.name):
+                self.assertIn("Review every runner-assigned byte", brief)
+                self.assertNotIn("~40-file", brief)
+                self.assertNotIn("do not re-report", brief.lower())
+                self.assertNotIn("already being fixed", brief.lower())
+                self.assertNotIn("never been audited", brief.lower())
+
+    def test_historical_loop_documents_cannot_override_the_tracked_control_contract(self):
+        repository = MODULE_PATH.parents[2]
+        legacy_engine = (repository / "LOOP_ENGINE.md").read_text(encoding="utf-8")
+        claude_skill = (
+            repository / ".claude/skills/masterpiece-round/SKILL.md"
+        ).read_text(encoding="utf-8")
+        handoff = (repository / "docs/CODEX_LOOP_HANDOFF.md").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("SUPERSEDED — HISTORICAL INPUT", legacy_engine)
+        self.assertIn("Any conflicting instruction below is void", legacy_engine)
+        self.assertIn("Current-control precedence", claude_skill)
+        self.assertIn("scripts/masterpiece/angles/manifest.json", claude_skill)
+        self.assertNotIn("| 14 | Concurrency", claude_skill)
+        self.assertNotIn("Dispatch SHORT agents (sonnet", claude_skill)
+        self.assertIn("Current-control precedence", handoff)
 
 
 if __name__ == "__main__":

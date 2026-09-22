@@ -20,6 +20,8 @@ describe('OwnerService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       findUnique: jest.fn(),
+      create: jest.fn(),
+      updateMany: jest.fn(),
     },
     tenants: {
       findMany: jest.fn(),
@@ -108,7 +110,10 @@ describe('OwnerService', () => {
     await service.findOrganizations(mockTenantId);
     expect(mockPrisma.organizations.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: mockTenantId }),
+        where: {
+          tenant_id: mockTenantId,
+          parent_organization_id: null,
+        },
       }),
     );
   });
@@ -183,6 +188,10 @@ describe('OwnerService', () => {
 
   describe('findOrganizationSchools', () => {
     it('should return schools for an organization scoped to tenant', async () => {
+      mockPrisma.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+        type: 'group',
+      });
       mockPrisma.schools.findMany.mockResolvedValue([
         { id: 's1', name: 'School A' },
       ]);
@@ -192,7 +201,16 @@ describe('OwnerService', () => {
       expect(result).toHaveLength(1);
       expect(mockPrisma.schools.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { organization_id: 'org-1', tenant_id: 'tenant-1' },
+          where: {
+            tenant_id: 'tenant-1',
+            organizations: {
+              is: {
+                tenant_id: 'tenant-1',
+                parent_organization_id: 'org-1',
+                type: 'school',
+              },
+            },
+          },
         }),
       );
     });
@@ -347,6 +365,7 @@ describe('OwnerService', () => {
       // R55: createSchool now validates the organization is in the caller's
       // tenant (assertOrganizationInTenant) before the write.
       mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+      mockPrisma.organizations.create.mockResolvedValue({ id: 'school-org-1' });
     });
 
     it('should create a school with all fields', async () => {
@@ -367,12 +386,13 @@ describe('OwnerService', () => {
         mockTenantId,
         schoolData,
         'owner-1',
+        'operation-123456',
       );
 
       expect(mockPrisma.schools.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           name: 'New School',
-          organization_id: 'org-1',
+          organization_id: 'school-org-1',
           tenant_id: mockTenantId,
           is_active: true,
         }),
@@ -388,6 +408,7 @@ describe('OwnerService', () => {
         mockTenantId,
         { name: 'School' },
         'owner-1',
+        'operation-123456',
       );
 
       expect(mockPrisma.schools.create).toHaveBeenCalledWith({
@@ -398,7 +419,14 @@ describe('OwnerService', () => {
 
   describe('updateSchool', () => {
     it('should update school after verifying ownership', async () => {
-      mockPrisma.schools.findFirst.mockResolvedValue({ id: 'school-1' });
+      mockPrisma.schools.findFirst.mockResolvedValue({
+        id: 'school-1',
+        organization_id: 'school-org-1',
+      });
+      mockPrisma.organizations.findFirst.mockResolvedValue({
+        id: 'school-org-1',
+      });
+      mockPrisma.organizations.updateMany.mockResolvedValue({ count: 1 });
       mockPrisma.schools.update.mockResolvedValue({
         id: 'school-1',
         name: 'Updated',
@@ -429,16 +457,32 @@ describe('OwnerService', () => {
   });
 
   describe('deleteSchool', () => {
-    it('should delete school after verifying ownership', async () => {
-      mockPrisma.schools.findFirst.mockResolvedValue({ id: 'school-1' });
-      mockPrisma.schools.deleteMany.mockResolvedValue({ count: 1 });
+    it('archives both the school profile and leaf scope without deleting history', async () => {
+      mockPrisma.schools.findFirst.mockResolvedValue({
+        id: 'school-1',
+        organization_id: 'school-org-1',
+      });
+      mockPrisma.organizations.findFirst.mockResolvedValue({
+        id: 'school-org-1',
+      });
+      mockPrisma.schools.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.organizations.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.deleteSchool('school-1', mockTenantId);
 
       expect(result).toEqual({ count: 1 });
-      expect(mockPrisma.schools.deleteMany).toHaveBeenCalledWith({
+      expect(mockPrisma.schools.updateMany).toHaveBeenCalledWith({
         where: { id: 'school-1', tenant_id: mockTenantId },
+        data: {
+          is_active: false,
+          archived_at: expect.any(Date),
+        },
       });
+      expect(mockPrisma.organizations.updateMany).toHaveBeenCalledWith({
+        where: { id: 'school-org-1', tenant_id: mockTenantId },
+        data: { is_active: false },
+      });
+      expect(mockPrisma.schools.deleteMany).not.toHaveBeenCalled();
     });
 
     it('should throw ForbiddenException when no tenantId', async () => {
@@ -461,20 +505,35 @@ describe('OwnerService', () => {
       mockPrisma.staff.findMany.mockResolvedValue([
         {
           id: 'staff-1',
-          profiles: { full_name: 'Jane Doe', email: 'jane@test.com' },
+          user_id: 'user-1',
+          profiles: {
+            full_name: 'Jane Doe',
+            email: 'jane@test.com',
+            tenant_id: 'tenant-1',
+          },
         },
       ]);
 
       const result = await service.getAvailablePrincipals('org-1', 'tenant-1');
 
-      expect(result).toHaveLength(1);
+      expect(result).toEqual([
+        {
+          id: 'user-1',
+          full_name: 'Jane Doe',
+          email: 'jane@test.com',
+        },
+      ]);
       expect(mockPrisma.staff.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             organization_id: 'org-1',
             tenant_id: 'tenant-1',
             designation: { contains: 'principal', mode: 'insensitive' },
+            employment_status: { in: ['active', 'probation', 'on_leave'] },
             deleted_at: null,
+            profiles: {
+              is: { tenant_id: 'tenant-1', archived_at: null },
+            },
           }),
         }),
       );
@@ -589,7 +648,11 @@ describe('OwnerService', () => {
         id: 'school-1',
         organization_id: 'org-1',
       });
-      mockStaffService.create.mockResolvedValueOnce({ id: 'staff-1' });
+      mockStaffService.create.mockResolvedValueOnce({
+        id: 'staff-1',
+        user_id: 'principal-1',
+      });
+      mockPrisma.schools.updateMany.mockResolvedValueOnce({ count: 1 });
       const result = await service.invitePrincipal(
         'school-1',
         'test@test.com',
@@ -600,8 +663,10 @@ describe('OwnerService', () => {
 
       expect(result).toMatchObject({
         success: true,
-        invited: 'test@test.com',
+        schoolId: 'school-1',
+        principalId: 'principal-1',
         staffId: 'staff-1',
+        invitationStatus: 'completed',
       });
       expect(mockStaffService.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1312,16 +1377,9 @@ describe('OwnerService', () => {
           name: 'School A',
           is_active: true,
           organization_id: 'org-1',
+          principal_id: 'user-1',
         },
       ]);
-      mockPrisma.user_roles.findFirst.mockResolvedValue({ user_id: 'user-1' });
-      mockPrisma.user_roles.findMany.mockResolvedValue([
-        { user_id: 'user-1', organization_id: 'org-1' },
-      ]);
-      mockPrisma.profiles.findUnique.mockResolvedValue({
-        full_name: 'Jane Principal',
-        email: 'jane@test.com',
-      });
       mockPrisma.profiles.findMany.mockResolvedValue([
         { id: 'user-1', full_name: 'Jane Principal', email: 'jane@test.com' },
       ]);
@@ -1333,7 +1391,10 @@ describe('OwnerService', () => {
         id: 's1',
         name: 'School A',
         is_active: true,
-        principal: { name: 'Jane Principal', email: 'jane@test.com' },
+        organization_id: 'org-1',
+        principal_id: 'user-1',
+        principal_name: 'Jane Principal',
+        principal_email: 'jane@test.com',
       });
       expect(mockPrisma.profiles.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1342,21 +1403,22 @@ describe('OwnerService', () => {
       );
     });
 
-    it('should return null principal when no role found', async () => {
+    it('returns null principal fields when the school has no assignment', async () => {
       mockPrisma.schools.findMany.mockResolvedValue([
         {
           id: 's1',
           name: 'School A',
           is_active: true,
           organization_id: 'org-1',
+          principal_id: null,
         },
       ]);
-      mockPrisma.user_roles.findFirst.mockResolvedValue(null);
-      mockPrisma.user_roles.findMany.mockResolvedValue([]);
 
       const result = await service.getSchoolsWithPrincipals(mockTenantId);
 
-      expect(result[0].principal).toBeNull();
+      expect(result[0].principal_id).toBeNull();
+      expect(result[0].principal_name).toBeNull();
+      expect(result[0].principal_email).toBeNull();
     });
 
     it('should return null principal when profile not found', async () => {
@@ -1366,18 +1428,16 @@ describe('OwnerService', () => {
           name: 'School A',
           is_active: true,
           organization_id: 'org-1',
+          principal_id: 'user-1',
         },
       ]);
-      mockPrisma.user_roles.findFirst.mockResolvedValue({ user_id: 'user-1' });
-      mockPrisma.user_roles.findMany.mockResolvedValue([
-        { user_id: 'user-1', organization_id: 'org-1' },
-      ]);
-      mockPrisma.profiles.findUnique.mockResolvedValue(null);
       mockPrisma.profiles.findMany.mockResolvedValue([]);
 
       const result = await service.getSchoolsWithPrincipals(mockTenantId);
 
-      expect(result[0].principal).toBeNull();
+      expect(result[0].principal_id).toBe('user-1');
+      expect(result[0].principal_name).toBeNull();
+      expect(result[0].principal_email).toBeNull();
     });
 
     it('should handle multiple schools', async () => {
@@ -1387,16 +1447,15 @@ describe('OwnerService', () => {
           name: 'School A',
           is_active: true,
           organization_id: 'org-1',
+          principal_id: 'user-1',
         },
         {
           id: 's2',
           name: 'School B',
           is_active: false,
           organization_id: 'org-2',
+          principal_id: null,
         },
-      ]);
-      mockPrisma.user_roles.findMany.mockResolvedValue([
-        { user_id: 'user-1', organization_id: 'org-1' },
       ]);
       mockPrisma.profiles.findMany.mockResolvedValue([
         { id: 'user-1', full_name: 'Principal A', email: 'a@test.com' },
@@ -1405,55 +1464,33 @@ describe('OwnerService', () => {
       const result = await service.getSchoolsWithPrincipals(mockTenantId);
 
       expect(result).toHaveLength(2);
-      expect(result[0].principal).not.toBeNull();
-      expect(result[1].principal).toBeNull();
+      expect(result[0].principal_name).toBe('Principal A');
+      expect(result[1].principal_name).toBeNull();
     });
 
-    it('INV-TRUTH-004 exhausts duplicate role pages before mapping principals', async () => {
+    it('uses the explicit school assignment rather than an arbitrary role grant', async () => {
       mockPrisma.schools.findMany.mockResolvedValue([
         {
           id: 's1',
           name: 'School A',
           is_active: true,
           organization_id: 'org-1',
-          principal_id: null,
-        },
-        {
-          id: 's2',
-          name: 'School B',
-          is_active: true,
-          organization_id: 'org-2',
-          principal_id: null,
+          principal_id: 'assigned-user',
         },
       ]);
-      const duplicateRoles = Array.from({ length: 100 }, (_, index) => ({
-        id: `role-${index}`,
-        user_id: 'user-1',
-        organization_id: 'org-1',
-      }));
-      mockPrisma.user_roles.findMany.mockImplementation(async (args) => {
-        if (!args.orderBy?.id) return Array(500).fill(duplicateRoles[0]);
-        return args.cursor
-          ? [
-              {
-                id: 'late-role',
-                user_id: 'user-2',
-                organization_id: 'org-2',
-              },
-            ]
-          : duplicateRoles;
-      });
       mockPrisma.profiles.findMany.mockResolvedValue([
-        { id: 'user-1', full_name: 'Principal A', email: 'a@test.com' },
-        { id: 'user-2', full_name: 'Principal B', email: 'b@test.com' },
+        {
+          id: 'assigned-user',
+          full_name: 'Assigned Principal',
+          email: 'assigned@test.com',
+        },
       ]);
 
       const result = await service.getSchoolsWithPrincipals(mockTenantId);
 
-      expect(result[1].principal).toEqual({
-        name: 'Principal B',
-        email: 'b@test.com',
-      });
+      expect(result[0].principal_id).toBe('assigned-user');
+      expect(result[0].principal_name).toBe('Assigned Principal');
+      expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
     });
   });
 

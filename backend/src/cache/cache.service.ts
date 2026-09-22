@@ -7,8 +7,8 @@ interface CacheEntry {
 }
 
 /**
- * CacheService — in-process, per-instance best-effort cache (Render→Vercel
- * Phase 3). Provides non-pub/sub caching with no external cache dependency.
+ * CacheService — in-process, per-instance best-effort cache for Vercel
+ * Functions. Provides non-pub/sub caching with no external cache dependency.
  * Bounded LRU (insertion-order Map) + per-key TTL + lazy expiry on read + a
  * lightweight periodic sweep.
  *

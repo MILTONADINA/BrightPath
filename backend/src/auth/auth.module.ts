@@ -23,6 +23,8 @@ import { SecuritySessionsService } from '../security/security-sessions.service';
 import { SecurityMfaService } from '../security/security-mfa.service';
 import { SecurityLockoutService } from '../security/security-lockout.service';
 import { RecentReauthGuard } from './recent-reauth.guard';
+import { PasskeyController } from './passkey.controller';
+import { PasskeyService } from './passkey.service';
 
 @Global()
 @Module({
@@ -41,6 +43,7 @@ import { RecentReauthGuard } from './recent-reauth.guard';
     AuthUsernameController,
     AuthImpersonationController,
     AuthVerificationController,
+    PasskeyController,
   ],
   providers: [
     SupabaseStrategy,
@@ -53,6 +56,7 @@ import { RecentReauthGuard } from './recent-reauth.guard';
     SecurityMfaService,
     SecurityLockoutService,
     RecentReauthGuard,
+    PasskeyService,
     {
       provide: 'SUPABASE_CLIENT',
       useFactory: () => {

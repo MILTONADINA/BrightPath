@@ -47,14 +47,3 @@ export class ApiKeyPageResponseDto {
   @ApiProperty({ type: ApiKeyEnforcementDto })
   enforcement!: ApiKeyEnforcementDto;
 }
-
-export class ApiKeyUnavailableResponseDto {
-  @ApiProperty({ example: 'API_KEY_AUTHENTICATION_UNAVAILABLE' })
-  code!: string;
-
-  @ApiProperty()
-  message!: string;
-
-  @ApiProperty({ type: ApiKeyEnforcementDto })
-  enforcement!: ApiKeyEnforcementDto;
-}

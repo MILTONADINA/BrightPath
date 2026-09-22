@@ -1,13 +1,9 @@
 import 'dart:io';
 import 'certificate_pinner_hash.dart';
 
-/// The pinning policy in force: whether pinning is enforced at all, which host
-/// it applies to, and the accepted SPKI hashes.
-///
-/// Bundled into one value so tests can substitute a complete policy (see
-/// `CertificatePinner.debugConfigOverride`) instead of depending on
-/// `kReleaseMode`, which is always `false` under the test runner and therefore
-/// made the real pin path unreachable from tests.
+/// A pure candidate SPKI policy value retained for possible use by a future,
+/// accepted transport-trust ADR. No production transport imports this module;
+/// constructing this value does not activate pinning.
 class PinConfig {
   const PinConfig({
     required this.enabled,
@@ -20,7 +16,7 @@ class PinConfig {
   final Set<String> pins;
 }
 
-/// Pure pin evaluation.
+/// Pure, inert pin evaluation for design/proof work.
 ///
 /// Returns `null` when the connection may proceed, otherwise a human-readable
 /// rejection reason. Fails CLOSED for the pinned host: a missing or

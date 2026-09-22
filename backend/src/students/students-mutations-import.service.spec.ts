@@ -1,12 +1,21 @@
+/**
+ * PENDING-MIGRATION-COVERAGE: bulk_import_row_effects @ 20260904180000_durable_bulk_import_jobs.sql
+ */
 import { StudentsMutationsService } from './students-mutations.service';
 
 jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
   assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
 }));
 
-describe('StudentsMutationsService import options', () => {
+describe('StudentsMutationsService import options [PENDING MIGRATION — NOT DEPLOYED: bulk_import_row_effects]', () => {
   const create = jest.fn();
-  const tx = { students: { create } };
+  const findStudent = jest.fn();
+  const findEffect = jest.fn();
+  const createEffect = jest.fn();
+  const tx = {
+    students: { create, findFirst: findStudent },
+    bulk_import_row_effects: { findUnique: findEffect, create: createEffect },
+  };
   const prisma = {
     profiles: {
       findUnique: jest.fn().mockResolvedValue({
@@ -55,6 +64,7 @@ describe('StudentsMutationsService import options', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     create.mockResolvedValue({ id: 'student-created-tag' });
+    findEffect.mockResolvedValue(null);
   });
 
   it('creates the linked profile and medical record in the canonical transaction', async () => {
@@ -143,5 +153,78 @@ describe('StudentsMutationsService import options', () => {
         national_id: 'W007-BULK-NATIONAL-ID',
       }),
     });
+  });
+
+  it('commits the immutable import receipt with every dependent student effect', async () => {
+    await service.create(dto, 'actor-tag', {
+      organizationId: 'org-tag',
+      bulkImportEffect: {
+        tenantId: 'tenant-tag',
+        organizationId: 'org-tag',
+        jobId: 'job-tag',
+        rowIndex: 4,
+        sourceRow: 9,
+        intentFingerprint: 'f'.repeat(64),
+      },
+    });
+
+    expect(createEffect).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(createEffect.mock.invocationCallOrder[0]).toBeLessThan(
+      create.mock.invocationCallOrder[0],
+    );
+    expect(helpers.attachGuardian).toHaveBeenCalledWith(
+      tx,
+      'student-created-tag',
+      dto,
+      'tenant-tag',
+    );
+    expect(helpers.attachMedicalRecord).toHaveBeenCalledWith(
+      tx,
+      'student-created-tag',
+      dto,
+      'tenant-tag',
+    );
+    expect(helpers.attachEnrollment).toHaveBeenCalledWith(
+      tx,
+      'student-created-tag',
+      dto,
+      'tenant-tag',
+    );
+  });
+
+  it('replays only the receipt-owned student without duplicating dependent effects', async () => {
+    findEffect.mockResolvedValue({
+      tenant_id: 'tenant-tag',
+      organization_id: 'org-tag',
+      job_id: 'job-tag',
+      row_index: 4,
+      source_row: 9,
+      entity_type: 'students',
+      intent_fingerprint: 'f'.repeat(64),
+      effect_id: 'student-created-tag',
+    });
+    findStudent.mockResolvedValue({ id: 'student-created-tag' });
+
+    await expect(
+      service.create(dto, 'actor-tag', {
+        organizationId: 'org-tag',
+        bulkImportEffect: {
+          tenantId: 'tenant-tag',
+          organizationId: 'org-tag',
+          jobId: 'job-tag',
+          rowIndex: 4,
+          sourceRow: 9,
+          intentFingerprint: 'f'.repeat(64),
+        },
+      }),
+    ).resolves.toEqual({ id: 'student-created-tag' });
+
+    expect(createEffect).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    expect(helpers.attachGuardian).not.toHaveBeenCalled();
+    expect(helpers.attachMedicalRecord).not.toHaveBeenCalled();
+    expect(helpers.attachEnrollment).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
   });
 });

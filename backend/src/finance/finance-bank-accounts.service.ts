@@ -2,7 +2,6 @@ import {
   Injectable,
   ForbiddenException,
   NotFoundException,
-  NotImplementedException,
   ConflictException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -33,7 +32,8 @@ type Row = {
 /**
  * Bank accounts CRUD. The portal's BankAccount.bank_code maps to the column
  * branch_code; balance/last_synced_at aren't stored. Tenant from the JWT.
- * sync + transactions are unavailable until a bank-feed integration exists.
+ * Bank-feed sync and transaction ingestion are not published until a real
+ * provider implementation exists.
  */
 @Injectable()
 export class FinanceBankAccountsService {
@@ -169,30 +169,6 @@ export class FinanceBankAccountsService {
       });
       if (!row) throw new NotFoundException('Bank account not found');
       return this.toDto(row);
-    });
-  }
-
-  /**
-   * No bank-feed integration exists yet. Fail honestly with 501 rather than
-   * report a false "synced successfully" — there is no balance or transaction
-   * source to pull from, so claiming success would be fabricated.
-   */
-  async sync(userId: string, id: string) {
-    await this.getOne(userId, id);
-    throw new NotImplementedException({
-      code: 'BANK_SYNC_NOT_IMPLEMENTED',
-      message:
-        'Bank-feed sync is not available. No bank integration is configured.',
-    });
-  }
-
-  /** No transactions table yet — confirm ownership, then fail explicitly. */
-  async transactions(userId: string, id: string) {
-    await this.getOne(userId, id);
-    throw new NotImplementedException({
-      code: 'BANK_TRANSACTIONS_NOT_IMPLEMENTED',
-      message:
-        'Bank transactions are unavailable. No bank-feed integration is configured.',
     });
   }
 }

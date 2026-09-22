@@ -9,6 +9,7 @@ import {
   CallerContext,
 } from './students-profile.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type { StudentBulkImportEffectIdentity } from './student-bulk-import-effect.helper';
 
 interface FindAllOptions {
   userId: string;
@@ -49,8 +50,12 @@ export class StudentsService {
     data: CreateStudentDto,
     userId: string,
     organizationId: string,
+    bulkImportEffect?: StudentBulkImportEffectIdentity,
   ) {
-    return this.mutationsSvc.create(data, userId, { organizationId });
+    return this.mutationsSvc.create(data, userId, {
+      organizationId,
+      ...(bulkImportEffect ? { bulkImportEffect } : {}),
+    });
   }
 
   findAll(options?: FindAllOptions) {

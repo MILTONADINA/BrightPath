@@ -15,8 +15,8 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  invokeEdgeFunction: vi.fn()
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: { delete: vi.fn() },
 }));
 
 vi.mock('@/components/ui/button', () => ({

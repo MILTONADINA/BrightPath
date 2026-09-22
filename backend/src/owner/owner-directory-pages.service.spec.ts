@@ -2,7 +2,11 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { OwnerDirectoryPagesService } from './owner-directory-pages.service';
 
 describe('OwnerDirectoryPagesService', () => {
-  const organizations = { findMany: jest.fn(), count: jest.fn() };
+  const organizations = {
+    findMany: jest.fn(),
+    findFirst: jest.fn(),
+    count: jest.fn(),
+  };
   const schools = { findMany: jest.fn(), count: jest.fn() };
   const service = new OwnerDirectoryPagesService({
     organizations,
@@ -23,13 +27,14 @@ describe('OwnerDirectoryPagesService', () => {
     expect(page.data).toEqual([{ id: 'o1', name: 'Alpha' }]);
     expect(page.meta).toMatchObject({ total: 2, limit: 1, hasMore: true });
     expect(organizations.findMany).toHaveBeenCalledWith({
-      where: { tenant_id: 'tenant-a' },
+      where: { tenant_id: 'tenant-a', parent_organization_id: null },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       take: 2,
     });
   });
 
   it('scopes a school page to both organization and tenant', async () => {
+    organizations.findFirst.mockResolvedValue({ id: 'org-a', type: 'group' });
     schools.findMany.mockResolvedValue([]);
     schools.count.mockResolvedValue(0);
 
@@ -37,7 +42,16 @@ describe('OwnerDirectoryPagesService', () => {
 
     expect(schools.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { organization_id: 'org-a', tenant_id: 'tenant-a' },
+        where: {
+          tenant_id: 'tenant-a',
+          organizations: {
+            is: {
+              tenant_id: 'tenant-a',
+              parent_organization_id: 'org-a',
+              type: 'school',
+            },
+          },
+        },
         take: 26,
       }),
     );
@@ -68,7 +82,7 @@ describe('OwnerDirectoryPagesService', () => {
     expect(organizations.findMany.mock.calls[1][0]).toEqual({
       where: {
         AND: [
-          { tenant_id: 'tenant-a' },
+          { tenant_id: 'tenant-a', parent_organization_id: null },
           {
             OR: [
               { name: { gt: 'Alpha' } },

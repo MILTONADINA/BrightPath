@@ -11,7 +11,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import MailIcon from "@mui/icons-material/Mail";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,11 +30,8 @@ import {
   useSaveMpesaSettings,
   useTestMpesaConnection
 } from "@/hooks/useIntegrations";
-import { prodConsole } from "@/lib/production-logger";
 import { MpesaConfigCard, MpesaFormState } from "./IntegrationsMpesaConfig";
 import { ApiKeysCard } from "./IntegrationsApiKeys";
-import { APIKeySecretDialog } from "@/components/integrations/APIKeySecretDialog";
-import type { APIKeyCreateResponse } from "@/lib/api/sessions";
 import {
   EMAIL_INTEGRATION_AVAILABLE,
   SSO_INTEGRATION_AVAILABLE,
@@ -45,9 +42,6 @@ export default function Integrations() {
   const { t } = useTranslation();
   const { profile } = useAuth();
   const mpesaConfigRef = useRef<HTMLDivElement>(null);
-  const queryClient = useQueryClient();
-  const [isRegenerating, setIsRegenerating] = useState<string | null>(null);
-  const [issuedAPIKey, setIssuedAPIKey] = useState<APIKeyCreateResponse | null>(null);
   const [smsDialogOpen, setSmsDialogOpen] = useState(false);
   const [whatsappDialogOpen, setWhatsappDialogOpen] = useState(false);
   const [ssoDialogOpen, setSsoDialogOpen] = useState(false);
@@ -96,9 +90,6 @@ export default function Integrations() {
     error: apiKeysError,
     refetch: refetchApiKeys,
     enforcement: apiKeyEnforcement,
-    issuanceAvailable: apiKeyIssuanceAvailable,
-    createAPIKey,
-    revokeAPIKey,
   } = useAPIKeys();
   const testConnectionMutation = useTestMpesaConnection();
   const saveMpesaMutation = useSaveMpesaSettings();
@@ -128,28 +119,6 @@ export default function Integrations() {
       toast.error("Please fill in all required fields"); return;
     }
     saveMpesaMutation.mutate({ formData: mpesaForm, existingId: mpesaSettings?.id });
-  };
-
-  const handleRegenerateKey = async (keyType: "production" | "test") => {
-    if (!profile?.tenant_id) { toast.error("Tenant information not found"); return; }
-    if (!apiKeyIssuanceAvailable) {
-      toast.error("API-key issuance is unavailable until request authentication is implemented");
-      return;
-    }
-    setIsRegenerating(keyType);
-    try {
-      const productionKey = apiKeys?.find((k) => k.name.toLowerCase().includes("production") && k.is_active);
-      const testKey = apiKeys?.find((k) => k.name.toLowerCase().includes("test") && k.is_active);
-      const existingKey = keyType === "production" ? productionKey : testKey;
-      if (existingKey) await revokeAPIKey(existingKey.id);
-      const issued = await createAPIKey({ name: `${keyType === "production" ? "Production" : "Test"} API Key`, permissions: ["read", "write"], rate_limit: 1000 });
-      setIssuedAPIKey(issued);
-      queryClient.invalidateQueries({ queryKey: ["api-keys"] });
-    } catch (error) {
-      prodConsole.error("API Key regeneration error", error);
-    } finally {
-      setIsRegenerating(null);
-    }
   };
 
   // R48-04: Email & SSO have no backend routes yet, so their cards/dialogs are
@@ -256,10 +225,7 @@ export default function Integrations() {
         <ApiKeysCard
           apiKeys={apiKeys}
           isLoading={isLoadingAPIKeys}
-          isRegenerating={isRegenerating}
-          issuanceAvailable={apiKeyIssuanceAvailable}
           enforcementNotes={apiKeyEnforcement?.notes}
-          onRegenerateKey={handleRegenerateKey}
         />
       )}
 
@@ -267,7 +233,6 @@ export default function Integrations() {
       <WhatsAppConfigDialog open={whatsappDialogOpen} onOpenChange={setWhatsappDialogOpen} />
       <SSOConfigDialog open={ssoDialogOpen} onOpenChange={setSsoDialogOpen} />
       <EmailConfigDialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen} />
-      <APIKeySecretDialog issued={issuedAPIKey} onClose={() => setIssuedAPIKey(null)} />
     </Box>
   );
 }

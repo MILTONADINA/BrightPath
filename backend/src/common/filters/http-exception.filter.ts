@@ -29,9 +29,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
-    // EventSource cannot set an Authorization header, so the SSE endpoint
-    // accepts its bearer token in the query string. Never copy any query
-    // parameters into logs, monitoring, or the client-facing error envelope.
+    // Never copy query parameters into logs, monitoring, or the client-facing
+    // error envelope; signed URLs and recovery links may contain secrets.
     const requestPath = request.path || request.url.split('?')[0];
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = 'An unexpected error occurred';

@@ -1,5 +1,5 @@
 // Retired duplicate: canonical transactional self-erasure lives in NestJS.
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 
 export const CANONICAL_GDPR_ERASURE_ROUTE = "POST /gdpr/me/data-erasure";

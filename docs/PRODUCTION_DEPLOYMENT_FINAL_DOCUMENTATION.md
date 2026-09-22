@@ -1,6 +1,13 @@
 # Production Deployment Final Documentation
 **BrightPath / SchoolHub Africa - Complete Deployment Package**
 
+> **SUPERSEDED — NOT RELEASE EVIDENCE.** The completion and immediate-deploy
+> claims below are a dated historical snapshot, not current authority. No
+> production profile is approved, ADR-007 is Proposed, and hosted Edge handlers
+> are required to fail at `503`. Their checked-in containment remains
+> `FIXED_NOT_LIVE` until `docs/OWNER_ACTIONS.md` contains exact deployment and
+> orphan-removal receipts.
+
 **Date:** 2025-01-27  
 **Status:** ✅ **COMPLETE PRODUCTION DOCUMENTATION PACKAGE**
 

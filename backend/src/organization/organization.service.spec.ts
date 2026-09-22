@@ -980,7 +980,11 @@ describe('OrganizationService', () => {
         'John',
       );
 
-      expect(result).toEqual({ success: true, tenant_id: 'tenant-1' });
+      expect(result).toEqual({
+        success: true,
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      });
       expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ role: 'owner' }),
@@ -1123,13 +1127,14 @@ describe('OrganizationService', () => {
       );
     });
 
-    it('should use dto.currency when provided instead of preset default', async () => {
+    it('uses canonical country currency and timezone despite a crafted client override', async () => {
       mockPrismaService.country_presets.findUnique.mockResolvedValue({
         id: 'NG',
         currency: 'NGN',
+        timezone: 'Africa/Lagos',
       });
       mockPrismaService.$queryRaw.mockResolvedValue([
-        { tenant_id: 'tenant-1' },
+        { tenant_id: 'tenant-1', organization_id: 'org-1' },
       ]);
       mockPrismaService.tenants.update.mockResolvedValue({});
       mockPrismaService.organizations.findMany.mockResolvedValue([]);
@@ -1153,8 +1158,19 @@ describe('OrganizationService', () => {
         'John',
       );
 
-      // The $queryRaw should have been called with 'USD' not 'NGN'
-      expect(mockPrismaService.$queryRaw).toHaveBeenCalled();
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      const rpcValues = mockPrismaService.$queryRaw.mock.calls[0].slice(1);
+      expect(rpcValues).toContain('NGN');
+      expect(rpcValues).not.toContain('USD');
+      expect(mockPrismaService.tenants.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'tenant-1' },
+          data: expect.objectContaining({
+            currency: 'NGN',
+            timezone: 'Africa/Lagos',
+          }),
+        }),
+      );
     });
   });
 

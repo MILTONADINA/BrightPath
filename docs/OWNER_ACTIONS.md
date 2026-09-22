@@ -55,25 +55,87 @@ required even once the plist exists — are in
 
 ---
 
-## 4. 46 migrations are committed but not applied
+## 4. Supabase data-plane containment and migration queue — CRITICAL `FIXED_NOT_LIVE`
 
-Applied ledger head: `20260726140338`. Everything after it is pending.
+The last confirmed production ledger head is `20260726140338`. Never copy a
+pending count from this document: derive the exact queue and terminal filename
+with the command in
+[OWNER_PENDING_MIGRATIONS.md](OWNER_PENDING_MIGRATIONS.md). On 2026-09-04 the
+working tree contained 63 later migration files and ended at
+`20260904220000_emergency_supabase_boundary_containment.sql`; that measurement
+becomes stale as soon as another migration lands.
 
-### R103 security cutover (new replacement, not yet applied)
+The confirmed live ledger predates
+`20260420140000_grant_postgrest_access.sql`'s forward repair. Consequently a
+public key or ordinary JWT can still reach the April blanket PostgREST grants;
+the no-profile NestJS and Edge guards do not intercept that independent data
+plane. Containment requires both the provider settings below and the terminal
+emergency migration: SQL removes application-owned grants, browser-applicable
+policies and publication entries, while provider controls disable the managed
+Data API/GraphQL and Realtime services and make buckets private. SQL alone
+cannot revoke provider-owned grants or purge a previously cached public object.
+The design preserves Supabase Auth, backend `service_role`, provider Storage
+administration and exact backend-issued signed byte capabilities; live
+preservation probes remain required. The private-bucket preflight, hostile
+escalation fixture, effective postconditions and mutations pass in the local
+regression suite. **No production setting,
+bucket, policy, publication, grant or migration was changed by that work.**
 
-The previously rejected R103 files remain absent. Their forward-only
-replacement is now `20260822010000_r122_org_scope_and_grade_release_claims.sql`
-followed by `20260822132000_enforce_postgrest_privilege_boundaries.sql`.
+### Immediate provider quarantine — before any deploy or database push
 
-Before `supabase db push`, follow the exact ambiguity query and all-nine
-precondition matrix in
-[OWNER_PENDING_MIGRATIONS.md](OWNER_PENDING_MIGRATIONS.md). Deploy the current
-`gdpr-delete-data`, `gdpr-export-data`, `generate-pdf-report`,
-`webauthn-register`, and `webauthn-verify` functions first; otherwise the
-currently deployed caller-bound versions would lose their PostgREST reads at
-the ACL cutover. Do not apply either replacement migration by hand or out of
-queue. The code is closed; production remains open until this owner action and
-the post-apply smoke checks complete.
+These controls are reversible provider settings and do not mutate the database
+migration ledger. Perform them against the verified BrightPath project, retain
+before/after receipts and keep the application release guard closed:
+
+1. In the Supabase Data API integration, turn **Enable Data API** off. This
+   stops generated REST and GraphQL endpoints regardless of the currently live
+   grants or RLS. Keep it disabled: BrightPath has no approved direct client
+   Data API path.
+2. In Realtime Settings, set **Enable Realtime service** to **Disabled** and
+   verify a new connection is rejected with `403`. Keep it disabled: ADR-003
+   uses the NestJS durable event feed.
+3. In Auth General Configuration, turn **Allow new users to sign up** and
+   **Allow anonymous sign-ins** off. Do not disable existing-user sign-in,
+   refresh, recovery or sign-out: those are the permitted Auth-only plane.
+   Inventory Auth hooks and enabled providers separately; none may perform an
+   unprofiled business effect or create a bypass around disabled signup.
+4. Inventory every actual Storage bucket and make every application bucket
+   private through the supported Storage API or Dashboard—not by writing
+   `storage.buckets` directly. Inventory `storage.objects`/`storage.buckets`
+   policies and probe representative historical `/object/public/` URLs. If an
+   old sensitive object remains CDN-accessible, contain it through an
+   owner-approved delete/path rotation or Supabase Support; do not delete user
+   data merely to make a probe green.
+5. Reconcile deployed Edge Functions, provider callback destinations, database
+   webhooks, Auth hooks, `pg_cron`/`pg_net` jobs and the live Realtime
+   publication. Disable every unapproved triggerable effect and retain the
+   inventory/negative-probe receipts.
+
+The provider controls are the history-safe emergency action. Do **not** run a
+normal `supabase db push`, execute the terminal SQL by hand, use
+`--include-all`, or run `supabase migration repair` as a shortcut. The live
+ledger is many migrations behind; any of those shortcuts would either apply an
+unreviewed queue or make history claim DDL that did not run.
+
+### History-preserving database convergence
+
+After provider quarantine, follow the staging rehearsal, full chronological
+queue review, dry-run equality check, production maintenance window and
+postconditions in
+[OWNER_PENDING_MIGRATIONS.md](OWNER_PENDING_MIGRATIONS.md). The older
+`20260822010000_r122_org_scope_and_grade_release_claims.sql` and
+`20260822132000_enforce_postgrest_privilege_boundaries.sql` remain intermediate
+history; the `20260904220000` finalizer intentionally runs last and removes
+their remaining anonymous catalogue and direct message/notification exceptions.
+Keep Data API and Realtime disabled throughout so no intermediate migration can
+temporarily re-expose a client path.
+
+If any queued migration, live-role ambiguity, bucket preflight, managed-schema
+ownership check or terminal postcondition fails, leave the provider quarantine
+in place and stop for a reviewed forward repair. Do not repair the ledger or
+hand-apply later SQL. This finding remains `FIXED_NOT_LIVE` until exact provider,
+ledger, hostile live-probe and Auth/signed-capability preservation receipts are
+attached.
 
 These are not cosmetic. They include atomic mobile-money settlement, Stripe
 refund/dispute lifecycle, over-credit prevention on late receipts, race-proof
@@ -82,7 +144,7 @@ reconciliations that Prisma already assumes. Until they are applied, the
 database and `schema.prisma` disagree, and the code is written against
 `schema.prisma`.
 
-Review the diff for the guarded ones before applying — the R103 RLS pair in
+Review the diff for the guarded ones before applying — the rejected R103 RLS pair in
 [OWNER_PENDING_MIGRATIONS.md](OWNER_PENDING_MIGRATIONS.md) was rejected for
 good reasons, and that judgement still stands.
 
@@ -175,7 +237,34 @@ good reasons, and that judgement still stands.
 
 ---
 
-## 5. 57 of 68 edge functions are running stale code
+## 5. Edge-function deployment state
+
+### INV-AUTHZ-028 containment overlay — `FIXED_NOT_LIVE`
+
+The current source tree has 67 independently served `index.ts` entrypoints, and
+all 67 now import the shared no-profile containment server. Hosted, missing and
+malformed `SUPABASE_URL` values return `503` before the function's CORS, auth,
+body, database or provider pipeline; literal loopback is reserved for local
+development/test. The behavioral and complete-entrypoint source checks pass.
+
+That changes **no deployed byte**. The live inventory below measured 68 deployed
+functions on 2026-08-20 while the current tree has 67; the extra deployed
+identity must be found and disabled/deleted rather than silently disappearing
+from the source count. Before claiming production containment, the owner must:
+
+1. reconcile the exact live function inventory to the 67 source entrypoints and
+   disable/delete every orphan;
+2. redeploy every retained entrypoint from the reviewed containment artifact
+   (not only the previously stale subset); and
+3. retain provider/deployment receipts showing each hosted endpoint returns the
+   containment `503` without invoking callback, database or provider work.
+
+Do not exercise a real payment callback to obtain that receipt. Use deployment
+identity plus non-effectful requests and provider-side callback disablement/
+quarantine evidence. Until those external steps are complete, Edge production
+containment and the total runtime envelope remain `OPEN`.
+
+### Measured baseline: 57 of 68 were running stale code
 
 Deployed on **2026-07-13**; their sources have changed since. A merged edge fix
 is **not live** until `supabase functions deploy` runs — so every security and
@@ -183,67 +272,10 @@ money fix made to these since mid-July is sitting in git, not in production.
 That includes every payment webhook (`mpesa`, `mtn`, `airtel`, `stripe`),
 `gdpr-delete-data`, and all four WebAuthn functions.
 
-
-```
-supabase functions deploy \
-  accept-invitation \
-  ai-generate-homework \
-  ai-suggest-message \
-  ai-translate \
-  airtel-webhook \
-  bulk-create-users \
-  bulk-import-execute \
-  bulk-import-validate \
-  cleanup-test-users \
-  compute-usage-snapshot \
-  connect-bank-account-oauth \
-  create-bulk-invitations \
-  create-invitation \
-  create-stripe-payment-intent \
-  download-submissions \
-  gdpr-delete-data \
-  gdpr-export-data \
-  generate-pdf-report \
-  generate-receipt-pdf \
-  generate-report-card \
-  generate-student-report \
-  generate-subscription-invoice \
-  generate-subscription-invoice-pdf \
-  get-attendance-report \
-  get-class-performance \
-  get-integration-credentials \
-  handle-principal-transfer \
-  initiate-airtel-payment \
-  initiate-mpesa-payment \
-  initiate-mtn-payment \
-  mpesa-webhook \
-  mtn-webhook \
-  onboarding-group \
-  onboarding-standalone \
-  process-fee-reminders \
-  process-notifications \
-  send-email \
-  send-email-otp \
-  send-email-ses \
-  send-invitation-email \
-  send-invitation-sms \
-  send-invitation-whatsapp \
-  send-payment-reminder \
-  send-resume-email \
-  send-sms \
-  send-verification-email \
-  send-whatsapp \
-  store-integration-credentials \
-  stripe-webhook \
-  sync-bank-account \
-  test-whatsapp-connection \
-  verify-email-otp \
-  webauthn-authenticate \
-  webauthn-register \
-  webauthn-verify \
-  webauthn-verify-auth \
-  whatsapp-webhook
-```
+The table below is the historical 57-function stale subset, not a deployment
+command or a complete current inventory. Do not deploy from this subset: derive
+the exact retained 67-entrypoint set and reconcile the 68th live identity first,
+as required by the containment overlay above.
 
 | function | code last changed |
 |---|---|
@@ -331,12 +363,13 @@ flag without a served API just blocks every merge.
 
 ## 6. Still open by decision, not by oversight
 
-- **PostgREST blanket grant** (`20260420140000_grant_postgrest_access.sql:43`) —
-  any authenticated tenant member can write every public table directly,
-  bypassing all NestJS RBAC. A rewrite was attempted, independently reviewed,
-  found unsafe (14 findings, 5 critical) and reverted. It needs the nine
-  preconditions in [OWNER_PENDING_MIGRATIONS.md](OWNER_PENDING_MIGRATIONS.md).
-- **Global `is_org_admin()`** (`20260207000008:28`) — an admin of one
-  organization can administer another where they are only a member. The
-  org-scoped replacement rejects legacy owners whose `user_roles` rows have no
-  `organization_id`, so it needs a backfill first.
+- **Supabase client data planes** — repository containment is complete in the
+  terminal `20260904220000` migration, but the confirmed production ledger
+  predates it and the provider controls have no retained receipt. This is the
+  CRITICAL `FIXED_NOT_LIVE` action in section 4, not a design decision to leave
+  PostgREST, GraphQL, general Storage or Realtime open.
+- **Global `is_org_admin()` legacy state** (`20260207000008:28`) — the queued
+  org-scoped replacement rejects ambiguous live `user_roles` rows rather than
+  guessing an organization. Run its read-only ambiguity query before the full
+  chronological rehearsal/push. The terminal client-data-plane finalizer does
+  not authorize skipping that data reconciliation.

@@ -44,11 +44,8 @@ import {
   upsertTenantSubscription,
   fetchAllPlans,
   fetchApiKeys,
-  saveApiKeys,
   fetchChangelogEntries,
   saveChangelogEntries,
-  fetchMaintenanceConfig,
-  saveMaintenanceConfig,
   fetchOrphanedHODs,
   fetchDepartmentsForAudit,
   assignHodToDepartment,
@@ -66,8 +63,6 @@ import {
   fetchFilteredAuditLogs,
   fetchAuditLogActions,
   fetchAuditLogEntityTypes,
-  fetchRateLimitConfigs,
-  updateRateLimitConfig,
   fetchCustomReports,
   saveCustomReport,
   deleteCustomReport,
@@ -94,11 +89,7 @@ import {
   deletePlanCatalogItem,
   createNetwork,
   fetchNetworks,
-  fetchPlatformMaintenanceMode,
-  updatePlatformMaintenanceMode,
   checkPlatformAdminRole,
-  fetchRateLimitConfigsList,
-  updateRateLimitConfigById,
 } from '@/lib/api/platform';
 
 const mockGet = vi.mocked(backendApi.get);
@@ -477,15 +468,6 @@ describe('Platform API', () => {
     });
   });
 
-  describe('saveApiKeys', () => {
-    it('fails closed while API keys cannot authenticate server requests', async () => {
-      await expect(saveApiKeys([])).rejects.toThrow(
-        'Platform API-key changes are unavailable until server-side credential authentication is implemented',
-      );
-      expect(mockPut).not.toHaveBeenCalled();
-    });
-  });
-
   describe('fetchChangelogEntries', () => {
     it('should get changelog', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'ch1' }] });
@@ -503,27 +485,6 @@ describe('Platform API', () => {
       expect(mockPut).not.toHaveBeenCalled();
       expect(mockPost).not.toHaveBeenCalled();
       expect(mockPatch).not.toHaveBeenCalled();
-    });
-  });
-
-  // ============================================================================
-  // MAINTENANCE
-  // ============================================================================
-
-  describe('fetchMaintenanceConfig', () => {
-    it('should get maintenance config', async () => {
-      mockGet.mockResolvedValue({ data: { enabled: false } });
-      const res = await fetchMaintenanceConfig();
-      expect(mockGet).toHaveBeenCalledWith('/platform/maintenance');
-      expect(res.enabled).toBe(false);
-    });
-  });
-
-  describe('saveMaintenanceConfig', () => {
-    it('should save maintenance config', async () => {
-      mockPut.mockResolvedValue({ data: undefined });
-      await saveMaintenanceConfig({ enabled: true, message: 'Down for maintenance' });
-      expect(mockPut).toHaveBeenCalledWith('/platform/maintenance', { enabled: true, message: 'Down for maintenance' });
     });
   });
 
@@ -739,28 +700,6 @@ describe('Platform API', () => {
       const res = await fetchAuditLogEntityTypes();
       expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/entity-types');
       expect(res).toEqual(['user', 'tenant']);
-    });
-  });
-
-  // ============================================================================
-  // RATE LIMITS
-  // ============================================================================
-
-  describe('fetchRateLimitConfigs', () => {
-    it('should get rate limit configs', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'rl1' }] });
-      const res = await fetchRateLimitConfigs();
-      expect(mockGet).toHaveBeenCalledWith('/platform/rate-limits');
-      expect(res).toEqual([{ id: 'rl1' }]);
-    });
-  });
-
-  describe('updateRateLimitConfig', () => {
-    it('should patch rate limit config', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'rl1', max_requests: 200 } });
-      const res = await updateRateLimitConfig('rl1', { max_requests: 200 });
-      expect(mockPatch).toHaveBeenCalledWith('/platform/rate-limits/rl1', { max_requests: 200 });
-      expect(res.max_requests).toBe(200);
     });
   });
 
@@ -1107,28 +1046,6 @@ describe('Platform API', () => {
   });
 
   // ============================================================================
-  // MAINTENANCE MODE HELPERS
-  // ============================================================================
-
-  describe('fetchPlatformMaintenanceMode', () => {
-    it('should get maintenance mode', async () => {
-      mockGet.mockResolvedValue({ data: { enabled: false, message: '' } });
-      const res = await fetchPlatformMaintenanceMode();
-      // Canonical route is /platform/maintenance (not /maintenance-mode).
-      expect(mockGet).toHaveBeenCalledWith('/platform/maintenance');
-      expect(res.enabled).toBe(false);
-    });
-  });
-
-  describe('updatePlatformMaintenanceMode', () => {
-    it('should update maintenance mode', async () => {
-      mockPut.mockResolvedValue({ data: undefined });
-      await updatePlatformMaintenanceMode({ enabled: true });
-      expect(mockPut).toHaveBeenCalledWith('/platform/maintenance', { enabled: true });
-    });
-  });
-
-  // ============================================================================
   // PLATFORM ADMIN CHECK
   // ============================================================================
 
@@ -1144,26 +1061,6 @@ describe('Platform API', () => {
       mockGet.mockRejectedValue(new Error('fail'));
       const res = await checkPlatformAdminRole('u1');
       expect(res).toBe(false);
-    });
-  });
-
-  // ============================================================================
-  // RATE LIMIT CONFIG HELPERS
-  // ============================================================================
-
-  describe('fetchRateLimitConfigsList', () => {
-    it('should get rate limit configs list', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchRateLimitConfigsList();
-      expect(mockGet).toHaveBeenCalledWith('/platform/rate-limits');
-    });
-  });
-
-  describe('updateRateLimitConfigById', () => {
-    it('should update rate limit by ID', async () => {
-      mockPatch.mockResolvedValue({ data: undefined });
-      await updateRateLimitConfigById('rl1', { max_requests: 300 });
-      expect(mockPatch).toHaveBeenCalledWith('/platform/rate-limits/rl1', { max_requests: 300 });
     });
   });
 

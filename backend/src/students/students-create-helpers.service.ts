@@ -105,7 +105,9 @@ export class StudentsCreateHelpersService {
       medical_conditions ||
       disabilities ||
       insurance_provider ||
-      emergency_medical_contact;
+      insurance_policy_number ||
+      emergency_medical_contact ||
+      special_dietary_requirements;
     if (!hasMedicalData) return;
 
     // Encrypt the complete PHI set through the SAME typed-envelope path used by

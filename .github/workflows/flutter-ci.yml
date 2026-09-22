@@ -61,7 +61,7 @@ jobs:
         # backlog (287 issues). Backlog cleared on 2026-05-04 (commit
         # c1c3a771: dart fix + manual cleanup → 0 issues). Now fatal so
         # any new lint regression fails CI.
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze
 
       - name: Generate the coverage surface (real denominator)
         # `flutter test --coverage` reports only the libraries some test
@@ -126,8 +126,8 @@ jobs:
         # drift/riverpod/json *.g.dart and gen-l10n localizations;
         # (2) a small set genuinely unreachable in `flutter test`: app bootstrap
         # /runApp (main, app_bootstrap, app_root), native platform channels
-        # (push_notification_service/Firebase,
-        # certificate_pinner/native SSL), Sentry init (sentry_service), the drift
+        # (push_notification_service/Firebase), Sentry init (sentry_service),
+        # the drift
         # schema DSL (tables.dart) and the Supabase-singleton AuthNotifier
         # (auth_service). See docs — reaching these needs Supabase.initialize /
         # platform channels which the hermetic test suite forbids.
@@ -141,7 +141,7 @@ jobs:
           awk '
             /^SF:/ {
               gen = ($0 ~ /\.g\.dart$/ || $0 ~ /[\/\\]l10n[\/\\]app_localizations[^\/\\]*\.dart$/);
-              unreach = ($0 ~ /[\/\\](main|app_bootstrap|app_root|push_notification_service|certificate_pinner|sentry_service|tables|auth_service)\.dart$/);
+              unreach = ($0 ~ /[\/\\](main|app_bootstrap|app_root|push_notification_service|sentry_service|tables|auth_service)\.dart$/);
               skip = (gen || unreach); next
             }
             /^LF:/ { if (!skip) { split($0,a,":"); found += a[2] }; next }

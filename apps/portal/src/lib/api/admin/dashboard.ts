@@ -275,17 +275,3 @@ export async function testMpesaConnection(config: Record<string, unknown>) {
   );
   return data;
 }
-
-/**
- * Create API key
- */
-export async function createApiKey(name: string, permissions: string[]) {
-  // tenant is derived server-side from the JWT (sub); the backend
-  // CreateApiKeyDto whitelists only name/permissions/rate_limit/expires_at,
-  // so a client-supplied tenant_id would be rejected by forbidNonWhitelisted.
-  const { data } = await backendApi.post('/security/api-keys', {
-    name,
-    permissions,
-  });
-  return data;
-}

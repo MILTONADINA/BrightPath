@@ -7,6 +7,7 @@ import {
   sumExact,
   toIso,
 } from './revenue-math.util';
+import { Prisma } from '@prisma/client';
 
 describe('revenue-math.util', () => {
   describe('monthStart', () => {
@@ -50,6 +51,30 @@ describe('revenue-math.util', () => {
   });
 
   describe('exact money', () => {
+    it.each([
+      {},
+      [],
+      true,
+      'not-money',
+      'NaN',
+      'Infinity',
+      new Prisma.Decimal(NaN),
+    ])('rejects malformed or non-finite database values (%#)', (value) => {
+      expect(() => exactDecimal(value)).toThrow(
+        'Platform revenue contains malformed decimal data',
+      );
+    });
+
+    it('preserves exact bigint and Decimal values and the null-aggregate zero identity', () => {
+      expect(exactDecimal(null).toString()).toBe('0');
+      expect(exactDecimal(undefined).toString()).toBe('0');
+      expect(exactDecimal(9007199254740993n).toString()).toBe(
+        '9007199254740993',
+      );
+      expect(fixedMoney(new Prisma.Decimal('90071992547409.91'))).toBe(
+        '90071992547409.91',
+      );
+    });
     it('formats exact decimal inputs to two places', () => {
       expect(fixedMoney('1.014')).toBe('1.01');
       expect(fixedMoney('1.016')).toBe('1.02');

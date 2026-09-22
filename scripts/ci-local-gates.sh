@@ -247,6 +247,9 @@ node_test_floor 'portal production-build warning policy' \
 node_test_floor 'portal/Stripe static type-contract mutation proof' \
   scripts/portal-stripe-typecheck.test.mjs 2
 [ $? -ne 0 ] && fail=1
+node_test_floor 'portal crawl credential and environment boundary' \
+  apps/portal/scripts/crawl-config.test.mjs 8
+[ $? -ne 0 ] && fail=1
 bash scripts/portal-typecheck-ratchet.sh
 [ $? -ne 0 ] && fail=1
 
@@ -305,7 +308,7 @@ fi
 
 hr; echo "[11] Assertion-free spec ratchet. 2,461 blocks of the form"
 echo "     try { await x(); } catch (_) {} execute code, swallow every"
-echo "     exception and assert NOTHING — they inflate the 99/99/99/80 coverage"
+echo "     exception and assert NOTHING — they inflate the 99/99/99/81 coverage"
 echo "     gate while protecting nothing. Count may only go DOWN."
 sh scripts/assertion-free-spec-ratchet.sh --selftest \
   && sh scripts/assertion-free-spec-ratchet.sh
@@ -319,7 +322,10 @@ echo "     reads as coverage while protecting nothing."
 echo "     --no-check is required: 'deno check' fails on a pre-existing"
 echo "     npm:@types/node resolution issue unrelated to any change."
 if command -v deno >/dev/null 2>&1; then
-  STRIPE_BEHAVIOR_OUT=$(deno test --no-lock --no-check --allow-all \
+  node --test scripts/test-edge-functions.test.mjs
+  [ $? -ne 0 ] && fail=1
+
+  STRIPE_BEHAVIOR_OUT=$(bash scripts/test-edge-functions.sh \
     supabase/functions/stripe-webhook/fee-settlement-idempotency_test.ts 2>&1)
   STRIPE_BEHAVIOR_STATUS=$?
   STRIPE_BEHAVIOR_PASSES=$(printf '%s\n' "$STRIPE_BEHAVIOR_OUT" \
@@ -334,7 +340,7 @@ if command -v deno >/dev/null 2>&1; then
     echo "PASS: Stripe fee-settlement behavior ($STRIPE_BEHAVIOR_PASSES tests)"
   fi
 
-  DENO_OUT=$(deno test --no-lock --no-check --allow-all supabase/functions/ 2>&1)
+  DENO_OUT=$(bash scripts/test-edge-functions.sh supabase/functions/ 2>&1)
   DENO_STATUS=$?
   # Gate on the real exit status, not on grepping the output — the pattern that
   # let gate [6] pass when tsc could not run at all.
@@ -657,6 +663,62 @@ python_test_floor() {
   return 0
 }
 
+graph_runtime_contract() {
+  PYTHONDONTWRITEBYTECODE=1 python3 -B - "$@" <<'PYGRAPH'
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from scripts.masterpiece import engineering_graph as graph
+from scripts.masterpiece import engineering_graph_runtime as runtime
+from scripts.masterpiece.graph_completion import HANDLERS, task_tests
+from scripts.masterpiece.graph_check_worker import CHECKS, collect
+
+label, floor_text, *paths = sys.argv[1:]
+floor = int(floor_text)
+declared = [path.removesuffix('.py').replace('/', '.') for path in paths]
+registered = [module for modules in CHECKS.values() for module in modules]
+if floor <= 0 or len(declared) != len(set(declared)) or sorted(declared) != sorted(registered):
+    raise SystemExit('FAIL: graph gate inventory differs from the fixed registered worker')
+parent = Path(os.environ.get('RUNNER_TEMP', tempfile.gettempdir())).resolve(strict=True)
+if parent == graph.ROOT or graph.ROOT in parent.parents:
+    raise SystemExit('FAIL: graph CI evidence must be outside the repository')
+directory = Path(tempfile.mkdtemp(prefix='brightpath-graph-ci-', dir=parent)).resolve()
+print(f'Graph evidence retained: {directory}', flush=True)
+primary = [sys.executable, '-B', str(graph.ROOT / 'scripts/masterpiece/engineering_graph.py')]
+for operation in (['init'], ['run', '--task', 'GRAPH-PROJECTION'], ['run', '--task', 'GRAPH-RUNTIME']):
+    completed = subprocess.run([*primary, *operation, '--evidence-dir', str(directory)],
+                               cwd=graph.ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    print(completed.stdout, end='', flush=True)
+    if completed.returncode:
+        raise SystemExit(completed.returncode)
+    outcome = graph.strict_json(completed.stdout)
+    if operation[0] == 'run' and outcome.get('state') != 'PASSED':
+        raise SystemExit('FAIL: registered graph worker did not admit a complete successful attempt')
+view = runtime.observe(directory)
+if {item['id'] for item in view['checks']} != set(runtime.TASKS) or any(
+        item['state'] != 'VERIFIED_LOCAL_CHECK' for item in view['checks']):
+    raise SystemExit('FAIL: registered graph receipts are not current')
+total = 0
+successful = set()
+for item in view['checks']:
+    report = graph.strict_json((directory / item['attempt'] / 'result.json').read_bytes())
+    attempt = {'id': item['attempt'], 'task': item['id'], 'binding': view['binding']}
+    expected = collect(runtime.TASKS[item['id']]['check'])[1]
+    if not runtime.report_valid(report, attempt, expected):
+        raise SystemExit('FAIL: graph receipt has missing, skipped, adverse or incomplete viewer evidence')
+    total += report['tests_run']
+    successful.update(report['successes'])
+if total < floor:
+    raise SystemExit(f'FAIL: graph contract shrank ({total} tests, floor {floor})')
+for task in HANDLERS:
+    task_tests(task, successful)  # Fixed criterion cases must actually have run.
+print(f'PASS: {label} ({total} exact successful tests; floor {floor}; no product/sweep authority)')
+PYGRAPH
+}
+
 hr; echo "[18] PreToolUse safety-rail regression suites (dangerous-bash, god-files, invariants)."
 # This hook must inspect quoted/heredoc SQL without blocking harmless prose.
 # Gate both behavior and test count so the safety rail cannot silently go inert.
@@ -754,13 +816,17 @@ node scripts/test-portal-vitest-discovery.mjs
 # sharding bounds that state without weakening per-file isolation. Aggregate
 # every shard's exit status and pass count so a missing or prematurely-
 # terminated shard cannot masquerade as green.
+node_test_floor 'portal shard execution and evidence retention' scripts/portal-shard-runner.test.mjs 4
+[ $? -ne 0 ] && fail=1
 PORTAL_MIN_TESTS=22591
 PORTAL_SHARDS=3
 PORTAL_PASSED=0
 PORTAL_TEST_STATUS=0
-PORTAL_TEST_OUT=""
+PORTAL_LOG_DIR=$(mktemp -d "${TMPDIR:-/tmp}/brightpath-portal-vitest.XXXXXX") || exit 1
+echo "Portal Vitest raw shard logs: $PORTAL_LOG_DIR"
 for PORTAL_SHARD_INDEX in $(seq 1 "$PORTAL_SHARDS"); do
-  PORTAL_SHARD_OUT=$(env \
+  PORTAL_SHARD_LOG="$PORTAL_LOG_DIR/shard-$PORTAL_SHARD_INDEX.log"
+  env \
     CI=true \
     NODE_ENV=test \
     NODE_OPTIONS=--max-old-space-size=12288 \
@@ -773,24 +839,24 @@ for PORTAL_SHARD_INDEX in $(seq 1 "$PORTAL_SHARDS"); do
     VITE_ENABLE_PWA=false \
     VITE_SANDBOX=1 \
     pnpm --filter @brightpath/portal exec vitest run --no-coverage --reporter=dot \
-      --shard="$PORTAL_SHARD_INDEX/$PORTAL_SHARDS" 2>&1)
+      --shard="$PORTAL_SHARD_INDEX/$PORTAL_SHARDS" > "$PORTAL_SHARD_LOG" 2>&1
   PORTAL_SHARD_STATUS=$?
-  PORTAL_SHARD_PASSED=$(printf '%s\n' "$PORTAL_SHARD_OUT" \
-    | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
+  PORTAL_SHARD_PASSED=$(perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' "$PORTAL_SHARD_LOG" \
     | awk '/^[[:space:]]*Tests[[:space:]]/ { for(i=1;i<=NF;i++) if($i=="passed") print $(i-1) }' \
     | tail -1)
   PORTAL_SHARD_PASSED=${PORTAL_SHARD_PASSED:-0}
   PORTAL_PASSED=$((PORTAL_PASSED + PORTAL_SHARD_PASSED))
   if [ "$PORTAL_SHARD_STATUS" -ne 0 ]; then
     PORTAL_TEST_STATUS=$PORTAL_SHARD_STATUS
+    # Retain the complete failed shard in CI stdout too. A final combined tail
+    # can erase an earlier shard's actual failure behind later successful runs.
+    cat "$PORTAL_SHARD_LOG"
   fi
-  PORTAL_TEST_OUT="$PORTAL_TEST_OUT
---- portal shard $PORTAL_SHARD_INDEX/$PORTAL_SHARDS (exit $PORTAL_SHARD_STATUS) ---
-$PORTAL_SHARD_OUT"
+  echo "Portal shard $PORTAL_SHARD_INDEX/$PORTAL_SHARDS: exit $PORTAL_SHARD_STATUS, $PORTAL_SHARD_PASSED passed; $PORTAL_SHARD_LOG"
 done
 if [ "$PORTAL_TEST_STATUS" -ne 0 ] || [ "$PORTAL_PASSED" -lt "$PORTAL_MIN_TESTS" ]; then
   echo "FAIL: portal Vitest (exit $PORTAL_TEST_STATUS, $PORTAL_PASSED passed across $PORTAL_SHARDS shards, floor $PORTAL_MIN_TESTS):"
-  printf '%s\n' "$PORTAL_TEST_OUT" | tail -120
+  echo "Complete raw shard logs retained at $PORTAL_LOG_DIR"
   fail=1
 else
   echo "PASS: portal Vitest — $PORTAL_PASSED tests across $PORTAL_SHARDS isolated shards"
@@ -1043,7 +1109,7 @@ node_test_floor 'canonical backend dependency binding' scripts/canonical-backend
 [ $? -ne 0 ] && fail=1
 node_test_floor 'quick verification fail-closed compatibility' scripts/quick-verify.test.mjs 3
 [ $? -ne 0 ] && fail=1
-node_test_floor 'R122 verification wiring' scripts/r122-verification-wiring.test.mjs 29
+node_test_floor 'R122 verification wiring' scripts/r122-verification-wiring.test.mjs 43
 [ $? -ne 0 ] && fail=1
 node_test_floor 'operational Supabase error handling' scripts/operational-supabase-errors.test.mjs 3
 [ $? -ne 0 ] && fail=1
@@ -1107,31 +1173,110 @@ rm -f "$DDL_TMP"
 node scripts/check-vendored-baseline-freshness.mjs --selftest && node scripts/check-vendored-baseline-freshness.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[32] Auth-bypass e2e spec still asserts (static guard)."
+hr; echo "[32] Portal full Chromium E2E executes against a fresh production build."
 # R106: the auth-bypass loop in apps/portal/e2e/security.spec.ts did
 # `if (!response) continue` when the API was unreachable, so all four probes
 # skipped their expect() and Playwright reported PASS — on the production
-# deploy path. The spec cannot run here (needs Chromium + a server), so a
-# static check guards its shape. Requiring all four branches means deleting an
-# assertion cannot turn this green. Wired here because the check shipped
-# orphaned, which is the same dead-check shape it was written to prevent.
-SEC_SPEC_OUT=$(node --test --test-reporter=tap \
-  apps/portal/e2e/security-spec-assertions.check.ts 2>&1)
-SEC_SPEC_STATUS=$?
-SEC_SPEC_TESTS=$(printf '%s\n' "$SEC_SPEC_OUT" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-SEC_SPEC_PASSES=$(printf '%s\n' "$SEC_SPEC_OUT" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-SEC_SPEC_TESTS=${SEC_SPEC_TESTS:-0}
-SEC_SPEC_PASSES=${SEC_SPEC_PASSES:-0}
-if [ "$SEC_SPEC_STATUS" -ne 0 ] \
-    || [ "$SEC_SPEC_TESTS" -lt 4 ] \
-    || [ "$SEC_SPEC_PASSES" -ne "$SEC_SPEC_TESTS" ]; then
-  echo "FAIL: auth-bypass e2e static guard (exit $SEC_SPEC_STATUS):"
-  printf '%s\n' "$SEC_SPEC_OUT"
+# deploy path. Retain that mutation-sensitive contract check, then run the
+# complete 18-file Chromium suite. API- and credential-backed probes are
+# deliberately given no live service or secrets and may skip only with the
+# verifier's exact NOT VERIFIED allocation. The PWA case likewise runs here
+# but is NOT VERIFIED because gate [40] separately rebuilds with PWA enabled
+# and requires its offline proof (INV-VERIFY-008). Security's 14 local passes
+# and seven live-API skips remain identity-bound inside the full report.
+node_test_floor 'portal security E2E assertion contract' \
+  apps/portal/e2e/security-spec-assertions.check.ts 9
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal full E2E JSON report contract' \
+  scripts/verify-portal-security-report.test.mjs 14
+[ $? -ne 0 ] && fail=1
+
+PORTAL_SECURITY_BUILD_OUT=$(env \
+  CI=true \
+  NODE_ENV=production \
+  NO_COLOR=1 \
+  FORCE_COLOR=0 \
+  VITE_API_URL=http://127.0.0.1:1/api/v1 \
+  VITE_API_BASE_URL=http://127.0.0.1:1/api/v1 \
+  VITE_SUPABASE_URL=http://127.0.0.1:54321 \
+  VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
+  VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
+  VITE_SUPABASE_PROJECT_ID=test-project \
+  VITE_SENTRY_DSN= \
+  VITE_POSTHOG_KEY= \
+  VITE_RECAPTCHA_SITE_KEY= \
+  VITE_ENABLE_ANALYTICS=false \
+  VITE_ENABLE_PWA=false \
+  VITE_ENV=production \
+  VITE_SANDBOX=1 \
+  pnpm --filter @brightpath/portal build 2>&1)
+PORTAL_SECURITY_BUILD_STATUS=$?
+if [ "$PORTAL_SECURITY_BUILD_STATUS" -ne 0 ]; then
+  echo "FAIL: portal full-E2E production build (exit $PORTAL_SECURITY_BUILD_STATUS):"
+  printf '%s\n' "$PORTAL_SECURITY_BUILD_OUT" | tail -120
+  echo "      Full portal E2E skipped: a stale dist tree must not be tested."
   fail=1
 else
-  echo "PASS ($SEC_SPEC_PASSES/$SEC_SPEC_TESTS)"
+  PORTAL_SECURITY_REPORT=$(mktemp "/tmp/brightpath-portal-security.XXXXXX")
+  PORTAL_SECURITY_REPORT_STATUS=$?
+  if [ "$PORTAL_SECURITY_REPORT_STATUS" -ne 0 ] || [ -z "$PORTAL_SECURITY_REPORT" ]; then
+    echo "FAIL: could not allocate the portal security JSON report (exit $PORTAL_SECURITY_REPORT_STATUS)."
+    fail=1
+  else
+    PORTAL_SECURITY_OUT=$(env \
+      CI=true \
+      NODE_ENV=production \
+      NO_COLOR=1 \
+      FORCE_COLOR=0 \
+      APP_URL=http://127.0.0.1:8080 \
+      API_URL=http://127.0.0.1:1/api/v1 \
+      E2E_REQUIRE_API=false \
+      E2E_SERVE_BUILD=true \
+      E2E_REQUIRE_SERVICE_WORKER=false \
+      E2E_BACKEND_URL= \
+      E2E_USER_EMAIL= \
+      E2E_USER_PASSWORD= \
+      E2E_ADMIN_EMAIL= \
+      E2E_ADMIN_PASSWORD= \
+      E2E_TEACHER_EMAIL= \
+      E2E_TEACHER_PASSWORD= \
+      E2E_PARENT_EMAIL= \
+      E2E_PARENT_PASSWORD= \
+      E2E_STUDENT_EMAIL= \
+      E2E_STUDENT_PASSWORD= \
+      E2E_FINANCE_EMAIL= \
+      E2E_FINANCE_PASSWORD= \
+      VITE_API_URL=http://127.0.0.1:1/api/v1 \
+      VITE_API_BASE_URL=http://127.0.0.1:1/api/v1 \
+      VITE_SUPABASE_URL=http://127.0.0.1:54321 \
+      VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
+      VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
+      VITE_SUPABASE_PROJECT_ID=test-project \
+      VITE_SENTRY_DSN= \
+      VITE_POSTHOG_KEY= \
+      VITE_RECAPTCHA_SITE_KEY= \
+      VITE_ENABLE_ANALYTICS=false \
+      VITE_ENABLE_PWA=false \
+      VITE_ENV=production \
+      VITE_SANDBOX=1 \
+      PLAYWRIGHT_JSON_OUTPUT_FILE="$PORTAL_SECURITY_REPORT" \
+      pnpm --filter @brightpath/portal exec playwright test \
+        --reporter=json --fail-on-flaky-tests 2>&1)
+    PORTAL_SECURITY_STATUS=$?
+    PORTAL_SECURITY_VERIFY_OUT=$(node scripts/verify-portal-security-report.mjs \
+      "$PORTAL_SECURITY_REPORT" 2>&1)
+    PORTAL_SECURITY_VERIFY_STATUS=$?
+    rm -f -- "$PORTAL_SECURITY_REPORT"
+    if [ "$PORTAL_SECURITY_STATUS" -ne 0 ] \
+        || [ "$PORTAL_SECURITY_VERIFY_STATUS" -ne 0 ]; then
+      echo "FAIL: portal full E2E (Playwright exit $PORTAL_SECURITY_STATUS, report verifier exit $PORTAL_SECURITY_VERIFY_STATUS):"
+      printf '%s\n' "$PORTAL_SECURITY_OUT" | tail -120
+      printf '%s\n' "$PORTAL_SECURITY_VERIFY_OUT"
+      fail=1
+    else
+      printf '%s\n' "$PORTAL_SECURITY_VERIFY_OUT"
+    fi
+  fi
 fi
 
 hr; echo "[33] Portal tests may not vi.mock the module under test."
@@ -1205,7 +1350,7 @@ fi
 hr; echo "[34b] Backend vacuous-test ratchet (the residue gate [11] cannot see)."
 echo "     Gate [11] ratchets try/catch-swallow blocks; gate [34] walks only"
 echo "     apps/portal/src. A backend it() with NO assertion and NO swallow was"
-echo "     invisible to both while still feeding the 99/99/99/80 coverage gate."
+echo "     invisible to both while still feeding the 99/99/99/81 coverage gate."
 echo "     Same detector as [34], pointed at backend/src with the swallow blocks"
 echo "     excluded so the number is actionable rather than a shadow of [11]."
 echo "     Floors sit JUST under the measured values (1,333 files / 19,636"
@@ -1286,13 +1431,13 @@ else
     printf '%s\n' "$FLUTTER_BUILD_OUT" | tail -30
     fail=1
   fi
-  FLUTTER_ANALYZE_OUT=$(cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter analyze --no-fatal-infos 2>&1)
+  FLUTTER_ANALYZE_OUT=$(cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter analyze 2>&1)
   if [ $? -ne 0 ]; then
-    echo "FAIL: flutter analyze (errors/warnings are fatal; infos are not):"
-    printf '%s\n' "$FLUTTER_ANALYZE_OUT" | grep -E "^[[:space:]]*(error|warning) " | head -40
+    echo "FAIL: flutter analyze (errors, warnings, and infos are fatal):"
+    printf '%s\n' "$FLUTTER_ANALYZE_OUT" | tail -40
     fail=1
   else
-    echo "PASS: flutter analyze — 0 errors, 0 warnings"
+    echo "PASS: flutter analyze — 0 errors, 0 warnings, 0 infos"
   fi
   FLUTTER_TEST_OUT=$(cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test 2>&1)
   FLUTTER_TEST_STATUS=$?
@@ -1313,6 +1458,17 @@ else
   fi
 fi
 
+hr; echo "[58] Flutter transport trust fails closed in every build."
+echo "     INV-SEC-021: API and health endpoints require HTTPS; application"
+echo "     callbacks, custom trust/socket factories, cleartext/debug trust"
+echo "     exceptions, and pre-ADR pin activation remain mechanically absent."
+node_test_floor 'Flutter transport-trust mutation proof' \
+  scripts/check-flutter-transport-trust.test.mjs 19
+[ $? -ne 0 ] && fail=1
+node scripts/check-flutter-transport-trust.mjs --selftest \
+  && node scripts/check-flutter-transport-trust.mjs
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[41] Spec-driven development: every rule is a clause, every gate"
 echo "     is traceable to one. docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
 echo "     is the loop's source of truth. Forty-two gates had accumulated with"
@@ -1322,7 +1478,41 @@ echo "     one, and the invariants in CLAUDE.md were violated dozens of times"
 echo "     because prose in a rules file is not a check. Cited paths must be"
 echo "     runner-wired checks or suite-collected tests; human agent controls"
 echo "     are separately ratcheted as PROCESS rather than mechanical proof."
-node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs
+echo "     INV-VERIFY-056: blueprint bytes, classifications, candidates,"
+echo "     dispositions, and semantic-review provenance are exact; mutable work may"
+echo "     remain explicitly incomplete, but incomplete work cannot freeze an anchor."
+node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
+  node --test scripts/check-masterpiece-lifecycle.test.mjs && \
+  node scripts/check-masterpiece-lifecycle.mjs && \
+  node scripts/check-release-authority-readiness.mjs --selftest && \
+  node scripts/check-release-authority-readiness.mjs && \
+  python_test_floor 'blueprint reconciliation mutation proofs' 23 \
+    scripts/masterpiece/test_blueprint_reconciliation.py && \
+  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 399 \
+    scripts/masterpiece/test_engineering_graph.py \
+    scripts/masterpiece/test_engineering_graph_runtime.py \
+    scripts/masterpiece/test_graph_authorities.py \
+    scripts/masterpiece/test_graph_controller.py \
+    scripts/masterpiece/test_graph_handoffs.py \
+    scripts/masterpiece/test_graph_bootstrap.py \
+    scripts/masterpiece/test_graph_workspace.py \
+    scripts/masterpiece/test_graph_admission.py \
+    scripts/masterpiece/test_graph_scopes.py \
+    scripts/masterpiece/test_graph_completion.py \
+    scripts/masterpiece/test_graph_dashboard.py \
+    scripts/masterpiece/test_graph_execution.py \
+    scripts/masterpiece/test_graph_integration.py \
+    scripts/masterpiece/test_graph_product_tasks.py \
+    scripts/masterpiece/test_graph_product_declarations.py \
+    scripts/masterpiece/test_graph_product_execution.py \
+    scripts/masterpiece/test_graph_blueprint_capture.py \
+    scripts/masterpiece/test_graph_blueprint_initial.py \
+    scripts/masterpiece/test_graph_product_compact.py \
+    scripts/masterpiece/test_graph_product_generated.py \
+    scripts/masterpiece/test_graph_generated.py \
+    scripts/masterpiece/test_graph_agent_topology.py && \
+  python3 scripts/masterpiece/build_blueprint_task_catalog.py --root . --check && \
+  python3 scripts/masterpiece/blueprint_reconciliation.py --root . --structure
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[42] DTO validation bounds fit the columns they ultimately write."
@@ -1384,24 +1574,27 @@ node scripts/check-prisma-applied-native-types.mjs --selftest && node scripts/ch
 
 hr; echo "[48] Clean-sweep state is derived from frozen, exclusive evidence."
 echo "     INV-VERIFY-026/INV-VERIFY-027/INV-VERIFY-028/INV-VERIFY-030/"
-echo "     INV-VERIFY-031/INV-VERIFY-032/INV-VERIFY-033/INV-VERIFY-034: exact lane"
+echo "     INV-VERIFY-031/INV-VERIFY-032/INV-VERIFY-033/INV-VERIFY-034/"
+echo "     INV-VERIFY-045/INV-VERIFY-046/INV-VERIFY-047/INV-VERIFY-048/"
+echo "     INV-VERIFY-049/INV-VERIFY-050/INV-VERIFY-051: exact lane"
 echo "     + recovered-fleet receipts, every"
 echo "     historical-origin roll-forward, manifest-derived <=40-file angle/surface,"
 echo "     frozen repeat identity,"
 echo "     bounded detector fan-out, canonical ordered verification, explicit origin"
 echo "     correction, an exact live-tree reachability denominator, source-exact"
 echo "     candidates, durable repeat replay, and mode-safe atomic publication"
-echo "     reject mutations."
+echo "     reject mutations; detector execution is binary/model/config pinned,"
+echo "     sensitivity-calibrated at the production envelope, and event-durable."
 python3 scripts/masterpiece/reachability.py --check
 [ $? -ne 0 ] && fail=1
-python_test_floor 'masterpiece Python control-plane proofs' 50 \
+python_test_floor 'masterpiece Python control-plane proofs' 143 \
   scripts/masterpiece/test_control_plane.py \
   scripts/masterpiece/test_coverage_contract.py \
   scripts/masterpiece/test_loop_learning.py \
   scripts/masterpiece/test_reachability.py \
   scripts/masterpiece/test_fix_waves.py
 [ $? -ne 0 ] && fail=1
-node_test_floor 'masterpiece frozen-runner mutation proof' scripts/masterpiece/run-round.test.mjs 35
+node_test_floor 'masterpiece frozen-runner mutation proof' scripts/masterpiece/run-round.test.mjs 48
 [ $? -ne 0 ] && fail=1
 node_test_floor 'masterpiece archived-workflow recovery proof' scripts/masterpiece/recover-clause-workflow.test.mjs 5
 [ $? -ne 0 ] && fail=1

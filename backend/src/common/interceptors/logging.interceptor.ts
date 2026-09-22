@@ -44,8 +44,8 @@ export class LoggingInterceptor implements NestInterceptor {
     req.requestId = requestId;
     res.setHeader('X-Request-Id', requestId);
 
-    // Log only the route template / pathname — never req.url, which carries the
-    // query string (SSE ?token=<JWT>, ?studentId=, search terms) into logs.
+    // Log only the route template / pathname — never req.url, which may carry
+    // signed URLs, search terms, or other sensitive query values into logs.
     const path = req.route?.path ?? req.path;
 
     return next.handle().pipe(

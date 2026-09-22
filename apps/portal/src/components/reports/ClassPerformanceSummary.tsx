@@ -7,9 +7,9 @@ import { formatScoreRange } from './classReportExport';
 
 interface ClassPerformanceSummaryProps {
   performance: {
-    avgScore: number;
+    avgScore: number | string;
     totalStudents: number;
-    passRate: number;
+    passRate: number | string;
     lowestScore: number | null | undefined;
     highestScore: number | null | undefined;
   };

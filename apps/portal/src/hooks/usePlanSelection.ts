@@ -15,8 +15,7 @@ import {
   type PlanDefinition,
   type PlanEntitlement
 } from "@/lib/api/plans";
-import { createStripePaymentIntent } from "@/lib/services/edgeFunctionService";
-import { getPlatformStripeSettings } from "@/lib/api/payments";
+import { createSubscriptionStripeIntent } from "@/lib/api/financial/subscription-payment-initiation";
 
 // ============================================================================
 // TYPES
@@ -58,15 +57,11 @@ export function useUpgradePlan(_currentPlanId?: string | undefined) {
       const change = await upgradeTenantPlan(planId, billingCycle);
 
       if (change.kind === "checkout") {
-        const settings = await getPlatformStripeSettings();
-        if (!settings?.enabled || !settings.publishable_key) {
-          throw new Error("Card checkout is not currently available");
-        }
-        // The edge function derives amount/currency from this tenant invoice;
-        // these display fields are never trusted as payment authorization.
-        const intent = await createStripePaymentIntent({
-          invoice_id: change.invoice_id,
-        });
+        // Nest derives amount/currency from the caller's tenant invoice and
+        // returns the matching browser key in the same response; display
+        // fields and a separately sampled provider configuration are never
+        // trusted.
+        const intent = await createSubscriptionStripeIntent(change.invoice_id);
         if (!intent?.client_secret) {
           throw new Error("Payment provider did not return a checkout session");
         }
@@ -81,7 +76,7 @@ export function useUpgradePlan(_currentPlanId?: string | undefined) {
         return {
           ...change,
           client_secret: intent.client_secret,
-          publishable_key: settings.publishable_key,
+          publishable_key: intent.publishable_key,
         };
       }
 

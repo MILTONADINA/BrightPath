@@ -105,7 +105,7 @@ describe('ClassReportCard', () => {
   });
 
   describe('buildClassPerformanceExportRows', () => {
-    // Regression: the edge function returns profileMap as a plain JSON object,
+    // Regression: the API returns profileMap as a plain JSON object,
     // not a Map. The old code called profileMap.get(...) which threw
     // "profileMap.get is not a function" and silently broke Export Report.
     const performanceData = {
@@ -158,6 +158,24 @@ describe('ClassReportCard', () => {
         ],
       });
       expect(rows).toEqual([{ Student: 'N/A', Assessment: 'N/A', Score: 50 }]);
+    });
+
+    it('keeps an unavailable score explicit instead of inventing zero', () => {
+      const rows = buildClassPerformanceExportRows({
+        profileMap: { 'p-1': 'Ada Lovelace' },
+        students: [{ student_id: 's-1', students: { profile_id: 'p-1' } }],
+        grades: [
+          {
+            score: null,
+            student_id: 's-1',
+            assessment_id: 'a-1',
+            assessments: { name: 'Midterm' },
+          },
+        ],
+      });
+      expect(rows).toEqual([
+        { Student: 'Ada Lovelace', Assessment: 'Midterm', Score: 'N/A' },
+      ]);
     });
   });
 });

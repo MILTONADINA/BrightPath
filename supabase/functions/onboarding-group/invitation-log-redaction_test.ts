@@ -46,7 +46,7 @@ Deno.env.set("SUPABASE_ANON_KEY", "anon-key-for-tests");
 Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key-for-tests");
 
 const loaded = await loadEdgeHandler(new URL("./index.ts", import.meta.url), {
-  "https://deno.land/std@0.220.0/http/server.ts": new URL(
+  "../_shared/release-contained-serve.ts": new URL(
     "../_shared/testing/serve-capture.ts",
     import.meta.url,
   ).href,

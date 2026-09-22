@@ -78,7 +78,7 @@ describe('APIKeysTab', () => {
     expect(container).toBeTruthy();
     expect(screen.getByText('API-key authentication is not available')).toBeInTheDocument();
     expect(screen.getByText('Stored only')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Issuance unavailable' })).toBeDisabled();
+    expect(screen.queryByText('Issuance unavailable')).not.toBeInTheDocument();
     expect(screen.queryByText('Active')).not.toBeInTheDocument();
     expect(screen.queryByText('Create API Key')).not.toBeInTheDocument();
   });

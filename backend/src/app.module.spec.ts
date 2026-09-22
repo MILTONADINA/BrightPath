@@ -1,8 +1,9 @@
 import { ConfigModule } from '@nestjs/config';
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { CommonModule } from './common/common.module';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { HealthModule } from './health/health.module';
+import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 
 // AppModule validates production configuration as soon as it is imported.
 // This suite inspects Nest decorator metadata only, so replace the ConfigModule
@@ -72,6 +73,21 @@ describe('AppModule', () => {
         p.provide?.toString() === 'APP_GUARD' || p.provide === 'APP_GUARD',
     );
     expect(guards.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('registers the fail-closed release boundary as the first global guard', () => {
+    const providers = Reflect.getMetadata('providers', AppModule) as Array<{
+      provide?: unknown;
+      useClass?: unknown;
+    }>;
+    const guards = providers.filter(
+      (provider) => provider.provide === APP_GUARD,
+    );
+
+    expect(guards[0]).toEqual({
+      provide: APP_GUARD,
+      useClass: ReleaseAdmissionGuard,
+    });
   });
 
   it('should include ResponseInterceptor as APP_INTERCEPTOR', () => {

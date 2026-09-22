@@ -25,7 +25,7 @@
 // Delivery tracking is persisted into the existing `metadata` jsonb column
 // (read-merge-write); the top-level whatsapp_sent/_at/_message_id columns do
 // not exist on user_invitations, so the pre-fix write was a permanent no-op.
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";

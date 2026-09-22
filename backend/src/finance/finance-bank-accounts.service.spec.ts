@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   ConflictException,
   NotFoundException,
-  NotImplementedException,
 } from '@nestjs/common';
 import { FinanceBankAccountsService } from './finance-bank-accounts.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -98,20 +97,6 @@ describe('FinanceBankAccountsService', () => {
     await expect(service.getOne(U, 'b-x')).rejects.toThrow(NotFoundException);
   });
 
-  it('sync confirms ownership then fails 501 (no bank feed)', async () => {
-    await expect(service.sync(U, 'b-1')).rejects.toThrow(
-      NotImplementedException,
-    );
-    expect(prisma.bank_accounts.findFirst).toHaveBeenCalled();
-  });
-
-  it('transactions confirms ownership then fails 501 instead of fabricating empty', async () => {
-    await expect(service.transactions(U, 'b-1')).rejects.toThrow(
-      NotImplementedException,
-    );
-    expect(prisma.bank_accounts.findFirst).toHaveBeenCalled();
-  });
-
   it('degrades without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     expect(await service.list(U)).toEqual([]);
@@ -165,13 +150,6 @@ describe('FinanceBankAccountsService', () => {
       currency: 'USD',
       is_primary: true,
     });
-  });
-
-  it('transactions confirms ownership then 404s when the row is in another tenant', async () => {
-    prisma.bank_accounts.findFirst.mockResolvedValueOnce(null);
-    await expect(service.transactions(U, 'b-x')).rejects.toThrow(
-      NotFoundException,
-    );
   });
 
   // ==========================================================================

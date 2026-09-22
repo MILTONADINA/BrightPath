@@ -1,7 +1,6 @@
 import {
   Controller,
   Get,
-  Post,
   Patch,
   Param,
   Query,
@@ -18,7 +17,6 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { toValidDate } from '../common/date-query.helper';
-import { CreateSchoolDto } from './dto/create-school.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import {
   OwnerNetworkMetricsResponse,
@@ -64,45 +62,6 @@ export class OwnerController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.organizationService.updateOrganization(id, tenantId, dto);
-  }
-
-  @Get('organizations/:id/schools')
-  @ApiOperation({ summary: 'List schools under an organization' })
-  @Roles(UserRole.OWNER)
-  findOrganizationSchools(
-    @Param('id', ParseUUIDPipe) organizationId: string,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.ownerService.findOrganizationSchools(organizationId, tenantId);
-  }
-
-  @Post('organizations/:id/schools')
-  @ApiOperation({ summary: 'Create a school under an organization' })
-  @Roles(UserRole.OWNER)
-  createSchool(
-    @Param('id', ParseUUIDPipe) organizationId: string,
-    @Body() dto: CreateSchoolDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.ownerService.createSchool(
-      organizationId,
-      tenantId,
-      dto,
-      req.user?.sub ?? '',
-    );
-  }
-
-  @Get('organizations/:id/available-principals')
-  @ApiOperation({ summary: 'Get available principals for an organization' })
-  @Roles(UserRole.OWNER)
-  getAvailablePrincipals(
-    @Param('id', ParseUUIDPipe) organizationId: string,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.ownerService.getAvailablePrincipals(organizationId, tenantId);
   }
 
   @Get('network/stats')

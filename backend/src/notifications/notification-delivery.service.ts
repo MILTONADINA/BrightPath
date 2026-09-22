@@ -1,4 +1,4 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { QueueService } from '../queues/queue.service';
 import {
@@ -15,7 +15,6 @@ import {
   ExplicitOptOuts,
   OPT_OUTS_UNSET,
 } from './notification-fanout-policy.helper';
-import { EventsService } from '../events/events.service';
 import { isInNotificationQuietHours } from './notification-quiet-hours.helper';
 import type { SmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
 
@@ -29,7 +28,6 @@ export class NotificationDeliveryService {
     private readonly prisma: PrismaService,
     private readonly queueService: QueueService,
     private readonly pushService: NotificationPushService,
-    @Optional() private readonly events?: EventsService,
   ) {}
 
   isInQuietHours(start: string, end: string, timezone: string): boolean {
@@ -112,17 +110,6 @@ export class NotificationDeliveryService {
       channels,
       results,
     );
-    if (outcome === 'sent') {
-      this.events?.emitNotification(
-        notification.tenantId,
-        notification.userId,
-        {
-          id: savedNotification.id,
-          title: notification.title,
-          type: notification.type,
-        },
-      );
-    }
     return outcome;
   }
 

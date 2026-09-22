@@ -29,7 +29,6 @@ import { CreateCourseMaterialDto } from '../../lms/dto/create-course-material.dt
 import { TrackMaterialProgressDto } from '../../lms/dto/material-progress.dto';
 import { CourseUnitImportRowDto } from '../../misc/dto/misc-misc.dto';
 import { CreateOfflinePackDto } from '../../offline/dto/create-offline-pack.dto';
-import { CreateApiKeyDto } from '../../security/dto/security-onprem.dto';
 import { CreateTimetableEntryDto } from '../../timetable/dto/timetable.dto';
 import {
   CreateRouteDto,
@@ -120,7 +119,6 @@ const INT4_WRITERS: ReadonlyArray<readonly [string, DtoConstructor, string]> = [
     CourseUnitImportRowDto,
     'order_number',
   ],
-  ['CreateApiKeyDto.rate_limit', CreateApiKeyDto, 'rate_limit'],
   [
     'CreateTimetableEntryDto.period_number',
     CreateTimetableEntryDto,

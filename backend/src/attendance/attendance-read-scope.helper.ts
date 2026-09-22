@@ -2,6 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { normalizeRole } from '../auth/app-roles';
 import {
+  type ActorRoleRow,
   resolveActorRoleRows,
   roleRowsAuthorizingCapabilities,
 } from '../common/organization-scope.helper';
@@ -25,6 +26,7 @@ export async function attendanceClassReadWhere(
   tenantId: string,
   userId: string,
   roles: readonly string[] = [],
+  roleRowsSnapshot?: readonly ActorRoleRow[],
 ): Promise<Prisma.classesWhereInput> {
   const requested = new Set(
     roles
@@ -32,7 +34,7 @@ export async function attendanceClassReadWhere(
       .filter((role): role is NonNullable<typeof role> => role !== null),
   );
   const roleRows = roleRowsAuthorizingCapabilities(
-    await resolveActorRoleRows(prisma, tenantId, userId),
+    roleRowsSnapshot ?? (await resolveActorRoleRows(prisma, tenantId, userId)),
     ATTENDANCE_STAFF_READ_ROLES,
   ).filter((row) => {
     const role = normalizeRole(row.role);

@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PRINCIPAL_ACTIVE_EMPLOYMENT } from './owner-principal-assign.helper';
 
 export async function getAvailablePrincipals(
   prisma: PrismaService,
@@ -12,7 +13,9 @@ export async function getAvailablePrincipals(
       organization_id: organizationId,
       tenant_id: tenantId,
       designation: { contains: 'principal', mode: 'insensitive' },
+      employment_status: { in: [...PRINCIPAL_ACTIVE_EMPLOYMENT] },
       deleted_at: null,
+      profiles: { is: { tenant_id: tenantId, archived_at: null } },
     },
     select: {
       id: true,
@@ -23,14 +26,12 @@ export async function getAvailablePrincipals(
     },
     take: 100,
   });
-  // Prisma runs as service_role and relation joins do not inherit the staff
-  // tenant predicate. Keep a malformed cross-tenant profile from crossing the
-  // owner boundary, while preserving the public picker shape.
+  // The assignment mutation accepts an auth user id, not a staff-row id. Keep
+  // this boundary flat and identical to the portal contract so selecting a
+  // rendered candidate cannot submit the wrong identifier.
   return rows.map((row) => ({
-    ...row,
-    profiles:
-      row.profiles?.tenant_id === tenantId
-        ? (({ tenant_id: _tenantId, ...profile }) => profile)(row.profiles)
-        : null,
+    id: row.user_id,
+    full_name: row.profiles?.full_name ?? null,
+    email: row.profiles?.email ?? null,
   }));
 }

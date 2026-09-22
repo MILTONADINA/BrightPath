@@ -8,27 +8,12 @@ import { PGlite } from '@electric-sql/pglite';
 const here = dirname(fileURLToPath(import.meta.url));
 const migrations = resolve(process.env.MIGRATIONS_DIR ?? join(here, '..'));
 const boundaryMigration =
-  '20260822132000_enforce_postgrest_privilege_boundaries.sql';
+  '20260904220000_emergency_supabase_boundary_containment.sql';
 const organizationMigration =
   '20260822010000_r122_org_scope_and_grade_release_claims.sql';
 
-const AUTHENTICATED_GRANTS = new Map([
-  ['conversation_messages', new Set(['SELECT'])],
-  ['notifications', new Set(['SELECT'])],
-]);
-
-const ANON_SELECT_TABLES = new Set([
-  'currency_rates',
-  'department_presets',
-  'plan_definitions',
-  'plan_entitlements',
-  'plan_features',
-  'plan_templates',
-  'pricing_tiers',
-  'subscription_addons',
-  'subscription_plans',
-  'supported_locales',
-]);
+const AUTHENTICATED_GRANTS = new Map();
+const ANON_SELECT_TABLES = new Set();
 
 function stripComments(sql) {
   return sql
@@ -86,10 +71,6 @@ function parseBrowserGrants(fileName, sql) {
   return grants;
 }
 
-function assertSameSet(actual, expected, message) {
-  assert.deepEqual([...actual].sort(), [...expected].sort(), message);
-}
-
 async function migrationFiles() {
   return (await readdir(migrations))
     .filter((name) => /^\d{14}_.+\.sql$/.test(name))
@@ -134,8 +115,18 @@ test('the full corpus is walked and every post-repair browser grant is classifie
     );
     assert.doesNotMatch(
       clean,
-      /\bGRANT\s+EXECUTE\s+ON(?:\s+ALL)?\s+(?:FUNCTIONS?|ROUTINES?|PROCEDURES?)\s+(?:IN\s+SCHEMA\s+)?public\b[^;]*\bTO\s+"?(?:anon|authenticated|PUBLIC)"?\b/i,
-      `${fileName} must not expose a public RPC to a browser role`,
+      /\bGRANT\s+EXECUTE\s+ON(?:\s+ALL)?\s+(?:FUNCTIONS?|ROUTINES?|PROCEDURES?)\s+(?:IN\s+SCHEMA\s+)?(?:public|graphql_public|storage|realtime)\b[^;]*\bTO\s+"?(?:anon|authenticated|PUBLIC)"?\b/i,
+      `${fileName} must not expose a provider routine to a browser role`,
+    );
+    assert.doesNotMatch(
+      clean,
+      /\bGRANT\b[^;]*\bON\s+SCHEMA\s+(?:public|graphql_public|storage|realtime)\b[^;]*\bTO\s+"?(?:anon|authenticated|PUBLIC)"?\b/i,
+      `${fileName} must not restore a browser data-plane schema grant`,
+    );
+    assert.doesNotMatch(
+      clean,
+      /ALTER\s+PUBLICATION\s+"?supabase_realtime"?\s+ADD\s+TABLE/i,
+      `${fileName} must not restore direct Postgres Changes`,
     );
     assert.doesNotMatch(
       clean,
@@ -169,23 +160,23 @@ test('the full corpus is walked and every post-repair browser grant is classifie
   );
   assert.match(
     boundarySql,
-    /REVOKE\s+ALL\s+PRIVILEGES\s+ON\s+ALL\s+TABLES\s+IN\s+SCHEMA\s+public\s+FROM\s+anon\s*,\s*authenticated\s*,\s*PUBLIC/i,
+    /REVOKE\s+ALL\s+PRIVILEGES\s+ON\s+ALL\s+TABLES\s+IN\s+SCHEMA\s+%I\s+FROM\s+anon\s*,\s*authenticated\s*,\s*PUBLIC/i,
     'the boundary must neutralize all historical table grants itself',
   );
   assert.match(
     boundarySql,
-    /REVOKE\s+ALL\s+PRIVILEGES\s+ON\s+ALL\s+SEQUENCES\s+IN\s+SCHEMA\s+public\s+FROM\s+anon\s*,\s*authenticated\s*,\s*PUBLIC/i,
+    /REVOKE\s+ALL\s+PRIVILEGES\s+ON\s+ALL\s+SEQUENCES\s+IN\s+SCHEMA\s+%I\s+FROM\s+anon\s*,\s*authenticated\s*,\s*PUBLIC/i,
   );
   assert.match(
     boundarySql,
-    /REVOKE\s+EXECUTE\s+ON\s+ALL\s+ROUTINES\s+IN\s+SCHEMA\s+public\s+FROM\s+anon\s*,\s*authenticated\s*,\s*PUBLIC/i,
+    /REVOKE\s+EXECUTE\s+ON\s+ALL\s+ROUTINES\s+IN\s+SCHEMA\s+%I\s+FROM\s+anon\s*,\s*authenticated\s*,\s*PUBLIC/i,
   );
   assert.match(
     boundarySql,
-    /ALTER\s+DEFAULT\s+PRIVILEGES\s+FOR\s+ROLE\s+%I\s+IN\s+SCHEMA\s+public\s+REVOKE\s+ALL\s+PRIVILEGES\s+ON\s+TABLES/i,
+    /ALTER\s+DEFAULT\s+PRIVILEGES\s+FOR\s+ROLE\s+%I\s+IN\s+SCHEMA\s+%I\s+REVOKE\s+ALL\s+PRIVILEGES\s+ON\s+TABLES/i,
     'default ACL repair must target each actual object owner',
   );
-  assert.ok(grants.length > 0, 'the corrective auth grants must be observed');
+  assert.equal(grants.length, 0, 'the final boundary has no browser grants');
   for (const grant of grants) {
     if (grant.role === 'service_role') continue;
     if (grant.role === 'public') {
@@ -199,21 +190,13 @@ test('the full corpus is walked and every post-repair browser grant is classifie
         allowed,
         `${grant.fileName} grants authenticated access to non-auth table ${grant.table}`,
       );
-      assertSameSet(
-        grant.privileges,
-        allowed,
-        `${grant.fileName} broadens authenticated privileges on ${grant.table}`,
-      );
+      assert.deepEqual([...grant.privileges], [...allowed]);
     } else if (grant.role === 'anon') {
       assert.ok(
         ANON_SELECT_TABLES.has(grant.table),
         `${grant.fileName} grants anon access to non-public table ${grant.table}`,
       );
-      assertSameSet(
-        grant.privileges,
-        new Set(['SELECT']),
-        `${grant.fileName} grants anon a mutation privilege on ${grant.table}`,
-      );
+      assert.deepEqual([...grant.privileges], ['SELECT']);
     } else {
       assert.fail(
         `${grant.fileName} grants ${grant.table} to unaudited role ${grant.role}`,
@@ -250,30 +233,31 @@ test('the grant detector rejects the previously invisible tenant-table bypass', 
   assert.equal(indirectGrant.role, 'browser_parent');
 });
 
-test('corrective migration restores only approved realtime flows', async () => {
+test('final containment restores no direct data or Realtime exception', async () => {
   const sql = await readFile(join(migrations, boundaryMigration), 'utf8');
-  for (const table of AUTHENTICATED_GRANTS.keys()) {
-    assert.match(sql, new RegExp(`public\\.${table}`, 'i'));
-  }
   assert.doesNotMatch(
     sql,
-    /GRANT\s+(?:SELECT|INSERT)[^;]*public\.user_consents[^;]*TO authenticated/i,
+    /GRANT\s+(?:SELECT|INSERT|UPDATE|DELETE)[^;]*(?:anon|authenticated)/i,
   );
   assert.match(
     sql,
-    /conv_messages_select[\s\S]*?app_private\.is_active_conversation_participant\(conversation_id\)/i,
+    /ALTER PUBLICATION %I DROP TABLE %I\.%I/i,
   );
   assert.match(
     sql,
-    /notifications_select[\s\S]*?recipient_id\s*=\s*\(SELECT auth\.uid\(\)\)/i,
+    /ARRAY\['public', 'app_private'\]/i,
   );
-  assert.doesNotMatch(
+  assert.match(
     sql,
-    /GRANT\s+(?:INSERT|UPDATE|DELETE)[^;]*ON(?:\s+TABLE)?\s+public\.(?:audit_logs|departments|profiles|user_security_preferences)[^;]*TO authenticated/i,
+    /hosted `postgres` cannot rewrite grants owned by[\s\S]*?`supabase_admin`\/`supabase_storage_admin`/i,
+  );
+  assert.match(
+    sql,
+    /Supabase Auth is intentionally NOT changed here/i,
   );
 });
 
-test('the replacement pair encodes every owner precondition before cutover', async () => {
+test('the finalizer encodes every owner precondition before cutover', async () => {
   const boundary = stripComments(
     await readFile(join(migrations, boundaryMigration), 'utf8'),
   );
@@ -284,32 +268,44 @@ test('the replacement pair encodes every owner precondition before cutover', asy
   assert.equal((boundary.match(/\bBEGIN\s*;/gi) ?? []).length, 1);
   assert.equal((boundary.match(/\bCOMMIT\s*;/gi) ?? []).length, 1);
   assert.ok(
-    boundary.indexOf('to_regclass') <
+    boundary.indexOf("to_regclass('storage.buckets')") <
       boundary.indexOf('REVOKE ALL PRIVILEGES ON ALL TABLES'),
-    'to_regclass preflight must precede the first table ACL mutation',
-  );
-  assert.match(boundary, /CREATE SCHEMA IF NOT EXISTS app_private/i);
-  assert.doesNotMatch(boundary, /current_user_tenant_id/i);
-  assert.match(
-    boundary,
-    /conv_messages_select[\s\S]*?app_private\.is_active_conversation_participant\(conversation_id\)/i,
+    'provider/bucket preflight must precede the first ACL mutation',
   );
   assert.match(
     boundary,
-    /REVOKE EXECUTE ON ALL ROUTINES IN SCHEMA public[\s\S]*?FROM anon, authenticated, PUBLIC/i,
+    /public Storage buckets remain/i,
+  );
+  assert.match(
+    boundary,
+    /REVOKE EXECUTE ON ALL ROUTINES IN SCHEMA %I FROM anon, authenticated, PUBLIC/i,
   );
   assert.match(boundary, /has_table_privilege\s*\(/i);
   assert.match(boundary, /has_any_column_privilege\s*\(/i);
   assert.match(boundary, /has_sequence_privilege\s*\(/i);
   assert.match(boundary, /has_function_privilege\s*\(/i);
+  assert.match(boundary, /has_schema_privilege\s*\(/i);
   assert.match(
     boundary,
-    /ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public REVOKE ALL PRIVILEGES ON TABLES/i,
+    /ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA %I REVOKE ALL PRIVILEGES ON TABLES/i,
   );
-  assert.match(boundary, /relation\.relrowsecurity/i);
   assert.match(
     boundary,
-    /REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public[\s\S]*?GRANT SELECT ON TABLE[\s\S]*?public\.supported_locales[\s\S]*?TO anon/i,
+    /DROP POLICY %I ON %I\.%I/i,
+  );
+  assert.match(
+    boundary,
+    /unnest\(policy\.roles\)[\s\S]*?pg_has_role\('authenticated', role\.oid, 'USAGE'\)/i,
+    'policy removal must include policies granted through inherited roles',
+  );
+  assert.match(
+    boundary,
+    /ALTER PUBLICATION %I DROP TABLE %I\.%I/i,
+  );
+  assert.doesNotMatch(
+    boundary,
+    /(?:REVOKE|DROP)[^;]*(?:SCHEMA|ON)\s+auth\b/i,
+    'the emergency data-plane migration must preserve Supabase Auth',
   );
 
   assert.ok(
@@ -337,6 +333,79 @@ test('the replacement pair encodes every owner precondition before cutover', asy
     organization,
     /CREATE OR REPLACE FUNCTION public\.is_org_admin\(\)[\s\S]*?SELECT false[\s\S]*?REVOKE ALL ON FUNCTION public\.is_org_admin\(\)/i,
   );
+});
+
+test('the never-applied R122 repair excludes provider-owned default ACLs', async () => {
+  const sql = await readFile(join(migrations, '20260822132000_enforce_postgrest_privilege_boundaries.sql'), 'utf8');
+  const block = sql.match(
+    /DO \$default_privileges\$[\s\S]*?\$default_privileges\$;/,
+  )?.[0];
+  assert.ok(block, 'the corrected default-privilege block must exist');
+  assert.match(block, /WHERE role\.oid = current_user::regrole/);
+  assert.doesNotMatch(block, /SELECT defaults\.defaclrole/);
+
+  const database = new PGlite();
+  try {
+    await database.exec(`
+      CREATE ROLE anon;
+      CREATE ROLE authenticated;
+      CREATE ROLE migration_runner BYPASSRLS;
+      CREATE ROLE provider_admin;
+      GRANT CREATE, USAGE ON SCHEMA public TO migration_runner;
+
+      SET ROLE provider_admin;
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public
+        GRANT SELECT ON TABLES TO PUBLIC;
+      RESET ROLE;
+
+      SET ROLE migration_runner;
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public
+        GRANT SELECT ON TABLES TO anon, authenticated;
+    `);
+    await database.exec(block);
+
+    const defaults = await database.query(`
+      SELECT
+        EXISTS (
+          SELECT 1
+          FROM pg_default_acl default_acl
+          JOIN pg_roles owner_role
+            ON owner_role.oid = default_acl.defaclrole
+          CROSS JOIN LATERAL aclexplode(default_acl.defaclacl) acl
+          WHERE owner_role.rolname = 'migration_runner'
+            AND acl.grantee IN (
+              0::oid,
+              'anon'::regrole::oid,
+              'authenticated'::regrole::oid
+            )
+        ) AS runner_browser_default,
+        EXISTS (
+          SELECT 1
+          FROM pg_default_acl default_acl
+          JOIN pg_roles owner_role
+            ON owner_role.oid = default_acl.defaclrole
+          CROSS JOIN LATERAL aclexplode(default_acl.defaclacl) acl
+          WHERE owner_role.rolname = 'provider_admin'
+            AND acl.grantee = 0::oid
+        ) AS provider_default_preserved
+    `);
+    assert.deepEqual(defaults.rows, [
+      { runner_browser_default: false, provider_default_preserved: true },
+    ]);
+
+    const mutant = block.replace(
+      'WHERE role.oid = current_user::regrole',
+      "WHERE role.rolname IN (current_user, 'provider_admin')",
+    );
+    assert.notEqual(mutant, block, 'provider-owner mutation target must exist');
+    await assert.rejects(
+      database.exec(mutant),
+      (error) => error?.code === '42501',
+      'enumerating a provider-owned default ACL must reproduce the hosted denial',
+    );
+  } finally {
+    await database.close();
+  }
 });
 
 test('server edge paths do not depend on authenticated business-table grants', async () => {
@@ -393,399 +462,284 @@ test('server edge paths do not depend on authenticated business-table grants', a
   assert.doesNotMatch(retiredExport, /createClient|\.from\s*\(/);
 });
 
-test('to_regclass preflight aborts before the historical ACL can be partially revoked', async () => {
+async function hostileBoundaryDatabase({ publicBucket = false } = {}) {
   const database = new PGlite();
+  await database.exec(`
+    CREATE ROLE anon;
+    CREATE ROLE authenticated;
+    CREATE ROLE service_role BYPASSRLS;
+    CREATE ROLE supabase_auth_admin;
+    CREATE ROLE supabase_storage_admin;
+    CREATE ROLE legacy_browser_grants;
+    GRANT legacy_browser_grants TO authenticated;
+
+    CREATE SCHEMA auth;
+    CREATE SCHEMA storage;
+    CREATE SCHEMA realtime;
+    CREATE SCHEMA graphql_public;
+
+    CREATE TABLE auth.users (id uuid PRIMARY KEY);
+    CREATE TABLE storage.buckets (
+      id text PRIMARY KEY,
+      public boolean NOT NULL DEFAULT false
+    );
+    CREATE TABLE storage.objects (
+      id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      bucket_id text NOT NULL,
+      name text NOT NULL
+    );
+    CREATE TABLE realtime.messages (id bigint PRIMARY KEY, body text);
+    CREATE TABLE graphql_public.catalogue (id bigint PRIMARY KEY);
+    CREATE TABLE public.profiles (
+      id uuid PRIMARY KEY,
+      tenant_id uuid,
+      status text
+    );
+    CREATE TABLE public.user_roles (
+      id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      user_id uuid NOT NULL,
+      tenant_id uuid,
+      role text NOT NULL
+    );
+    CREATE TABLE public.conversation_messages (id bigint PRIMARY KEY, body text);
+    CREATE TABLE public.notifications (id bigint PRIMARY KEY, body text);
+    CREATE TABLE public.supported_locales (id bigint PRIMARY KEY);
+
+    CREATE FUNCTION public.get_user_tenant_id() RETURNS uuid
+      LANGUAGE sql STABLE AS 'SELECT NULL::uuid';
+    CREATE FUNCTION graphql_public.graphql() RETURNS integer
+      LANGUAGE sql STABLE AS 'SELECT 1';
+
+    ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.conversation_messages ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.supported_locales ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE storage.buckets ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE realtime.messages ENABLE ROW LEVEL SECURITY;
+
+    CREATE POLICY profiles_self_assignment ON public.profiles
+      FOR ALL TO authenticated USING (true) WITH CHECK (true);
+    CREATE POLICY user_roles_self_escalation ON public.user_roles
+      FOR ALL TO authenticated USING (true) WITH CHECK (true);
+    CREATE POLICY messages_direct_read ON public.conversation_messages
+      FOR SELECT TO authenticated USING (true);
+    CREATE POLICY notifications_direct_read ON public.notifications
+      FOR SELECT TO authenticated USING (true);
+    CREATE POLICY catalog_direct_read ON public.supported_locales
+      FOR SELECT TO anon USING (true);
+    CREATE POLICY storage_general_access ON storage.objects
+      FOR ALL TO authenticated USING (true) WITH CHECK (true);
+    CREATE POLICY realtime_general_access ON realtime.messages
+      FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+    GRANT USAGE ON SCHEMA public, graphql_public, storage, realtime
+      TO anon, authenticated;
+    GRANT SELECT ON ALL TABLES IN SCHEMA public TO anon;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public
+      TO authenticated;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA storage, realtime
+      TO authenticated;
+    GRANT SELECT ON ALL TABLES IN SCHEMA graphql_public TO anon, authenticated;
+    GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public, graphql_public
+      TO anon, authenticated;
+    GRANT SELECT, UPDATE (tenant_id, status) ON public.profiles
+      TO legacy_browser_grants;
+    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public, storage
+      TO anon, authenticated, legacy_browser_grants;
+
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT SELECT ON TABLES TO anon;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO authenticated;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT USAGE, SELECT ON SEQUENCES TO anon, authenticated;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT EXECUTE ON FUNCTIONS TO anon, authenticated;
+
+    GRANT USAGE ON SCHEMA auth TO supabase_auth_admin;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON auth.users TO supabase_auth_admin;
+    GRANT USAGE ON SCHEMA storage TO supabase_storage_admin;
+    GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA storage
+      TO supabase_storage_admin;
+    GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA storage
+      TO supabase_storage_admin;
+
+    CREATE PUBLICATION supabase_realtime FOR TABLE
+      public.conversation_messages,
+      public.notifications;
+
+    INSERT INTO storage.buckets (id, public)
+    VALUES ('uploads', ${publicBucket ? 'true' : 'false'});
+    INSERT INTO auth.users (id)
+    VALUES ('11111111-1111-4111-8111-111111111111');
+    INSERT INTO public.profiles (id, tenant_id, status)
+    VALUES (
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'active'
+    );
+    INSERT INTO public.conversation_messages (id, body)
+    VALUES (1, 'private message');
+    INSERT INTO public.notifications (id, body)
+    VALUES (1, 'private notification');
+    INSERT INTO public.supported_locales (id) VALUES (1);
+  `);
+  return database;
+}
+
+test('public-bucket preflight aborts before any ACL or publication mutation', async () => {
+  const database = await hostileBoundaryDatabase({ publicBucket: true });
   try {
-    await database.exec(`
-      CREATE ROLE anon;
-      CREATE ROLE authenticated;
-      CREATE ROLE service_role;
-      CREATE TABLE public.departments (id integer);
-      GRANT SELECT, INSERT, UPDATE, DELETE ON public.departments
-        TO authenticated;
-    `);
     await assert.rejects(
       database.exec(
         await readFile(join(migrations, boundaryMigration), 'utf8'),
       ),
-      /PostgREST boundary preflight: missing public\.profiles/,
+      /public Storage buckets remain: uploads/,
     );
     await database.exec('ROLLBACK');
-    const acl = await database.query(`
+    const unchanged = await database.query(`
       SELECT
         has_table_privilege(
-          'authenticated', 'public.departments', 'SELECT'
-        ) AS still_readable,
-        to_regnamespace('app_private') IS NULL AS no_private_schema
+          'authenticated', 'public.profiles', 'UPDATE'
+        ) AS profile_update,
+        count(*)::int AS publication_tables
+      FROM pg_publication_tables
+      WHERE pubname = 'supabase_realtime'
+      GROUP BY profile_update
     `);
-    assert.deepEqual(acl.rows, [
-      { still_readable: true, no_private_schema: true },
+    assert.deepEqual(unchanged.rows, [
+      { profile_update: true, publication_tables: 2 },
     ]);
   } finally {
     await database.close();
   }
 });
 
-test('database ACL and RLS keep consent and business writes behind NestJS', async () => {
-  const database = new PGlite();
+test('hostile JWT data planes close while Auth and server capability roles survive', async () => {
+  const database = await hostileBoundaryDatabase();
   try {
-    await database.exec(`
-      CREATE ROLE anon;
-      CREATE ROLE authenticated;
-      CREATE ROLE service_role;
-      CREATE ROLE legacy_browser_grants;
-      GRANT legacy_browser_grants TO authenticated;
-      CREATE SCHEMA auth;
-      GRANT USAGE ON SCHEMA public, auth TO anon, authenticated, service_role;
-
-      CREATE FUNCTION auth.uid() RETURNS uuid
-      LANGUAGE sql STABLE
-      AS $$
-        SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid
-      $$;
-      CREATE FUNCTION public.get_user_tenant_id() RETURNS uuid
-      LANGUAGE sql STABLE
-      AS $$
-        SELECT NULLIF(current_setting('request.jwt.claim.tenant_id', true), '')::uuid
-      $$;
-      CREATE PROCEDURE public.historical_public_procedure()
-      LANGUAGE sql
-      AS 'SELECT 1';
-      REVOKE EXECUTE ON FUNCTION public.get_user_tenant_id()
-        FROM anon, authenticated, PUBLIC;
-
-      CREATE TABLE analytics_monthly_metrics (id integer);
-      CREATE TABLE permissions (id integer);
-      CREATE TABLE platform_payment_settings (id integer);
-      CREATE TABLE platform_settings (id integer);
-      CREATE TABLE role_permissions (id integer);
-      CREATE TABLE system_notifications (id integer);
-      CREATE TABLE audit_logs (id integer);
-      CREATE TABLE departments (id integer);
-      CREATE TABLE plan_instances (id integer);
-      CREATE TABLE payment_installments (id integer);
-      CREATE TABLE profiles (id uuid PRIMARY KEY, tenant_id uuid);
-      CREATE TABLE conversation_participants (
-        conversation_id uuid NOT NULL,
-        user_id uuid NOT NULL,
-        left_at timestamptz,
-        PRIMARY KEY (conversation_id, user_id)
-      );
-      CREATE TABLE conversation_messages (
-        id integer PRIMARY KEY,
-        conversation_id uuid NOT NULL,
-        body text NOT NULL
-      );
-      CREATE TABLE notifications (
-        id integer PRIMARY KEY,
-        recipient_id uuid NOT NULL,
-        body text NOT NULL
-      );
-      CREATE TABLE user_consents (
-        id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-        user_id uuid NOT NULL,
-        tenant_id uuid,
-        purpose text NOT NULL,
-        version text NOT NULL
-      );
-      CREATE TABLE gdpr_requests (
-        id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-        user_id uuid NOT NULL,
-        tenant_id uuid,
-        request_type text NOT NULL DEFAULT 'delete',
-        status text NOT NULL DEFAULT 'pending'
-      );
-      CREATE TABLE webauthn_challenges (
-        user_id uuid NOT NULL,
-        type text NOT NULL,
-        PRIMARY KEY (user_id, type)
-      );
-      CREATE TABLE webauthn_credentials (
-        id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-        user_id uuid NOT NULL,
-        tenant_id uuid
-      );
-      CREATE TABLE currency_rates (id integer PRIMARY KEY);
-      CREATE TABLE department_presets (id integer PRIMARY KEY);
-      CREATE TABLE plan_definitions (id integer PRIMARY KEY);
-      CREATE TABLE plan_entitlements (id integer PRIMARY KEY);
-      CREATE TABLE plan_features (id integer PRIMARY KEY);
-      CREATE TABLE plan_templates (id integer PRIMARY KEY);
-      CREATE TABLE pricing_tiers (id integer PRIMARY KEY);
-      CREATE TABLE subscription_addons (id integer PRIMARY KEY);
-      CREATE TABLE subscription_plans (id integer PRIMARY KEY);
-      CREATE TABLE supported_locales (id integer PRIMARY KEY);
-
-      ALTER TABLE analytics_monthly_metrics ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE permissions ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE platform_payment_settings ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE platform_settings ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE role_permissions ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE system_notifications ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE departments ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE plan_instances ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE payment_installments ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE conversation_participants ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE conversation_messages ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE user_consents ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE gdpr_requests ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE webauthn_challenges ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE webauthn_credentials ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE currency_rates ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE department_presets ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE plan_definitions ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE plan_entitlements ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE plan_features ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE plan_templates ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE pricing_tiers ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE subscription_addons ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE subscription_plans ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE supported_locales ENABLE ROW LEVEL SECURITY;
-
-      CREATE POLICY analytics_monthly_metrics_read
-        ON analytics_monthly_metrics FOR SELECT USING (true);
-      CREATE POLICY permissions_read
-        ON permissions FOR SELECT USING (true);
-      CREATE POLICY platform_payment_settings_read
-        ON platform_payment_settings FOR SELECT USING (true);
-      CREATE POLICY platform_settings_read
-        ON platform_settings FOR SELECT USING (true);
-      CREATE POLICY role_permissions_read
-        ON role_permissions FOR SELECT USING (true);
-      CREATE POLICY system_notifications_read
-        ON system_notifications FOR SELECT USING (true);
-      CREATE POLICY audit_logs_insert
-        ON audit_logs FOR INSERT WITH CHECK (auth.uid() IS NOT NULL);
-      CREATE POLICY departments_tenant_iso
-        ON departments FOR ALL USING (true) WITH CHECK (true);
-      CREATE POLICY plan_instances_tenant_iso
-        ON plan_instances FOR ALL USING (true) WITH CHECK (true);
-      CREATE POLICY payment_installments_tenant_iso
-        ON payment_installments FOR ALL USING (true) WITH CHECK (true);
-      CREATE POLICY conv_messages_select
-        ON conversation_messages FOR SELECT USING (true);
-      CREATE POLICY conversation_messages_shadow_read
-        ON conversation_messages FOR SELECT TO authenticated USING (true);
-      CREATE POLICY notifications_select
-        ON notifications FOR SELECT USING (true);
-      CREATE POLICY notifications_shadow_read
-        ON notifications FOR SELECT TO authenticated USING (true);
-      CREATE POLICY currency_rates_public_read
-        ON currency_rates FOR SELECT TO anon USING (true);
-      CREATE POLICY department_presets_public_read
-        ON department_presets FOR SELECT TO anon USING (true);
-      CREATE POLICY plan_definitions_public_read
-        ON plan_definitions FOR SELECT TO anon USING (true);
-      CREATE POLICY plan_entitlements_public_read
-        ON plan_entitlements FOR SELECT TO anon USING (true);
-      CREATE POLICY plan_features_public_read
-        ON plan_features FOR SELECT TO anon USING (true);
-      CREATE POLICY plan_templates_public_read
-        ON plan_templates FOR SELECT TO anon USING (true);
-      CREATE POLICY pricing_tiers_public_read
-        ON pricing_tiers FOR SELECT TO anon USING (true);
-      CREATE POLICY subscription_addons_public_read
-        ON subscription_addons FOR SELECT TO anon USING (true);
-      CREATE POLICY subscription_plans_public_read
-        ON subscription_plans FOR SELECT TO anon USING (true);
-      CREATE POLICY supported_locales_public_read
-        ON supported_locales FOR SELECT TO anon USING (true);
-      CREATE POLICY supported_locales_shadow_public_read
-        ON supported_locales FOR SELECT TO public USING (true);
-
-      GRANT SELECT ON ALL TABLES IN SCHEMA public TO anon;
-      GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public
-        TO authenticated;
-      GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
-      GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public
-        TO anon, authenticated;
-      GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public
-        TO anon, authenticated;
-      GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public
-        TO legacy_browser_grants;
-      GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public
-        TO legacy_browser_grants;
-      GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public
-        TO legacy_browser_grants;
-
-      ALTER DEFAULT PRIVILEGES IN SCHEMA public
-        GRANT SELECT ON TABLES TO anon;
-      ALTER DEFAULT PRIVILEGES IN SCHEMA public
-        GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO authenticated;
-      ALTER DEFAULT PRIVILEGES IN SCHEMA public
-        GRANT USAGE, SELECT ON SEQUENCES TO anon, authenticated;
-      ALTER DEFAULT PRIVILEGES IN SCHEMA public
-        GRANT EXECUTE ON FUNCTIONS TO anon, authenticated;
-      ALTER DEFAULT PRIVILEGES IN SCHEMA public
-        GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES
-        TO legacy_browser_grants;
-      ALTER DEFAULT PRIVILEGES IN SCHEMA public
-        GRANT USAGE, SELECT ON SEQUENCES TO legacy_browser_grants;
-      ALTER DEFAULT PRIVILEGES IN SCHEMA public
-        GRANT EXECUTE ON FUNCTIONS TO legacy_browser_grants;
-
-      INSERT INTO profiles (id, tenant_id)
-      VALUES (
-        '11111111-1111-4111-8111-111111111111',
-        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-      );
-      INSERT INTO conversation_participants
-        (conversation_id, user_id, left_at)
-      VALUES
-        (
-          'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-          '11111111-1111-4111-8111-111111111111',
-          NULL
-        ),
-        (
-          'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
-          '22222222-2222-4222-8222-222222222222',
-          NULL
-        );
-      INSERT INTO conversation_messages (id, conversation_id, body) VALUES
-        (1, 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'own conversation'),
-        (2, 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'other conversation');
-      INSERT INTO notifications (id, recipient_id, body) VALUES
-        (1, '11111111-1111-4111-8111-111111111111', 'own notification'),
-        (2, '22222222-2222-4222-8222-222222222222', 'other notification');
-    `);
-
-    await database.exec(
-      await readFile(join(migrations, boundaryMigration), 'utf8'),
-    );
-
-    for (const table of [
-      'analytics_monthly_metrics',
-      'permissions',
-      'platform_payment_settings',
-      'platform_settings',
-      'role_permissions',
-      'system_notifications',
-    ]) {
-      const acl = await database.query(`
-        SELECT
-          has_table_privilege('anon', 'public.${table}', 'SELECT') AS anon_read,
-          has_table_privilege(
-            'authenticated', 'public.${table}', 'SELECT'
-          ) AS authenticated_read
-      `);
-      assert.deepEqual(acl.rows[0], {
-        anon_read: false,
-        authenticated_read: false,
-      });
-    }
+    const migration = await readFile(join(migrations, boundaryMigration), 'utf8');
+    await database.exec(migration);
 
     const boundary = await database.query(`
       SELECT
         has_table_privilege(
-          'authenticated', 'public.user_consents', 'INSERT'
-        ) AS consent_insert,
+          'authenticated', 'public.profiles', 'UPDATE'
+        ) AS profile_update,
+        has_any_column_privilege(
+          'authenticated', 'public.profiles', 'UPDATE'
+        ) AS profile_column_update,
         has_table_privilege(
-          'authenticated', 'public.user_consents', 'UPDATE'
-        ) AS consent_update,
-        has_table_privilege(
-          'authenticated', 'public.audit_logs', 'INSERT'
-        ) AS audit_insert,
-        has_table_privilege(
-          'authenticated', 'public.departments', 'INSERT'
-        ) AS department_insert,
-        has_table_privilege(
-          'authenticated', 'public.departments', 'SELECT'
-        ) AS department_select,
-        has_table_privilege(
-          'anon', 'public.departments', 'SELECT'
-        ) AS anon_department_select,
-        has_table_privilege(
-          'authenticated', 'public.plan_instances', 'UPDATE'
-        ) AS plan_update,
-        has_table_privilege(
-          'anon', 'public.supported_locales', 'SELECT'
-        ) AS anon_locale_select,
+          'authenticated', 'public.user_roles', 'INSERT'
+        ) AS role_insert,
         has_table_privilege(
           'authenticated', 'public.conversation_messages', 'SELECT'
-        ) AS realtime_message_select,
+        ) AS message_read,
         has_table_privilege(
           'authenticated', 'public.notifications', 'SELECT'
-        ) AS realtime_notification_select,
+        ) AS notification_read,
         has_table_privilege(
-          'authenticated', 'public.conversation_participants', 'SELECT'
-        ) AS participant_select,
+          'anon', 'public.supported_locales', 'SELECT'
+        ) AS anonymous_catalogue_read,
+        has_table_privilege(
+          'authenticated', 'storage.objects', 'INSERT'
+        ) AS provider_storage_acl,
+        has_table_privilege(
+          'authenticated', 'realtime.messages', 'SELECT'
+        ) AS provider_realtime_acl,
         has_function_privilege(
-          'authenticated', 'public.get_user_tenant_id()', 'EXECUTE'
-        ) AS public_helper_execute,
+          'authenticated', 'graphql_public.graphql()', 'EXECUTE'
+        ) AS provider_graphql_acl,
         has_table_privilege(
-          'legacy_browser_grants', 'public.departments', 'SELECT'
-        ) AS inherited_source_select
+          'service_role', 'public.profiles', 'UPDATE'
+        ) AS backend_profile_update,
+        has_table_privilege(
+          'supabase_auth_admin', 'auth.users', 'SELECT'
+        ) AS auth_provider_read,
+        has_table_privilege(
+          'supabase_storage_admin', 'storage.objects', 'INSERT'
+        ) AS signed_storage_service_insert
     `);
-    assert.deepEqual(boundary.rows[0], {
-      consent_insert: false,
-      consent_update: false,
-      audit_insert: false,
-      department_insert: false,
-      department_select: false,
-      anon_department_select: false,
-      plan_update: false,
-      anon_locale_select: true,
-      realtime_message_select: true,
-      realtime_notification_select: true,
-      participant_select: false,
-      public_helper_execute: false,
-      inherited_source_select: false,
-    });
-
-    const sequences = await database.query(`
-      SELECT count(*)::int AS exposed
-      FROM pg_class sequence
-      JOIN pg_namespace namespace ON namespace.oid = sequence.relnamespace
-      WHERE namespace.nspname = 'public'
-        AND sequence.relkind = 'S'
-        AND (
-          has_sequence_privilege('anon', sequence.oid, 'USAGE')
-          OR has_sequence_privilege('authenticated', sequence.oid, 'USAGE')
-          OR has_sequence_privilege('anon', sequence.oid, 'SELECT')
-          OR has_sequence_privilege('authenticated', sequence.oid, 'SELECT')
-        )
-    `);
-    assert.deepEqual(sequences.rows, [{ exposed: 0 }]);
-
-    const owner = '11111111-1111-4111-8111-111111111111';
-    await database.exec(`
-      SET ROLE authenticated;
-      SELECT set_config('request.jwt.claim.sub', '${owner}', false);
-    `);
-    const realtimeRows = await database.query(`
-      SELECT
-        (SELECT array_agg(id ORDER BY id) FROM conversation_messages) AS message_ids,
-        (SELECT array_agg(id ORDER BY id) FROM notifications) AS notification_ids
-    `);
-    assert.deepEqual(realtimeRows.rows, [
-      { message_ids: [1], notification_ids: [1] },
+    assert.deepEqual(boundary.rows, [
+      {
+        profile_update: false,
+        profile_column_update: false,
+        role_insert: false,
+        message_read: false,
+        notification_read: false,
+        anonymous_catalogue_read: false,
+        provider_storage_acl: true,
+        provider_realtime_acl: true,
+        provider_graphql_acl: true,
+        backend_profile_update: true,
+        auth_provider_read: true,
+        signed_storage_service_insert: true,
+      },
     ]);
+
+    const residual = await database.query(`
+      SELECT
+        (
+          SELECT count(*)::int
+          FROM pg_policies policy
+          WHERE policy.schemaname = ANY (ARRAY[
+              'public', 'graphql_public', 'storage', 'realtime', 'app_private'
+            ])
+            AND policy.roles && ARRAY['public', 'anon', 'authenticated']::name[]
+        ) AS browser_policies,
+        (
+          SELECT count(*)::int
+          FROM pg_publication_tables publication
+          WHERE publication.pubname = 'supabase_realtime'
+        ) AS publication_tables,
+        (
+          SELECT count(*)::int
+          FROM storage.buckets bucket
+          WHERE bucket.public
+        ) AS public_buckets
+    `);
+    assert.deepEqual(residual.rows, [
+      { browser_policies: 0, publication_tables: 0, public_buckets: 0 },
+    ]);
+
+    await database.exec('SET ROLE authenticated');
     await assert.rejects(
       database.exec(`
-        INSERT INTO user_consents (user_id, tenant_id, purpose, version)
-        VALUES ('${owner}', NULL, 'privacy_policy', '2026-08-22')
+        UPDATE public.profiles
+        SET tenant_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+        WHERE id = '11111111-1111-4111-8111-111111111111'
       `),
       (error) => error?.code === '42501',
     );
+    await database.exec('RESET ROLE');
+    await database.exec('SET ROLE authenticated');
     await assert.rejects(
-      database.exec('INSERT INTO audit_logs (id) VALUES (1)'),
+      database.exec(`
+        INSERT INTO storage.objects (bucket_id, name)
+        VALUES ('uploads', 'client-chosen-path')
+      `),
+      (error) => error?.code === '42501',
+    );
+    await database.exec('RESET ROLE');
+    await database.exec('SET ROLE authenticated');
+    await assert.rejects(
+      database.exec(`
+        INSERT INTO public.user_roles (user_id, tenant_id, role)
+        VALUES (
+          '11111111-1111-4111-8111-111111111111',
+          'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          'platform_admin'
+        )
+      `),
       (error) => error?.code === '42501',
     );
     await database.exec('RESET ROLE');
 
     await database.exec(`
-      INSERT INTO supported_locales (id) VALUES (1);
-      SET ROLE anon;
-      SELECT * FROM supported_locales;
-      RESET ROLE;
-
       CREATE TABLE public.after_boundary_table (id integer);
       CREATE FUNCTION public.after_boundary_rpc() RETURNS integer
-        LANGUAGE sql AS 'SELECT 1';
-      CREATE PROCEDURE public.after_boundary_procedure()
         LANGUAGE sql AS 'SELECT 1';
     `);
     const defaults = await database.query(`
@@ -801,23 +755,67 @@ test('database ACL and RLS keep consent and business writes behind NestJS', asyn
         ) AS anon_rpc,
         has_function_privilege(
           'authenticated', 'public.after_boundary_rpc()', 'EXECUTE'
-        ) AS authenticated_rpc,
-        has_function_privilege(
-          'anon', 'public.after_boundary_procedure()', 'EXECUTE'
-        ) AS anon_procedure,
-        has_function_privilege(
-          'authenticated', 'public.after_boundary_procedure()', 'EXECUTE'
-        ) AS authenticated_procedure
+        ) AS authenticated_rpc
     `);
-    assert.deepEqual(defaults.rows[0], {
-      anon_table: false,
-      authenticated_table: false,
-      anon_rpc: false,
-      authenticated_rpc: false,
-      anon_procedure: false,
-      authenticated_procedure: false,
-    });
+    assert.deepEqual(defaults.rows, [
+      {
+        anon_table: false,
+        authenticated_table: false,
+        anon_rpc: false,
+        authenticated_rpc: false,
+      },
+    ]);
   } finally {
     await database.close();
+  }
+});
+
+test('effective postconditions kill ACL, policy, publication and bucket mutants', async () => {
+  const migration = await readFile(join(migrations, boundaryMigration), 'utf8');
+  const mutations = [
+    [
+      'table revoke',
+      migration.replace(
+        "'REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA %I FROM anon, authenticated, PUBLIC'",
+        "'REVOKE TRIGGER ON ALL TABLES IN SCHEMA %I FROM anon, authenticated, PUBLIC'",
+      ),
+      {},
+    ],
+    [
+      'policy removal',
+      migration.replace(
+        /DO \$drop_browser_policies\$[\s\S]*?\$drop_browser_policies\$;/,
+        '',
+      ),
+      {},
+    ],
+    [
+      'publication removal',
+      migration.replace(
+        /DO \$remove_realtime_publications\$[\s\S]*?\$remove_realtime_publications\$;/,
+        '',
+      ),
+      {},
+    ],
+    [
+      'bucket preflight',
+      migration.replace('WHERE bucket.public IS TRUE;', 'WHERE false;'),
+      { publicBucket: true },
+    ],
+  ];
+
+  for (const [label, mutant, fixture] of mutations) {
+    assert.notEqual(mutant, migration, `${label} mutation target must exist`);
+    const database = await hostileBoundaryDatabase(fixture);
+    try {
+      await assert.rejects(
+        database.exec(mutant),
+        /Supabase boundary postcondition/,
+        `${label} mutant must fail closed`,
+      );
+      await database.exec('ROLLBACK');
+    } finally {
+      await database.close();
+    }
   }
 });

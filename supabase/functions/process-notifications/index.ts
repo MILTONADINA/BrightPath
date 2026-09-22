@@ -17,7 +17,7 @@
 // every silent failure and the function returned `{ success: true }` while
 // persisting zero rows. We now insert the correct columns, destructure the
 // `{ error }` result, count only genuine successes, and surface failures.
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { createSupabaseClient } from "../_shared/supabase-client.ts";
 import { verifyHmacAuth } from "./hmac-auth.ts";

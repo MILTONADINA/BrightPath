@@ -57,6 +57,6 @@ import { StudentsImportRowController } from './students-import-row.controller';
     StudentsEnrollOpsController,
     StudentsPagesController,
   ],
-  exports: [StudentsService],
+  exports: [StudentsService, StudentsImportRowService],
 })
 export class StudentsModule {}

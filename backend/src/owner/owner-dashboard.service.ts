@@ -5,10 +5,7 @@ import {
   uniqueByOrganization,
 } from './owner-dashboard.helper';
 import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
-import {
-  loadAllOwnerSchools,
-  loadAllPrincipalRoles,
-} from './owner-complete-read.helper';
+import { loadAllOwnerSchools } from './owner-complete-read.helper';
 import {
   assertScopeCoversOrganization,
   resolveActorCapabilityOrganizationScope,
@@ -130,23 +127,16 @@ export class OwnerDashboardService {
   async getSchoolsWithPrincipals(tenantId: string) {
     const schools = await loadAllOwnerSchools(this.prisma, tenantId);
 
-    // BDB-7: batch the principal lookup — the old shape ran 2 queries per
-    // school (up to 200 round trips on the owner dashboard). Two grouped
-    // queries now serve every school.
-    const orgIds = [
+    // The schools row is the assignment source of truth. An organization can
+    // legitimately have several principal-role grants during a handover, so
+    // choosing an arbitrary role would display someone who is not assigned.
+    const profileIds = [
       ...new Set(
         schools
-          .map((s) => s.organization_id)
-          .filter((x): x is string => x != null),
+          .map((school) => school.principal_id)
+          .filter((id): id is string => id !== null),
       ),
     ];
-    const principalRoles = orgIds.length
-      ? await loadAllPrincipalRoles(this.prisma, tenantId, orgIds)
-      : [];
-    const principalByOrg = new Map(
-      principalRoles.map((r) => [r.organization_id, r.user_id]),
-    );
-    const profileIds = [...new Set(principalByOrg.values())];
     const profiles = profileIds.length
       ? await this.prisma.profiles.findMany({
           // INV-TENANCY-001: role-derived profile IDs do not replace the
@@ -159,18 +149,16 @@ export class OwnerDashboardService {
     const profileById = new Map(profiles.map((p) => [p.id, p]));
 
     return schools.map((school) => {
-      const principalId = school.organization_id
-        ? principalByOrg.get(school.organization_id)
-        : undefined;
+      const principalId = school.principal_id;
       const profile = principalId ? profileById.get(principalId) : undefined;
-      const principalInfo = profile
-        ? { name: profile.full_name, email: profile.email }
-        : null;
       return {
         id: school.id,
+        organization_id: school.organization_id,
         name: school.name,
         is_active: school.is_active,
-        principal: principalInfo,
+        principal_id: principalId,
+        principal_name: profile?.full_name ?? null,
+        principal_email: profile?.email ?? null,
       };
     });
   }

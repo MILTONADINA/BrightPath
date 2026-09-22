@@ -13,11 +13,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  invokeEdgeFunction: vi.fn()
+const { fetchNetworkStats } = vi.hoisted(() => ({
+  fetchNetworkStats: vi.fn(),
 }));
+vi.mock('@/lib/api/owner', () => ({ fetchNetworkStats }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -40,7 +39,6 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
 }));
 
 import { UsageMonitoringTab } from '@/components/owner/UsageMonitoringTab';
-import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
 
 const wrap = (ui: React.ReactElement) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -50,9 +48,10 @@ const wrap = (ui: React.ReactElement) => {
 describe('UsageMonitoringTab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(invokeEdgeFunction).mockResolvedValue({
-      success: true,
-      usage: { tenants: 2, active_users: 40, students: 120, api_calls: null, storage_gb: null, bandwidth_gb: null, period: 'month' },
+    fetchNetworkStats.mockResolvedValue({
+      totalSchools: 2,
+      totalStaff: 40,
+      totalStudents: 120,
     });
   });
 
@@ -62,9 +61,10 @@ describe('UsageMonitoringTab', () => {
   });
 
   it('renders successful zero measurements as real zero values', async () => {
-    vi.mocked(invokeEdgeFunction).mockResolvedValueOnce({
-      success: true,
-      usage: { tenants: 0, active_users: 0, students: 0, api_calls: null, storage_gb: null, bandwidth_gb: null, period: 'month' },
+    fetchNetworkStats.mockResolvedValueOnce({
+      totalSchools: 0,
+      totalStaff: 0,
+      totalStudents: 0,
     });
     wrap(<UsageMonitoringTab />);
 
@@ -73,7 +73,7 @@ describe('UsageMonitoringTab', () => {
   });
 
   it('keeps a failed measurement visibly unknown and offers retry', async () => {
-    vi.mocked(invokeEdgeFunction).mockRejectedValueOnce(new Error('network unavailable'));
+    fetchNetworkStats.mockRejectedValueOnce(new Error('network unavailable'));
     wrap(<UsageMonitoringTab />);
 
     expect(await screen.findByText('Network usage could not be loaded')).toBeTruthy();

@@ -1,192 +1,169 @@
-import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { Subject, Observable, ReplaySubject } from 'rxjs';
-import { filter, map, takeUntil } from 'rxjs/operators';
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  EVENT_FEED_DEFAULT_LIMIT,
+  EventFeedQueryDto,
+  EventFeedResponseDto,
+} from './dto/event-feed.dto';
+import { EventFeedCursorService } from './event-feed-cursor.service';
+import {
+  authorizedEventRows,
+  loadEventFeedRoleRows,
+} from './event-feed-authorization.helper';
+import {
+  candidateEventRows,
+  currentEventHead,
+  currentPrunedThroughCursor,
+  expiredCandidateEventRows,
+  EVENT_FEED_SCAN_LIMIT,
+} from './event-feed-query.helper';
+import type { EventFeedPrincipal, EventFeedRow } from './event-feed.types';
 
-export const SSE_CONNECTION_LIMITS = {
-  perSession: 3,
-  perTenant: 100,
-  global: 1000,
-} as const;
+const ACTIVE_RETRY_MS = 2_000;
+const IDLE_RETRY_MS = 10_000;
 
-/**
- * Event types that can be streamed to portal clients via SSE.
- */
-export type SseEventType =
-  'new_notification' | 'new_message' | 'attendance_update' | 'grade_posted';
-
-export interface SseEvent {
-  /** Event type discriminator */
-  type: SseEventType;
-  /** Tenant scope — clients only receive events for their own tenant */
-  tenantId: string;
-  /** Optional target user — if set, only that user receives the event */
-  userId?: string;
-  /** Arbitrary event payload */
-  data: Record<string, unknown>;
+function safePayload(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 }
 
-interface ConnectedClient {
-  userId: string;
-  tenantId: string;
-  sessionId: string;
-  sequence: number;
-  close$: ReplaySubject<void>;
+function responseEvent(row: EventFeedRow) {
+  return {
+    id: row.id,
+    type: row.event_type,
+    entity_type: row.entity_type,
+    entity_id: row.entity_id,
+    payload: safePayload(row.payload),
+    occurred_at: row.created_at.toISOString(),
+  };
 }
 
-/**
- * Manages connected SSE clients and broadcasts events scoped by tenant.
- *
- * Design notes:
- * - Uses RxJS Subject as the internal event bus (no external dependency).
- * - Each client subscribes to a filtered Observable that only emits events
- *   matching their tenant_id (and optionally their userId).
- * - Heartbeat events are NOT managed here — the controller sends them via interval().
- */
 @Injectable()
 export class EventsService {
   private readonly logger = new Logger(EventsService.name);
 
-  /** Central event bus */
-  private readonly eventBus = new Subject<SseEvent>();
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cursors: EventFeedCursorService,
+  ) {}
 
-  /** Track connected clients for logging/metrics (not strictly required for delivery) */
-  private readonly clients = new Map<string, ConnectedClient>();
-  private sequence = 0;
+  async list(
+    principal: EventFeedPrincipal,
+    query: EventFeedQueryDto,
+  ): Promise<EventFeedResponseDto> {
+    const now = new Date();
+    const roleRows = await loadEventFeedRoleRows(this.prisma, principal);
+    const limit = query.limit ?? EVENT_FEED_DEFAULT_LIMIT;
+    const head = await currentEventHead(this.prisma, principal.tenantId);
 
-  private close(clientId: string): void {
-    const client = this.clients.get(clientId);
-    if (!client) return;
-    this.clients.delete(clientId);
-    client.close$.next();
-    client.close$.complete();
-  }
-
-  private rejectLimit(scope: string): never {
-    throw new HttpException(
-      `SSE connection limit reached for ${scope}`,
-      HttpStatus.TOO_MANY_REQUESTS,
+    if (!query.after) return this.anchor(principal, head, false);
+    const decoded = this.cursors.decode(
+      query.after,
+      principal.tenantId,
+      principal.userId,
+      now.getTime(),
     );
-  }
-
-  /**
-   * Register a connected client and return a filtered Observable of SSE events.
-   */
-  subscribe(
-    clientId: string,
-    userId: string,
-    tenantId: string,
-    sessionId = userId,
-  ): Observable<MessageEvent> {
-    this.close(clientId);
-    const sameSession = [...this.clients.entries()]
-      .filter(
-        ([, client]) =>
-          client.tenantId === tenantId &&
-          client.userId === userId &&
-          client.sessionId === sessionId,
-      )
-      .sort(([, a], [, b]) => a.sequence - b.sequence);
-    if (sameSession.length >= SSE_CONNECTION_LIMITS.perSession) {
-      this.close(sameSession[0][0]);
-    }
-    if (this.clients.size >= SSE_CONNECTION_LIMITS.global) {
-      this.rejectLimit('server');
-    }
-    const tenantCount = [...this.clients.values()].filter(
-      (client) => client.tenantId === tenantId,
-    ).length;
-    if (tenantCount >= SSE_CONNECTION_LIMITS.perTenant) {
-      this.rejectLimit('tenant');
+    if (!decoded || decoded.cursor > head) {
+      return this.anchor(principal, head, true);
     }
 
-    const close$ = new ReplaySubject<void>(1);
-    this.clients.set(clientId, {
-      userId,
-      tenantId,
-      sessionId,
-      sequence: ++this.sequence,
-      close$,
-    });
+    const expired = await expiredCandidateEventRows(
+      this.prisma,
+      principal,
+      roleRows,
+      decoded.cursor,
+      now,
+    );
+    if (expired.length > 0) {
+      return this.anchor(principal, head, true);
+    }
+
+    const scanLimit = Math.min(EVENT_FEED_SCAN_LIMIT, limit + 1);
+    const scanned = await candidateEventRows(
+      this.prisma,
+      principal,
+      roleRows,
+      decoded.cursor,
+      now,
+      scanLimit,
+    );
+    const visible = await authorizedEventRows(
+      this.prisma,
+      principal,
+      roleRows,
+      scanned,
+    );
+    // Cleanup may race the preceding reads. Its watermark is committed in the
+    // same transaction as deletion; reading it after the scans closes that
+    // window and prevents a silently incomplete page.
+    const prunedThrough = await currentPrunedThroughCursor(
+      this.prisma,
+      principal.tenantId,
+    );
+    if (decoded.cursor < prunedThrough) {
+      return this.anchor(
+        principal,
+        head > prunedThrough ? head : prunedThrough,
+        true,
+      );
+    }
+
+    const visibleHasMore = visible.length > limit;
+    const scanHasMore =
+      scanned.length === scanLimit &&
+      (scanned[scanned.length - 1]?.cursor ?? decoded.cursor) < head;
+    const hasMore = visibleHasMore || scanHasMore;
+    const page = visible.slice(0, limit);
+    const nextPosition = visibleHasMore
+      ? page[page.length - 1].cursor
+      : (scanned[scanned.length - 1]?.cursor ?? decoded.cursor);
+    const oldestLagMs = page.length
+      ? Math.max(0, now.getTime() - page[0].created_at.getTime())
+      : 0;
+    const newestLagMs = page.length
+      ? Math.max(0, now.getTime() - page[page.length - 1].created_at.getTime())
+      : 0;
+
     this.logger.log(
-      `Client connected: ${clientId} (user=${userId}, tenant=${tenantId}). Total: ${this.clients.size}`,
+      `event_feed_poll tenant=${principal.tenantId} user=${principal.userId} ` +
+        `scanned=${scanned.length} delivered=${page.length} ` +
+        `oldest_lag_ms=${oldestLagMs} newest_lag_ms=${newestLagMs}`,
     );
-
-    return this.eventBus.asObservable().pipe(
-      takeUntil(close$),
-      // Only deliver events that belong to the same tenant
-      filter((event) => event.tenantId === tenantId),
-      // If the event targets a specific user, only deliver to that user
-      filter((event) => !event.userId || event.userId === userId),
-      // Map to the MessageEvent shape expected by NestJS Sse()
-      map(
-        (event) =>
-          ({
-            data: JSON.stringify({
-              type: event.type,
-              payload: event.data,
-              timestamp: new Date().toISOString(),
-            }),
-          }) as MessageEvent,
+    return {
+      events: page.map(responseEvent),
+      next_cursor: this.cursors.encode(
+        principal.tenantId,
+        principal.userId,
+        nextPosition,
+        now.getTime(),
       ),
-    );
+      has_more: hasMore,
+      resync_required: false,
+      retry_after_ms: hasMore || page.length ? ACTIVE_RETRY_MS : IDLE_RETRY_MS,
+    };
   }
 
-  /**
-   * Remove a client when the SSE connection closes.
-   */
-  unsubscribe(clientId: string): void {
-    this.close(clientId);
-    this.logger.log(
-      `Client disconnected: ${clientId}. Total: ${this.clients.size}`,
-    );
-  }
-
-  /**
-   * Broadcast an event to all connected clients in the given tenant.
-   * Called by other services (notifications, messages, attendance, grades).
-   */
-  emit(event: SseEvent): void {
-    this.eventBus.next(event);
-    this.logger.debug(
-      `Event emitted: ${event.type} for tenant=${event.tenantId}${event.userId ? ` user=${event.userId}` : ''}`,
-    );
-  }
-
-  /**
-   * Convenience helpers for common event types.
-   */
-  emitNotification(
-    tenantId: string,
-    userId: string,
-    data: Record<string, unknown>,
-  ): void {
-    this.emit({ type: 'new_notification', tenantId, userId, data });
-  }
-
-  emitMessage(
-    tenantId: string,
-    userId: string,
-    data: Record<string, unknown>,
-  ): void {
-    this.emit({ type: 'new_message', tenantId, userId, data });
-  }
-
-  emitAttendanceUpdate(tenantId: string, data: Record<string, unknown>): void {
-    this.emit({ type: 'attendance_update', tenantId, data });
-  }
-
-  emitGradePosted(
-    tenantId: string,
-    userId: string,
-    data: Record<string, unknown>,
-  ): void {
-    this.emit({ type: 'grade_posted', tenantId, userId, data });
-  }
-
-  /**
-   * Get the number of currently connected clients (for health/metrics).
-   */
-  getClientCount(): number {
-    return this.clients.size;
+  private anchor(
+    principal: EventFeedPrincipal,
+    head: bigint,
+    resyncRequired: boolean,
+  ): EventFeedResponseDto {
+    if (resyncRequired) {
+      this.logger.warn(
+        `event_feed_resync tenant=${principal.tenantId} user=${principal.userId}`,
+      );
+    }
+    return {
+      events: [],
+      next_cursor: this.cursors.encode(
+        principal.tenantId,
+        principal.userId,
+        head,
+      ),
+      has_more: false,
+      resync_required: resyncRequired,
+      retry_after_ms: IDLE_RETRY_MS,
+    };
   }
 }

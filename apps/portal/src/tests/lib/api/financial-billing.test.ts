@@ -46,8 +46,6 @@ import {
   fetchUpcomingDueInvoices,
   // Bank accounts
   fetchBankAccounts,
-  fetchBankTransactions,
-  syncBankAccount,
   fetchBankAccountById,
   createBankAccountManual,
   // Payment gateways
@@ -346,26 +344,6 @@ describe('Financial API — Bank Accounts', () => {
     const result = await fetchBankAccounts();
     expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts');
     expect(result[0].account_name).toBe('Main');
-  });
-
-  it('fetchBankTransactions calls GET with default limit', async () => {
-    mockGet.mockResolvedValue({ data: [] });
-    await fetchBankTransactions('ba1');
-    expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts/ba1/transactions', { params: { limit: 100 } });
-  });
-
-  it('fetchBankTransactions calls GET with custom limit', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'bt1', type: 'credit' }] });
-    const result = await fetchBankTransactions('ba1', 10);
-    expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts/ba1/transactions', { params: { limit: 10 } });
-    expect(result[0].type).toBe('credit');
-  });
-
-  it('syncBankAccount calls POST', async () => {
-    mockPost.mockResolvedValue({ data: { success: true } });
-    const result = await syncBankAccount('ba1');
-    expect(mockPost).toHaveBeenCalledWith('/finance/bank-accounts/ba1/sync');
-    expect(result.success).toBe(true);
   });
 
   it('fetchBankAccountById calls GET', async () => {

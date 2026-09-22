@@ -21,7 +21,6 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
-import { supabase } from "@/lib/auth/supabase-client"; // For Edge Functions only
 import type {
   GenerationConfig,
   TimeSlot,
@@ -185,21 +184,13 @@ export async function generateTimetable(config: GenerationConfig): Promise<Gener
 
 export async function saveTimetableToDatabase(
   assignments: Assignment[],
-  timetableId: string,
-  tenantId: string
+  timetableId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error: deleteError } = await supabase.functions.invoke('manage-timetable', {
-      body: { action: 'delete_entries', timetableId }
-    });
-    if (deleteError) throw deleteError;
-
     const entries = assignments.map((a, index) => ({
-      class_id: a.classSectionId,
+      class_section_id: a.classSectionId,
       subject_id: a.courseId,
       teacher_id: a.teacherId,
-      timetable_id: timetableId,
-      tenant_id: tenantId,
       day_of_week: typeof a.slot.day === 'number'
         ? ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][a.slot.day] || a.slot.day.toString()
         : a.slot.day,
@@ -209,11 +200,9 @@ export async function saveTimetableToDatabase(
       period_number: index + 1,
     }));
 
-    const { error } = await supabase.functions.invoke('manage-timetable', {
-      body: { action: 'create_entries', entries }
+    await backendApi.put(`/timetables/${timetableId}/entries`, { entries }, {
+      headers: { 'idempotency-key': `timetable-replace:${timetableId}:${crypto.randomUUID()}` },
     });
-
-    if (error) throw error;
 
     return { success: true };
   } catch (error) {

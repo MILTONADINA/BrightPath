@@ -32,14 +32,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // vi.mock factories are hoisted above these declarations, so the spies must be
 // created inside vi.hoisted to exist by the time a factory runs.
 const {
-  invokeEdgeFunction,
   requestDataDeletion,
   exportTenantBackup,
   downloadBlob,
   toastSuccess,
   toastError,
 } = vi.hoisted(() => ({
-  invokeEdgeFunction: vi.fn(),
   requestDataDeletion: vi.fn(),
   exportTenantBackup: vi.fn(),
   downloadBlob: vi.fn(),
@@ -57,10 +55,6 @@ vi.mock('@/contexts/AuthContext', () => ({
     tenantId: 'tenant-1', getCurrentTenantId: () => 'tenant-1',
   }),
 }));
-
-// Any call through this module from THIS component is the defect: every edge
-// function it could reach is caller-scoped.
-vi.mock('@/lib/services/edgeFunctionService', () => ({ invokeEdgeFunction }));
 
 vi.mock('@/lib/api/data-ops', () => ({ requestDataDeletion, exportTenantBackup }));
 
@@ -105,11 +99,10 @@ describe('GDPRTools tenant-wide scope (F1167)', () => {
       requested_at: '2026-08-17T00:00:00.000Z',
     });
     exportTenantBackup.mockResolvedValue({ students: [] });
-    invokeEdgeFunction.mockResolvedValue({ success: true });
   });
 
   // ---------------------------------------------------------------- REGRESSION
-  it('REGRESSION: the tenant erasure control records a TENANT request and never calls the self-erasure edge function', async () => {
+  it('REGRESSION: the tenant erasure control records a TENANT request through the canonical API', async () => {
     const user = userEvent.setup();
     renderTools();
 
@@ -119,19 +112,15 @@ describe('GDPRTools tenant-wide scope (F1167)', () => {
     expect(requestDataDeletion).toHaveBeenCalledWith({
       reason: 'User requested full data deletion',
     });
-    // The self-erasure path archives the caller's own profile; reaching it from
-    // this admin control locked the operator out instead of erasing the tenant.
-    expect(invokeEdgeFunction).not.toHaveBeenCalled();
   });
 
-  it('REGRESSION: "Export All Tenant Data" reads the tenant backup route, not the caller-scoped export', async () => {
+  it('REGRESSION: "Export All Tenant Data" reads the tenant-scoped backup route', async () => {
     const user = userEvent.setup();
     renderTools();
 
     await user.click(screen.getByRole('button', { name: /export all data/i }));
 
     await waitFor(() => expect(exportTenantBackup).toHaveBeenCalledTimes(1));
-    expect(invokeEdgeFunction).not.toHaveBeenCalled();
   });
 
   it('INV-TRUTH-003: success reports only the durable request and audit log', async () => {
@@ -179,7 +168,6 @@ describe('GDPRTools tenant-wide scope (F1167)', () => {
       screen.queryByRole('button', { name: /record erasure request/i })
     ).not.toBeInTheDocument();
     expect(requestDataDeletion).not.toHaveBeenCalled();
-    expect(invokeEdgeFunction).not.toHaveBeenCalled();
   });
 
   it('PRESERVATION: the authorized admin path still reaches the backend once the phrase is typed', async () => {

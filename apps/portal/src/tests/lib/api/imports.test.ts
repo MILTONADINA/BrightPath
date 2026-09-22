@@ -25,8 +25,13 @@ vi.mock('@/lib/auth/supabase-client', () => ({
 
 import {
   getTenantIdForUser,
-  acquireImportLock,
-  releaseImportLock,
+  getBulkImportOrganizations,
+  validateBulkImport,
+  createBulkImportJob,
+  getBulkImportJob,
+  getBulkImportJobErrors,
+  cancelBulkImportJob,
+  retryBulkImportJob,
   fetchImportDetails,
   validateBulkUserImport,
 } from '@/lib/api/imports';
@@ -53,34 +58,56 @@ describe('api/imports', () => {
     });
   });
 
-  // NOTE: The backend implements no /admin/imports/* routes, so these helpers
-  // throw (or return null) instead of firing guaranteed-404 requests.
+  describe('durable bulk imports', () => {
+    const request = {
+      entityType: 'students' as const,
+      rows: [{ full_name: 'Amina Yusuf' }],
+      organizationId: 'org-1',
+    };
 
-  describe('acquireImportLock', () => {
-    it('throws without making a network call', async () => {
-      await expect(acquireImportLock('t1', 'students', 'user1')).rejects.toThrow('not available');
-      expect(mockPost).not.toHaveBeenCalled();
-    });
-  });
+    it('uses only canonical NestJS routes', async () => {
+      await getBulkImportOrganizations();
+      await validateBulkImport(request);
+      await createBulkImportJob({ ...request, idempotencyKey: '12345678' });
+      await getBulkImportJob('job-1');
+      await getBulkImportJobErrors('job-1', 2, 100);
+      await cancelBulkImportJob('job-1');
+      await retryBulkImportJob('job-1');
 
-  describe('releaseImportLock', () => {
-    it('throws without making a network call', async () => {
-      await expect(releaseImportLock('t1', 'students', 'user1')).rejects.toThrow('not available');
-      expect(mockPost).not.toHaveBeenCalled();
+      expect(mockGet).toHaveBeenCalledWith('/import/bulk/organizations');
+      expect(mockPost).toHaveBeenCalledWith('/import/bulk/validate', request);
+      expect(mockPost).toHaveBeenCalledWith('/import/bulk/jobs', {
+        ...request,
+        idempotencyKey: '12345678',
+      });
+      expect(mockGet).toHaveBeenCalledWith('/import/bulk/jobs/job-1');
+      expect(mockGet).toHaveBeenCalledWith(
+        '/import/bulk/jobs/job-1/errors?page=2&limit=100',
+      );
+      expect(mockPost).toHaveBeenCalledWith('/import/bulk/jobs/job-1/cancel');
+      expect(mockPost).toHaveBeenCalledWith('/import/bulk/jobs/job-1/retry');
     });
   });
 
   describe('fetchImportDetails', () => {
-    it('throws an explicit unavailable error without making a network call', async () => {
-      await expect(fetchImportDetails('imp1')).rejects.toThrow('not available');
-      expect(mockGet).not.toHaveBeenCalled();
+    it('maps the canonical durable job into the admin details contract', async () => {
+      mockGet.mockResolvedValue({ data: {
+        id: 'imp1', entityType: 'staff', fileName: 'staff.csv', status: 'completed',
+        totalRows: 2, processedRows: 2, failedRows: 0, createdRows: 2,
+        errors: [], errorsTotal: 0, errorsTruncated: false,
+        canCancel: false, canRetry: false, createdAt: '2026-09-04T00:00:00.000Z',
+        completedAt: '2026-09-04T00:01:00.000Z',
+      } });
+      const result = await fetchImportDetails('imp1');
+      expect(mockGet).toHaveBeenCalledWith('/import/bulk/jobs/imp1');
+      expect(result).toMatchObject({ file_name: 'staff.csv', total_records: 2 });
     });
   });
 
   describe('validateBulkUserImport', () => {
     it('throws without making a network call', async () => {
       const params = { emails: ['a@b.com'], usernames: ['userA'], schoolId: 'sch1' };
-      await expect(validateBulkUserImport(params)).rejects.toThrow('not available');
+      await expect(validateBulkUserImport(params)).rejects.toThrow('durable bulk-import');
       expect(mockPost).not.toHaveBeenCalled();
     });
   });

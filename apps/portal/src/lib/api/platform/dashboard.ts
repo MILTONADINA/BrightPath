@@ -1,5 +1,5 @@
 /**
- * Platform API — Dashboard, API Keys, Changelog, Maintenance, HOD Audit, Metrics
+ * Platform API — Dashboard, API-key diagnostics, changelog, HOD audit, metrics
  */
 
 import { backendApi } from '../backend-api-client';
@@ -28,11 +28,6 @@ export async function fetchApiKeys(): Promise<ApiKey[]> {
   return data;
 }
 
-export async function saveApiKeys(keys: ApiKey[]): Promise<void> {
-  void keys;
-  throw new Error('Platform API-key changes are unavailable until server-side credential authentication is implemented');
-}
-
 // ============================================================================
 // CHANGELOG
 // ============================================================================
@@ -55,27 +50,6 @@ export async function fetchChangelogEntries(): Promise<ChangelogEntry[]> {
 
 export async function saveChangelogEntries(_entries: ChangelogEntry[]): Promise<void> {
   throw new Error('Changelog publishing is unavailable until durable CRUD endpoints are implemented');
-}
-
-// ============================================================================
-// MAINTENANCE MODE
-// ============================================================================
-
-export interface MaintenanceConfig {
-  enabled: boolean;
-  message?: string;
-  scheduled_at?: string;
-  expected_duration_minutes?: number;
-  allowed_ips?: string[];
-}
-
-export async function fetchMaintenanceConfig(): Promise<MaintenanceConfig> {
-  const { data } = await backendApi.get<MaintenanceConfig>('/platform/maintenance');
-  return data;
-}
-
-export async function saveMaintenanceConfig(config: MaintenanceConfig): Promise<void> {
-  await backendApi.put('/platform/maintenance', config);
 }
 
 // ============================================================================

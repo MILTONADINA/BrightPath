@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import {
-  bulkImportOrganizations,
-  type BulkImportOrganizationOption,
-} from "@/lib/services/edgeFunctionService";
+  getBulkImportOrganizations,
+} from "@/lib/api/imports";
+
+type BulkImportOrganizationOption = { id: string; name: string };
 
 export function useImportOrganizationScope() {
   const [organizationId, setOrganizationId] = useState("");
@@ -16,7 +17,7 @@ export function useImportOrganizationScope() {
 
   useEffect(() => {
     let active = true;
-    void bulkImportOrganizations()
+    void getBulkImportOrganizations()
       .then((result) => {
         if (!active) return;
         setOrganizationOptions(result.organizations);

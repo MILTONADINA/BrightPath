@@ -70,6 +70,8 @@ for the clause, and the clause cites the test.
   it.
 - A clause is **falsifiable**: it names the observation that would prove a
   violation.
+- A clause is **justified**: its `Why:` field names the concrete risk or
+  evidence that makes the rule worth its enforcement cost.
 - `Enforced by:` is a promise the traceability gate checks. It resolves to a
   gate number that exists in `scripts/ci-local-gates.sh`, a file path that
   exists on disk, or the literal `UNENFORCED`.
@@ -167,6 +169,17 @@ with an empty callback.
 **Enforced by:** `PARTIALLY ENFORCED` — removal of a delivery “Retry” control
 whose endpoint only changed local status without scheduling delivery is covered
 by `apps/portal/src/tests/components/communication/MessageDeliveryStatus.test.tsx`.
+Removal of the bank OAuth, account-type, and opening-balance controls whose
+contracts were explicitly unavailable or discarded is covered by
+`apps/portal/src/tests/components/finance/ConnectBankAccountDialog.test.tsx`
+and `apps/portal/src/tests/components/finance/ManualEntryTabContent.test.tsx`.
+Removal of the unimplemented bank-feed sync and transaction controls is covered
+by `apps/portal/src/tests/pages/finance/BankAccountsPage.test.tsx`. Removal of
+unimplemented platform operations and API-key issuance/regeneration controls is
+covered by `apps/portal/src/tests/routes/published-capability-truth.test.ts` and
+the retained legacy cleanup/read-only diagnostics are covered by
+`apps/portal/src/tests/pages/admin/APIKeysManagement.test.tsx` and
+`apps/portal/src/tests/pages/platform/ApiKeysManagement.test.tsx`.
 Repository-wide control-to-effect coverage remains detection-only.
 
 ### INV-TRUTH-004 — A capped response MUST NOT be read as complete
@@ -226,6 +239,12 @@ exhaustive pager whose total is a function of a caller-supplied range or of
 tenant size, with no ceiling and no streaming, trades a wrong answer for an
 outage.
 
+Authentication and registration option inventories are completeness reads, not
+user-facing list pages. They MUST preserve every applicable credential while
+using bounded owner/tenant-scoped database pages, the non-caller-widenable
+materialization ceiling, and one stable database snapshot under INV-TRUTH-007.
+A page limit MUST NOT silently remove an allowed or excluded credential.
+
 **Falsified by:** a `for(;;)` cursor loop accumulating rows into memory
 with no ceiling, reachable from a caller-widened range.
 
@@ -238,6 +257,15 @@ convention already existed: `EXPORT_MAX_ROWS` errors rather than truncating.
 classifies every condition-less loop on all four surfaces, asserts corpus and
 pager floors, proves both positive and negative cases in `--selftest`, and
 ratchets unbounded and silently-truncating shapes independently.
+Passkey inventory completeness, scope, snapshot configuration, overflow and
+later-page failures are covered by
+`backend/src/auth/passkey-credential-inventory.helper.spec.ts`, with real option
+generation exercised by `backend/src/auth/passkey-authentication.helper.spec.ts`
+and `backend/src/auth/passkey-registration.helper.spec.ts`.
+The actual cross-connection snapshot and tenant/owner predicates are exercised
+by `backend/src/auth/passkey-credential-inventory.postgres.integration.spec.ts`,
+separately floored by the owned PostgreSQL runner at gate `[17]`. This minimal
+read-boundary fixture is not a full-schema migration or provider ceremony proof.
 
 ### INV-TRUTH-007 — A logical snapshot MUST be stable, complete, and authority-scoped
 
@@ -292,6 +320,7 @@ even though every individual HTTP response was internally valid.
 `apps/portal/src/tests/contexts/AuthContext.test.tsx`,
 `apps/portal/src/tests/contexts/useSessionManager.test.ts`,
 `backend/src/auth/current-user-authority.helper.spec.ts`,
+`backend/src/events/events.gateway.spec.ts`,
 `backend/src/financial/financial.service.spec.ts`, and
 `backend/src/clinic-visits/clinic-visits.service.spec.ts` plus
 `backend/src/students/students.service.spec.ts`. Edge report materializations are
@@ -348,18 +377,32 @@ collection cohort.
 **Normative:** A state-changing action that
 rejects MUST report the failure to the user while preserving enough input to
 retry. Logging alone MUST NOT leave a rejected mutation indistinguishable from a
-control that did nothing.
+control that did nothing. A local validation rejection MUST also preserve the
+input, expose the actionable field or form error, and prevent the mutation from
+being sent. Error formatting MUST consume the installed validator's supported
+issue contract and MUST NOT throw while handling an ordinary invalid input.
+Tests MUST exercise real invalid values and assert the rejected result or
+visible error; accepting either a rejection or an exception proves nothing.
 
 **Falsified by:** a submit handler whose catch branch
-only writes to a console, or a mutation with no error state/toast while the
-dialog remains open.
+only writes to a console, a mutation with no error state/toast while the
+dialog remains open, or an invalid-input error handler that crashes or returns
+an empty field-error map because it reads a removed validator property.
 
 **Why:** R123 found communication draft and recipient
 writes returning the Send button to idle with no indication that no message had
-been dispatched.
+been dispatched. R124's real M-Pesa form test exposed a Zod error formatter
+crashing on invalid credentials; shared validation tests explicitly tolerated
+that crash, allowing green tests to preserve the wrong outcome.
 
 **Enforced by:** behavioral coverage in
-`apps/portal/src/tests/components/communication/CommunicationDialog.test.tsx`.
+`apps/portal/src/tests/components/communication/CommunicationDialog.test.tsx`,
+`apps/portal/src/tests/components/integrations/MpesaIntegrationCard.behavior.test.tsx`,
+and `apps/portal/src/tests/lib/validations/index.test.ts`. The obsolete Zod
+property shape is rejected by `brightpath-no-obsolete-zod-errors` in
+`.claude/semgrep/brightpath-invariants.yml` (gate `[8]`); positive/negative
+canaries and rule-removal mutation proof live in
+`scripts/test_brightpath_semgrep_rules.py`.
 
 ### INV-TRUTH-010 — Production identity and destinations MUST be intentional
 
@@ -561,7 +604,7 @@ generator with no role or school input while making both personalization claims.
 
 **Enforced by:** behavioral coverage in
 `apps/portal/src/tests/components/settings/UserGuideSection.test.tsx` and
-`supabase/functions/generate-user-guide/pdf_test.ts`.
+`apps/portal/src/tests/lib/user-guide-pdf.test.ts`.
 
 ### INV-TRUTH-019 — An async-derived default MUST seed after its source succeeds
 
@@ -636,6 +679,11 @@ database independently of the loaded page and filters MUST execute server-side.
 **Falsified by:** an unbounded `SELECT ... ORDER BY`, a browser fetch that walks
 all cursors merely to render a table, or a KPI derived from `loadedRows.length`.
 
+**Why:** Support tickets, payment plans, refunds, invoices, reminders, and
+similar histories grow for the lifetime of a tenant. Unbounded reads eventually
+turn ordinary administration into a timeout or memory failure, while deriving
+totals from a page reports a plausible but false population.
+
 **Enforced by:** `backend/src/platform/platform-support-ticket-page.helper.spec.ts`,
 `backend/src/finance/payment-plan-completeness.spec.ts`,
 `backend/src/finance/refunds-query-pagination.spec.ts`,
@@ -659,8 +707,15 @@ emit completion/success semantics only after authoritative acknowledgement.
 **Falsified by:** catching a 403/500 after local advancement and reporting the
 step complete, or discarding the only retry intent on reload.
 
+**Why:** Optimistic onboarding previously advanced the visible workflow even
+when the authoritative write failed. The user then had no indication that the
+state was pending or rejected and no durable operation from which to recover.
+
 **Enforced by:**
-`apps/portal/src/tests/hooks/useOnboardingState.test.ts`.
+`apps/portal/src/tests/hooks/useOnboardingState.test.ts`, plus the group-school
+idempotency, retained partial-result, and ambiguous invitation-delivery cases in
+`apps/portal/src/tests/lib/api/group-onboarding.test.ts` and
+`apps/portal/src/tests/pages/onboarding/GroupSchools.test.tsx`.
 
 ### INV-TRUTH-024 — A rendered collection MUST match its current source
 
@@ -705,7 +760,14 @@ the provider as plausible request fields.
 **Enforced by:**
 `supabase/functions/initiate-mpesa-payment/provider-config_test.ts`,
 `backend/src/finance/finance-gateway-settings.util.spec.ts`, and
-`backend/src/finance/finance-gateway-settings.service.spec.ts`.
+`backend/src/finance/finance-gateway-settings.service.spec.ts`. Platform-owned
+subscription dispatch is additionally proven by
+`backend/src/finance/subscription-mpesa-provider.helper.spec.ts` and
+`backend/src/finance/subscription-stripe-provider.helper.spec.ts`. The Stripe
+server/browser key-pair and public capability projection are proven by
+`backend/src/finance/platform-stripe-configuration.helper.spec.ts`,
+`backend/src/finance/subscription-stripe-payment.service.spec.ts`, and
+`backend/src/platform/platform-public-settings.service.spec.ts`.
 
 ### INV-TRUTH-026 — Integer measurements MUST remain exact
 
@@ -776,7 +838,7 @@ renders currency unavailable when that source is absent.
 
 **Normative:** `@db.Decimal`
 columns serialise to JSON **strings**. They MUST be parsed with an exact
-representation (integer minor units) before arithmetic, and MUST NOT be
+representation (integer minor units or arbitrary-precision decimals) before arithmetic, and MUST NOT be
 `+`-concatenated, `parseFloat`-ed, or summed as IEEE doubles.
 
 **Falsified by:**
@@ -803,6 +865,13 @@ summing the strings with `+` makes the proof fail.
 monthly revenue remains a fixed-decimal string and that `0.10 * 3` is exactly
 `0.30`; the paired portal transport tests prove the exact wire value reaches a
 currency-labelled renderer without a float conversion.
+`backend/src/finance/finance-analytics-decimal.spec.ts` and
+`backend/src/platform/revenue-math.util.spec.ts` prove exact Decimal arithmetic
+beyond the safe integer range and rejection of malformed/non-finite values.
+`backend/src/finance/finance-response-schema-generation.spec.ts` exercises the
+actual recursive Swagger projection of concrete finance response schemas,
+including decimal-string money, nested arrays and bounded pagination; it does
+not replace whole-document freshness or runtime response conformance.
 
 ### INV-MONEY-003 — A cross-currency aggregate MUST NOT be shown as one amount
 
@@ -853,6 +922,10 @@ the conversion never mutates invoice or ledger amounts.
 `apps/portal/src/tests/components/fees/mpesa-amount.test.ts` prove that the
 portal applies Daraja's whole-KES constraint to the chosen charge while a
 fractional invoice balance can still admit a smaller whole-KES partial charge.
+The tenant-subscription path's exact Stripe conversion and no-rounding M-Pesa
+refusal are exercised by
+`backend/src/finance/subscription-stripe-provider.helper.spec.ts` and
+`backend/src/finance/subscription-collection-reservation.helper.spec.ts`.
 
 ### INV-MONEY-005 — A statutory rate MUST come from the payer's configuration
 
@@ -1313,7 +1386,12 @@ began.
 **Why:** R123 found one post-capture transfer poisoning an otherwise
 valid offline attendance roster because replay checked only current enrollment.
 
-**Enforced by:** `backend/src/sync/sync-attendance-entries.spec.ts` and
+**Enforced by:** `backend/src/sync/sync-attendance-entries.spec.ts`, the online
+serializable-commit assertions in
+`backend/src/attendance/attendance-mark.service.spec.ts`, the direct-entry
+captured-date assertions in
+`backend/src/attendance/attendance-bulk.service.spec.ts` and
+`backend/src/attendance/attendance-entries-enrollment.helper.spec.ts`, and
 `apps/flutter/test/features/attendance/screens/attendance_partial_commit_replay_test.dart`.
 
 ### INV-TIME-005 — Calendar input MUST be a real, ordered day range
@@ -1438,6 +1516,16 @@ preservation are covered by
 `backend/src/boarding/boarding-catering.service.spec.ts`, while raw warden
 ownership and organization-aware catering natural keys are covered by
 `supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs`.
+The four tenant-global communication settings/permission handlers reject
+school-scoped authority in
+`backend/src/communication/communication-settings.controller.spec.ts`; SSE
+attendance delivery preserves role-row school scope and tenant-wide grants in
+`backend/src/events/events.service.spec.ts`,
+`backend/src/events/events.gateway.spec.ts`. Durable producer DDL structure
+is checked by
+`supabase/migrations/tests/r124_durable_realtime_producers.test.mjs` through
+the migration regression gate; that structural check is not runtime
+tenant-isolation or deployment evidence.
 Edge reminder dispatch role-row pairing is covered by
 `supabase/functions/send-payment-reminder/role-gate_test.ts`. Repository-wide
 coverage remains detection-only.
@@ -1610,6 +1698,62 @@ insertion order determining which policy users thought applied.
 are pinned and executed by gate `[17]`
 (`scripts/run-migration-regression-gate.sh`) in the R123 boarding ownership
 suite.
+
+### INV-TENANCY-009 — Every operational school MUST own one leaf scope
+
+**Applies to:** organization initialization, owner school lifecycle, role and
+domain ownership, backend/portal school directories, and database topology
+
+**Normative:** A tenant is the subscription and network boundary. A group
+tenant's root organization is an administrative container and MUST NOT own a
+`schools` profile or school-scoped role/domain data. Every operational school
+MUST instead have exactly one same-tenant non-group leaf organization and
+exactly one `schools` profile paired to that leaf; a group school leaf MUST be a
+direct child of the group root. School-scoped roles, staff, students, classes,
+attendance, grades, and finance data MUST use that leaf `organization_id`.
+Creating the pair and synchronizing its lifecycle MUST be atomic. Group-root
+reads MUST traverse only their direct school leaves, and principal selection,
+invitation, and assignment MUST resolve the selected school's leaf rather than
+using the group root. A lost create response MUST be reconcilable through the
+same stable operation identity and the exact original request without
+authorizing a second pair; the same identity with different request content
+MUST fail closed. Legacy data
+MAY be backfilled only where the mapping is one-to-one and unambiguous; a shared
+operational scope MUST fail migration admission pending an explicit mapping.
+
+**Falsified by:** two school profiles sharing one organization; a school with a
+null, foreign-tenant, or group-root `organization_id`; a group child school with
+no canonical profile; a principal for school A receiving the group root or
+school B scope; a group-root directory returning no child schools or an
+unscoped tenant-wide set; a failed profile insert leaving an orphan leaf; a
+lost response causing a second pair; or a migration guessing how to divide
+students/staff/history already mixed under a shared scope; or reconciliation
+returning a school created by different request content under a reused key.
+
+**Why:** The R124 blueprint reconciliation found §§2.2/3.1 defining
+organizations as schools while §3.4 called them optional administrative units.
+The live authorization and domain model follows the former, but the migrated
+group flow initially created several `schools` rows under the one group root.
+That made separate schools cosmetic and provisioned each principal with
+group-wide sibling access. The retired Edge path had the inverse split: it
+created leaf organization rows without the operational school profiles consumed
+by owner workflows.
+
+**Enforced by:** atomic topology, exact-scope, replay-recovery, principal, and
+lifecycle coverage in
+`backend/src/owner/owner-schools.service.spec.ts`, group-root pagination coverage
+in `backend/src/owner/owner-directory-pages.service.spec.ts`, fail-closed
+tenant-to-leaf resolution in `backend/src/common/common-edge-coverage.spec.ts`, portal retained-ID
+and reconciliation coverage in
+`apps/portal/src/tests/lib/api/group-onboarding.test.ts`, and database migration
+and hostile-write coverage through gate `[17]` and its mandatory, separately
+floored portable and isolated-PostgreSQL runners in
+`scripts/run-migration-regression-gate.sh`;
+bulk-import discovery, admission, and per-row revalidation are covered by
+`backend/src/import/bulk-import-job.service.spec.ts` and
+`backend/src/import/bulk-import-processor.service.spec.ts`;
+gate `[17]` runs both, rejects skipped or shrunken PostgreSQL evidence, and
+destroys the runner-owned database container afterward.
 
 ---
 
@@ -2029,7 +2173,10 @@ snapshot for sixty seconds after a durable suspension, so one instance continued
 to authorize paid product access after another instance revoked it.
 
 **Enforced by:**
-`backend/src/common/guards/subscription.guard.spec.ts`.
+`backend/src/common/guards/subscription.guard.spec.ts` and the after-subscribe
+principal, policy, JWT-expiry, and role-provenance mutation coverage in
+`backend/src/events/events.gateway.spec.ts` and
+`backend/src/events/events.service.spec.ts`.
 
 ### INV-AUTHZ-018 — Approval transitions MUST bind the designated reviewer and live window
 
@@ -2154,7 +2301,10 @@ authorization, creating a mixed-snapshot race during membership reassignment.
 
 **Enforced by:**
 `backend/src/university/university-chair-sections.controller.spec.ts` and
-`backend/src/university/university-courses-read.controller.spec.ts`.
+`backend/src/university/university-courses-read.controller.spec.ts`, plus the
+guard-snapshot and same-transaction teacher-assignment mutation cases in
+`backend/src/attendance/attendance-write.controller.spec.ts` and
+`backend/src/attendance/attendance-mark.service.spec.ts`.
 
 ### INV-AUTHZ-023 — Approval workflows MUST enforce their graph and separation of duties
 
@@ -2232,6 +2382,191 @@ target the caller could not send.
 **Enforced by:** behavioral and mutation coverage in
 `backend/src/communication/comm-send-permission.guard.spec.ts`.
 
+### INV-AUTHZ-026 — A compatibility read MUST NOT alias a broader policy catalogue
+
+**Applies to:** backend operational, picker, and compatibility reads
+
+**Normative:** An operational read shared with roles that cannot administer its
+underlying policy MUST return only the representation needed by that caller's
+workflow; it MUST NOT delegate to or serialize the tenant-wide administrative
+catalogue. The caller-specific projection MUST derive its applicability from
+server-attached route authorization context and fail closed when that context
+is absent or malformed. It MUST exclude other roles and configuration-only
+identity, tenancy, audit-time, and quota fields.
+
+**Falsified by:** allowing a school-scoped teacher to call an audience-picker
+alias that returns every tenant role's communication policy, including record
+IDs, tenant IDs, timestamps, and daily limits.
+
+**Why:** The R124 transition review found `/communication/allowed-recipients`
+delegating directly to the same unfiltered service method as the tenant-wide
+admin `/communication/permissions` route.
+
+**Enforced by:** the exact response-key, unrelated-role, and missing-context
+cases in
+`backend/src/communication/communication-role-permissions.service.spec.ts` and
+`backend/src/communication/communication-config.controller.spec.ts`.
+
+### INV-AUTHZ-027 — Communication policy decisions MUST share canonical assigned identity
+
+**Applies to:** backend communication-policy writes, operational projections,
+guards, paid dispatch, and non-HTTP enforcement paths
+
+**Normative:** Every role-guarded communication-policy path MUST use the exact
+assigned role identities from the rows that authorized the operation.
+Effective implied roles are route-authorization facts only: an
+`authorizedRoles` value MAY validate its originating `authorizedRoleRows` row
+but MUST NOT become a per-role policy identity. An attachment-consuming path
+MUST fail closed on missing or inconsistent role-row, effective-role, or
+organization-scope attachments. A non-HTTP or `@SkipRoles` enforcement path
+MUST instead load the complete tenant-scoped assigned role rows and MUST NOT
+synthesize implied policy identities. Writes, projections, and enforcement
+MUST share one canonical equivalence rule for role and channel identity,
+including aliases and legacy stored case or surrounding whitespace. Every
+canonically equivalent row MUST participate in the multi-role, approval, quota,
+and unconfigured-role decision. A write MUST atomically reconcile every
+equivalent row present at its transaction linearization point, bind every
+mutation to the tenant, and return a canonical tenant-bound representation.
+This snapshot rule does not claim to exclude an independently deployed legacy
+writer that inserts a different raw alias after that point.
+
+**Falsified by:** projecting a stored ` sms ` row as `sms` while a send guard or
+paid-dispatch transaction excludes it and treats the role as unconfigured;
+updating only one of two equivalent legacy rows so a stale grant survives; or
+letting an assigned `class_teacher` reach a teacher route through a route-only
+implication and then evaluating the `teacher` policy in the generic guard or
+projection while conversation enforcement evaluates `class_teacher`.
+
+**Why:** Follow-up findings in the R124 transition review showed legacy
+whitespace/case rows excluded from enforcement queries, duplicate equivalent
+rows only partly reconciled by writes, and route-only implied roles used as
+policy identities by the generic guard and projection while the conversation
+path correctly retained assigned identities.
+
+**Enforced by:** alias, multi-role, duplicate-equivalence, transaction, and
+assigned-role mutation coverage in
+`backend/src/communication/communication-role-permissions.service.spec.ts`,
+`backend/src/communication/communication-config.controller.spec.ts`,
+`backend/src/communication/comm-send-permission.guard.spec.ts`,
+`backend/src/communication/communication-paid-dispatch-governance.helper.spec.ts`,
+and `backend/src/messages/conversation-send-policy.service.spec.ts`.
+
+### INV-AUTHZ-028 — Release admission MUST fail closed until total operation authority is proven
+
+**Applies to:** product/release claims, every executable operation type, release
+profiles, artifact/catalogue manifests, runtime operation gates and production
+activation
+
+**Normative:** No operation or profile may be represented as production-active
+until an exact-byte accepted ADR-007, an independently anchored boot policy, a
+complete content-addressed operation/effect graph, deterministic selector,
+durable cross-instance fence, signed artifact/profile manifests and the full
+transport/worker/provider enforcement envelope have independent evidence for
+the exact artifact and environment. Until that runtime envelope exists, the
+Product Specification MUST say that no profile is approved, ADR-007 MUST remain
+`Proposed`, every Gate 2 preflight item MUST remain unclaimed, and authoritative
+documentation MUST call runtime-envelope evidence `OPEN`. This present
+fail-closed release gate is mechanically enforceable; it is not evidence that
+the future runtime envelope has been implemented.
+
+The temporary no-profile boundary MUST cover every independently served
+artifact at its outermost executable ingress. In particular, a hosted Supabase
+Edge Function — including health, authentication ceremonies, scheduled
+functions and provider callbacks — MUST return `503` before CORS, authentication,
+body parsing, database access or provider work. The only source-level exception
+is local development/test when the platform-provisioned `SUPABASE_URL` parses to
+a literal loopback HTTP(S) authority. Absence, malformed input, a hosted URL or
+an unreadable environment fails closed; no separate environment flag may enable
+hosted execution.
+
+The same boundary MUST close Supabase's independent data planes, not only NestJS
+and Edge handlers. `anon`, `authenticated`, `PUBLIC`, and every role they inherit
+MUST have no effective table, column, sequence, routine, or schema authority on
+application-owned `public` or `app_private` objects; browser-applicable RLS
+policies MUST not remain in `public`, `app_private`, `storage`, or `realtime` as a
+latent allow path; and the `supabase_realtime` publication MUST contain no
+relation. No anonymous catalogue or direct message/notification read is a
+no-profile exception. Supabase's provider-owned schema ACLs are not application
+authority and hosted `postgres` cannot necessarily revoke them: required
+Storage ACL substrate MAY remain only while `storage.buckets` and
+`storage.objects` retain RLS, no browser-applicable Storage policy exists, and
+every application bucket is private; required GraphQL/Realtime substrate MAY
+remain only while the Data API and Realtime service are disabled. Those hosted
+settings require provider receipts and are not proved by SQL.
+
+Supabase Auth MAY remain reachable only as the identity plane for the Auth-only
+client contract—session establishment, refresh, recovery and sign-out do not
+confer business-data authority. New hosted account creation and anonymous
+sign-in MUST remain disabled until an approved profile names and proves those
+ceremonies. An invitation/OTP path MUST NOT create a new account or perform a
+business effect around that boundary; existing-user Auth ceremonies may remain
+available. The backend `service_role` and a backend-issued exact, short-lived
+Storage byte capability are not browser data-plane grants.
+
+An owner signature cannot replace technical evidence, and technical tests
+cannot approve a production profile. Code convergence may truthfully end as
+`FIXED_NOT_LIVE` while an owner decision is pending, but `RELEASE-READY`,
+`PRODUCTION-COMPLETE` and `ENABLED` require both independent engineering
+evidence and the applicable owner receipts.
+
+**Falsified by:** an approved/enabled profile while ADR-007 is proposed; a
+checked template row with no exact evidence; a production-ready claim based on
+the ADR, catalogue or signature alone; a route/job/callback/provider effect
+outside the total graph or fence; or calling the current fail-closed document
+check proof that runtime operation authority exists. It is also falsified by an
+Edge entrypoint importing a raw server, a hosted or missing `SUPABASE_URL`
+reaching its delegate, a denied request receiving handler-owned CORS headers, or
+a deployed Edge artifact that predates the checked-in containment boundary. A
+public bucket; application-object authority for a browser role; a
+browser-applicable policy; a published Realtime relation; a successful general
+Storage operation; an enabled Data API or Realtime service; enabled hosted
+account creation/anonymous sign-in; or an invitation/OTP path that creates an
+account or business effect while no profile is approved also falsifies it. A
+provider-owned Storage/Realtime/GraphQL ACL alone does not falsify the clause
+when it is required substrate and every corresponding RLS, policy, publication
+and hosted-service condition above is independently proved.
+
+**Why:** The architecture and preflight documents required total signed
+operation authority while the normative invariant catalogue contained no such
+clause and the runtime machinery did not exist. That let a future sweep either
+ignore the release blocker or mislabel prose as implementation evidence. The
+first Nest-only containment repair did exactly that for independently deployed
+Supabase functions: health, report, delivery and payment-webhook handlers could
+still execute without ever entering the NestJS guard. The provider-plane sweep
+then found the live April blanket PostgREST grant let a JWT holder self-assign a
+profile tenant and write tenant tables, while direct Realtime and public Storage
+could remain independently reachable even when both HTTP handler families were
+contained.
+
+**Enforced by:** first-global-guard registration, environment/adversarial,
+exact two-method probe allowlist, and release-down detailed-readiness mutation
+coverage in `backend/src/app.module.spec.ts`,
+`backend/src/common/guards/release-admission.guard.spec.ts`, and
+`backend/src/common/health.controller.spec.ts`; non-HTTP production-startup
+provider mutation containment in `backend/src/search/search.service.spec.ts`;
+outermost hosted-Edge denial and zero-delegate behavior in
+`supabase/functions/_shared/release-contained-serve_test.ts`; exhaustive parsed
+inventory of every `supabase/functions/*/index.ts` server binding, including
+raw/missing/duplicate/shadowed-binding hostile mutations, in
+`scripts/check-release-authority-readiness.mjs`;
+the fail-closed source/document check (including hostile mutations) in
+`scripts/check-release-authority-readiness.mjs`, and lifecycle enforcement in
+`scripts/check-masterpiece-lifecycle.mjs` (gate `[41]`); effective provider ACL,
+application ACL, Storage RLS/policy, publication, private-bucket preflight,
+Auth-preservation and hostile tenant/role-escalation mutation coverage in the
+mandatory suite collected by `scripts/run-migration-regression-gate.sh` through
+gate `[17]`.
+
+**Limits:** Data API, Realtime, Auth-signup, live-bucket and deployed-artifact
+conditions remain exact provider receipts in `docs/OWNER_ACTIONS.md`; the SQL
+suite deliberately does not manufacture those receipts.
+
+Runtime-envelope implementation evidence remains explicitly `OPEN`. Checked-in
+containment is source evidence only: `docs/OWNER_ACTIONS.md` remains authoritative for the
+stale deployed Edge artifacts, so this repair is `FIXED_NOT_LIVE` until exact
+deployment and orphan-removal receipts exist. It makes no claim that catalogue/
+profile activation has been implemented.
+
 ---
 
 ## INV-CONTRACT — agreement between two surfaces
@@ -2243,6 +2578,14 @@ target the caller could not send.
 **Normative:** Any change to a controller or DTO MUST be
 accompanied by a regenerated `backend/openapi.json`, and the committed document
 MUST match a deterministic fresh export exactly.
+
+**Falsified by:** changing a controller route, DTO field, validation rule, or
+response schema and obtaining a different fresh OpenAPI export than the
+committed document.
+
+**Why:** The TypeScript and Dart clients derive their contracts from this
+document. A stale export lets server and client compile independently while
+disagreeing on the request or response that production will exchange.
 
 **Enforced by:** gates `[25]`
 and `[26]`
@@ -2260,6 +2603,15 @@ filenames MUST be derived from the fresh generator output, with non-vacuity tied
 to the document's tag and schema counts. Missing, extra, stale, uncompilable, or
 model-import-incomplete output MUST fail closed.
 
+**Falsified by:** regenerating either declared SDK surface from the pinned
+OpenAPI input and observing a byte difference, a missing or extra operation or
+model, an unresolved import, or a generator/test corpus below its derived
+non-vacuity floor.
+
+**Why:** Flutter cannot share the TypeScript client directly. Without a
+deterministic generated boundary, its hand-maintained request and model shapes
+silently diverge from the backend and failures appear only on a device.
+
 **Enforced by:**
 `scripts/mobile-dart-sdk.sh`,
 `packages/dart-sdk/tool/regenerate_contract_apis.sh`, and
@@ -2274,6 +2626,14 @@ model-import-incomplete output MUST fail closed.
 **Normative:** `backend/prisma/applied-ddl.sql`
 is the live contract inside the backend-only verification mount and MUST stay
 current with `supabase/migrations`.
+
+**Falsified by:** deterministically rebuilding the applied DDL from the tracked
+migration sequence and observing any missing, extra, reordered, or changed
+schema byte in the vendored file.
+
+**Why:** Canonical backend verification intentionally mounts only backend
+inputs. A stale vendored schema makes database-contract tests prove behaviour
+against a database shape different from the migrations deployed by Supabase.
 
 **Enforced by:** gate `[31]`
 
@@ -2322,6 +2682,14 @@ repository-wide runtime response decoding remains detection-only.
 construct authenticated API access and RBAC through `@brightpath/shared`, and
 that package MUST typecheck.
 
+**Falsified by:** a portal production module constructing a parallel
+authenticated transport or role hierarchy, importing a private duplicate
+contract, or a shared-package typecheck failure.
+
+**Why:** Parallel clients and role definitions drift independently, producing
+requests the backend does not accept or client-side authorization semantics
+that disagree with the canonical server contract.
+
 **Enforced by:** gate `[23]`
 
 ### INV-CONTRACT-006 — A rule MUST be implemented once, not per surface
@@ -2344,7 +2712,14 @@ _editor_ row while the server stamped letters from a different row.
 **Enforced by:** `PARTIALLY ENFORCED` — canonical finance-role alias parity
 between the Nest and Edge reminder paths is exercised by
 `supabase/functions/send-payment-reminder/role-gate_test.ts`; repository-wide
-single-source rule derivation remains detection-only.
+single-source rule derivation remains detection-only. The standalone onboarding
+surface consumes the backend country-preset catalog and canonical initialization
+mutation, including the catalog-owned currency and timezone, as proved by
+`apps/portal/src/tests/pages/onboarding/StandaloneSchool.test.tsx`. The group
+organization and school surfaces consume the same catalog and canonical Nest
+mutations as proved by
+`apps/portal/src/tests/pages/onboarding/GroupOrganization.test.tsx` and
+`apps/portal/src/tests/pages/onboarding/GroupSchools.test.tsx`.
 
 ### INV-CONTRACT-007 — A validation bound MUST match the column it writes
 
@@ -2387,6 +2762,15 @@ canonical `requireAppliedSchema(feature, migration, callback)` boundary: every
 entry point to that operation MUST propagate its named fail-closed 503 and MUST
 perform no success side effect when the object is absent. A same-named local
 wrapper, a catch-all fallback, or an unguarded sibling call does not qualify.
+
+Tests that exercise a table absent from the applied catalog MUST identify the
+exact queued migration in a `PENDING-MIGRATION-COVERAGE` source marker and
+disclose `PENDING MIGRATION — NOT DEPLOYED` for that table in a real test or
+suite title. The marker MUST correspond to an actual fixture reference, not
+only a comment or an unexercised table created incidentally by the migration.
+Such labels disclose the proof's environment; they do not establish deployment
+or coverage of downstream business effects. Equivalent direct and immutable
+aliased test registration MUST receive the same classification.
 
 **Falsified by:** an `.rpc('name')`, an RPC name hidden behind a static constant
 or shared wrapper, a custom function invoked from raw SQL, or a table/column
@@ -2490,29 +2874,53 @@ the missing metatype.
 **Enforced by:**
 `scripts/check-controller-dto-bindings.mjs` (gate `[46]`)
 
-### INV-CONTRACT-012 — Browser business data MUST traverse the canonical API
+### INV-CONTRACT-012 — Client business data MUST traverse the canonical API
 
-**Applies to:** portal, marketing
+**Applies to:** portal, marketing, flutter
 
-**Normative:** Browser code MUST NOT call
-PostgREST `.from()` or database `.rpc()` for application records. Supabase
-remains the identity provider and may supply Auth, explicitly approved Realtime
-subscriptions, Storage, or Edge Function transport, but business-data reads and
-writes MUST traverse the NestJS API so DTO validation, authorization, tenant
-scoping and audit behavior all run.
+**Normative:** Client code MUST NOT call
+PostgREST `.from()`, database `.rpc()`, Supabase Edge Functions, direct Realtime
+channels, or a Storage SDK for application records or business effects.
+Business-data reads and writes MUST traverse the NestJS API so DTO validation,
+authorization, tenant scoping, idempotency, and audit behavior all run.
 
-**Falsified by:** any non-test
-portal/marketing `.from()` or `.rpc()` call, regardless of the receiver's local
-name or type cast.
+Supabase remains the identity provider, but each surface's approved Auth
+boundary is narrower than general SDK access. The portal target is the
+same-origin BFF in ADR-005; a transitional browser Auth call is not permission
+to use any other Supabase namespace. Flutter MAY use `supabase_flutter` for
+session establishment, refresh, recovery, and sign-out, but MUST NOT use its
+database, function, Realtime, or Storage namespaces for business data. A client
+MAY transfer file bytes to the
+exact short-lived, one-purpose Storage capability returned by an authorized
+NestJS reservation, then MUST confirm through NestJS. That capability does not
+authorize bucket listing, path selection, metadata mutation, public reads, or
+any database/business SDK call. Realtime notification is backend-mediated and
+durably recoverable under ADR-003; direct provider subscription is not an
+exception.
+
+**Falsified by:** any non-test portal, marketing, or Flutter PostgREST/database
+call; `.functions.invoke()`; direct `.channel()` subscription; Storage SDK
+business call; or a byte transfer whose URL, object path, limits, authority,
+confirmation, or expiry was not fixed by the NestJS reservation. Renaming,
+wrapping, injecting, or casting the provider client does not change the result.
 
 **Why:** R122 found the only written direct-DB checker
 crashing on a nonexistent `<repo>/src` directory and wired to nothing; the
 remaining signup-consent call therefore bypassed the canonical backend exactly
-as the green check claimed it could not.
+as the green check claimed it could not. The R124 blueprint reconciliation then
+found the repaired checker still ignored direct Edge Function and Realtime
+business paths, allowing the same policy bypass under a different Supabase
+namespace. The class sweep then found Flutter subscribing straight to
+`conversation_messages`, bypassing the same canonical authorization and durable
+cursor boundary that web clients were required to use.
 
 **Enforced by:**
 `scripts/check-direct-db-calls.mjs` in gate `[8]` and
-`.github/workflows/gate-integrity.yml`.
+`.github/workflows/gate-integrity.yml`. The subscription-payment migration is
+covered at its browser boundary by
+`apps/portal/src/tests/lib/api/subscription-payment-initiation.test.ts`,
+`apps/portal/src/tests/hooks/usePlanSelection.test.ts`, and
+`apps/portal/src/tests/components/owner/billing/MpesaSubscriptionPaymentDialog.test.tsx`.
 
 ### INV-CONTRACT-013 — Database schema changes MUST execute only as migrations
 
@@ -2632,7 +3040,10 @@ execution for one import contract MUST apply the same accepted types, fields,
 cardinality ceiling, row rules, and source coordinates. Runtime flags MUST be
 exact validated values. A capped diagnostic response MUST expose total and
 truncation metadata, and a dry-run MUST report would-create/would-fail outcomes
-without recording committed creates or success.
+without recording committed creates or success. A dynamic field mapping MUST
+be a flat string-to-string object with explicit key-count, key-length,
+value-length, and encoded-byte ceilings validated before hashing or execution;
+nested or non-string values MUST fail validation.
 
 **Falsified by:** validation
 accepting 501 rows that execution rejects, a string `"false"` selecting dry-run,
@@ -2647,7 +3058,8 @@ counted as a successful create.
 **Enforced by:**
 `supabase/functions/_shared/import-contract_test.ts`,
 `supabase/functions/_shared/import-row-validation_test.ts`, and
-`supabase/functions/bulk-import-validate/validation-result_test.ts`.
+`supabase/functions/bulk-import-validate/validation-result_test.ts`, plus
+`backend/src/import/dto/bulk-import.dto.spec.ts`.
 
 ### INV-CONTRACT-019 — An offline-critical route MUST precache its executable closure
 
@@ -2770,6 +3182,9 @@ shape; one valid alternative MUST NOT conceal a free-form or purely recursive
 alternative. An `allOf` composition is concrete when at least one constituent
 independently constrains the wire shape, while a reference graph that only loops
 back to itself is not concrete.
+Nullable scalar properties MUST retain their actual wire scalar type, format,
+and required-versus-optional semantics; a TypeScript union reflected as an
+unconstrained OpenAPI object is not a faithful response contract.
 
 **Falsified by:** an authoritative paged endpoint emitting
 `{ data, meta:{ total, limit, hasMore, nextCursor, generation } }` while its 200
@@ -2790,7 +3205,10 @@ shrink-only ratcheted debt set, with its maintenance transition proved by
 finance page, report, statistics, and payment-plan operations is also proved by
 `backend/src/finance/finance-http-response-contract.spec.ts` and
 `backend/src/finance/finance-paged-response-contract.spec.ts`, then exported
-through the independent OpenAPI freshness gate.
+through the independent OpenAPI freshness gate. Nullable-string source coverage
+is checked by `backend/src/openapi-nullable-string-contract.spec.ts`; actual
+nullable scalar export and preservation are checked by
+`backend/src/openapi-nullable-response-export.spec.ts`.
 
 ### INV-CONTRACT-024 — A financial relation must remain one coherent authoritative cohort
 
@@ -2972,6 +3390,81 @@ migration-first ordering would create an outage or unscoped data window.
 which is pinned and executed by gate `[17]`
 (`scripts/run-migration-regression-gate.sh`).
 
+### INV-CONTRACT-027 — A published operation MUST have a supported success path
+
+**Applies to:** backend controllers, OpenAPI, generated clients, portal, and
+flutter
+
+**Normative:** Every operation published by the production API contract MUST
+have at least one authorized, runtime-valid request that can complete the
+advertised effect in the deployed product. A known future capability whose
+implementation unconditionally rejects every request MUST remain outside the
+controller, OpenAPI document, and generated clients until it exists. A client
+MUST expose only the currently supported workflow and MAY state the unavailable
+boundary truthfully.
+
+**Falsified by:** mounting and documenting a “sync” route whose only reachable
+result after ownership validation is `501 Not Implemented`; generating client
+methods for it; or rendering an enabled control that can only invoke that
+unconditional failure.
+
+**Why:** R124 found bank-account sync and transaction-history routes published
+through OpenAPI and rendered as active portal capabilities even though no bank
+provider, transaction store, or successful service path existed. The same
+failure shape included a workerless enrollment-batch operation, platform
+deployment and API-key operations that rejected every request, maintenance
+configuration with no runtime consumer, editable rate-limit configuration not
+read by the request throttler, and tenant API-key issuance without a request
+authentication path. These surfaces appeared production-ready while they could
+not complete their advertised effects.
+
+**Enforced by:** runtime controller-metadata coverage in
+`backend/src/finance/finance-bank-accounts.controller.spec.ts`,
+`backend/src/misc/misc-batch-operations.controller.spec.ts`,
+`backend/src/platform/platform-system.controller.spec.ts`, and
+`backend/src/security/security-onprem.controller.spec.ts`; portal
+capability-boundary coverage in
+`apps/portal/src/tests/pages/finance/BankAccountsPage.test.tsx` and
+`apps/portal/src/tests/routes/published-capability-truth.test.ts`; deterministic
+OpenAPI regeneration at gates `[25]` and `[26]`; and generated Dart contract
+parity at gate `[27]`.
+
+### INV-CONTRACT-028 — Change hints MUST converge through one acknowledged authoritative loop
+
+**Applies to:** portal, flutter, backend event consumers, and native push
+
+**Normative:** A client process MUST use at most one durable event-feed poller
+per authenticated principal and multiplex its hints to interested features.
+Event and push payloads are routing/wake-up hints only: business state MUST be
+read from the canonical authenticated API. A cursor may be acknowledged only
+after affected active consumers complete authoritative reconciliation. The
+prior cursor MUST survive malformed responses and failed transport or
+reconciliation. A missing initial checkpoint and `resync_required=true` MUST
+both run bounded authoritative reconciliation before the returned anchor is
+persisted. Foreground resume, verified reconnect, and native push MUST wake the
+same loop; known-offline and background state MUST pause it.
+
+**Falsified by:** a poll or provider channel per conversation; installing a
+message body from an event or push payload; checkpointing before a failed
+message catch-up; accepting the first no-cursor anchor while an overlapping
+initial fetch can miss its head; treating `resync_required` as an empty page;
+or letting push maintain a separate business-data path.
+
+**Why:** R124 found Flutter's conversation controller subscribing directly to
+each Supabase `conversation_messages` channel. Besides bypassing NestJS, one
+socket per visible conversation trusted provider rows as state and had no
+durable cursor, cross-instance recovery, live authorization recheck, or proof
+against the initial-fetch/subscribe gap. Replacing the URL alone would retain
+the same loss and fan-out failure shape.
+
+**Enforced by:** the direct-provider boundary guard in
+`scripts/check-direct-db-calls.mjs` (gate `[8]`), the event-page,
+acknowledgement, bootstrap, failure, pause/wake, and single-loop cases in
+`apps/flutter/test/core/realtime/durable_event_feed_test.dart`, and the
+message-hint authoritative-refetch cases in
+`apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
+the complete Flutter suite is executed by gate `[40]`.
+
 ---
 
 ## INV-CONC — two writers, one truth
@@ -2989,7 +3482,9 @@ application-level check does not fix the first.
 **Falsified by:** a read, a
 branch on its result, and a write, with no DB-level arbiter between them.
 
-**Why:** seen 15+ times.
+**Why:** Seen 15+ times: application check-then-act sequences admitted two
+winners under concurrency, duplicating durable records or losing one user's
+decision even though every sequential unit test passed.
 
 **Enforced by:** `PARTIALLY ENFORCED` — database-arbitrated fee-catalog writes
 and manual invoice-payment claims are covered by behavioral and mutation cases
@@ -3005,6 +3500,9 @@ proves a late multi-invoice conflict rolls the enclosing transaction back. A
 communication-recipient attachment is serialized against send/delete by a
 tenant- and sender-scoped parent-row lock, with an interleaving proof in
 `backend/src/communication/communication-recipient-attach.helper.spec.ts`.
+The provider-neutral subscription reservation uses the same tenant finance
+advisory lock and invoice row lock for Stripe and M-Pesa, with behavioral proof
+in `backend/src/finance/subscription-collection-reservation.helper.spec.ts`.
 Repository-wide check-then-act coverage remains detection-only.
 
 ### INV-CONC-002 — An idempotency marker MUST precede the effect it guards
@@ -3035,8 +3533,14 @@ reservation/completion/indeterminate cases in
 `backend/src/common/interceptors/idempotency.interceptor.spec.ts`, and
 resolved-error cases in
 `apps/portal/src/tests/lib/database/transactions.test.ts` preserve the repaired
-backend and portal instances. Cross-surface marker/effect ordering remains
-`UNENFORCED` and is swept by the audit loop.
+backend and portal instances. Subscription provider reservation, exact
+compare-and-set handoff, callback-alias recovery, and rejection-only release are
+exercised by
+`backend/src/finance/subscription-collection-lifecycle.helper.spec.ts`,
+`backend/src/finance/subscription-stripe-payment.service.spec.ts`, and
+`backend/src/finance/subscription-mpesa-payment.service.spec.ts`. Cross-surface
+marker/effect ordering otherwise remains `UNENFORCED` and is swept by the audit
+loop.
 
 ### INV-CONC-003 — supabase-js resolves with an error; it never throws
 
@@ -3310,6 +3814,9 @@ status, or an idempotency conflict that proves a prior request may exist is also
 indeterminate. The durable reservation MAY be released only when an exact
 provider rejection proves that this generation created no remote effect; a
 generic 4xx classification MUST NOT serve as that proof.
+Malformed provider error fields MUST NOT be coerced into definitive no-effect
+evidence. A non-Error rejection MUST retain the reservation and surface a typed
+indeterminate outcome, not escape as a raw scalar or object.
 
 **Falsified by:** re-enabling a
 card-payment button when `confirmCardPayment` returns `processing`, allowing a
@@ -3320,7 +3827,15 @@ found the portal treating an ambiguous Stripe confirmation as a terminal error
 and reopening submission, making duplicate financial effect possible.
 
 **Enforced by:** behavioral coverage in
-`apps/portal/src/tests/components/payments/StripeCardForm.test.tsx`.
+`apps/portal/src/tests/components/payments/StripeCardForm.test.tsx`. Platform
+subscription initiation additionally proves that ambiguous Stripe and M-Pesa
+dispatches retain their durable row in
+`backend/src/finance/subscription-stripe-payment.service.spec.ts` and
+`backend/src/finance/subscription-mpesa-payment.service.spec.ts`; explicit
+rejection versus generic 4xx, malformed 2xx, idempotency conflict, and transport
+ambiguity are classified in
+`backend/src/finance/subscription-stripe-provider.helper.spec.ts` and
+`backend/src/finance/subscription-mpesa-provider.helper.spec.ts`.
 
 ### INV-CONC-015 — Every replayable entity MUST have conflict evidence
 
@@ -3334,6 +3849,10 @@ fail visibly and MUST NOT silently treat the record as conflict-free.
 
 **Falsified by:** returning `null` for an unsupported queued table and proceeding
 with replay, or queueing a table with no authorized conflict contract.
+
+**Why:** Treating an unknown version as "no conflict" lets a delayed offline
+write overwrite a newer server decision without either participant seeing the
+loss.
 
 **Enforced by:** `backend/src/sync/sync-conflict-read.service.spec.ts` and
 `apps/portal/src/tests/hooks/useOfflineSync.helpers.test.ts`.
@@ -3350,6 +3869,10 @@ explicitly discards each operation.
 **Falsified by:** loading only pending rows
 into a recovery panel, or keeping the sole conflict payload in component memory.
 
+**Why:** A reload, crash, or long offline interval otherwise erases the only
+evidence needed to retry or reconcile a rejected operation, converting a
+visible conflict into silent data loss.
+
 **Enforced by:** `apps/portal/src/tests/hooks/useOfflineSync.helpers.test.ts`.
 
 ### INV-CONC-017 — One coherent multi-target decision MUST commit coherently
@@ -3365,6 +3888,10 @@ closes.
 
 **Falsified by:** failure on target N leaving targets 1..N-1 committed
 while the form closes as if the decision succeeded.
+
+**Why:** A single confirmation communicates one user intent. Independent client
+writes can commit a prefix of that intent and then hide the partial result,
+leaving persisted targets in a state the user never approved.
 
 **Enforced by:**
 `backend/src/parents/parents-consent-batch.helper.spec.ts` and
@@ -3765,6 +4292,114 @@ from an outage.
 
 **Enforced by:** `backend/src/boarding/boarding-catering.service.spec.ts`.
 
+### INV-CONC-036 — Bulk imports MUST advance through durable bounded checkpoints
+
+**Applies to:** portal, backend, production queue workers
+
+**Normative:** A bulk import that can outlive one request MUST persist its
+payload-bound idempotency claim before the first row effect, execute only from a
+production-reachable bounded worker, and durably checkpoint each stable source
+row identity before advancing. The upload-intent fingerprint MUST bind the raw
+request before time-dependent defaults are allocated, so an exact retry replays
+the same stored job across tenant-calendar boundaries. A reused key with
+different raw intent, or retrying an older job while another job owns the active
+organization/entity slot, MUST return a typed conflict rather than a raw
+database error. Mapping keys and values MUST be flat strings within explicit
+count, length, and byte bounds before they are hashed or persisted.
+
+Every student row MUST own an immutable, tenant/job/row-scoped effect receipt
+whose digest covers the complete normalized row intent, including guardian,
+enrollment, medical, and consent inputs, and whose effect identity is inserted
+in the same serializable transaction as the student and all dependent effects.
+Only that receipt may prove that a recovered row belongs to the job; a matching
+admission number, email, or other natural key MUST NOT be treated as ownership.
+Worker loss MUST leave the current row safely replayable or explicitly awaiting
+reconciliation; it MUST NOT turn an indeterminate account-provisioning result
+into an ordinary row failure or count a pre-existing natural-key record as
+created. A claimed job whose durable cursor already equals its total MUST be
+released directly to its truthful terminal state.
+
+Before every effect, the worker MUST revalidate that the target is the same
+tenant's active non-group operational leaf paired one-to-one with an active
+school profile. Bulk-import routes are an ADMIN capability for both supported
+entity types until a broader role/entity matrix is independently specified and
+proved. Status, progress, cancellation, partial failures, and retry scope MUST
+come from the durable record. Cancellation may stop only before the next row,
+MUST win every pre-effect or retry/defer race, and MUST retain the truthful
+outcome of any row already in flight; an indeterminate in-flight row is
+reconciled under the same receipt before cancellation terminalizes. A
+manual retry MUST become eligible against the database scheduler's clock;
+application clock skew MUST NOT defer it into the future or backdate its
+eligibility. Lease age and the eligible-backlog count MUST use the same database
+clock as claim eligibility: host skew MUST neither steal an unexpired lease,
+prevent recovery of an expired lease, nor report delayed jobs as ready (or ready
+jobs as delayed). This scheduling guarantee does not authorize replay of a new row
+after cancellation or bypass reconciliation of an existing effect. A stale
+claim that preserves `cancel_requested` and an existing row-start marker MUST
+recover that same row, not skip directly to payload purge; a cancellation
+without that marker MUST NOT admit a new row. The durable release predicate
+MUST require the current owner and a cleared row-start marker. Execution and
+checkpoint failures are separate outcomes: a missing checkpoint acknowledgement
+MUST NOT become a failed business row, a second error checkpoint, or proof that
+an effect never committed. A rate-limit or server failure after an effect was
+attempted MUST preserve its unresolved intent rather than consume it as an
+ordinary row rejection. Every
+status/cancel/retry read or write MUST bind the authenticated tenant, initiating
+actor, and current same-role-row organization authority. All durable failures
+MUST remain reachable through bounded pagination even when the inline sample is
+truncated. Client error aggregation MUST preserve all 500 permitted source-row
+failures, reject cumulative overflow before appending a page, and bound page
+requests even when a malformed response repeatedly advertises more empty pages.
+An invalid traversal MUST NOT publish a partial or oversized result as complete.
+The production cron receipt MUST expose bounded import work and
+backlog/reconciliation counts.
+The per-invocation work budget MUST use monotonic elapsed time: a wall-clock
+correction MUST neither extend the execution budget nor prematurely consume it.
+
+Prepared rows MUST persist only fields needed for execution. Completion or
+cancellation MUST immediately purge the stored rows and mapping. No automatic
+age-based purge of pending, failed, or reconciliation-required payloads may be
+shipped until BP-LEGAL-001 has an owner- and counsel-approved retention period;
+that unresolved policy blocks release rather than authorizing an invented TTL.
+
+**Falsified by:** processing an uploaded roster in one unbounded Vercel request;
+holding progress or a lock only in browser/process memory; starting a row before
+the job and row marker exist; inferring a recovered student from an admission
+number; binding replay to a default date that changes at midnight; executing
+against an archived or group-root target; retrying a timed-out provisioning
+effect under a new identity; overwriting `cancel_requested` with `pending`;
+leaving a final checkpoint in an endless retry loop; reporting a processing job
+as cancelled while its in-flight row can still commit; exposing only the first
+50 row failures; returning only success/failure counts without stable source-row
+failures; retaining completed payload rows; guessing an unapproved PII TTL; or
+reading another actor's job by UUID.
+
+**Why:** The legacy portal invoked an Edge function synchronously while its
+NestJS import-lock routes were absent. A 500-row sequential request could time
+out after partial effects, with no durable cursor, truthful cancellation, or
+canonical-backend recovery path.
+
+**Enforced by:** behavioral and wiring coverage in
+`backend/src/import/bulk-import-validation.helper.spec.ts`,
+`backend/src/import/bulk-import-preflight.helper.spec.ts`,
+`backend/src/import/bulk-import-job.service.spec.ts`,
+`backend/src/import/bulk-import.controller.spec.ts`,
+`backend/src/import/bulk-import-controller-bindings.spec.ts`,
+`backend/src/import/bulk-import-job.store.spec.ts`,
+`backend/src/import/bulk-import-processor.service.spec.ts`,
+`backend/src/import/bulk-import-row-outcome.helper.spec.ts`,
+`backend/src/import/bulk-import-lease.store.spec.ts`,
+`backend/src/import/bulk-import-recovery.postgres.integration.spec.ts`
+(the actual coordinator/store SQL with a simulated downstream effect boundary,
+separately floored by the PostgreSQL runner; not full student/staff effect proof),
+`backend/src/import/bulk-import-row.executor.spec.ts`,
+`backend/src/students/student-bulk-import-effect.helper.spec.ts`,
+`backend/src/queues/job-queue.controller.spec.ts`,
+the mandatory isolated PostgreSQL 17 proof separately floored by gate `[17]`
+through `scripts/run-migration-regression-gate.sh`,
+`apps/portal/src/tests/lib/api/imports.test.ts`, and
+`apps/portal/src/tests/components/import/bulk-import/useImportWizard.test.tsx`.
+
 ---
 
 ## INV-STORAGE — externally stored bytes and mutation outcomes
@@ -3827,6 +4462,66 @@ traversal, silent overwrite, omitted `file_urls`, and multiple base64-buffered
 `supabase/functions/download-submissions/archive-layout_test.ts` and
 `supabase/functions/download-submissions/submission-collect_test.ts`.
 
+### INV-STORAGE-003 — General client Storage access MUST remain closed
+
+**Applies to:** Supabase Storage configuration, backend, portal, Flutter, Edge,
+deployment and recovery
+
+**Normative:** Every bucket containing application records, generated reports,
+identity material, health/safeguarding data, assignments or tenant content MUST
+be private. `storage.buckets` and `storage.objects` MUST retain RLS and no policy
+applicable to `anon`, `authenticated`, `PUBLIC`, or a role they inherit may
+authorize general client access. Provider-owned Storage schema/table ACLs MAY
+remain only as substrate required by the Storage service; an ACL is not proof of
+object access and MUST be paired with the RLS/policy boundary above. Clients MUST
+NOT list a bucket, choose a provider path, upload through a general SDK
+credential, or retrieve bytes through a public object URL. A client MAY transfer
+bytes only through the exact short-lived one-purpose URL minted after an
+authorized NestJS reservation selects the bucket and path, and reads MUST use an
+authorization-checked backend response/proxy or an equally exact short-lived
+download capability. Bucket privacy changes MUST use Supabase's supported
+Storage API rather than writing provider-owned `storage` metadata directly.
+Deployment MUST inventory every actual bucket and old public URL/object before
+claiming containment.
+
+This clause is only the private transport/capability boundary. It does not prove
+the separate `BP-FILE-001` state machine, `QUARANTINED → SCAN_PENDING →
+USABLE` transition, malware/content-policy decision, or later attachment gate.
+Those controlled-draft requirements remain non-activatable under
+`OWNER-FILE-001`; upload-path or byte-transfer tests MUST NOT be cited as their
+implementation evidence.
+
+**Falsified by:** `storage.buckets.public = true` for an application bucket;
+disabled RLS or an applicable browser policy on Storage; a successful
+list/general upload; an application record whose `/object/public/` URL still
+returns bytes; an upload URL not bound to one server-chosen bucket/path and one
+reservation; or a deployment claim based only on SQL while the provider bucket
+stayed public. A passing transport test presented as proof of quarantine, scan,
+usable-state or attachment enforcement also falsifies this clause's evidence
+boundary.
+
+**Why:** The provider-boundary audit found no versioned bucket/policy manifest,
+several server paths historically persisted permanent public URLs for student,
+medical/identity/HR, assignment and report bytes, and a no-profile NestJS/Edge
+guard cannot revoke an already issued public object URL. Supabase documents that
+public-bucket reads bypass access control, whereas its signed upload route can
+use one verified token and exact path without granting the client general
+Storage authority.
+
+**Enforced by:** private-bucket preflight, Storage RLS/policy checks,
+Auth/Storage provider-role preservation, hostile general-upload rejection and
+mutations in the mandatory suite collected by
+`scripts/run-migration-regression-gate.sh` through gate `[17]`; direct client
+transport exclusion in `scripts/check-direct-db-calls.mjs` through gate `[8]`;
+and the narrower server-selected reservation-before-URL/path shape in
+`backend/src/files/files-upload.service.spec.ts` and
+`backend/src/files/path-safety.helper.spec.ts`. The Flutter HTTP test proves only
+that bytes use the issued URL and confirmation returns to NestJS; it is not
+quarantine/scan/attachment evidence. Live bucket, policy, general-operation,
+old-object and public-URL probes remain Owner Actions receipts; repository
+evidence alone is `FIXED_NOT_LIVE`, and `BP-FILE-001` remains an activation
+blocker.
+
 ---
 
 ## INV-STRUCT — the shape of the codebase itself
@@ -3841,6 +4536,15 @@ traversal, silent overwrite, omitted `file_urls`, and multiple base64-buffered
 compressing the code. **A cap MUST NOT be satisfied by a change that alters
 dispatch semantics** — see INV-STRUCT-006.
 
+**Falsified by:** an in-scope source file exceeding its surface cap, a missing
+surface causing the scan to examine zero files, or a cap repair that changes
+which request, event, or workflow reaches the extracted behaviour.
+
+**Why:** Repeated oversized services, controllers, screens, and components hid
+unreviewed branches and made small repairs collide. Compression or blind
+extraction can satisfy a line counter while changing behaviour, so the size
+constraint and semantic-preservation constraint are inseparable.
+
 **Enforced by:** gates `[1]`, `[2]`,
 `[3]`, `[4]`; the workflow implementation and its mutation proof are
 `scripts/code-quality-subgates.py`, `scripts/test_code_quality_subgates.py`,
@@ -3854,6 +4558,14 @@ and `scripts/flutter-size-gate-floor.test.mjs`.
 unit suite says nothing about type errors that break the deploy build. A full
 `tsc` build MUST pass.
 
+**Falsified by:** the authoritative backend TypeScript build returning nonzero,
+emitting an error diagnostic, failing to examine the expected source corpus, or
+producing no deployable entry artifact.
+
+**Why:** The audit repeatedly observed green Jest suites for source that could
+not compile. Transpile-only tests exercise runtime paths but cannot prove the
+static contract required by the production build.
+
 **Enforced by:** gate `[6]`
 
 ### INV-STRUCT-003 — Web surfaces MUST lint clean under their deploy commands
@@ -3865,6 +4577,11 @@ unit suite says nothing about type errors that break the deploy build. A full
 
 **Falsified by:** either deploy lint command returning nonzero, failing to
 start, or accepting a warning.
+
+**Why:** A different local lint invocation can omit the configuration, plugins,
+or zero-warning policy used during deployment. Binding the exact package
+commands prevents local green results from hiding a release-blocking lint
+failure.
 
 **Enforced by:** gates `[15a]` and `[15b]`
 
@@ -3901,6 +4618,18 @@ omitted subtree or file, stale exception, unexpected source, unresolved
 symlink, or symlink escape MUST fail before any ratchet pass or baseline
 update.
 
+**Falsified by:** a new or more frequent diagnostic identity; a scalar/multiset
+disagreement; a missing, broadened, or newly generated baseline; a typecheck
+that compiles zero or omits an eligible source; a source appearing twice; an
+unresolved or escaping symlink; or a dedicated proof losing its production
+import or zero-error result.
+
+**Why:** A scalar error count let one new defect replace one old defect without
+raising the total, and a solution-style configuration once reported success
+while compiling no portal source. Exact diagnostic identities and source
+membership turn the ratchet into evidence rather than a number that can be
+gamed.
+
 **Enforced by:** gate `[9]` and the workflow-floor mutation proof in
 `scripts/portal-typecheck-baseline.test.mjs`; the normalized manifest is
 `apps/portal/.typecheck-diagnostics-baseline`, implemented by
@@ -3923,6 +4652,16 @@ MUST be evaluated rather than assumed. Every tracked standalone package
 manifest or lockfile MUST either be governed by the declared workspace or be
 explicitly classified and verified; an orphaned historical service MUST NOT
 silently retain a second dependency or runtime architecture.
+
+**Falsified by:** conflicting override versions across active manifests or
+locks, an override whose advisory applicability predicate is false or untested,
+or a tracked package or lockfile absent from both workspace governance and an
+explicit verified classification.
+
+**Why:** A patched root dependency does not protect a separately resolved lock
+or orphan package. Divergent resolution paths can quietly restore a vulnerable
+version or keep an obsolete production surface alive outside the audited
+workspace.
 
 **Enforced by:** gates `[7]`, `[7b]`, and `[7c]`
 
@@ -4051,14 +4790,29 @@ an identity a role directly, or bulk-promotes profiles during replay. A role
 write inside a runtime function definition is not a seed and is outside this
 clause's top-level-DML prohibition.
 
+**Why:** Production migrations are replayed broadly and often automatically.
+Embedding credentials or top-level role grants turns schema deployment into an
+unreviewed authentication or authorization change that can persist across every
+environment.
+
 **Enforced by:** `scripts/migration-credential-scan.mjs` at gate `[16]`
 
 ### INV-SEC-002 — The portal CSP MUST be singular and narrow
 
 **Applies to:** apps/portal
 
-**Normative:** Exactly one policy, Stripe-capable,
-and not broadly widened.
+**Normative:** The portal MUST emit exactly one effective policy, that policy
+MUST admit the explicitly required Stripe capabilities, and it MUST NOT be
+broadly widened.
+
+**Falsified by:** zero or multiple effective CSP headers; a policy that blocks a
+required Stripe origin; or a wildcard, unsafe directive, frame ancestor, or
+unrelated origin broader than the explicitly approved production capability.
+
+**Why:** Multiple policies can intersect into an accidental outage, while a
+broad repair for a blocked payment origin removes the browser boundary for
+unrelated scripts or framing attacks. The deployed portal needs one auditable
+least-privilege policy.
 
 **Enforced by:** gate `[29]`
 
@@ -4089,6 +4843,10 @@ MUST be server-observed or server-signed.
 **Falsified by:** a handler trusting a
 client id over the caller's JWT.
 
+**Why:** Any caller can alter a request body, identifier, timestamp, or intent
+flag. Treating it as authority lets the client choose ownership, ordering, or
+entitlement facts that only the authenticated server boundary can establish.
+
 **Enforced by:** `UNENFORCED` — detection only.
 
 ### INV-SEC-005 — Logs and responses MUST NOT carry secrets or PII
@@ -4101,6 +4859,10 @@ error text MUST NOT be echoed in a response body.
 
 **Falsified by:**
 `JSON.stringify(rawBody)` in a log; `error.message` in a public response.
+
+**Why:** Logs and error payloads are copied into consoles, vendors, support
+systems, and long-lived retention. A secret or personal message disclosed there
+escapes the access controls and deletion lifecycle of its authoritative store.
 
 **Enforced by:** `UNENFORCED` — detection only.
 
@@ -4147,7 +4909,9 @@ regression failed about once per 256 runs because random raw bytes beginning
 with `0x30` entered a partial DER parser. The handler remained fail-closed, but
 the ambiguous parser and fixture made the authentication proof probabilistic.
 
-**Enforced by:** `supabase/functions/_shared/webauthn_test.ts` in gate `[12]`
+**Enforced by:** real ES256, wrong-key, tamper, replay-counter, and
+deterministic malformed-DER coverage in
+`backend/src/auth/passkey-verification.helper.spec.ts`.
 
 ### INV-SEC-008 — Every client-input binding MUST be runtime validated
 
@@ -4274,7 +5038,9 @@ registration until their JWT expired.
 
 **Enforced by:**
 `supabase/functions/_shared/edge-principal_test.ts` and focused wiring cases in
-the affected Edge function suites.
+the affected Edge function suites. Long-lived backend transport revalidation is
+covered by `backend/src/events/events.gateway.spec.ts` and
+`backend/src/events/events.service.spec.ts`.
 
 ### INV-SEC-013 — Destructive confirmation MUST be the exact validated literal
 
@@ -4343,7 +5109,11 @@ the caller unauthenticated to every JWT-protected BrightPath route.
 
 **Enforced by:**
 `supabase/functions/webauthn-verify-auth/session-exchange_test.ts` and
-`apps/portal/src/tests/lib/auth/passkey.test.ts`.
+`apps/portal/src/tests/lib/auth/passkey.test.ts`; the NestJS ceremony, real
+signature, counter/receipt compare-and-set and resolved provider-error paths
+are exercised by `backend/src/auth/passkey-ceremony-commit.spec.ts`. Its
+database/provider fixtures are not applied PostgreSQL locking/rollback or
+managed-provider redemption evidence.
 
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
@@ -4441,7 +5211,161 @@ inside the workflow runner.
 missing-target, allowlist, and scanner-failure proofs in
 `scripts/test-security-workflow-guards.py`.
 
+### INV-SEC-020 — Primary-authentication failures MUST remain identity-opaque
+
+**Applies to:** every unauthenticated sign-in surface and its authentication
+provider adapter
+
+**Normative:** A failed primary-authentication attempt MUST return and render
+one stable, generic credential-failure outcome regardless of whether the
+identifier exists, the account is disabled, or the provider supplies other
+identity-sensitive diagnostic detail. Provider error text and codes MAY be
+recorded only through an approved internal diagnostic path; they MUST NOT be
+forwarded verbatim through an adapter result, rendered UI, browser console, or
+client-side telemetry. Browser conformance MUST
+submit through the real production form and observe both the outbound value
+and rendered result; merely searching a blank page for forbidden wording is
+not evidence.
+
+**Falsified by:** returning a provider's `User not found` or `email does not
+exist` message from a sign-in adapter; logging that same provider detail to the
+pre-authentication browser console or client error tracker; or an enumeration browser test whose
+email/password fills and submit action are optional when the auth form is
+missing.
+
+**Why:** The R124 transition review found the portal forwarding
+`AuthApiError.message` verbatim and a green browser assertion that tolerated
+every form control being absent, so a provider wording change could disclose
+account existence while both the product and its supposed security proof
+passed review.
+
+**Enforced by:** `apps/portal/src/tests/lib/auth/usernameAuth.test.ts`, the
+resolved-error, thrown-error, audit-failure, and brute-force-path assertions in
+`apps/portal/src/tests/contexts/AuthContext.test.tsx` and
+`apps/portal/src/tests/security/penetration.test.ts`, the adapter assertions in
+`apps/portal/src/tests/lib/auth/authService.test.ts`,
+`apps/portal/src/tests/lib/api/auth.test.ts`,
+`apps/portal/src/tests/integration/authentication.test.ts`, and
+`apps/portal/src/tests/pages/acceptInvitationHelpers.test.ts`, the mandatory-form mutation checks in
+`apps/portal/e2e/security-spec-assertions.check.ts`, and gate `[32]`'s
+production-bundle browser run, whose exact security identities and outcomes are
+bound by `scripts/portal-e2e-manifest.mjs` and
+`scripts/verify-portal-security-report.mjs`; and the native adapter and rendered
+surface proofs in `apps/flutter/test/core/auth/auth_actions_test.dart` and
+`apps/flutter/test/features/auth/screens/login_screen_test.dart`.
+
+### INV-SEC-021 — Native transport trust MUST fail closed in every build
+
+**Applies to:** Flutter API and health transports, Android network-security
+configuration, iOS App Transport Security configuration, and mobile release
+configuration
+
+**Normative:** Every Flutter build MUST use an absolute HTTPS endpoint and the
+unmodified platform trust decision for certificate chain, hostname and validity.
+Application code MUST NOT install a certificate-acceptance callback, custom
+socket/client factory, process-wide HTTP override, extra trust root, cleartext
+exception or platform transport-security exception. Debug and profile builds
+MUST NOT have a weaker trust boundary than release builds.
+
+Optional SPKI pinning MUST have no runtime or build-time activation path until
+an exact, accepted mobile transport-trust ADR supplies the pin form/scope,
+independently controlled overlap and rotation material, expiry monitoring,
+staged rollout, old/offline-client recovery, signed emergency recovery and
+accountable approval evidence. Pure SPKI parsing, hashing and evaluation
+utilities MAY remain inert; they are not release authority. The first proposed
+activation MUST update this clause and its mechanical gate in the same reviewed
+ADR-bound change rather than enabling a dormant flag. A TLS failure remains a
+transport failure and MUST NOT become cached authoritative truth or mutation
+success.
+
+**Falsified by:** a debug-only callback accepting an invalid certificate; an
+Android debug trust anchor for user-installed interception CAs; a cleartext
+localhost fallback; an ATS exception; a compile-time flag that can activate
+stale pins; a custom Dio/`HttpClient` or socket factory; a health probe that
+bypasses the API endpoint validator; or pinning activated without the accepted
+ADR and recovery evidence.
+
+**Why:** The R124 spec audit found release mode rejecting invalid chains while
+debug/profile deliberately accepted them, Android debug trusted user-added CAs,
+the default debug API used cleartext HTTP, and a dormant build define could
+activate obsolete Render-era pins. That combination made development evidence
+non-representative and allowed one unreviewed build argument to exchange a
+known platform trust boundary for an unproved outage/interception policy.
+
+**Enforced by:** `scripts/check-flutter-transport-trust.mjs` and its positive,
+negative, missing-input and empty-walk mutation proofs in
+`scripts/check-flutter-transport-trust.test.mjs` at gate `[58]`; runtime endpoint
+and untouched-adapter preservation coverage in
+`apps/flutter/test/core/api/api_endpoint_test.dart`,
+`apps/flutter/test/core/api/api_client_coverage2_test.dart`, and
+`apps/flutter/test/core/offline/connectivity_monitor_test.dart`, executed by gate
+`[40]`.
+
 ---
+
+### INV-SEC-024 — Credential migration MUST remove obsolete plaintext before admission
+
+**Applies to:** native persisted-session migration and critical startup
+
+**Normative:** Migrating a session from preferences to platform secure storage
+MUST preserve an existing secure session without overwriting it with the legacy
+copy. When no secure session exists, migration MUST verify the secure write by
+reading it back before deleting the legacy value. Successful initialization
+MUST leave no legacy plaintext value even if a secure session already existed.
+A read, write, verification, or deletion failure MUST prevent authentication
+initialization and present a localized retry surface without credential values
+or raw exception text. Retrying MUST rerun migration safely and MUST NOT create
+concurrent startup attempts. This clause does not authorize plaintext fallback
+or establish device backup/key-invalidation guarantees.
+
+**Falsified by:** successful initialization retaining the old preference;
+overwriting a current secure session with stale plaintext; deleting the only
+copy after a failed/unverified secure write; or opening the application after
+migration failed.
+
+**Why:** The old migration returned immediately whenever secure storage already
+contained a session, leaving the reusable plaintext credential indefinitely.
+Its catch-all also treated storage and cleanup failures as successful startup.
+
+**Enforced by:** native migration and recovery-surface regression/preservation
+tests in `apps/flutter/test/core/auth/secure_supabase_local_storage_test.dart`
+and `apps/flutter/test/startup_recovery_test.dart`, executed by gate `[40]`.
+
+### INV-SEC-025 — Request-triggered refresh MUST distinguish outage from lost credentials
+
+**Applies to:** native API interceptor and its foreground/background refresh worker
+
+**Normative:** A request-triggered refresh MUST distinguish success, absence of
+usable refresh credentials, explicit provider rejection, and an unavailable or
+indeterminate result. Transport, timeout, provider 5xx/rate-limit, unknown
+provider error, malformed success, and local-storage failures MUST NOT instruct
+the interceptor to clear the local session. An SDK refresh failure MUST NOT
+silently launch a second raw-HTTP refresh. Raw Auth transport is permitted only
+when the SDK is not initialized in that execution context, and MUST use the
+validated canonical provider configuration with bounded timeouts. An
+indeterminate refresh MUST return a non-successful request outcome and preserve
+queued intent/retry budgets. A stale SDK result that the SDK declined to install
+MUST NOT be independently persisted or used for a request retry.
+
+**Falsified by:** a failed refresh connection returning the terminal null result
+and deleting stored identity; a 503 or unknown 400 being treated as revocation;
+a malformed 200 replaying the business request; or an SDK error causing raw
+refresh fallback.
+
+**Why:** The background refresh catch-all returned null for every failure,
+causing a connectivity problem to sign a legitimate offline user out. The
+foreground catch-all could also start an uncoordinated second token rotation.
+
+**Enforced by:** `apps/flutter/test/core/api/native_session_refresh_test.dart`,
+`apps/flutter/test/core/api/auth_interceptor_coverage_test.dart`, and
+`apps/flutter/test/core/api/auth_interceptor_revoked_identity_test.dart`,
+collected by gate `[40]`.
+
+**Limits:** This clause governs the request-triggered worker and interceptor's
+own effects. The SDK's independent automatic refresh, cross-engine session
+serialization, crash-atomic custody and account-change/clear fencing remain
+open requirements in the native custody review; this repair is not full native
+session conformance.
 
 ## INV-VERIFY — the integrity of the checks themselves
 
@@ -4475,10 +5399,19 @@ above.
 or renamed tree returns nothing, and nothing found reads as nothing wrong. Every
 tree-walking gate MUST assert a non-empty floor of files or blocks scanned.
 
+**Falsified by:** deleting or renaming the target tree, breaking the discovery
+glob/parser, or reducing the expected corpus below its floor while the check
+still exits successfully with zero findings.
+
+**Why:** Many shell and filesystem APIs treat an empty match as a successful
+empty result. Without an independent floor, a broken scanner and a perfectly
+clean repository are observationally identical.
+
 **Enforced by:** `scripts/check-gate-floors.mjs` (gate `[35]`); gate `[17]`
 also pins the complete migration-file floor and independent R124 finance
 PGlite, focused production-helper, and full-schema production-call-graph
-real-PostgreSQL test floors through
+real-PostgreSQL test floors, including the ADR-005 BFF session transition,
+privilege, epoch-fencing and event-atomicity cases, through
 `scripts/run-migration-regression-gate.sh`.
 
 ### INV-VERIFY-003 — A test MUST be able to fail
@@ -4490,6 +5423,11 @@ absent, tautological, or reachable only inside a loop or branch the test never
 proved runs, passes whatever the product does. The counts MUST ratchet down and
 MUST NOT increase. Environment fixtures (`document.body`, an RTL `container`)
 are not assertion subjects.
+
+**Falsified by:** removing or inverting the product behaviour without making the
+test fail; an assertion on a literal, mock return, or environment fixture; or an
+assertion reached only through an iteration/branch whose non-vacuity the test
+never proves.
 
 **Why:** `expect(container).toBeTruthy()` scored as
 coverage; 1,373 portal bodies sat behind a reported count of 159.
@@ -4503,6 +5441,14 @@ coverage; 1,373 portal bodies sat behind a reported count of 159.
 **Normative:** A suite MUST NOT `vi.mock` the module
 it claims to exercise. The mock replaces the subject, so the assertions describe
 the mock and the product is never run.
+
+**Falsified by:** a suite resolving its declared subject to a `vi.mock`, manual
+mock, alias substitute, or factory double rather than executing the first-party
+module whose behaviour the test title claims.
+
+**Why:** Mocking the subject lets a test assert exactly the values its own mock
+returns. It remains green when the real module is missing, broken, or no longer
+exports the claimed behaviour.
 
 **Enforced by:** gate `[33]`
 
@@ -4525,6 +5471,10 @@ assertion.
 `flutter_test` and asserting `true`; a portal suite importing only a mocked
 first-party client; or a test of `src/lib/test-helpers/**` whose target has no
 runtime product dependency.
+
+**Why:** Hundreds of tests had names matching production behaviour but never
+reached production code. Discovery and assertion counts therefore overstated
+the verified surface while product regressions could not affect the result.
 
 **Enforced by:** `scripts/check-portal-orphan-tests.mjs` (gate `[36]`) walks
 the Portal unit, Portal Playwright, marketing, backend, and Flutter test corpora
@@ -4569,6 +5519,15 @@ including security scanners and artifact-budget probes, MUST propagate its
 failure; missing or malformed measurement inputs MUST fail closed; and an
 aggregate status job MUST require every job it presents as blocking. A workflow
 file that cannot parse never runs at all.
+The Flutter application analysis gate MUST enforce the `VERIFICATION.md` F1
+criterion: zero errors, warnings, and information diagnostics. Severity flags,
+shell wrappers, and conditional execution MUST NOT turn any of these findings
+or an analyzer crash into success; a genuinely clean analysis MUST pass.
+
+**Falsified by:** an invalid workflow; a required command absent, filtered,
+conditional, failure-masked, or allowed to continue; a malformed or missing
+input reported green; or an aggregate success job that can run without a
+declared blocking dependency succeeding.
 
 **Why:** the branch-protection workflow requested
 `administration: read`, which is not a grantable permission, so the file was
@@ -4581,6 +5540,9 @@ propagation are exercised by `scripts/test-security-workflow-guards.py`,
 `scripts/code-quality-subgates.py`. The comprehensive bundle, audit, and
 aggregate failure paths are executed by
 `scripts/test-verification-workflow-guards.py` at gate `[30]`.
+Flutter analysis severity and exit propagation across Flutter CI, Android CI,
+iOS CI, and the local mirror are exercised by
+`scripts/test-flutter-workflow-guards.sh` at gate `[22]`.
 
 ### INV-VERIFY-008 — The local gate script MUST actually mirror CI
 
@@ -4599,7 +5561,18 @@ must not be assumed to run it), while a debt-ratcheted typecheck must execute
 the actual project rather than an empty solution configuration.
 Live-service suites that require production credentials remain independently
 blocking in their owning workflow and are not misrepresented as
-repository-local verification.
+repository-local verification. A general browser lane MAY retain those cases
+as skips only when each exact test identity, expected category, NOT VERIFIED
+reason, and annotation origin are fail-closed in its machine-readable report.
+A production-only offline case MAY be allocated the same way only when a
+separate local gate rebuilds with PWA generation enabled and requires the
+offline proof.
+
+**Falsified by:** a blocking repository-local CI suite absent from the mirror;
+a stale receipt or build directory accepted as current; a static workflow guard
+substituted for the suite it inspects; a package command that compiles or tests
+zero product files; or an unexplained live-service skip represented as local
+verification.
 
 **Why:** the script called itself a local mirror and never ran Flutter at all;
 196 broken Flutter tests and an exit-1 analyze sat in the tree behind 39 green
@@ -4608,7 +5581,13 @@ false-green path for delegated portal work: the local gate checked Vitest
 discovery but never executed a single portal test. Marketing also started the
 last `.next` directory on disk unless verification rebuilt it first.
 
-**Enforced by:** gates `[12]`, `[17]`, `[21]`, `[28]`, and `[40]`
+**Enforced by:** gates `[12]`, `[17]`, `[21]`, `[28]`, `[32]`, and `[40]`;
+gate `[32]` builds with `NODE_ENV=production`, pins the fresh local preview
+origin, runs the full 104-test Chromium inventory with zero retries, and
+validates every exact identity, outcome category, and allowed skip annotation
+through `scripts/portal-e2e-manifest.mjs`,
+`scripts/verify-portal-security-report.mjs`, and their mutation suite. Gate
+`[40]` independently owns the PWA-enabled offline case.
 
 ### INV-VERIFY-009 — Generated artefacts MUST be regenerated inside verification
 
@@ -4621,6 +5600,11 @@ that consumes them, never left solely to `postinstall`, an npm lifecycle hook,
 a prior checkout, or a non-fatal workflow step. The verifier's behavioral
 proof MUST fail if that explicit pre-step is removed or reordered after its
 consumer.
+
+**Falsified by:** a consumer running before generation, generator failure being
+ignored, a warm-tree or ignored artifact satisfying the check without current
+source provenance, or removing or reordering the explicit generation step
+without making the workflow guard fail.
 
 **Why:** the suite
 and the tsc gate validated against a schema that no longer existed, hiding a
@@ -4639,9 +5623,14 @@ current source, while four workflows explicitly swallowed generator failure.
 **Applies to:** every check that reads files
 
 **Normative:** A check reading
-files outside the mount its CI runs in degrades silently. Either vendor the
-evidence inside the mount with a freshness gate, or make its absence a hard
-failure. An `existsSync()` fallback is a dead check.
+files outside the mount its CI runs in degrades silently. It MUST either vendor
+the evidence inside the mount with a freshness gate or make its absence a hard
+failure. An `existsSync()` fallback MUST NOT turn the missing evidence into a
+pass.
+
+**Falsified by:** the owning CI mount omitting a required evidence path while
+the check skips or falls back successfully; or a vendored copy differing from
+its canonical source without a blocking freshness failure.
 
 **Why:** a cascade-drift
 test parsed `supabase/migrations`, absent from the backend-only Docker mount, so
@@ -4667,6 +5656,11 @@ non-`*.controller.ts` files (for DTO, response-shape, and line-cap gates alike),
 generated-file path boundaries, and the final
 top-level checkout segment in an edited absolute path MUST remain visible.
 
+**Falsified by:** a formatting, qualifier, alias, filename, receiver, generated
+path, or checkout-path variant that preserves program semantics but disappears
+from the check; or an exclusion or guard name that resolves to no parsed source
+while the parser reports success.
+
 **Why:** every regex required a literal `public.` prefix; unqualified DDL made
 22 REFERENCES and 20 ADD COLUMNs vanish, and three tenant annotations were then
 derived from their absence.
@@ -4691,6 +5685,10 @@ the root that actually contains a portalled dialog; a mocked backend must prove
 that the production subject consumed the mock; and a negative source assertion
 MUST have a paired positive canary for the parser or query mechanism.
 
+**Falsified by:** breaking the query, mock injection, portal root, or parser so
+the prohibited value could never be observed while the absence assertion still
+passes; or removing the positive canary without failing the verifier.
+
 **Why:** two specs asserted
 `tenant_id` was absent from three tables that have had the column since an
 applied March migration — the tests defended a wrong fix.
@@ -4713,6 +5711,10 @@ aliases, and guards located outside conventional filenames. A generic local
 name such as `value`, `val`, or `cleaned` does not erase the semantic identity
 provided by a money-focused component or module.
 
+**Falsified by:** fixing only the reported line while the same semantic defect
+remains in another in-scope surface, alias, filename, component, migration, or
+call path; or an over-specific detector failing a known equivalent mutation.
+
 **Why:** the role-rank bug was fixed in three
 separate rounds because each pass covered only the reported instances. This
 clause is why SPECIFY exists.
@@ -4731,6 +5733,12 @@ committed until the **full** suite for that surface has been run centrally. An
 agent reporting that its own runner was blocked, sandboxed or killed makes its
 entire lane unverified, however good its individual proofs look.
 
+A sharded central suite MUST retain each process's complete raw output and
+aggregate every exit status and test count. Failure details from an earlier
+shard MUST remain available after later shards complete; a combined trailing
+excerpt is not retained evidence. Missing or interrupted shard output MUST NOT
+become a clean result.
+
 A backend integration proof that requires a runner-owned external service MUST
 have two non-vacuous modes: under the canonical no-application-environment
 profile it MUST execute a fail-closed admission case that proves the service
@@ -4739,12 +5747,20 @@ gate it MUST execute the complete behavioral inventory against a freshly
 provisioned service. It MUST NOT skip, connect to an ambient database, or make
 the external behavioral cases appear to have run in the canonical profile.
 
+**Falsified by:** accepting a delegated lane before its complete central suite;
+treating a blocked or killed child as green; discarding an earlier failed
+shard's output behind a later successful shard's trailing log; inheriting an ambient service URL
+in the canonical profile; skipping the admission case; or claiming external
+behaviour ran without the freshly provisioned owning integration gate.
+
 **Why:** a lane
 mutation-proved ~30 real findings and shipped 196 failing tests and an analyzer
 regression that made every auth test fake inert.
 
 **Enforced by:** gate `[40]`
 for Flutter, `[12]` for edge, `[21]` for the portal and marketing web surfaces,
+including `scripts/portal-shard-runner.test.mjs` for actual shard execution and
+raw-output retention,
 gate `[17]` for the complete migration semantic suite (including its mandatory
 real-PostgreSQL predicate, production-helper, and production writer-call-graph
 proofs), and the canonical receipt (gate `[28]`) for the backend, including
@@ -4761,6 +5777,11 @@ complete.
 **Normative:** A round reports zero findings only when
 every detection angle **completed**. A run that stalled, hit a limit, or was
 killed is a false zero and MUST be re-run in full.
+
+**Falsified by:** any planned task missing a terminal bound artifact; unequal
+assigned and reviewed inventories; `limit_hit: true`; a timeout, kill, quota,
+partial JSON, process failure, or moved source being recorded as a zero result
+or reusable resume marker.
 
 **Why:** three false zeros
 have been rejected on this basis.
@@ -4784,7 +5805,15 @@ fingerprint, child status and final exact-completion check mandatory in
 **Applies to:** backend, portal
 
 **Normative:** The mutation-proof protocol edits
-source. No stub may remain.
+source. No mutation stub MUST remain after the proof completes or aborts.
+
+**Falsified by:** a mutation sentinel, intentionally broken branch, temporary
+replacement, `.mutant`, reject file, or protocol marker remaining in tracked
+product source after restoration.
+
+**Why:** Mutation evidence deliberately makes the product wrong. A crashed or
+misordered restoration can ship that proof mutation as the implementation,
+turning a strong verification technique into a production regression.
 
 **Enforced by:** gate `[10]`
 
@@ -4803,6 +5832,10 @@ runner never collects is indistinguishable from a passing one.
 a Node wrapper as Jest evidence without proving that it spawns the installed
 Jest binary.
 
+**Why:** Test counts and green output cover only what the runner discovered. A
+misnamed, relocated, or script-disconnected test file contributes no evidence
+even though it remains visible in review and looks protected.
+
 **Enforced by:** gate `[21]` for portal discovery and the package-script,
 wrapper, and negative reachability proofs in
 `scripts/check-spec-traceability.mjs` (gate `[41]`).
@@ -4817,6 +5850,15 @@ index. Repository commands and approved command prefixes MUST NOT disable hooks
 through `--no-verify`/`-n`, `HUSKY=0`, `core.hooksPath`, `--config-env`, or an
 equivalent wrapper.
 
+**Falsified by:** Git resolving hooks outside the tracked `.husky` directory; a
+required hook missing, untracked, non-executable, or index/worktree-divergent;
+or an allowed command or wrapper capable of disabling the hook path or bypassing
+verification.
+
+**Why:** A correct hook file is inert when Git is not configured to run it, and
+a convenient bypass in an approved command turns a required local control into
+an optional convention.
+
 **Enforced by:** gate `[13]` and the dangerous-Bash semantic suite at gate
 `[17]`.
 
@@ -4829,6 +5871,14 @@ paths inside a source tree. A bare pattern silently excludes real source from
 review, from the gates that walk it, and from the deploy. Generated Dart inputs
 MUST be ignored only at generator-bound paths, and the local mirror MUST run the
 corresponding generators before analyzing or compiling their consumers.
+
+**Falsified by:** `git check-ignore` matching an in-scope source path; a broad
+pattern hiding a newly added source subtree; generated Dart ignored outside an
+explicit generator-bound path; or a consumer running without current generation.
+
+**Why:** Ignored source is absent from review, tree-walking gates, commits, and
+deployment while the local working copy may still make the application appear
+healthy. That creates a systematic false green rather than one missed file.
 
 **Enforced by:** gates `[14]`, `[14a]`, `[14b]`, `[27]`, and `[40]`.
 
@@ -4845,6 +5895,14 @@ guard suites MUST all run in the local mirror. Ratcheted test floors MUST be
 raised when new proofs are added so that later deletion cannot silently reduce
 the enforced contract.
 
+**Falsified by:** removing, renaming, filtering, or failure-masking any declared
+semantic suite without making the local mirror fail; or adding a proof while
+leaving the owning floor low enough that its later deletion remains green.
+
+**Why:** These checks protect behaviours that compilation and ordinary unit
+tests do not observe. Several existed in the tree but were never invoked, so
+their assertions provided no protection despite looking complete in review.
+
 **Enforced by:** gates `[17]`, `[18]`, `[19]`, `[20]`, `[22]`, and `[48]`.
 
 ### INV-VERIFY-021 — The auth-bypass e2e spec MUST still assert
@@ -4858,6 +5916,15 @@ and the marketing anti-framing contract MUST require `DENY` or the exact CSP
 an inert fabricated token still reports green while proving nothing about the
 boundary it was written for.
 
+**Falsified by:** deleting or neutralizing the live unauthorized assertion,
+using a fabricated token that never establishes then expires a real session,
+making form discovery or submission optional, or accepting a weaker
+anti-framing value while the E2E suite remains green.
+
+**Why:** The authentication probe once continued when no response existed, and
+later browser assertions tolerated missing form controls. Both reported pass
+without sending the request whose boundary they claimed to protect.
+
 **Enforced by:** gates `[21]` and `[32]`.
 
 ### INV-VERIFY-022 — Every gate MUST cite the clause it enforces
@@ -4869,6 +5936,16 @@ MUST declare the clause it exists to protect, and every clause MUST resolve its
 `Enforced by:` reference. A gate with no clause cannot be reviewed; a clause
 with no gate is visible debt, and the count of `UNENFORCED` clauses MUST NOT
 increase.
+
+**Falsified by:** adding a gate number or workflow-only enforcement script that
+no clause cites; deleting or renumbering a live clause; citing a nonexistent or
+unwired check; downgrading a mechanically enforced clause; or adding a new
+`UNENFORCED` clause that replenishes frozen debt.
+
+**Why:** Before this bidirectional check, dozens of sensible gates accumulated
+without a reviewable guarantee and prose invariants repeatedly failed despite
+being documented. Traceability makes both quiet gate weakening and unenforced
+specification growth visible.
 
 **Enforced by:** `scripts/check-spec-traceability.mjs` (gate `[41]`)
 
@@ -4997,7 +6074,14 @@ partition whose individual task assignments contain at most 40 files and whose
 digest-bound task artifacts each contain exactly zero findings. The bootstrap
 MUST reject malformed task/result schemas, non-integral counters, an invalid
 round, or dispatch aggregates that do not exactly describe the terminal task
-matrix. It MUST publish content-addressed bootstrap provenance that remains
+matrix. Live validation and historical bootstrap replay MUST validate coverage
+against the same exact assigned semantic review-unit IDs, including byte
+ranges; historical replay MUST NOT regress to whole-file paths after segmented
+artifacts have been admitted. Run-plan and dispatch matrix identity MUST preserve the same validated
+contiguous manifest order (`c1` through `cN`); replay MUST NOT apply a second
+lexical ordering that moves `c10` before `c2` and makes an unchanged valid
+matrix disagree with itself. It MUST publish content-addressed bootstrap
+provenance that remains
 bound to the explicitly intended Git checkout and canonical ledger output. A
 later replay MUST rederive the exact matrix from the bootstrap commit's tracked
 angle manifest, not from mutable live-tree bytes or a self-consistent dispatch.
@@ -5058,12 +6142,52 @@ input cannot preserve apparent coverage. Anchor-mode runner preflight MUST make
 the same root-bound committed-state, ledger, and current-coverage checks before
 launching a detector.
 
+**Versioned coverage generations (ledger schema v3):** A later authorized source
+change MUST invalidate current qualification without deleting historical zero
+or repeat proofs. Schema-v2/bootstrap-v1 ledger publication remains immutable
+under the legacy rules above. A schema-v3 successor MAY name a new complete
+zero-bootstrap generation only through the canonical renewal producer. It MUST
+name its exact immediately preceding ledger publication commit and raw ledger
+digest, increment generation exactly once, and preserve the complete first-parent
+publication chain. Every generation MUST independently replay the actual
+historical source, canonical bounded matrix, complete zero artifacts and all
+existing bootstrap predicates; prior audited entries MUST NOT be copied as
+current evidence. Each generation's publication MUST be an immediate child of
+its own audited source and change only the canonical ledger. Gaps, forks,
+reordered generations, missing prior evidence, mode/type substitution, forged
+predecessors and unpublished afterimages MUST fail closed.
+
+Before a replacement source enters fresh qualification, the canonical fresh
+generation transition MUST preserve the exact prior committed state and its
+anchor/repeat references by immutable commit and content digest, replay every
+claimed prior qualification, reset only current qualification and the current
+streak, retain known-open findings and other state, and record the reason and
+exact predecessor ledger. That transition MUST be published as an immediate
+state-only child of its pinned prior state commit. A read-only deterministic
+derivation MAY recognize the exact afterimage after a lost acknowledgement;
+divergent bytes or modes remain reconciliation-required. The primary graph MUST
+retain writer exclusion, source/control fences and actual publication ownership.
+Neither invalidation nor renewal grants product approval or qualifies a zero.
+Current coverage MUST match the latest fully replayed generation's source;
+historical generations remain historical. After ledger publication, the fresh
+clean-source dispatch required before anchor freeze MUST run on the resulting
+HEAD. Qualified repeats MUST remain confined to one unchanged generation,
+question and source.
+
+Additional falsifiers: replacing a predecessor ledger digest while retaining a
+self-consistent new zero proof; skipping a generation or state-only transition;
+accepting a changed-mode source under old coverage; silently resetting qualified
+repeats without replayable prior state; accepting an unpublished renewal; or
+accepting arbitrary changed control bytes as lost-acknowledgement recovery.
+
 **Falsified by:** setting `completed_lanes: 51`
 from dispatch count while one lane has no receipt; accepting two decisions for
 one candidate and none for another; bootstrapping a path-only audit list;
 assigning 41 files to one bounded task; bootstrapping the digest ledger from a
 complete task artifact that reports a finding, hides findings in a non-canonical
 field, uses boolean/float counters, or contradicts its completed-task inventory;
+replaying a segmented task artifact against whole-file paths instead of its
+assigned review-unit IDs;
 seeding the canonical ledger from another Git checkout; rehashing a fabricated
 matrix that was not derived from the committed angle manifest; supplying an
 external/subset reachable inventory; parsing smudge-transformed historical
@@ -5076,7 +6200,8 @@ ledger-only Git publication; accepting a later non-control commit solely because
 its bytes hash the same despite a mode/type change; letting `loop.py
 learn` populate or mutate a missing, provenance-free, or bootstrap-derived
 ledger from a calibrated nonzero or unbounded round; changing the common prompt or
-matrix between R123 and R124; running gates after the detector releases exclusivity
+matrix between R123 and R124; lexically re-sorting an already canonical
+`c1`…`c10` task list during fingerprint replay; running gates after the detector releases exclusivity
 without reacquiring the global lock; accepting a zero with an open owner action
 or a stale artifact; incrementing the round before its qualification receipt
 revalidates; rebinding an R122 receipt to a later tree; rejecting every later
@@ -5118,7 +6243,34 @@ tracked brief and independently source-bound include scope, and each include
 pattern MUST resolve to source before that angle is split into contiguous
 runner-compatible tasks of at most 40 files. Explicitly reachable ignored
 generated runtime inputs MUST be hashed into that source binding rather than
-silently omitted. Intentional overlap between angles MUST be preserved. The
+silently omitted. Blueprint review execution and current-source replay MUST
+use that same complete denominator: unchanged admitted generated bytes MUST
+validate, while changed or missing bytes MUST invalidate the review.
+Executable and compiled source, including generated source,
+MUST receive semantic ownership regardless of a filename-based generated,
+credential or secret selector. A generator-freshness receipt alone does not
+prove implementation conformance. Classification MUST distinguish source that
+handles secrets from source containing detected secret material: the former
+remains reviewable, while the latter blocks admission without disclosing its
+payload or silently excluding executable code. Actual environment/key/data
+files remain non-disclosed, including an environment filename disguised with a
+source extension. Confidentiality detection is a fail-closed admission control,
+not proof that a pattern scanner recognizes every possible secret.
+Historical matrix replay MUST reconstruct non-Git runtime inputs from the exact
+dispatch-pinned captured source segments, verify their complete ordered byte
+coverage and source digests, and permit no override of Git-owned source. It
+MUST NOT read current generated bytes or rerun a generator as historical proof.
+An unowned reachable input MUST fail partition planning before detector fan-out,
+not wait for ledger or anchor publication to expose the missing coverage.
+The scheduler MUST launch every task in the hash-bound expanded run plan,
+including all later shards of each declared lens. The number of original
+angle declarations MUST NOT cap the number of executed review tasks.
+Before the zero anchor, corpus maintenance MAY preview the proposed working
+tree including Git-reported deletions and non-ignored additions without staging
+the engineer's changes. This preview is not a qualifying source snapshot;
+explicitly reachable deleted paths MUST still fail, and qualification MUST
+continue to require a clean, committed, exactly bound corpus.
+Intentional overlap between angles MUST be preserved. The
 sweep union MUST cover the complete reachable inventory plus all tracked
 database migrations, CI workflows, repository scripts, shared-contract packages,
 and Flutter native release configuration; the pinned hostile self-review MUST
@@ -5527,18 +6679,35 @@ and control transitions MAY rewrite those ledger paths without changing the
 source fingerprint or effective cleanliness of an in-flight round. Any other
 tracked or untracked path change MUST remain visible and make the run stale or
 ineligible. Frozen assigned inputs MUST never be silently excluded unless they
-are one of those exact ledger paths.
+are one of those exact ledger paths. Revalidating an in-flight dispatch after a
+permitted state write MUST derive dispatch-time control facts from the exact
+`state.json` blob in the content-addressed source commit, keep the index bound
+to that blob, and separately prove that the live regular state file equals the
+caller's retained input and differs only by the deterministic seed plus at most
+one replayable, dispatch-bound calibration receipt and its derived remedies.
+That receipt MUST bind and revalidate the exact sample and independent-verdict
+bytes. On every handoff, the sample MUST be rebuilt from the retained,
+validated dispatch findings and deterministic seed and compared in full;
+matching a caller-updated sample digest alone is insufficient. A schema-v4
+collector MUST consume the result objects retained and
+validated by the control plane; it MUST NOT reopen task artifacts in an
+unhashed post-validation read.
 
 **Falsified by:** a calibration write to `state.json` making a complete dispatch
-stale, or a source snapshot that ignores an unrelated product edit because it
-shares a directory with the ledger.
+stale; accepting a changed round, harness setting, prior seed/history entry,
+sample, verdict, or staged state blob as calibration bookkeeping; accepting a
+sample with substituted findings and an updated digest without rebuilding it;
+reopening a validated task result and consuming substituted bytes; or a source snapshot
+that ignores an unrelated product edit because it shares a directory with the
+ledger.
 
 **Why:** Calibration necessarily records its sample and seed in the tracked
 ledger. Treating that bookkeeping as audited product drift invalidated the
 completed source-bound dispatch before calibration ingest, causing the loop to
 stall at every handoff.
 
-**Enforced by:** the mutable-ledger and product-drift mutation proof in
+**Enforced by:** the end-to-end schema-v4 calibrate → ingest → learn,
+state/product-tamper, retained-result, and mutable-ledger mutation proof in
 `scripts/masterpiece/test_loop_learning.py`, the source snapshot and partition
 matrix checks in `scripts/masterpiece/test_control_plane.py`, and the runner
 source-binding tests in `scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
@@ -5584,15 +6753,43 @@ and the rendered-prompt limit; it MUST bind the limit, exact character/byte
 counts, and prompt digest so validation can independently rederive them. Every
 source candidate MUST occur exactly once. If even one candidate cannot fit, the
 entire partition or dispatch MUST refuse before partial publication or fan-out.
+Every required child result MUST also be locally decidable from that child's
+bound payload. Mutually exclusive source states MUST have distinct result
+values: an affirmative live defect MUST NOT share a disposition with an
+apparently repaired item that still needs proof, an unresolved inspection, or a
+spec gap. Those nonterminal states MUST remain explicit and fail closed at the
+appropriate downstream boundary. Cross-task obligations derived from collected
+results — such as complete fixed-path manifest union, allocation of those fixed
+paths to proof groups, or result deduplication — MUST be derived after the
+complete result set by a central, independently reviewable stage; independent
+children MUST NOT be asked to coordinate an unstated result-derived global
+partition. This does not prohibit the bounded source-candidate partition
+required above before fan-out.
 It MUST NOT truncate evidence, omit a candidate, hide an oversized workload
 behind an unbounded file read, or treat an input-limit rejection as a completed
 task.
+
+Before executing even a version probe, a resuming dispatcher MUST admit the
+complete caller-pinned results and attempts namespace, including when no
+results exist. Every retained attempt MUST belong to a current slice and have
+only producer-defined regular-file leaves. Published receipts MUST have a
+valid closed schema, source/tool/dispatcher bindings and matching retained
+input/output bytes. A successful receipt requires its exact matching published
+result. Failed receipts and recognizable receipt-less interruption residue
+MUST remain resumable as non-success evidence, without requiring failed streams
+to parse as valid results or deleting them. Unknown leaves, malformed published
+receipts, stale bindings and namespace substitutions MUST refuse before paid
+fan-out. Admission MUST recheck the retained namespace after validation.
 
 **Falsified by:** partitioning only by forty candidates when one rendered slice
 is 5,878,127 characters and the provider accepts at most 1,048,576; discovering
 an oversized later slice only after earlier children have started; retrying the
 same inadmissible index; or replacing the embedded payload with a path while
-leaving the delegated inspection workload unbounded.
+leaving the delegated inspection workload unbounded. It is also falsified by
+using one `CONFIRMED` value for both a live wrong outcome and missing mutation-
+proof design, then refusing every `CONFIRMED` row downstream; or by asking each
+independent slice to make its fixed-path union equal a multi-slice manifest that
+the slice does not receive or own.
 
 **Why:** The first exact-final-head R123/R124 discovery run passed its count and
 concurrency preflights but one child was rejected before inspection because its
@@ -5600,6 +6797,14 @@ prompt was more than five times the provider limit. Five additional slices were
 also deterministically too large. Count-only batching therefore left a formally
 complete index that could never produce a complete result set, recreating the
 same stalled-loop shape that the bounded dispatcher was meant to prevent.
+The next reseal stayed under its transport limit but exposed the semantic form
+of the same liveness defect: 1,252 of 1,339 nominal confirmations explicitly
+cited missing proof or recipe work, all 55 result files were disposition-
+homogeneous, and no child produced a fixed row. The prompt had collapsed live
+source truth and proof readiness into one blocking value while assigning each
+slice a 6,128-path global-union obligation. Byte-size admission alone is
+therefore insufficient; the delegated decision must also be answerable and
+globally composable.
 
 **Enforced by:** `PROCESS` —
 `.claude/agents/verification-gatekeeper.md` requires an exact rendered-envelope
@@ -5685,6 +6890,1665 @@ publisher races for shared JSON, text, and byte writers, delegated-result
 promotion, and file, empty/non-empty directory, symlink, and dangling-symlink
 collisions before accepting any versioned external or newly repaired evidence
 publisher.
+
+### INV-VERIFY-045 — Proof recipes MUST follow complete accounting and independent review
+
+**Applies to:** every discovery-to-proof transition, proof-declaration builder,
+proof-plan builder, resume path, and compatibility adapter
+
+**Normative:** Discovery may report source facts and proposed dispositions, but
+MUST NOT author an executable proof recipe. Proof recipe authoring may begin
+only after one central stage has validated and exactly accounted for the
+complete discovery result set, candidate inventory, and transition changed-path
+manifest. Every recipe author identity MUST be disjoint from every author and
+reviewer identity that produced or reviewed discovery for its covered
+candidates. Before a proof plan becomes executable, a reviewer identity
+disjoint from both sets MUST separately accept every exact proof group while
+binding its complete membership, source facts, changed paths, test contract,
+role recipes, and author-draft digest. The sealed declarations and every later
+consumer MUST rederive those group digests and the central accounting. A legacy,
+direct, resume, or compatibility entry point MUST delegate through this same
+sequence and MUST NOT turn a discovery-authored recipe directly into an
+executable plan.
+
+**Falsified by:** asking a discovery child to supply runnable mutation commands;
+publishing an author template before all discovery results and manifest paths
+are centrally accounted; accepting a proof author or reviewer used in discovery;
+reviewing an aggregate digest without one attestation for each exact group; or
+letting an all-direct compatibility command build executable declarations from
+recipes embedded in discovery.
+
+**Why:** The R124 transition-protocol review found that repaired findings used a
+post-accounting author/reviewer route while direct fixed findings could retain
+discovery-authored recipes and enter the proof plan through a compatibility
+builder. That bypass defeated the claimed identity separation and made review
+strength depend on a discovery disposition.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires full-accounting order,
+identity-set separation, exact per-group digest attestations, and hostile
+compatibility-bypass proofs before accepting transition proof declarations.
+
+### INV-VERIFY-046 — Proof execution MUST bind the process and the asserted test result
+
+**Applies to:** every mutation-proof plan, runner, role receipt, and proof-set
+consumer
+
+**Normative:** A reviewed proof role MUST bind the exact executable file bytes
+and file identity that the child process actually executes, plus the exact
+loader-visible dependency and toolchain closure that command can consume. The
+binding MUST include mutable or ignored framework/runtime inputs; this clause
+does not require a fresh or hermetic installation. The role MUST also bind its
+literal argv, working directory, runtime version, and one fixed allowlisted
+environment. The executor MUST launch with that environment rather than merely
+record or compare it while inheriting ambient variables. Executable or
+loader-visible closure substitution after review or between admission and
+process creation MUST refuse. Every supported test framework MUST emit a strict
+machine-readable report that identifies exactly one selected, executed test and
+whose file, full test identity, status, aggregate counts, and process exit
+agree. A RED role MUST additionally contain a structured
+assertion-class failure at the exact reviewed assertion file and line. Marker
+text, a suite-level status, an unstructured stack substring, compilation,
+collection, setup, timeout, infrastructure failure, or failure at another
+assertion MUST NOT satisfy RED.
+
+Reporter paths MUST resolve against the independently admitted execution root
+and the framework's explicitly reviewed relative-path base. A matching suffix
+under a different checkout does not identify the reviewed file. Reported cwd,
+error messages, snippets and later caller frames MUST NOT establish authority
+for a contradictory origin. Class evidence MUST use facts the pinned producer
+actually emits; fabricated schema fields or assertion words inside an ordinary
+runtime error are not conformance evidence. A producer that discards required
+class/origin facts requires a stronger reviewed reporting contract, not relaxed
+admission criteria.
+
+Flutter proof execution MUST derive its package directory from the exact
+reviewed test and a real in-repository pubspec, while retaining the repository
+root as the source/evidence authority. The attestation MUST bind this separate
+process cwd, the canonical package-relative command, full describe-qualified
+test identity and package loader configuration. The selected native test must
+match that complete identity. Native loading-test visibility is taken from its
+paired testDone event, not a fabricated testStart field. RED requires the
+producer's boolean isFailure=true and the exact assertion origin parsed from
+the separate stackTrace after only explicitly supported framework prefixes;
+error text or a later caller cannot supply that origin. Unsupported runtime
+or stack shapes remain unqualified rather than being guessed into acceptance.
+
+Flutter's package configuration MUST be selected from the process directory
+upward using the first `.dart_tool/package_config.json`, without treating a
+pubspec as a search boundary. Selection stops at the admitted repository root:
+external ancestor fallback refuses. Bind the selected file, its sibling
+`package_graph.json`, lower candidate absences and real directory identities.
+Re-selection after capture and before execution MUST detect a nearer config.
+
+Private Flutter execution MUST follow
+`docs/architecture/specs/FLUTTER_PROOF_WORKSPACE_SPEC.md`. Configuration
+projection alone is not an execution seal or proof qualification; source,
+SDK, generated-state and final-consumer integration remain necessary.
+
+The canonical proof process contract is exit `0` for GREEN and exit `1` for
+assertion RED. Configurable framework failure exits MUST be fixed to `1` by the
+reviewed command (including Jest's `--testFailureExitCode=1`). Negative signal
+statuses, shell signal encodings, other nonzero codes and non-integer statuses
+MUST refuse even when a report already contains a matching assertion failure.
+Exit `1` alone is insufficient: the report must still prove a completed,
+non-interrupted assertion result under all requirements above.
+
+Vitest proof reporting and exact reviewed identity MUST follow
+`docs/architecture/specs/VITEST_PROOF_REPORT_SPEC.md`. A native format that
+discards unhandled errors, completion reason or structured assertion facts
+MUST NOT substitute for that evidence. Reporter-only implementation does not
+satisfy this clause until canonical argv, loader closure and strict consumers
+are integrated and verified.
+
+This is a finite integrity boundary, not a hermetic-build claim. The admitted
+TCB includes the operating system/runtime and the absence of a coordinated
+same-UID writer during the child's loader window. The closure MUST be
+independently attested before review and recomputed immediately before process
+creation and after child exit, so persistent pre-execution, post-review, or
+post-execution substitution is still detected.
+
+Loader closure MUST traverse every reachable symlink target within an explicit
+admitted root set, retaining literal alias edges plus target identities and
+bytes. A newly discovered external target is not implicitly admitted. Missing
+targets, special nodes and symlink-resolution loops refuse; ordinary package
+dependency cycles and shared targets are deduplicated without dropping edges.
+Repository workspace targets remain covered, including ignored loader inputs.
+
+The finite mutation-path catalogue MUST be derived from the full validated
+plan's exact reviewed mechanism quotes, never from toolchain/receipt claims or
+a caller-supplied source-tree exemption. Every catalogue file's bytes and stable
+device/inode/type/mode/link-count/ownership remain bound. Only these exact
+in-place mutation targets may omit volatile size/mtime/ctime from identity
+comparison, allowing earlier groups' authorized mutation/restoration; size is
+still measured during every byte capture. Every other dependency/source
+identity and byte remains exact. Catalogue membership does not permit multiple
+simultaneous changes: only the current group's mechanism may differ from its
+committed bytes, and only by its reviewed unique old/new mutation and original
+digest. Every inactive catalogue member retains its exact original bytes.
+The complete role-specific closure MUST be checked after
+mutation immediately before process creation and after process exit before
+restoration. Restoration then requires the original bytes and retained inode;
+checking only clean state before mutation and after restoration is insufficient.
+
+**Falsified by:** hashing one runner and executing a replacement at the same
+path; changing an ignored framework binary or loader-visible dependency after
+review while the receipt still passes; storing a sanitized environment in the
+receipt while `Popen` inherits the caller's environment; accepting free-form
+PASS/FAIL markers from Jest, Deno, Flutter, or a custom runner; accepting a JSON
+report with zero or two matching tests; or accepting RED from the right file at
+the wrong assertion line.
+
+**Why:** The R124 transition-protocol review found proof receipts that described
+an exact runner and fixed environment without binding those values to the
+spawned process, and framework paths whose marker parsing could accept a suite
+or runtime failure instead of one exact assertion. Such receipts prove neither
+the reviewed executable nor the claimed mutation sensitivity.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires executable/dependency-
+closure swaps and ambient-environment mutations plus strict one-test structured
+GREEN/RED report mutations for every supported proof runner before accepting
+its receipts.
+
+### INV-VERIFY-047 — A pinned evidence transform MUST consume one captured input
+
+**Applies to:** every validator, normalizer, sealer, builder, adapter, and
+publisher that accepts or records a SHA-256-bound evidence file
+
+**Normative:** For each SHA-256-pinned file input, one no-follow capture MUST
+establish the literal path, parent and file identity, regular-file metadata,
+complete bytes, and digest. Caller-pin comparison, parsing, semantic validation,
+derivation, source binding, and output construction MUST all consume those same
+captured bytes and identity. A later pathname read MUST NOT supply any part of
+the accepted value. If a transform deliberately recaptures at a later boundary,
+it MUST require the same literal path identity and bytes and refuse any
+replacement; a same-digest replacement is not the originally admitted file.
+This rule applies transitively when a validator follows bindings to other
+pinned evidence.
+
+**Falsified by:** calling `sha_file(path)` and then `read_json(path)`; validating
+a bound file and later deriving from a fresh path read; hashing one inode,
+renaming a different valid JSON file into its name, and publishing output
+derived from the replacement; or recording a source binding from bytes other
+than those semantically validated.
+
+**Why:** The R124 transition-protocol review found SHA-pinned reseal transforms
+with separate validation and parsing reads. A pathname substitution between the
+two could make the receipt attest file A while the derived evidence came from
+file B, despite both individual operations appearing valid.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires same-digest and different-
+digest path-replacement races at every SHA-pinned transform boundary and rejects
+any validate-A/read-B provenance.
+
+### INV-VERIFY-048 — Terminal evidence derivation MUST be caller-pinned and exact
+
+**Applies to:** final-ledger builders, roll-forward-input builders, and every
+terminal handoff derived from sealed evidence
+
+**Normative:** Every authoritative file or directory consumed by a terminal
+derivation MUST arrive with an independent caller-supplied content pin: a
+SHA-256 for a file and an exact recursive name/type/byte digest for a directory.
+The builder MUST reject a missing, malformed, stale, or internally self-derived
+pin before output creation. It MUST capture inputs under INV-VERIFY-047, derive
+the complete expected output solely from those captures, and run the strict
+output schema and semantic validators against the exact derived value before
+atomic publication. Validation MUST rederive lineage through the pinned slice
+index, result set, proof set/plan, final-ledger set, reconciliation, correction,
+and verification-plan inputs as applicable; an embedded self-consistent binding
+is not independent evidence. A later roll-forward consumer MUST receive and
+validate the same terminal handoff bindings rather than silently rehash its live
+paths.
+
+**Falsified by:** a final-ledger command with no caller digest for its slice
+index or result-set tree; a roll-forward-input command that computes its own
+final-ledger-set pin; replacing any input after command admission; publishing a
+private ledger tree after only structural validation; or accepting a valid
+verification plan from a different proof-plan lineage because its schema alone
+passes.
+
+**Why:** The R124 transition-protocol review found terminal ledger construction
+accepting unpinned index/result paths and roll-forward construction self-binding
+its final-ledger input. It also found that a structurally valid staged handoff
+could reach publication without proving it was the exact transform of the
+caller's immutable inputs.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires missing/stale pin,
+input-substitution, wrong-lineage, and exact-transform mutations for final
+ledgers and roll-forward inputs before accepting terminal evidence.
+
+### INV-VERIFY-049 — Evidence-producing tool bundles MUST be externally pinned end to end
+
+**Applies to:** every external or versioned audit-transition builder,
+dispatcher, its reviewed support material, and every artifact it produces
+
+**Normative:** Before the first transition command runs, an independently
+reviewed bundle manifest MUST bind the exact regular-file identities and bytes
+of `reseal_builder.py`, `dispatch_reinspection.py`, `README.md`, and the bundle's
+`test_reseal_builder.py` test source. The manifest itself MUST arrive as an
+explicit path plus independent caller-supplied SHA-256 on every CLI invocation.
+Qualified evidence MUST invoke each bundle CLI through a bootstrap launcher
+outside the bundle whose own authority is bound to the repository source
+anchor. That launcher MUST capture and validate the caller-pinned manifest and
+its exact member identities/bytes, then execute the selected CLI and its helper
+only after their original paths have been rebound to those retained captures,
+using the manifest-pinned runtime and controlled environment. The admitted TCB
+excludes a coordinated same-UID writer during the interpreter's loader window;
+immediate pre-launch and post-exit recapture MUST detect persistent
+substitution. Direct execution of a mutable bundle member is non-qualifying;
+the member's own validation remains required as defense in depth but cannot be
+its own trust anchor.
+Before reading audit inputs,
+creating output state, or spawning a child, each CLI MUST capture and validate
+that pinned manifest under INV-VERIFY-047 and validate its executing source and
+helper against the manifest. Every discovery artifact, dispatch attempt/result/
+outcome, review, declaration, plan, receipt, proof set, terminal result, ledger,
+and roll-forward handoff MUST carry the same exact manifest binding, and every
+downstream validator MUST preserve and revalidate it through the control-plane
+reconciliation boundary.
+Changing a bundle member requires a newly reviewed manifest and creates a new
+tool-provenance lineage; a live self-derived digest is not a caller pin.
+
+This is deliberately not a recursive self-integrity claim. The independently
+held expected manifest digest and bootstrap comparison, plus the operating
+system, filesystem, executable loader, and language runtime that perform the
+initial open and execution, are the admitted trusted computing base. Evidence
+MUST name that bootstrap/runtime context; code inside the bundle cannot by
+itself prove that those foundations or its own checking instructions were not
+subverted.
+
+**Falsified by:** changing any of the four reviewed bundle files between stages
+while later evidence retains the old provenance; invoking a CLI without the
+manifest path and caller digest; invoking the bundle directly instead of
+through the independently anchored launcher; letting a substituted CLI ignore
+its self-check and mint accepted output; validating the builder but not its
+dispatcher helper before work; omitting or changing the bundle binding in a
+receipt, ledger, or handoff; letting control-plane reconciliation accept an
+unbound handoff; or claiming that a digest calculated solely by the executing
+bundle removes the bootstrap, OS, loader, or runtime trust assumption.
+
+**Why:** The R124 transition-protocol review found that `TrustPins` bound the
+legacy adapter but not the new reseal builder, dispatcher, documentation, or
+hostile test source. Those files could therefore change between otherwise
+content-addressed stages while every produced artifact presented unchanged tool
+provenance.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` independently reviews and hashes the
+bundle manifest and required members, mutation-tests every CLI and artifact
+handoff, and records the admitted bootstrap/OS/runtime TCB before accepting any
+evidence from that tool lineage.
+
+### INV-VERIFY-050 — Spec-driven promotion MUST use the protected branch topology
+
+**Applies to:** repository governance, every product or verification change,
+and every release promotion
+
+**Normative:** The canonical remote MUST retain `main` as the production branch
+and `dev` as the integration branch. Ordinary work MUST use a short-lived
+`feature/*`, `fix/*`, or `chore/*` branch created from `dev` and return through a
+pull request to `dev`; production promotion MUST use a `dev` to `main` pull
+request. An urgent `hotfix/*` MAY branch from and return to `main`, but the exact
+result MUST then be reconciled through a canonical `main` to `dev` pull request.
+Automated dependency updates MAY use `dependabot/*` targeting `dev` only through
+the authenticated route below. Every ordinary PR head MUST descend from its
+current base SHA; `main` to `dev` reconciliation MAY be diverged but MUST contain
+a current `main` commit absent from `dev`. There MUST NOT be a permanent branch
+named `feature`.
+
+The effective repository-plus-inherited inventory MUST contain exactly one
+active branch ruleset: repository-owned `BrightPath protected branches`, with
+`source_type: Repository`, source `MILTONADINA/BrightPath`, and
+`current_user_can_bypass: never`. It MUST target exactly `refs/heads/main` and
+`refs/heads/dev`, with no excluded refs or bypass actors. Additional active
+branch rulesets and every active push ruleset, including inherited rulesets,
+MUST be rejected; unrelated active tag rulesets MAY coexist. Classic branch
+protection MUST be absent on both refs. The ruleset MUST require pull requests,
+strict current status checks, resolved conversations, and rules
+that block force pushes and deletion. The repository MUST be private, use
+`main` as its default branch, and allow merge, squash, and rebase repository
+merge modes. Short-lived work MUST use squash/rebase by convention; `dev` to
+`main` promotion and `main` to `dev` reconciliation MUST use two-parent merge
+commits preserving the exact authenticated PR base/head SHAs. Forking and private-fork workflow execution,
+write-token forwarding, and secret forwarding MUST be disabled; fork PRs are
+not a supported contribution route. A live governance verifier MUST use an
+explicit Administration-readable credential whose identity has ruleset write
+access, fail when that credential is absent or any required API read fails, and
+reject a response that omits the bypass-actor field. It MUST verify repository
+settings, private-fork Actions policy, the active state and canonical path of
+every required workflow, and branch-graph reconciliation. That credential MUST
+exist only as `BRANCH_GOVERNANCE_TOKEN` in a `branch-governance` environment
+whose one custom deployment branch policy is exactly `main`; the same secret
+MUST NOT exist at repository scope. The privileged verifier MUST have only
+schedule and default-branch `branch_governance_verify` repository-dispatch
+triggers, MUST NOT expose selectable-ref or pull-request execution, and MUST
+match the reviewed normalized workflow digest. Every merged
+canonical `dev` or `hotfix/*` main advance MUST have exactly one subsequent
+canonical `main` to `dev` reconciliation whose head contains the main-advance
+merge result before another main advance may merge. For the newest advance this
+MAY be an open PR bound to both current branch-head SHAs; every earlier advance
+MUST have a merged reconciliation whose result remains reachable from current
+`dev`. Every merged main advance and reconciliation MUST have exactly the
+recorded PR base/head commits as its two Git parents. The recurrence contract
+MUST admit at least two complete release/reconciliation cycles without
+force-push, deletion, or bypass. Any approved maintenance transaction that
+advances `main` MUST likewise be incorporated into `dev` or have exactly one
+open reconciliation PR bound to both live branch heads.
+
+Every ordinary required status context MUST be reachable on an unfiltered
+`pull_request` event to both protected branches without a `types`, path, or
+branch-exclusion filter, job/step conditional, dependency, failure mask,
+matrix/strategy fan-out, or environment gate. The metadata-sensitive
+`PR specification contract` is the sole exception to the event-type rule: it
+MUST run default-root-bound on `pull_request_target` for exactly `opened`, `reopened`,
+`synchronize`, and `edited`, mark the PR head status pending before validation,
+and publish the final head status only after a live identity recheck. Its
+automatic workflow job display name MUST be distinct from the required custom
+status context, so an obsolete successful executor cannot satisfy the ruleset.
+It MUST
+execute only `github.workflow_sha`, the immutable current `main` commit that
+supplied the privileged workflow; base and head bytes MUST remain inert API
+data. Its normalized workflow MUST match one reviewed digest, every privileged
+action MUST use an approved full 40-character commit SHA, and no extra
+permission, step, write, head reference, `eval`, `Function`, dynamic import, or
+API-loaded executable code MAY be accepted. Per-PR cancellation and a final
+live PR/default-root/manifest re-read, including the exact PR `updated_at`, MUST
+reject same-head edit and push interleavings. Every
+required status MUST be source-bound to GitHub Actions App ID `15368`. Static
+GitHub Actions job display names MUST be globally unique so another job cannot
+impersonate a required context. Reachability MUST be parsed from a real YAML
+AST; quoted job IDs, comments, and flow mappings MUST NOT evade it. Required
+job semantics MUST be exactly allowlisted (normalizing only an existing
+external action's version) so `||`, `set +e`, pipeline, unpropagated-status, or
+unreviewed `if !` masks cannot be introduced.
+
+An ordinary PR head MUST NOT change any Actions workflow or the default-owned
+governance/checker executables, because that would let the subject replace a
+broader enforcement source. Root-of-trust changes MUST instead use the
+documented executable, issue-recorded governance maintenance transaction. Its
+manifest MUST be content-addressed and bind a pinned authenticated actor, exact
+GitHub-signed approved content commit and parent, attestation branch, branch CAS
+snapshot, short expiry, changed paths, protected pre/post trees, canonical
+ruleset, and active verifier. A second GitHub-signed attestation commit MUST be
+the sole child of the content commit, change only the manifest, and be resolved
+from that bound short-lived branch, so the committed manifest never requires a
+circular self-commit hash. The bound open pinned-actor planning issue MUST exist
+before the manifest so its number is not circular; after attestation, one new
+unedited pinned-actor record comment on that issue MUST bind the exact
+payload/blob/base/content/attestation identities. The tool MUST dry-run first,
+recheck `main`, `dev`, and attestation-ref CAS before one non-forced ref update
+to the attestation commit, restore the exact ruleset in `finally`, verify
+post-state, and only then dispatch the live verifier through a default-branch
+repository event. Wrong actor/signature, stale state, extra commit/file, expiry,
+or restoration drift MUST fail closed.
+At no point MAY that transaction execute proposed head material with the
+`pull_request_target` token. The authenticated Dependabot action-reference path
+below is the only ordinary-PR exception.
+
+The canonical ruleset MUST contain exactly `pull_request`, `non_fast_forward`, `deletion`, and
+`required_status_checks` rules with no undeclared rule or parameter. Pull
+requests MUST allow exactly merge, squash, and rebase, dismiss stale approvals, require
+resolved conversations, count contributor approvals, and disable code-owner
+review, last-push approval, extra approval for unattributed changes,
+review-dismissal actor restrictions, and required reviewers. Required status
+checks MUST be strict, apply on ref creation, and contain only the declared
+context and GitHub Actions integration identifier. A stale, filtered, unbound,
+ambiguous, or solo-deadlocking context or rule MUST NOT be accepted.
+
+Every human-authored change pull request MUST follow the allowed head/base
+routes above inside the canonical repository. PR-body text MUST NOT authorize it. The fixed
+head path `.github/brightpath-pr-contract.json` MUST contain one exact
+`brightpath-conformance/v3` manifest with a substantive change summary and at
+least one existing clause, or a clause added as complete inert head data. The
+default-owned shared grammar MUST require exactly one ordered, substantive
+`Applies to`, `Normative`, `Falsified by`, `Why`, and `Enforced by` field;
+heading-only, duplicate, placeholder, or `UNENFORCED` clauses MUST fail.
+
+The manifest MUST contain exactly one unique lifecycle entry for every declared
+clause and no other entry. Each entry MUST bind the clause's exact `Falsified
+by` observable as its acceptance criterion; a tracked architecture decision or
+a substantive `N/A` reason with a canonical approver/comment reference; this PR
+and authenticated changed-path boundary; the authenticated
+source/proof/mutation/RED/GREEN evidence; a tracked production signal and
+measurable threshold or governed `N/A`; and a tracked rollback, containment, or
+forward-recovery control. Missing, duplicate, mismatched, placeholder, or
+unapproved lifecycle links MUST fail closed. Every `N/A` approval comment MUST
+be API-authenticated to a default-root governance approver, bind the exact
+manifest Git blob, PR, clause, and link, remain unedited, and remain identical
+at the final live-state recheck.
+
+The developer MUST commit the completed spec/test state and capture RED, commit
+only the implementation mutation and capture GREEN, then create one
+attestation-only child commit whose tree differs from GREEN only at the
+manifest. RED MUST descend from the current PR base and its pre-RED tree
+difference MUST contain only the declared proof test and platform specification;
+an implementation or other executable change hidden before RED MUST fail. The
+manifest MUST bind the canonical repository name/ID, active
+workflow ID/path/blob, exact job ID/name, step and command digest; the complete
+unchanged tracked-tree closure derived from the recursive RED/GREEN Git trees,
+with known workflow/script/config/baseline/lock/test inputs classified as
+immutable; every mutation path/status and before/after Git
+blob and byte SHA-256; and an aggregate mutation digest. Each run and check
+suite MUST be uniquely associated through GitHub's API with the current PR
+number, canonical base/head repositories and IDs, exact refs/base/head SHAs,
+claimed workflow/check-suite/job IDs, GitHub Actions App ID/slug, completed
+conclusion, and named-step result. RED MUST be a strict ancestor of GREEN and
+must fail; GREEN must succeed. Their logs MUST contain exactly one respective
+deterministic fingerprint binding clause set, immutable named-test blob, exact
+acceptance-failure digest, mutation digest, exact command digest, and complete
+closure digest, with no
+contradictory fingerprint. The manifest and live trees MUST independently
+recompute those values. An unrelated failure, wrong clause/input, changed test/command
+closure, prose observation, claimed exit, placeholder/nonexistent command, or
+shell mask MUST NOT count as evidence.
+
+The `dev` to `main` promotion and `main` to `dev` reconciliation routes are
+protected-branch transitions, not new implementation changes, and MUST NOT
+require an impossible attestation commit directly on either protected head.
+They MUST instead bind the exact live source-branch SHA, current base SHA,
+canonical repository, allowed event, and pinned governance actor as both PR
+author and event sender; all ordinary required checks MUST still run. The
+change-level lifecycle evidence MUST remain attributable to the source
+work/hotfix PR. A source-branch movement or actor/SHA mismatch MUST fail.
+
+The only dependency-update machine route is an untouched Dependabot PR. It MUST be
+authored by GitHub account `dependabot[bot]` ID `49699333`, use a canonical
+`dependabot/*` head targeting `dev`, and descend from current `dev`. Every
+commit MUST have exact Dependabot raw author metadata and the pinned REST
+web-flow committer; GraphQL MUST report `signature.isValid` and
+`wasSignedByGitHub` true, author ID `49699333`, and signer `web-flow` ID
+`19864447`. Changed files MUST fit exactly one configured ecosystem allowlist.
+A GitHub Actions update MAY change only an existing external step's same-action
+`uses:` reference and version comments after structural YAML comparison; it
+MUST NOT change triggers, permissions, jobs, steps, `run`, local actions, or
+action identity. The immutable default-root validator invocation is its machine
+command and MUST authenticate the active canonical workflow's latest completed
+run for the exact PR/head, unique PR/repository association, GitHub Actions
+check suite/App, and successful exact command-bearing job/step. All other
+required CI remains mandatory. Actor, repository, route, ancestry, signature,
+command, run association, or file-scope mismatch MUST fall back to the full
+human manifest contract or fail; a branch name or generic bot type alone MUST
+grant no exemption.
+
+Because GitHub does not count an author's approval of their own pull request,
+the ruleset MUST require zero GitHub approval reviews while fewer than two
+write-capable human collaborators exist and exactly one approval once at least
+two exist. Required CI and the independent masterpiece review remain mandatory
+at either setting. The live verifier MUST fail closed when branch, collaborator,
+or ruleset state cannot be read.
+
+**Falsified by:** a missing `dev` remote branch; workflow triggers or release
+instructions naming a nonexistent `develop`; a direct feature push to `main`;
+an unprotected integration branch; a permanent catch-all `feature` branch; a
+one-parent squash/rebase used for a permanent-branch transition; a second
+release/reconciliation cycle that cannot pass without history rewrite; an
+inherited second branch rule or active push rule; a ruleset bypass actor; an
+approval count inconsistent with the live human collaborator count; a hidden
+classic protection layer; an omitted bypass field; an undeclared rule or
+pull-request parameter; a solo-only reviewer requirement; an inactive,
+unbound, duplicated, filtered, conditional, masked, or fan-out required check;
+a repository-scoped Administration token or a privileged verifier selectable
+on a feature/pull-request ref;
+a self-authorizing base/head checkout or mutable privileged action under
+`pull_request_target`; an API read error
+reported as green; an enabled but non-executable fork route; a feature-to-main
+or arbitrary-to-dev pull request; an untracked hotfix reconciliation; a release
+merged locally around required checks; a human impersonating a Dependabot branch;
+or an implementation merged with a heading-only clause, body-only receipt,
+unrelated/contradictory RED/GREEN claims, wrong PR/check-suite association,
+changed command/input closure, unbound mutation bytes, or an unauthenticated
+maintenance transaction, including a self-referential manifest that cannot be
+committed before its claimed commit SHA exists.
+
+**Why:** The R124 governance review found that GitHub exposed only `main`, while
+CI and release documentation referred to a nonexistent `develop` branch and
+the live protection verifier inspected only `main`. That topology could neither
+perform the documented integration flow nor prove that pre-production changes
+passed the same specification gates. Requiring linear history plus squash or
+rebase on both permanent branches also made a second promotion/reconciliation
+cycle impossible because the first promotion discarded shared commit identity.
+
+**Enforced by:** `.github/workflows/branch-protection-check.yml` and the
+executable missing-ref, bypass, source-binding, approval, API-failure,
+exact-schema, effective-ruleset inventory, repository/fork/workflow policy,
+ancestry/reconciliation, real-YAML reachability, display-name uniqueness, and
+issue-upsert scenarios in
+`scripts/test-verification-workflow-guards.py`; and the universal
+`.github/workflows/pr-spec-contract.yml` check and behavioral contract in
+`scripts/check-pr-spec-contract.mjs` with
+`scripts/check-pr-spec-contract.test.mjs`; the shared clause grammar in
+`scripts/spec-clause-grammar.mjs`; the sanitized REST contract fixture in
+`scripts/fixtures/github-ruleset-response.json`; and the signed CAS maintenance
+transaction hostile scenarios executed by
+`scripts/test-verification-workflow-guards.py`.
+
+### INV-VERIFY-051 — Semantic detector output MUST come from a sensitive, pinned execution
+
+**Applies to:** every delegated masterpiece detector task, calibration run,
+fresh anchor, repeat sweep, and qualification receipt
+
+**Normative:** A detector result MUST be produced under one caller-pinned,
+content-addressed executable/version/model/reasoning/configuration/sandbox and
+closed-environment contract. The complete canonical task prompt and every
+assigned source byte MUST be supplied on bound stdin in an isolated workspace;
+automatic user or repository instructions and user configuration MUST be
+disabled. The control plane MUST derive the whole task prompt, bind a stable
+semantic digest that excludes only per-execution source/nonce bindings, and
+reject inserted, deleted, or substituted instructions. Each execution MUST use
+a fresh nonce, and an anchor or repeat MUST reject a copied process, result, or
+nonce from any earlier run.
+
+Before any production fan-out, the same contract MUST detect at least two
+distinct blinded positive canaries for every frozen angle with 100% per-angle
+and aggregate recall and at least 70% aggregate precision. Each canary MUST
+contain a negative control and the exact fully rendered context envelope of the
+largest production task for that angle. The contract MUST reserve calibration
+headroom and deterministically refuse every task and canary whose complete
+UTF-8 stdin exceeds its fixed character or byte ceiling before launching the
+first child. The tracked canary plan, calibration evidence, task event stream,
+stdin, argv, environment, executable pre/post identity, output schema and final
+artifact MUST all be content-bound and replayed by anchor and qualification
+validation.
+
+Every structured detector-result message emitted in the real Codex JSON event
+stream is durable evidence, including on a failed, killed, or interrupted
+attempt. A successful final artifact MUST retain every earlier emitted finding;
+otherwise that attempt is nonterminal. Any prior failed/interrupted attempt
+permanently taints that round, so a later zero cannot qualify without a new
+round and explicit adjudication of the retained evidence.
+
+**Falsified by:** putting a fake `codex` earlier on `PATH`; relying on user
+configuration or repository `AGENTS.md`; calibrating on two tiny fixtures while
+production tasks contain hundreds of kilobytes; accepting a detector that
+always returns schema-valid zero; changing an instruction between the frozen
+question and task content; replaying a prior task result under a new round; or
+emitting a finding before failure and then qualifying a retry that returns
+zero.
+
+**Why:** workflow audit showed that the former runner froze prompt and source
+labels but not the detector binary or effective model configuration, treated
+`examined` as self-attestation, and discarded semantic output from failed
+attempts. A trivial executable could therefore manufacture two apparently
+clean sweeps without inspecting source, while tiny canaries said nothing about
+sensitivity under the real context load.
+
+**Enforced by:** the all-zero, tiny-context, prompt-substitution, nonce-replay,
+event-omission and failed-attempt behavioral tests in
+`scripts/masterpiece/run-round.test.mjs` plus strict runtime, canary-plan,
+dispatch, anchor, and qualification replay tests in
+`scripts/masterpiece/test_control_plane.py` (gate `[48]`).
+
+### INV-VERIFY-052 — Engineering progression MUST be phase-gated by objective evidence
+
+**Current completion-driven execution policy:**
+
+The owner's explicit completion-driven timing decision supersedes every earlier
+elapsed completion cap for graph work, including the historical numeric caps
+recorded below. `GRAPH-PROJECTION` has no elapsed execution deadline.
+`GRAPH-RUNTIME` has no elapsed execution deadline. Production graph processes
+wait for completion, actual failure or explicit cancellation; elapsed time alone
+must never abort a worker, module, publication, collector, renderer startup,
+toolchain inspection, Git/census probe, generated operation or protocol/detector
+child. The closed Python worker registry and current protocol timeout metadata
+use `None` (JSON `null`), with no implicit numeric fallback. Historical numeric
+receipts remain historical and cannot stand in for current-policy evidence.
+
+Retain output/file/inventory limits, fixed concurrency, polling, complete-result
+validation, source/control freshness, independent review and visible live/stale
+state. Explicit cancellation and actual errors still trigger owned-process
+cleanup; cleanup grace periods and HTTP/UI responsiveness assertions are separate
+contracts and remain enforced. Never admit partial work, silently retry failure,
+or infer health or success solely from process presence. Tests must prove that
+crossing the former deadline does not cancel healthy work and that explicit
+cancellation still rejects late results and preserves process fencing.
+
+For this pre-anchor correction, TASKS owns the exact combined implementation of
+its already declared parser/history/runtime/worker/execution support paths,
+their existing declared tests, this normative amendment and the finite DASHBOARD
+supporting-path additions in `engineering-graph.json`. This prospectively amends
+the earlier declaration-only TASKS purpose for this correction; it does not grant
+directory-wide writes, change task order or complete any task. DASHBOARD separately
+owns the remaining declared dashboard, publication, protocol, generated-operation
+and probe supervisors and their tests. Each actual implementation still requires
+its exact independent scope review and current joined checks. Reviewed pure
+history/syntax reuse retains the exact-input and fresh-current-evidence boundaries
+specified below; this timing amendment does not broaden cache authority.
+
+- Generated contract publication is a closed D3 multisurface subtype with a
+  hash-bound finite output catalogue, owned pinned generation in a private exact
+  source shadow, clean environment, durable process/log origin, independent
+  whole-diff scope review and joined freshness/conformance/consumer evidence.
+  Ordinary hand-written generated capsules remain denied. Only this typed origin
+  admits 16 MiB generated files and 64 MiB original-plus-after deltas; ordinary
+  files retain 2 MiB. Unknown outputs, changed Git/ignore/generator controls,
+  stale/forged/lost/live origin, and unrelated phases refuse. Historical exact
+  inverse retains original bytes and path authority without granting current
+  implementation or semantic approval. Enforced by `graph_generated.py`,
+  workspace/scope/execution/recovery replay and `test_graph_generated.py`.
+- Product declaration compact v2 is lossless bounded transport (2 MiB raw,
+  16 MiB fully expanded canonical JSON), with complete pre-materialization budget
+  charging and closed references/fields. It expands into the identical v1
+  paired/unpaired validators and retains raw source bytes. Missing-codec v2
+  refuses without invalidating historical v1 recovery. Enforced by
+  `graph_product_compact.py`, `graph_product_declarations.py` and
+  `test_graph_product_compact.py` through GRAPH-TASKS and the shared runtime/CI.
+
+D1 specification preparation MAY precede semantic approval only for the closed
+CANONICAL-SPECIFICATION-V1 task with an exact nonempty subset of the five existing
+Blueprint document paths. It MUST preserve GRAPH-SETUP, explicit predecessors,
+current source/declaration/owner/prerequisite authority, separate exact scope
+review, one-writer execution, original historical recovery and joined checks.
+Distinct SPECIFICATION_PROPOSAL_V1/SCOPE_V1/S0_AUTHORITY_V1/COMPLETION_V1 records
+MUST contain no canonical semantic identity and MUST classify completion only as
+SPECIFICATION_LOCAL_DOCUMENT_REVIEW with explicit product-behaviour-acceptance,
+semantic-approval and profile-activation exclusions. Product code, every D2–D5
+task and D1 parent completion MUST retain their canonical semantic gates. Stable
+requirement/AC allocation is phase-local and exhaustive; a shared identifier
+MUST NOT transfer scope, authority or completion across phases. Only GRAPH-TASKS
+may publish the exact declared frozen PRODUCT_DEVELOPMENT_PLAN.md support input;
+current edited documents remain dynamically bound, and plan/catalogue changes
+require separate reviewed reconciliation. The global docs/product engineering
+namespace MUST remain closed. Enforcement: graph_product_declarations.py,
+graph_product_tasks.py, graph_admission.py, graph_scope_policy.py,
+graph_execution.py, graph_repairs.py and graph_completion.py; canonical
+SpecificationLifecycle, PhaseOwnershipTests and TaskCatalogueScopeTests.
+
+Typed product admission MUST preserve the ENGINEERING_GRAPH.md S0/S1 contract:
+CURRENT clean-source canonical review and actual prerequisites admit one exact
+independently reviewed change; retained original semantic inputs, immutable
+review identities and exact after-images authorize only its historical S1
+continuation. Historical S0 approval MUST NOT become current S1 semantic
+authority. Closed tagged product requests, canonical one-writer publication,
+explicit closure, joined fixed per-surface checks, exact executed per-AC evidence
+and independently imported completion review are required. Backend-only evidence
+MUST NOT admit web/native/SDK/migration/documentation tasks. Scope, owner, source,
+review, findings, prerequisite, case/artifact/log/environment and recovery
+generation drift revoke admission. Product descendants may renew only actual
+typed prerequisites. Synthetic fixtures cannot qualify product or sweep claims.
+Enforcement: graph_admission.py, graph_scope_policy.py, graph_scopes.py,
+graph_execution.py, graph_product_execution.py, graph_repairs.py,
+graph_bootstrap.py and graph_completion.py and their declared regression cases.
+
+
+PRIMARY BUILD MUST project canonical, closed, source-bound product declarations
+without inferring semantic approval. Absent catalogues bind decomposition gaps;
+present malformed or stale inputs MUST refuse. Runtime source closure MUST
+rederive all declaration inputs, exact modes and absence, including boundary,
+trace/AC and recipe sources; task-supplied source lists cannot narrow it.
+Only the actual GRAPH-TASKS engineering/setup node may use the exact declared
+three task-catalogue paths under docs/product in setup scope admission. The
+global engineering namespace stays closed to product documents; BP documentation
+admission, freshness, owner exclusion and exact dirty-preservation review remain.
+Schema/projection setup MUST NOT require future product approval merely to
+represent unapproved work. Downstream helper reservations are declarations only;
+Blueprint capture remains governed by INV-VERIFY-056, never local graph approval.
+The separate BP-REVIEW-CAPTURE declaration MUST require the exact complete current
+chapter inventory, preserve unique chapter allocations and own only its five
+named manifest/ledger/catalogue/capture files. D1's specification recipe may own
+only the five existing Blueprint documentation paths and cannot mix application
+writes; other product packages cannot borrow that exception. Closed recipe names
+and bound inputs are declarations, never implemented runner or suitability proof.
+Missing verification implementations MUST remain unadmittable.
+TASKS MUST declare ADMISSION's exact `graph_bootstrap.py` supporting consumer for
+typed product descendants and Blueprint capture. The consumer MUST NOT be
+installed under TASKS before its ADMISSION-owned helper exists; ADMISSION needs
+its own exact review and interruption-safe helper/consumer publication. Existing
+bootstrap criteria, independence, source binding and ownership MUST remain intact.
+Enforcement: `graph_product_declarations.py`, `graph_product_tasks.py`,
+`graph_scope_policy.py`, `engineering_graph_runtime.py`, canonical
+`test_graph_product_declarations.py`, `test_graph_product_tasks.py`,
+`test_graph_scopes.py`, `test_engineering_graph.py` and gate `[41]`.
+
+The read-only graph dashboard MUST consume one fixed primary observation bundle
+with whitelisted output and explicit unobserved components. It MUST NOT duplicate
+top-level approval replays or imply that empty unobserved lists establish
+completion. The separately reviewed GRAPH-WAL-TRANSITION-V1 storage operation in
+ENGINEERING_GRAPH.md must preserve historical evidence, current scoped authority,
+transaction isolation and FULL durability while permitting reader/writer
+coexistence. Ordinary connections cannot silently change or adopt journal mode.
+Immutable publication and same-intent reconciliation must survive interruption;
+known source/control/evidence revocation must refuse before the mode switch,
+not merely after it. At initial intent, mode switch, normal result and historical-only
+acknowledgement, all semantic history/authorization/owner replay MUST precede the
+final store/record/preservation fence, with the fingerprint last and no later
+semantic replay before publication. Completed-result reuse preserves historical
+receipt identity, rechecks current command preconditions, and MUST NOT freeze
+legitimate later storage evidence to the original migration fingerprint. Arbitrary
+external OS changes after the final fence remain outside the declared local TCB.
+Directory-local recovery reads grant no general write or
+approval bypass. Explicit acknowledgement of an already-WAL pending transition
+may preserve later unapproved source edits without validating them: pinned
+historical approval, original current owner/head/sequence and unchanged storage
+evidence remain required. This grants storage admission only; it cannot switch
+mode or renew current-source authority. Source-current registered tests and actual store/browser/load
+proof, including historical admission and sidecar/checkpoint/growth behavior,
+are required before D acceptance. Enforcement is the registered dashboard/runtime
+tests and gate `[41]`; fixture authority doubles are not actual scope approval.
+
+**Applies to:** every substantial AI-assisted or human-authored product,
+platform, verification, release, or operational change
+
+**Normative:** At governed lifecycle decisions, the acting engineer or agent
+MUST retain evidence answering both permanent control questions, with
+specification integrity established before implementation conformance.
+Individual reads, local edits and unchanged checks do not require repeated
+answers. The questions are: "What objective evidence
+shows that the proposed specification is the correct, current, complete-enough
+expression of the approved user and operational outcome—and what evidence would
+prove that specification wrong?" and "What objective evidence proves this
+change satisfies the approved specification in the real target environment—and
+how will we detect, contain, and reverse it if it is wrong?" Approval alone MUST
+NOT be treated as evidence that a specification is accurate. A specification
+MUST be versioned and falsifiable, and its material claims MUST be challenged
+against explicit owner decisions, observed workflows, contradictory sources,
+applicable constraints, adverse cases, architecture and data boundaries, and
+authoritative external behaviour before it drives implementation.
+
+Work MUST progress through the eleven evaluated phases Ground truth, Product
+outcome, Executable requirements, Architecture, Delivery plan, Implementation,
+Verification, Security and supply chain, Release preparation, Production
+readiness, and Deployment and aftercare. Each phase MUST retain its declared
+exit evidence before dependent work proceeds. Every important requirement MUST
+preserve the complete chain approved user or operational outcome and supporting
+evidence → independently reviewed, falsifiable requirement → acceptance
+criterion → architecture decision → implementation task and changed boundary →
+independent test or review evidence → production signal and threshold →
+rollback, containment, or forward recovery. New evidence MUST return the work
+to the earliest affected phase and update every downstream link, including the
+specification itself when the evidence falsifies it.
+
+Work selection MUST follow the typed dependency graph in
+`docs/architecture/ENGINEERING_GRAPH.md`; local repair loops operate within
+selected nodes. All register parents MUST retain their individual relations.
+Scheduling cycles, dangling links, missing approval, unknown work scope or
+unvalidated evidence MUST NOT create execution authority. Bounded graph checks
+MUST retain single-flight durable attempts, reject stale or incomplete results,
+and require explicit retry after failure or interruption. Their receipts MUST
+NOT confer semantic approval, product completion or sweep qualification.
+
+Registered-worker timeout/interruption cleanup MUST use only the coordinator's
+own unreaped session-leader identity. Group TERM, a one-second grace and group
+KILL MUST precede reaping; already-reaped or historical numeric groups MUST NOT
+authorize signalling. Cleanup uncertainty stays INDETERMINATE and cannot skip
+terminal failure retention or erase the original cause. Worker-owned viewer
+finalization MUST run after startup/suite interruption without signalling the
+enclosing group or masking a primary error. The fixed GE-DASHBOARD-003 case
+inventory includes interruption during TERM grace and broken cleanup logging;
+neither may bypass escalation/retention or replace the primary failure. The
+inventory in `graph_completion.py`, registered runtime tests and gate [41]
+enforce this boundary. This grants no retry, completion or semantic authority.
+
+A named Astra/Luna agent topology is a declared coordination projection, not
+proof that a model, human or worker is active. Astra may select and challenge
+work only through the current graph; read-only specialist lanes may analyse a
+selected task in parallel, but shared-workspace source mutation MUST remain one
+separately reviewed exact scope at a time and completion/release authority MUST
+remain false. A topology route for a candidate, requirement, owner-gated node,
+or unknown node MUST NOT fall back to a writer. The graph dashboard may display
+only the bounded declared projection and `NOT_OBSERVED` activity unless retained
+handoff/execution evidence supports a stronger factual statement. Gate `[41]`'s
+`test_graph_agent_topology.py`, dashboard projection tests and browser rendering
+enforce this coordination boundary; they do not authenticate workers or approve
+product work.
+
+Retained-owner engineering task selection MUST remain within the active task
+and its actual transitive prerequisites; global sibling priority MUST NOT become
+an implicit renewal/rebind prerequisite. Suppressing a handoff response wrapper
+MUST NOT suppress ownership constraints. Current prerequisites MUST admit the
+same retained task for rebind without sibling renewal, while an evidenced active
+task still requires explicit release and a removed/non-engineering target MUST
+refuse global fallback. No-owner global ordering and existing live-process,
+scope/recovery, failed-check and terminal source/control fences MUST remain
+unchanged. The composed assignment, recursive prerequisite-selection and rebind
+cases in `test_graph_controller.py` enforce this boundary under gate [41];
+separate component mocks alone MUST NOT prove the combined workflow correct.
+
+Primary prerequisite selection MUST use the same invocation's validated
+observations instead of recursively replaying top-level authority observers.
+Any exposed fixed observation bundle MUST pass the existing terminal source
+and control fences with the primary result. Early branches MUST retain their
+precedence and mark unobserved components unavailable. This does not authorize
+cross-invocation approval caching, caller-supplied validation facts, weakening
+subordinate replay fences, or increasing the dashboard collector timeout.
+Each later public observation MUST re-read current evidence. Gate [41]'s
+`test_graph_controller.py` call-count, freshness, terminal-drift and early-path
+regressions enforce this; real retained-store performance and browser rendering
+remain separate dashboard acceptance evidence.
+
+DASHBOARD's existing supporting paths MAY consolidate repeated historical
+validation within one SQLite read snapshot. Reuse across snapshots MUST satisfy
+the complete fresh-input rule below. Execution routing MUST retain
+fresh process observations. Recovery graph reuse MUST bind the exact handoff,
+sequence, graph digest and head after complete chain validation; all per-link
+review, provenance, causal-order and inverse checks MUST still run. Repair
+resolution and subsequent public observations MUST read current evidence. An
+owned read transaction MUST be released on both success and failure without
+closing a caller-owned transaction. The fixed recovery continuation and forged
+inverse cases in `test_graph_scopes.py` enforce this boundary under gate [41].
+Within one CLI or collector invocation, a generation-free historical recovery
+structure MAY reuse a successful result only after each read snapshot freshly
+fingerprints every actual dependency row, row ID, column and relevant table/index
+schema. Stored hashes/heads alone MUST NOT qualify a hit. A changed identity MUST
+fully revalidate; returned structures MUST be independently copied and the
+bounded cache MUST expire with the invocation. Generated histories MUST bypass
+this reuse so external generator attempts, logs and process evidence are replayed.
+This exception covers only pure historical structure, never current approval,
+attempt-generation mappings, receipt files, source/control fences or process
+liveness. The historical-cache content-tamper, schema, generated-proof and copy
+isolation regressions in `test_graph_scopes.py` enforce it under gate [41].
+Bounded invocation-local strict-JSON syntax reuse MAY retain only successful
+content identities; each call MUST decode a fresh tree and preserve duplicate-key
+and nonfinite rejection. The fixed parser cases in `test_engineering_graph.py`
+enforce this under gate [41]. Neither optimization grants semantic approval,
+changes the collector deadline, or removes independent terminal replay.
+
+Registered-check projection MUST validate recovery history once in its initial
+SQLite read snapshot and once in a fresh terminal snapshot, not once per
+receipt in the same snapshot. Both snapshots bind exact attempt rows and
+per-attempt generations, preserving legacy and first-row mapping semantics.
+Standalone receipt admission validates its own snapshot independently. Missing,
+orphaned or unknown mappings MUST still refuse. No validation result crosses a
+CLI/collector invocation or substitutes for fresh terminal input validation;
+only the exact-input historical-structure reuse above is permitted. After terminal
+semantic replay, positive receipts require a bounded leaf hash/length/descriptor
+check and process-presence refusal; no later semantic replay may conceal receipt
+mutation. Terminal opens MUST be nonblocking and validate a regular, owned,
+single-linked descriptor before reading. Existing outer observer fences remain.
+Gate [41]'s `test_graph_dashboard.py` RecoverySnapshotBoundaryTests and fixed
+GE-DASHBOARD-003 case routing enforce these guarantees; actual retained-store
+timing and complete registered execution remain required separately. A full
+observer may sample the execution lease only to classify an existing writer and
+MUST release it before projection, source replay or serialization. A concurrent
+canonical writer MUST be able to acquire the lease and commit while a read-only
+projection is in progress; a changed terminal snapshot MUST refuse the mixed
+observer rather than block the writer or claim freshness. The fixed runtime and
+dashboard lease-contention cases enforce this boundary.
+
+Construction of the workflow MUST remain reachable: once the fixed task
+bootstrap is current and no handoff owns coordination, general completion
+construction MUST precede repeat selection of admission work. This order MUST
+NOT silently transfer an active handoff or enlarge the fixed bootstrap's
+authority. Each setup task MUST declare the exact supporting specification,
+test, CLI, worker-registration and CI paths needed to implement and verify its
+acceptance boundary. A future test filename is intent, not discovered evidence;
+its implementation MUST register it before claiming a passing task receipt.
+
+Exact scoped execution MUST follow the publication and joined-verification
+protocol in ENGINEERING_GRAPH.md. Retain one scope-keyed identity, immutable
+authority and physical dispatch history; stage reviewed images outside the
+repository and require preflighted same-filesystem atomic publication. Persist
+group identity before the launch handshake and fence every writer against live
+or unverifiable application/check descendants. Unknown bytes MUST be preserved,
+never replayed or restored automatically. Explicit scope-close and validated
+causal recovery MUST remain reachable after interruption or an invalid graph.
+Post-change verification MUST use retained exact application provenance without
+requiring already-renewed pre-change approval. Each explicitly named fixed check
+attempt and execution link MUST commit atomically before launch. Lost acknowledgement
+MUST NOT reapply files, launch the next check or turn a report without durable
+admission into PASS. Ordinary/repair generation must remain unchanged; inverse
+checks bind only the generation derived from validated restoration. Local execution
+and recovery MUST NOT grant task completion or sweep authority. Real Git/SQLite/
+process boundaries and the four fixed GE-EXECUTION cases enforce this under gate [41].
+Execution replay MUST reject malformed table constraints, payloads, impossible
+publication order and orphaned/mismatched check links. Final bounded dispatch-log
+seals MUST be appended only after quiescence, validated before joined verification
+and never substituted for provisional exit evidence. Full outside-workspace
+conformance MUST be terminally checked after expensive replays before check
+reservation or reuse. An explicitly closed NOT_APPLIED corrective proposal MUST
+NOT permanently block the original unchanged execution's reviewed check retry.
+Mutation CLI failures MUST remain nonzero even when results are nested; read-only
+observation MUST NOT imply successful application. Additional `ExecutionTests`
+corruption, late-drift, log-sealing, CLI and repair cases enforce these boundaries.
+Failures caught in the registered runner's launch-through-source-validation
+interval MUST retain a bounded coordinator phase, exception
+class, reason and monotonic elapsed duration in the attempt's hash-bound log.
+Timeout, operating-system failure and invalid/missing result evidence MUST NOT
+be silently collapsed into an unexplained indeterminate state. The primary
+graph repair action MUST expose only validated recorded diagnostics; absent
+legacy, changed, malformed, internally contradictory or nonterminal diagnostics remain explicitly
+unavailable. Diagnostics and per-case monotonic timing MUST NOT grant admission,
+invent a historical cause, alter case outcomes or automatically increase budgets.
+Elapsed duration starts immediately before launch, not at task selection or
+reservation. Pre-launch preparation, cleanup and diagnostic-persistence failures
+may leave no retained diagnostic; their cause MUST remain unavailable, never inferred.
+
+A failed approved engineering change MUST have a separately reviewed repair
+route that does not require the failed prerequisites already to pass. It MUST
+retain the accepted root scope, immediately preceding accepted closed scope,
+original before/after images, current owner/handoff, selected current-source
+failed attempt and exact diagnostics. Repeated repairs MUST preserve causal
+lineage and intersect the inherited/current declared scope ceilings; every
+delta still requires independent diagnosis, criterion/falsifier and dirty-edit
+preservation assessment. Creation, review import and observation MUST replay the
+same repair predicate. No repair approval confers completion or relabels failure.
+Terminated indeterminate attempts MAY admit reviewed correction only with intact
+origin/workspace/diagnostic evidence and explicit missing-result state; live or
+unverifiable process groups prohibit repair. Missing provenance, changed bytes,
+outside drift and invalid graph construction without an admitted recovery
+observation MUST refuse explicitly, never produce an automatic retry loop.
+The causal predecessor is the latest applied accepted closed scope; only
+proven-unapplied abandoned scopes may be skipped. Partial/diverged/unknown
+application history requires explicit reconciliation. Closure MUST record
+application independently of prerequisite freshness without granting authority.
+An applied repair MUST require a new failed attempt before a further repair;
+unchanged source binding alone does not prove post-repair verification occurred.
+
+An invalid-graph or known whole-file partial engineering change MUST have the
+separately reviewed inverse-recovery route in `ENGINEERING_GRAPH.md`. Retain
+original dirty bytes/identities, immutable adverse closure history, current
+outside edits and exact inverse modes/absence. Legacy supplied bytes MUST match
+the original identity; HEAD, unknown/torn bytes, a larger task ceiling or a
+later ordinary scope MUST NOT substitute for recovery provenance. Recovery
+preparation MUST remain graph-selected after explicit origin closure without
+requiring already-green graph/check prerequisites. Wholly absent legacy storage
+MUST retain initialization routing; partial storage MUST refuse.
+Creation/import/observation MUST replay historical authority and current finite
+source/workspace/control witnesses. Recovery grants no success or completion.
+A successful inverse close MUST atomically validate its historical link and
+advance recovery-generation freshness; attempts MUST bind the generation before
+launch and recheck it before admission. Old receipts with identical source MUST
+remain stale after recovery. Missing/orphaned mappings, unknown generations,
+partial continuations, forged links and unknown target changes MUST NOT advance
+work. Full completion-history consumption remains a separately owned and
+independently verified requirement, not an inference from recovery component
+tests or a reason to relabel old partial closures.
+That consumer MUST replay validated historical recovery links, preserve original
+application states and hashes, and bind the exact root, ordered continuation
+chain and final restoration identity. Only linked records may be reconciled;
+unknown states or missing proofs MUST refuse. One shared derived eligibility
+predicate MUST govern both retained implementation sufficiency and each review
+criterion's cited scopes: an ordinary applied scope not restored away. Inverse
+proposals and restored-away roots MUST NOT supply positive implementation
+evidence even when some later genuine work exists. Generation freshness and
+terminal source/history replay remain mandatory; recovery grants no completion.
+Historical validity MUST remain distinct from current admission: genuine legacy
+review formats remain readable without being relabelled corrupt, but missing
+new evidence metadata MUST NOT admit current completion. Preserve old receipts
+and require current replay/review, never silently upgrade their authority.
+
+An owner-requested local graph dashboard MUST remain a read-only observer of
+the existing graph/evidence authorities under `ENGINEERING_GRAPH.md`. Its
+catalogue declaration MUST preserve all other setup deliverables. Loopback,
+exact host/origin/method/path controls, projected non-sensitive fields, bounded
+collection and safe rendering MUST protect the observer boundary. Each view
+MUST preserve complete retained text with wrapping at the narrow viewport defined
+in `ENGINEERING_GRAPH.md`; intentional graph-canvas scrolling MUST remain local.
+Each view MUST distinguish its observation time/freshness, retained outcomes and replayed
+current evidence; unknown elapsed time and unavailable or stale sweep/review
+authority MUST remain explicit. The viewer MUST NOT create a second planner,
+completion flag, approval interface or graph/evidence mutation route. Actual
+HTTP/browser and observer preservation/refusal tests are required before
+verification; missing declared tests remain intent, not evidence. Catalogue
+mechanics and current worker/spec/workflow budget consistency are checked by
+`test_engineering_graph.py` under gate [41]; the declared dashboard observer,
+server and browser checks MUST be wired before claiming that implementation.
+Their runtime binding MUST cover the actual Node/browser/dependency closure and
+the exact resolved Python executable used by the graph worker's collectors,
+using fixed executable inputs, bounded capture and the replayed local metadata
+cache contract in `ENGINEERING_GRAPH.md`. Renderer freshness MUST distinguish
+running artifacts from changed source/toolchain and MUST have a one-second HTTP
+response budget: timeout, failure or malformed status remains explicit
+`UNAVAILABLE`, never a browser-blocking or green result. Loaded browser identity
+MUST come from a real immutable build-time source/toolchain capture, never an API
+response. A same-origin server replacement, including before the first poll,
+MUST NOT relabel older loaded code as the new server artifact. Missing, malformed,
+duplicate or mismatching browser identity MUST refuse CURRENT_BUILD and the
+legacy running-artifact label; expose server state/artifact separately and require
+page reload, distinct from a stale server's restart requirement. A matching
+unchanged build MUST NOT require reload merely because its server restarted.
+This local identity is not authentication or approval authority.
+All forced-stop paths MUST
+prevent recollection when descendants are unverified; the browser and hostile
+test fixtures MUST remain inside the enclosing registered execution fence.
+Review histories MUST preserve integrity and label only supported within-kind
+ordering rather than manufacturing a shared chronology from unrelated tables.
+Expensive observer collections MUST share a fair, coalescing, resource-paced
+queue without omitting canonical replay or extending cached freshness. A separate
+bounded activity lane MAY expose recorded local metadata and group presence only
+when every item is explicitly NOT_REVALIDATED; it MUST NOT supply current source,
+approval, canonical ownership markers or verified execution claims. An unverified
+descendant termination in either lane MUST abort its sibling, suppress late
+publication and latch all collection until explicit viewer restart. Queue delay
+MUST NOT consume the launched collector's timeout; failed/aborted work MUST incur
+the declared cooldown. Measured cold-start/restart coexistence with the
+unchanged bounded worker, usable activity latency and honest delayed/stale
+canonical views are required before dashboard performance acceptance, not merely
+a viewer-off pass. The fixed `GRAPH-RUNTIME` worker MUST start and restart a
+loopback viewer only after its durable worker handshake, pass its exact resolved
+Python executable to the viewer collectors rather than selecting `python3` from
+`PATH`, sample the renderer identity and all four observation lanes while the
+complete battery runs, and bind a successful coexistence receipt into its result.
+Missing, malformed,
+unavailable, mixed or falsely fresh viewer evidence MUST invalidate the
+registered runtime receipt; explicit stale data remains informational rather
+than current authority.
+
+A self-contained synthetic integration corpus may carry a byte-distinct copied
+worker and a labeled synthetic viewer receipt only when it records both copied
+and installed worker digests, commits its isolated corpus and proves the
+installed worker contains no synthetic escape hatch. That corpus has a distinct
+binding and is never real runtime, Dashboard, product, sweep or release
+authority.
+
+Engineering setup completion MUST be derived through the separate fixed-target
+completion boundary without repeatedly validating identical shared histories for
+each task in the same SQLite snapshot. Finding inventory, recovery links and direct
+scope inventory MUST form at most one successfully completed shared bundle per
+completion snapshot, in their original validation order; failure-free nonempty
+snapshots invoke each direct dependency once. Recovery retains its independent
+internal scope read.
+Validated scope requests MAY be indexed once by their declared task inside that
+same captured bundle. Each task MUST verify its indexed request identity before
+using it; wrong-task routing, unrelated corrupt-row omission, reordered history
+or cross-invocation reuse MUST refuse rather than manufacture implementation
+evidence. The fixed GE-COMPLETION-002 routing cases enforce this requirement.
+Reuse requires successful complete capture. Shared validation failure MUST leave
+the bundle unset so the next task retries; task-specific failure MUST NOT discard
+successfully captured inputs.
+Task-local failures, unrelated corrupt evidence refusal, historical ordering and
+recovery/implementation eligibility MUST remain unchanged. Empty handler sets
+MUST remain lazy. Public history calls and separate initial/terminal snapshots
+MUST independently validate; cross-call approval caches and shared mutable output
+aliases between task histories are prohibited. Fixed completion snapshot tests
+under gate [41] MUST prove call counts, result/refusal parity, fresh subsequent
+reads, concurrent mutation and preservation of terminal invalidation. Actual
+retained-state measurements remain separate evidence, not inferred speedup.
+
+Engineering setup completion MUST be derived through the separate fixed-target
+completion adapter and independently authored criterion assessments described
+in `ENGINEERING_GRAPH.md`, never by extending the GRAPH-TASKS bootstrap. Each
+criterion MUST retain its complete fixed executed-case inventory and applied,
+reviewed, closed scope identities; a module prefix, arbitrary passing subset,
+prose assertion or completion flag cannot substitute for required evidence.
+The registered execution binding MUST cover all finite declared setup inputs,
+including CI/agent-rule files, modes and absent/present transitions, before a
+completion receipt can cite those checks. Topological replay MUST require target
+prerequisites but not its own completion. Actual descendant ownership MAY renew
+a predecessor; sibling package membership MUST NOT. Latest pending/rejected/stale
+reviews MUST NOT fall back to older acceptance. Preserve all history, exact
+release/rebind exceptions and conservative shared-setup finding invalidation.
+Primary selection MUST combine canonical process-replayed gate proof with the
+current engineering prerequisite closure, without letting either substitute for
+the other. Complete Blueprint task evidence plus current semantic proof MUST
+advance BLUEPRINT-SEMANTICS; missing proof, missing tasks, owner gates, stale
+graph projections and duplicate/unknown canonical entries MUST NOT. Empty
+product packages remain open. GE-COMPLETION-004 includes fixed authority and
+controller regressions; their synthetic proofs never approve real semantics.
+Unrelated later scopes or empty successor checkpoints alone MUST NOT invalidate
+an unchanged origin review. Independent semantic assessment and real joined
+execution evidence remain mandatory where the target criterion requires them;
+synthetic protocol fixtures MUST NOT be represented as real product/workflow
+authority. `test_graph_completion.py` exercises these boundaries under gate [41].
+
+The only dynamic product-oriented tasks admitted before broad product
+decomposition are the deterministic `BP-RECON-*` Blueprint-reconciliation
+documentation tasks. Their generated catalogue MUST bind the exact current
+Blueprint manifest, requirement register and product specification, allocate
+every candidate, requirement and acceptance criterion exactly once, and allow
+only the declared documentation files through the normal separate-review,
+durable-execution and recovery path. A task receipt is current only after its
+assigned candidates have terminal dispositions and full traceability and its
+assigned requirements are no longer pending. It MUST NOT approve the Blueprint,
+release scope, product code, migration, deployment, or sweep; the canonical
+fresh-process `BLUEPRINT-SEMANTICS` review remains a separate prerequisite.
+
+A current generated Blueprint chapter may complete a read-only documentation
+assessment through the closed BLUEPRINT_CHAPTER_REVIEW_V1 request defined in
+ENGINEERING_GRAPH.md. Only the actual validated reconciliation task class may
+use empty implementation-scope evidence. The request and independently authored
+response MUST bind the exact current chapter source, ordered full allocation,
+canonical joined node/trace subject digest, current complete registered checks,
+actual ownership and prerequisite/history identities. The reviewer MUST assess
+the entire allocated subject; a digest or passing mechanical case alone is not
+semantic adequacy. All history MUST be validated even when it is empty, and a
+history failure MUST remain a refusal rather than become valid empty history.
+Read-only criteria cite no applied scope. This exception supplies no positive
+implementation evidence and does not alter the shared implementation-scope
+eligibility predicate for any implementation-bearing task. Source/check/
+history/ownership invalidation, preparer-reviewer separation, retained adverse
+history, genuine capture, calibrated matrix and activation exclusions remain
+unchanged. Existing chapter documentation mutations still require ordinary
+scope review/execution; no no-op mutation, synthetic execution or imported
+operator installation may be invented to satisfy completion.
+
+The scope-free variant MUST require no prior scope rows for that chapter;
+prior chapter publications retain the ordinary implementation-history route.
+Its current-source and adverse-history falsifiers are the four
+`ReadOnlyChapterTests` in `test_graph_completion.py`, routed through the four
+chapter completion criteria by `graph_product_tasks.CASE_GROUPS` and the four
+`GE-COMPLETION` criteria by `graph_completion.HANDLERS`.
+
+**Pre-anchor CENTRAL execution:** The primary graph MUST provide a closed
+pre-anchor producer for the complete canonical verification battery. It MUST
+execute `MANDATORY_CENTRAL_COMMANDS` in policy order, including Docker health,
+the canonical backend run, its immediately following check, and the enforced
+local CI mirror. Neither an anchor nor current audit-ledger coverage may be a
+prerequisite of this producer. The admitted clean source, file modes, committed
+state, mutable control identities, resolved executable identities and restricted
+environment MUST be pinned before execution and revalidated before publication.
+The operation MUST share the canonical round lock and graph ownership/process
+fences; output directories cannot create independent execution authority.
+
+Each fixed command MUST retain its actual process result and exact role-bound
+log, together with the required backend artifacts. No missing, reordered,
+aliased, substituted or failed result may yield a receipt. A terminal no-follow
+capture MUST cover the complete retained evidence through publication and later
+replay. Publication failure MUST preserve the original process or validation
+failure. Existing output is never an instruction to rerun automatically.
+Successful replay supplies only CENTRAL evidence: it grants no Blueprint
+approval, anchor, qualified sweep, product completion or production release.
+
+Additional falsifiers: a pre-anchor producer that requires an existing anchor;
+acceptance after a source-mode or environment change; reordered command evidence;
+two required artifact roles naming one file; retained evidence changed while
+source replay runs; or failure-record publication replacing the primary error.
+
+**Falsified by:** implementing from an assumed repository or environment;
+treating an `APPROVED` label, inherited blueprint, current implementation, or
+self-consistent test as proof of intended product truth; omitting the evidence
+that would disprove a material requirement; shipping a requirement with no
+observable acceptance criterion; accepting a self-authored test as its only
+proof; promoting an artifact not bound to the tested source; defining monitoring
+or rollback only after release; omitting a lifecycle phase without a governed
+`N/A`; or declaring a requirement complete while any traceability link is
+absent.
+
+**Why:** The two-month audit produced many legitimate fixes but no stable finish
+because product intent, specification review, detector findings, code changes,
+checks, and the production claim were not one closed evidence chain. A test
+could be green while the specification itself was stale or implementation-
+shaped, or while the requirement, target environment, operational signal, or
+recovery path remained implicit. Perfect conformance to an incorrect
+specification is still a failed user outcome.
+
+**Enforced by:** the canonical lifecycle schema and hostile mutation cases in
+`scripts/check-masterpiece-lifecycle.mjs` and
+`scripts/check-masterpiece-lifecycle.test.mjs` (gate `[41]`).
+Graph projection and bounded execution are additionally checked by
+`scripts/masterpiece/test_engineering_graph.py` and
+`scripts/masterpiece/test_engineering_graph_runtime.py` in gate `[41]`;
+`scripts/masterpiece/test_graph_authorities.py` checks read-only delegation to
+canonical Blueprint review and current-source convergence validation without
+interpreting approval labels or historical receipts as current authority.
+`scripts/masterpiece/test_graph_controller.py` additionally checks graph-primary
+next-work selection, dependency ordering and refusal to turn review handoffs
+into product approval (gate `[41]`).
+Concrete package/task decomposition, exact intended write paths, source-anchor
+bindings, retained setup scope and refusal of self-declared authority are tested
+by `TaskDeclarationTests` in `test_engineering_graph.py` (gate `[41]`). Catalogue
+structure alone never certifies semantic correctness or task completion.
+`scripts/masterpiece/test_graph_product_tasks.py` and the deterministic
+`build_blueprint_task_catalog.py --check` command enforce exhaustive allocation,
+source binding, documentation-only dispatch and nonterminal-trace refusal under
+the same gate; they do not stand in for the canonical semantic review.
+The supporting-path declarations in `ENGINEERING_GRAPH.md` MUST cover typed
+product-task admission consumers, explicit canonical review-reference retention
+with mandatory fresh replay, and exact CI criterion-case routing without
+granting product authority or replacing independently reviewed completion.
+TASKS also reserves the exact product-declaration schema/test and two internal
+catalogue paths named in `ENGINEERING_GRAPH.md`; adding those paths is ownership
+only. Missing decomposition MUST remain open, and separate schema, source,
+semantic, scope, execution and completion proofs MUST NOT substitute for one
+another. `TaskDeclarationTests` checks this ownership; actual loader/consumer
+implementation and its registered hostile tests remain separate required work.
+The DASHBOARD supporting scope includes only failed-runtime viewer-report
+compatibility in the existing repair validator and its focused tests; this MUST
+NOT become broader repair authority or passing-check evidence. TASKS declares
+that scope, while independent ADMISSION verification remains mandatory.
+Failed-runtime repair evidence MUST retain and shape-validate the required
+viewer report. Failed tests with a healthy viewer, and failed viewer evidence
+after successful tests, remain adverse and repairable, never passing receipts.
+Missing/malformed or projection-injected viewer fields, changed source/hash
+bindings and zero process exits MUST refuse. The fixed five viewer-failure
+consumer tests are required GE-DASHBOARD-003 evidence under the same gate.
+Explicit Blueprint review locations MUST retain their normalized private path
+and replay-derived digest only through eligible hash-bound assign/rebind history.
+Latest-reference inheritance includes released handoffs and MUST replay current
+canonical evidence; malformed/stale latest values MUST NOT fall back to an older
+receipt. Read-only observations cannot persist references or approvals. The
+impact-bound helper and fixed GE-COMPLETION-004 authority/history/real-SQLite
+tests enforce snapshot ownership, source/control fencing and non-authorizing
+reference continuity under the same gate.
+The retained envelope SHA-256 MUST NOT substitute for the distinct external
+evidence SHA-256 authorized by canonical Blueprint process replay. Anchor
+validation MUST receive only that replay-derived authorized evidence identity;
+missing, changed or envelope-substituted authorization MUST refuse. The real
+matrix/anchor algorithms with synthetic inputs in `BlueprintEvidenceDigestTests`
+enforce this adapter boundary as required GE-COMPLETION-004 cases, never as
+actual independent semantic approval.
+The same declaration/controller suites enforce completion-construction
+precedence, explicit handoff preservation and supporting-path completeness.
+Actual registered discovery must cover each existing declared test module;
+removing its registration is mutation-tested, not inferred from a filename.
+`test_graph_bootstrap.py` additionally checks the fixed GRAPH-TASKS engineering
+bootstrap: exact current registered receipts, operator-attested separate review,
+criterion coverage, source/checkpoint freshness, explicit exclusions and
+successor prerequisite renewal. A validated generated Blueprint documentation
+task MAY retain its handoff while renewing its actual GRAPH-TASKS ancestor;
+closed task classification, current checks, ownership, independent review and
+ancestry remain mandatory. This renews only the fixed prerequisite, never the
+descendant's semantics, implementation permission or completion. Released,
+owner, unrelated and forged-class handoffs MUST refuse renewal. This named
+local TCB cannot authenticate an
+agent or substitute for canonical product/review/sweep authority (gate `[41]`).
+`test_graph_workspace.py` and `test_graph_admission.py` exercise real disposable
+Git repositories for exact before/after proposals, dirty-edit preservation
+requirements, index/ignore/config identity, visibility flags, aliases and
+non-authorizing scope preparation. These are persistent change-detection gates,
+not an OS sandbox or active write lease (gate `[41]`).
+`test_graph_scopes.py` checks independently reviewed exact engineering scope
+activation, dirty-preservation assessment, immutable negative/duplicate review,
+single-open-scope exclusion, terminal workspace/prerequisite revalidation and
+nonterminal recovery. The primary command routes completed or partial deltas to
+verification/reconciliation without further write or task-completion authority.
+The following numeric caps are retained historical evidence, superseded by the
+current completion-driven policy above. The former projection/runtime caps were
+300/3600 seconds: the prior 158-test
+runtime measured 169.579 seconds and the added 15-test repair suite
+measured 120.069 seconds before final hostile cases. Independent review accepted
+the earlier finite budget for the expanded real Git/SQLite battery. The complete
+runtime then measured 321.721 seconds and 27 completion cases measured 49.493
+seconds before final controller cases. The preceding 450-second bound covered
+that earlier suite. The expanded 230-case recovery runtime measured 640.812
+seconds on the applied source; the earlier finite 900-second bound covered that
+battery. The later full 263-case runtime measured 773.028 seconds, and eight
+required completion consumer/protocol additions separately measured 135.400
+seconds on applied source with an isolated application environment and the viewer
+running. The additive 908.428-second forecast is NOT a full 271-case measurement;
+the actual expanded run separately exhausted 900 seconds without a complete
+report. The preceding finite 1200-second cap allowed about 32% margin over that
+forecast, subject to full applied-source registered verification with viewer cold
+launch/restart after worker dispatch. The later complete 271-case applied runtime
+measured 906.747 seconds. The expanded 287-case prospective attempt
+85c81183-6460-4dd1-8693-433976f9f671 exhausted that 1200-second cap: its hash-bound
+coordinator diagnostic records WORKER/TIMEOUT/TimeoutExpired at 1200.017059 seconds,
+not a test failure or a complete report. Its log SHA256 is
+`3fab3537abca05a164308b61cd079edec8704fb3b878947a41f4dff38125ecfe`.
+Its 277 completed cases measured 1103.963402 seconds: 273 non-execution cases
+measured 1001.237 seconds and four execution cases measured 102.726 seconds.
+Combining that non-execution measurement with the historical 13-case execution
+measurement of 358.390 seconds and the distinct new execution case's measured
+20.035 seconds yields a mixed 1379.662-second forecast, NOT a complete run.
+The later complete direct 440-case battery measured 1896.091 seconds. Registered
+attempt `5cb26d79-903f-4718-8b2c-1506cc17297d` exhausted the former 1800-second
+cap at 1800.083199 seconds before producing a complete report. The former finite
+2400-second `GRAPH-RUNTIME` cap retained 503.909 seconds (about 26.6%) of measured
+headroom, while the 300-second projection cap remains independently bounded.
+Exact specification/scope review and a full registered applied-source run under
+the declared viewer conditions remain mandatory. Neither this measurement nor
+budget exhaustion proves the absence of every possible stall. Retain both this
+explicit timeout and the older unexplained indeterminate attempt without
+inventing their historical causes.
+The subsequent 703-case applied attempt
+`dec7f192-a728-4269-aa0b-202e3cb3690f` exhausted that former 2400-second
+budget at 2401.099577 seconds with no live descendants. It retained 683
+completed cases, one separately diagnosed registry-expectation failure, and 20
+unfinished Controller/Bootstrap cases. The two unfinished modules had measured
+23 Controller cases at a mean of 41.701363 seconds and 18 Bootstrap cases at a
+mean of 46.531281 seconds. Running their remaining 11 and 9 cases concurrently
+at those means forecasts 458.715 additional seconds, about 2859.815 seconds in
+total. The new fixed 3600-second runtime allowance provides about 740.185 seconds
+of margin over that forecast. This is not a complete-run measurement: using each
+module's slowest observed case for all its remaining cases leaves only about
+9.108 seconds, and unmeasured cases or host contention may cost more. The module
+wait derives the same runtime registry allowance; projection remains 300 seconds,
+four module processes remain the fixed maximum, and cleanup, all case identities,
+assertions, complete-report requirements and live-viewer coexistence remain
+mandatory. This changes only the verification resource allowance, not product
+latency or semantic acceptance. Preserve the failed attempts and require a fresh
+complete registered applied-source result; neither the forecast nor the larger
+budget is PASS.
+This resource allowance MUST NOT reduce
+test identities/assertions, isolation, process fencing, source/generation freshness
+or adverse-result refusal. Preserve the failed attempt; a changed budget or a
+focused diagnostic MUST NOT count as PASS. Any subsequent increase MUST have new
+measurements and independent specification/scope review, never automatic retry
+or self-adjustment by the executor. The source/spec/workflow budget
+consistency test in test_engineering_graph.py must refuse contradictory current
+assertions. Timeout remains a
+retained failure, never a partial PASS
+(gate `[41]`).
+The repair cases in `test_graph_scopes.py` additionally exercise causal repeated
+repair, abandoned/partial application history, selected failure provenance,
+setup/cleanup errors, indeterminate report variants and terminal replay drift.
+`scripts/masterpiece/test_graph_handoffs.py` checks retained ownership,
+checkpoint CAS, immutable finding history across agent handoffs, source-change
+rebinding and nonterminal release without granting implementation authority
+(gate `[41]`).
+
+### INV-VERIFY-053 — Mutable learning MUST be separated from frozen convergence
+
+**Applies to:** the masterpiece audit lifecycle, anchor creation, exact-repeat
+sweeps, completion counter, and every code-convergence claim
+
+**Normative:** The mutable learning phase MAY improve source, specifications,
+acceptance criteria, decisions, corpus classification, semantic lenses,
+detector contract, gates, canaries, thresholds, tools, environment declarations,
+trusted-computing-base boundary, and operational documentation, but no such run
+MUST advance the repeat counter. One complete calibrated fresh sweep with zero
+actionable findings MUST content-address and freeze all of those inputs,
+including owner exclusions and justified `N/A` records, as the zero anchor; the
+anchor itself MUST NOT count as a repeat. A repeat label alone MUST NOT confer
+qualification eligibility or satisfied qualification preconditions: both
+require a verified frozen anchor, including in runner dispatch metadata.
+Unanchored diagnostic runs MUST remain explicitly ineligible.
+Code convergence requires exactly two
+fresh-process, complete zero repeats against that byte-identical anchor. A
+historical repeat receipt MUST replay its recorded source commit, captured
+non-Git inputs, frozen question and retained execution evidence, independently
+of the current checkout's HEAD, mutable control state or later build artifacts.
+A lawful intervening control-state publication MUST NOT invalidate an otherwise
+valid earlier receipt. Historical replay MUST still reject missing, modified,
+substituted or non-source-bound evidence; it MUST NOT bypass the strict current
+clean-source checks required to create or validate a current qualification. A
+finding, missing admitted byte, failed or partial execution, stale evidence,
+changed frozen input, or material new evidence MUST invalidate the anchor,
+reset the counter, and begin a new non-counting learning cycle. The resulting
+claim is conformance to the approved frozen contract in the admitted target
+environment and declared trusted computing base, not proof of universal defect
+absence.
+
+**Falsified by:** counting a fresh or expanding sweep as `1/2`; changing a
+clause, file, task, prompt, model, gate, canary, threshold, tool, environment,
+TCB, or owner boundary between counted repeats; retrying an interrupted run and
+calling the retry clean; preserving the streak after a finding; running the
+same process twice; or moving the finish line during a repeat.
+
+**Why:** Earlier iterations mixed self-improvement with the stop test. Every
+new audit angle changed what zero meant, while unchanged repeat work could not
+benefit from learning, producing a loop that was simultaneously open-ended and
+unable to establish convergence.
+
+**Enforced by:** the immutable lifecycle and convergence mutation cases in
+`scripts/check-masterpiece-lifecycle.mjs` and
+`scripts/check-masterpiece-lifecycle.test.mjs` (gate `[41]`), plus anchor and
+qualification state-machine proofs in
+`scripts/masterpiece/test_control_plane.py` and anchored/unanchored dispatch
+proofs in `scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
+
+### INV-VERIFY-054 — Agent adapters MUST share one authority and decision boundary
+
+**Applies to:** Codex, Claude Code, Cursor, their repository instructions,
+plans, hooks, skills, subagents, and completion reports
+
+**Normative:** `AGENTS.md`, `CLAUDE.md`, and the tracked Cursor rule MUST remain
+thin adapters to one tool-neutral lifecycle contract and this normative
+specification. No adapter, prompt, plan, or private memory MAY redefine scope,
+completion, the clean-sweep threshold, or an enforcement rule. An agent MAY
+independently choose only a low-risk, internal, conventional, requirement-
+consistent, transparently recorded, readily reversible implementation detail.
+It MUST obtain the responsible engineer's decision before materially changing
+product behaviour or scope, architecture or a public interface, user data or
+retention, privacy, authentication or authorization, regulatory or contractual
+obligations, significant cost or schedule, destructive migrations, backward
+compatibility, production access, or an irreversible external action. Every
+inapplicable phase, criterion, check, or control MUST be recorded `N/A` with a
+specific reason and approver; every exception MUST carry scope, risk,
+containment, owner, and expiry.
+
+**Falsified by:** a Cursor-only finish rule; a Claude-only skip list; a Codex
+plan that treats one clean sweep as completion; an agent guessing a retention
+period or destructive migration; `N/A` with no reason; a permanent exception;
+or an adapter that copies a stale private version of the lifecycle instead of
+pointing at the canonical files.
+
+**Why:** Tool-local prompts and resumed-session memory had accumulated
+conflicting round counts, branches, scopes, and completion language. Switching
+agents could therefore silently switch the engineering contract and restart
+the same circular work under a new name.
+
+**Enforced by:** adapter, permanent-question, decision-boundary, `N/A`, and
+completion-state parity checks in `scripts/check-masterpiece-lifecycle.mjs`
+with hostile cases in `scripts/check-masterpiece-lifecycle.test.mjs` (gate
+`[41]`).
+
+### INV-VERIFY-055 — Detector learning MUST NOT disclose the lifecycle answer
+
+**Applies to:** masterpiece common prompts, semantic angle prompts, learned
+failure classes, calibration remedies, historical findings, and repeat sweeps
+
+**Normative:** A detector prompt MAY contain approved invariant clauses,
+generalized failure classes, and refutation remedies learned from prior
+evidence. It MUST NOT contain historical finding titles or dispositions as a
+skip/exclusion list, caller-authored claims that tests or commits are green,
+stale absolute checkout or branch identities, or the current round, mode,
+streak, and prior outcome. Those lifecycle facts belong only in validated
+receipts. The semantic question and admitted bytes MUST therefore remain
+identical between anchor and repeat except for independently validated source
+and execution bindings. A reintroduced defect MUST be detected and classified
+again.
+
+**Falsified by:** "already fixed—do not report" in an audit prompt; suppressing
+a candidate because its title exists in history; telling a repeat detector that
+only one zero remains; claiming an unexecuted suite is green; embedding a stale
+host branch/path; or changing the semantic prompt when only round metadata
+changes.
+
+**Why:** The former prompt exposed fixed titles and lifecycle status to the
+detector. That taught it the expected answer and could manufacture apparent
+saturation by discouraging regression reports precisely when the stop test
+needed an independent observation.
+
+**Enforced by:** history, caller-claim, checkout, lifecycle-neutrality, and
+stable-rendering cases in `scripts/masterpiece/test_loop_learning.py` (gate
+`[48]`).
+
+### INV-VERIFY-056 — Blueprint reconciliation MUST be complete before convergence freezes
+
+**Applies to:** `BLUEPRINT.md`, its reconciliation ledger and machine manifest,
+fresh-sweep anchor readiness, frozen anchor evidence, repeat validation, and
+every `CODE-CONVERGED`, `RELEASE-READY`, or `PRODUCTION-COMPLETE` claim
+
+**Normative:** The exact `BLUEPRINT.md` bytes MUST be content-addressed and
+partitioned deterministically at top-level chapter boundaries and, where a
+chapter exceeds 48,000 bytes, at UTF-8-safe newline boundaries. The ordered
+segments and the ordered spans inside each segment MUST reconstruct every byte
+exactly once with no gap or overlap. Every span MUST be classified. Every
+normative span MUST map to exactly one stable blueprint candidate, and every
+candidate MUST map back only to its declared normative spans. Every classified
+span MUST state a substantive classification rationale, and the independent
+review MUST confirm the exact span digest, classification, candidate mapping,
+and rationale. Treating substantive product text as `CONTEXT`, `EXAMPLE`, or a
+dated sketch without that independently captured confirmation is incomplete.
+
+The initial review/capture import MUST preserve the two-stage protocol: an
+already structurally complete, terminal candidate receives a genuine independent
+fresh-process seed review; separate calibrated canonical matrix replay alone
+authorizes the exact external review-evidence digest. The graph-owned capture
+task MUST depend on every actual generated chapter task without duplicating
+candidate allocations or depending on its parent. It MUST bind actual ownership,
+preparer/reviewer separation, current complete source/trace, nonce, executable
+and closed process policy. Exact raw output, successful parent-captured exit,
+ordered confirmations/challenges and terminal replay are required before a
+prospective import can enter separate scope review/execution. Failed, partial
+or duplicate process history MUST remain retained; no automatic retry, naked
+COMPLETE flip, caller-supplied fresh_process flag, local completion or synthetic
+fixture grants anchor authority. Enforced by graph_blueprint_capture.py and
+its fixed test_graph_blueprint_capture.py cases; the canonical matrix and
+current full-clean-source authority remain unchanged.
+
+Before a fresh zero may be anchor-eligible, every candidate MUST have a reviewed
+terminal disposition. `CANDIDATE`, `CONFLICT`, an unclassified
+span, a stale source/segment/span digest, an incomplete requirement-to-recovery
+chain, or a missing/stale independent-review receipt MUST make anchor readiness
+false and MUST make anchor freeze fail closed; no boolean or omitted "anchor
+scope" field may hide a nonterminal candidate. `SUPERSEDED` MUST identify its
+content-addressed successor. `OUT_OF_SCOPE` and `N/A` MUST identify a specific
+reason and a decision receipt whose signature has been verified against the
+pinned authorized-owner key registry; a repository hash or claimed owner name
+alone does not authenticate authority, and exclusions MUST remain anchor-
+blocking until that verifier is available. `ACCEPTED` and `IMPLEMENTED` MUST
+retain content-addressed targets for the stable requirement, acceptance
+criteria, architecture decision, implementation boundary, independent
+evidence, production signal, and recovery links; each declared identifier MUST
+exist in the exact target bytes. Every content-addressed auxiliary file relied
+on by validation—including the human ledger, trace targets, successor and owner
+receipts, independent-review evidence, and the raw review capture—MUST be
+retained with the frozen anchor and supplied to self-contained replay. A digest
+without its exact retained bytes is not replay evidence.
+Each terminal disposition MUST state the authoritative user or operational
+outcome and cite its requirement and measurable acceptance criterion (or the
+approved exclusion criterion for `OUT_OF_SCOPE`/`N/A`). The independent semantic
+review MUST run as a content-addressed, bounded fresh-process matrix over the
+exact manifest subject. Every Blueprint span, candidate, and candidate trace
+target MUST be assigned to the matrix without omission; every semantic unit
+MUST carry the exact assigned bytes (or an exact, deterministically bounded
+trace excerpt around every declared identifier) and its source digest. No unit
+may exceed the admitted model/runner input boundary, and a model's ability to
+browse a large file is not evidence that it actually reviewed every byte. Each
+shard MUST bind its tool/executable identity, process nonce, canonical input,
+structured result, raw event capture, and monotonic attempt records, and its
+reviewer identity MUST differ from the manifest preparer. A separate captured
+synthesis process MUST receive only the complete, validated shard-result
+inventory and MUST challenge cross-span and cross-candidate contradictions; it
+cannot repair, omit, or silently reinterpret a shard objection. The trusted
+control plane—not a repository assertion or a caller-supplied set of trusted
+digests—MUST reconstruct the matrix, validate all process receipts, and derive
+the final approval mechanically.
+
+The matrix MUST challenge conflicting authorities, hidden assumptions, stale
+claims, falsifiability and traceability, adverse/degraded/recovery paths,
+architecture and delivery-plan completeness, and the temptation to treat the
+current implementation as intended behaviour. Its reviewer calibration MUST
+reject at least a substantive requirement laundered as context and a terminal
+candidate with a contradictory or incomplete trace, while accepting a clean
+negative control through the same path. Any objection, unresolved limitation,
+missing unit, failed calibration, partial/failed process, invalid synthesis, or
+source movement MUST block the anchor. The machine gate proves byte coverage,
+content identity, required evidence shape, independently replayed review
+provenance, and reviewer/preparer separation; it MUST NOT claim that syntax or
+model attestation alone proves product truth.
+
+The canonical human ledger and machine manifest MUST bind each other's status:
+the manifest records the exact ledger digest and the ledger carries exactly one
+machine-readable `INCOMPLETE` or `COMPLETE` marker. Their statuses MUST agree,
+and the ledger binding MUST be part of the reviewed manifest subject and frozen
+source evidence.
+
+The mutable learning phase MAY retain an explicitly `INCOMPLETE` manifest so
+that reconciliation can proceed honestly; structural validation MUST still
+enforce current source identity, deterministic reconstruction, and schema
+integrity. Such a manifest is never anchor-eligible. The exact complete manifest
+and independent-review evidence MUST be copied into frozen anchor evidence and
+revalidated for every repeat. Byte coverage by a general detector is not a
+substitute for requirement extraction and reviewed disposition.
+
+**Falsified by:** freezing while the human ledger says reconciliation is
+incomplete; accepting a stale blueprint hash; assigning the blueprint to an
+unrelated catch-all audit lens and treating `findings: []` as disposition proof;
+omitting bytes between adjacent segments or spans; labeling all bytes context
+without reviewed rationales; allowing any `CANDIDATE` or `CONFLICT`; accepting
+an arbitrary string or missing file as a traceability link; accepting a self-
+authored, unbounded, partial, uncaptured, uncalibrated, untrusted, or limitation-
+bearing review receipt; accepting a matrix with a missing or duplicate unit or
+a synthesis that suppresses a shard objection; accepting an exclusion decision
+without pinned-key signature verification; letting the
+human ledger say `INCOMPLETE` while the manifest says `COMPLETE`; or replaying
+an anchor that does not retain the exact reconciliation evidence and referenced
+file bytes it relied on.
+
+**Why:** The R124 governance audit found that corpus partitioning genuinely
+covered the blueprint's bytes, but no deterministic control checked the
+blueprint's openly incomplete ledger. Anchor readiness considered only mode,
+cleanliness, writers, tree movement, and task termination, while zero meant only
+that detector artifacts returned empty finding arrays. The loop could therefore
+converge perfectly to an incomplete specification.
+
+**Enforced by:** `scripts/masterpiece/blueprint_reconciliation.py` and hostile
+mutation coverage in `scripts/masterpiece/test_blueprint_reconciliation.py`
+(gate `[41]`), plus anchor-readiness, freeze, durable-anchor-evidence, and repeat
+validation in `scripts/masterpiece/control_plane.py` with integration coverage
+in `scripts/masterpiece/test_control_plane.py` (gate `[48]`).
+
+### INV-VERIFY-057 — Repository test execution MUST be locked and least-privilege
+
+**Applies to:** executable verification recipes, local/CI Edge Function test
+entry points, dependency resolution, test environment and test target selection
+
+**Normative:** Repository tests are executable repository code and MUST NOT be
+given ambient application secrets or unrestricted host filesystem, network,
+write, subprocess, FFI or system access merely to make a suite pass. Every
+canonical Edge Function test path MUST use `scripts/test-edge-functions.sh`.
+That runner MUST pin the exact Deno version, verify the frozen root `deno.lock`,
+start with an empty environment, expose only the named test variables and
+read-only repository roots proven necessary, deny permission prompts, accept
+only real paths beneath `supabase/functions`, and grant no runtime network,
+subprocess, FFI or system permission. Test writes MAY target only the runner's
+fresh, privately owned temporary test directory, removed on exit; repository,
+ambient temporary-directory and other host writes remain prohibited. Every CI
+installer executing this runner MUST select the same exact `.deno-version`,
+not a moving major/minor range. Remote module resolution is
+admitted only through lockfile integrity. A recorded type-resolution defect may
+justify `--no-check` temporarily; it cannot justify `--no-lock`, `--allow-all`
+or access unrelated to the test.
+
+An exact single-test proof may use the same runner's fixed
+`--junit-exact <literal-test-name> <test-file>` interface. The runner MUST escape
+the name as one anchored literal selector, require one regular in-scope file,
+and retain the same frozen lock, empty application environment and permission
+envelope. Caller-selected reporters, regexes, configuration or permission flags
+are not admitted. A successful runner exit alone is not a single-test proof:
+the proof consumer MUST reject zero/multiple results, wrong test/file/assertion,
+infrastructure errors and incoherent machine-report counts under INV-VERIFY-049.
+The wrapper fixes `NO_COLOR=1`. For a RED Deno JUnit proof only, the consumer may
+admit the exact diagnostic `error: Test failed` followed by one newline, provided
+the exit status is exactly 1 and the full JUnit report independently proves the
+one reviewed assertion failure. It MUST retain those stderr bytes in evidence;
+no stripping, substring matching, extra diagnostics or GREEN stderr is allowed.
+
+**Falsified by:** a canonical `deno test --allow-all` or `--no-lock` recipe;
+test code reading a developer/CI secret from the ambient environment; accepting
+a flag, traversal or symlink that escapes `supabase/functions`; a mutable Deno
+major/minor selector; lockfile mutation during verification; or a suite that
+requires network/run/FFI/system permission or writes outside the owned test
+directory without a new reviewed clause
+and isolated evidence boundary.
+
+**Why:** The former canonical command combined `--allow-all` with `--no-lock`.
+Any test byte could therefore read and exfiltrate host secrets, alter the
+workspace, spawn processes and resolve dependency drift while still producing
+the evidence on which a clean sweep depended.
+
+**Enforced by:** `scripts/test-edge-functions.sh`, hostile wrapper coverage in
+`scripts/test-edge-functions.test.mjs`, and its exclusive use by Edge Function
+steps in `scripts/ci-local-gates.sh` and
+`.github/workflows/code-quality-gates.yml` (gate `[12]`).
+
+### INV-VERIFY-058 — Audit reachability MUST distinguish impact from activation
+
+**Applies to:** detector findings, candidate dispositions, and zero-sweep claims
+
+**Normative:** Every finding MUST record both `current_impact_reachability`
+and `activation_reachability` with evidence. The first identifies execution
+under the active profile or the boundary containing it; the second identifies
+execution when a claimed or intended profile admits the shipped implementation.
+A release guard, disabled profile, kill switch, or global deny MAY contain
+current impact but MUST NOT serve as proof that the implementation behind it
+conforms. Dormant admitted code remains subject to review until independently
+verified, removed from the shipped artifact, or explicitly excluded by an
+authorized scope decision. A zero sweep MUST review both axes for the full
+assignment. Missing evidence makes coverage incomplete rather than clean.
+
+**Falsified by:** accepting a finding that omits either reachability field;
+or dismissing a demonstrated defect solely because a temporary release guard
+currently prevents users from reaching it.
+
+**Why:** A fully disabled application can contain defects while providing no
+evidence that its intended user journeys work. Counting that containment as
+conformance would allow clean sweeps to certify defective dormant code.
+
+**Enforced by:** required nonempty finding fields in the detector schema and
+artifact validator in `scripts/masterpiece/control_plane.py`, missing-field
+rejection in `scripts/masterpiece/run-round.test.mjs`, and the shared
+two-axis review instructions tested in `scripts/masterpiece/test_loop_learning.py`
+(gate `[48]`).
+
+**Limits:** These checks enforce recording and review instructions; the
+truth of the reachability evidence requires semantic review under
+`docs/architecture/MASTERPIECE_WORKFLOW.md`.
 
 ## Enforcement debt
 

@@ -20,6 +20,7 @@ import { ReportCardsModule } from '../academic/report-cards/report-cards.module'
 import { PrismaModule } from '../prisma/prisma.module';
 import { ProvisioningCleanupService } from './provisioning-cleanup.service';
 import { ProvisioningAttemptReconciliationService } from './provisioning-attempt-reconciliation.service';
+import { ImportModule } from '../import/import.module';
 
 /**
  * Queue Module — durable Postgres-backed job queue (no Redis/BullMQ).
@@ -37,6 +38,7 @@ import { ProvisioningAttemptReconciliationService } from './provisioning-attempt
     EmailModule,
     SmsModule,
     forwardRef(() => ReportCardsModule),
+    ImportModule,
   ],
   controllers: [JobQueueController, QueueStatusController, JobResultController],
   providers: [

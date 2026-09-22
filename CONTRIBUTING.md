@@ -47,12 +47,44 @@ BrightPath has **four delivery surfaces**. Before contributing, understand which
 
 ### Pull Requests
 
-1. **Fork and clone**
-2. **Create a branch** (`feature/your-feature-name`)
-3. **Make changes** following the surface-specific guidelines below
-4. **Test** (see testing section)
-5. **Commit** using [Conventional Commits](https://www.conventionalcommits.org/)
-6. **Push and create PR**
+1. **Use the canonical repository**: BrightPath is private and fork pull
+   requests are intentionally disabled. An authorized contributor clones the
+   canonical repository and pushes only a short-lived work branch.
+2. **Branch from `dev`** using `feature/<name>`, `fix/<name>`, or
+   `chore/<name>` (`hotfix/<name>` branches from `main`)
+3. **Specify first**: identify the applicable clause in
+   `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`; add a general,
+   falsifiable clause before or in the same commit when the requirement is new
+4. **Make changes** following the surface-specific guidelines below
+5. **Test and mutation-prove** the affected clause with the canonical local-gate
+   workflow/job/step. Commit the completed spec/test state and capture RED;
+   commit only the implementation mutation and capture GREEN; then make one
+   attestation-only commit containing `.github/brightpath-pr-contract.json`.
+   The exact `brightpath-conformance/v3` manifest binds clause grammar, a
+   substantive change summary, the default-root workflow/command, the complete
+   unchanged tracked-tree closure, immutable classified gate inputs, exact mutation bytes,
+   current-PR run/check-suite/App associations, and deterministic RED/GREEN log
+   fingerprints. It also carries one exact per-clause requirement → acceptance
+   criterion → decision → changed boundary → evidence → production signal →
+   recovery chain; any `N/A` needs a reason and canonical approver record.
+   PR-body prose and copied exit claims are not evidence
+6. **Commit** using [Conventional Commits](https://www.conventionalcommits.org/)
+7. **Push and open a PR to `dev`**; an urgent `hotfix/*` instead targets
+   `main`. Production promotion is a separate `dev` → `main` pull request after
+   release gates pass. Use squash/rebase for short-lived work, but use a merge
+   commit for `dev` → `main` and the immediate `main` → `dev` reconciliation so
+   both exact protected-branch parents survive. These protected-head transitions
+   use the pinned-actor machine route; do not add a direct attestation commit to
+   `dev` or `main`.
+
+`main` and `dev` are persistent protected branches. Feature, fix, chore,
+release, and hotfix branches are short-lived; do not push directly to either
+protected branch. Dependabot updates also target `dev` through its pinned bot,
+GitHub/web-flow signature provenance, ancestry, ecosystem-file allowlist, and
+same-action structured `uses:`-only workflow path. Root workflow/checker changes
+use the signed, content-addressed, issue-recorded dry-run/CAS maintenance tool;
+they never self-authorize in a PR. See
+[Branching Strategy](docs/ops/BRANCHING_STRATEGY.md).
 
 Commit prefixes: `feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`, `chore:`
 
@@ -112,7 +144,11 @@ final data = await http.get('https://brightpath-backend-delta.vercel.app/attenda
 
 - Add **DTO validation** (class-validator) to every new endpoint
 - Add **`@ApiProperty()` Swagger decorators** to all DTOs — this generates the OpenAPI spec that Flutter and web clients depend on
-- Add **`@UseGuards(SupabaseGuard, RolesGuard)`** to all non-public endpoints
+- Add the project **canonical authentication boundary + `RolesGuard`** to every
+  non-public endpoint. The currently implemented Bearer branch is named
+  `SupabaseGuard`; do not bake a JWT-only assumption into controllers because
+  ADR-005 requires the same controller boundary to accept the portal BFF
+  principal and reject cookie-plus-Bearer ambiguity.
 - Scope all queries by **`tenant_id`**
 - All database changes go through **`supabase/migrations/`** only
 - Never expose Supabase credentials to clients
@@ -125,9 +161,7 @@ export class CreateStudentDto {
   @IsNotEmpty()
   fullName: string;
 
-  @ApiProperty({ description: 'Tenant ID', format: 'uuid' })
-  @IsUUID()
-  tenantId: string;
+  // tenant_id is derived from the server-validated principal, never this DTO
 }
 ```
 

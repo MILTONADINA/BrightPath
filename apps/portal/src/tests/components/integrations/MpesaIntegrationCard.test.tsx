@@ -13,8 +13,8 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  invokeEdgeFunction: vi.fn()
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: { post: vi.fn() },
 }));
 
 vi.mock('@/lib/external-links', () => ({

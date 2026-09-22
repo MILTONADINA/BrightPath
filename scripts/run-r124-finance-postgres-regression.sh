@@ -15,8 +15,22 @@ readonly POSTGRES_USER="brightpath_r124"
 readonly POSTGRES_PASSWORD="brightpath-r124-proof-only"
 readonly POSTGRES_DATABASE="brightpath_r124_lock_proof"
 readonly WRITER_POSTGRES_DATABASE="brightpath_r124_lock_writer_proof"
+readonly SCHOOL_SCOPE_POSTGRES_DATABASE="brightpath_r124_school_scope_proof"
+readonly BULK_IMPORT_POSTGRES_DATABASE="brightpath_r124_bulk_import_proof"
+readonly PASSKEY_POSTGRES_DATABASE="brightpath_r124_passkey_inventory_proof"
+readonly BFF_POSTGRES_DATABASE="brightpath_bff_session_test"
+readonly BFF_JEST_TEST_FILE="src/auth/bff-session-store.integration.spec.ts"
+readonly BFF_JEST_TEST_FLOOR=32 # 31 actual database cases plus one admission case
 readonly POSTGRES_TEST_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
 readonly POSTGRES_TEST_FLOOR=1
+readonly SCHOOL_SCOPE_POSTGRES_TEST_FILE="supabase/migrations/tests/r124_school_authorization_scope.postgres.test.mjs"
+readonly SCHOOL_SCOPE_POSTGRES_TEST_FLOOR=9
+readonly BULK_IMPORT_POSTGRES_TEST_FILE="supabase/migrations/tests/r124_bulk_import_jobs.postgres.test.mjs"
+readonly BULK_IMPORT_POSTGRES_TEST_FLOOR=8
+readonly IMPORT_RECOVERY_JEST_TEST_FILE="src/import/bulk-import-recovery.postgres.integration.spec.ts"
+readonly IMPORT_RECOVERY_JEST_TEST_FLOOR=26
+readonly PASSKEY_JEST_TEST_FILE="src/auth/passkey-credential-inventory.postgres.integration.spec.ts"
+readonly PASSKEY_JEST_TEST_FLOOR=2
 readonly JEST_TEST_FILE="src/finance/captured-cash-quarantine.postgres.integration.spec.ts"
 readonly JEST_TEST_FLOOR=11
 readonly WRITER_JEST_TEST_FILE="src/finance/finance-writer-callgraph.postgres.integration.spec.ts"
@@ -116,6 +130,36 @@ selftest() {
 # cancelled 0
 # skipped 0
 # todo 0'
+  _school_tap='# tests 9
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0'
+  _school_short_tap='# tests 8
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0'
+  _school_skipped_tap='# tests 9
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0'
+  _bulk_tap='# tests 8
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0'
+  _bulk_short_tap='# tests 7
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0'
 
   require_tap_floor selftest 0 2 "$_good_tap" >/dev/null || {
     echo "FAIL: the PostgreSQL TAP floor rejected a complete passing suite"
@@ -135,6 +179,31 @@ selftest() {
   fi
   if require_tap_floor selftest 9 2 "$_good_tap" >/dev/null; then
     echo "FAIL: the PostgreSQL TAP floor ignored the runner exit status"
+    return 1
+  fi
+  require_tap_floor selftest 0 "$SCHOOL_SCOPE_POSTGRES_TEST_FLOOR" \
+      "$_school_tap" >/dev/null || {
+    echo "FAIL: the school-scope TAP floor rejected the complete suite"
+    return 1
+  }
+  if require_tap_floor selftest 0 "$SCHOOL_SCOPE_POSTGRES_TEST_FLOOR" \
+      "$_school_short_tap" >/dev/null; then
+    echo "FAIL: the school-scope TAP floor admitted a shrunken suite"
+    return 1
+  fi
+  if require_tap_floor selftest 0 "$SCHOOL_SCOPE_POSTGRES_TEST_FLOOR" \
+      "$_school_skipped_tap" >/dev/null; then
+    echo "FAIL: the school-scope TAP floor admitted a skipped test"
+    return 1
+  fi
+  require_tap_floor selftest 0 "$BULK_IMPORT_POSTGRES_TEST_FLOOR" \
+      "$_bulk_tap" >/dev/null || {
+    echo "FAIL: the bulk-import TAP floor rejected the complete suite"
+    return 1
+  }
+  if require_tap_floor selftest 0 "$BULK_IMPORT_POSTGRES_TEST_FLOOR" \
+      "$_bulk_short_tap" >/dev/null; then
+    echo "FAIL: the bulk-import TAP floor admitted a shrunken suite"
     return 1
   fi
   require_jest_floor selftest 0 2 2 2 >/dev/null || {
@@ -165,7 +234,7 @@ selftest() {
     echo "FAIL: the balance-contract check admitted a generated column"
     return 1
   fi
-  echo "PASS: PostgreSQL regression runner selftest (12 mutation cases)"
+  echo "PASS: PostgreSQL regression runner selftest (17 mutation cases)"
 }
 
 if [ "${1:-}" = "--selftest" ]; then
@@ -185,7 +254,19 @@ if [ ! -f "$POSTGRES_TEST_FILE" ]; then
   echo "FAIL: required real-PostgreSQL proof is missing: $POSTGRES_TEST_FILE"
   exit 1
 fi
+if [ ! -f "$SCHOOL_SCOPE_POSTGRES_TEST_FILE" ]; then
+  echo "FAIL: required school-scope PostgreSQL proof is missing: $SCHOOL_SCOPE_POSTGRES_TEST_FILE"
+  exit 1
+fi
+if [ ! -f "$BULK_IMPORT_POSTGRES_TEST_FILE" ]; then
+  echo "FAIL: required bulk-import PostgreSQL proof is missing: $BULK_IMPORT_POSTGRES_TEST_FILE"
+  exit 1
+fi
 for _required_file in \
+    "backend/$BFF_JEST_TEST_FILE" \
+    "supabase/migrations/20260906020000_durable_bff_sessions.sql" \
+    "backend/$IMPORT_RECOVERY_JEST_TEST_FILE" \
+    "backend/$PASSKEY_JEST_TEST_FILE" \
     "backend/$JEST_TEST_FILE" \
     "backend/$WRITER_JEST_TEST_FILE" \
     "$WRITER_SUPABASE_IDENTITIES_FIXTURE" \
@@ -302,12 +383,111 @@ fi
 
 POSTGRES_TESTS=$(tap_metric "$POSTGRES_OUT" tests)
 
+# INV-TENANCY-009: execute the exact school-scope migration on PostgreSQL 17.
+# A dedicated database prevents its destructive admission fixtures from
+# sharing state with either finance proof while retaining this runner's owned
+# container lifecycle and fail-closed Docker requirement.
+if ! docker exec "$CONTAINER_NAME" \
+    createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+      "$SCHOOL_SCOPE_POSTGRES_DATABASE" >/dev/null 2>&1; then
+  echo "FAIL: could not create isolated school-scope proof database"
+  exit 1
+fi
+SCHOOL_SCOPE_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$SCHOOL_SCOPE_POSTGRES_DATABASE"
+SCHOOL_SCOPE_POSTGRES_OUT=$(R124_SCHOOL_SCOPE_POSTGRES_URL="$SCHOOL_SCOPE_POSTGRES_URL" \
+  node --test --test-reporter=tap \
+    supabase/migrations/tests/r124_school_authorization_scope.postgres.test.mjs 2>&1)
+SCHOOL_SCOPE_POSTGRES_STATUS=$?
+if ! require_tap_floor \
+    "real PostgreSQL 17 school-authorization-scope proof" \
+    "$SCHOOL_SCOPE_POSTGRES_STATUS" \
+    "$SCHOOL_SCOPE_POSTGRES_TEST_FLOOR" \
+    "$SCHOOL_SCOPE_POSTGRES_OUT"; then
+  printf '%s\n' "$SCHOOL_SCOPE_POSTGRES_OUT"
+  exit 1
+fi
+SCHOOL_SCOPE_POSTGRES_TESTS=$(tap_metric "$SCHOOL_SCOPE_POSTGRES_OUT" tests)
+
+# INV-CONC-036: execute the exact durable bulk-import migration in its own
+# database and prove leases, CAS checkpoints, cancellation and receipt atomicity.
+if ! docker exec "$CONTAINER_NAME" \
+    createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+      "$BULK_IMPORT_POSTGRES_DATABASE" >/dev/null 2>&1; then
+  echo "FAIL: could not create isolated bulk-import proof database"
+  exit 1
+fi
+BULK_IMPORT_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$BULK_IMPORT_POSTGRES_DATABASE"
+BULK_IMPORT_POSTGRES_OUT=$(R124_BULK_IMPORT_POSTGRES_URL="$BULK_IMPORT_POSTGRES_URL" \
+  node --test --test-reporter=tap \
+    supabase/migrations/tests/r124_bulk_import_jobs.postgres.test.mjs 2>&1)
+BULK_IMPORT_POSTGRES_STATUS=$?
+if ! require_tap_floor \
+    "real PostgreSQL 17 durable bulk-import proof" \
+    "$BULK_IMPORT_POSTGRES_STATUS" \
+    "$BULK_IMPORT_POSTGRES_TEST_FLOOR" \
+    "$BULK_IMPORT_POSTGRES_OUT"; then
+  printf '%s\n' "$BULK_IMPORT_POSTGRES_OUT"
+  exit 1
+fi
+BULK_IMPORT_POSTGRES_TESTS=$(tap_metric "$BULK_IMPORT_POSTGRES_OUT" tests)
+
 PRISMA_OUT=$(cd backend && DATABASE_URL="$POSTGRES_URL" \
   DIRECT_URL="$POSTGRES_URL" ./node_modules/.bin/prisma generate 2>&1)
 PRISMA_STATUS=$?
 if [ "$PRISMA_STATUS" -ne 0 ]; then
   echo "FAIL: Prisma generation for production-helper PostgreSQL proof exited $PRISMA_STATUS"
   printf '%s\n' "$PRISMA_OUT"
+  exit 1
+fi
+
+if ! docker exec "$CONTAINER_NAME" \
+    createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+      "$PASSKEY_POSTGRES_DATABASE" >/dev/null 2>&1; then
+  echo "FAIL: cannot create the owned passkey snapshot proof database"
+  exit 1
+fi
+PASSKEY_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$PASSKEY_POSTGRES_DATABASE"
+PASSKEY_JEST_OUT=$(cd backend && \
+  R124_PASSKEY_POSTGRES_URL="$PASSKEY_POSTGRES_URL" \
+  DATABASE_URL="$PASSKEY_POSTGRES_URL" \
+  DIRECT_URL="$PASSKEY_POSTGRES_URL" \
+  ./node_modules/.bin/jest --config ./test/jest-integration.json \
+    --runInBand --runTestsByPath "$PASSKEY_JEST_TEST_FILE" --colors=false 2>&1)
+PASSKEY_JEST_STATUS=$?
+PASSKEY_JEST_PASSES=$(printf '%s\n' "$PASSKEY_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\1/p' | tail -1)
+PASSKEY_JEST_TESTS=$(printf '%s\n' "$PASSKEY_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\2/p' | tail -1)
+if ! require_jest_floor "actual passkey PostgreSQL snapshot and authority proof" \
+    "$PASSKEY_JEST_STATUS" "$PASSKEY_JEST_TEST_FLOOR" \
+    "$PASSKEY_JEST_TESTS" "$PASSKEY_JEST_PASSES"; then
+  printf '%s\n' "$PASSKEY_JEST_OUT"
+  exit 1
+fi
+
+IMPORT_RECOVERY_JEST_OUT=$(cd backend && \
+  R124_BULK_IMPORT_POSTGRES_URL="$BULK_IMPORT_POSTGRES_URL" \
+  DATABASE_URL="$BULK_IMPORT_POSTGRES_URL" \
+  DIRECT_URL="$BULK_IMPORT_POSTGRES_URL" \
+  ./node_modules/.bin/jest \
+    --config ./test/jest-integration.json \
+    --runInBand \
+    --runTestsByPath "$IMPORT_RECOVERY_JEST_TEST_FILE" \
+    --colors=false 2>&1)
+IMPORT_RECOVERY_JEST_STATUS=$?
+IMPORT_RECOVERY_JEST_PASSES=$(printf '%s\n' "$IMPORT_RECOVERY_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\1/p' \
+  | tail -1)
+IMPORT_RECOVERY_JEST_TESTS=$(printf '%s\n' "$IMPORT_RECOVERY_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\2/p' \
+  | tail -1)
+if ! require_jest_floor \
+    "actual production import coordinator/store PostgreSQL proof" \
+    "$IMPORT_RECOVERY_JEST_STATUS" \
+    "$IMPORT_RECOVERY_JEST_TEST_FLOOR" \
+    "$IMPORT_RECOVERY_JEST_TESTS" \
+    "$IMPORT_RECOVERY_JEST_PASSES"; then
+  printf '%s\n' "$IMPORT_RECOVERY_JEST_OUT"
   exit 1
 fi
 
@@ -425,6 +605,39 @@ if ! require_jest_floor \
   exit 1
 fi
 
+# ADR-005 / INV-CONTRACT-012: run after the legacy fixtures, which own their
+# initial cluster-role bootstrap. Only this disposable cluster is changed;
+# subsequent BFF tests require the real Supabase BYPASSRLS service-role model.
+if ! docker exec "$CONTAINER_NAME" createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+    "$BFF_POSTGRES_DATABASE" >/dev/null 2>&1; then
+  echo "FAIL: cannot create the owned BFF session proof database"
+  exit 1
+fi
+if ! docker exec "$CONTAINER_NAME" psql -U "$POSTGRES_USER" -d "$BFF_POSTGRES_DATABASE" \
+    -v ON_ERROR_STOP=1 -c 'ALTER ROLE service_role BYPASSRLS' >/dev/null 2>&1; then
+  echo "FAIL: cannot establish the owned BFF service-role fixture"
+  exit 1
+fi
+BFF_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$BFF_POSTGRES_DATABASE"
+BFF_JEST_OUT=$(cd backend && env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC \
+  BFF_SESSION_TEST_DATABASE_URL="$BFF_POSTGRES_URL" \
+  node node_modules/jest/bin/jest.js --config ./test/jest-integration.json \
+    --runInBand --runTestsByPath "$BFF_JEST_TEST_FILE" --colors=false 2>&1)
+BFF_JEST_STATUS=$?
+BFF_JEST_PASSES=$(printf '%s\n' "$BFF_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\1/p' | tail -1)
+BFF_JEST_TESTS=$(printf '%s\n' "$BFF_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\2/p' | tail -1)
+if ! require_jest_floor "durable BFF session PostgreSQL proof" \
+    "$BFF_JEST_STATUS" "$BFF_JEST_TEST_FLOOR" "$BFF_JEST_TESTS" "$BFF_JEST_PASSES"; then
+  printf '%s\n' "$BFF_JEST_OUT"
+  exit 1
+fi
+echo "PASS: durable BFF session PostgreSQL proof ($BFF_JEST_PASSES/$BFF_JEST_TESTS tests, floor $BFF_JEST_TEST_FLOOR)"
 echo "PASS: real PostgreSQL 17 finance-writer lock proof ($POSTGRES_TESTS/$POSTGRES_TESTS tests, floor $POSTGRES_TEST_FLOOR)"
+echo "PASS: real PostgreSQL 17 school-authorization-scope proof ($SCHOOL_SCOPE_POSTGRES_TESTS/$SCHOOL_SCOPE_POSTGRES_TESTS tests, floor $SCHOOL_SCOPE_POSTGRES_TEST_FLOOR)"
+echo "PASS: real PostgreSQL 17 durable bulk-import proof ($BULK_IMPORT_POSTGRES_TESTS/$BULK_IMPORT_POSTGRES_TESTS tests, floor $BULK_IMPORT_POSTGRES_TEST_FLOOR)"
+echo "PASS: actual production import coordinator/store PostgreSQL proof ($IMPORT_RECOVERY_JEST_PASSES/$IMPORT_RECOVERY_JEST_TESTS tests, floor $IMPORT_RECOVERY_JEST_TEST_FLOOR)"
+echo "PASS: actual passkey PostgreSQL snapshot and authority proof ($PASSKEY_JEST_PASSES/$PASSKEY_JEST_TESTS tests, floor $PASSKEY_JEST_TEST_FLOOR)"
 echo "PASS: actual production-helper PostgreSQL proof ($JEST_PASSES/$JEST_TESTS tests, floor $JEST_TEST_FLOOR)"
 echo "PASS: production finance-writer call-graph PostgreSQL proof ($WRITER_JEST_PASSES/$WRITER_JEST_TESTS tests, floor $WRITER_JEST_TEST_FLOOR)"

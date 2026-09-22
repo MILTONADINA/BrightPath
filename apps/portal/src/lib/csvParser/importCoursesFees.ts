@@ -56,7 +56,7 @@ export async function bulkImportCourses(
       // Validate with Zod schema
       const validationResult = courseCSVSchema.safeParse(row);
       if (!validationResult.success) {
-        const errors = validationResult.error.errors
+        const errors = validationResult.error.issues
           .map((e) => `${e.path.join(".")}: ${e.message}`)
           .join("; ");
         throw new Error(`Validation failed: ${errors}`);

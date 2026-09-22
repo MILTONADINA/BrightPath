@@ -3,8 +3,9 @@ part of 'conversation_messages_controller.dart';
 const _messageBackfillRequestLimit = 4;
 
 extension ConversationMessagesBackfill on ConversationMessagesController {
-  Future<void> _backfillLatest() async {
-    if (_disposed || _state.isLoading || _isBackfilling) return;
+  Future<bool> _backfillLatest() async {
+    if (_disposed) return true;
+    if (_state.isLoading || _isBackfilling) return false;
     _isBackfilling = true;
     final token = _beginHistoryLoad();
     final budget = CacheRequestBudget(_messageBackfillRequestLimit);
@@ -76,7 +77,7 @@ extension ConversationMessagesBackfill on ConversationMessagesController {
         if (outcome == CacheApplyOutcome.noChange) {
           await _persistHistoryMetadataBestEffort(nextMetadata);
         }
-        if (_disposed || !token.isCurrent) return;
+        if (_disposed || !token.isCurrent) return true;
         if (allHistoryComplete) {
           _contiguousHistoryIds
             ..clear()
@@ -96,9 +97,11 @@ extension ConversationMessagesBackfill on ConversationMessagesController {
         after = cursor;
       }
       _applyBackfill(backfilled);
+      return true;
     } catch (error) {
       if (!_disposed && backfilled.isNotEmpty) _applyBackfill(backfilled);
       debugPrint('[Messages] Reconnect backfill failed: $error');
+      return false;
     } finally {
       _finishHistoryLoad(token);
       _isBackfilling = false;

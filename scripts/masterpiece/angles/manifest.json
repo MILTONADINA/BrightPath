@@ -1,113 +1,58 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
+  "corpus_contract": "scripts/masterpiece/corpus-contract.json",
   "tasks": [
     {
       "id": "c1",
       "kind": "sweep",
-      "brief": "c1.txt",
-      "include": [
-        "backend/src/finance/**",
-        "supabase/functions/_shared/stripe-amount.ts",
-        "supabase/functions/_shared/mobile-money-settlement.ts",
-        "supabase/functions/_shared/subscription-collection-reservation.ts",
-        "supabase/functions/create-stripe-payment-intent/**",
-        "supabase/functions/initiate-*-payment/**",
-        "supabase/functions/*-webhook/**",
-        "apps/portal/src/lib/api/financial/**"
-      ]
+      "brief": "c1.txt"
     },
     {
       "id": "c2",
       "kind": "sweep",
-      "brief": "c2.txt",
-      "include": [
-        "backend/src/**/*.controller.ts",
-        "backend/src/**/*.service.ts",
-        "backend/src/auth/**"
-      ]
+      "brief": "c2.txt"
     },
     {
       "id": "c3",
       "kind": "sweep",
-      "brief": "c3.txt",
-      "include": [
-        "apps/flutter/lib/core/offline/**",
-        "apps/flutter/lib/features/*/data/**",
-        "apps/flutter/lib/**/*save*service*.dart"
-      ]
+      "brief": "c3.txt"
     },
     {
       "id": "c4",
       "kind": "sweep",
-      "brief": "c4.txt",
-      "include": [
-        "supabase/functions/**"
-      ]
+      "brief": "c4.txt"
     },
     {
       "id": "c5",
       "kind": "sweep",
-      "brief": "c5.txt",
-      "include": [
-        "apps/portal/src/**",
-        "apps/portal/src/pages/**",
-        "apps/portal/src/components/**"
-      ]
+      "brief": "c5.txt"
     },
     {
       "id": "c6",
       "kind": "sweep",
-      "brief": "c6.txt",
-      "include": [
-        "backend/prisma/schema.prisma",
-        "backend/src/**"
-      ]
+      "brief": "c6.txt"
     },
     {
       "id": "c7",
       "kind": "sweep",
-      "brief": "c7.txt",
-      "include": [
-        "packages/**",
-        "backend/openapi.json",
-        "apps/marketing/**"
-      ]
+      "brief": "c7.txt"
     },
     {
       "id": "c8",
       "kind": "sweep",
-      "brief": "c8.txt",
-      "include": [
-        "apps/flutter/lib/**",
-        "apps/flutter/lib/features/**",
-        "apps/flutter/lib/l10n/**"
-      ]
+      "brief": "c8.txt"
     },
     {
       "id": "c9",
       "kind": "sweep",
-      "brief": "c9.txt",
-      "include": [
-        ".github/workflows/**",
-        "supabase/migrations/**",
-        "scripts/**",
-        "vercel.json",
-        "apps/*/vercel.json",
-        "apps/flutter/pubspec.yaml",
-        "apps/flutter/pubspec.lock",
-        "apps/flutter/android/**",
-        "apps/flutter/ios/**"
-      ]
+      "brief": "c9.txt"
     },
     {
       "id": "c10",
       "kind": "self_review",
       "brief": "c10.txt",
       "pinned_ref": "be7589d0b",
-      "assignment": "pinned_diff",
-      "include": [
-        "**"
-      ]
+      "assignment": "pinned_diff"
     }
   ]
 }

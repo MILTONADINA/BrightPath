@@ -9,7 +9,7 @@
 // charges, this function refuses every request with a clear "not enabled" error
 // instead of initiating a payment. Do NOT re-enable the body below without first
 // shipping (and wiring) that webhook.
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
 

@@ -1,20 +1,43 @@
 ---
 name: reconcile-docs
-description: Diff the documentation against measured code reality and patch the docs. Use when the user says "reconcile docs", after any audit phase closes findings, or for Phase 8.
+description: Use when reconciling conflicting or stale BrightPath documentation claims.
 ---
-1. Load the measured truth: docs/audit/GROUND_TRUTH.md + docs/audit/findings/*.
-2. For each target doc — docs/STACK_GAPS.md, docs/TECH_DEBT.md, BLUEPRINT.md,
-   docs/architecture/MULTI_SURFACE_BLUEPRINT.md, CLAUDE.md, RULES.md, runbooks,
-   READMEs — list every factual claim (counts, statuses, scores, stack facts)
-   that disagrees with the measured truth. That list IS the work order.
-3. Dispatch the `docs-reconciler` agent with the work order. Its iron rules
-   apply: no score changes without evidence links; every touched row gets
-   "MEASURED <date>, evidence: <link>"; smallest-diff edits.
-4. Known stale facts to hunt every time: Render→VERCEL, Prisma 6→7, "56 portal
-   routes"→~360, path-to-regexp residual→8.4.2, role names vs
-   backend/src/auth/app-roles.ts, coverage policy (backend 99/99/99/80 +
-   ratchet for portal/flutter).
-5. Regenerate Swagger (cd backend && npm run swagger) and verify openapi.json
-   path count matches the documented endpoint claims.
-6. Output: list of files patched + every status change with its evidence link
-   → docs/audit/findings/docs-reconciliation.md.
+
+# BrightPath documentation-reconciliation adapter
+
+Use `docs/architecture/MASTERPIECE_WORKFLOW.md` for authority and status
+decisions, `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` when a normative
+claim changes, and the relevant section of `docs/audit/VERIFICATION.md` when a
+claim needs current measurement. Documentation edits do not grant production
+permissions or establish a separate source of truth.
+
+Treat every document—including `BLUEPRINT.md`, audit summaries, registers, and
+this skill—as a falsifiable claim. Establish authority separately from factual
+accuracy: approved product intent governs desired behaviour; source-bound
+measurements govern current implementation; provider receipts govern live
+state. A historical handoff or old “ground truth” document governs neither.
+
+## Reconciliation contract
+
+- Distinguish normative intent, current implementation, verification evidence,
+  live provider state, proposals, history, and unknowns in the requested scope.
+- Support volatile facts with current source-bound evidence from the governing
+  repository check. Re-measure when its binding is stale; do not copy route,
+  endpoint, test, gate, coverage, dependency, or deployment counts from prose.
+- Trace normative changes through requirement/acceptance criterion, ADR,
+  task/change, independent evidence, production signal, and recovery. Resolve
+  material ambiguity with the responsible engineer's existing or new decision.
+- For `BLUEPRINT.md`, use the canonical byte-bound semantic process described
+  in `docs/architecture/BLUEPRINT_RECONCILIATION.md`. Prose edits and structural
+  regeneration alone do not make it reviewed or authoritative.
+- Regenerate contracts only when their canonical source changed, using the
+  verified repository command. Do not hand-edit generated output or mutate
+  code merely to make documentation agree.
+- Supersede stale plans or measurements explicitly; preserve history and
+  unresolved risks.
+
+Every changed status or factual claim must cite an exact current evidence path
+and, where available, a source identity/digest and measurement time. Unknown or
+unverified claims remain labelled as such. Complete the requested reconciliation
+through its applicable documentation, traceability, lifecycle, and freshness
+guards. Documentation green is not code, release, or production completion.

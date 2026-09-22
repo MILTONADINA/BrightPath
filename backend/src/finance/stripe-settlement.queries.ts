@@ -26,22 +26,9 @@ import {
   exactJsonMoneyOrNull,
   jsonbArrayOrEmpty,
 } from './finance-jsonb-sql.helper';
+import { reserveSubscriptionCollectionInTransaction } from './subscription-collection-reservation.helper';
 
 type Tx = Prisma.TransactionClient;
-
-type ReservationInvoice = {
-  total_amount: string;
-  currency: string | null;
-  status: string | null;
-};
-
-type PendingSubscriptionPayment = {
-  id: string;
-  payment_reference: string | null;
-  payment_method: string;
-  amount: string;
-  currency: string | null;
-};
 
 type ReconcileCandidate = {
   id: string;
@@ -916,139 +903,7 @@ export async function reserveStripeSubscriptionInTransaction(
   tx: Tx,
   dto: ReserveStripeSubscriptionDto,
 ) {
-  const invoices = await tx.$queryRaw<ReservationInvoice[]>(Prisma.sql`
-    WITH writer_lock AS MATERIALIZED (
-      SELECT pg_advisory_xact_lock(
-        hashtextextended('brightpath:finance:' || ${dto.tenant_id}::text, 0)
-      ) AS locked
-    )
-    SELECT invoice.total_amount::numeric(10, 2)::text AS total_amount,
-      invoice.currency, invoice.status
-    FROM public.subscription_invoices AS invoice
-    CROSS JOIN writer_lock
-    WHERE invoice.id = ${dto.invoice_id}::uuid
-      AND invoice.tenant_id = ${dto.tenant_id}::uuid
-    FOR UPDATE
-  `);
-  const invoice = invoices[0];
-  if (!invoice) return { outcome: 'not_found' as const };
-  const repairablePaid = isProviderRepairablePaidStatus(invoice.status);
-  if (!isProviderPayableInvoiceStatus(invoice.status) && !repairablePaid) {
-    return { outcome: 'not_payable' as const };
-  }
-  const invoiceCurrency = currency(invoice.currency);
-  const mismatches = await tx.$queryRaw<Array<{ present: boolean }>>(Prisma.sql`
-    SELECT EXISTS (
-      SELECT 1 FROM public.subscription_payments AS payment
-      WHERE payment.invoice_id = ${dto.invoice_id}::uuid
-        AND payment.tenant_id = ${dto.tenant_id}::uuid
-        AND payment.status = 'completed'
-        AND upper(COALESCE(payment.currency, 'USD')) <> ${invoiceCurrency}
-    ) AS present
-  `);
-  if (mismatches[0]?.present) fail('completed payment currency mismatch');
-
-  const coverageRows = await tx.$queryRaw<Array<{ amount: string }>>(Prisma.sql`
-    SELECT COALESCE(sum(payment.amount), 0)::numeric(10, 2)::text AS amount
-    FROM public.subscription_payments AS payment
-    WHERE payment.invoice_id = ${dto.invoice_id}::uuid
-      AND payment.tenant_id = ${dto.tenant_id}::uuid
-      AND payment.status = 'completed'
-      AND upper(COALESCE(payment.currency, 'USD')) = ${invoiceCurrency}
-  `);
-  const total = moneyCents(invoice.total_amount, 'subscription invoice total');
-  const covered = moneyCents(
-    coverageRows[0]?.amount,
-    'completed subscription coverage',
-  );
-  const outstanding = total - covered;
-  if (outstanding <= 0n) {
-    const paid = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-      UPDATE public.subscription_invoices AS invoice
-      SET status = 'paid', paid_at = COALESCE(invoice.paid_at, CURRENT_TIMESTAMP),
-          updated_at = CURRENT_TIMESTAMP
-      WHERE invoice.id = ${dto.invoice_id}::uuid
-        AND invoice.tenant_id = ${dto.tenant_id}::uuid
-      RETURNING invoice.id
-    `);
-    oneWrite(paid, 'subscription invoice paid state was not durable');
-    return { outcome: 'not_payable' as const };
-  }
-  if (repairablePaid) {
-    const repaired = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-      UPDATE public.subscription_invoices AS invoice
-      SET status = 'partial', paid_at = NULL, updated_at = CURRENT_TIMESTAMP
-      WHERE invoice.id = ${dto.invoice_id}::uuid
-        AND invoice.tenant_id = ${dto.tenant_id}::uuid
-        AND lower(COALESCE(invoice.status, '')) = 'paid'
-      RETURNING invoice.id
-    `);
-    oneWrite(repaired, 'stale subscription paid state was not repaired');
-  }
-
-  const pending = await tx.$queryRaw<PendingSubscriptionPayment[]>(Prisma.sql`
-    SELECT payment.id, payment.payment_reference, payment.payment_method,
-      payment.amount::numeric(10, 2)::text AS amount, payment.currency
-    FROM public.subscription_payments AS payment
-    WHERE payment.invoice_id = ${dto.invoice_id}::uuid
-      AND payment.tenant_id = ${dto.tenant_id}::uuid
-      AND payment.status = 'pending'
-    ORDER BY payment.created_at, payment.id
-    FOR UPDATE
-  `);
-  if (pending.length > 1)
-    fail('subscription invoice has competing reservations');
-  const existing = pending[0];
-  if (existing) {
-    const reference = existing.payment_reference?.trim() ?? '';
-    const response = {
-      payment_id: existing.id,
-      payment_reference: reference,
-      amount: moneyText(moneyCents(existing.amount, 'reservation amount')),
-      currency: currency(existing.currency),
-    };
-    if (
-      existing.payment_method.toLowerCase() === 'card' &&
-      reference.startsWith('stripe-reservation:') &&
-      reference.length > 'stripe-reservation:'.length
-    ) {
-      return {
-        outcome: 'resume' as const,
-        ...response,
-        reservation_key: reference.slice('stripe-reservation:'.length),
-      };
-    }
-    if (existing.payment_method.toLowerCase() === 'card' && reference) {
-      return { outcome: 'recover' as const, ...response };
-    }
-    return { outcome: 'in_progress' as const };
-  }
-
-  const amount = moneyText(outstanding);
-  const inserted = await tx.$queryRaw<PendingSubscriptionPayment[]>(Prisma.sql`
-    WITH identity AS (SELECT gen_random_uuid() AS id)
-    INSERT INTO public.subscription_payments (
-      id, tenant_id, invoice_id, amount, currency, payment_method,
-      payment_reference, status, created_at
-    )
-    SELECT identity.id, ${dto.tenant_id}::uuid, ${dto.invoice_id}::uuid,
-      ${amount}::numeric(10, 2), ${invoiceCurrency}, 'card',
-      'stripe-reservation:' || identity.id::text, 'pending', CURRENT_TIMESTAMP
-    FROM identity
-    RETURNING id, payment_reference, payment_method,
-      amount::numeric(10, 2)::text AS amount, currency
-  `);
-  if (inserted.length !== 1 || !inserted[0].payment_reference) {
-    return fail('Stripe subscription reservation was not durable');
-  }
-  return {
-    outcome: 'reserved' as const,
-    payment_id: inserted[0].id,
-    payment_reference: inserted[0].payment_reference,
-    reservation_key: inserted[0].id,
-    amount: moneyText(moneyCents(inserted[0].amount, 'reservation amount')),
-    currency: currency(inserted[0].currency),
-  };
+  return reserveSubscriptionCollectionInTransaction(tx, dto, 'stripe');
 }
 
 /** Claim a Stripe subscription transition and derive invoice coverage atomically. */

@@ -32,10 +32,6 @@ vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: mockToast }),
 }));
 
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  invokeEdgeFunction: vi.fn(),
-}));
-
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     post: vi.fn().mockResolvedValue({
@@ -95,7 +91,6 @@ vi.mock('@mui/icons-material/Mail', () => ({
 }));
 
 import { SendInvoiceReminder } from '@/components/fees/SendInvoiceReminder';
-import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
 import { backendApi } from '@/lib/backend-api';
 
 const backendPost = vi.mocked(backendApi.post);
@@ -272,12 +267,11 @@ describe('SendInvoiceReminder', () => {
   it.each([
     ['SMS', undefined],
     ['WhatsApp', 'WhatsApp' as const],
-  ])('ordinary tenant UI never invokes a raw provider relay for %s', async (_name, label) => {
+  ])('ordinary tenant UI uses only the invoice-owned endpoint for %s', async (_name, label) => {
     wrap(<SendInvoiceReminder {...defaultProps} />);
     openAndSubmit(label);
 
     await waitFor(() => expect(backendPost).toHaveBeenCalledTimes(1));
-    expect(invokeEdgeFunction).not.toHaveBeenCalled();
     expect(backendPost.mock.calls.map(([path]) => path)).toEqual([
       '/finance/invoices/inv-1/send-reminder',
     ]);

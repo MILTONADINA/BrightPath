@@ -63,6 +63,7 @@ describe('ConversationSendPolicyService', () => {
     prisma.communication_role_permissions.findMany.mockResolvedValue([
       {
         role: 'parent',
+        channel: ' In_App ',
         can_send: false,
         can_broadcast: false,
         requires_approval: false,
@@ -75,11 +76,48 @@ describe('ConversationSendPolicyService', () => {
     ).rejects.toThrow('not permitted to send messages');
     expect(prisma.communication_role_permissions.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
-          tenant_id: 'tenant-1',
-          channel: { equals: 'in_app', mode: 'insensitive' },
-        },
+        where: { tenant_id: 'tenant-1' },
+        select: expect.objectContaining({ channel: true }),
       }),
+    );
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('combines every equivalent legacy row before conversation approval and quota enforcement', async () => {
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      {
+        role: 'admin',
+        channel: 'in_app',
+        can_send: true,
+        can_broadcast: true,
+        requires_approval: true,
+        daily_limit: 1,
+      },
+      {
+        role: ' SCHOOL_ADMIN ',
+        channel: ' In_App ',
+        can_send: true,
+        can_broadcast: true,
+        requires_approval: false,
+        daily_limit: null,
+      },
+    ]);
+
+    await expect(
+      service.assertCanSend('conversation-1', 'admin-1', 'tenant-1'),
+    ).resolves.toBeUndefined();
+    expect(prisma.communication_role_permissions.findMany).toHaveBeenCalledWith(
+      {
+        where: { tenant_id: 'tenant-1' },
+        select: {
+          role: true,
+          channel: true,
+          can_send: true,
+          can_broadcast: true,
+          requires_approval: true,
+          daily_limit: true,
+        },
+      },
     );
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
@@ -138,6 +176,7 @@ describe('ConversationSendPolicyService', () => {
     prisma.communication_role_permissions.findMany.mockResolvedValue([
       {
         role: 'admin',
+        channel: 'in_app',
         can_send: true,
         can_broadcast: true,
         requires_approval: true,
@@ -155,6 +194,7 @@ describe('ConversationSendPolicyService', () => {
     prisma.communication_role_permissions.findMany.mockResolvedValue([
       {
         role: 'admin',
+        channel: 'in_app',
         can_send: true,
         can_broadcast: true,
         requires_approval: false,
@@ -178,6 +218,24 @@ describe('ConversationSendPolicyService', () => {
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 
+  it('keeps assigned class_teacher policy parity when only teacher is denied', async () => {
+    senderRows = [{ role: 'class_teacher', organization_id: 'school-a' }];
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      {
+        role: 'teacher',
+        channel: 'in_app',
+        can_send: false,
+        can_broadcast: false,
+        requires_approval: false,
+        daily_limit: null,
+      },
+    ]);
+
+    await expect(
+      service.assertCanSend('conversation-1', 'class-teacher-1', 'tenant-1'),
+    ).resolves.toBeUndefined();
+  });
+
   it('does not let a secondary parent role erase independent staff messaging reachability', async () => {
     senderRows = [
       { role: 'parent', organization_id: 'school-a' },
@@ -197,6 +255,7 @@ describe('ConversationSendPolicyService', () => {
     prisma.communication_role_permissions.findMany.mockResolvedValue([
       {
         role: 'admin',
+        channel: 'in_app',
         can_send: true,
         can_broadcast: true,
         requires_approval: false,

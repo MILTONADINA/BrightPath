@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { PLATFORM_ADMIN_ROLE_VALUES } from "../_shared/invitation-roles.ts";
 import {

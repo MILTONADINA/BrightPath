@@ -169,8 +169,23 @@ test.describe('Marketing Site — E2E', () => {
     expect(csp).toContain(
       `form-action 'self' ${new URL(normalizePortalUrl(process.env.NEXT_PUBLIC_PORTAL_URL)).origin}`,
     );
-    expect(csp).not.toContain('nonce-');
-    expect(csp).not.toContain('strict-dynamic');
+    const nonce = csp.match(/script-src[^;]*'nonce-([a-f0-9]{32})'/)?.[1];
+    expect(nonce).toBeTruthy();
+    expect(csp).toContain("'strict-dynamic'");
+    expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
+    const emittedScriptNonces = await page.locator('script').evaluateAll(
+      (scripts) => scripts.map((script) => script.nonce),
+    );
+    expect(emittedScriptNonces.length).toBeGreaterThan(0);
+    expect(new Set(emittedScriptNonces)).toEqual(new Set([nonce]));
+
+    const secondResponse = await page.reload();
+    const secondCsp = secondResponse?.headers()['content-security-policy'] ?? '';
+    const secondNonce = secondCsp.match(
+      /script-src[^;]*'nonce-([a-f0-9]{32})'/,
+    )?.[1];
+    expect(secondNonce).toBeTruthy();
+    expect(secondNonce).not.toBe(nonce);
 
     await page.locator('input[name="name"]').fill('Contract Test');
     await page.locator('input[name="email"]').fill('contract@example.test');

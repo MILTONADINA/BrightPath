@@ -1,12 +1,3 @@
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,44 +8,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { APIKeyAvailabilityNotice } from "@/components/integrations/APIKeyAvailabilityNotice";
-
-interface APIKeyFormData {
-  name: string;
-  permissions: string[];
-  rate_limit: number;
-}
-
-interface CreateAPIKeyDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  formData: APIKeyFormData;
-  setFormData: React.Dispatch<React.SetStateAction<APIKeyFormData>>;
-  onSubmit: () => void;
-  togglePermission: (permissionId: string) => void;
-}
-
-export function CreateAPIKeyDialog({
-  open,
-  onOpenChange,
-}: CreateAPIKeyDialogProps) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
-        <DialogHeader>
-          <DialogTitle>API-key issuance unavailable</DialogTitle>
-          <DialogDescription>
-            No BrightPath request path currently accepts API keys.
-          </DialogDescription>
-        </DialogHeader>
-        <APIKeyAvailabilityNotice />
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 interface RevokeAPIKeyDialogProps {
   revokeKeyId: string | null;

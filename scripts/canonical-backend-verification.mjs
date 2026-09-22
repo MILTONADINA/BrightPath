@@ -17,7 +17,7 @@ const RECEIPT_SCHEMA = 1;
 const PROFILE_ID = 'backend-clean-no-app-env-v1';
 const COVERAGE_FLOORS = Object.freeze({
   statements: 99,
-  branches: 80,
+  branches: 81,
   functions: 99,
   lines: 99,
 });

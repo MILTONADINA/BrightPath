@@ -18,11 +18,13 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { StaffModule } from '../staff/staff.module';
 import { OwnerDirectoryPagesController } from './owner-directory-pages.controller';
 import { OwnerDirectoryPagesService } from './owner-directory-pages.service';
+import { OwnerOrganizationSchoolsController } from './owner-organization-schools.controller';
 
 @Module({
   imports: [PrismaModule, StaffModule],
   controllers: [
     OwnerDirectoryPagesController,
+    OwnerOrganizationSchoolsController,
     OwnerController,
     OwnerAnalyticsController,
     OwnerSchoolsController,

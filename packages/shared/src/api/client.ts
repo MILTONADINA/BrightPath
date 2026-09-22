@@ -5,9 +5,11 @@ import axios, {
 } from 'axios';
 
 declare module 'axios' {
-  interface InternalAxiosRequestConfig {
+  interface AxiosRequestConfig {
     _retry?: boolean;
     __coldStartRetry?: boolean;
+    /** Public canonical-API ceremony; do not read, refresh, or attach a session. */
+    skipAuthentication?: boolean;
   }
 }
 
@@ -89,6 +91,8 @@ export function createAuthenticatedApiClient(
         options.createRequestId?.() ?? defaultRequestId();
     }
 
+    if (config.skipAuthentication) return config;
+
     try {
       const accessToken = await options.getAccessToken(config);
       if (accessToken) {
@@ -121,7 +125,12 @@ export function createAuthenticatedApiClient(
         return Promise.reject(error);
       }
 
-      if (error.response?.status === 401 && error.config && !error.config._retry) {
+      if (
+        error.response?.status === 401 &&
+        error.config &&
+        !error.config._retry &&
+        !error.config.skipAuthentication
+      ) {
         options.events?.unauthorized?.(error);
         error.config._retry = true;
 

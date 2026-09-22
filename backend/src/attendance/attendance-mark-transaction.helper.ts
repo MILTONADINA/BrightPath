@@ -2,82 +2,119 @@ import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
+import { resolveAttendanceClassOrganizationFromSnapshot } from './attendance-class-ownership.helper';
+import type { AttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
+import { validateStudentEnrollmentsForClass } from './attendance-entries-enrollment.helper';
 
 export async function commitBulkAttendance(
   prisma: PrismaService,
   args: {
-    tenantId: string;
-    userId: string;
+    authorization: AttendanceMarkAuthorization;
     classId: string;
+    organizationId: string;
     date: Date;
     studentIds: string[];
     status: string;
   },
 ) {
-  return prisma.$transaction(async (tx) => {
-    // A new/existing class-day row remains draft inside this transaction until
-    // every entry is durable. Any entry failure rolls the parent upsert back.
-    const record = await tx.attendance_records.upsert({
-      where: {
-        tenant_id_class_id_date: {
-          tenant_id: args.tenantId,
+  return prisma.$transaction(
+    async (tx) => {
+      const { tenantId, userId, authorizedRoleRows } = args.authorization;
+      const currentOrganizationId =
+        await resolveAttendanceClassOrganizationFromSnapshot(
+          tx,
+          userId,
+          args.classId,
+          tenantId,
+          authorizedRoleRows,
+        );
+      if (currentOrganizationId !== args.organizationId) {
+        throw new ConflictException(
+          'Attendance class scope changed concurrently',
+        );
+      }
+      // INV-TIME-004: authorize the submitted school day, not the student's
+      // current status. Keep this check inside the same serializable unit as
+      // the attendance writes so eligibility cannot change between proof and
+      // commit.
+      await validateStudentEnrollmentsForClass(
+        tx,
+        args.studentIds,
+        args.classId,
+        tenantId,
+        args.date,
+      );
+      // A new/existing class-day row remains draft inside this transaction until
+      // every entry is durable. Any entry failure rolls the parent upsert back.
+      const record = await tx.attendance_records.upsert({
+        where: {
+          tenant_id_class_id_date: {
+            tenant_id: tenantId,
+            class_id: args.classId,
+            date: args.date,
+          },
+        },
+        create: {
+          tenant_id: tenantId,
           class_id: args.classId,
           date: args.date,
+          marked_by: userId,
+          marked_at: new Date(),
+          status: 'draft',
         },
-      },
-      create: {
-        tenant_id: args.tenantId,
-        class_id: args.classId,
-        date: args.date,
-        marked_by: args.userId,
-        marked_at: new Date(),
-        status: 'draft',
-      },
-      update: {},
-    });
-    const entries: Prisma.attendance_entriesUncheckedCreateInput[] =
-      args.studentIds.map((studentId) => ({
-        tenant_id: args.tenantId,
-        attendance_record_id: record.id,
-        student_id: studentId,
-        status: args.status,
-      }));
-    const alreadyAbsent =
-      args.status === 'absent'
-        ? await tx.attendance_entries.findMany({
-            // prisma-scan-allow-unbounded: the validated request DTO caps this
-            // exact student_id IN-list at 100 and every prior absence is needed.
-            where: {
-              tenant_id: args.tenantId,
-              attendance_record_id: record.id,
-              student_id: { in: args.studentIds },
-              status: 'absent',
-            },
-            select: { student_id: true },
-          })
-        : [];
-    const priorAbsentIds = new Set(alreadyAbsent.map((row) => row.student_id));
-    const newlyAbsentStudentIds =
-      args.status === 'absent'
-        ? args.studentIds.filter((id) => !priorAbsentIds.has(id))
-        : [];
-    const results = await upsertAttendanceEntriesInTransaction(
-      tx,
-      entries,
-      args.tenantId,
-    );
-    const completed = await tx.attendance_records.updateMany({
-      where: { id: record.id, tenant_id: args.tenantId },
-      data: {
-        status: 'completed',
-        marked_by: args.userId,
-        marked_at: new Date(),
-        updated_at: new Date(),
-      },
-    });
-    if (completed.count !== 1) {
-      throw new ConflictException('Attendance session changed concurrently');
-    }
-    return { record, results, newlyAbsentStudentIds };
-  });
+        update: {},
+      });
+      const entries: Prisma.attendance_entriesUncheckedCreateInput[] =
+        args.studentIds.map((studentId) => ({
+          tenant_id: tenantId,
+          attendance_record_id: record.id,
+          student_id: studentId,
+          status: args.status,
+        }));
+      const alreadyAbsent =
+        args.status === 'absent'
+          ? await tx.attendance_entries.findMany({
+              // prisma-scan-allow-unbounded: the validated request DTO caps this
+              // exact student_id IN-list at 100 and every prior absence is needed.
+              where: {
+                tenant_id: tenantId,
+                attendance_record_id: record.id,
+                student_id: { in: args.studentIds },
+                status: 'absent',
+              },
+              select: { student_id: true },
+            })
+          : [];
+      const priorAbsentIds = new Set(
+        alreadyAbsent.map((row) => row.student_id),
+      );
+      const newlyAbsentStudentIds =
+        args.status === 'absent'
+          ? args.studentIds.filter((id) => !priorAbsentIds.has(id))
+          : [];
+      const results = await upsertAttendanceEntriesInTransaction(
+        tx,
+        entries,
+        tenantId,
+      );
+      const completed = await tx.attendance_records.updateMany({
+        where: { id: record.id, tenant_id: tenantId },
+        data: {
+          status: 'completed',
+          marked_by: userId,
+          marked_at: new Date(),
+          updated_at: new Date(),
+        },
+      });
+      if (completed.count !== 1) {
+        throw new ConflictException('Attendance session changed concurrently');
+      }
+      return { record, results, newlyAbsentStudentIds };
+    },
+    // The assignment proof and attendance writes must have one serial order.
+    // If an assignment is removed concurrently, PostgreSQL either serializes
+    // this mark before that removal or aborts one transaction; it cannot commit
+    // a mark based on a mixed READ COMMITTED view.
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  );
 }

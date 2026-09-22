@@ -134,9 +134,11 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                   <Label htmlFor="gender">Gender *</Label>
                   <Select
                     value={formData.gender}
-                    onValueChange={(value: "male" | "female" | "other") =>
-                      setFormData({ ...formData, gender: value })
-                    }
+                    onValueChange={(value) => {
+                      if (value === "male" || value === "female" || value === "other") {
+                        setFormData({ ...formData, gender: value });
+                      }
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue />

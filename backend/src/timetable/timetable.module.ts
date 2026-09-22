@@ -14,6 +14,8 @@ import { TimetableOptionsController } from './timetable-options.controller';
 import { TimetableOptionsService } from './timetable-options.service';
 import { TimetableLifecycleController } from './timetable-lifecycle.controller';
 import { TimetableEntryDeletionController } from './timetable-entry-deletion.controller';
+import { TimetableEntryReplacementController } from './timetable-entry-replacement.controller';
+import { TimetableEntryReplacementService } from './timetable-entry-replacement.service';
 
 @Module({
   imports: [PrismaModule],
@@ -23,6 +25,7 @@ import { TimetableEntryDeletionController } from './timetable-entry-deletion.con
   // `:id` and ParseUUIDPipe 400s ("uuid is expected").
   controllers: [
     TimetableOptionsController,
+    TimetableEntryReplacementController,
     TimetableEntryDeletionController,
     TimetableEntriesCrudController,
     TimetableEntriesController,
@@ -38,6 +41,7 @@ import { TimetableEntryDeletionController } from './timetable-entry-deletion.con
     TimetableStatsService,
     TimetableActivationService,
     TimetableOptionsService,
+    TimetableEntryReplacementService,
   ],
   exports: [TimetableService],
 })

@@ -1,15 +1,9 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Connect } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
 import { readFileSync } from "node:fs";
 import { componentTagger } from "lovable-tagger";
-import type {
-  OutputOptions,
-  OutputBundle,
-  OutputChunk,
-  OutputAsset,
-} from "rollup";
 
 // Route roots whose complete static import closure is required on first use
 // offline. The manifest transform below derives that closure from the emitted
@@ -20,6 +14,22 @@ const criticalOfflineChunkPrefixes = [
   "GradeEntry",
   "MarkAttendance",
 ] as const;
+
+const addSecurityHeaders: Connect.NextHandleFunction = (_req, res, next) => {
+  try {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-XSS-Protection', '1; mode=block');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader(
+      'Permissions-Policy',
+      'geolocation=(), microphone=(), camera=()'
+    );
+  } catch (error) {
+    console.error('[Security Headers Middleware] Error:', error);
+  }
+  next();
+};
 
 type WorkboxManifestEntry = { url: string; revision?: string | null };
 
@@ -215,28 +225,17 @@ export default defineConfig(({ mode }) => {
 
 
 
-    // Security headers for production
+    // Security headers for local dev and production-build preview. Deployed
+    // headers remain canonical in vercel.json and are checked separately.
     {
       name: 'security-headers',
       configureServer(server) {
-        server.middlewares.use((_req, res, next) => {
-          try {
-            res.setHeader('X-Content-Type-Options', 'nosniff');
-            res.setHeader('X-Frame-Options', 'DENY');
-            res.setHeader('X-XSS-Protection', '1; mode=block');
-            res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-            res.setHeader(
-              'Permissions-Policy',
-              'geolocation=(), microphone=(), camera=()'
-            );
-            next();
-          } catch (error) {
-            // Log error but don't crash the server
-            console.error('[Security Headers Middleware] Error:', error);
-            // Continue to next middleware even if headers fail
-            next();
-          }
-        });
+        server.middlewares.use(addSecurityHeaders);
+      },
+      configurePreviewServer(server) {
+        // Local browser verification serves the freshly generated dist tree.
+        // Keep preview headers aligned with dev and the deployment contract.
+        server.middlewares.use(addSecurityHeaders);
       },
       // CSP is owned exclusively by apps/portal/vercel.json in production.
       // Injecting a second CSP via <meta> caused the browser to apply the

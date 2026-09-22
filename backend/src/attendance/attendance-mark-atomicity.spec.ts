@@ -1,8 +1,8 @@
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { AttendanceBulkService } from './attendance-bulk.service';
 import { AttendanceMarkService } from './attendance-mark.service';
+import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 
 type RecordRow = {
   id: string;
@@ -27,9 +27,19 @@ describe('bulk attendance commit atomicity', () => {
   const OTHER_TENANT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const USER = '22222222-2222-4222-8222-222222222222';
   const CLASS = '33333333-3333-4333-8333-333333333333';
+  const ORGANIZATION = '66666666-6666-4666-8666-666666666666';
   const STUDENT_A = '44444444-4444-4444-8444-444444444444';
   const STUDENT_B = '55555555-5555-4555-8555-555555555555';
   const DATE = new Date('2026-08-14T00:00:00.000Z');
+  const AUTHORIZATION = createAttendanceMarkAuthorization({
+    userId: USER,
+    tenantId: TENANT,
+    authorizedRoleRows: [{ role: 'teacher', organization_id: ORGANIZATION }],
+    organizationScope: {
+      tenantWide: false,
+      organizationIds: [ORGANIZATION],
+    },
+  });
 
   function statefulService() {
     const records: RecordRow[] = [
@@ -164,7 +174,7 @@ describe('bulk attendance commit atomicity', () => {
       classes: {
         findFirst: jest.fn().mockResolvedValue({
           class_teacher_id: 'staff-writer-tag',
-          organization_id: null,
+          organization_id: ORGANIZATION,
         }),
       },
       class_subjects: { findFirst: jest.fn() },
@@ -192,6 +202,11 @@ describe('bulk attendance commit atomicity', () => {
         const entriesBefore = entries.map((row) => ({ ...row }));
         try {
           return await callback({
+            classes: (prisma as any).classes,
+            class_sections: (prisma as any).class_sections,
+            class_subjects: (prisma as any).class_subjects,
+            staff: (prisma as any).staff,
+            student_enrollments: (prisma as any).student_enrollments,
             attendance_records: recordApi,
             attendance_entries: entryApi,
           });
@@ -202,11 +217,9 @@ describe('bulk attendance commit atomicity', () => {
         }
       }),
     } as unknown as PrismaService;
-    const bulk = new AttendanceBulkService(prisma);
     const service = new AttendanceMarkService(
       prisma,
       { notifyAbsence: jest.fn() } as unknown as NotificationService,
-      bulk,
       { log: jest.fn() } as unknown as AuditService,
     );
 
@@ -230,12 +243,11 @@ describe('bulk attendance commit atomicity', () => {
 
     await expect(
       db.service.markBulkAttendance(
-        USER,
+        AUTHORIZATION,
         CLASS,
         DATE,
         [STUDENT_A, STUDENT_B],
         'present',
-        ['teacher'],
       ),
     ).rejects.toThrow('WRITER-A-ENTRY-WRITE-FAILED');
 
@@ -257,12 +269,11 @@ describe('bulk attendance commit atomicity', () => {
     const db = statefulService();
 
     const created = await db.service.markBulkAttendance(
-      USER,
+      AUTHORIZATION,
       CLASS,
       DATE,
       [STUDENT_A, STUDENT_B],
       'present',
-      ['teacher'],
     );
     expect(created).toHaveLength(2);
     expect(db.tenantRecords()).toHaveLength(1);
@@ -274,12 +285,11 @@ describe('bulk attendance commit atomicity', () => {
     ]);
 
     const corrected = await db.service.markBulkAttendance(
-      USER,
+      AUTHORIZATION,
       CLASS,
       DATE,
       [STUDENT_A, STUDENT_B],
       'absent',
-      ['teacher'],
     );
     expect(corrected).toHaveLength(2);
     expect(db.tenantRecords()).toHaveLength(1);
@@ -299,22 +309,20 @@ describe('bulk attendance commit atomicity', () => {
     db.failOnce();
     await expect(
       db.service.markBulkAttendance(
-        USER,
+        AUTHORIZATION,
         CLASS,
         DATE,
         [STUDENT_A, STUDENT_B],
         'present',
-        ['teacher'],
       ),
     ).rejects.toThrow('WRITER-A-ENTRY-WRITE-FAILED');
 
     const retried = await db.service.markBulkAttendance(
-      USER,
+      AUTHORIZATION,
       CLASS,
       DATE,
       [STUDENT_A, STUDENT_B],
       'present',
-      ['teacher'],
     );
     expect(retried).toHaveLength(2);
     expect(db.tenantRecords()).toHaveLength(1);

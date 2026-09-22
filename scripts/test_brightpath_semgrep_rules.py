@@ -19,6 +19,27 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / ".claude/semgrep/brightpath-invariants.yml"
 
+ZOD_ERROR_FIXTURE = """\
+import { z, ZodError } from 'zod';
+export function guarded(error: unknown) {
+  if (error instanceof z.ZodError) {
+    return error.errors;
+  }
+}
+export function typed(error: ZodError) { return error.errors; }
+export function parsed(schema: any, input: unknown) {
+  const result = schema.safeParse(input);
+  if (!result.success) return result.error.errors;
+}
+export function bare(error: unknown) {
+  if (error instanceof ZodError) {
+    return error.errors;
+  }
+}
+export function corrected(error: ZodError) { return error.issues; }
+export function business(error: { errors: string[] }) { return error.errors; }
+"""
+
 
 PORTAL_FIXTURE = """\
 export function probe(client: any, invoice: any) {
@@ -149,6 +170,7 @@ def run_fixture(config: str) -> list[dict]:
         config_path.write_text(config, encoding="utf-8")
 
         fixtures = {
+            "apps/portal/src/lib/validation-fixture.ts": ZOD_ERROR_FIXTURE,
             "apps/portal/src/pages/primary/HomeworkTracker.tsx": PORTAL_FIXTURE,
             "apps/portal/src/components/forms/MoneyAlias.tsx": PORTAL_MONEY_ALIAS_FIXTURE,
             "backend/src/probe.service.ts": BACKEND_FIXTURE,
@@ -219,6 +241,10 @@ def behavior_failures(config: str) -> list[str]:
     failures: list[str] = []
 
     expected = {
+        "brightpath-no-obsolete-zod-errors": {
+            ("apps/portal/src/lib/validation-fixture.ts", line)
+            for line in (4, 7, 10, 14)
+        },
         "brightpath-no-supabase-from-in-clients": {
             ("apps/portal/src/pages/primary/HomeworkTracker.tsx", 3),
         },
@@ -271,6 +297,10 @@ def behavior_failures(config: str) -> list[str]:
             failures.append(f"{rule} missed positive canaries: {sorted(missing)}")
 
     forbidden = {
+        "brightpath-no-obsolete-zod-errors": {
+            ("apps/portal/src/lib/validation-fixture.ts", line)
+            for line in (17, 18)
+        },
         "brightpath-no-supabase-from-in-clients": {
             ("apps/portal/src/pages/primary/HomeworkTracker.tsx", 2),
         },
@@ -320,6 +350,11 @@ def main() -> int:
     # fixture oracle rejects each one. These are not textual snapshot tests;
     # every mutation is passed through the real Semgrep engine.
     mutations = {
+        "obsolete validator property guard removed": config.replace(
+            "  - id: brightpath-no-obsolete-zod-errors",
+            "  - id: brightpath-disabled-obsolete-zod-errors",
+            1,
+        ),
         "literal Supabase receiver": config.replace(
             "- pattern: $CLIENT.from(...)", "- pattern: supabase.from(...)", 1
         ),
@@ -410,7 +445,7 @@ def main() -> int:
             print(f"  {failure}")
         return 1
     print(
-        "PASS: Semgrep rule behavior + 15 live mutation proofs "
+        f"PASS: Semgrep rule behavior + {len(mutations)} live mutation proofs "
         "(receiver alias, cross-surface parseFloat, calendar-day exclusion, "
         "service-layer IDOR)"
     )

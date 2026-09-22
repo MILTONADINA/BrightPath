@@ -4,7 +4,7 @@
  *          useTenantAnalytics, useSubscriptionPlans, useSupportTickets,
  *          usePlatformAuditLogs, useSecurityAuditLogs, useScheduledJobs,
  *          useSystemHealth, useLiveActivityFeed, useBulkTenants,
- *          useRateLimitConfigs, usePlatformAuditLogsFiltered,
+ *          usePlatformAuditLogsFiltered,
  *          useAuditLogActions, useAuditLogEntityTypes,
  *          useCustomReports, useCustomReportMutations
  */
@@ -25,7 +25,6 @@ const mockFetchScheduledJobs = vi.fn();
 const mockFetchSystemHealth = vi.fn();
 const mockFetchLiveActivityFeed = vi.fn();
 const mockFetchTenantsWithPlans = vi.fn();
-const mockFetchRateLimitConfigs = vi.fn();
 const mockFetchFilteredAuditLogs = vi.fn();
 const mockFetchAuditLogActions = vi.fn();
 const mockFetchAuditLogEntityTypes = vi.fn();
@@ -46,7 +45,6 @@ vi.mock('@/lib/api/platform', () => ({
   fetchSystemHealth: (...args: unknown[]) => mockFetchSystemHealth(...args),
   fetchLiveActivityFeed: (...args: unknown[]) => mockFetchLiveActivityFeed(...args),
   fetchTenantsWithPlans: (...args: unknown[]) => mockFetchTenantsWithPlans(...args),
-  fetchRateLimitConfigs: (...args: unknown[]) => mockFetchRateLimitConfigs(...args),
   fetchFilteredAuditLogs: (...args: unknown[]) => mockFetchFilteredAuditLogs(...args),
   fetchAuditLogActions: (...args: unknown[]) => mockFetchAuditLogActions(...args),
   fetchAuditLogEntityTypes: (...args: unknown[]) => mockFetchAuditLogEntityTypes(...args),
@@ -72,7 +70,6 @@ import {
   useSystemHealth,
   useLiveActivityFeed,
   useBulkTenants,
-  useRateLimitConfigs,
   useAuditLogActions,
   useAuditLogEntityTypes,
   useCustomReports,
@@ -271,16 +268,6 @@ describe('usePlatform hooks', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     expect(result.current.data).toEqual(tenants);
-  });
-
-  it('useRateLimitConfigs fetches rate limit configurations', async () => {
-    const configs = [{ id: 'cfg-1', endpoint: '/api/auth', limit: 100 }];
-    mockFetchRateLimitConfigs.mockResolvedValue(configs);
-
-    const { result } = renderHook(() => useRateLimitConfigs(), { wrapper });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    expect(result.current.data).toEqual(configs);
   });
 
   it('useAuditLogActions fetches unique audit log actions', async () => {

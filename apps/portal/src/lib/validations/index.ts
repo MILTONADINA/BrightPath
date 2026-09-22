@@ -18,7 +18,7 @@ import { ZodError } from "zod";
 export function formatValidationErrors(error: ZodError): Record<string, string> {
   const errors: Record<string, string> = {};
   
-  error.errors.forEach((err) => {
+  error.issues.forEach((err) => {
     const path = err.path.join(".");
     errors[path] = err.message;
   });
@@ -56,10 +56,12 @@ export function validateRequest<T>(
     return { valid: true, data: validated };
   } catch (error) {
     if (error instanceof ZodError) {
-      const firstError = error.errors[0];
+      const firstError = error.issues[0];
       return {
         valid: false,
-        error: `${firstError.path.join(".")}: ${firstError.message}`,
+        error: firstError
+          ? `${firstError.path.join(".")}: ${firstError.message}`
+          : "Invalid request data",
       };
     }
     return { valid: false, error: "Invalid request data" };

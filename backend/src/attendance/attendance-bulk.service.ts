@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
-import { assertEntriesEnrolledInRecordClasses } from './attendance-entries-enrollment.helper';
+import {
+  assertEntriesEnrolledInRecordClasses,
+  validateStudentEnrollmentsForClass,
+} from './attendance-entries-enrollment.helper';
 import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
 import {
   assertCanMarkEntries,
@@ -19,34 +19,15 @@ export class AttendanceBulkService {
     studentIds: string[],
     classId: string,
     tenantId: string,
+    attendanceDate: Date,
   ): Promise<void> {
-    if (!studentIds.length) return;
-    const enrollments = await this.prisma.student_enrollments.findMany({
-      // INV-TRUTH-004: constrain by the parent class in SQL; a capped section-id
-      // pre-read hid later enrolments and made enrolled students look absent.
-      where: {
-        student_id: { in: studentIds },
-        class_sections: { class_id: classId, tenant_id: tenantId },
-        tenant_id: tenantId,
-        status: { in: ENROLLED_STATUSES },
-        deleted_at: null,
-      },
-      select: { student_id: true },
-      // prisma-scan-allow-unbounded -- INV-TRUTH-004: Prisma applies
-      // `distinct` in JavaScript unless nativeDistinct is enabled. A `take`
-      // here capped duplicate candidate rows before de-duplication, so read the
-      // complete tenant/class-scoped candidates for this <=100-id request.
-      distinct: ['student_id'],
-    });
-    const enrolledIds = new Set(enrollments.map((row) => row.student_id));
-    const unenrolled = studentIds.filter((id) => !enrolledIds.has(id));
-    if (unenrolled.length > 0) {
-      throw new DomainException(
-        ErrorCode.STUDENT_NOT_ENROLLED,
-        `Students not enrolled in this class: ${unenrolled.join(', ')}`,
-        { unenrolledStudentIds: unenrolled },
-      );
-    }
+    return validateStudentEnrollmentsForClass(
+      this.prisma,
+      studentIds,
+      classId,
+      tenantId,
+      attendanceDate,
+    );
   }
 
   async assertEntryRefsInTenant(
@@ -70,8 +51,8 @@ export class AttendanceBulkService {
         this.prisma,
         data,
         tenantId,
-        (ids, classId, tenant) =>
-          this.validateStudentEnrollments(ids, classId, tenant),
+        (ids, classId, tenant, attendanceDate) =>
+          this.validateStudentEnrollments(ids, classId, tenant, attendanceDate),
       );
     }
     return this.prisma.$transaction((tx) =>

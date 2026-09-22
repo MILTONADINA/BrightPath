@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """BrightPath masterpiece loop — a SELF-IMPROVING audit/fix cycle.
 
-One round = detect (N bounded angles) -> calibrate -> triage -> fix (per
-surface, disjoint) -> central verify -> LEARN -> next round. Stops only after
-N consecutive trustworthy, fully-covered rounds find zero actionable defects.
+One round = detect (bounded tasks) -> calibrate -> classify/specify -> fix (per
+surface, disjoint) -> central verify -> record/learn -> next round. Mutable
+learning establishes a complete zero anchor; code convergence then requires
+exactly two fresh-process, fully-covered repeats of that frozen contract to find
+zero actionable defects on the unchanged tree.
 
 Self-improvement is the point. Each round mutates its own inputs:
-  1. fixed_titles grows          -> angles are told what NOT to re-report.
+  1. fixed_titles grows          -> history is retained for later triage only.
   2. learned_failure_classes     -> recurring defect classes reach every brief.
   3. angle_yield tracked         -> detector power is measured, never retired.
   4. harness self-repair         -> complete rounds restore a reduced budget.
@@ -122,13 +124,18 @@ CAUSE_RULES = {
 
 REMEDIES = {
     "no-production-reachability":
-        "REMEDY — PROVE PRODUCTION REACHABILITY BEFORE REPORTING: Name the "
-        "production entry point, route/screen/job, caller chain, and active "
-        "role or capability that lets a real user execute the exact branch. "
-        "A mounted component is still unreachable when no active capability "
-        "can open it. If this proof fails, classify dead/config code accurately; "
-        "do not report a user-facing defect. This requirement moved an "
-        "independent sample from 31% to 88% confirmed.",
+        "REMEDY — PROVE BOTH REACHABILITY AXES BEFORE REPORTING: First name "
+        "the current production entry point, route/screen/job, caller chain, "
+        "and active role/capability, or state that current live impact is "
+        "contained. Then prove whether the exact code is compiled, mounted, "
+        "catalogued, or otherwise admitted for a claimed or intended release "
+        "profile. A temporary/global deny may refute present user impact; it "
+        "does not refute an activation blocker in dormant product code. Only "
+        "code proven dead, removed, or authoritatively out of scope may be "
+        "dismissed on reachability alone. Classify the outcome accurately. "
+        "The original current-impact check moved an independent sample from "
+        "31% to 88% confirmed; this refinement prevents containment from "
+        "laundering dormant defects.",
     "guarded-elsewhere":
         "REMEDY — TRACE THE EFFECTIVE GUARD END TO END: Quote the controller, "
         "service, policy, or caller guard that actually governs the operation "
@@ -252,10 +259,10 @@ def seed_for_round(state, round_dir):
 
 
 # -------------------------------------------------------------- calibration ---
-def collect_result_findings(round_dir):
+def collect_result_findings(round_dir, *, collection=None, root=None):
     """Return findings annotated with their producing result and angle."""
     records = []
-    collection = collect_round_artifacts(round_dir)
+    collection = collection or collect_round_artifacts(round_dir, root=root)
     if collection["outcome"] != "COMPLETE":
         raise ValueError(
             "round is INDETERMINATE: " + "; ".join(collection["reasons"]))
@@ -320,41 +327,19 @@ def count_by(records, key):
     return dict(sorted(Counter(record[key] for record in records).items()))
 
 
-def verifier_command(sample_path, verdict_path):
-    sample_path = Path(sample_path).resolve()
-    verdict_path = Path(verdict_path).resolve()
-    # Keep the entire verifier brief as one shell argument even when it grows
-    # apostrophes, quotes, or other shell-significant text. Embedding
-    # shlex.quote(brief) inside the surrounding double-quoted command
-    # substitution can terminate that outer argument before Codex receives it.
-    brief_b64 = base64.b64encode(VERIFIER_BRIEF.encode("utf-8")).decode("ascii")
-    return (
-        f"codex exec --sandbox read-only -o {shlex.quote(str(verdict_path))} \"$(\n"
-        "  python3 -c 'import base64,sys;sys.stdout.buffer.write(base64.b64decode(sys.argv[1]))' "
-        f"{brief_b64}\n"
-        "  printf '\\n\\n'\n"
-        f"  cat {shlex.quote(str(sample_path))}\n"
-        ")\" < /dev/null"
+def build_calibration_sample(collection, round_dir, n, seed):
+    """Rebuild the exact deterministic sample from validated task results."""
+    round_dir = Path(round_dir).resolve()
+    records = collect_result_findings(
+        round_dir, collection=collection
     )
-
-
-def calibrate_round(state, round_dir, n=16, state_path=STATE,
-                    sample_path=None, emit=True):
-    round_dir = Path(round_dir).expanduser().resolve()
-    collection = collect_round_artifacts(round_dir)
-    if collection["outcome"] != "COMPLETE":
-        raise ValueError(
-            "round is INDETERMINATE: " + "; ".join(collection["reasons"]))
-    records = collect_result_findings(round_dir)
-    if n <= 0:
+    if isinstance(n, bool) or not isinstance(n, int) or n <= 0:
         raise ValueError("--n must be greater than zero")
     if len(records) < n:
         raise ValueError(
-            f"requested {n} calibration findings, but only {len(records)} exist")
-    seed = seed_for_round(state, round_dir)
-    save(state, state_path)
+            f"requested {n} calibration findings, but only {len(records)} exist"
+        )
     selected = stratified_sample(records, n, seed)
-
     numbered = []
     for number, record in enumerate(selected, 1):
         item = dict(record["finding"])
@@ -368,12 +353,12 @@ def calibrate_round(state, round_dir, n=16, state_path=STATE,
             "severity": record["severity"],
         })
         numbered.append(item)
-
-    sample = {
+    return {
         "round": round_identity(round_dir),
         "round_dir": str(round_dir),
         "seed": seed,
-        "dispatch_sha256": file_digest(round_dir / DISPATCH_RECORD),
+        "dispatch_sha256": collection.get("dispatch_sha256")
+        or file_digest(round_dir / DISPATCH_RECORD),
         "source_fingerprint": collection["source_fingerprint"],
         "matrix_fingerprint": collection["matrix_fingerprint"],
         "requested_n": n,
@@ -395,14 +380,55 @@ def calibrate_round(state, round_dir, n=16, state_path=STATE,
         },
         "sample": numbered,
     }
-    sample_path = Path(sample_path) if sample_path else round_dir / "_calibration_sample.json"
+
+
+def verifier_command(sample_path, verdict_path):
+    sample_path = Path(sample_path).resolve()
+    verdict_path = Path(verdict_path).resolve()
+    # Keep the entire verifier brief as one shell argument even when it grows
+    # apostrophes, quotes, or other shell-significant text. Embedding
+    # shlex.quote(brief) inside the surrounding double-quoted command
+    # substitution can terminate that outer argument before Codex receives it.
+    brief_b64 = base64.b64encode(VERIFIER_BRIEF.encode("utf-8")).decode("ascii")
+    return (
+        f"codex exec --sandbox read-only -o {shlex.quote(str(verdict_path))} \"$(\n"
+        "  python3 -c 'import base64,sys;sys.stdout.buffer.write(base64.b64decode(sys.argv[1]))' "
+        f"{brief_b64}\n"
+        "  printf '\\n\\n'\n"
+        f"  cat {shlex.quote(str(sample_path))}\n"
+        ")\" < /dev/null"
+    )
+
+
+def calibrate_round(state, round_dir, n=16, state_path=STATE,
+                    sample_path=None, emit=True, root=None):
+    root = Path(root or ROOT).resolve()
+    round_dir = Path(round_dir).expanduser().resolve()
+    collection = collect_round_artifacts(
+        round_dir,
+        root=root,
+        control_state=state,
+        state_path=state_path,
+    )
+    if collection["outcome"] != "COMPLETE":
+        raise ValueError(
+            "round is INDETERMINATE: " + "; ".join(collection["reasons"]))
+    seed = seed_for_round(state, round_dir)
+    sample = build_calibration_sample(collection, round_dir, n, seed)
+    save(state, state_path)
+    sample_path = (
+        Path(sample_path).expanduser().resolve()
+        if sample_path
+        else round_dir / "_calibration_sample.json"
+    )
     write_json_atomic(sample_path, sample)
     command = verifier_command(
         sample_path, round_dir / "_calibration_verdict.json")
     if emit:
+        numbered = sample["sample"]
         producers = len({item["producer"] for item in numbered})
         severities = ", ".join(sorted({item["severity"] for item in numbered}))
-        print(f"calibration sample: {len(numbered)}/{len(records)} findings; "
+        print(f"calibration sample: {len(numbered)}/{sample['population']['findings']} findings; "
               f"producers={producers}; severities={severities}; seed={seed}")
         print(f"wrote {sample_path}")
         print("READY-TO-RUN VERIFIER COMMAND:")
@@ -415,6 +441,17 @@ def read_strict_json(path):
         return json.loads(Path(path).read_text())
     except json.JSONDecodeError as error:
         raise ValueError(f"{path} is not strict JSON: {error}") from error
+
+
+def read_strict_json_receipt(path):
+    """Parse and hash the same retained receipt bytes in one read."""
+    path = Path(path)
+    payload = path.read_bytes()
+    try:
+        value = json.loads(payload)
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"{path} is not strict JSON: {error}") from error
+    return value, hashlib.sha256(payload).hexdigest()
 
 
 def validate_verdicts(sample, verdict_data):
@@ -522,30 +559,53 @@ def append_remedies(state, causes, round_id, stamp):
 
 
 def ingest_calibration(state, round_dir, verdict_path, stamp, state_path=STATE,
-                       sample_path=None, emit=True):
+                       sample_path=None, emit=True, root=None):
     if not isinstance(stamp, str) or not stamp.strip():
         raise ValueError("--stamp must be a non-empty caller-supplied timestamp")
+    root = Path(root or ROOT).resolve()
     round_dir = Path(round_dir).expanduser().resolve()
-    sample_path = Path(sample_path) if sample_path else round_dir / "_calibration_sample.json"
-    sample = read_strict_json(sample_path)
+    sample_path = (
+        Path(sample_path).expanduser().resolve()
+        if sample_path
+        else round_dir / "_calibration_sample.json"
+    )
+    sample, sample_digest = read_strict_json_receipt(sample_path)
     if not isinstance(sample, dict):
         raise ValueError("calibration sample must be a JSON object")
     if sample.get("round_dir") != str(round_dir):
         raise ValueError("calibration sample belongs to a different round directory")
     if sample.get("seed") != seed_for_round(state, round_dir):
         raise ValueError("calibration sample seed does not match the seed recorded in state")
-    collection = collect_round_artifacts(round_dir)
+    collection = collect_round_artifacts(
+        round_dir,
+        root=root,
+        control_state=state,
+        state_path=state_path,
+    )
     if collection["outcome"] != "COMPLETE":
         raise ValueError(
             "round is INDETERMINATE: " + "; ".join(collection["reasons"]))
-    dispatch_digest = file_digest(round_dir / DISPATCH_RECORD)
+    expected_sample = build_calibration_sample(
+        collection,
+        round_dir,
+        sample.get("requested_n"),
+        sample.get("seed"),
+    )
+    if sample != expected_sample:
+        raise ValueError(
+            "calibration sample is not the exact deterministic dispatch sample"
+        )
+    dispatch_digest = collection.get("dispatch_sha256") or file_digest(
+        round_dir / DISPATCH_RECORD
+    )
     if sample.get("dispatch_sha256") != dispatch_digest:
         raise ValueError("calibration sample belongs to a different dispatch record")
     if sample.get("source_fingerprint") != collection["source_fingerprint"]:
         raise ValueError("calibration sample belongs to a different source fingerprint")
     if sample.get("matrix_fingerprint") != collection["matrix_fingerprint"]:
         raise ValueError("calibration sample belongs to a different matrix fingerprint")
-    verdict_data = read_strict_json(verdict_path)
+    verdict_path = Path(verdict_path).expanduser().resolve()
+    verdict_data, verdict_digest = read_strict_json_receipt(verdict_path)
     verdicts, counts = validate_verdicts(sample, verdict_data)
     n = len(verdicts)
     if n == 0:
@@ -569,11 +629,14 @@ def ingest_calibration(state, round_dir, verdict_path, stamp, state_path=STATE,
         "passed": passed,
         "threshold": pass_threshold,
         "seed": sample["seed"],
-        "sample_sha256": file_digest(sample_path),
+        "sample_sha256": sample_digest,
+        "verdict_path": str(verdict_path),
+        "verdict_sha256": verdict_digest,
         "dispatch_sha256": dispatch_digest,
         "source_fingerprint": collection["source_fingerprint"],
         "matrix_fingerprint": collection["matrix_fingerprint"],
         "timestamp": stamp,
+        "sample_path": str(sample_path),
         "causes": [{"cause": cause, "count": count} for cause, count in causes],
         "amendments_added": added,
     }
@@ -688,33 +751,37 @@ def render_amendments(state):
     return "\n".join(rendered)
 
 
-def render_common(state, tests_line, commits):
-    """Build the shared brief FROM STATE, so every lesson compounds."""
+def render_common(state, _tests_line, _commits):
+    """Build the shared brief without accepting caller-authored truth claims."""
     classes = sorted(state["learned_failure_classes"],
                      key=lambda item: -item["seen"])
     classes_text = "\n".join(
         f"  * [{item['class']} — seen {item['seen']}x] {item['rule']}"
         for item in classes)
-    fixed = state["fixed_titles"]
-    fixed_text = "; ".join(title for title in fixed[-160:])
-    budget = state["harness"]["angle_file_budget"]
-    mode = state.get("next_round_plan", {}).get("mode", "fresh_sweep")
-    if mode == "repeat_sweep":
-        head = f"""=== ROUND {state['round']} — REPEAT SWEEP (THE STOP TEST) ===
-You are re-running the PREVIOUS round's exact question against a tree whose
-findings have since been fixed. This is not a new hunt for new territory — it
-is the convergence test. Zero here means two things at once: the fixes HELD,
-and they INJECTED NOTHING. So spend your budget re-walking the paths the last
-round flagged AND the code that changed around them, not on unrelated modules.
-A regression introduced by last round's fix is the single most valuable thing
-you can find — 8 of 12 findings in one earlier round were exactly that."""
-    else:
-        head = f"=== ROUND {state['round']} — FRESH WHOLE-PLATFORM SATURATION AUDIT ==="
-    return f"""AUTHORIZED pre-launch defensive-security and correctness audit of our OWN codebase. Repo /Users/milto/Projects/BrightPath, branch agent/land-dependabot-222-225. READ-ONLY — you cannot write files; do not try.
+    return f"""AUTHORIZED pre-launch defensive-security and correctness audit of our OWN codebase. Review the exact source-bound BrightPath checkout and assignment supplied by the control plane. READ-ONLY — you cannot write files; do not try.
 
-{head}
-Base: {commits} commits, verified green: {tests_line}, ci-local-gates ALL PASS.
-Consecutive zero-finding rounds so far: {state['consecutive_zero_rounds']} (loop stops at {state['stop_after_consecutive_zeros']}).
+=== FROZEN WHOLE-PLATFORM CONFORMANCE AUDIT ===
+The lifecycle mode, round number, streak, and prior outcome are intentionally
+absent. They are receipt state, not evidence about the bytes under review.
+
+=== PERMANENT SPECIFICATION-INTEGRITY QUESTION ===
+What objective evidence shows that the proposed specification is the correct,
+current, complete-enough expression of the approved user and operational
+outcome—and what evidence would prove that specification wrong?
+
+=== PERMANENT IMPLEMENTATION-CONFORMANCE QUESTION ===
+What objective evidence proves this change satisfies the approved specification
+in the real target environment—and how will we detect, contain, and reverse it
+if it is wrong?
+
+For each candidate, distinguish verified facts from assumptions and identify
+the violated clause (or NEW-CLAUSE), observable acceptance failure, real trigger
+and wrong outcome, independent executable proof, production detection signal,
+and containment/rollback/forward-recovery control. Do not use this detector's
+own conclusion as its proof. A material ambiguity in product behaviour,
+architecture, data, security, privacy, compliance, compatibility, cost,
+production access, or irreversible work is INDETERMINATE rather than permission
+to guess.
 
 === FAILURE CLASSES THIS CODEBASE HAS ACTUALLY PRODUCED — HUNT THESE FIRST ===
 {classes_text}
@@ -723,13 +790,28 @@ Consecutive zero-finding rounds so far: {state['consecutive_zero_rounds']} (loop
 These are empirical corrections from adversarially refuted findings. Most recent first.
 {render_amendments(state)}
 
-=== HARD BUDGET (read-only agents cannot write files; only MESSAGES survive) ===
- * Examine at most ~{budget} files. Depth on high-risk paths beats breadth.
- * EMIT EARLY: after ~15 files output your complete findings JSON as a message, then continue and RE-EMIT the updated JSON after each pass. An unemitted finding is DESTROYED if you hit the context limit. Six angles already died that way and only two findings were recoverable.
- * Your FINAL message must also be the complete JSON.
+=== REACHABILITY HAS TWO INDEPENDENT AXES ===
+For every candidate, prove both (1) current-impact reachability under the exact
+active production profile and (2) activation reachability under any claimed or
+intended profile that admits this compiled, mounted, catalogued, or otherwise
+shipped code. A temporary release guard, disabled profile, kill switch, or
+global deny can contain present risk and lower current-impact severity. It
+CANNOT prove the dormant implementation conforms, erase an activation blocker,
+or make code intended for later enablement dead. If current impact is contained
+but activation would expose the defect, report it explicitly as an activation
+blocker. Reachability refutes the candidate only when the exact code is proven
+dead/removed or authoritatively out of scope, not merely disabled by temporary
+containment.
+
+=== CLOSED ASSIGNMENT CONTRACT ===
+ * Review every assigned path and byte. Do not self-select a smaller sample.
+ * If any assigned input cannot be reviewed or any context, tool, time, or output
+   limit is reached, report incomplete coverage; that execution cannot be clean.
+ * Preserve every candidate finding in the execution event stream and return the
+   complete set in the final JSON.
 
 === DEFAULT TO REFUTING YOUR OWN CANDIDATE ===
-Quote the code that proves it. Three real findings beat twenty speculative ones. A prior scan produced NINE hard-delete claims and an adversarial verifier REFUTED ALL NINE with quoted lines — the service layer already guarded every path. An EMPTY list from a thorough auditor is the most valuable result you can return and WILL be trusted.
+Quote the code that proves it. Three real findings beat twenty speculative ones. A prior scan produced NINE hard-delete claims and an adversarial verifier REFUTED ALL NINE with quoted lines — the service layer already guarded every path. An empty list qualifies only when the control plane independently proves complete admitted coverage and detector power.
 
 === INVARIANTS THAT DECIDE MOST FINDINGS ===
 - Backend Prisma runs as service_role and BYPASSES RLS; explicit tenant_id in every WHERE is the ONLY backend isolation. A migration-level RLS gap does NOT by itself leak through the backend — judge which client can actually reach the table.
@@ -739,14 +821,17 @@ Quote the code that proves it. Three real findings beat twenty speculative ones.
 - Student soft-delete retains financial/academic history BY DESIGN.
 - ABSENCE OF EVIDENCE IS NOT EVIDENCE OF A DEFECT. apps/flutter/android/app/google-services.json is REAL and gitignored — a past round DELETED it reasoning from its absence in git. Name the innocent explanation you ruled out.
 
-=== ALREADY FIXED — DO NOT RE-REPORT ({len(fixed)} items) ===
-{fixed_text}
+=== HISTORY IS NEVER A SKIP LIST ===
+Historical findings may be used only after detection for deduplication and regression
+classification. If an assigned path exhibits a previously fixed defect, detect it again and classify it as a regression. Never suppress a candidate because it looks familiar.
 
 A FINDING is a concrete defect with a named trigger and a named wrong outcome: data lost/corrupted/leaked; money miscomputed; auth or entitlement bypassed; a user blocked from a core workflow; or a check that cannot fail. Not style. Not hypotheticals. RANK HONESTLY — a duplicate SMS is not a high; a cross-tenant leak is.
 
 === OUTPUT — FINAL MESSAGE IS STRICT JSON ONLY, no fences ===
-{{"angle":"<name>","examined":["..."],"findings":[{{"title":"","severity":"critical|high|medium|low","file":"path:line","trigger":"","wrong_outcome":"","evidence":"","ruled_out":"","fix_sketch":""}}]}}
-Emit "findings": [] if you found nothing.
+Use the exact canonical output schema and execution/assignment values supplied
+by the runner. Include every required field; this shared brief intentionally
+does not duplicate the schema. Emit "findings": [] only if you found nothing,
+and report coverage honestly even when the findings list is empty.
 """
 
 
@@ -973,7 +1058,9 @@ def _read_exit_status(path, label, reasons):
     return code
 
 
-def collect_round_artifacts(round_dir, root=None):
+def collect_round_artifacts(
+    round_dir, root=None, *, control_state=None, state_path=None
+):
     """Strictly collect the exact task set declared by ``_dispatch.json``.
 
     Nothing is inferred from a filename glob. Missing, duplicate, malformed,
@@ -996,6 +1083,110 @@ def collect_round_artifacts(round_dir, root=None):
     if not isinstance(dispatch, dict):
         reasons.append("_dispatch.json must be an object")
         dispatch = {}
+    if (control_state is None) != (state_path is None):
+        return {
+            "outcome": "INDETERMINATE",
+            "reasons": [
+                "mutable control-state validation requires both state and state_path"
+            ],
+            "dispatch": dispatch,
+            "artifacts": [],
+            "source_fingerprint": None,
+            "matrix_fingerprint": None,
+        }
+
+    # Schema-v4 bounded rounds are owned by the control plane.  Do not grow a
+    # second, inevitably drifting validator here: learning may consume their
+    # artifacts only after the same receipt graph used by anchor/repeat
+    # qualification has accepted the dispatch.  The legacy schema-v2 parser
+    # below remains solely for historical diagnostic fixtures.
+    try:
+        from scripts.masterpiece import control_plane
+    except ImportError:
+        try:
+            import control_plane
+        except ImportError:
+            control_plane = None
+    if (
+        control_plane is not None
+        and dispatch.get("schema_version")
+        == control_plane.PARTITION_DISPATCH_VERSION
+    ):
+        canonical_reachable = root / control_plane.CANONICAL_REACHABLE_PATH
+        try:
+            validated = control_plane.validate_partition_dispatch(
+                dispatch_path,
+                canonical_reachable,
+                round_dir,
+                expected_root=root,
+                allow_mutable_control_state=control_state is not None,
+            )
+            if control_state is not None:
+                validate_calibration_handoff_state(
+                    control_state,
+                    validated["dispatch_state"],
+                    round_dir,
+                    state_path,
+                    validated,
+                    root=root,
+                    control_plane=control_plane,
+                )
+            validated_results = {
+                artifact["task_id"]: artifact["result"]
+                for artifact in validated["artifacts"]
+            }
+            if len(validated_results) != len(validated["artifacts"]):
+                raise ValueError("validated bounded artifacts duplicate a task id")
+            artifacts = []
+            for task in validated["dispatch"]["tasks"]:
+                result_path = round_dir / task["artifact_path"]
+                if task["id"] not in validated_results:
+                    raise ValueError(
+                        f"validated bounded artifact is missing task {task['id']}"
+                    )
+                result = validated_results.pop(task["id"])
+                assigned = {}
+                for segment in task["assigned_files"]:
+                    relative = segment["path"]
+                    digest = segment["file_sha256"]
+                    prior = assigned.get(relative)
+                    if prior is not None and prior != digest:
+                        raise ValueError(
+                            f"task {task['id']} has conflicting source digests "
+                            f"for {relative}"
+                        )
+                    assigned[relative] = digest
+                artifacts.append(
+                    {
+                        "task": task,
+                        "path": result_path,
+                        "data": result,
+                        "assigned_files": assigned,
+                    }
+                )
+            if validated_results:
+                raise ValueError("validated bounded artifacts contain extra task ids")
+        except (control_plane.ContractError, OSError, ValueError, KeyError) as error:
+            return {
+                "outcome": "INDETERMINATE",
+                "reasons": [f"bounded dispatch is invalid: {error}"],
+                "dispatch": dispatch,
+                "artifacts": [],
+                "source_fingerprint": None,
+                "matrix_fingerprint": None,
+            }
+        return {
+            "outcome": "COMPLETE",
+            "reasons": [],
+            "dispatch": validated["dispatch"],
+            "artifacts": artifacts,
+            "source_fingerprint": validated["dispatch"]["source"][
+                "pre_tree_fingerprint"
+            ],
+            "matrix_fingerprint": validated["dispatch"]["matrix_fingerprint"],
+            "dispatch_sha256": validated["dispatch_sha256"],
+        }
+
     if dispatch.get("schema_version") != DISPATCH_SCHEMA_VERSION:
         reasons.append(
             f"dispatch schema_version must be {DISPATCH_SCHEMA_VERSION}")
@@ -1325,13 +1516,22 @@ def validate_ledger_bootstrap_provenance(ledger, root=None):
         raise ValueError(f"audit ledger has no valid zero-bootstrap provenance: {error}") from error
 
 
-def validate_learnable_dispatch(round_dir, reachable_path, root=None):
+def validate_learnable_dispatch(
+    round_dir,
+    reachable_path,
+    root=None,
+    *,
+    control_state=None,
+    state_path=None,
+):
     """Require the shared exact bounded-matrix contract before learning."""
     root = Path(root or ROOT).resolve()
     round_dir = Path(round_dir).expanduser().resolve()
     canonical_reachable = root / "scripts/masterpiece/reachable_files.json"
     if Path(reachable_path).expanduser().resolve() != canonical_reachable:
         return ["learn requires the canonical reachable inventory in the audited checkout"]
+    if (control_state is None) != (state_path is None):
+        return ["learnable dispatch requires both mutable state and state_path"]
     try:
         dispatch = read_strict_json(round_dir / DISPATCH_RECORD)
     except (OSError, ValueError) as error:
@@ -1349,13 +1549,24 @@ def validate_learnable_dispatch(round_dir, reachable_path, root=None):
         except ImportError as error:
             return [f"cannot load the shared partition contract: {error}"]
     try:
-        control_plane.validate_partition_dispatch(
+        validated = control_plane.validate_partition_dispatch(
             round_dir / DISPATCH_RECORD,
             canonical_reachable,
             round_dir,
             expected_root=root,
+            allow_mutable_control_state=True,
         )
-    except control_plane.ContractError as error:
+        if control_state is not None:
+            validate_calibration_handoff_state(
+                control_state,
+                validated["dispatch_state"],
+                round_dir,
+                state_path,
+                validated,
+                root=root,
+                control_plane=control_plane,
+            )
+    except (control_plane.ContractError, OSError, ValueError, KeyError) as error:
         return [f"learnable bounded dispatch is invalid: {error}"]
     return []
 
@@ -1752,6 +1963,246 @@ def validate_qualification(round_dir, collection, coverage, root=None):
     return reasons
 
 
+def validate_calibration_handoff_state(
+    state,
+    dispatch_state,
+    round_dir,
+    state_path,
+    validated_dispatch,
+    *,
+    root,
+    control_plane,
+):
+    """Accept only the calibration delta authorized after this dispatch.
+
+    The immutable baseline is read from the dispatch's source commit by the
+    control plane.  This validator then binds the exact live state bytes to the
+    caller and permits only the deterministic round seed plus one replayable
+    calibration receipt/remedy transition.  Product and harness inputs remain
+    governed by the dispatch source manifest and cannot use this exception.
+    """
+    root = Path(root).resolve()
+    round_dir = Path(round_dir).resolve()
+    canonical_state = root / "scripts/masterpiece/state.json"
+    if Path(state_path).expanduser().resolve() != canonical_state:
+        raise ValueError(
+            "schema-v4 calibration handoff requires the canonical checkout state"
+        )
+    if not isinstance(state, dict) or not isinstance(dispatch_state, dict):
+        raise ValueError("calibration handoff state and dispatch baseline must be objects")
+
+    with control_plane.RetainedFileCapture(
+        canonical_state, "calibration handoff state"
+    ) as state_capture:
+        live_state = state_capture.json()
+        if live_state != state:
+            raise ValueError(
+                "calibration handoff state differs from its atomic on-disk input"
+            )
+        state_capture.assert_unchanged()
+
+    mutable_keys = {"calibration", "calibration_history", "brief_amendments"}
+    if set(live_state) != set(dispatch_state):
+        raise ValueError(
+            "calibration handoff added or removed a canonical state field"
+        )
+    changed_outside_handoff = sorted(
+        key
+        for key in live_state
+        if key not in mutable_keys and live_state[key] != dispatch_state[key]
+    )
+    if changed_outside_handoff:
+        raise ValueError(
+            "calibration handoff changed non-calibration state: "
+            + ", ".join(changed_outside_handoff)
+        )
+
+    baseline_calibration = dispatch_state.get("calibration")
+    live_calibration = live_state.get("calibration")
+    if not isinstance(baseline_calibration, dict) or not isinstance(
+        live_calibration, dict
+    ):
+        raise ValueError("calibration handoff requires object calibration state")
+    if set(live_calibration) != set(baseline_calibration):
+        raise ValueError("calibration handoff changed the calibration schema")
+    for key in baseline_calibration:
+        if key != "round_seeds" and live_calibration[key] != baseline_calibration[key]:
+            raise ValueError(f"calibration handoff changed calibration.{key}")
+
+    baseline_seeds = baseline_calibration.get("round_seeds")
+    live_seeds = live_calibration.get("round_seeds")
+    if not isinstance(baseline_seeds, dict) or not isinstance(live_seeds, dict):
+        raise ValueError("calibration round_seeds must be objects")
+    for key, value in baseline_seeds.items():
+        if live_seeds.get(key) != value:
+            raise ValueError("calibration handoff changed a committed round seed")
+    round_key = str(round_dir)
+    added_seed_keys = set(live_seeds) - set(baseline_seeds)
+    if added_seed_keys - {round_key}:
+        raise ValueError("calibration handoff added a seed for another round")
+    if round_key in live_seeds:
+        master_seed = baseline_calibration.get("master_seed")
+        if isinstance(master_seed, bool) or not isinstance(master_seed, int):
+            raise ValueError("calibration master_seed must be an integer")
+        expected_seed = int.from_bytes(
+            hashlib.sha256(f"{master_seed}::{round_key}".encode()).digest()[:8],
+            "big",
+        )
+        if live_seeds[round_key] != expected_seed:
+            raise ValueError("calibration handoff round seed is not deterministic")
+
+    baseline_history = dispatch_state.get("calibration_history")
+    live_history = live_state.get("calibration_history")
+    if not isinstance(baseline_history, list) or not isinstance(live_history, list):
+        raise ValueError("calibration_history must be an array")
+    if live_history[: len(baseline_history)] != baseline_history:
+        raise ValueError("calibration handoff changed committed calibration history")
+    added_history = live_history[len(baseline_history) :]
+    if len(added_history) > 1:
+        raise ValueError("calibration handoff added more than one receipt")
+
+    baseline_amendments = dispatch_state.get("brief_amendments")
+    live_amendments = live_state.get("brief_amendments")
+    if not isinstance(baseline_amendments, list) or not isinstance(
+        live_amendments, list
+    ):
+        raise ValueError("brief_amendments must be arrays")
+    if not added_history:
+        if live_amendments != baseline_amendments:
+            raise ValueError("calibration handoff changed remedies without a receipt")
+        return
+
+    entry = added_history[0]
+    entry_keys = {
+        "round",
+        "round_dir",
+        "n",
+        "counts",
+        "rates",
+        "confirm_rate",
+        "passed",
+        "threshold",
+        "seed",
+        "sample_path",
+        "sample_sha256",
+        "verdict_path",
+        "verdict_sha256",
+        "dispatch_sha256",
+        "source_fingerprint",
+        "matrix_fingerprint",
+        "timestamp",
+        "causes",
+        "amendments_added",
+    }
+    if not isinstance(entry, dict) or set(entry) != entry_keys:
+        raise ValueError("calibration handoff receipt schema is not exact")
+    for key in ("sample_path", "verdict_path", "timestamp"):
+        if not isinstance(entry[key], str) or not entry[key].strip():
+            raise ValueError(f"calibration handoff receipt {key} is invalid")
+    for key in ("sample_sha256", "verdict_sha256"):
+        if not is_sha256(entry[key]):
+            raise ValueError(f"calibration handoff receipt {key} is invalid")
+    sample_path = Path(entry["sample_path"]).expanduser().resolve()
+    verdict_path = Path(entry["verdict_path"]).expanduser().resolve()
+    with control_plane.RetainedFileCapture(
+        sample_path,
+        "calibration handoff sample",
+        entry["sample_sha256"],
+    ) as sample_capture:
+        sample = sample_capture.json()
+        sample_capture.assert_unchanged()
+    with control_plane.RetainedFileCapture(
+        verdict_path,
+        "calibration handoff verdict",
+        entry["verdict_sha256"],
+    ) as verdict_capture:
+        verdict_data = verdict_capture.json()
+        verdict_capture.assert_unchanged()
+
+    dispatch = validated_dispatch["dispatch"]
+    dispatch_digest = validated_dispatch["dispatch_sha256"]
+    if (
+        sample.get("round") != round_identity(round_dir)
+        or sample.get("round_dir") != round_key
+        or sample.get("seed") != live_seeds.get(round_key)
+        or sample.get("dispatch_sha256") != dispatch_digest
+        or sample.get("source_fingerprint")
+        != dispatch["source"]["pre_tree_fingerprint"]
+        or sample.get("matrix_fingerprint") != dispatch["matrix_fingerprint"]
+    ):
+        raise ValueError("calibration handoff sample binding is stale")
+    tasks = {task["id"]: task for task in dispatch["tasks"]}
+    sample_collection = {
+        "outcome": "COMPLETE",
+        "dispatch_sha256": dispatch_digest,
+        "source_fingerprint": dispatch["source"]["pre_tree_fingerprint"],
+        "matrix_fingerprint": dispatch["matrix_fingerprint"],
+        "artifacts": [
+            {
+                "task": tasks[artifact["task_id"]],
+                "path": round_dir / tasks[artifact["task_id"]]["artifact_path"],
+                "data": artifact["result"],
+            }
+            for artifact in validated_dispatch["artifacts"]
+        ],
+    }
+    expected_sample = build_calibration_sample(
+        sample_collection, round_dir, sample.get("requested_n"), sample["seed"]
+    )
+    if sample != expected_sample:
+        raise ValueError(
+            "calibration handoff sample is not the exact deterministic dispatch sample"
+        )
+    verdicts, counts = validate_verdicts(sample, verdict_data)
+    count_values = {
+        name: counts[name] for name in ("confirmed", "refuted", "uncertain")
+    }
+    rates = {name: count_values[name] / len(verdicts) for name in count_values}
+    threshold = baseline_calibration.get("pass_threshold")
+    if (
+        isinstance(threshold, bool)
+        or not isinstance(threshold, (int, float))
+        or not 0 <= threshold <= 1
+    ):
+        raise ValueError("calibration pass_threshold must be a number from zero to one")
+    passed = rates["confirmed"] >= threshold
+    causes = diagnose_refutations(verdicts)
+    cause_values = [{"cause": cause, "count": count} for cause, count in causes]
+    expected_entry = {
+        "round": round_identity(round_dir),
+        "round_dir": round_key,
+        "n": len(verdicts),
+        "counts": count_values,
+        "rates": rates,
+        "confirm_rate": rates["confirmed"],
+        "passed": passed,
+        "threshold": threshold,
+        "seed": sample["seed"],
+        "sample_path": str(sample_path),
+        "sample_sha256": sample_capture.sha256,
+        "verdict_path": str(verdict_path),
+        "verdict_sha256": verdict_capture.sha256,
+        "dispatch_sha256": dispatch_digest,
+        "source_fingerprint": dispatch["source"]["pre_tree_fingerprint"],
+        "matrix_fingerprint": dispatch["matrix_fingerprint"],
+        "timestamp": entry["timestamp"],
+        "causes": cause_values,
+        "amendments_added": entry["amendments_added"],
+    }
+    if entry != expected_entry:
+        raise ValueError("calibration handoff receipt does not replay exactly")
+
+    replay_state = json.loads(json.dumps(dispatch_state))
+    replay_added = append_remedies(
+        replay_state, causes, round_identity(round_dir), entry["timestamp"]
+    )
+    if (
+        entry["amendments_added"] != replay_added
+        or live_amendments != replay_state["brief_amendments"]
+    ):
+        raise ValueError("calibration handoff remedy transition does not replay exactly")
+
+
 def mechanical_calibration_entry(entry):
     """True only for entries `ingest_calibration` itself wrote."""
     return (isinstance(entry, dict)
@@ -1761,7 +2212,13 @@ def mechanical_calibration_entry(entry):
             and isinstance(entry.get("counts"), dict)
             and isinstance(entry.get("timestamp"), str)
             and bool(entry["timestamp"].strip())
+            and isinstance(entry.get("sample_path", "legacy"), str)
+            and bool(entry.get("sample_path", "legacy").strip())
             and is_sha256(entry.get("sample_sha256"))
+            and isinstance(entry.get("verdict_path", "legacy"), str)
+            and bool(entry.get("verdict_path", "legacy").strip())
+            and ("verdict_sha256" not in entry
+                 or is_sha256(entry.get("verdict_sha256")))
             and is_sha256(entry.get("dispatch_sha256"))
             and is_sha256(entry.get("source_fingerprint"))
             and is_sha256(entry.get("matrix_fingerprint")))
@@ -1913,7 +2370,16 @@ def learn_round(state, round_dir, state_path=STATE,
                 wave_reports=None, emit=True, root=None):
     root = Path(root or ROOT).resolve()
     round_dir = Path(round_dir).expanduser().resolve()
-    collection = collect_round_artifacts(round_dir, root=root)
+    canonical_state_path = root / "scripts/masterpiece/state.json"
+    uses_canonical_state = (
+        Path(state_path).expanduser().resolve() == canonical_state_path
+    )
+    collection = collect_round_artifacts(
+        round_dir,
+        root=root,
+        control_state=state if uses_canonical_state else None,
+        state_path=state_path if uses_canonical_state else None,
+    )
     refusal_reasons = []
     if collection["outcome"] != "COMPLETE":
         refusal_reasons.extend(collection["reasons"])
@@ -1923,7 +2389,13 @@ def learn_round(state, round_dir, state_path=STATE,
             "dispatch round does not match the current state round")
     if collection["outcome"] == "COMPLETE":
         refusal_reasons.extend(
-            validate_learnable_dispatch(round_dir, reachable_path, root=root)
+            validate_learnable_dispatch(
+                round_dir,
+                reachable_path,
+                root=root,
+                control_state=state if uses_canonical_state else None,
+                state_path=state_path if uses_canonical_state else None,
+            )
         )
     findings = (findings_from_collection(collection)
                 if collection["outcome"] == "COMPLETE" else [])
@@ -2102,268 +2574,42 @@ def _fixture_inventory(base, paths):
     return {"fingerprint": manifest_fingerprint(files), "files": files}
 
 
-def _write_fixture_bootstrap_ledger(case, root, audited):
-    """Exercise the production bootstrap writer for legacy-loop self-tests."""
-    try:
-        from scripts.masterpiece import control_plane
-    except ImportError:
-        import control_plane
-
-    reachable_path = root / "scripts/masterpiece/reachable_files.json"
-    angles_manifest = root / "scripts/masterpiece/angles/manifest.json"
-    manifest = read_strict_json(angles_manifest)
-    self_review_ref = next(
-        task["pinned_ref"] for task in manifest["tasks"]
-        if task.get("kind") == "self_review"
-    )
-    prompt_path = case / "bootstrap-prompt.txt"
-    prompt_path.write_text("FROZEN FIXTURE QUESTION\n")
-    plan_path = case / "bootstrap-plan.json"
-    plan = control_plane.create_partition_plan(
-        root,
-        reachable_path,
-        "scripts/masterpiece/angles/manifest.json",
-        self_review_ref,
-        prompt_path,
-        plan_path,
-    )
-    evidence = case / "bootstrap" / "r899"
-    evidence.mkdir(parents=True)
-    (evidence / "_common.txt").write_bytes(prompt_path.read_bytes())
-    reachable = control_plane.load_reachable(reachable_path)
-    snapshot = control_plane.require_clean_snapshot(root, explicit_paths=reachable)
-    source_digests = {item["path"]: item["sha256"] for item in snapshot["manifest"]}
-    tasks = []
-    for declared in plan["tasks"]:
-        task_id = declared["id"]
-        assigned_files = [
-            {"path": path, "sha256": source_digests[path]}
-            for path in declared["assigned_paths"]
-        ]
-        artifact = {
-            "angle": task_id,
-            "examined": declared["assigned_paths"],
-            "coverage": {
-                "assigned_file_count": len(assigned_files),
-                "reviewed_file_count": len(assigned_files),
-                "limit_hit": False,
-            },
-            "findings": [],
-        }
-        artifact_path = evidence / f"{task_id}.json"
-        write_json_atomic(artifact_path, artifact)
-        (evidence / f"{task_id}.status").write_text("exit 0\n")
-        task = {
-            **{
-                key: declared[key]
-                for key in (
-                    "id", "angle_id", "shard", "angle_scope_sha256", "kind",
-                    "pinned_ref", "brief_path", "brief_sha256",
-                )
-            },
-            "prompt_sha256": hashlib.sha256(
-                f"fixture prompt {task_id}".encode()
-            ).hexdigest(),
-            "assigned_files": assigned_files,
-            "source_fingerprint": snapshot["fingerprint"],
-            "status": "completed",
-            "exit_code": 0,
-            "artifact_path": f"{task_id}.json",
-            "artifact_sha256": file_digest(artifact_path),
-            "artifact_valid": True,
-            "artifact_error": None,
-            "status_file": f"{task_id}.status",
-            "resumed": False,
-        }
-        tasks.append(task)
-    assignments = {}
-    for task in tasks:
-        for item in task["assigned_files"]:
-            record = assignments.setdefault(
-                item["path"], {**item, "tasks": []}
-            )
-            record["tasks"].append(task["id"])
-    dispatch = {
-        "schema_version": DISPATCH_SCHEMA_VERSION,
-        "outcome": "COMPLETE",
-        "complete": True,
-        "round": 899,
-        "round_dir": str(evidence.resolve()),
-        "raw_mode": "fresh_sweep",
-        "mode": "fresh_sweep",
-        "bounded_partition": True,
-        "matrix_fingerprint": None,
-        "matrix_contract": plan["matrix_contract"],
-        "anchor_id": None,
-        "question_fingerprint": plan["matrix_id"],
-        "qualification": {
-            "eligible": False,
-            "recovery": False,
-            "preconditions_met": False,
-            "clean_source": True,
-            "anchor_eligible": True,
-            "anchor_preconditions_met": True,
-            "anchor_reasons": [],
-            "active_writers_declared": 0,
-            "exclusive_lock": {
-                "held": True,
-                "owner": "fixture:899",
-                "token": "fixture-bootstrap-token",
-                "path": str((evidence.parent / ".run-round.lock").resolve()),
-            },
-            "retirement_forbidden": False,
-            "reasons": [
-                "bounded partition establishes an anchor; it is not a repeat qualification",
-                "mode fresh_sweep does not count",
-            ],
-        },
-        "expected_tasks": [task["id"] for task in tasks],
-        "completed_tasks": [task["id"] for task in tasks],
-        "incomplete_tasks": [],
-        "task_count": len(tasks),
-        "assigned_files": [assignments[path] for path in sorted(assignments)],
-        "source": {
-            "repo_root": str(root.resolve()),
-            "head": snapshot["head"],
-            "base_tree": subprocess.run(
-                ["git", "rev-parse", "HEAD^{tree}"], cwd=root, check=True,
-                text=True, capture_output=True,
-            ).stdout.strip(),
-            "pre_tree_fingerprint": snapshot["fingerprint"],
-            "post_tree_fingerprint": snapshot["fingerprint"],
-            "moved": False,
-            "manifest": snapshot["manifest"],
-        },
-        "manifest": {
-            "path": str(plan_path.resolve()),
-            "sha256": file_digest(plan_path),
-        },
-        "tasks": tasks,
-        "quota_block": None,
-        "phase": "terminal",
-    }
-    dispatch["matrix_fingerprint"] = control_plane._partition_matrix_fingerprint(
-        dispatch
-    )
-    dispatch_path = evidence / DISPATCH_RECORD
-    write_json_atomic(dispatch_path, dispatch)
-    control_plane.bootstrap_ledger(
-        dispatch_path,
-        reachable_path,
-        audited,
-        expected_root=root,
-    )
-    subprocess.run(
-        ["git", "add", "scripts/masterpiece/audited_files.json"],
-        cwd=root,
-        check=True,
-        capture_output=True,
-    )
-    subprocess.run(
-        [
-            "git", "-c", "user.name=Loop Test",
-            "-c", "user.email=test@example.com",
-            "commit", "-qm", "publish immutable audit ledger",
-        ],
-        cwd=root,
-        check=True,
-        capture_output=True,
-    )
-
-
 def _qualification_fixture(parent, mode="repeat_sweep", findings=None):
-    case = Path(tempfile.mkdtemp(prefix="case-", dir=parent))
-    root = case / "repo"
-    round_dir = case / "rounds" / "r900"
-    round_dir.mkdir(parents=True)
-    tracked = {
-        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md": "INV self test\n",
-        "docs/audit/VERIFICATION.md": "verify\n",
-        "scripts/masterpiece/loop.py": "# harness\n",
+    """Legacy diagnostic receipts over a genuinely process-verified bootstrap.
+
+    Handwritten schema-v1 qualification is intentionally retained below only
+    to prove the legacy learner cannot publish clean-sweep credit. The ledger
+    origin must instead come from today's complete calibrated detector graph.
+    """
+    from unittest.mock import patch
+    try:
+        from scripts.masterpiece import test_control_plane as fixtures
+    except ImportError:
+        import test_control_plane as fixtures
+
+    case = Path(tempfile.mkdtemp(prefix="case-", dir=parent)).resolve()
+    legacy_inputs = {
+        "docs/audit/VERIFICATION.md": "diagnostic verification fixture\n",
+        "scripts/masterpiece/loop.py": "# diagnostic harness fixture\n",
         "scripts/masterpiece/run-round.sh": "#!/bin/sh\n",
-        "scripts/masterpiece/reachable_files.json":
-            json.dumps(["src/a.py", "src/b.py"]) + "\n",
-        "scripts/masterpiece/angles/c1.txt": "sweep a\n",
-        "scripts/masterpiece/angles/c2.txt": "review b\n",
-        "scripts/masterpiece/angles/manifest.json": json.dumps({
-            "schema_version": 1,
-            "tasks": [
-                {
-                    "id": "c1", "kind": "sweep", "brief": "c1.txt",
-                    "include": ["**"],
-                },
-                {
-                    "id": "c2", "kind": "self_review", "brief": "c2.txt",
-                    "pinned_ref": "HEAD", "assignment": "pinned_diff",
-                    "include": ["**"],
-                },
-            ],
-        }) + "\n",
         "scripts/ci-local-gates.sh": "#!/bin/sh\n",
-        "scripts/canonical-backend-verification.mjs": "// verify\n",
-        "supabase/migrations/001_fixture.sql": "select 1;\n",
-        ".github/workflows/ci.yml": "name: fixture\n",
-        "packages/shared/index.ts": "export const fixture = true;\n",
-        "apps/flutter/pubspec.yaml": "name: fixture\n",
-        "apps/flutter/pubspec.lock": "packages: {}\n",
-        "apps/flutter/android/build.gradle.kts": "// android fixture\n",
-        "apps/flutter/ios/Runner/Info.plist": "<plist/>\n",
+        "scripts/canonical-backend-verification.mjs": "// diagnostic fixture\n",
         "src/a.py": "A = 1\n",
         "src/b.py": "B = 2\n",
     }
-    for relative, content in tracked.items():
-        path = root / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content)
-    for command in (
-        ["git", "init", "-q", str(root)],
-        ["git", "-C", str(root), "config", "user.email", "test@example.com"],
-        ["git", "-C", str(root), "config", "user.name", "Loop Test"],
-        ["git", "-C", str(root), "add", "."],
-        ["git", "-C", str(root), "commit", "-q", "-m", "fixture"],
-    ):
-        subprocess.run(command, check=True, capture_output=True)
-    (root / "src/review.py").write_text("REVIEW = True\n")
-    subprocess.run(["git", "-C", str(root), "add", "src/review.py"], check=True)
-    subprocess.run(
-        ["git", "-C", str(root), "commit", "-qm", "review target"],
-        check=True,
+    # This affects only fixture setup inside the self-test process. Every input
+    # is admitted before the corpus is sealed and the detector is executed.
+    with patch.dict(fixtures.MANDATORY_FIXTURE_FILES, legacy_inputs):
+        partition = fixtures.PartitionFixture(case, bind_repeat=False)
+    root = partition.root
+    reachable = partition.reachable
+    audited = partition.ledger_path
+    fixtures.control.bootstrap_ledger(
+        partition.dispatch_path, reachable, audited, expected_root=root,
     )
-    review_ref = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "HEAD"],
-        check=True,
-        text=True,
-        capture_output=True,
-    ).stdout.strip()
-    manifest_path = root / "scripts/masterpiece/angles/manifest.json"
-    manifest = read_strict_json(manifest_path)
-    next(task for task in manifest["tasks"]
-         if task.get("kind") == "self_review")["pinned_ref"] = review_ref
-    write_json_atomic(manifest_path, manifest)
-    write_json_atomic(
-        root / "scripts/masterpiece/state.json",
-        {"round": 899, "retired_angles": []},
-    )
-    subprocess.run(
-        [
-            "git", "-C", str(root), "add",
-            "scripts/masterpiece/state.json",
-            "scripts/masterpiece/angles/manifest.json",
-        ],
-        check=True,
-        capture_output=True,
-    )
-    subprocess.run(
-        [
-            "git", "-C", str(root), "commit", "-qm",
-            "publish pre-bootstrap state",
-        ],
-        check=True,
-        capture_output=True,
-    )
-    reachable = root / "scripts/masterpiece/reachable_files.json"
-    audited = root / "scripts/masterpiece/audited_files.json"
-    _write_fixture_bootstrap_ledger(case, root, audited)
+    fixtures.publish_bootstrap_ledger(root)
+    round_dir = case / "legacy-rounds" / "r900"
+    round_dir.mkdir(parents=True)
     snapshot = current_source_snapshot(root)
     by_path = {item["path"]: item["sha256"] for item in snapshot["manifest"]}
     finding_list = findings or []
@@ -2547,13 +2793,13 @@ def _qualification_fixture(parent, mode="repeat_sweep", findings=None):
 
 
 def _test_state(round_number=900, streak=1):
-    state = json.loads(json.dumps(load()))
-    state["round"] = round_number
-    state["consecutive_zero_rounds"] = streak
-    state["history"] = []
-    state["calibration_history"] = []
-    state["retired_angles"] = []
-    return state
+    return ensure_state_defaults({
+        "round": round_number,
+        "consecutive_zero_rounds": streak,
+        "history": [],
+        "calibration_history": [],
+        "retired_angles": [],
+    })
 
 
 def run_self_test():

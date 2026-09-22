@@ -15,6 +15,13 @@ import {
   FIELD_ALIASES,
 } from "../importTypes";
 
+export function createBulkImportUploadIntent(
+  fileDigest: string,
+  nonce: string = crypto.randomUUID(),
+): string {
+  return `${fileDigest}:${nonce}`;
+}
+
 export function buildAutoMapping(
   entityType: EntityType,
   detectedHeaders: string[]
@@ -104,26 +111,4 @@ export function buildErrorsCSV(
     )
     .join("\n");
   return `${csvHeaders}\n${csvData}`;
-}
-
-/**
- * Release an import lock (used in error recovery after handleCommit fails).
- */
-export async function safeReleaseLock(
-  entityType: string,
-  logError: (err: unknown) => void
-) {
-  try {
-    const { getCurrentUserForImport, getTenantIdForUser, releaseImportLock } =
-      await import("@/lib/api/imports");
-    const user = await getCurrentUserForImport();
-    if (user) {
-      const tenantId = await getTenantIdForUser(user.id);
-      if (tenantId) {
-        await releaseImportLock(tenantId, entityType, user.id);
-      }
-    }
-  } catch (error) {
-    logError(error);
-  }
 }

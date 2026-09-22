@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
+import { PATH_METADATA } from '@nestjs/common/constants';
 import { FinanceBankAccountsController } from './finance-bank-accounts.controller';
 import { FinanceBankAccountsService } from './finance-bank-accounts.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -19,8 +20,6 @@ describe('FinanceBankAccountsController', () => {
       list: jest.fn().mockResolvedValue([]),
       create: jest.fn().mockResolvedValue({}),
       getOne: jest.fn().mockResolvedValue({}),
-      sync: jest.fn().mockResolvedValue({ success: true }),
-      transactions: jest.fn().mockResolvedValue([]),
       update: jest.fn().mockResolvedValue({}),
     } as unknown as jest.Mocked<FinanceBankAccountsService>;
     const module: TestingModule = await Test.createTestingModule({
@@ -44,10 +43,21 @@ describe('FinanceBankAccountsController', () => {
     expect(svc.create).toHaveBeenCalledWith('u-1', { account_name: 'A' });
     await controller.getOne(req, 'b-1');
     expect(svc.getOne).toHaveBeenCalledWith('u-1', 'b-1');
-    await controller.sync(req, 'b-1');
-    expect(svc.sync).toHaveBeenCalledWith('u-1', 'b-1');
-    await controller.transactions(req, 'b-1');
-    expect(svc.transactions).toHaveBeenCalledWith('u-1', 'b-1');
+  });
+
+  it('publishes only implemented account operations', () => {
+    const prototype = FinanceBankAccountsController.prototype;
+    const routePaths = Object.getOwnPropertyNames(prototype).flatMap((name) => {
+      if (name === 'constructor') return [];
+      const handler = prototype[name as keyof typeof prototype];
+      if (typeof handler !== 'function') return [];
+      const path = Reflect.getMetadata(PATH_METADATA, handler);
+      return path === undefined ? [] : [path];
+    });
+
+    expect(routePaths).toEqual(['/', '/', ':id', ':id']);
+    expect(routePaths).not.toContain(':id/sync');
+    expect(routePaths).not.toContain(':id/transactions');
   });
 
   // REGRESSION (F0228): without a PATCH route the portal's "Update Bank Details"
@@ -79,8 +89,6 @@ describe('FinanceBankAccountsController', () => {
       () => controller.create(schoolRequest, { account_name: 'A' } as any),
       () => controller.getOne(schoolRequest, 'bank-1'),
       () => controller.update(schoolRequest, 'bank-1', {}),
-      () => controller.sync(schoolRequest, 'bank-1'),
-      () => controller.transactions(schoolRequest, 'bank-1'),
     ]) {
       expect(operation).toThrow(ForbiddenException);
     }

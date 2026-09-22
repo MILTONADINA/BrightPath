@@ -51,6 +51,10 @@ export const PENDING_MIGRATION = {
     '20260817013000_schedule_principal_transfers.sql',
   BOARDING_ORGANIZATION_OWNERSHIP:
     '20260902090000_boarding_organization_ownership.sql',
+  DURABLE_REALTIME_EVENT_FEED: '20260904120000_durable_realtime_event_feed.sql',
+  CANONICAL_PASSKEY_CEREMONIES:
+    '20260904170000_canonical_passkey_ceremonies.sql',
+  DURABLE_BULK_IMPORT_JOBS: '20260904180000_durable_bulk_import_jobs.sql',
 } as const;
 
 /**

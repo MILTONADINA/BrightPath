@@ -1,12 +1,17 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { operationalSchoolWhere } from '../common/operational-school-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
 import { StudentsService } from './students.service';
 import { ImportStudentRowDto } from './dto/import-student-row.dto';
+import type { StudentBulkImportEffectIdentity } from './student-bulk-import-effect.helper';
+import { reconcileStudentBulkImportEffect } from './student-bulk-import-effect.helper';
 
 @Injectable()
 export class StudentsImportRowService {
@@ -27,7 +32,7 @@ export class StudentsImportRowService {
       throw new ForbiddenException('Caller tenant is required');
     }
     const organization = await this.prisma.organizations.findFirst({
-      where: { id: organizationId, tenant_id: actor.tenant_id },
+      where: operationalSchoolWhere(actor.tenant_id, organizationId),
       select: { id: true },
     });
     if (!organization) {
@@ -43,13 +48,36 @@ export class StudentsImportRowService {
     return { tenantId: actor.tenant_id };
   }
 
-  async create(dto: ImportStudentRowDto, actorUserId: string) {
+  async create(
+    dto: ImportStudentRowDto,
+    actorUserId: string,
+    bulkImportEffect?: StudentBulkImportEffectIdentity,
+  ) {
+    if (bulkImportEffect) {
+      const replay = await this.prisma.$transaction((tx) =>
+        reconcileStudentBulkImportEffect(tx, bulkImportEffect),
+      );
+      if (replay) return replay;
+    }
     await this.assertTarget(actorUserId, dto.organization_id);
     const { organization_id, ...student } = dto;
-    return this.students.createInOrganization(
-      student,
-      actorUserId,
-      organization_id,
-    );
+    try {
+      return await this.students.createInOrganization(
+        student,
+        actorUserId,
+        organization_id,
+        bulkImportEffect,
+      );
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'Student import conflicts with an existing record',
+        );
+      }
+      throw error;
+    }
   }
 }

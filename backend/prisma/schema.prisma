@@ -159,6 +159,7 @@ model auth_users {
   user_mfa_settings                                                                user_mfa_settings?
   user_roles                                                                       user_roles[]
   user_sessions                                                                    user_sessions[]
+  bff_session_principal                                                            bff_session_principals?
 
   @@index([instance_id])
   @@index([is_anonymous])
@@ -335,25 +336,25 @@ model activity_participation {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model activity_sessions {
-  id                          String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id                   String                      @db.Uuid
-  activity_id                 String                      @db.Uuid
-  session_type                String?                     @db.VarChar(50)
-  session_date                DateTime                    @db.Date
-  session_time                DateTime?                   @db.Time(6)
+  id                          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String                        @db.Uuid
+  activity_id                 String                        @db.Uuid
+  session_type                String?                       @db.VarChar(50)
+  session_date                DateTime                      @db.Date
+  session_time                DateTime?                     @db.Time(6)
   duration_minutes            Int?
-  location                    String?                     @db.VarChar(255)
+  location                    String?                       @db.VarChar(255)
   description                 String?
   outcome                     String?
-  status                      String                      @default("scheduled") @db.VarChar(50)
+  status                      String                        @default("scheduled") @db.VarChar(50)
   cancellation_reason         String?
-  attendance_taken            Boolean?                    @default(false)
+  attendance_taken            Boolean?                      @default(false)
   attendance_present_count    Int?
   attendance_total_count      Int?
-  created_at                  DateTime                    @default(now()) @db.Timestamptz(6)
-  updated_at                  DateTime                    @default(now()) @db.Timestamptz(6)
-  extra_curricular_activities extra_curricular_activities @relation(fields: [activity_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  tenants                     tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  created_at                  DateTime                      @default(now()) @db.Timestamptz(6)
+  updated_at                  DateTime                      @default(now()) @db.Timestamptz(6)
+  extra_curricular_activities extra_curricular_activities   @relation(fields: [activity_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants                     tenants                       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   activity_session_attendance activity_session_attendance[]
 
   @@index([activity_id], map: "idx_activity_sessions_activity")
@@ -568,29 +569,29 @@ model alumni_events {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model announcements {
-  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String        @db.Uuid
-  organization_id String?       @db.Uuid
-  title           String        @db.VarChar(500)
-  content         String
-  author_id       String        @db.Uuid
-  target_audience String        @db.VarChar(50)
-  target_grade_id String?       @db.Uuid
-  target_class_id String?       @db.Uuid
-  department_id   String?       @db.Uuid
-  priority        String?       @default("normal") @db.VarChar(50)
-  publish_at      DateTime      @db.Timestamptz(6)
-  expires_at      DateTime?     @db.Timestamptz(6)
-  is_published    Boolean       @default(false)
-  channels        Json?         @default("[\"in_app\"]")
-  created_at      DateTime      @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime      @default(now()) @db.Timestamptz(6)
-  users           public_users  @relation(fields: [author_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  classes         classes?      @relation(fields: [target_class_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  grade_levels    grade_levels? @relation(fields: [target_grade_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  departments     departments?  @relation(fields: [department_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  tenants         tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  organizations   organizations? @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id                                 String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                          String                               @db.Uuid
+  organization_id                    String?                              @db.Uuid
+  title                              String                               @db.VarChar(500)
+  content                            String
+  author_id                          String                               @db.Uuid
+  target_audience                    String                               @db.VarChar(50)
+  target_grade_id                    String?                              @db.Uuid
+  target_class_id                    String?                              @db.Uuid
+  department_id                      String?                              @db.Uuid
+  priority                           String?                              @default("normal") @db.VarChar(50)
+  publish_at                         DateTime                             @db.Timestamptz(6)
+  expires_at                         DateTime?                            @db.Timestamptz(6)
+  is_published                       Boolean                              @default(false)
+  channels                           Json?                                @default("[\"in_app\"]")
+  created_at                         DateTime                             @default(now()) @db.Timestamptz(6)
+  updated_at                         DateTime                             @default(now()) @db.Timestamptz(6)
+  users                              public_users                         @relation(fields: [author_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  classes                            classes?                             @relation(fields: [target_class_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  grade_levels                       grade_levels?                        @relation(fields: [target_grade_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  departments                        departments?                         @relation(fields: [department_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  tenants                            tenants                              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations                      organizations?                       @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   announcement_department_recipients announcement_department_recipients[]
 
   @@index([author_id], map: "idx_announcements_author_id_fk")
@@ -3386,6 +3387,41 @@ model notifications {
   @@schema("public")
 }
 
+/// ADR-003 backend-only durable change hints. Clients receive these rows only
+/// through the tenant/user/organization-authorized NestJS cursor endpoint.
+model realtime_events {
+  cursor            BigInt         @id @default(autoincrement())
+  id                String         @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String         @db.Uuid
+  organization_id   String?        @db.Uuid
+  user_id           String?        @db.Uuid
+  event_type        String         @db.VarChar(64)
+  entity_type       String         @db.VarChar(64)
+  entity_id         String         @db.Uuid
+  payload           Json           @default("{}")
+  deduplication_key String         @unique @db.VarChar(255)
+  created_at        DateTime       @default(now()) @db.Timestamptz(6)
+  expires_at        DateTime       @default(dbgenerated("(now() + '7 days'::interval)")) @db.Timestamptz(6)
+  tenants           tenants        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations     organizations? @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([expires_at, cursor], map: "realtime_events_expiry_cursor_idx")
+  @@index([tenant_id, cursor], map: "realtime_events_tenant_cursor_idx")
+  @@index([tenant_id, organization_id, cursor], map: "realtime_events_tenant_org_cursor_idx")
+  @@index([tenant_id, user_id, cursor], map: "realtime_events_tenant_user_cursor_idx")
+  @@schema("public")
+}
+
+/// Durable progress watermark for bounded retention cleanup.
+model realtime_event_retention {
+  tenant_id             String   @id @db.Uuid
+  pruned_through_cursor BigInt   @default(0)
+  updated_at            DateTime @default(now()) @db.Timestamptz(6)
+  tenants               tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@schema("public")
+}
+
 /// Durable, per-subscription-episode dunning delivery reservation.
 model dunning_dispatches {
   id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -3492,7 +3528,8 @@ model organizations {
   policy_templates            policy_templates[]
   profiles                    profiles[]
   programs                    programs[]
-  schools                     schools[]
+  realtime_events             realtime_events[]
+  schools                     schools?
   staff                       staff[]
   student_clubs               student_clubs[]
   students                    students[]
@@ -4013,39 +4050,39 @@ model route_stops {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model schools {
-  id                      String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id               String         @db.Uuid
-  organization_id         String?        @db.Uuid
-  name                    String         @db.VarChar(255)
-  code                    String?        @unique @db.VarChar(50)
-  type                    String?        @default("k12") @db.VarChar(50)
-  level                   String?        @db.VarChar(50)
+  id                      String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String        @db.Uuid
+  organization_id         String        @unique(map: "schools_organization_id_leaf_key") @db.Uuid
+  name                    String        @db.VarChar(255)
+  code                    String?       @unique @db.VarChar(50)
+  type                    String?       @default("k12") @db.VarChar(50)
+  level                   String?       @db.VarChar(50)
   address                 String?
-  city                    String?        @db.VarChar(100)
-  state_province          String?        @db.VarChar(100)
-  country                 String?        @db.VarChar(100)
-  postal_code             String?        @db.VarChar(20)
-  phone                   String?        @db.VarChar(50)
-  email                   String?        @db.VarChar(255)
-  website                 String?        @db.VarChar(255)
+  city                    String?       @db.VarChar(100)
+  state_province          String?       @db.VarChar(100)
+  country                 String?       @db.VarChar(100)
+  postal_code             String?       @db.VarChar(20)
+  phone                   String?       @db.VarChar(50)
+  email                   String?       @db.VarChar(255)
+  website                 String?       @db.VarChar(255)
   logo_url                String?
   motto                   String?
   founded_year            Int?
-  academic_calendar       String?        @db.VarChar(50)
-  grading_system          String?        @db.VarChar(50)
-  language_of_instruction String?        @db.VarChar(50)
-  curriculum              String?        @db.VarChar(100)
-  accreditation_status    String?        @db.VarChar(50)
-  accreditation_body      String?        @db.VarChar(255)
-  principal_id            String?        @db.Uuid
-  settings                Json?          @default("{}")
-  is_active               Boolean?       @default(true)
-  created_at              DateTime?      @default(now()) @db.Timestamptz(6)
-  updated_at              DateTime?      @default(now()) @db.Timestamptz(6)
-  archived_at             DateTime?      @db.Timestamptz(6)
-  organizations           organizations? @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  profiles                profiles?      @relation(fields: [principal_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  tenants                 tenants        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  academic_calendar       String?       @db.VarChar(50)
+  grading_system          String?       @db.VarChar(50)
+  language_of_instruction String?       @db.VarChar(50)
+  curriculum              String?       @db.VarChar(100)
+  accreditation_status    String?       @db.VarChar(50)
+  accreditation_body      String?       @db.VarChar(255)
+  principal_id            String?       @db.Uuid
+  settings                Json?         @default("{}")
+  is_active               Boolean?      @default(true)
+  created_at              DateTime?     @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime?     @default(now()) @db.Timestamptz(6)
+  archived_at             DateTime?     @db.Timestamptz(6)
+  organizations           organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profiles                profiles?     @relation(fields: [principal_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants                 tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([organization_id], map: "idx_schools_organization_id")
   @@index([principal_id], map: "idx_schools_principal_id")
@@ -4943,193 +4980,196 @@ model tenant_subscription {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model tenants {
-  id                            String                          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name                          String                          @db.VarChar(255)
-  type                          String                          @db.VarChar(50)
-  slug                          String                          @unique @db.VarChar(255)
-  domain                        String?                         @db.VarChar(255)
-  status                        String                          @default("trial") @db.VarChar(50)
-  settings                      Json?                           @default("{}")
-  timezone                      String                          @default("Africa/Nairobi") @db.VarChar(100)
-  currency                      String                          @default("KES") @db.VarChar(3)
-  country_code                  String                          @db.VarChar(2)
-  subscription_id               String?                         @db.Uuid
-  created_at                    DateTime                        @default(now()) @db.Timestamptz(6)
-  updated_at                    DateTime                        @default(now()) @db.Timestamptz(6)
-  is_active                     Boolean?                        @default(true)
-  subscription_status           String?                         @default("active")
-  subscription_tier             String?                         @default("trial")
-  max_schools                   Int?                            @default(1)
-  max_students                  Int?                            @default(100)
-  max_staff                     Int?                            @default(20)
-  features                      Json?                           @default("{}")
-  country_preset_id             String?
-  academic_departments          academic_departments[]
-  academic_programs             academic_programs[]
-  academic_years                academic_years[]
-  activity_assessments          activity_assessments[]
-  activity_participation        activity_participation[]
-  activity_session_attendance   activity_session_attendance[]
-  activity_sessions             activity_sessions[]
-  admission_number_settings     admission_number_settings?
-  ai_settings                   ai_settings[]
-  alumni                        alumni[]
-  alumni_contributions          alumni_contributions[]
-  alumni_events                 alumni_events[]
-  announcements                 announcements[]
+  id                                 String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                               String                               @db.VarChar(255)
+  type                               String                               @db.VarChar(50)
+  slug                               String                               @unique @db.VarChar(255)
+  domain                             String?                              @db.VarChar(255)
+  status                             String                               @default("trial") @db.VarChar(50)
+  settings                           Json?                                @default("{}")
+  timezone                           String                               @default("Africa/Nairobi") @db.VarChar(100)
+  currency                           String                               @default("KES") @db.VarChar(3)
+  country_code                       String                               @db.VarChar(2)
+  subscription_id                    String?                              @db.Uuid
+  created_at                         DateTime                             @default(now()) @db.Timestamptz(6)
+  updated_at                         DateTime                             @default(now()) @db.Timestamptz(6)
+  is_active                          Boolean?                             @default(true)
+  subscription_status                String?                              @default("active")
+  subscription_tier                  String?                              @default("trial")
+  max_schools                        Int?                                 @default(1)
+  max_students                       Int?                                 @default(100)
+  max_staff                          Int?                                 @default(20)
+  features                           Json?                                @default("{}")
+  country_preset_id                  String?
+  academic_departments               academic_departments[]
+  academic_programs                  academic_programs[]
+  academic_years                     academic_years[]
+  activity_assessments               activity_assessments[]
+  activity_participation             activity_participation[]
+  activity_session_attendance        activity_session_attendance[]
+  activity_sessions                  activity_sessions[]
+  admission_number_settings          admission_number_settings?
+  ai_settings                        ai_settings[]
+  alumni                             alumni[]
+  alumni_contributions               alumni_contributions[]
+  alumni_events                      alumni_events[]
+  announcements                      announcements[]
   announcement_department_recipients announcement_department_recipients[]
-  assessments                   assessments[]
-  asset_categories              asset_categories[]
-  assets                        assets[]
-  assignment_submissions        assignment_submissions[]
-  attachment_logbooks           attachment_logbooks[]
-  attachment_placements         attachment_placements[]
-  attendance                    attendance[]
-  attendance_entries            attendance_entries[]
-  attendance_records            attendance_records[]
-  audit_logs                    audit_logs[]
-  bed_allocations               bed_allocations[]
-  behavior_incidents            behavior_incidents[]
-  broadcast_logs                broadcast_logs[]
-  calendar_events               calendar_events[]
-  career_assessments            career_assessments[]
-  career_exploration_activities career_exploration_activities[]
-  child_milestone_progress      child_milestone_progress[]
-  class_sections                class_sections[]
-  class_subjects                class_subjects[]
-  classes                       classes[]
-  club_memberships              club_memberships[]
-  communication_templates       communication_templates[]
-  competency_assessments        competency_assessments[]
-  competency_units              competency_units[]
-  conversation_messages         conversation_messages[]
-  conversation_participants     conversation_participants[]
-  conversations                 conversations[]
-  counseling_sessions           counseling_sessions[]
-  course_enrollments            course_enrollments[]
-  course_materials              course_materials[]
-  course_offerings              course_offerings[]
-  course_sections               course_sections[]
-  courses                       courses[]
-  credit_notes                  credit_notes[]
-  daily_activity_reports        daily_activity_reports[]
-  department_delegations        department_delegations[]
-  departments                   departments[]
-  developmental_milestones      developmental_milestones[]
-  disciplinary_hearings         disciplinary_hearings[]
-  disciplinary_sanctions        disciplinary_sanctions[]
-  discipline_actions            discipline_actions[]
-  dormitories                   dormitories[]
-  dormitory_rooms               dormitory_rooms[]
-  driver_vehicle_assignments    driver_vehicle_assignments[]
-  exam_seating                  exam_seating[]
-  exam_sessions                 exam_sessions[]
-  exam_timetable_entries        exam_timetable_entries[]
-  exeat_requests                exeat_requests[]
-  extra_curricular_activities   extra_curricular_activities[]
-  faculties                     faculties[]
-  fee_structures                fee_structures[]
-  feeding_logs                  feeding_logs[]
-  grade_levels                  grade_levels[]
-  grades                        grades[]
-  grading_systems               grading_systems[]
-  guardians                     guardians[]
-  hod_assignments               hod_assignments[]
-  hostel_allocations            hostel_allocations[]
-  hostel_rooms                  hostel_rooms[]
-  house_points                  house_points[]
-  houses                        houses[]
-  industry_attachments          industry_attachments[]
-  industry_partners             industry_partners[]
-  integration_settings          integration_settings[]
-  invigilator_assignments       invigilator_assignments[]
-  invoices                      invoices[]
-  jss_practical_assessments     jss_practical_assessments[]
-  jss_practical_scores          jss_practical_scores[]
-  kcpe_prep_modules             kcpe_prep_modules[]
-  kcpe_student_progress         kcpe_student_progress[]
-  lab_chemicals                 lab_chemicals[]
-  lab_equipment                 lab_equipment[]
-  lab_maintenance               lab_maintenance[]
-  library_books                 library_books[]
-  library_borrowings            library_borrowings[]
-  library_fines                 library_fines[]
-  library_reservations          library_reservations[]
-  lms_assignments               lms_assignments[]
-  medical_records               medical_records[]
-  mess_bills                    mess_bills[]
-  messages                      messages[]
-  mpesa_settings                mpesa_settings?
-  nap_logs                      nap_logs[]
-  notifications                 notifications[]
-  onboarding_state              onboarding_state[]
-  organizations                 organizations[]
-  parental_consents             parental_consents[]
-  payment_history               payment_history[]
-  payments                      payments[]
-  prefect_board                 prefect_board[]
-  prefect_duty_roster           prefect_duty_roster[]
-  principal_transfer_requests   principal_transfer_requests[]
-  profiles                      profiles[]
-  programs                      programs[]
-  reading_levels                reading_levels[]
-  refunds                       refunds[]
-  research_projects             research_projects[]
-  route_stops                   route_stops[]
-  schools                       schools[]
-  security_audit_events         security_audit_events[]
-  security_audit_log            security_audit_log[]
-  semesters                     semesters[]
-  sms_settings                  sms_settings[]
-  sports_events                 sports_events[]
-  sports_team_members           sports_team_members[]
-  sports_teams                  sports_teams[]
-  staff                         staff[]
-  staff_departments             staff_departments[]
-  staff_leave_balances          staff_leave_balances[]
-  staff_leave_requests          staff_leave_requests[]
-  student_achievements          student_achievements[]
-  student_certificates          student_certificates[]
-  student_clubs                 student_clubs[]
-  student_course_enrollments    student_course_enrollments[]
-  student_enrollments           student_enrollments[]
-  student_guardians             student_guardians[]
-  student_house_assignments     student_house_assignments[]
-  student_medical_records       student_medical_records[]
-  student_program_enrollments   student_program_enrollments[]
-  student_subject_combinations  student_subject_combinations[]
-  students                      students[]
-  subject_assignments           subject_assignments[]
-  subject_combinations          subject_combinations[]
-  subjects                      subjects[]
-  system_settings               system_settings[]
-  tenant_settings               tenant_settings[]
-  tenant_subscription           tenant_subscription?
-  terms                         terms[]
-  thesis_submissions            thesis_submissions[]
-  timetable_entries             timetable_entries[]
-  timetables                    timetables[]
-  toilet_training_logs          toilet_training_logs[]
-  trade_departments             trade_departments[]
-  transcript_requests           transcript_requests[]
-  transport_assignments         transport_assignments[]
-  transport_drivers             transport_drivers[]
-  transport_routes              transport_routes[]
-  transport_vehicles            transport_vehicles[]
-  university_applications       university_applications[]
-  university_courses            university_courses[]
-  university_hostels            university_hostels[]
-  user_invitations              user_invitations[]
-  user_invitations_v2           user_invitations_v2[]
-  user_roles                    user_roles[]
-  user_sessions                 user_sessions[]
-  users                         public_users[]
-  whatsapp_settings             whatsapp_settings[]
-  creditNoteApplications        credit_note_applications[]
-  invoiceItems                  invoice_items[]
-  paymentInstallments           payment_installments[]
-  paymentPlans                  payment_plans[]
-  staffSubjectAssignments       staff_subject_assignments[]
+  assessments                        assessments[]
+  asset_categories                   asset_categories[]
+  assets                             assets[]
+  assignment_submissions             assignment_submissions[]
+  attachment_logbooks                attachment_logbooks[]
+  attachment_placements              attachment_placements[]
+  attendance                         attendance[]
+  attendance_entries                 attendance_entries[]
+  attendance_records                 attendance_records[]
+  audit_logs                         audit_logs[]
+  bed_allocations                    bed_allocations[]
+  behavior_incidents                 behavior_incidents[]
+  broadcast_logs                     broadcast_logs[]
+  calendar_events                    calendar_events[]
+  career_assessments                 career_assessments[]
+  career_exploration_activities      career_exploration_activities[]
+  child_milestone_progress           child_milestone_progress[]
+  class_sections                     class_sections[]
+  class_subjects                     class_subjects[]
+  classes                            classes[]
+  club_memberships                   club_memberships[]
+  communication_templates            communication_templates[]
+  competency_assessments             competency_assessments[]
+  competency_units                   competency_units[]
+  conversation_messages              conversation_messages[]
+  conversation_participants          conversation_participants[]
+  conversations                      conversations[]
+  counseling_sessions                counseling_sessions[]
+  course_enrollments                 course_enrollments[]
+  course_materials                   course_materials[]
+  course_offerings                   course_offerings[]
+  course_sections                    course_sections[]
+  courses                            courses[]
+  credit_notes                       credit_notes[]
+  daily_activity_reports             daily_activity_reports[]
+  department_delegations             department_delegations[]
+  departments                        departments[]
+  developmental_milestones           developmental_milestones[]
+  disciplinary_hearings              disciplinary_hearings[]
+  disciplinary_sanctions             disciplinary_sanctions[]
+  discipline_actions                 discipline_actions[]
+  dormitories                        dormitories[]
+  dormitory_rooms                    dormitory_rooms[]
+  driver_vehicle_assignments         driver_vehicle_assignments[]
+  exam_seating                       exam_seating[]
+  exam_sessions                      exam_sessions[]
+  exam_timetable_entries             exam_timetable_entries[]
+  exeat_requests                     exeat_requests[]
+  extra_curricular_activities        extra_curricular_activities[]
+  faculties                          faculties[]
+  fee_structures                     fee_structures[]
+  feeding_logs                       feeding_logs[]
+  grade_levels                       grade_levels[]
+  grades                             grades[]
+  grading_systems                    grading_systems[]
+  guardians                          guardians[]
+  hod_assignments                    hod_assignments[]
+  hostel_allocations                 hostel_allocations[]
+  hostel_rooms                       hostel_rooms[]
+  house_points                       house_points[]
+  houses                             houses[]
+  industry_attachments               industry_attachments[]
+  industry_partners                  industry_partners[]
+  integration_settings               integration_settings[]
+  invigilator_assignments            invigilator_assignments[]
+  invoices                           invoices[]
+  jss_practical_assessments          jss_practical_assessments[]
+  jss_practical_scores               jss_practical_scores[]
+  kcpe_prep_modules                  kcpe_prep_modules[]
+  kcpe_student_progress              kcpe_student_progress[]
+  lab_chemicals                      lab_chemicals[]
+  lab_equipment                      lab_equipment[]
+  lab_maintenance                    lab_maintenance[]
+  library_books                      library_books[]
+  library_borrowings                 library_borrowings[]
+  library_fines                      library_fines[]
+  library_reservations               library_reservations[]
+  lms_assignments                    lms_assignments[]
+  medical_records                    medical_records[]
+  mess_bills                         mess_bills[]
+  messages                           messages[]
+  mpesa_settings                     mpesa_settings?
+  nap_logs                           nap_logs[]
+  notifications                      notifications[]
+  onboarding_state                   onboarding_state[]
+  organizations                      organizations[]
+  parental_consents                  parental_consents[]
+  payment_history                    payment_history[]
+  payments                           payments[]
+  prefect_board                      prefect_board[]
+  prefect_duty_roster                prefect_duty_roster[]
+  principal_transfer_requests        principal_transfer_requests[]
+  profiles                           profiles[]
+  programs                           programs[]
+  realtime_event_retention           realtime_event_retention?
+  realtime_events                    realtime_events[]
+  reading_levels                     reading_levels[]
+  refunds                            refunds[]
+  research_projects                  research_projects[]
+  route_stops                        route_stops[]
+  schools                            schools[]
+  security_audit_events              security_audit_events[]
+  security_audit_log                 security_audit_log[]
+  semesters                          semesters[]
+  sms_settings                       sms_settings[]
+  sports_events                      sports_events[]
+  sports_team_members                sports_team_members[]
+  sports_teams                       sports_teams[]
+  staff                              staff[]
+  staff_departments                  staff_departments[]
+  staff_leave_balances               staff_leave_balances[]
+  staff_leave_requests               staff_leave_requests[]
+  student_achievements               student_achievements[]
+  student_certificates               student_certificates[]
+  student_clubs                      student_clubs[]
+  student_course_enrollments         student_course_enrollments[]
+  student_enrollments                student_enrollments[]
+  student_guardians                  student_guardians[]
+  student_house_assignments          student_house_assignments[]
+  student_medical_records            student_medical_records[]
+  student_program_enrollments        student_program_enrollments[]
+  student_subject_combinations       student_subject_combinations[]
+  students                           students[]
+  subject_assignments                subject_assignments[]
+  subject_combinations               subject_combinations[]
+  subjects                           subjects[]
+  system_settings                    system_settings[]
+  tenant_settings                    tenant_settings[]
+  tenant_subscription                tenant_subscription?
+  terms                              terms[]
+  thesis_submissions                 thesis_submissions[]
+  timetable_entries                  timetable_entries[]
+  timetables                         timetables[]
+  toilet_training_logs               toilet_training_logs[]
+  trade_departments                  trade_departments[]
+  transcript_requests                transcript_requests[]
+  transport_assignments              transport_assignments[]
+  transport_drivers                  transport_drivers[]
+  transport_routes                   transport_routes[]
+  transport_vehicles                 transport_vehicles[]
+  university_applications            university_applications[]
+  university_courses                 university_courses[]
+  university_hostels                 university_hostels[]
+  user_invitations                   user_invitations[]
+  user_invitations_v2                user_invitations_v2[]
+  user_roles                         user_roles[]
+  user_sessions                      user_sessions[]
+  bff_sessions                       bff_sessions[]
+  users                              public_users[]
+  whatsapp_settings                  whatsapp_settings[]
+  creditNoteApplications             credit_note_applications[]
+  invoiceItems                       invoice_items[]
+  paymentInstallments                payment_installments[]
+  paymentPlans                       payment_plans[]
+  staffSubjectAssignments            staff_subject_assignments[]
 
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
@@ -5864,6 +5904,80 @@ model user_roles {
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// Server-only identity authority. RLS, checks and transition routines are migration-owned.
+model bff_session_principals {
+  user_id  String @id @db.Uuid
+  epoch    Int    @default(0)
+  user     auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  attempts bff_login_attempts[]
+  sessions bff_sessions[]
+  events   bff_session_events[]
+
+  @@schema("public")
+}
+
+model bff_login_attempts {
+  id          String @id @db.Uuid
+  user_id     String @db.Uuid
+  epoch       Int
+  created_at  DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  expires_at  DateTime @db.Timestamptz(6)
+  consumed_at DateTime? @db.Timestamptz(6)
+  principal   bff_session_principals @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([expires_at], map: "bff_login_attempts_expiry")
+  @@schema("public")
+}
+
+model bff_sessions {
+  id                  String @id @db.Uuid
+  user_id             String @db.Uuid
+  scope               String
+  tenant_id           String? @db.Uuid
+  principal_epoch     Int
+  handle_hash         String @unique
+  credential_envelope String?
+  generation          Int @default(0)
+  state               String @default("ACTIVE")
+  refresh_attempt     String? @db.Uuid
+  refresh_deadline    DateTime? @db.Timestamptz(6)
+  created_at          DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  idle_expires_at     DateTime @db.Timestamptz(6)
+  absolute_expires_at DateTime @db.Timestamptz(6)
+  terminal_at         DateTime? @db.Timestamptz(6)
+  principal           bff_session_principals @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+  tenant              tenants? @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  handles             bff_session_handle_history[]
+  events              bff_session_events[]
+
+  @@index([user_id], map: "bff_sessions_user")
+  @@index([tenant_id], map: "bff_sessions_tenant")
+  @@index([absolute_expires_at], map: "bff_sessions_expiry")
+  @@schema("public")
+}
+
+model bff_session_handle_history {
+  handle_hash String @id
+  session_id  String @db.Uuid
+  session     bff_sessions @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([session_id], map: "bff_session_handle_history_session")
+  @@schema("public")
+}
+
+model bff_session_events {
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String @db.Uuid
+  session_id String? @db.Uuid
+  kind       String
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  principal  bff_session_principals @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+  session    bff_sessions? @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id, created_at], map: "bff_session_events_user")
+  @@schema("public")
+}
+
 model user_sessions {
   id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id        String     @db.Uuid
@@ -5905,41 +6019,41 @@ model session_reauth_proofs {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model public_users {
-  id                                                                           String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id                                                                    String?                   @db.Uuid
-  email                                                                        String                    @unique @db.VarChar(255)
-  phone                                                                        String?                   @db.VarChar(20)
-  password_hash                                                                String?                   @db.VarChar(255)
-  first_name                                                                   String                    @db.VarChar(100)
-  last_name                                                                    String                    @db.VarChar(100)
-  preferred_name                                                               String?                   @db.VarChar(100)
+  id                                                                           String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                                                                    String?                              @db.Uuid
+  email                                                                        String                               @unique @db.VarChar(255)
+  phone                                                                        String?                              @db.VarChar(20)
+  password_hash                                                                String?                              @db.VarChar(255)
+  first_name                                                                   String                               @db.VarChar(100)
+  last_name                                                                    String                               @db.VarChar(100)
+  preferred_name                                                               String?                              @db.VarChar(100)
   avatar_url                                                                   String?
-  status                                                                       String                    @default("active") @db.VarChar(50)
-  email_verified_at                                                            DateTime?                 @db.Timestamptz(6)
-  phone_verified_at                                                            DateTime?                 @db.Timestamptz(6)
-  last_login_at                                                                DateTime?                 @db.Timestamptz(6)
-  two_factor_enabled                                                           Boolean                   @default(false)
-  two_factor_secret                                                            String?                   @db.VarChar(255)
-  preferred_language                                                           String                    @default("en") @db.VarChar(10)
-  timezone                                                                     String?                   @db.VarChar(100)
-  settings                                                                     Json?                     @default("{}")
-  created_at                                                                   DateTime                  @default(now()) @db.Timestamptz(6)
-  updated_at                                                                   DateTime                  @default(now()) @db.Timestamptz(6)
-  deleted_at                                                                   DateTime?                 @db.Timestamptz(6)
-  academic_departments_academic_departments_chair_idTousers                    academic_departments[]    @relation("academic_departments_chair_idTousers")
-  academic_departments_academic_departments_deputy_chair_idTousers             academic_departments[]    @relation("academic_departments_deputy_chair_idTousers")
+  status                                                                       String                               @default("active") @db.VarChar(50)
+  email_verified_at                                                            DateTime?                            @db.Timestamptz(6)
+  phone_verified_at                                                            DateTime?                            @db.Timestamptz(6)
+  last_login_at                                                                DateTime?                            @db.Timestamptz(6)
+  two_factor_enabled                                                           Boolean                              @default(false)
+  two_factor_secret                                                            String?                              @db.VarChar(255)
+  preferred_language                                                           String                               @default("en") @db.VarChar(10)
+  timezone                                                                     String?                              @db.VarChar(100)
+  settings                                                                     Json?                                @default("{}")
+  created_at                                                                   DateTime                             @default(now()) @db.Timestamptz(6)
+  updated_at                                                                   DateTime                             @default(now()) @db.Timestamptz(6)
+  deleted_at                                                                   DateTime?                            @db.Timestamptz(6)
+  academic_departments_academic_departments_chair_idTousers                    academic_departments[]               @relation("academic_departments_chair_idTousers")
+  academic_departments_academic_departments_deputy_chair_idTousers             academic_departments[]               @relation("academic_departments_deputy_chair_idTousers")
   academic_programs                                                            academic_programs[]
   alumni_events                                                                alumni_events[]
   announcements                                                                announcements[]
   announcement_department_recipients                                           announcement_department_recipients[]
   assignment_submissions                                                       assignment_submissions[]
-  attachment_placements_attachment_placements_approved_byTousers               attachment_placements[]   @relation("attachment_placements_approved_byTousers")
-  attachment_placements_attachment_placements_institution_supervisor_idTousers attachment_placements[]   @relation("attachment_placements_institution_supervisor_idTousers")
+  attachment_placements_attachment_placements_approved_byTousers               attachment_placements[]              @relation("attachment_placements_approved_byTousers")
+  attachment_placements_attachment_placements_institution_supervisor_idTousers attachment_placements[]              @relation("attachment_placements_institution_supervisor_idTousers")
   attendance_records                                                           attendance_records[]
   audit_logs                                                                   audit_logs[]
   behavior_incidents                                                           behavior_incidents[]
-  broadcast_logs_broadcast_logs_approved_byTousers                             broadcast_logs[]          @relation("broadcast_logs_approved_byTousers")
-  broadcast_logs_broadcast_logs_initiated_byTousers                            broadcast_logs[]          @relation("broadcast_logs_initiated_byTousers")
+  broadcast_logs_broadcast_logs_approved_byTousers                             broadcast_logs[]                     @relation("broadcast_logs_approved_byTousers")
+  broadcast_logs_broadcast_logs_initiated_byTousers                            broadcast_logs[]                     @relation("broadcast_logs_initiated_byTousers")
   class_subjects                                                               class_subjects[]
   communication_templates                                                      communication_templates[]
   course_materials                                                             course_materials[]
@@ -5948,37 +6062,37 @@ model public_users {
   disciplinary_sanctions                                                       disciplinary_sanctions[]
   discipline_actions                                                           discipline_actions[]
   exam_sessions                                                                exam_sessions[]
-  exeat_requests_exeat_requests_approved_byTousers                             exeat_requests[]          @relation("exeat_requests_approved_byTousers")
-  exeat_requests_exeat_requests_requested_byTousers                            exeat_requests[]          @relation("exeat_requests_requested_byTousers")
-  exeat_requests_exeat_requests_sign_in_byTousers                              exeat_requests[]          @relation("exeat_requests_sign_in_byTousers")
-  exeat_requests_exeat_requests_sign_out_byTousers                             exeat_requests[]          @relation("exeat_requests_sign_out_byTousers")
-  grades_grades_entered_byTousers                                              grades[]                  @relation("grades_entered_byTousers")
-  grades_grades_verified_byTousers                                             grades[]                  @relation("grades_verified_byTousers")
+  exeat_requests_exeat_requests_approved_byTousers                             exeat_requests[]                     @relation("exeat_requests_approved_byTousers")
+  exeat_requests_exeat_requests_requested_byTousers                            exeat_requests[]                     @relation("exeat_requests_requested_byTousers")
+  exeat_requests_exeat_requests_sign_in_byTousers                              exeat_requests[]                     @relation("exeat_requests_sign_in_byTousers")
+  exeat_requests_exeat_requests_sign_out_byTousers                             exeat_requests[]                     @relation("exeat_requests_sign_out_byTousers")
+  grades_grades_entered_byTousers                                              grades[]                             @relation("grades_entered_byTousers")
+  grades_grades_verified_byTousers                                             grades[]                             @relation("grades_verified_byTousers")
   guardians                                                                    guardians[]
   house_points                                                                 house_points[]
   industry_attachments                                                         industry_attachments[]
   invoices                                                                     invoices[]
-  library_borrowings_library_borrowings_issued_byTousers                       library_borrowings[]      @relation("library_borrowings_issued_byTousers")
-  library_borrowings_library_borrowings_returned_toTousers                     library_borrowings[]      @relation("library_borrowings_returned_toTousers")
+  library_borrowings_library_borrowings_issued_byTousers                       library_borrowings[]                 @relation("library_borrowings_issued_byTousers")
+  library_borrowings_library_borrowings_returned_toTousers                     library_borrowings[]                 @relation("library_borrowings_returned_toTousers")
   library_fines                                                                library_fines[]
   lms_assignments                                                              lms_assignments[]
   message_recipients                                                           message_recipients[]
   messages                                                                     messages[]
   notifications                                                                notifications[]
   payments                                                                     payments[]
-  security_audit_log_security_audit_log_resolved_byTousers                     security_audit_log[]      @relation("security_audit_log_resolved_byTousers")
-  security_audit_log_security_audit_log_user_idTousers                         security_audit_log[]      @relation("security_audit_log_user_idTousers")
+  security_audit_log_security_audit_log_resolved_byTousers                     security_audit_log[]                 @relation("security_audit_log_resolved_byTousers")
+  security_audit_log_security_audit_log_user_idTousers                         security_audit_log[]                 @relation("security_audit_log_user_idTousers")
   staff                                                                        staff?
   staff_leave_requests                                                         staff_leave_requests[]
   student_achievements                                                         student_achievements[]
   student_certificates                                                         student_certificates[]
   subject_assignments                                                          subject_assignments[]
   system_settings                                                              system_settings[]
-  thesis_submissions_thesis_submissions_co_supervisor_idTousers                thesis_submissions[]      @relation("thesis_submissions_co_supervisor_idTousers")
-  thesis_submissions_thesis_submissions_supervisor_idTousers                   thesis_submissions[]      @relation("thesis_submissions_supervisor_idTousers")
+  thesis_submissions_thesis_submissions_co_supervisor_idTousers                thesis_submissions[]                 @relation("thesis_submissions_co_supervisor_idTousers")
+  thesis_submissions_thesis_submissions_supervisor_idTousers                   thesis_submissions[]                 @relation("thesis_submissions_supervisor_idTousers")
   trade_departments                                                            trade_departments[]
   user_invitations_v2                                                          user_invitations_v2[]
-  tenants                                                                      tenants?                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants                                                                      tenants?                             @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([created_at(sort: Desc)], map: "idx_users_created_at")
   @@index([email], map: "idx_users_email")
@@ -6391,6 +6505,67 @@ model job_queue {
   @@schema("public")
 }
 
+/// Durable, row-checkpointed bulk-import intent. Browser roles have no grants
+/// or RLS policies; only bounded canonical-backend workers process these rows.
+model bulk_import_jobs {
+  id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String                    @db.Uuid
+  organization_id         String                    @db.Uuid
+  created_by              String                    @db.Uuid
+  entity_type             String                    @db.VarChar(16)
+  idempotency_key         String                    @db.Char(64)
+  request_fingerprint     String                    @db.Char(64)
+  file_name               String?                   @db.VarChar(255)
+  mapping                 Json                      @default("{}")
+  rows                    Json
+  status                  String                    @default("pending") @db.VarChar(32)
+  total_rows              Int
+  next_row                Int                       @default(0)
+  processed_rows          Int                       @default(0)
+  created_rows            Int                       @default(0)
+  failed_rows             Int                       @default(0)
+  errors                  Json                      @default("[]")
+  attempts                Int                       @default(0)
+  max_attempts            Int                       @default(5)
+  run_after               DateTime                  @default(now()) @db.Timestamptz(6)
+  locked_at               DateTime?                 @db.Timestamptz(6)
+  owner_token             String?                   @db.Uuid
+  current_row_started_at  DateTime?                 @db.Timestamptz(6)
+  cancel_requested_at     DateTime?                 @db.Timestamptz(6)
+  last_error              String?
+  completed_at            DateTime?                 @db.Timestamptz(6)
+  created_at              DateTime                  @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime                  @default(now()) @db.Timestamptz(6)
+  bulk_import_row_effects bulk_import_row_effects[]
+
+  @@unique([tenant_id, created_by, idempotency_key])
+  @@unique([tenant_id, id], map: "bulk_import_jobs_tenant_id_key")
+  @@index([status, run_after, created_at], map: "bulk_import_jobs_due_idx")
+  @@index([tenant_id, created_by, created_at(sort: Desc)], map: "bulk_import_jobs_owner_idx")
+  @@schema("public")
+}
+
+/// Immutable effect ownership receipts for crash-safe bulk-import row replay.
+/// Browser roles have no grants or RLS policies on this table.
+model bulk_import_row_effects {
+  tenant_id          String           @db.Uuid
+  organization_id    String           @db.Uuid
+  job_id             String           @db.Uuid
+  row_index          Int
+  source_row         Int
+  entity_type        String           @db.VarChar(16)
+  intent_fingerprint String           @db.Char(64)
+  effect_id          String           @db.Uuid
+  created_at         DateTime         @default(now()) @db.Timestamptz(6)
+  bulk_import_jobs   bulk_import_jobs @relation(fields: [tenant_id, job_id], references: [tenant_id, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([tenant_id, job_id, row_index])
+  @@unique([tenant_id, entity_type, effect_id], map: "bulk_import_row_effects_effect_key")
+  @@index([tenant_id, organization_id])
+  @@index([tenant_id, effect_id])
+  @@schema("public")
+}
+
 /// Cross-instance request idempotency store (replaces in-memory Map).
 /// Keyed by the client-supplied X-Idempotency-Key; RLS deny-all on the DB.
 model idempotency_keys {
@@ -6404,6 +6579,71 @@ model idempotency_keys {
   expires_at  DateTime @db.Timestamptz(6)
 
   @@index([expires_at], map: "idx_idempotency_keys_expires_at")
+  @@schema("public")
+}
+
+/// Backend-only, opaque per-user WebAuthn identity. Browser roles have no
+/// grants or RLS policies on this table.
+model webauthn_user_handles {
+  user_id     String   @id @db.Uuid
+  tenant_id   String?  @db.Uuid
+  user_handle String   @unique
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id], map: "idx_webauthn_user_handles_tenant")
+  @@schema("public")
+}
+
+/// Durable, one-use WebAuthn attempt and exact-response receipt. Correctness
+/// never depends on one Vercel process retaining in-memory challenge state.
+model webauthn_ceremonies {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind                      String
+  user_id                   String?   @db.Uuid
+  tenant_id                 String?   @db.Uuid
+  challenge                 String
+  user_handle               String?
+  credential_name           String?
+  identifier_hash           String?
+  network_hash              String
+  state                     String    @default("pending")
+  operation_digest          String?
+  credential_id             String?
+  exchange_token_ciphertext String?
+  exchange_owner            String?   @db.Uuid
+  exchange_lease_until      DateTime? @db.Timestamptz(6)
+  created_at                DateTime  @default(now()) @db.Timestamptz(6)
+  expires_at                DateTime  @db.Timestamptz(6)
+  completed_at              DateTime? @db.Timestamptz(6)
+
+  @@index([expires_at], map: "idx_webauthn_ceremonies_expiry")
+  @@index([user_id, kind, created_at(sort: Desc)], map: "idx_webauthn_ceremonies_user")
+  @@schema("public")
+}
+
+/// Registered WebAuthn credentials. Legacy rows contain an attestation object;
+/// canonical rows store the verified COSE public key directly.
+model webauthn_credentials {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id           String    @db.Uuid
+  credential_id     String    @unique
+  public_key        String
+  name              String    @default("Passkey")
+  counter           BigInt    @default(0)
+  transports        String[]
+  tenant_id         String?   @db.Uuid
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  last_used_at      DateTime? @db.Timestamptz(6)
+  user_handle       String
+  public_key_format String    @default("legacy_attestation")
+  device_type       String?
+  backed_up         Boolean?
+  aaguid            String?   @db.Uuid
+
+  @@index([user_id], map: "idx_webauthn_credentials_user")
+  @@index([tenant_id], map: "idx_webauthn_credentials_tenant_id")
+  @@index([user_handle], map: "idx_webauthn_credentials_user_handle")
   @@schema("public")
 }
 

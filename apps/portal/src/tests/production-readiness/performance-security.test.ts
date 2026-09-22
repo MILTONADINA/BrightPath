@@ -58,37 +58,17 @@
  *      the portal's own bound on request volume over a flaky 3G link;
  *   2. the page-walking helpers in src/lib/api/pagination.ts, which decide
  *      whether an export silently loses rows;
- *   3. src/lib/services/edgeFunctionService.ts, which is the only place the
- *      "supabase-js resolves with { error } and never throws" trap is caught,
- *      and the place idempotency keys are attached to money-moving calls;
- *   4. that no portal source file reaches a tenant-confidential table through
+ *   3. that no portal source file reaches a tenant-confidential table through
  *      the Supabase client;
- *   5. that the vacuous session-gated shape has not come back into this file.
+ *   4. that the vacuous session-gated shape has not come back into this file.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import * as ts from 'typescript';
 import { queryClient } from '@/lib/queryClient';
 import { fetchAllNumberedRows, type PageMeta, type PageResponse } from '@/lib/api/pagination';
-import {
-  invokeEdgeFunction,
-  initiateMpesaPayment,
-  processBankTransfer,
-} from '@/lib/services/edgeFunctionService';
-import { supabase } from '@/lib/auth/supabase-client';
-
-/**
- * File-local client mock. The global one (setup-tests.ts:800) hardcodes
- * `functions.invoke` to resolve `{ data, error: null }`, which makes the
- * failure path — the one that matters — unreachable.
- */
-vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: { functions: { invoke: vi.fn() } },
-}));
-
-const invokeMock = supabase.functions.invoke as unknown as ReturnType<typeof vi.fn>;
 
 /**
  * Tables whose rows are tenant-confidential: money, marks, and the identities
@@ -409,74 +389,4 @@ describe('Production Readiness: Performance & Security', () => {
     });
   });
 
-  describe('Edge Function Health', () => {
-    // Reachability of a deployed function is a post-deploy smoke concern
-    // (.github/workflows/post-deploy-smoke.yml). What the portal owns is the
-    // wrapper every call site goes through: supabase-js RESOLVES with
-    // `{ error }` rather than throwing, so a missing `if (error) throw` turns a
-    // failed M-Pesa charge into a success path holding `null`.
-    beforeEach(() => {
-      invokeMock.mockReset();
-    });
-
-    it('surfaces an edge-function error instead of resolving with a null payload', async () => {
-      invokeMock.mockResolvedValue({
-        data: null,
-        error: new Error('mpesa gateway timeout'),
-      });
-
-      await expect(
-        invokeEdgeFunction('initiate-mpesa-payment', { invoiceId: 'inv-1' }),
-      ).rejects.toThrow('mpesa gateway timeout');
-      await expect(
-        initiateMpesaPayment({ invoiceId: 'inv-1', phoneNumber: '254700000001' }),
-      ).rejects.toThrow('mpesa gateway timeout');
-      expect(invokeMock).toHaveBeenCalledTimes(2);
-    });
-
-    it('returns the function payload when the call succeeds', async () => {
-      invokeMock.mockResolvedValue({
-        data: { CheckoutRequestID: 'ws_CO_1' },
-        error: null,
-      });
-
-      // Discriminating counterpart to the test above: the wrapper is not
-      // rejecting unconditionally.
-      await expect(
-        initiateMpesaPayment({ invoiceId: 'inv-1', phoneNumber: '254700000001' }),
-      ).resolves.toEqual({ CheckoutRequestID: 'ws_CO_1' });
-    });
-
-    it('forwards an idempotency key on money-moving calls and sends no header without one', async () => {
-      invokeMock.mockResolvedValue({ data: { success: true }, error: null });
-
-      const mpesa = { invoiceId: 'inv-1', phoneNumber: '254700000001' };
-      await initiateMpesaPayment(mpesa, 'idem-mpesa-1');
-      expect(invokeMock).toHaveBeenLastCalledWith('initiate-mpesa-payment', {
-        body: { invoice_id: 'inv-1', phone_number: '254700000001' },
-        headers: { 'idempotency-key': 'idem-mpesa-1' },
-      });
-
-      const transfer = {
-        subscriptionId: 'sub-1',
-        amount: '25000.00',
-        currency: 'KES',
-        userBankName: 'Equity',
-        userAccountName: 'Bright Path',
-        userAccountNumber: '0123456789',
-      };
-      await processBankTransfer(transfer, 'idem-bank-1');
-      expect(invokeMock).toHaveBeenLastCalledWith('process-bank-transfer', {
-        body: transfer,
-        headers: { 'idempotency-key': 'idem-bank-1' },
-      });
-
-      // Callers that pass no key must not inherit the previous call's header.
-      await initiateMpesaPayment(mpesa);
-      expect(invokeMock).toHaveBeenLastCalledWith('initiate-mpesa-payment', {
-        body: { invoice_id: 'inv-1', phone_number: '254700000001' },
-        headers: undefined,
-      });
-    });
-  });
 });

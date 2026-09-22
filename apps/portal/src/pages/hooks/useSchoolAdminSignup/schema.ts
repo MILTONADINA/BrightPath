@@ -44,9 +44,7 @@ export const signupSchema = z.object({
   country: z.string().min(1, "Please select a country"),
   schoolLevel: z.string().min(1, "Please select a school level"),
   acceptedTerms: z.literal(true, {
-    errorMap: () => ({
-      message: "You must accept the Privacy Policy and Terms of Service",
-    }),
+    error: "You must accept the Privacy Policy and Terms of Service",
   }),
 });
 
@@ -59,8 +57,8 @@ export function validateSignupForm(
   } catch (error) {
     if (error instanceof z.ZodError) {
       const fieldErrors: Record<string, string> = {};
-      if (Array.isArray(error.errors)) {
-        error.errors.forEach((err) => {
+      if (Array.isArray(error.issues)) {
+        error.issues.forEach((err) => {
           if (err.path[0]) {
             fieldErrors[err.path[0] as string] = err.message;
           }

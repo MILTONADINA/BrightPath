@@ -55,8 +55,8 @@ List<Message> mergeConversationMessages(
   return merged;
 }
 
-/// Compute the message list after a Supabase realtime INSERT, or null when
-/// nothing changes. An OWN message reconciles the optimistic
+/// Legacy injected-row test helper; production event hints never call this.
+/// An own committed row reconciles the optimistic
 /// `pending_<clientMessageId>` bubble with the committed server row — the
 /// offline-drain replay commits the send out-of-band and never notifies the
 /// controller, so without this the bubble stays 'pending' on-screen. A message
@@ -93,8 +93,8 @@ List<Message>? applyRealtimeInsert(
 }
 
 /// Private BrightPath attachments are stored as durable fileId/path metadata.
-/// Realtime cannot mint the guarded signed URL the HTTP mapper supplies, so the
-/// controller must hydrate canonically instead of caching a blank replacement.
+/// A provider row cannot mint the guarded URL the HTTP mapper supplies. This
+/// legacy test helper therefore signals that canonical hydration is required.
 bool realtimeMessageNeedsCanonicalHydration(Map<String, dynamic> record) {
   final attachments = record['attachments'];
   if (attachments is! Map) return false;
@@ -106,8 +106,7 @@ bool realtimeMessageNeedsCanonicalHydration(Map<String, dynamic> record) {
   return hasPrivateIdentity && !hasRenderableUrl;
 }
 
-/// Build a [Message] from a Supabase realtime `conversation_messages` INSERT
-/// payload (snake_case columns).
+/// Build a [Message] only for the legacy injected-row test seam.
 Message messageFromRealtimeRecord(Map<String, dynamic> r) => Message(
       id: r['id'] as String,
       conversationId: r['conversation_id'] as String,

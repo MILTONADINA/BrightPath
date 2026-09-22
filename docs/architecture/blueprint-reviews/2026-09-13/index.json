@@ -1,0 +1,66 @@
+{
+  "kind": "BLUEPRINT_PEER_REVIEW_ARCHIVE_NOT_CANONICAL_ADMISSION",
+  "status": "PEER_SPECIFICATION_REVIEW_ONLY",
+  "limits": [
+    "These are retained in-session peer reviews, not graph-owned fresh-process capture, a calibrated matrix receipt, a signed owner approval, implementation proof or release evidence.",
+    "Baseline findings retain the exact source reviewed. Later amendments are separate records; changed document hashes are not silently relabelled as previously reviewed."
+  ],
+  "artifacts": [
+    {
+      "path": "docs/architecture/blueprint-reviews/2026-09-13/a-independent.json",
+      "sha256": "eee8705c01ebf1a308d0458d29f2b95493f670157dcda6fb30441a836f841440",
+      "original_retained_path": "/private/tmp/brightpath-blueprint-review-0001-0256-independent.json",
+      "original_sha256": "eee8705c01ebf1a308d0458d29f2b95493f670157dcda6fb30441a836f841440",
+      "serialization": "original bytes",
+      "bytes": 1811835
+    },
+    {
+      "path": "docs/architecture/blueprint-reviews/2026-09-13/b-baseline.json",
+      "sha256": "3e8ea0c36a226ed9113d29b55df2a1008321606cde083fd32e23f5b421a2bc78",
+      "original_retained_path": "/private/tmp/brightpath-blueprint-review-0257-0512.json",
+      "original_sha256": "3e8ea0c36a226ed9113d29b55df2a1008321606cde083fd32e23f5b421a2bc78",
+      "serialization": "original bytes",
+      "bytes": 1748927
+    },
+    {
+      "path": "docs/architecture/blueprint-reviews/2026-09-13/b-amendments.json",
+      "sha256": "6d7de8f041b89f312c5971d5976ca2eb3dcf3157d1187bdf1329486f6fcd6992",
+      "original_retained_path": "/private/tmp/brightpath-blueprint-review-B-amendments.json",
+      "original_sha256": "6d7de8f041b89f312c5971d5976ca2eb3dcf3157d1187bdf1329486f6fcd6992",
+      "serialization": "original bytes",
+      "bytes": 124968
+    },
+    {
+      "path": "docs/architecture/blueprint-reviews/2026-09-13/c-baseline.json",
+      "sha256": "64a1d89f56afe768fde6e1578f127c9e8bab2dfc4f87674c002b15ea8e1ab541",
+      "original_retained_path": "/private/tmp/brightpath-blueprint-review-0513-0767.json",
+      "original_sha256": "0aded216472e00c08ad84e5cb87e92486471df03575f3b5d7062d3357b6ec126",
+      "serialization": "lossless JSON whitespace compaction; parsed object exactly equal to original",
+      "bytes": 2059256
+    },
+    {
+      "path": "docs/architecture/blueprint-reviews/2026-09-13/c-amendments.json",
+      "sha256": "f401d363064fccfecf6f5e6d3686cd4f2db12b790da3f951452c79aee2de4f44",
+      "original_retained_path": "/private/tmp/brightpath-blueprint-review-0513-0767-remaining.json",
+      "original_sha256": "f401d363064fccfecf6f5e6d3686cd4f2db12b790da3f951452c79aee2de4f44",
+      "serialization": "original bytes",
+      "bytes": 247350
+    },
+    {
+      "path": "docs/architecture/blueprint-reviews/2026-09-13/final-amendments.json",
+      "sha256": "cb54b9a0a3d7b564c12e3c3f7ebbb529b0092ed8a79abbf80920e28de91af98b",
+      "original_retained_path": "/private/tmp/brightpath-blueprint-final-amendment-review-0513-0767-and-atoms.json",
+      "original_sha256": "cb54b9a0a3d7b564c12e3c3f7ebbb529b0092ed8a79abbf80920e28de91af98b",
+      "serialization": "original bytes",
+      "bytes": 350212
+    },
+    {
+      "path": "docs/architecture/blueprint-reviews/2026-09-13/phase-distinction.json",
+      "sha256": "5dd6fb88f726b2724ac4c8bac217a31f9bd688358833356350256f5043cb51a7",
+      "original_retained_path": "/private/tmp/brightpath-phase-distinction-review.json",
+      "original_sha256": "5dd6fb88f726b2724ac4c8bac217a31f9bd688358833356350256f5043cb51a7",
+      "serialization": "original bytes",
+      "bytes": 29506
+    }
+  ]
+}

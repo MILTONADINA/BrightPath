@@ -1,5 +1,12 @@
 # BrightPath — Masterpiece Loop Handoff for Codex
 
+> **Current-control precedence:** This handoff contains substantial historical
+> measurements and commands. It is not authority to launch or qualify work.
+> Current execution is defined only by the clause-addressable platform
+> invariants, the exact tracked angle manifest, and the fail-closed masterpiece
+> control plane/runner. Hardcoded gate, test, file, lane, or angle counts below
+> are historical unless the current control plane rederives and binds them.
+
 **Read this file completely before touching anything.** It is the operating manual for continuing
 an audit loop that has run ~94 rounds. It exists because the previous operator (Claude Code) is out
 of budget mid-loop. Everything here is verified fact unless explicitly marked otherwise.
@@ -159,7 +166,7 @@ Never run `pnpm install` merely to execute this suite; use the checked-out depen
 ### Edge functions
 
 ```bash
-deno test --no-lock --no-check --allow-all supabase/functions/
+bash scripts/test-edge-functions.sh supabase/functions/
 ```
 
 `--no-check` is required: `deno check` fails on a pre-existing `npm:@types/node` resolution issue
@@ -336,8 +343,9 @@ GitHub Actions did not execute PR #218's jobs. Representative required checks ha
 an empty runner name, `steps: []`, and the GitHub annotation: account payment failed or the spending
 limit must be increased. That is billing infrastructure, not a test result. Do not call those checks
 green, but do not change product code to chase a job where no runner executed a step; the complete
-local battery above is the available evidence. The stale Vercel backend preview is external and not
-the canonical Render backend deployment.
+local battery above is the available evidence. That runnerless historical CI
+state is not current deployment evidence. The canonical backend host is Vercel
+serverless under `ADR-002-BACKEND-HOSTING-VERCEL.md`; Render is retired.
 
 ---
 

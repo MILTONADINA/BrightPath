@@ -10,14 +10,19 @@ import {
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { normalizeRole } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  canonicalCommunicationRole,
   CommChannelSpec,
+  communicationMatrixRowsForChannel,
   resolveCommPermissionChannel,
 } from './comm-send-permission-channel.helper';
 import { claimCommDailySlot } from './comm-send-governance.helper';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type {
+  ActorOrganizationScope,
+  ActorRoleRow,
+} from '../common/organization-scope.helper';
+import { communicationAssignedPolicyRolesFromRequest } from './communication-permission-projection.helper';
 
 /**
  * Enforcement point for the `communication_role_permissions` matrix
@@ -44,12 +49,13 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
  * - If ANY of the caller's roles is unconfigured on the channel → ALLOW
  *   (that role retains its legacy allowance; restricting multi-role users
  *   requires configuring each of their roles — least-over-block).
- * - Roles are canonicalized with normalizeRole() on BOTH sides, so a matrix
- *   row saved as 'school_admin' restricts a caller whose role is 'admin'.
+ * - Assigned roles are canonicalized on BOTH sides, so a matrix row saved as
+ *   'school_admin' restricts a caller assigned 'admin'. Route-only implied
+ *   roles are validation evidence, never additional policy identities.
  *
- * Ordering: place AFTER RolesGuard so `request.userRoles` / `request.tenantId`
- * are populated; the guard falls back to a tenant-scoped user_roles lookup if
- * they are not.
+ * Ordering: place AFTER RolesGuard so `authorizedRoleRows`, `authorizedRoles`,
+ * organization scope, and tenant context are populated. Missing or inconsistent
+ * role attachments fail closed.
  *
  * Governance fields are enforced after capability resolution. Approval-required
  * roles cannot enter an immediate dispatch route, and daily limits use one
@@ -95,15 +101,12 @@ export interface CommSendVerdict {
 interface CommSendRequest {
   user?: { sub?: string; userId?: string; tenant_id?: string };
   tenantId?: string;
-  userRoles?: string[];
   authorizedRoles?: string[];
+  authorizedRoleRows?: ActorRoleRow[];
   organizationScope?: ActorOrganizationScope;
   body?: Record<string, unknown>;
   params?: Record<string, unknown>;
 }
-
-const canonRole = (role: string): string =>
-  normalizeRole(role) ?? role.trim().toLowerCase();
 
 /**
  * Pure decision function (exported for tests). `rows` must already be
@@ -114,12 +117,12 @@ export function evaluateCommSendPermission(
   userRoles: string[],
   kind: CommSendKind,
 ): CommSendVerdict {
-  const roles = [...new Set(userRoles.map(canonRole))];
+  const roles = [...new Set(userRoles.map(canonicalCommunicationRole))];
   if (roles.length === 0) return { allowed: true };
 
   const byRole = new Map<string, CommMatrixRow[]>();
   for (const row of rows) {
-    const key = canonRole(row.role);
+    const key = canonicalCommunicationRole(row.role);
     byRole.set(key, [...(byRole.get(key) ?? []), row]);
   }
 
@@ -174,23 +177,11 @@ export class CommSendPermissionGuard implements CanActivate {
     const tenantId = request.user?.tenant_id ?? request.tenantId;
     if (!tenantId) return true;
 
-    // Ownership/permission decisions use only roles that matched this route.
-    // An unrelated secondary support role must not act as an unconfigured
-    // escape hatch from a configured denial.
-    let roles = request.authorizedRoles ?? request.userRoles;
-    if (!roles) {
-      const userId = request.user?.sub ?? request.user?.userId;
-      if (!userId) return true; // authentication is SupabaseGuard's job
-      const dbRoles = await this.prisma.user_roles.findMany({
-        // INV-TRUTH-004: fallback authorization must use the caller's complete
-        // tenant role set; a cap could hide a granting or configured role.
-        where: { user_id: userId, tenant_id: tenantId },
-        select: { role: true },
-        // prisma-scan-allow-unbounded: every role held by this one tenant user
-        // participates in the fail-open-per-unconfigured-role matrix semantics.
-      });
-      roles = dbRoles.map((r) => r.role);
-    }
+    // INV-AUTHZ-027: per-role policy uses the assigned identities carried by
+    // the route-authorizing rows. `authorizedRoles` may contain an implied role
+    // used only by RolesGuard (class_teacher -> teacher), so treating it as the
+    // policy identity would disagree with other assigned-role enforcement.
+    const roles = communicationAssignedPolicyRolesFromRequest(request);
 
     const channel = await resolveCommPermissionChannel(
       this.prisma,
@@ -211,24 +202,25 @@ export class CommSendPermissionGuard implements CanActivate {
       // supplies the one-use authority required at the provider boundary.
       return true;
     }
-    const rows = await this.prisma.communication_role_permissions.findMany({
-      // INV-TRUTH-004: the permission verdict must use the complete channel
-      // matrix; a cap consumed by unrelated roles could hide a configured deny
-      // and incorrectly turn it into the guard's unconfigured-role allowance.
-      where: {
-        tenant_id: tenantId,
-        channel: { equals: channel, mode: 'insensitive' },
-      },
-      select: {
-        role: true,
-        can_send: true,
-        can_broadcast: true,
-        requires_approval: true,
-        daily_limit: true,
-      },
-      // prisma-scan-allow-unbounded: tenant+channel matrix is a configuration
-      // catalogue and every row is authoritative for the permission verdict.
-    });
+    const tenantRows =
+      await this.prisma.communication_role_permissions.findMany({
+        // INV-TRUTH-004 / INV-AUTHZ-027: the permission verdict must use the
+        // complete tenant matrix, then apply the same canonical channel identity
+        // as writes and projections. SQL case-insensitive equality does not match
+        // legacy whitespace and could turn a configured deny into an allowance.
+        where: { tenant_id: tenantId },
+        select: {
+          role: true,
+          channel: true,
+          can_send: true,
+          can_broadcast: true,
+          requires_approval: true,
+          daily_limit: true,
+        },
+        // prisma-scan-allow-unbounded: every tenant matrix row must be considered
+        // because legacy channel spelling is canonicalized after the read.
+      });
+    const rows = communicationMatrixRowsForChannel(tenantRows, channel);
 
     const verdict = evaluateCommSendPermission(rows, roles, spec.kind);
     if (!verdict.allowed) {

@@ -96,7 +96,7 @@ Both web and native follow the same sync protocol. The implementation differs (I
   timestamp: milliseconds, // When queued
   retries: number,         // Retry count (max 5)
   status: "pending" | "syncing" | "failed" | "conflicted",
-  conflictStrategy: "last-write-wins" | "server-wins" | "client-wins" | "manual",
+  conflictStrategy: "versioned-cas" | "server-authoritative" | "append-only" | "manual",
   tenantId: string         // Multi-tenant isolation
 }
 ```
@@ -116,17 +116,20 @@ Both web and native follow the same sync protocol. The implementation differs (I
 
 ## Conflict Resolution
 
-### Strategy: Last-Write-Wins (Default)
+### Strategy: Versioned Commands, Never Blind Last-Write-Wins
 
-When syncing an update or delete, check if the server record's `updated_at` is newer than the queued operation's `timestamp`. If yes, a conflict exists.
+Queued changes carry a server-issued aggregate version or create identity. The
+backend consumes an accepted version with compare-and-set in the same
+transaction as the authoritative writes. Client clocks and queue timestamps
+order local work only; they never authorize an overwrite.
 
 ### Resolution Strategies
 
 | Strategy | When to Use | Behavior |
 |----------|------------|----------|
-| **last-write-wins** | Attendance, simple updates | Server version wins if newer |
-| **server-wins** | Grade publication, financial data | Always use server version |
-| **client-wins** | User explicitly chose to override | Force client data to server |
+| **versioned-cas** | Attendance and other replace-style aggregates | Accept only the exact observed base; quarantine both snapshots on conflict |
+| **server-authoritative** | Grade publication and financial data | Reject stale commands and retain the user's intent for visible, authorized resolution |
+| **append-only** | Messages and immutable events | A stable client UUID and idempotency key make replay deduplicated |
 | **manual** | Concurrent edits by different users | Show UI dialog; user chooses |
 
 ### Manual Resolution (Implemented)
@@ -158,7 +161,7 @@ Schools can download data packs for guaranteed offline access:
 |-----------|-----------|
 | Local database | Drift (type-safe SQLite ORM) |
 | Network detection | `connectivity_plus` package |
-| Background sync | `workmanager` package (every 30s when online) |
+| Background sync | `workmanager` plus foreground reconnect triggers; operating-system scheduling is opportunistic and no fixed 30-second guarantee is claimed |
 | Token storage | `flutter_secure_storage` (Keychain/Keystore) |
 | State management | Riverpod (offline-aware providers) |
 
@@ -171,7 +174,7 @@ Files: See `apps/flutter/lib/core/offline/` and [NATIVE_APP_ARCHITECTURE.md](NAT
 | Local database | IndexedDB |
 | Network detection | `navigator.onLine` + health check endpoint |
 | Background sync | Service Worker sync events |
-| Token storage | Encrypted localStorage |
+| Session storage | Opaque ADR-005 BFF handle in a host-only HttpOnly cookie; no credential in IndexedDB, Cache API, service-worker state, or Web Storage |
 | State management | React hooks (`useOfflineSync`, `useOfflineQuery`) |
 
 Files:

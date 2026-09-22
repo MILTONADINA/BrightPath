@@ -18,7 +18,6 @@ const InstitutionLevelManager = lazyWithRetry(() => import("@/pages/platform/Ins
 const PlatformRevenueDashboard = lazyWithRetry(() => import("@/pages/platform/PlatformRevenueDashboard"), "PlatformRevenueDashboard");
 const EmailSmsConfiguration = lazyWithRetry(() => import("@/pages/platform/EmailSmsConfiguration"), "EmailSmsConfiguration");
 const DatabaseBrowser = lazyWithRetry(() => import("@/pages/platform/DatabaseBrowser"), "DatabaseBrowser");
-const MaintenanceMode = lazyWithRetry(() => import("@/pages/platform/MaintenanceMode"), "MaintenanceMode");
 const TenantDetailPage = lazyWithRetry(() => import("@/pages/platform/TenantDetailPage"), "TenantDetailPage");
 const ApiKeysManagement = lazyWithRetry(() => import("@/pages/platform/ApiKeysManagement"), "ApiKeysManagement");
 const BackupRestoreConsole = lazyWithRetry(() => import("@/pages/platform/BackupRestoreConsole"), "BackupRestoreConsole");
@@ -48,7 +47,6 @@ const SecurityAuditLog = lazyWithRetry(() => import("@/pages/platform/SecurityAu
 const CustomReportBuilder = lazyWithRetry(() => import("@/pages/platform/CustomReportBuilder"), "CustomReportBuilder");
 const TenantNotesCRM = lazyWithRetry(() => import("@/pages/platform/TenantNotesCRM"), "TenantNotesCRM");
 const InvoiceManagement = lazyWithRetry(() => import("@/pages/platform/InvoiceManagement"), "InvoiceManagement");
-const Deployments = lazyWithRetry(() => import("@/pages/platform/PlatformDeployments"), "Deployments");
 const AuditLogs = lazyWithRetry(() => import("@/pages/platform/PlatformAuditLogs"), "AuditLogs");
 const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
 const SubscriptionPlans = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlans"), "SubscriptionPlans");
@@ -65,7 +63,6 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/dashboard", PlatformAdminDashboard),
   rbacRoute("/platform-admin/tenants", Tenants),
   rbacRoute("/platform-admin/tenants/:id", TenantDetailPage),
-  rbacRoute("/platform-admin/maintenance", MaintenanceMode),
   rbacRoute("/platform-admin/subscriptions", Subscriptions),
   rbacRoute("/platform-admin/transfers", Transfers),
   rbacRoute("/platform-admin/presets", Presets),
@@ -92,7 +89,6 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/env-variables", EnvironmentVariablesManager),
   rbacRoute("/platform-admin/changelog", ChangelogManager),
   rbacRoute("/platform-admin/integrations", IntegrationStatusMonitor),
-  rbacRoute("/platform-admin/deployments", Deployments),
   rbacRoute("/platform-admin/audit-logs", AuditLogs),
   rbacRoute("/platform-admin/activity-feed", LiveActivityFeed),
   rbacRoute("/platform-admin/contracts", LicenseContractManagement),

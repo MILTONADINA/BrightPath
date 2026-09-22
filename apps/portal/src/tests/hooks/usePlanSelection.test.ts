@@ -11,7 +11,6 @@ const mockFetchPlanDefinitions = vi.fn();
 const mockUpgradeTenantPlan = vi.fn();
 const mockNavigate = vi.fn();
 const mockCreateStripePaymentIntent = vi.fn();
-const mockGetPlatformStripeSettings = vi.fn();
 
 vi.mock('@/lib/api/plans', () => ({
   fetchPlanDefinitions: (...args: unknown[]) => mockFetchPlanDefinitions(...args),
@@ -37,14 +36,9 @@ vi.mock('sonner', () => ({
   },
 }));
 
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  createStripePaymentIntent: (...args: unknown[]) =>
+vi.mock('@/lib/api/financial/subscription-payment-initiation', () => ({
+  createSubscriptionStripeIntent: (...args: unknown[]) =>
     mockCreateStripePaymentIntent(...args),
-}));
-
-vi.mock('@/lib/api/payments', () => ({
-  getPlatformStripeSettings: (...args: unknown[]) =>
-    mockGetPlatformStripeSettings(...args),
 }));
 
 vi.mock('@/lib/audit/auditLogger', () => ({
@@ -66,14 +60,11 @@ describe('usePlanSelection hooks', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetPlatformStripeSettings.mockResolvedValue({
-      enabled: true,
-      publishable_key: 'pk_test_brightpath',
-    });
     mockCreateStripePaymentIntent.mockResolvedValue({
       success: true,
       payment_intent_id: 'pi_checkout',
       client_secret: 'secret_checkout',
+      publishable_key: 'pk_test_brightpath',
     });
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -264,9 +255,9 @@ describe('usePlanSelection hooks', () => {
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-      expect(mockCreateStripePaymentIntent).toHaveBeenCalledWith({
-        invoice_id: 'invoice-checkout-1',
-      });
+      expect(mockCreateStripePaymentIntent).toHaveBeenCalledWith(
+        'invoice-checkout-1',
+      );
       expect(result.current.data).toMatchObject({
         kind: 'checkout',
         client_secret: 'secret_checkout',

@@ -5,6 +5,9 @@
 
 import { supabase } from "@/lib/auth/supabase-client"; // Only for auth operations
 import { backendApi } from "@/lib/api/backendApi";
+import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
+
+export { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 
 // MINOR-003 FIX: Extract magic number to named constant
 const REAUTH_THRESHOLD_MINUTES = 15;
@@ -199,11 +202,14 @@ export async function loginWithUsernameOrEmail(
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      // INV-SEC-020: provider detail is diagnostic data, not public copy.
+      // Returning `error.message` verbatim lets a provider's "user not found"
+      // wording turn the primary login form into an account-existence oracle.
+      return { success: false, error: GENERIC_LOGIN_FAILURE };
     }
 
     if (!data.user) {
-      return { success: false, error: "Login failed" };
+      return { success: false, error: GENERIC_LOGIN_FAILURE };
     }
 
     // Update last reauth
@@ -220,14 +226,13 @@ export async function loginWithUsernameOrEmail(
     }
 
     return { success: true };
-  } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error("Login error:", error);
+  } catch {
     return {
       success: false,
-      error:
-        (error instanceof Error ? error.message : String(error)) ||
-        "Login failed",
+      // Thrown SDK/Auth errors can carry the same identity-sensitive detail as
+      // resolved AuthApiError values. Do not send that pre-authentication
+      // detail to the browser console or client-side telemetry either.
+      error: GENERIC_LOGIN_FAILURE,
     };
   }
 }

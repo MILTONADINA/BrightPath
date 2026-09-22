@@ -7,9 +7,10 @@
  *
  * @example
  * import { AcademicYear } from '@/types/models';
+ * import { backendApi } from '@/lib/backend-api';
  * import { fromDbFormat } from '@/lib/caseTransformer';
  *
- * const { data } = await supabase.from('academic_years').select('*');
+ * const { data } = await backendApi.get<AcademicYear[]>('/academic-years');
  * const years: AcademicYear[] = fromDbFormat(data);
  */
 

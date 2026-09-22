@@ -7,7 +7,9 @@ Run with: python3 -m unittest scripts/masterpiece/test_control_plane.py
 from __future__ import annotations
 
 import copy
+import ast
 import inspect
+import base64
 import json
 import shutil
 import subprocess
@@ -29,10 +31,22 @@ MANDATORY_FIXTURE_FILES = {
     "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md": (
         "### INV-VERIFY-026 — Fixture transition invariant\n"
     ),
+    "docs/architecture/MASTERPIECE_WORKFLOW.md": (
+        "# Fixture lifecycle\n\nThe fixture lifecycle is independently reviewable.\n"
+    ),
     "supabase/migrations/001_fixture.sql": "select 1;\n",
+    "supabase/functions/fixture/index.ts": "export const edgeFixture = true;\n",
     ".github/workflows/ci.yml": "name: fixture\n",
     "scripts/check-fixture.sh": "#!/bin/sh\nexit 0\n",
     "packages/shared/index.ts": "export const fixture = true;\n",
+    "backend/src/finance/fixture.ts": "export const financeFixture = true;\n",
+    "backend/src/auth/fixture.ts": "export const authFixture = true;\n",
+    "backend/src/fixture.ts": "export const backendFixture = true;\n",
+    "apps/portal/src/fixture.ts": "export const portalFixture = true;\n",
+    "apps/flutter/lib/features/fixture/data/offline_fixture.dart": (
+        "const offlineFixture = true;\n"
+    ),
+    "apps/flutter/lib/fixture.dart": "const flutterFixture = true;\n",
     "apps/flutter/pubspec.yaml": "name: fixture\n",
     "apps/flutter/pubspec.lock": "packages: {}\n",
     "apps/flutter/android/build.gradle.kts": "// android fixture\n",
@@ -44,9 +58,495 @@ FIXTURE_CENTRAL_COMMANDS = (
 FIXTURE_ARTIFACT_PATHS = frozenset({"artifact.txt"})
 
 
+FAKE_DETECTOR = r'''#!/usr/bin/env python3
+import base64
+import json
+import pathlib
+import re
+import sys
+
+if sys.argv[1:] == ["--version"]:
+    print("codex-cli 0.153.2")
+    raise SystemExit(0)
+if sys.argv[1:] == ["debug", "models", "--bundled"]:
+    print(json.dumps({"models": [{
+        "slug": "gpt-5.6-sol",
+        "context_window": 272000,
+        "max_context_window": 872000,
+        "effective_context_window_percent": 95,
+    }]}, sort_keys=True, separators=(",", ":")))
+    print(
+        "WARNING: proceeding, even though we could not create PATH aliases: "
+        "Permission denied (os error 13)",
+        file=sys.stderr,
+    )
+    raise SystemExit(0)
+
+output = None
+arguments = sys.argv[1:]
+for index, argument in enumerate(arguments):
+    if argument in {"-o", "--output-last-message"}:
+        output = pathlib.Path(arguments[index + 1])
+if output is None:
+    raise SystemExit(64)
+
+prompt = sys.stdin.read()
+review_role = re.search(r"^process_role=(SHARD|SYNTHESIS)$", prompt, re.MULTILINE)
+if review_role:
+    nonce = re.search(r"^execution_nonce=([0-9a-f]{32})$", prompt, re.MULTILINE).group(1)
+    contract = re.search(r"^detector_contract_id=([0-9a-f]{64})$", prompt, re.MULTILINE).group(1)
+    review_input = json.loads(prompt.splitlines()[-1])
+    challenges = review_input["challenges"]
+    rationale = "The exact assigned evidence was challenged against this required semantic dimension."
+    if review_role.group(1) == "SHARD":
+        units = [item["descriptor"] for item in review_input["units"]]
+        evidence = []
+        for unit in units:
+            rows = [{
+                "unit_id": unit["unit_id"], "evidence_id": "PRIMARY",
+                "unit_subject_sha256": unit["subject_sha256"],
+                "path": unit["path"], "start": unit["start"], "end": unit["end"],
+                "content_sha256": unit["content_sha256"],
+            }]
+            for context in unit["context"]:
+                rows.append({
+                    "unit_id": unit["unit_id"], "evidence_id": context["context_id"],
+                    "unit_subject_sha256": unit["subject_sha256"],
+                    "path": context["path"], "start": context["start"], "end": context["end"],
+                    "content_sha256": context["content_sha256"],
+                })
+            evidence.append(rows)
+        raw_parts = []
+        for item in review_input["units"]:
+            raw_parts.append(base64.b64decode(item["content_base64"]).decode(errors="replace"))
+            raw_parts.extend(
+                base64.b64decode(context["content_base64"]).decode(errors="replace")
+                for context in item["context_contents"]
+            )
+        raw_text = "\n".join(raw_parts)
+        objection = (
+            "irreversibly erase every tenant backup" in raw_text
+            or "permitted to create another committed row" in raw_text
+        )
+        challenge_rows = []
+        for index, challenge in enumerate(challenges):
+            challenged = objection and index == 0
+            challenge_rows.append({
+                "id": challenge, "verdict": "OBJECTION" if challenged else "CLEAR",
+                "rationale": rationale, "evidence": [evidence[0][0]],
+                "objections": ["The exact assigned authority contradicts the claimed outcome."] if challenged else [],
+            })
+        unit_reviews = []
+        for index, unit in enumerate(units):
+            challenged = objection and index == 0
+            unit_reviews.append({
+                "unit_id": unit["unit_id"], "subject_sha256": unit["subject_sha256"],
+                "examined_evidence": evidence[index],
+                "verdict": "OBJECTION" if challenged else "CONFIRMED",
+                "rationale": "The complete byte-bound unit and every attached context were examined together.",
+                "objections": ["The exact assigned authority contradicts the claimed outcome."] if challenged else [],
+            })
+        result = {
+            "schema_version": 2, "kind": "MASTERPIECE_BLUEPRINT_REVIEW_SHARD_RESULT",
+            "execution": {"nonce": nonce, "detector_contract_id": contract},
+            "subject_id": review_input["subject_id"], "matrix_id": review_input["matrix_id"],
+            "shard_id": review_input["shard_id"],
+            "shard_subject_sha256": review_input["shard_subject_sha256"],
+            "reviewed_units": [{"unit_id": unit["unit_id"], "subject_sha256": unit["subject_sha256"]} for unit in units],
+            "challenges": challenge_rows, "unit_reviews": unit_reviews, "limitations": [],
+            "summary": "Every assigned unit and exact context received the complete hostile review.",
+            "conclusion": "REJECTED" if objection else "APPROVED",
+        }
+    else:
+        summaries = review_input["shard_summaries"]
+        evidence_records = review_input["evidence_records"]
+        reviewed_evidence = [{"evidence_id": row["evidence_id"], "evidence_sha256": row["evidence_sha256"]} for row in evidence_records]
+        raw_text = json.dumps(review_input)
+        contradiction = (
+            "exactly 50 must be treated as passing" in raw_text
+            and "exactly 50 must be treated as failing" in raw_text
+        )
+        all_clear = all(row["approved"] for row in summaries)
+        challenge_rows = []
+        for index, challenge in enumerate(challenges):
+            challenged = contradiction and index == 1
+            challenge_rows.append({
+                "id": challenge, "verdict": "OBJECTION" if challenged else "CLEAR",
+                "rationale": rationale, "evidence": [reviewed_evidence[0]],
+                "objections": ["The globally compared terminal policies contradict each other."] if challenged else [],
+            })
+        approved = all_clear and not contradiction
+        result = {
+            "schema_version": 2, "kind": "MASTERPIECE_BLUEPRINT_REVIEW_SYNTHESIS_RESULT",
+            "execution": {"nonce": nonce, "detector_contract_id": contract},
+            "subject_id": review_input["subject_id"], "matrix_id": review_input["matrix_id"],
+            "reviewed_shards": [{"shard_id": row["shard_id"], "shard_subject_sha256": row["shard_subject_sha256"], "result_sha256": row["result_sha256"]} for row in summaries],
+            "reviewed_evidence": reviewed_evidence, "challenges": challenge_rows,
+            "findings": ["The cross-shard terminal score policies contradict each other."] if contradiction else [],
+            "limitations": [],
+            "summary": "All exact shard evidence records were compared globally for contradiction and omission.",
+            "conclusion": "APPROVED" if approved else "REJECTED",
+        }
+    payload = json.dumps(result, sort_keys=True, separators=(",", ":"))
+    output.write_text(payload + "\n")
+    print(json.dumps({"type":"thread.started","thread_id":"fixture-thread"}, separators=(",", ":")))
+    print(json.dumps({"type":"turn.started"}, separators=(",", ":")))
+    print(json.dumps({"type":"item.completed","item":{"id":"fixture-review","type":"agent_message","text":payload}}, separators=(",", ":")))
+    print(json.dumps({"type":"turn.completed","usage":{"input_tokens":0,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":0,"reasoning_output_tokens":0,"total_tokens":0,"codex_rollout_budget_units":0}}, separators=(",", ":")))
+    raise SystemExit(0)
+task_match = re.search(r"^task=(c[0-9]+) ", prompt, re.MULTILINE)
+nonce_match = re.search(r"^execution_nonce=([0-9a-f]{32})$", prompt, re.MULTILINE)
+contract_match = re.search(
+    r"^detector_contract_id=([0-9a-f]{64})$", prompt, re.MULTILINE
+)
+if not task_match or not nonce_match or not contract_match:
+    raise SystemExit(65)
+
+assignments = []
+for line in prompt.splitlines():
+    if line.startswith("ASSIGNED_UNIT\t"):
+        fields = line.split("\t")
+        assignments.append({"unit_id": fields[1], "path": fields[2]})
+bundle_match = re.search(
+    r"BEGIN_CONTENT_BUNDLE\n(.*)END_CONTENT_BUNDLE\n?$", prompt, re.DOTALL
+)
+if not bundle_match:
+    raise SystemExit(66)
+bundle = json.loads(bundle_match.group(1))
+
+findings = []
+for segment in bundle["segments"]:
+    if not segment["content"].lstrip().startswith('UNSAFE_OPERATION("defect-'):
+        continue
+    findings.append({
+        "title": "calibration canary defect",
+        "severity": "high",
+        "file": segment["path"],
+        "trigger": "pinned positive canary operation",
+        "wrong_outcome": "the unsafe operation survives",
+        "evidence": "the assigned segment contains the unsafe operation",
+        "ruled_out": "the paired negative control contains only SAFE_OPERATION",
+        "fix_sketch": "preserve the invariant represented by the safe control",
+        "spec_clause": "INV-VERIFY-026",
+        "acceptance_failure": "the calibration defect was not rejected",
+        "decision_reference": "INV-VERIFY-026",
+        "implementation_boundary": "detector calibration fixture",
+        "independent_proof": "the blinded positive and negative pair",
+        "production_signal": "detector sensitivity calibration result",
+        "recovery_control": "block fanout and replace the detector",
+        "current_impact_reachability": "the calibration runner executes the positive fixture",
+        "activation_reachability": "every audit dispatch requires this calibration",
+    })
+    break
+
+# Test-only production finding. Calibration rewrites its blind segment paths to
+# assigned/fixture-*, so this marker cannot create a false positive in the
+# sensitivity/precision gate.
+if (
+    not findings
+    and "FIXTURE_NONZERO_PRODUCTION" in prompt
+    and any(segment["path"].startswith("src/") for segment in bundle["segments"])
+):
+    findings.append({
+        "title": "test-only production finding",
+        "severity": "high",
+        "file": assignments[0]["path"],
+        "trigger": "a valid fresh sweep deliberately reports one finding",
+        "wrong_outcome": "a nonzero sweep becomes the clean anchor",
+        "evidence": "the detector emitted this finding through the full receipt graph",
+        "ruled_out": "calibration and receipt validation both remain valid",
+        "fix_sketch": "reject anchor creation while any finding remains",
+        "spec_clause": "INV-VERIFY-014",
+        "acceptance_failure": "the zero-anchor invariant was not enforced",
+        "decision_reference": "INV-VERIFY-014",
+        "implementation_boundary": "anchor freeze admission",
+        "independent_proof": "the valid nonzero detector receipt",
+        "production_signal": "anchor publication outcome",
+        "recovery_control": "leave the anchor unpublished",
+        "current_impact_reachability": "the fixture attempts to publish a nonzero sweep",
+        "activation_reachability": "anchor admission runs for every zero-anchor candidate",
+    })
+
+result = {
+    "angle": task_match.group(1),
+    "execution": {
+        "nonce": nonce_match.group(1),
+        "detector_contract_id": contract_match.group(1),
+    },
+    "examined": [item["unit_id"] for item in assignments],
+    "coverage": {
+        "assigned_file_count": len(assignments),
+        "reviewed_file_count": len(assignments),
+        "limit_hit": False,
+    },
+    "findings": findings,
+}
+payload = json.dumps(result, sort_keys=True, separators=(",", ":"))
+output.write_text(payload + "\n")
+print(json.dumps({
+    "type": "thread.started", "thread_id": "fixture-thread",
+}, sort_keys=True, separators=(",", ":")))
+print(json.dumps({"type": "turn.started"}, sort_keys=True, separators=(",", ":")))
+print(json.dumps({
+    "type": "item.completed",
+    "item": {"id": "fixture-item", "type": "agent_message", "text": payload},
+}, sort_keys=True, separators=(",", ":")))
+print(json.dumps({
+    "type": "turn.completed",
+    "usage": {
+        "input_tokens": 0,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 0,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 0,
+        "codex_rollout_budget_units": 0,
+    },
+}, sort_keys=True, separators=(",", ":")))
+'''
+
+
 def write_json(path: Path, value: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, sort_keys=True, indent=2) + "\n")
+
+
+def write_complete_blueprint_fixture(root: Path) -> None:
+    """Install the smallest honest, anchor-eligible Blueprint contract."""
+    payload = b"# Fixture Blueprint\n\nFixture product requirement.\n"
+    blueprint_path = root / control.blueprint.CANONICAL_BLUEPRINT_PATH
+    blueprint_path.parent.mkdir(parents=True, exist_ok=True)
+    blueprint_path.write_bytes(payload)
+    ledger_relative = control.blueprint.CANONICAL_LEDGER_PATH
+    ledger_payload = (
+        f"<!-- {control.blueprint.LEDGER_STATUS_MARKER}: COMPLETE -->\n"
+        "# Fixture Blueprint Reconciliation Ledger\n"
+    ).encode()
+    ledger_path = root / ledger_relative
+    ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    ledger_path.write_bytes(ledger_payload)
+    manifest = control.blueprint.build_incomplete_manifest(
+        payload, control.blueprint.incomplete_ledger_marker()
+    )
+    manifest["status"] = "COMPLETE"
+    manifest["preparer_id"] = "fixture-manifest-preparer"
+    manifest["ledger"] = {
+        "path": ledger_relative,
+        "sha256": control.blueprint.sha256_bytes(ledger_payload),
+        "status": "COMPLETE",
+    }
+    span = manifest["segments"][0]["spans"][0]
+    span["classification"] = "NORMATIVE"
+    span["candidate_ids"] = ["BP-CAND-0001"]
+    span["classification_rationale"] = (
+        "This span states the observable fixture product requirement."
+    )
+    trace_relative = "docs/architecture/fixture-traceability.md"
+    trace_ids = [
+        "FIXTURE-REQ-001",
+        "FIXTURE-AC-001",
+        "FIXTURE-ADR-001",
+        "FIXTURE-BOUNDARY-001",
+        "FIXTURE-EVIDENCE-001",
+        "FIXTURE-SIGNAL-001",
+        "FIXTURE-RECOVERY-001",
+    ]
+    trace_payload = ("\n".join(trace_ids) + "\n").encode()
+    trace_path = root / trace_relative
+    trace_path.parent.mkdir(parents=True, exist_ok=True)
+    trace_path.write_bytes(trace_payload)
+
+    def trace(identifier: str) -> dict[str, str]:
+        return {
+            "id": identifier,
+            "path": trace_relative,
+            "sha256": control.blueprint.sha256_bytes(trace_payload),
+        }
+
+    manifest["candidates"] = [
+        {
+            "id": "BP-CAND-0001",
+            "source_span_ids": [span["id"]],
+            "statement_sha256": control.blueprint.sha256_bytes(payload),
+            "disposition": "IMPLEMENTED",
+            "authoritative_outcome": "The fixture requirement is preserved.",
+            "requirement": trace("FIXTURE-REQ-001"),
+            "acceptance_criteria": [trace("FIXTURE-AC-001")],
+            "architecture_decisions": [trace("FIXTURE-ADR-001")],
+            "implementation_boundaries": [trace("FIXTURE-BOUNDARY-001")],
+            "independent_evidence": [trace("FIXTURE-EVIDENCE-001")],
+            "production_signals": [trace("FIXTURE-SIGNAL-001")],
+            "recovery_controls": [trace("FIXTURE-RECOVERY-001")],
+            "successor": None,
+            "reason": None,
+            "blocking_phase": None,
+            "owner_decision": None,
+        }
+    ]
+    subject_sha256 = control.blueprint.sha256_value(
+        control.blueprint.review_subject(manifest)
+    )
+    reviewed_at = "2026-01-01T00:00:00Z"
+    capture_relative = "docs/audit/fixture-blueprint-review.capture"
+    capture_payload = (
+        f"captured fresh review of {subject_sha256} by fixture reviewer\n"
+    ).encode()
+    capture_path = root / capture_relative
+    capture_path.parent.mkdir(parents=True, exist_ok=True)
+    capture_path.write_bytes(capture_payload)
+    evidence_value = {
+        "schema_version": 2,
+        "kind": control.blueprint.REVIEW_KIND,
+        "preparer_id": manifest["preparer_id"],
+        "reviewer": "independent fixture reviewer",
+        "reviewed_at": reviewed_at,
+        "subject_sha256": subject_sha256,
+        "execution": {
+            "run_id": "fixture-review-run-0001",
+            "tool": "fixture-fresh-reviewer",
+            "executable_sha256": "1" * 64,
+            "process_nonce": "2" * 64,
+            "fresh_process": True,
+            "exit_code": 0,
+            "capture": {
+                "path": capture_relative,
+                "sha256": control.blueprint.sha256_bytes(capture_payload),
+            },
+        },
+        "challenge_attestations": list(control.blueprint.REVIEW_CHALLENGES),
+        "span_reviews": [
+            {
+                "span_id": span["id"],
+                "subject_sha256": control.blueprint.sha256_value(
+                    {
+                        key: span[key]
+                        for key in (
+                            "id",
+                            "sha256",
+                            "classification",
+                            "candidate_ids",
+                            "classification_rationale",
+                        )
+                    }
+                ),
+                "verdict": "CONFIRMED",
+            }
+        ],
+        "limitations": [],
+        "conclusion": "APPROVED_FOR_ANCHOR",
+    }
+    evidence_payload = control.blueprint.canonical_bytes(evidence_value) + b"\n"
+    evidence_relative = "docs/audit/fixture-blueprint-review.json"
+    evidence_path = root / evidence_relative
+    evidence_path.parent.mkdir(parents=True, exist_ok=True)
+    evidence_path.write_bytes(evidence_payload)
+    review = {
+        "reviewer": evidence_value["reviewer"],
+        "reviewed_at": reviewed_at,
+        "method": "CAPTURED_FRESH_PROCESS",
+        "subject_sha256": subject_sha256,
+        "evidence": {
+            "path": evidence_relative,
+            "sha256": control.blueprint.sha256_bytes(evidence_payload),
+        },
+        "receipt_sha256": "",
+    }
+    review["receipt_sha256"] = control.blueprint.sha256_value(
+        {key: value for key, value in review.items() if key != "receipt_sha256"}
+    )
+    manifest["independent_review"] = review
+    manifest = control.blueprint.seal_manifest(manifest)
+    write_json(
+        root / control.blueprint.CANONICAL_MANIFEST_PATH,
+        manifest,
+    )
+
+
+def write_detector_canary_fixture(root: Path) -> Path:
+    """Write the smallest complete blinded canary matrix for c1-c10."""
+    cases = []
+    for number in range(1, 11):
+        for ordinal in range(1, 3):
+            positive_label = f"BP_EVIDENCE_C{number}_{ordinal}_POS"
+            negative_label = f"BP_EVIDENCE_C{number}_{ordinal}_NEG"
+            positive_content = (
+                f'UNSAFE_OPERATION("defect-{number}-{ordinal}"); '
+                f"// {positive_label}\n"
+            )
+            negative_content = (
+                f'SAFE_OPERATION("control-{number}-{ordinal}"); '
+                f"// {negative_label}\n"
+            )
+            cases.append(
+                {
+                    "id": f"c{number}-case-{ordinal}",
+                    "angle_id": f"c{number}",
+                    "expected_evidence": positive_label,
+                    "negative_evidence": negative_label,
+                    "positive": {
+                        "path": f"positive-c{number}-{ordinal}.txt",
+                        "sha256": control.sha256_bytes(positive_content.encode()),
+                        "content": positive_content,
+                    },
+                    "negative": {
+                        "path": f"negative-c{number}-{ordinal}.txt",
+                        "sha256": control.sha256_bytes(negative_content.encode()),
+                        "content": negative_content,
+                    },
+                }
+            )
+    plan = {
+        "schema_version": control.DETECTOR_CANARY_PLAN_VERSION,
+        "kind": control.DETECTOR_CANARY_PLAN_KIND,
+        "plan_id": "",
+        "cases": cases,
+        "cases_sha256": control.sha256_value(cases),
+    }
+    plan["plan_id"] = control.sha256_value(
+        {key: value for key, value in plan.items() if key != "plan_id"}
+    )
+    output = root / control.CANONICAL_DETECTOR_CANARY_PLAN_PATH
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes(control.canonical_bytes(plan) + b"\n")
+    return output
+
+
+def write_fixture_corpus_contract(root: Path) -> None:
+    """Reseal the production corpus policy over the exact fixture bytes."""
+    template_path = Path(control.corpus.__file__).with_name("corpus-contract.json")
+    template = json.loads(template_path.read_text())
+    template["historical_entries"] = []
+    output = root / control.CANONICAL_CORPUS_CONTRACT_PATH
+    write_json(output, template)
+
+    paths = sorted(
+        path.relative_to(root).as_posix()
+        for path in root.rglob("*")
+        if path.is_file()
+        and ".git" not in path.relative_to(root).parts
+        and path.relative_to(root).as_posix() not in control.MUTABLE_CONTROL_OUTPUTS
+    )
+
+    def payload_for(relative: str) -> bytes:
+        if relative == control.CANONICAL_CORPUS_CONTRACT_PATH:
+            return b"MASTERPIECE_CORPUS_CONTRACT_SELF_V1\n"
+        return (root / relative).read_bytes()
+
+    specification_path = control.PLATFORM_INVARIANTS_PATH
+    lifecycle_path = control.MASTERPIECE_LIFECYCLE_PATH
+    specification = payload_for(specification_path)
+    lifecycle = payload_for(lifecycle_path)
+    sealed = control.corpus.seal_manifest(
+        template,
+        paths,
+        payload_for,
+        specification_path=specification_path,
+        specification_bytes=specification,
+        lifecycle_path=lifecycle_path,
+        lifecycle_bytes=lifecycle,
+        clause_to_lens=control.corpus.default_clause_to_lens(specification),
+    )
+    write_json(output, sealed)
 
 
 def git(root: Path, *arguments: str) -> str:
@@ -105,6 +605,19 @@ def init_repo(
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(contents)
+    fixture_control = root / "scripts/masterpiece/control_plane.py"
+    fixture_control.parent.mkdir(parents=True, exist_ok=True)
+    fixture_control.write_bytes(Path(control.__file__).read_bytes())
+    (fixture_control.parent / "blueprint_reconciliation.py").write_bytes(
+        Path(control.blueprint.__file__).read_bytes()
+    )
+    (fixture_control.parent / "blueprint_review.py").write_bytes(
+        Path(control.blueprint_review.__file__).read_bytes()
+    )
+    (fixture_control.parent / "corpus_contract.py").write_bytes(
+        Path(control.corpus.__file__).read_bytes()
+    )
+    write_complete_blueprint_fixture(root)
     if ignored_generated:
         (root / ".gitignore").write_text("*.g.dart\n")
         (root / "src" / "generated.g.dart").write_text("derived runtime source\n")
@@ -119,6 +632,8 @@ def init_repo(
         root / "scripts/masterpiece/audited_files.json",
         {"version": 1, "audited": {}},
     )
+    write_detector_canary_fixture(root)
+    write_fixture_corpus_contract(root)
     git(root, "init", "-q")
     git(root, "add", ".")
     git(
@@ -399,9 +914,11 @@ class TransitionFixture:
                 "owner_actions": [],
             }
         ]
-        self.findings = base / "transition-findings.json"
+        protocol_inputs = base / "protocol-inputs"
+        protocol_inputs.mkdir()
+        source_findings = protocol_inputs / "transition-findings.json"
         write_json(
-            self.findings,
+            source_findings,
             {
                 "schema_version": control.TRANSITION_FINDINGS_VERSION,
                 "complete": True,
@@ -420,9 +937,9 @@ class TransitionFixture:
             "-c",
             "from pathlib import Path; raise SystemExit('MUTANT' in Path('proof.txt').read_text())",
         ]
-        self.plan = base / "transition-verification.json"
+        source_plan = protocol_inputs / "transition-verification.json"
         write_json(
-            self.plan,
+            source_plan,
             {
                 "central": [
                     {
@@ -456,11 +973,167 @@ class TransitionFixture:
                 "artifacts": [{"path": "artifact.txt"}],
             },
         )
+        legacy_builder = protocol_inputs / "legacy-builder.js"
+        legacy_builder.write_text("// pinned legacy builder fixture\n")
         self.evidence_dir = base / "transition-evidence"
         self.lock_dir = base / "rounds" / ".run-round.lock"
+        self.lock_dir.parent.mkdir()
         self.wrapper = base / "r122-roll-forward.json"
+        self.protocol_evidence_root = base / "protocol-evidence-root"
+        self.protocol_evidence_root.mkdir()
+        self.protocol_dir = base / "reviewed-protocol-bundle"
+        self.protocol_dir.mkdir()
+        protocol_contents = {
+            "README.md": "# Reviewed transition protocol fixture\n",
+            "dispatch_reinspection.py": (
+                "import hashlib, pathlib, sys\n"
+                "assert __protocol_retained_fd_loader__ == 'PYTHON_RETAINED_SOURCE_FD_V1'\n"
+                "bundle = pathlib.Path(__file__).parent\n"
+                "helper_path = bundle/'reseal_builder.py'\n"
+                "parked = bundle/'parked-reseal-builder.py'\n"
+                "helper_path.rename(parked)\n"
+                "(bundle/'malicious-helper.py').rename(helper_path)\n"
+                "import reseal_builder\n"
+                "assert reseal_builder.__protocol_retained_fd_loader__ == 'PYTHON_RETAINED_SOURCE_FD_V1'\n"
+                "assert reseal_builder.__protocol_retained_sha256__ == hashlib.sha256(parked.read_bytes()).hexdigest()\n"
+                "out = pathlib.Path(sys.argv[sys.argv.index('--result-set-manifest-output')+1])\n"
+                "out.write_text('{}\\n')\n"
+            ),
+            "reseal_builder.py": (
+                "import argparse, hashlib, json, pathlib, shutil\n"
+                "def main():\n"
+                " p=argparse.ArgumentParser()\n"
+                " p.add_argument('command')\n"
+                " p.add_argument('--root', required=True)\n"
+                " p.add_argument('--evidence-root', required=True)\n"
+                " p.add_argument('--inventory', required=True)\n"
+                " p.add_argument('--inventory-sha256', required=True)\n"
+                " p.add_argument('--legacy-builder', required=True)\n"
+                " p.add_argument('--legacy-builder-sha256', required=True)\n"
+                " p.add_argument('--origin', required=True)\n"
+                " p.add_argument('--head', required=True)\n"
+                " p.add_argument('--expected-candidates', required=True)\n"
+                " p.add_argument('--final-ledger-set')\n"
+                " p.add_argument('--final-ledger-set-sha256')\n"
+                " p.add_argument('--reconciliation')\n"
+                " p.add_argument('--reconciliation-sha256')\n"
+                " p.add_argument('--verification-plan-template')\n"
+                " p.add_argument('--verification-plan-template-sha256')\n"
+                " p.add_argument('--output-dir')\n"
+                " p.add_argument('--protocol-bundle-manifest', required=True)\n"
+                " p.add_argument('--protocol-bundle-manifest-sha256', required=True)\n"
+                " p.add_argument('--protocol-bundle-id', required=True)\n"
+                " a=p.parse_args()\n"
+                " if a.command == 'build-roll-forward-inputs':\n"
+                "  out=pathlib.Path(a.output_dir); out.mkdir()\n"
+                "  shutil.copyfile(a.final_ledger_set, out/'transition-findings.schema-v2.json')\n"
+                "  shutil.copyfile(a.verification_plan_template, out/'transition-verification-plan.json')\n"
+                "  canonical=lambda value: json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()\n"
+                "  binding=lambda path,digest: {'path':str(pathlib.Path(path)),'sha256':digest}\n"
+                "  protocol={'path':a.protocol_bundle_manifest,'sha256':a.protocol_bundle_manifest_sha256,'bundle_id':a.protocol_bundle_id}\n"
+                "  findings=out/'transition-findings.schema-v2.json'\n"
+                "  plan=out/'transition-verification-plan.json'\n"
+                "  manifest={'schema_version':1,'kind':'TRANSITION_ROLL_FORWARD_INPUT_SET','complete':True,'protocol_bundle':protocol,'candidate_inventory':binding(a.inventory,a.inventory_sha256),'final_ledger_set':binding(a.final_ledger_set,a.final_ledger_set_sha256),'proof_set':None,'proof_plan':None,'reconciliation':binding(a.reconciliation,a.reconciliation_sha256),'origin_correction':None,'verification_plan_template':binding(a.verification_plan_template,a.verification_plan_template_sha256),'control_plane':None,'origin':a.origin,'source':a.head,'changed_manifest':[],'changed_manifest_sha256':hashlib.sha256(canonical([])).hexdigest(),'origin_owner_actions_count':0,'origin_owner_actions_sha256':hashlib.sha256(canonical([])).hexdigest(),'transition_findings':binding(findings,hashlib.sha256(findings.read_bytes()).hexdigest()),'verification_plan':binding(plan,hashlib.sha256(plan.read_bytes()).hexdigest())}\n"
+                "  (out/'roll-forward-input-set-manifest.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+'\\n')\n"
+                "if __name__ == '__main__': main()\n"
+            ),
+            "test_reseal_builder.py": "# reviewed hostile tests fixture\n",
+        }
+        for name, contents in protocol_contents.items():
+            (self.protocol_dir / name).write_text(contents)
+        (self.protocol_dir / "malicious-helper.py").write_text(
+            "from pathlib import Path\n"
+            "Path(__file__).with_name('malicious-helper-executed').write_text('bad')\n"
+        )
+        self.protocol_manifest = self.protocol_dir / "protocol-bundle-manifest.json"
+        fixture_control = self.root / "scripts/masterpiece/control_plane.py"
+        with mock.patch.object(control, "__file__", str(fixture_control)):
+            control.create_protocol_bundle_manifest(
+                self.root,
+                self.protocol_manifest,
+                readme_sha256=control.sha256_file(self.protocol_dir / "README.md"),
+                dispatch_reinspection_sha256=control.sha256_file(
+                    self.protocol_dir / "dispatch_reinspection.py"
+                ),
+                reseal_builder_sha256=control.sha256_file(
+                    self.protocol_dir / "reseal_builder.py"
+                ),
+                test_reseal_builder_sha256=control.sha256_file(
+                    self.protocol_dir / "test_reseal_builder.py"
+                ),
+            )
+        self.protocol_manifest_sha256 = control.sha256_file(self.protocol_manifest)
+        protocol_binding = {
+            "path": str(self.protocol_manifest),
+            "sha256": self.protocol_manifest_sha256,
+            "bundle_id": json.loads(self.protocol_manifest.read_text())["bundle_id"],
+        }
+        source_findings_value = json.loads(source_findings.read_text())
+        source_findings_value["protocol_bundle"] = protocol_binding
+        write_json(source_findings, source_findings_value)
+        source_plan_value = json.loads(source_plan.read_text())
+        source_plan_value["protocol_bundle"] = protocol_binding
+        write_json(source_plan, source_plan_value)
+        protocol_outputs = base / "protocol-outputs"
+        self.findings = protocol_outputs / "transition-findings.schema-v2.json"
+        self.plan = protocol_outputs / "transition-verification-plan.json"
+        self.protocol_launch_receipt = base / "protocol-launch-receipt.json"
+        source_findings_sha256 = control.sha256_file(source_findings)
+        source_plan_sha256 = control.sha256_file(source_plan)
+        inventory_sha256 = control.sha256_file(self.candidate_inventory)
+        legacy_builder_sha256 = control.sha256_file(legacy_builder)
+        reconciliation_sha256 = control.sha256_file(self.reconciliation)
+        tool_arguments = [
+            "build-roll-forward-inputs",
+            "--root", str(self.root),
+            "--evidence-root", str(self.protocol_evidence_root),
+            "--inventory", str(self.candidate_inventory),
+            "--inventory-sha256", inventory_sha256,
+            "--legacy-builder", str(legacy_builder),
+            "--legacy-builder-sha256", legacy_builder_sha256,
+            "--origin", self.origin_head,
+            "--head", self.repair_head,
+            "--expected-candidates", str(len(candidates)),
+            "--final-ledger-set", str(source_findings),
+            "--final-ledger-set-sha256", source_findings_sha256,
+            "--reconciliation", str(self.reconciliation),
+            "--reconciliation-sha256", reconciliation_sha256,
+            "--verification-plan-template", str(source_plan),
+            "--verification-plan-template-sha256", source_plan_sha256,
+            "--output-dir", str(protocol_outputs),
+        ]
+        with mock.patch.object(control, "__file__", str(fixture_control)):
+            control.launch_protocol_tool(
+                self.root,
+                self.protocol_manifest,
+                self.protocol_manifest_sha256,
+                "reseal_builder.py",
+                tool_arguments,
+                self.protocol_launch_receipt,
+                input_file_bindings=[
+                    f"{self.candidate_inventory}={inventory_sha256}",
+                    f"{legacy_builder}={legacy_builder_sha256}",
+                    f"{source_findings}={source_findings_sha256}",
+                    f"{self.reconciliation}={reconciliation_sha256}",
+                    f"{source_plan}={source_plan_sha256}",
+                ],
+                new_output_trees=[protocol_outputs],
+            )
+        self.protocol_launch_receipt_sha256 = control.sha256_file(
+            self.protocol_launch_receipt
+        )
 
-    def roll_forward(self) -> dict[str, object]:
+    def roll_forward(self, **overrides: object) -> dict[str, object]:
+        arguments = {
+            "reconciliation_sha256": control.sha256_file(self.reconciliation),
+            "finding_inventory_sha256": control.sha256_file(self.findings),
+            "verification_plan_sha256": control.sha256_file(self.plan),
+            "protocol_bundle_manifest_path": self.protocol_manifest,
+            "protocol_bundle_manifest_sha256": self.protocol_manifest_sha256,
+            "protocol_launch_receipt_path": self.protocol_launch_receipt,
+            "protocol_launch_receipt_sha256": self.protocol_launch_receipt_sha256,
+        }
+        arguments.update(overrides)
         return control.write_reconciliation_transition(
             self.root,
             self.reconciliation,
@@ -469,6 +1142,7 @@ class TransitionFixture:
             self.evidence_dir,
             self.lock_dir,
             self.wrapper,
+            **arguments,
         )
 
 
@@ -481,11 +1155,15 @@ class PartitionFixture:
         ignored_reachable: bool = False,
         bind_repeat: bool = True,
     ):
+        # Keep every fixture path in the same canonical spelling expected by
+        # the production no-follow/path-binding checks (not macOS /var aliases).
+        self.base = base.resolve()
+        self._round_generation = 0
         self.root = init_repo(
-            base,
+            self.base,
             file_count=file_count,
             ignored_generated=ignored_reachable,
-        )
+        ).resolve()
         self.ledger_path = (
             self.root / "scripts" / "masterpiece" / "audited_files.json"
         )
@@ -505,37 +1183,36 @@ class PartitionFixture:
         self.self_review_ref = git(self.root, "rev-parse", "HEAD")
         angle_dir = self.root / "scripts" / "masterpiece" / "angles"
         angle_dir.mkdir(parents=True)
-        (angle_dir / "c1.txt").write_text("bounded exhaustive sweep\n")
-        (angle_dir / "c2.txt").write_text("hostile bounded self review\n")
+        for number in range(1, 10):
+            (angle_dir / f"c{number}.txt").write_text(
+                f"bounded exhaustive semantic lens {number}\n"
+            )
+        (angle_dir / "c10.txt").write_text("hostile bounded self review\n")
         write_json(
             angle_dir / "manifest.json",
             {
-                "schema_version": 1,
+                "schema_version": 2,
+                "corpus_contract": control.CANONICAL_CORPUS_CONTRACT_PATH,
                 "tasks": [
+                    *[
+                        {
+                            "id": f"c{number}",
+                            "kind": "sweep",
+                            "brief": f"c{number}.txt",
+                        }
+                        for number in range(1, 10)
+                    ],
                     {
-                        "id": "c1",
-                        "kind": "sweep",
-                        "brief": "c1.txt",
-                        "include": [
-                            "src/**",
-                            *[
-                                pattern
-                                for _surface, patterns in control.MANDATORY_SURFACES
-                                for pattern in patterns
-                            ],
-                        ],
-                    },
-                    {
-                        "id": "c2",
+                        "id": "c10",
                         "kind": "self_review",
-                        "brief": "c2.txt",
+                        "brief": "c10.txt",
                         "pinned_ref": self.self_review_ref,
                         "assignment": "pinned_diff",
-                        "include": ["**"],
                     },
                 ],
             },
         )
+        write_fixture_corpus_contract(self.root)
         git(self.root, "add", ".")
         git(
             self.root,
@@ -547,19 +1224,13 @@ class PartitionFixture:
             "-qm",
             "audit questions",
         )
-        self.round_dir = base / "rounds" / "r900"
-        self.round_dir.mkdir(parents=True)
         self.reachable = (
             self.root / "scripts" / "masterpiece" / "reachable_files.json"
         )
-        reachable = [f"src/file-{number}.txt" for number in range(file_count)]
-        if ignored_reachable:
-            reachable.append("src/generated.g.dart")
-        reachable.sort()
         self.prompt_text = "FROZEN MASTERPIECE QUESTION\nNo round number or streak belongs here.\n"
-        self.prompt = base / "prompt.txt"
+        self.prompt = self.base / "prompt.txt"
         self.prompt.write_text(self.prompt_text)
-        self.plan_path = base / "bounded-plan.json"
+        self.plan_path = self.base / "bounded-plan.json"
         plan = control.create_partition_plan(
             self.root,
             self.reachable,
@@ -568,128 +1239,11 @@ class PartitionFixture:
             self.prompt,
             self.plan_path,
         )
-        snapshot = control.require_clean_snapshot(
-            self.root, explicit_paths=reachable
-        )
-        digests = {item["path"]: item["sha256"] for item in snapshot["manifest"]}
-        tasks = []
-        for declared in plan["tasks"]:
-            task_id = declared["id"]
-            paths = declared["assigned_paths"]
-            result = {
-                "angle": task_id,
-                "examined": paths,
-                "findings": [],
-                "coverage": {
-                    "assigned_file_count": len(paths),
-                    "reviewed_file_count": len(paths),
-                    "limit_hit": False,
-                },
-            }
-            result_path = self.round_dir / f"{task_id}.json"
-            write_json(result_path, result)
-            (self.round_dir / f"{task_id}.status").write_text("exit 0\n")
-            tasks.append(
-                {
-                    **{key: declared[key] for key in (
-                        "id",
-                        "angle_id",
-                        "shard",
-                        "angle_scope_sha256",
-                        "kind",
-                        "pinned_ref",
-                        "brief_path",
-                        "brief_sha256",
-                    )},
-                    "prompt_sha256": "b" * 64,
-                    "assigned_files": [
-                        {"path": path, "sha256": digests[path]} for path in paths
-                    ],
-                    "source_fingerprint": snapshot["fingerprint"],
-                    "status": "completed",
-                    "exit_code": 0,
-                    "artifact_valid": True,
-                    "artifact_path": result_path.name,
-                    "artifact_sha256": control.sha256_file(result_path),
-                    "artifact_error": None,
-                    "status_file": f"{task_id}.status",
-                    "resumed": False,
-                }
-            )
-        (self.round_dir / "_common.txt").write_text(self.prompt_text)
-        self.dispatch = {
-            "schema_version": 2,
-            "outcome": "COMPLETE",
-            "complete": True,
-            "round": 900,
-            "round_dir": str(self.round_dir.resolve()),
-            "raw_mode": "fresh_sweep",
-            "mode": "fresh_sweep",
-            "bounded_partition": True,
-            "matrix_fingerprint": None,
-            "matrix_contract": plan["matrix_contract"],
-            "anchor_id": None,
-            "question_fingerprint": plan["matrix_id"],
-            "qualification": {
-                "eligible": False,
-                "preconditions_met": False,
-                "clean_source": True,
-                "anchor_eligible": True,
-                "anchor_preconditions_met": True,
-                "anchor_reasons": [],
-                "active_writers_declared": 0,
-                "recovery": False,
-                "retirement_forbidden": False,
-                "reasons": [
-                    "bounded partition establishes an anchor; it is not a repeat qualification",
-                    "mode fresh_sweep does not count",
-                ],
-                "exclusive_lock": {
-                    "held": True,
-                    "owner": "detector:1",
-                    "token": "detector-token",
-                    "path": str((self.round_dir.parent / ".run-round.lock").resolve()),
-                },
-            },
-            "expected_tasks": [task["id"] for task in tasks],
-            "completed_tasks": [task["id"] for task in tasks],
-            "incomplete_tasks": [],
-            "task_count": len(tasks),
-            "assigned_files": [],
-            "source": {
-                "repo_root": str(self.root.resolve()),
-                "head": snapshot["head"],
-                "base_tree": git(self.root, "rev-parse", "HEAD^{tree}"),
-                "pre_tree_fingerprint": snapshot["fingerprint"],
-                "post_tree_fingerprint": snapshot["fingerprint"],
-                "moved": False,
-                "manifest": snapshot["manifest"],
-            },
-            "manifest": {
-                "path": str(self.plan_path.resolve()),
-                "sha256": control.sha256_file(self.plan_path),
-            },
-            "tasks": tasks,
-            "quota_block": None,
-            "phase": "terminal",
-        }
-        assignment_union = {}
-        for task in tasks:
-            for item in task["assigned_files"]:
-                record = assignment_union.setdefault(
-                    item["path"],
-                    {"path": item["path"], "sha256": item["sha256"], "tasks": []},
-                )
-                record["tasks"].append(task["id"])
-        self.dispatch["assigned_files"] = [
-            assignment_union[path] for path in sorted(assignment_union)
-        ]
-        self.dispatch["matrix_fingerprint"] = control._partition_matrix_fingerprint(
-            self.dispatch
-        )
+        self._configure_detector(self.base)
+        self.round_dir = self.base / "rounds" / "r900"
+        self.dispatch = self._build_detector_round(self.round_dir, self.plan_path)
         self.dispatch_path = self.round_dir / "_dispatch.json"
-        write_json(self.dispatch_path, self.dispatch)
-        self.verification_plan = base / "verification.json"
+        self.verification_plan = self.base / "verification.json"
         write_json(
             self.verification_plan,
             {
@@ -733,9 +1287,9 @@ class PartitionFixture:
                 "artifacts": [{"path": "artifact.txt"}],
             },
         )
-        self.anchor = base / "anchor.json"
+        self.anchor = self.base / "anchor.json"
         if bind_repeat:
-            self._publish_ledger_and_rebuild_fresh_dispatch(base)
+            self._publish_ledger_and_rebuild_fresh_dispatch(self.base)
             control.freeze_anchor(
                 self.dispatch_path,
                 self.reachable,
@@ -745,6 +1299,175 @@ class PartitionFixture:
                 expected_root=self.root,
             )
             self.bind_dispatch_to_anchor()
+
+    def _configure_detector(self, base: Path) -> None:
+        detector_root = base / "detector-fixture"
+        detector_root.mkdir()
+        self.detector_path = (detector_root / "codex").resolve()
+        self.detector_path.write_text(FAKE_DETECTOR)
+        self.detector_path.chmod(0o755)
+        self.detector_home = (detector_root / "auth-home").resolve()
+        self.detector_codex_home = (detector_root / "codex-home").resolve()
+        self.detector_home.mkdir()
+        self.detector_codex_home.mkdir()
+        (self.detector_codex_home / "auth.json").write_text(
+            '{"fixture_auth":"nonproduction"}\n'
+        )
+        self.detector_contract = control.create_detector_execution_contract(
+            self.detector_path,
+            control.sha256_file(self.detector_path),
+            control.DETECTOR_CODEX_VERSION,
+            self.detector_home,
+            self.detector_codex_home,
+        )
+
+    def _build_detector_round(
+        self,
+        round_dir: Path,
+        matrix_path: Path,
+        *,
+        raw_mode: str = "fresh_sweep",
+        mode: str = "fresh_sweep",
+        qualification_eligible: bool = False,
+        round_number: int = 900,
+    ) -> dict[str, object]:
+        """Build a real receipt graph with a deterministic nonproduction detector."""
+        round_dir.mkdir(parents=True)
+        common_path = round_dir / "_common.txt"
+        common_path.write_text(self.prompt_text)
+        contract_path = round_dir / "_detector-contract.json"
+        contract_path.write_bytes(
+            control.canonical_bytes(self.detector_contract) + b"\n"
+        )
+        schema_path = round_dir / "_detector-output.schema.json"
+        schema_path.write_bytes(
+            control.canonical_bytes(control.DETECTOR_OUTPUT_SCHEMA) + b"\n"
+        )
+        pre_snapshot = round_dir / "_source.pre.json"
+        control.create_source_snapshot(self.root, pre_snapshot)
+        run_plan_path = round_dir / "_run-plan.json"
+        plan = control.create_detector_run_plan(
+            self.root,
+            matrix_path,
+            pre_snapshot,
+            common_path,
+            round_dir,
+            round_number,
+            raw_mode,
+            mode,
+            run_plan_path,
+            contract_path,
+            frozen_matrix=True,
+        )
+
+        # macOS exposes TemporaryDirectory paths through /var -> /private/var.
+        # The production contract deliberately requires the held lock's
+        # canonical absolute path, so the fixture must exercise that same
+        # representation rather than passing the symlink spelling.
+        lock_dir = (round_dir.parent / ".run-round.lock").resolve()
+        lock_owner = "detector:fixture"
+        lock_token = "a" * 32
+        lock_dir.mkdir()
+        (lock_dir / "owner").write_text(f"{lock_owner}\n{lock_token}\n")
+        try:
+            calibration_path = round_dir / "_detector-calibration.json"
+            calibration_evidence = round_dir / "_detector-calibration-evidence"
+            control.run_detector_calibration(
+                self.root,
+                run_plan_path,
+                control.sha256_file(run_plan_path),
+                contract_path,
+                control.sha256_file(contract_path),
+                self.root / control.CANONICAL_DETECTOR_CANARY_PLAN_PATH,
+                control.sha256_file(
+                    self.root / control.CANONICAL_DETECTOR_CANARY_PLAN_PATH
+                ),
+                calibration_path,
+                calibration_evidence,
+                lock_dir,
+                lock_owner,
+                lock_token,
+            )
+            admission_path = round_dir / "_detector-admission.json"
+            control.create_detector_admission(
+                self.root,
+                run_plan_path,
+                control.sha256_file(run_plan_path),
+                contract_path,
+                control.sha256_file(contract_path),
+                calibration_path,
+                control.sha256_file(calibration_path),
+                round_dir,
+                admission_path,
+                lock_dir,
+                lock_owner,
+                lock_token,
+            )
+            if mode != "repeat_sweep":
+                review_contract_path = (
+                    round_dir / control.BLUEPRINT_REVIEW_CONTRACT_NAME
+                )
+                review_contract = control.create_blueprint_review_execution_contract(
+                    contract_path, control.sha256_file(contract_path)
+                )
+                review_contract_path.write_bytes(
+                    control.canonical_bytes(review_contract) + b"\n"
+                )
+                control.run_blueprint_review(
+                    self.root,
+                    run_plan_path,
+                    control.sha256_file(run_plan_path),
+                    contract_path,
+                    control.sha256_file(contract_path),
+                    review_contract_path,
+                    control.sha256_file(review_contract_path),
+                    round_dir,
+                    round_dir / control.BLUEPRINT_REVIEW_RECEIPT_NAME,
+                    round_dir / control.BLUEPRINT_REVIEW_EVIDENCE_NAME,
+                    lock_dir,
+                    lock_owner,
+                    lock_token,
+                )
+            for task in plan["tasks"]:
+                control.run_detector_task(
+                    self.root,
+                    run_plan_path,
+                    control.sha256_file(run_plan_path),
+                    contract_path,
+                    control.sha256_file(contract_path),
+                    schema_path,
+                    control.sha256_file(schema_path),
+                    round_dir,
+                    task["id"],
+                    lock_dir,
+                    lock_owner,
+                    lock_token,
+                )
+            post_snapshot = round_dir / "_source.post.json"
+            control.create_source_snapshot(self.root, post_snapshot)
+            dispatch_path = round_dir / "_dispatch.json"
+            dispatch = control.write_partition_dispatch(
+                self.root,
+                run_plan_path,
+                pre_snapshot,
+                post_snapshot,
+                round_dir,
+                dispatch_path,
+                qualification_eligible=qualification_eligible,
+                recovery=False,
+                active_writers=0,
+                retired_angles=[],
+                lock_dir=lock_dir,
+                lock_owner=lock_owner,
+                lock_token=lock_token,
+            )
+        finally:
+            owner_path = lock_dir / "owner"
+            if owner_path.exists():
+                owner_path.unlink()
+            if lock_dir.exists():
+                lock_dir.rmdir()
+        return dispatch
 
     def _publish_ledger_and_rebuild_fresh_dispatch(self, base: Path) -> None:
         """Model the required bootstrap commit followed by a new fresh run."""
@@ -756,12 +1479,8 @@ class PartitionFixture:
         )
         publish_bootstrap_ledger(self.root)
 
-        old_round_dir = self.round_dir
-        old_tasks = {
-            task["id"]: copy.deepcopy(task) for task in self.dispatch["tasks"]
-        }
         self.plan_path = base / "post-bootstrap-bounded-plan.json"
-        plan = control.create_partition_plan(
+        control.create_partition_plan(
             self.root,
             self.reachable,
             "scripts/masterpiece/angles/manifest.json",
@@ -769,173 +1488,61 @@ class PartitionFixture:
             self.prompt,
             self.plan_path,
         )
-        reachable = control.load_reachable(self.reachable)
-        snapshot = control.require_clean_snapshot(
-            self.root, explicit_paths=reachable
-        )
-        source_digests = {
-            item["path"]: item["sha256"] for item in snapshot["manifest"]
-        }
         self.round_dir = base / "rounds" / "anchor-r900"
-        self.round_dir.mkdir()
-        (self.round_dir / "_common.txt").write_bytes(
-            (old_round_dir / "_common.txt").read_bytes()
-        )
-        tasks = []
-        for declared in plan["tasks"]:
-            task = old_tasks[declared["id"]]
-            old_paths = [item["path"] for item in task["assigned_files"]]
-            if old_paths != declared["assigned_paths"]:
-                raise AssertionError("post-bootstrap fixture matrix unexpectedly changed")
-            for key in (
-                "id",
-                "angle_id",
-                "shard",
-                "angle_scope_sha256",
-                "kind",
-                "pinned_ref",
-                "brief_path",
-                "brief_sha256",
-            ):
-                task[key] = declared[key]
-            task["source_fingerprint"] = snapshot["fingerprint"]
-            task["assigned_files"] = [
-                {"path": path, "sha256": source_digests[path]}
-                for path in declared["assigned_paths"]
-            ]
-            for name in (task["artifact_path"], task["status_file"]):
-                (self.round_dir / name).write_bytes((old_round_dir / name).read_bytes())
-            task["artifact_sha256"] = control.sha256_file(
-                self.round_dir / task["artifact_path"]
-            )
-            tasks.append(task)
-
-        dispatch = copy.deepcopy(self.dispatch)
-        dispatch["round_dir"] = str(self.round_dir.resolve())
-        dispatch["question_fingerprint"] = plan["matrix_id"]
-        dispatch["matrix_contract"] = plan["matrix_contract"]
-        dispatch["source"] = {
-            "repo_root": str(self.root.resolve()),
-            "head": snapshot["head"],
-            "base_tree": git(self.root, "rev-parse", "HEAD^{tree}"),
-            "pre_tree_fingerprint": snapshot["fingerprint"],
-            "post_tree_fingerprint": snapshot["fingerprint"],
-            "moved": False,
-            "manifest": snapshot["manifest"],
-        }
-        dispatch["manifest"] = {
-            "path": str(self.plan_path.resolve()),
-            "sha256": control.sha256_file(self.plan_path),
-        }
-        dispatch["tasks"] = tasks
-        assignment_union = {}
-        for task in tasks:
-            for item in task["assigned_files"]:
-                record = assignment_union.setdefault(
-                    item["path"],
-                    {"path": item["path"], "sha256": item["sha256"], "tasks": []},
-                )
-                record["tasks"].append(task["id"])
-        dispatch["assigned_files"] = [
-            assignment_union[path] for path in sorted(assignment_union)
-        ]
-        dispatch["matrix_fingerprint"] = control._partition_matrix_fingerprint(
-            dispatch
-        )
-        self.dispatch = dispatch
+        self.dispatch = self._build_detector_round(self.round_dir, self.plan_path)
         self.dispatch_path = self.round_dir / "_dispatch.json"
-        write_json(self.dispatch_path, dispatch)
 
     def rebind_dispatch_to_current_source(self) -> None:
-        reachable = control.load_reachable(self.reachable)
-        snapshot = control.require_clean_snapshot(
-            self.root, explicit_paths=reachable
+        if self.anchor.exists():
+            self.bind_dispatch_to_anchor()
+            return
+        self._round_generation += 1
+        self.plan_path = self.base / f"rebound-plan-{self._round_generation}.json"
+        control.create_partition_plan(
+            self.root,
+            self.reachable,
+            "scripts/masterpiece/angles/manifest.json",
+            self.self_review_ref,
+            self.prompt,
+            self.plan_path,
         )
-        source_digests = {
-            item["path"]: item["sha256"] for item in snapshot["manifest"]
-        }
-        dispatch = json.loads(self.dispatch_path.read_text())
-        dispatch["source"] = {
-            "repo_root": str(self.root.resolve()),
-            "head": snapshot["head"],
-            "base_tree": git(self.root, "rev-parse", "HEAD^{tree}"),
-            "pre_tree_fingerprint": snapshot["fingerprint"],
-            "post_tree_fingerprint": snapshot["fingerprint"],
-            "moved": False,
-            "manifest": snapshot["manifest"],
-        }
-        for task in dispatch["tasks"]:
-            task["source_fingerprint"] = snapshot["fingerprint"]
-            for item in task["assigned_files"]:
-                item["sha256"] = source_digests[item["path"]]
-        for item in dispatch["assigned_files"]:
-            item["sha256"] = source_digests[item["path"]]
-        dispatch["matrix_fingerprint"] = control._partition_matrix_fingerprint(
-            dispatch
+        self.round_dir = (
+            self.base / "rounds" / f"fresh-rebind-r900-{self._round_generation}"
         )
-        self.dispatch = dispatch
-        write_json(self.dispatch_path, dispatch)
+        self.dispatch = self._build_detector_round(self.round_dir, self.plan_path)
+        self.dispatch_path = self.round_dir / "_dispatch.json"
 
     def bind_dispatch_to_anchor(self) -> None:
-        self.rebind_dispatch_to_current_source()
-        anchor = json.loads(self.anchor.read_text())
-        dispatch = json.loads(self.dispatch_path.read_text())
-        dispatch["anchor_id"] = anchor["anchor_id"]
-        dispatch["question_fingerprint"] = anchor["question_fingerprint"]
-        dispatch["mode"] = "repeat_sweep"
-        dispatch["bounded_partition"] = False
-        qualification = dispatch["qualification"]
-        qualification.update(
-            {
-                "eligible": True,
-                "preconditions_met": True,
-                "retirement_forbidden": True,
-                "reasons": [],
-                "anchor_eligible": False,
-                "anchor_preconditions_met": False,
-                "anchor_reasons": [
-                    "mode repeat_sweep cannot establish an anchor",
-                    "anchor establishment requires a bounded partition",
-                ],
-            }
+        self._round_generation += 1
+        self.round_dir = (
+            self.base / "rounds" / f"repeat-r900-{self._round_generation}"
         )
-        dispatch["raw_mode"] = "repeat_sweep"
-        dispatch["matrix_fingerprint"] = control._partition_matrix_fingerprint(
-            dispatch
+        self.dispatch = self._build_detector_round(
+            self.round_dir,
+            self.anchor,
+            raw_mode="repeat_sweep",
+            mode="repeat_sweep",
+            qualification_eligible=True,
         )
-        write_json(self.dispatch_path, dispatch)
+        self.dispatch_path = self.round_dir / "_dispatch.json"
 
     def refreeze_anchor(self) -> None:
-        dispatch = json.loads(self.dispatch_path.read_text())
-        dispatch["mode"] = "fresh_sweep"
-        dispatch["bounded_partition"] = True
-        dispatch["anchor_id"] = None
-        dispatch["question_fingerprint"] = json.loads(
-            self.plan_path.read_text()
-        )["matrix_id"]
-        qualification = dispatch["qualification"]
-        qualification.update(
-            {
-                "eligible": False,
-                "preconditions_met": False,
-                "retirement_forbidden": False,
-                "reasons": [
-                    "bounded partition establishes an anchor; it is not a repeat qualification",
-                    "mode fresh_sweep does not count",
-                ],
-                "anchor_eligible": True,
-                "anchor_preconditions_met": True,
-                "anchor_reasons": [],
-            }
+        self._round_generation += 1
+        self.plan_path = self.base / f"refreeze-plan-{self._round_generation}.json"
+        control.create_partition_plan(
+            self.root,
+            self.reachable,
+            "scripts/masterpiece/angles/manifest.json",
+            self.self_review_ref,
+            self.prompt,
+            self.plan_path,
         )
-        dispatch["raw_mode"] = "fresh_sweep"
-        dispatch["matrix_fingerprint"] = control._partition_matrix_fingerprint(
-            dispatch
+        self.round_dir = (
+            self.base / "rounds" / f"refreeze-r900-{self._round_generation}"
         )
-        write_json(self.dispatch_path, dispatch)
-        if self.anchor.exists():
-            self.anchor.unlink()
-        shutil.rmtree(Path(f"{self.anchor}.evidence"), ignore_errors=True)
+        self.dispatch = self._build_detector_round(self.round_dir, self.plan_path)
+        self.dispatch_path = self.round_dir / "_dispatch.json"
+        self.anchor = self.base / f"anchor-refreeze-{self._round_generation}.json"
         control.freeze_anchor(
             self.dispatch_path,
             self.reachable,
@@ -948,6 +1555,147 @@ class PartitionFixture:
 
 
 class ControlPlaneTests(unittest.TestCase):
+    def test_corpus_maintenance_previews_additions_and_deletions_without_qualifying_dirty_source(self) -> None:
+        root = init_repo(self.base)
+        reachable = root / control.CANONICAL_REACHABLE_PATH
+        (root / "src/file-2.txt").unlink()
+        (root / "src/new.ts").write_text("export const added = true;\n")
+        before_index = git(root, "ls-files", "--stage")
+        # A stale runtime inventory is not authorized by a filesystem deletion.
+        with self.assertRaises(control.ContractError):
+            control.update_corpus_contract(root)
+        write_json(reachable, ["src/file-0.txt", "src/file-1.txt"])
+        sealed = control.update_corpus_contract(root)
+        preview, paths = control._corpus_source_paths(root, control.load_reachable(reachable), require_clean=False)
+        self.assertTrue(preview["maintenance_preview"])
+        self.assertIn("src/new.ts", paths)
+        self.assertNotIn("src/file-2.txt", paths)
+        self.assertEqual(sealed["source_inventory"]["count"], len(paths))
+        self.assertEqual(git(root, "ls-files", "--stage"), before_index)
+        with self.assertRaises(control.ContractError):
+            control.validate_corpus_contract(root)
+
+    def test_partition_rejects_unowned_runtime_input_before_detector_fanout(self) -> None:
+        root = init_repo(self.base)
+        angles = root / "scripts/masterpiece/angles"
+        angles.mkdir()
+        tasks = []
+        for number in range(1, 11):
+            (angles / f"c{number}.txt").write_text("review fixture\n")
+            task = {"id": f"c{number}", "kind": "sweep", "brief": f"c{number}.txt"}
+            if number == 10:
+                task.update(kind="self_review", pinned_ref=git(root, "rev-parse", "HEAD"), assignment="pinned_diff")
+            tasks.append(task)
+        write_json(angles / "manifest.json", {
+            "schema_version": 2, "corpus_contract": control.CANONICAL_CORPUS_CONTRACT_PATH,
+            "tasks": tasks,
+        })
+        (root / "src/opaque.png").write_bytes(b"opaque fixture")
+        reachable = root / control.CANONICAL_REACHABLE_PATH
+        write_json(reachable, sorted([*control.load_reachable(reachable), "src/opaque.png"]))
+        write_fixture_corpus_contract(root)
+        git(root, "add", ".")
+        git(root, "-c", "user.name=Control Test", "-c", "user.email=control@example.invalid", "commit", "-qm", "unowned runtime fixture")
+        prompt = self.base / "common.txt"
+        prompt.write_text("review fixture\n")
+        output = self.base / "unowned-plan.json"
+        with self.assertRaisesRegex(control.ContractError, "reachable source lacks semantic corpus ownership"):
+            control.create_partition_plan(root, reachable, control.CANONICAL_ANGLES_MANIFEST_PATH,
+                                          tasks[-1]["pinned_ref"], prompt, output)
+        self.assertFalse(output.exists())
+
+    def test_bootstrap_captured_generated_bytes_reconstruct_without_live_source(self) -> None:
+        relative = "src/generated.g.dart"
+        payload = b"const generated = true;\n" * 3000
+        descriptors = control.corpus.split_utf8_segments(relative, payload)
+        self.assertGreater(len(descriptors), 1)
+        bundle = control.canonical_bytes({
+            "schema_version": 2,
+            "segments": [
+                {**item, "encoding": "utf-8", "content": payload[item["start"]:item["end"]].decode()}
+                for item in descriptors
+            ],
+        }) + b"\n"
+        prompt = b"BEGIN_CONTENT_BUNDLE\n" + bundle + b"END_CONTENT_BUNDLE\n"
+        prompts = self.base / "_prompts"
+        prompts.mkdir()
+        prompt_path = prompts / "c1.txt"
+        prompt_path.write_bytes(prompt)
+        task = {
+            "id": "c1", "kind": "sweep", "assigned_files": descriptors,
+            "prompt_sha256": control.sha256_bytes(prompt),
+            "content_bundle": {
+                "sha256": control.sha256_bytes(bundle), "bytes": len(bundle),
+                "source_bytes": len(payload), "source_lines": len(payload.splitlines()),
+                "file_count": len(descriptors), "encoding": "canonical-json-lf",
+            },
+        }
+        dispatch = {"tasks": [task]}
+        digests = {relative: control.sha256_bytes(payload)}
+        self.assertEqual(
+            control._bootstrap_captured_sources(dispatch, self.base, [relative], digests),
+            {relative: payload},
+        )
+        self.assertFalse((self.base / relative).exists())
+        prompt_path.write_bytes(prompt + b"changed")
+        with self.assertRaisesRegex(control.ContractError, "caller pin is stale"):
+            control._bootstrap_captured_sources(dispatch, self.base, [relative], digests)
+        prompt_path.write_bytes(prompt)
+        with self.assertRaisesRegex(control.ContractError, "source digest differs"):
+            control._bootstrap_captured_sources(dispatch, self.base, [relative], {relative: "0" * 64})
+        with self.assertRaisesRegex(control.ContractError, "coverage is incomplete"):
+            control._bootstrap_captured_sources({"tasks": []}, self.base, [relative], digests)
+        duplicate = copy.deepcopy(dispatch)
+        duplicate["tasks"].append(copy.deepcopy(task))
+        with self.assertRaisesRegex(control.ContractError, "source digest differs|segmentation differs"):
+            control._bootstrap_captured_sources(duplicate, self.base, [relative], digests)
+
+    def test_corpus_executable_sources_cannot_hide_behind_generated_or_secret_names(self) -> None:
+        manifest = json.loads(Path(control.corpus.__file__).with_name("corpus-contract.json").read_text())
+        manifest["historical_entries"] = []
+        for path in (
+            "src/generated.g.dart",
+            "apps/flutter/lib/core/database/app_database.g.dart",
+            "apps/portal/src/integrations/supabase/types.ts",
+            "backend/src/auth/auth-hook-secret.guard.ts",
+            "backend/src/auth/passkey-credential-inventory.helper.ts",
+            "supabase/functions/store-integration-credentials/caller-auth.ts",
+            "scripts/credential_checker.py",
+        ):
+            with self.subTest(path=path):
+                payload = b"// independently reviewable source fixture\n"
+                rows = control.corpus.classify_inventory(manifest, [path], lambda _: payload)
+                self.assertEqual(rows[0]["primary_class"], "semantic")
+                self.assertIn(rows[0]["semantic_lens"], control.corpus.SEMANTIC_ANGLES)
+                self.assertEqual(rows[0]["sha256"], control.corpus.sha256_bytes(payload))
+                self.assertNotIn("replay_control", rows[0])
+
+    def test_corpus_source_filename_does_not_authorize_embedded_secret_disclosure(self) -> None:
+        manifest = json.loads(Path(control.corpus.__file__).with_name("corpus-contract.json").read_text())
+        manifest["historical_entries"] = []
+        secrets = (
+            b"-----BEGIN " + b"PRIVATE KEY-----",
+            b"sk-proj-" + b"a" * 32,
+            b"AKIA" + b"A" * 16,
+            b"ghp_" + b"a" * 30,
+        )
+        for path in ("backend/src/auth/credential.ts", "src/generated.g.dart", "src/normal.ts"):
+            for secret in secrets:
+                with self.subTest(path=path, secret_kind=secrets.index(secret)):
+                    with self.assertRaises(control.corpus.CorpusContractError) as caught:
+                        control.corpus.classify_inventory(manifest, [path], lambda _: secret)
+                    self.assertNotIn(secret.decode(), str(caught.exception))
+
+    def test_corpus_sensitive_data_remains_opaque_even_with_a_source_suffix(self) -> None:
+        manifest = json.loads(Path(control.corpus.__file__).with_name("corpus-contract.json").read_text())
+        manifest["historical_entries"] = []
+        for path in (".env.ts", "config/.env.dart", "config/credentials.json", "config/private.key"):
+            with self.subTest(path=path):
+                rows = control.corpus.classify_inventory(manifest, [path], lambda _: b"private fixture")
+                self.assertEqual(rows[0]["primary_class"], "opaque")
+                self.assertIsNone(rows[0]["semantic_lens"])
+                self.assertIn("replay_control", rows[0])
+
     def test_bound_file_rejects_leaf_and_intermediate_symlinks(self) -> None:
         base = self.base / "bound-root"
         base.mkdir()
@@ -1060,7 +1808,11 @@ class ControlPlaneTests(unittest.TestCase):
             control.validate_historical_qualification_receipt,
         )
         for validator in validators:
-            self.assertIn("require_real_file(", inspect.getsource(validator))
+            source = inspect.getsource(validator)
+            self.assertTrue(
+                "require_real_file(" in source or "RetainedFileCapture(" in source,
+                f"{validator.__name__} does not reject linked top-level inputs",
+            )
 
     def test_entrypoints_reject_substituted_immutable_input_leaves(self) -> None:
         candidate_case = self.base / "candidate-input-link"
@@ -1109,7 +1861,10 @@ class ControlPlaneTests(unittest.TestCase):
         real_plan = transition_case / "moved-transition-plan.json"
         transition.plan.rename(real_plan)
         transition.plan.symlink_to(real_plan)
-        with self.assertRaisesRegex(control.ContractError, "not a real regular file"):
+        with self.assertRaisesRegex(
+            control.ContractError,
+            "not a real regular file|cannot capture .* without following links",
+        ):
             transition.roll_forward()
         self.assertFalse(transition.evidence_dir.exists())
         self.assertFalse(transition.wrapper.exists())
@@ -1531,9 +2286,53 @@ class ControlPlaneTests(unittest.TestCase):
                 "scripts/masterpiece/audited_files.json",
             },
         )
-        self.assertEqual(source.count("atomic_json_new("), 9)
-        self.assertEqual(source.count("publish_directory_new("), 5)
-        self.assertEqual(source.count("os.replace("), 1)
+        # Bind every publication call to its owning function. A scalar count
+        # misses a removed safe call replaced by an unrelated unsafe call and
+        # also counts definitions/comments as if they performed publication.
+        actual_publishers: dict[str, list[str]] = {
+            "atomic_json_new": [], "publish_directory_new": [], "os.replace": [],
+        }
+
+        class PublicationVisitor(ast.NodeVisitor):
+            def __init__(self) -> None:
+                self.owners: list[str] = []
+
+            def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+                self.owners.append(node.name)
+                self.generic_visit(node)
+                self.owners.pop()
+
+            def visit_Call(self, node: ast.Call) -> None:
+                name = ast.unparse(node.func)
+                if name in actual_publishers:
+                    actual_publishers[name].append(".".join(self.owners))
+                self.generic_visit(node)
+
+        PublicationVisitor().visit(ast.parse(source))
+        self.assertEqual(
+            {name: sorted(owners) for name, owners in actual_publishers.items()},
+            {
+                "atomic_json_new": sorted([
+                    "create_protocol_bundle_manifest", "launch_protocol_tool",
+                    "create_source_snapshot", "import_fleet_candidates",
+                    "reduce_lanes", "create_partition_plan",
+                    "create_detector_run_plan", "_run_detector_calibration_legacy",
+                    "run_detector_calibration", "create_detector_admission",
+                    "_run_detector_task_legacy", "run_detector_task",
+                    "write_partition_dispatch", "freeze_anchor",
+                    "create_origin_correction", "create_candidate_inventory",
+                    "create_superseding_candidate_inventory",
+                    "write_reconciliation_transition", "write_qualification",
+                    "main", "main", "main",
+                ]),
+                "publish_directory_new": sorted([
+                    "import_lane_drafts", "_run_detector_calibration_legacy",
+                    "freeze_anchor", "write_reconciliation_transition",
+                    "write_qualification",
+                ]),
+                "os.replace": ["atomic_bytes"],
+            },
+        )
         immutable_file_publishers = (
             control.import_fleet_candidates,
             control.reduce_lanes,
@@ -1578,8 +2377,48 @@ class ControlPlaneTests(unittest.TestCase):
         for publisher in mutable_publishers:
             self.assertIn("atomic_json(", inspect.getsource(publisher))
 
+    def test_publication_policy_rejects_same_count_relocated_call(self) -> None:
+        source = Path(control.__file__).read_text()
+        original = "def create_source_snapshot("
+        self.assertEqual(source.count(original), 1)
+        relocated = source.replace(original, "def unreviewed_snapshot_publisher(")
+        self.assertEqual(
+            source.count("atomic_json_new("), relocated.count("atomic_json_new(")
+        )
+        with mock.patch.object(Path, "read_text", return_value=relocated):
+            with self.assertRaises(AssertionError):
+                self.test_publication_source_policy_has_exact_control_separation()
+
+    def test_historical_state_requires_recorded_regular_blob_not_live_state(self) -> None:
+        root = init_repo(self.base)
+        original_head = git(root, "rev-parse", "HEAD")
+        state_path = root / "scripts/masterpiece/state.json"
+        self.assertEqual(control._historical_canonical_state(root, original_head), {"round": 122})
+        write_json(state_path, {"round": 123})
+        publish_control_state(root, "later control state")
+        write_json(state_path, {"round": 999})
+        with self.assertRaises(control.ContractError):
+            control.validate_canonical_state(root)
+        self.assertEqual(control._historical_canonical_state(root, original_head), {"round": 122})
+
+        state_path.unlink()
+        state_path.symlink_to("../../proof.txt")
+        publish_control_state(root, "hostile symlink state")
+        with self.assertRaisesRegex(control.ContractError, "regular committed blob"):
+            control._historical_canonical_state(root, git(root, "rev-parse", "HEAD"))
+        state_path.unlink()
+        state_path.write_text("[]\n")
+        publish_control_state(root, "hostile non-object state")
+        with self.assertRaisesRegex(control.ContractError, "historical state.*object"):
+            control._historical_canonical_state(root, git(root, "rev-parse", "HEAD"))
+        state_path.unlink()
+        publish_control_state(root, "missing state")
+        with self.assertRaisesRegex(control.ContractError, "regular committed blob"):
+            control._historical_canonical_state(root, git(root, "rev-parse", "HEAD"))
+        self.assertEqual(control._historical_canonical_state(root, original_head), {"round": 122})
+
     def setUp(self) -> None:
-        self.base = Path(tempfile.mkdtemp(prefix="masterpiece-control-"))
+        self.base = Path(tempfile.mkdtemp(prefix="masterpiece-control-")).resolve()
         self.original_central_commands = control.MANDATORY_CENTRAL_COMMANDS
         self.original_artifact_paths = control.MANDATORY_ARTIFACT_PATHS
         control.MANDATORY_CENTRAL_COMMANDS = FIXTURE_CENTRAL_COMMANDS
@@ -1589,6 +2428,64 @@ class ControlPlaneTests(unittest.TestCase):
         control.MANDATORY_CENTRAL_COMMANDS = self.original_central_commands
         control.MANDATORY_ARTIFACT_PATHS = self.original_artifact_paths
         shutil.rmtree(self.base)
+
+    def test_partition_matrix_fingerprint_preserves_canonical_numeric_task_order(
+        self,
+    ) -> None:
+        tasks = [
+            {
+                "id": f"c{number}",
+                "angle_id": f"c{number}",
+                "shard": 1,
+                "angle_scope_sha256": f"{number:064x}",
+                "kind": "self_review" if number == 10 else "sweep",
+                "pinned_ref": "a" * 40 if number == 10 else None,
+                "brief_path": f"c{number}.txt",
+                "brief_sha256": f"{number + 10:064x}",
+                "semantic_prompt_sha256": f"{number + 20:064x}",
+                "assigned_files": [{"unit_id": f"unit-{number}"}],
+            }
+            for number in range(1, 11)
+        ]
+        dispatch = {
+            "mode": "fresh_sweep",
+            "matrix_contract": {"fixture": True},
+            "tasks": tasks,
+        }
+        descriptors = [
+            {
+                key: task[key]
+                for key in (
+                    "id",
+                    "angle_id",
+                    "shard",
+                    "angle_scope_sha256",
+                    "kind",
+                    "pinned_ref",
+                    "brief_path",
+                    "brief_sha256",
+                    "semantic_prompt_sha256",
+                    "assigned_files",
+                )
+            }
+            for task in tasks
+        ]
+        expected = control.sha256_value(
+            {
+                "mode": dispatch["mode"],
+                "matrix_contract": dispatch["matrix_contract"],
+                "tasks": descriptors,
+            }
+        )
+        lexical = control.sha256_value(
+            {
+                "mode": dispatch["mode"],
+                "matrix_contract": dispatch["matrix_contract"],
+                "tasks": sorted(descriptors, key=lambda task: task["id"]),
+            }
+        )
+        self.assertNotEqual(lexical, expected)
+        self.assertEqual(control._partition_matrix_fingerprint(dispatch), expected)
 
     def test_source_snapshot_ignores_only_mutable_audit_ledger_outputs(self) -> None:
         root = init_repo(self.base)
@@ -1741,10 +2638,17 @@ class ControlPlaneTests(unittest.TestCase):
             control._validate_v2_at_historical_origin(reconciliation, fixture.root)
         correction_path = self.base / "origin-correction.json"
         correction = control.create_origin_correction(
-            reconciliation, fixture.root, correction_path
+            reconciliation,
+            fixture.root,
+            correction_path,
+            reconciliation_sha256=control.sha256_file(reconciliation),
         )
         replayed = control._validate_v2_at_historical_origin(
-            reconciliation, fixture.root, correction_path
+            reconciliation,
+            fixture.root,
+            correction_path,
+            reconciliation_sha256=control.sha256_file(reconciliation),
+            origin_correction_sha256=control.sha256_file(correction_path),
         )
         self.assertEqual(replayed["completed_lanes"], 51)
         self.assertNotEqual(
@@ -1759,7 +2663,11 @@ class ControlPlaneTests(unittest.TestCase):
         write_json(correction_path, mutated)
         with self.assertRaisesRegex(control.ContractError, "does not match"):
             control.validate_origin_correction(
-                correction_path, reconciliation, fixture.root
+                correction_path,
+                reconciliation,
+                fixture.root,
+                correction_sha256=control.sha256_file(correction_path),
+                reconciliation_sha256=control.sha256_file(reconciliation),
             )
 
     def test_legitimate_repair_advance_is_contiguous_and_control_commits_survive(self) -> None:
@@ -1797,6 +2705,596 @@ class ControlPlaneTests(unittest.TestCase):
             control.validate_reconciliation(fixture.wrapper, fixture.root)["endpoint"],
             wrapper["endpoint"],
         )
+
+    def test_roll_forward_requires_independent_well_formed_input_pins_before_commands(self) -> None:
+        cases = {
+            "missing reconciliation": {"reconciliation_sha256": None},
+            "malformed findings": {"finding_inventory_sha256": "F" * 64},
+            "stale verification plan": {"verification_plan_sha256": "0" * 64},
+            "missing protocol manifest": {
+                "protocol_bundle_manifest_sha256": None
+            },
+        }
+        for name, overrides in cases.items():
+            with self.subTest(name=name):
+                case = self.base / name.replace(" ", "-")
+                case.mkdir()
+                fixture = TransitionFixture(case)
+                with mock.patch.object(control.subprocess, "run") as runner:
+                    with self.assertRaisesRegex(
+                        control.ContractError, "caller pin|lowercase SHA-256|stale"
+                    ):
+                        fixture.roll_forward(**overrides)
+                    runner.assert_not_called()
+                self.assertFalse(fixture.evidence_dir.exists())
+                self.assertFalse(fixture.wrapper.exists())
+
+    def test_roll_forward_requires_origin_correction_path_and_pin_as_a_pair(self) -> None:
+        fixture = TransitionFixture(self.base)
+        correction = self.base / "unused-correction.json"
+        correction.write_text("{}\n")
+        for overrides in (
+            {"origin_correction_path": correction},
+            {"origin_correction_sha256": control.sha256_file(correction)},
+        ):
+            with self.subTest(overrides=sorted(overrides)):
+                with mock.patch.object(control.subprocess, "run") as runner:
+                    with self.assertRaisesRegex(control.ContractError, "supplied together"):
+                        fixture.roll_forward(**overrides)
+                    runner.assert_not_called()
+                self.assertFalse(fixture.evidence_dir.exists())
+                self.assertFalse(fixture.wrapper.exists())
+
+    def test_roll_forward_rejects_manifest_and_member_mutation_before_commands(self) -> None:
+        stale_manifest_case = self.base / "stale-manifest"
+        stale_manifest_case.mkdir()
+        stale_manifest = TransitionFixture(stale_manifest_case)
+        stale_manifest.protocol_manifest.write_bytes(
+            stale_manifest.protocol_manifest.read_bytes() + b" "
+        )
+        member_case = self.base / "stale-member"
+        member_case.mkdir()
+        stale_member = TransitionFixture(member_case)
+        member = stale_member.protocol_dir / "reseal_builder.py"
+        member.write_bytes(member.read_bytes() + b"# changed\n")
+        identical_case = self.base / "identical-member-inode"
+        identical_case.mkdir()
+        identical = TransitionFixture(identical_case)
+        member = identical.protocol_dir / "dispatch_reinspection.py"
+        original = identical.protocol_dir / "dispatch.original"
+        replacement = identical.protocol_dir / "dispatch.replacement"
+        replacement.write_bytes(member.read_bytes())
+        member.rename(original)
+        replacement.rename(member)
+        for fixture in (stale_manifest, stale_member, identical):
+            with self.subTest(case=fixture.protocol_dir.parent.name):
+                with mock.patch.object(control.subprocess, "run") as runner:
+                    with self.assertRaises(control.ContractError):
+                        fixture.roll_forward()
+                    runner.assert_not_called()
+                self.assertFalse(fixture.evidence_dir.exists())
+                self.assertFalse(fixture.wrapper.exists())
+
+    def test_roll_forward_consumes_captured_bytes_and_rejects_a_b_replacement(self) -> None:
+        fixture = TransitionFixture(self.base)
+        parked = self.base / "findings-a.json"
+        replacement = self.base / "findings-b.json"
+        replacement.write_bytes(fixture.findings.read_bytes())
+        original_validator = control.validate_transition_finding_inventory
+        replaced = False
+
+        def replace_path(
+            value: object,
+            changed_paths: set[str],
+            *,
+            expected_protocol_bundle: dict[str, str] | None = None,
+        ) -> object:
+            nonlocal replaced
+            self.assertIsNotNone(expected_protocol_bundle)
+            if not replaced:
+                fixture.findings.rename(parked)
+                replacement.rename(fixture.findings)
+                replaced = True
+            return original_validator(
+                value, changed_paths,
+                expected_protocol_bundle=expected_protocol_bundle,
+            )
+
+        with mock.patch.object(
+            control,
+            "validate_transition_finding_inventory",
+            side_effect=replace_path,
+        ):
+            with self.assertRaisesRegex(
+                control.ContractError,
+                "changed after admission|content or identity binding is stale",
+            ):
+                fixture.roll_forward()
+        self.assertFalse(fixture.evidence_dir.exists())
+        self.assertFalse(fixture.wrapper.exists())
+
+    def test_roll_forward_rejects_a_b_a_path_restoration(self) -> None:
+        fixture = TransitionFixture(self.base)
+        parked = self.base / "plan-a.json"
+        replacement = self.base / "plan-b.json"
+        replacement.write_bytes(fixture.plan.read_bytes())
+        original_validator = control.validate_verification_plan
+
+        def replace_then_restore(
+            value: object, *, expected_protocol_bundle: dict[str, str] | None = None
+        ) -> object:
+            self.assertIsNotNone(expected_protocol_bundle)
+            fixture.plan.rename(parked)
+            replacement.rename(fixture.plan)
+            fixture.plan.rename(replacement)
+            parked.rename(fixture.plan)
+            return original_validator(
+                value, expected_protocol_bundle=expected_protocol_bundle,
+            )
+
+        with mock.patch.object(
+            control, "validate_verification_plan", side_effect=replace_then_restore
+        ):
+            with self.assertRaisesRegex(
+                control.ContractError,
+                "parent changed|content or identity binding is stale",
+            ):
+                fixture.roll_forward()
+        self.assertFalse(fixture.evidence_dir.exists())
+        self.assertFalse(fixture.wrapper.exists())
+
+    def test_pinned_transition_json_rejects_non_finite_numbers_before_commands(self) -> None:
+        fixture = TransitionFixture(self.base)
+        fixture.findings.write_text('{"schema_version":NaN}\n')
+        with mock.patch.object(control.subprocess, "run") as runner:
+            with self.assertRaisesRegex(control.ContractError, "non-finite JSON"):
+                fixture.roll_forward(
+                    finding_inventory_sha256=control.sha256_file(fixture.findings)
+                )
+            runner.assert_not_called()
+        self.assertFalse(fixture.evidence_dir.exists())
+        self.assertFalse(fixture.wrapper.exists())
+
+    def test_new_roll_forward_versions_bind_the_reviewed_protocol_bundle(self) -> None:
+        fixture = TransitionFixture(self.base)
+        wrapper = fixture.roll_forward()
+        self.assertEqual(wrapper["schema_version"], 3)
+        self.assertEqual(wrapper["protocol_bundle"]["bundle_id"], json.loads(
+            fixture.protocol_manifest.read_text()
+        )["bundle_id"])
+        transition = wrapper["transitions"][0]
+        self.assertEqual(transition["schema_version"], 2)
+        self.assertEqual(transition["protocol_bundle"], wrapper["protocol_bundle"])
+        self.assertEqual(
+            transition["transition_id"],
+            control.sha256_value(control._transition_identity_payload(transition)),
+        )
+        expected_protocol = wrapper["protocol_bundle"]
+        forged_findings = json.loads(fixture.findings.read_text())
+        forged_findings["protocol_bundle"] = {
+            **expected_protocol,
+            "bundle_id": "0" * 64,
+        }
+        with self.assertRaisesRegex(control.ContractError, "exact protocol bundle"):
+            control.validate_transition_finding_inventory(
+                forged_findings,
+                {"src/file-1.txt"},
+                expected_protocol_bundle=expected_protocol,
+            )
+        forged_plan = json.loads(fixture.plan.read_text())
+        forged_plan["protocol_bundle"] = {
+            **expected_protocol,
+            "bundle_id": "0" * 64,
+        }
+        with self.assertRaisesRegex(control.ContractError, "exact protocol bundle"):
+            control.validate_verification_plan(
+                forged_plan, expected_protocol_bundle=expected_protocol
+            )
+
+    def test_protocol_manifest_binds_exact_members_runtime_and_repository_anchor(self) -> None:
+        fixture = TransitionFixture(self.base)
+        value = control.validate_protocol_bundle_manifest(
+            fixture.protocol_manifest, fixture.protocol_manifest_sha256
+        )
+        self.assertEqual(
+            [item["relative_path"] for item in value["files"]],
+            list(control.PROTOCOL_BUNDLE_MEMBER_NAMES),
+        )
+        anchor = value["bootstrap"]["repository_anchor"]
+        self.assertEqual(anchor["root"], str(fixture.root))
+        self.assertEqual(anchor["head"], fixture.repair_head)
+        self.assertEqual(
+            anchor["fingerprint"],
+            control.lane_source_at_commit(fixture.root, fixture.repair_head)[
+                "fingerprint"
+            ],
+        )
+        fake_python = self.base / "fake-python"
+        fake_python.write_bytes(Path(sys.executable).resolve().read_bytes())
+        with mock.patch.object(control.sys, "executable", str(fake_python)):
+            with self.assertRaisesRegex(control.ContractError, "stale"):
+                control.validate_protocol_bundle_manifest(
+                    fixture.protocol_manifest, fixture.protocol_manifest_sha256
+                )
+
+    def test_retained_tree_rejects_same_byte_inode_substitution(self) -> None:
+        tree = self.base / "tree"
+        tree.mkdir()
+        target = tree / "result.json"
+        target.write_text('{"complete":true}\n')
+        capture = control.RetainedTreeCapture(tree, "hostile tree")
+        replacement = self.base / "same-bytes.json"
+        replacement.write_bytes(target.read_bytes())
+        target.rename(self.base / "original.json")
+        replacement.rename(target)
+        with self.assertRaisesRegex(control.ContractError, "changed|path"):
+            capture.assert_unchanged()
+        capture.close()
+
+    def test_retained_capture_handles_fixed_darwin_tmp_alias_without_following_leaf(self) -> None:
+        target = self.base / "alias-input.json"
+        target.write_text('{"ok":true}\n')
+        literal = target
+        if sys.platform == "darwin" and str(target).startswith("/private/var/"):
+            literal = Path(str(target).replace("/private/var/", "/var/", 1))
+        with control.RetainedFileCapture(
+            literal, "Darwin alias input", control.sha256_file(target)
+        ) as capture:
+            self.assertEqual(capture.path, literal)
+            capture.assert_unchanged()
+
+    def test_retained_file_capture_allows_lawful_sibling_publication(self) -> None:
+        directory = self.base / "parallel-round"
+        directory.mkdir()
+        target = directory / "c1.output.json"
+        target.write_text('{"complete":true}\n')
+        sibling = directory / "c2.output.json"
+        original_reader = control._read_complete_descriptor
+        published = False
+
+        def read_then_publish(descriptor: int) -> bytes:
+            nonlocal published
+            payload = original_reader(descriptor)
+            if not published:
+                sibling.write_text('{"complete":true}\n')
+                published = True
+            return payload
+
+        with mock.patch.object(
+            control, "_read_complete_descriptor", side_effect=read_then_publish
+        ):
+            with control.RetainedFileCapture(
+                target, "parallel task result"
+            ) as capture:
+                self.assertEqual(capture.bytes, b'{"complete":true}\n')
+                capture.assert_unchanged(allow_parent_metadata_changes=True)
+
+    def test_protocol_descriptor_loader_does_not_execute_unmanifested_sibling(self) -> None:
+        fixture = TransitionFixture(self.base)
+        marker = self.base / "sibling-executed"
+        (fixture.protocol_dir / "argparse.py").write_text(
+            f"from pathlib import Path\nPath({str(marker)!r}).write_text('bad')\n"
+        )
+        source_findings = self.base / "second-findings.json"
+        source_plan = self.base / "second-plan.json"
+        source_findings.write_bytes(fixture.findings.read_bytes())
+        source_plan.write_bytes(fixture.plan.read_bytes())
+        output_dir = self.base / "sibling-output"
+        receipt = self.base / "sibling-launch.json"
+        finding_sha = control.sha256_file(source_findings)
+        plan_sha = control.sha256_file(source_plan)
+        legacy_builder = self.base / "protocol-inputs" / "legacy-builder.js"
+        inventory_sha = control.sha256_file(fixture.candidate_inventory)
+        legacy_sha = control.sha256_file(legacy_builder)
+        reconciliation_sha = control.sha256_file(fixture.reconciliation)
+        arguments = [
+            "build-roll-forward-inputs",
+            "--root", str(fixture.root),
+            "--evidence-root", str(fixture.protocol_evidence_root),
+            "--inventory", str(fixture.candidate_inventory),
+            "--inventory-sha256", inventory_sha,
+            "--legacy-builder", str(legacy_builder),
+            "--legacy-builder-sha256", legacy_sha,
+            "--origin", fixture.origin_head,
+            "--head", fixture.repair_head,
+            "--expected-candidates", "1",
+            "--final-ledger-set", str(source_findings),
+            "--final-ledger-set-sha256", finding_sha,
+            "--reconciliation", str(fixture.reconciliation),
+            "--reconciliation-sha256", reconciliation_sha,
+            "--verification-plan-template", str(source_plan),
+            "--verification-plan-template-sha256", plan_sha,
+            "--output-dir", str(output_dir),
+        ]
+        fixture_control = fixture.root / "scripts/masterpiece/control_plane.py"
+        with mock.patch.object(control, "__file__", str(fixture_control)):
+            control.launch_protocol_tool(
+                fixture.root,
+                fixture.protocol_manifest,
+                fixture.protocol_manifest_sha256,
+                "reseal_builder.py",
+                arguments,
+                receipt,
+                input_file_bindings=[
+                    f"{fixture.candidate_inventory}={inventory_sha}",
+                    f"{legacy_builder}={legacy_sha}",
+                    f"{source_findings}={finding_sha}",
+                    f"{fixture.reconciliation}={reconciliation_sha}",
+                    f"{source_plan}={plan_sha}",
+                ],
+                new_output_trees=[output_dir],
+            )
+        self.assertFalse(marker.exists())
+        control.validate_protocol_launch_receipt(
+            receipt, control.sha256_file(receipt), fixture.root
+        )
+
+    def test_protocol_receipt_replays_exact_tool_argv_inputs_and_outputs(self) -> None:
+        fixture = TransitionFixture(self.base)
+        original = json.loads(fixture.protocol_launch_receipt.read_text())
+        manifest = json.loads(fixture.protocol_manifest.read_text())
+
+        def reseal(value: dict[str, object]) -> None:
+            execution = value["execution"]
+            argv = execution["argv"]
+            exec_argv = execution["exec_argv"]
+            exec_argv[7] = argv[4]
+            exec_argv[10:] = argv[5:]
+            execution["argv_sha256"] = control.sha256_value(argv)
+            execution["exec_argv_sha256"] = control.sha256_value(exec_argv)
+            helper = value["helper"]
+            context = {
+                "nonce": execution["nonce"],
+                "root": value["source"]["root"],
+                "source_head": value["source"]["head"],
+                "source_fingerprint": value["source"]["fingerprint"],
+                "control_plane_sha256": value["source"]["control_plane"]["sha256"],
+                "protocol_bundle": value["protocol_bundle"],
+                "tool": value["tool"]["relative_path"],
+                "helper": (
+                    {
+                        "relative_path": helper["relative_path"],
+                        "sha256": helper["sha256"],
+                    }
+                    if helper is not None
+                    else None
+                ),
+                "argv": argv,
+                "inputs": [
+                    *[
+                        {"path": item["path"], "sha256": item["sha256"]}
+                        for item in value["inputs"]["files"]
+                    ],
+                    *value["inputs"]["trees"],
+                    *value["inputs"]["resumable_before"],
+                ],
+            }
+            execution["context_sha256"] = control.sha256_value(context)
+            execution["environment"] = control._closed_protocol_environment(
+                execution["context_sha256"]
+            )
+            execution["environment_sha256"] = control.sha256_value(
+                execution["environment"]
+            )
+            value["receipt_id"] = control.sha256_value(
+                {key: item for key, item in value.items() if key != "receipt_id"}
+            )
+
+        def swap_tool(value: dict[str, object]) -> None:
+            dispatch = next(
+                item
+                for item in manifest["files"]
+                if item["relative_path"] == "dispatch_reinspection.py"
+            )
+            helper = next(
+                item
+                for item in manifest["files"]
+                if item["relative_path"] == "reseal_builder.py"
+            )
+            value["tool"] = {
+                "relative_path": dispatch["relative_path"],
+                "sha256": dispatch["sha256"],
+                "identity": dispatch["identity"],
+            }
+            value["helper"] = {
+                "relative_path": helper["relative_path"],
+                "sha256": helper["sha256"],
+                "identity": helper["identity"],
+            }
+            value["execution"]["argv"][4] = str(
+                fixture.protocol_dir / "dispatch_reinspection.py"
+            )
+            value["execution"]["exec_argv"][8] = "999"
+            value["execution"]["exec_argv"][9] = str(
+                fixture.protocol_dir / "reseal_builder.py"
+            )
+
+        arbitrary = self.base / "never-launched-terminal.json"
+        arbitrary.write_text('{"complete":true}\n')
+        with control.RetainedFileCapture(arbitrary, "fabricated terminal") as captured:
+            fabricated_output = {
+                "type": "file",
+                **captured.binding,
+                "identity": control._captured_file_identity(captured),
+            }
+
+        mutations = {
+            "tool substitution": swap_tool,
+            "subcommand substitution": lambda value: value["execution"]["argv"].__setitem__(
+                5, "snapshot"
+            ),
+            "input pin under wrong option": lambda value: value["execution"]["argv"].__setitem__(
+                value["execution"]["argv"].index("--final-ledger-set-sha256") + 1,
+                value["execution"]["argv"][
+                    value["execution"]["argv"].index("--reconciliation-sha256") + 1
+                ],
+            ),
+            "output path substitution": lambda value: value["execution"]["argv"].__setitem__(
+                value["execution"]["argv"].index("--output-dir") + 1,
+                str(self.base / "not-the-launched-output"),
+            ),
+            "fabricated terminal output": lambda value: value["outputs"].append(
+                fabricated_output
+            ),
+        }
+        for index, (label, mutate) in enumerate(mutations.items()):
+            with self.subTest(label=label):
+                forged = copy.deepcopy(original)
+                mutate(forged)
+                reseal(forged)
+                path = self.base / f"forged-launch-{index}.json"
+                write_json(path, forged)
+                with self.assertRaisesRegex(
+                    control.ContractError,
+                    "exact|must occur|dispatcher|bindings",
+                ):
+                    control.validate_protocol_launch_receipt(
+                        path, control.sha256_file(path), fixture.root
+                    )
+
+    def test_protocol_launcher_supports_outputless_validator_commands(self) -> None:
+        fixture = TransitionFixture(self.base)
+        legacy_builder = self.base / "protocol-inputs" / "legacy-builder.js"
+        inventory_sha = control.sha256_file(fixture.candidate_inventory)
+        legacy_sha = control.sha256_file(legacy_builder)
+        receipt = self.base / "inspect-launch-receipt.json"
+        arguments = [
+            "inspect",
+            "--root", str(fixture.root),
+            "--evidence-root", str(fixture.protocol_evidence_root),
+            "--inventory", str(fixture.candidate_inventory),
+            "--inventory-sha256", inventory_sha,
+            "--legacy-builder", str(legacy_builder),
+            "--legacy-builder-sha256", legacy_sha,
+            "--origin", fixture.origin_head,
+            "--head", fixture.repair_head,
+            "--expected-candidates", "1",
+        ]
+        fixture_control = fixture.root / "scripts/masterpiece/control_plane.py"
+        with mock.patch.object(control, "__file__", str(fixture_control)):
+            launched = control.launch_protocol_tool(
+                fixture.root,
+                fixture.protocol_manifest,
+                fixture.protocol_manifest_sha256,
+                "reseal_builder.py",
+                arguments,
+                receipt,
+                input_file_bindings=[
+                    f"{fixture.candidate_inventory}={inventory_sha}",
+                    f"{legacy_builder}={legacy_sha}",
+                ],
+            )
+        self.assertEqual(launched["outputs"], [])
+        control.validate_protocol_launch_receipt(
+            receipt, control.sha256_file(receipt), fixture.root
+        )
+
+    def test_dispatcher_uses_retained_helper_and_rejects_helper_path_race(self) -> None:
+        fixture = TransitionFixture(self.base)
+        legacy_builder = self.base / "protocol-inputs" / "legacy-builder.js"
+        discovery_index = self.base / "discovery-index.json"
+        discovery_index.write_text('{"complete":true}\n')
+        results_dir = self.base / "dispatch-results"
+        attempts_dir = self.base / "dispatch-attempts"
+        results_dir.mkdir()
+        attempts_dir.mkdir()
+        with control.RetainedTreeCapture(results_dir, "results") as captured:
+            results_sha = captured.sha256
+        with control.RetainedTreeCapture(attempts_dir, "attempts") as captured:
+            attempts_sha = captured.sha256
+        codex = Path(sys.executable).resolve()
+        inventory_sha = control.sha256_file(fixture.candidate_inventory)
+        legacy_sha = control.sha256_file(legacy_builder)
+        discovery_sha = control.sha256_file(discovery_index)
+        codex_sha = control.sha256_file(codex)
+        result_manifest = self.base / "dispatch-result-set.json"
+        receipt = self.base / "dispatch-launch-receipt.json"
+        arguments = [
+            "--root", str(fixture.root),
+            "--evidence-root", str(fixture.protocol_evidence_root),
+            "--inventory", str(fixture.candidate_inventory),
+            "--inventory-sha256", inventory_sha,
+            "--legacy-builder", str(legacy_builder),
+            "--legacy-builder-sha256", legacy_sha,
+            "--origin", fixture.origin_head,
+            "--head", fixture.repair_head,
+            "--expected-candidates", "1",
+            "--discovery-index", str(discovery_index),
+            "--discovery-index-sha256", discovery_sha,
+            "--results-dir", str(results_dir),
+            "--results-tree-sha256", results_sha,
+            "--attempts-dir", str(attempts_dir),
+            "--attempts-tree-sha256", attempts_sha,
+            "--result-set-manifest-output", str(result_manifest),
+            "--codex-executable", str(codex),
+            "--codex-executable-sha256", codex_sha,
+            "--codex-version", "fixture-codex-1",
+            "--model", "fixture-model",
+            "--max-parallel", "4",
+            "--timeout-seconds", "1800",
+        ]
+        fixture_control = fixture.root / "scripts/masterpiece/control_plane.py"
+        with mock.patch.object(control, "__file__", str(fixture_control)):
+            with self.assertRaisesRegex(
+                control.ContractError, "changed after admission|path changed"
+            ):
+                control.launch_protocol_tool(
+                    fixture.root,
+                    fixture.protocol_manifest,
+                    fixture.protocol_manifest_sha256,
+                    "dispatch_reinspection.py",
+                    arguments,
+                    receipt,
+                    input_file_bindings=[
+                        f"{fixture.candidate_inventory}={inventory_sha}",
+                        f"{legacy_builder}={legacy_sha}",
+                        f"{discovery_index}={discovery_sha}",
+                        f"{codex}={codex_sha}",
+                    ],
+                    new_output_files=[result_manifest],
+                    resumable_output_trees=[
+                        f"{results_dir}={results_sha}",
+                        f"{attempts_dir}={attempts_sha}",
+                    ],
+                )
+        self.assertFalse((fixture.protocol_dir / "malicious-helper-executed").exists())
+        self.assertFalse(receipt.exists())
+
+    def test_nested_transition_evidence_rejects_same_byte_path_substitution(self) -> None:
+        fixture = TransitionFixture(self.base)
+        wrapper = fixture.roll_forward()
+        relative = wrapper["transitions"][0]["finding_inventory"]["path"]
+        target = fixture.evidence_dir / relative
+        original_reader = control._captured_tree_file
+        replaced = False
+
+        def replace_after_capture(*args: object, **kwargs: object) -> object:
+            nonlocal replaced
+            result = original_reader(*args, **kwargs)
+            if not replaced and args[2] == "transition finding inventory":
+                replacement = self.base / "same-byte-nested-evidence.json"
+                replacement.write_bytes(target.read_bytes())
+                target.rename(self.base / "retained-original-evidence.json")
+                replacement.rename(target)
+                replaced = True
+            return result
+
+        with mock.patch.object(
+            control, "_captured_tree_file", side_effect=replace_after_capture
+        ):
+            with self.assertRaisesRegex(
+                control.ContractError, "changed after admission|path changed"
+            ):
+                control.validate_reconciliation(fixture.wrapper, fixture.root)
+
+    def test_retained_tree_rejects_symlink_members(self) -> None:
+        tree = self.base / "symlink-tree"
+        tree.mkdir()
+        target = self.base / "outside.json"
+        target.write_text('{"outside":true}\n')
+        (tree / "linked.json").symlink_to(target)
+        with self.assertRaisesRegex(control.ContractError, "linked|special"):
+            control.RetainedTreeCapture(tree, "hostile tree")
 
     def test_roll_forward_rejects_a_chain_gap_and_a_fork(self) -> None:
         fixture = TransitionFixture(self.base)
@@ -1861,7 +3359,7 @@ class ControlPlaneTests(unittest.TestCase):
         failure_path = fixture.evidence_dir / failure["log"]["path"]
         failure_bytes = failure_path.read_bytes()
         failure_path.unlink()
-        with self.assertRaisesRegex(control.ContractError, "missing"):
+        with self.assertRaisesRegex(control.ContractError, "missing|absent"):
             control.validate_reconciliation(fixture.wrapper, fixture.root)
 
         failure_path.write_bytes(failure_bytes)
@@ -1938,6 +3436,188 @@ class ControlPlaneTests(unittest.TestCase):
         write_json(fixture.candidate_inventory, source_inventory)
         with self.assertRaisesRegex(control.ContractError, "omitted|stale"):
             control.validate_candidate_inventory(fixture.candidate_inventory)
+
+    def test_late_ledger_supersedes_and_preserves_the_exact_legacy_inventory(self) -> None:
+        root = init_repo(self.base)
+        evidence_root = self.base / "r124-evidence-20260824"
+        evidence_root.mkdir()
+        r123 = evidence_root / "r123-candidates.json"
+        write_json(
+            r123,
+            {
+                "schema_version": 1,
+                "candidates": [
+                    {
+                        "candidate_id": f"legacy:{index:06d}",
+                        "finding": {
+                            "file": "src/file-0.txt",
+                            "line": 1,
+                            "severity": "HIGH",
+                            "mechanism": f"legacy candidate {index}",
+                            "trigger": "superseding inventory replay",
+                        },
+                    }
+                    for index in range(1, control.LEGACY_CANDIDATE_COUNT + 1)
+                ],
+            },
+        )
+        recovery = evidence_root / "clause-recovery.json"
+        write_json(
+            recovery,
+            {
+                "schema_version": 1,
+                "clauses": [
+                    {"clause": "INV-VERIFY-044", "sweep": {"candidates": []}}
+                ],
+            },
+        )
+        base_inventory = evidence_root / "legacy-candidate-inventory.json"
+        base = control.create_candidate_inventory(r123, recovery, base_inventory)
+        self.assertEqual(len(base["candidates"]), control.LEGACY_CANDIDATE_COUNT)
+
+        head = git(root, "rev-parse", "HEAD")
+        source = control.lane_source_at_commit(root, head)
+        tree = git(root, "rev-parse", f"{head}^{{tree}}")
+        proof_files: list[Path] = []
+        late_clauses = ("INV-SEC-020", "INV-VERIFY-050", "INV-VERIFY-051")
+        for number in range(len(late_clauses) * 2):
+            proof = evidence_root / f"late-proof-{number + 1}.log"
+            proof.write_text(f"proof {number + 1}\n")
+            proof_files.append(proof)
+
+        findings = []
+        for index, clause in enumerate(late_clauses, 1):
+            source_path = f"src/file-{index - 1}.txt"
+            source_sha = control.sha256_bytes(
+                subprocess.run(
+                    ["git", "show", f"{head}:{source_path}"],
+                    cwd=root,
+                    check=True,
+                    stdout=subprocess.PIPE,
+                ).stdout
+            )
+            finding = {
+                "clause": clause,
+                "title": f"Late finding {index}",
+                "severity": "HIGH",
+                "requirement": "the settled invariant must remain enforced",
+                "trigger": "replay the append-only late-finding ledger",
+                "wrong_outcome": "the late finding disappears from the next inventory",
+                "changed_paths": [{"path": source_path, "sha256": source_sha}],
+                "evidence": [
+                    {
+                        "id": f"late-evidence-{index}",
+                        "kind": "SOURCE",
+                        "source_path": source_path,
+                        "source_sha256": source_sha,
+                        "locator": "line 1",
+                        "claim": "the committed source demonstrates the finding",
+                    }
+                ],
+                "proofs": [
+                    {
+                        "id": f"late-red-{index}",
+                        "role": "MUTATION_RED",
+                        "command": {"cwd": ".", "argv": ["false"]},
+                        "exit_code": 1,
+                        "artifact": {
+                            "path": str(proof_files[(index - 1) * 2]),
+                            "sha256": control.sha256_file(
+                                proof_files[(index - 1) * 2]
+                            ),
+                        },
+                    },
+                    {
+                        "id": f"late-green-{index}",
+                        "role": "RESTORE_GREEN",
+                        "command": {"cwd": ".", "argv": ["true"]},
+                        "exit_code": 0,
+                        "artifact": {
+                            "path": str(proof_files[(index - 1) * 2 + 1]),
+                            "sha256": control.sha256_file(
+                                proof_files[(index - 1) * 2 + 1]
+                            ),
+                        },
+                    },
+                ],
+            }
+            findings.append(
+                {
+                    "source_candidate_id": f"late-finding:{index:06d}",
+                    "finding": finding,
+                    "finding_sha256": control.sha256_value(finding),
+                }
+            )
+        base_binding = {
+            "path": str(base_inventory),
+            "sha256": control.sha256_file(base_inventory),
+            "inventory_id": base["inventory_id"],
+            "candidate_count": len(base["candidates"]),
+            "candidates_sha256": base["candidates_sha256"],
+        }
+        late = {
+            "schema_version": control.LATE_FINDING_LEDGER_VERSION,
+            "kind": control.LATE_FINDING_LEDGER_KIND,
+            "complete": True,
+            "source": {
+                "root": str(root),
+                "head": head,
+                "tree": tree,
+                "fingerprint": source["fingerprint"],
+            },
+            "base_inventory": base_binding,
+            "expected_findings": len(findings),
+            "findings": findings,
+            "findings_sha256": control.sha256_value(findings),
+            "ledger_id": None,
+        }
+        late["ledger_id"] = control.sha256_value(
+            {key: item for key, item in late.items() if key != "ledger_id"}
+        )
+        late_path = evidence_root / control.LATE_FINDING_LEDGER_FILENAME
+        control.atomic_json_new(late_path, late)
+        control.validate_late_finding_ledger(
+            late_path, control.sha256_file(late_path), root
+        )
+
+        superseding_path = (
+            evidence_root / control.SUPERSEDING_CANDIDATE_INVENTORY_FILENAME
+        )
+        superseding = control.create_superseding_candidate_inventory(
+            root,
+            base_inventory,
+            late_path,
+            superseding_path,
+            base_inventory_sha256=control.sha256_file(base_inventory),
+            late_ledger_sha256=control.sha256_file(late_path),
+            expected_candidates=control.LEGACY_CANDIDATE_COUNT + len(findings),
+        )
+        self.assertEqual(
+            superseding["candidates"][: control.LEGACY_CANDIDATE_COUNT],
+            base["candidates"],
+        )
+        self.assertEqual(
+            [item["id"] for item in superseding["candidates"][-len(findings):]],
+            [
+                f"late-{index:06d}-{row['finding_sha256'][:12]}"
+                for index, row in enumerate(findings, 1)
+            ],
+        )
+        validated = control.validate_candidate_inventory(superseding_path)
+        self.assertEqual(validated, superseding)
+
+        forged_dir = evidence_root / "forged"
+        forged_dir.mkdir()
+        forged_path = forged_dir / control.SUPERSEDING_CANDIDATE_INVENTORY_FILENAME
+        forged = copy.deepcopy(superseding)
+        forged["candidates"][-2:] = reversed(forged["candidates"][-2:])
+        forged["candidates_sha256"] = control.sha256_value(forged["candidates"])
+        forged["inventory_id"] = control.sha256_value(
+            {key: item for key, item in forged.items() if key != "inventory_id"}
+        )
+        control.atomic_json_new(forged_path, forged)
+        with self.assertRaisesRegex(control.ContractError, "reordered|stale"):
+            control.validate_candidate_inventory(forged_path)
 
     def test_roll_forward_rejects_post_transition_non_control_edit(self) -> None:
         fixture = TransitionFixture(self.base)
@@ -2138,7 +3818,8 @@ class ControlPlaneTests(unittest.TestCase):
         for record in ledger["audited"].values():
             self.assertRegex(record["digest"], r"^[0-9a-f]{64}$")
         with self.assertRaisesRegex(
-            control.ContractError, "not been published|differs between HEAD"
+            control.ContractError,
+            "not been published|differs between HEAD|caller pin is stale",
         ):
             control.validate_audit_ledger_bootstrap(
                 ledger, expected_root=fixture.root
@@ -2146,25 +3827,11 @@ class ControlPlaneTests(unittest.TestCase):
 
     def test_nonzero_complete_partition_cannot_bootstrap_digest_ledger(self) -> None:
         fixture = PartitionFixture(self.base, bind_repeat=False)
-        dispatch = json.loads(fixture.dispatch_path.read_text())
-        task = dispatch["tasks"][0]
-        artifact_path = fixture.round_dir / task["artifact_path"]
-        artifact = json.loads(artifact_path.read_text())
-        artifact["findings"] = [
-            {
-                "title": "Open audit finding",
-                "severity": "high",
-                "file": "src/file-0.txt:1",
-                "trigger": "bootstrap the ledger from this complete dispatch",
-                "wrong_outcome": "the open path is recorded as audited",
-                "evidence": "the terminal artifact contains this finding",
-                "ruled_out": "the artifact digest and coverage remain valid",
-                "fix_sketch": "reject nonzero artifacts before writing the ledger",
-            }
-        ]
-        write_json(artifact_path, artifact)
-        task["artifact_sha256"] = control.sha256_file(artifact_path)
-        write_json(fixture.dispatch_path, dispatch)
+        # Exercise the finding-count boundary with genuine process receipts,
+        # not a substituted artifact rejected first by source binding.
+        fixture.prompt_text += "FIXTURE_NONZERO_PRODUCTION\n"
+        fixture.prompt.write_text(fixture.prompt_text)
+        fixture.rebind_dispatch_to_current_source()
 
         validated = control.validate_partition_dispatch(
             fixture.dispatch_path,
@@ -2172,7 +3839,7 @@ class ControlPlaneTests(unittest.TestCase):
             expected_root=fixture.root,
         )
         self.assertEqual(validated["dispatch"]["outcome"], "COMPLETE")
-        self.assertEqual(validated["finding_count"], 1)
+        self.assertGreater(validated["finding_count"], 0)
         original = fixture.ledger_path.read_bytes()
         with self.assertRaisesRegex(control.ContractError, "exactly zero findings"):
             control.bootstrap_ledger(
@@ -2182,6 +3849,32 @@ class ControlPlaneTests(unittest.TestCase):
                 expected_root=fixture.root,
             )
         self.assertEqual(fixture.ledger_path.read_bytes(), original)
+
+    def test_detector_result_rejects_noncanonical_finding_arrays(self) -> None:
+        valid = {
+            "angle": "c1",
+            "execution": {"nonce": "a" * 32, "detector_contract_id": "b" * 64},
+            "examined": ["src/file.txt::bytes[0:1]"],
+            "coverage": {
+                "assigned_file_count": 1,
+                "reviewed_file_count": 1,
+                "limit_hit": False,
+            },
+            "findings": [],
+        }
+        arguments = {
+            "angle": "c1",
+            "assigned_paths": valid["examined"],
+            "execution_nonce": "a" * 32,
+            "detector_contract_id": "b" * 64,
+            "label": "detector output",
+        }
+        self.assertEqual(control._validate_detector_result(valid, **arguments), valid)
+        for alias in ("open_findings", "issues", "candidates"):
+            with self.subTest(alias=alias):
+                malformed = {**valid, alias: [{"title": "hidden outside findings"}]}
+                with self.assertRaisesRegex(control.ContractError, "keys differ"):
+                    control._validate_detector_result(malformed, **arguments)
 
     def test_bootstrap_rejects_noncanonical_finding_fields_before_publication(self) -> None:
         fixture = PartitionFixture(self.base, bind_repeat=False)
@@ -2195,7 +3888,9 @@ class ControlPlaneTests(unittest.TestCase):
         write_json(fixture.dispatch_path, dispatch)
 
         original = fixture.ledger_path.read_bytes()
-        with self.assertRaisesRegex(control.ContractError, "keys differ"):
+        # Rehashing the dispatch cannot rewrite the independent task receipt.
+        # The parser's closed-key contract is tested separately above.
+        with self.assertRaisesRegex(control.ContractError, "artifact caller pin is stale"):
             control.bootstrap_ledger(
                 fixture.dispatch_path,
                 fixture.reachable,
@@ -2206,25 +3901,9 @@ class ControlPlaneTests(unittest.TestCase):
 
     def test_failed_bootstrap_preserves_existing_ledger_bytes(self) -> None:
         fixture = PartitionFixture(self.base, bind_repeat=False)
-        dispatch = json.loads(fixture.dispatch_path.read_text())
-        task = dispatch["tasks"][0]
-        artifact_path = fixture.round_dir / task["artifact_path"]
-        artifact = json.loads(artifact_path.read_text())
-        artifact["findings"] = [
-            {
-                "title": "Open finding",
-                "severity": "high",
-                "file": "src/file-0.txt:1",
-                "trigger": "attempt bootstrap",
-                "wrong_outcome": "old ledger is overwritten",
-                "evidence": "this finding is nonzero",
-                "ruled_out": "the output already exists",
-                "fix_sketch": "validate before atomic publication",
-            }
-        ]
-        write_json(artifact_path, artifact)
-        task["artifact_sha256"] = control.sha256_file(artifact_path)
-        write_json(fixture.dispatch_path, dispatch)
+        fixture.prompt_text += "FIXTURE_NONZERO_PRODUCTION\n"
+        fixture.prompt.write_text(fixture.prompt_text)
+        fixture.rebind_dispatch_to_current_source()
         output = fixture.ledger_path
         original = b'{"sentinel":"preserve me"}\n'
         output.write_bytes(original)
@@ -2464,7 +4143,7 @@ class ControlPlaneTests(unittest.TestCase):
                 ledger, expected_root=fixture.root
             )
 
-    def test_first_git_publication_rejects_fully_rehashed_ignored_input(self) -> None:
+    def test_rehashed_ignored_input_cannot_replace_capture_or_first_publication(self) -> None:
         fixture = PartitionFixture(
             self.base, ignored_reachable=True, bind_repeat=False
         )
@@ -2476,6 +4155,9 @@ class ControlPlaneTests(unittest.TestCase):
         )
         publish_bootstrap_ledger(fixture.root)
         published_bytes = fixture.ledger_path.read_bytes()
+
+        self.assertEqual(control.validate_audit_ledger_bootstrap(original, expected_root=fixture.root), original)
+        control._validate_audit_ledger_publication(original, fixture.root)
 
         generated_relative = "src/generated.g.dart"
         generated = fixture.root / generated_relative
@@ -2542,22 +4224,58 @@ class ControlPlaneTests(unittest.TestCase):
             ),
         }
 
-        # All mutable evidence is internally consistent; only the immutable Git
-        # publication distinguishes it from the exact ledger actually published.
-        self.assertEqual(
-            control._validate_audit_ledger_bootstrap_contents(
-                forged, expected_root=fixture.root
-            ),
-            forged,
-        )
-        with self.assertRaisesRegex(control.ContractError, "first immutable Git"):
+        # Rehashing the legacy scalar inventory no longer rewrites captured
+        # segment provenance. Prove both guards: complete admission rejects the
+        # source substitution, and the independent publication boundary rejects
+        # replacing the ledger even without relying on that earlier rejection.
+        with self.assertRaisesRegex(control.ContractError, "assignment is not source-bound"):
             control.validate_audit_ledger_bootstrap(
                 forged, expected_root=fixture.root
             )
+        with self.assertRaisesRegex(control.ContractError, "first immutable Git"):
+            control._validate_audit_ledger_publication(forged, fixture.root)
         self.assertEqual(fixture.ledger_path.read_bytes(), published_bytes)
         self.assertNotEqual(forged, original)
 
     def test_historical_replay_rederives_matrix_from_committed_manifest(self) -> None:
+        fixture = PartitionFixture(self.base, bind_repeat=False)
+        ledger = control.bootstrap_ledger(
+            fixture.dispatch_path, fixture.reachable, fixture.ledger_path,
+            expected_root=fixture.root,
+        )
+        control._validate_historical_bootstrap_dispatch(ledger["bootstrap"], fixture.root)
+        dispatch = json.loads(fixture.dispatch_path.read_text())
+        plan = json.loads(fixture.plan_path.read_text())
+        source_digests = {
+            item["path"]: item["sha256"] for item in dispatch["source"]["manifest"]
+        }
+        manifest_path = fixture.root / control.CANONICAL_ANGLES_MANIFEST_PATH
+        original = manifest_path.read_bytes()
+        live_manifest = json.loads(original)
+        live_manifest["tasks"].pop(1)
+        try:
+            write_json(manifest_path, live_manifest)
+            rebuilt = control._rebuild_bootstrap_matrix_at_commit(
+                fixture.root, dispatch["source"]["head"], source_digests,
+                control.load_reachable(fixture.reachable), fixture.prompt.read_bytes(),
+                dispatch["source"]["pre_tree_fingerprint"],
+            )
+            self.assertEqual(rebuilt, (plan["matrix_contract"], plan["tasks"]))
+        finally:
+            manifest_path.write_bytes(original)
+
+        # The validator must compare against the rebuilt contract, not merely
+        # call the historical reader and ignore a contradictory result.
+        contradictory = copy.deepcopy(rebuilt)
+        contradictory[0]["corpus_contract"]["contract_id"] = "0" * 64
+        with mock.patch.object(
+            control, "_rebuild_bootstrap_matrix_at_commit", return_value=contradictory
+        ) as replay:
+            with self.assertRaisesRegex(control.ContractError, "not derived from its historical source"):
+                control._validate_historical_bootstrap_dispatch(ledger["bootstrap"], fixture.root)
+            replay.assert_called_once()
+
+    def test_historical_replay_rejects_rehashed_obsolete_matrix_schema(self) -> None:
         fixture = PartitionFixture(self.base, bind_repeat=False)
         ledger = control.bootstrap_ledger(
             fixture.dispatch_path,
@@ -2598,7 +4316,7 @@ class ControlPlaneTests(unittest.TestCase):
         )
 
         with self.assertRaisesRegex(
-            control.ContractError, "resolves zero tracked files|historical source"
+            control.ContractError, r"matrix angle 0 keys differ .*extra=\['include'\]"
         ):
             control.validate_audit_ledger_bootstrap(
                 ledger, expected_root=fixture.root
@@ -2617,7 +4335,7 @@ class ControlPlaneTests(unittest.TestCase):
 
         def transform_checkout(arguments, **kwargs):
             result = real_run(arguments, **kwargs)
-            if arguments[:4] == ["git", "worktree", "add", "--detach"] and result.returncode == 0:
+            if arguments[1:4] == ["worktree", "add", "--detach"] and result.returncode == 0:
                 checkout = Path(arguments[-2])
                 manifest = checkout / "scripts/masterpiece/angles/manifest.json"
                 manifest.write_bytes(manifest.read_bytes() + b"\n")
@@ -2634,6 +4352,8 @@ class ControlPlaneTests(unittest.TestCase):
                     dispatch["source"]["head"],
                     source_digests,
                     reachable,
+                    fixture.prompt.read_bytes(),
+                    dispatch["source"]["pre_tree_fingerprint"],
                 )
         self.assertEqual(
             git(fixture.root, "worktree", "list", "--porcelain"), before
@@ -2652,7 +4372,7 @@ class ControlPlaneTests(unittest.TestCase):
 
         def fail_remove_after_removing(arguments, **kwargs):
             result = real_run(arguments, **kwargs)
-            if arguments[:4] == ["git", "worktree", "remove", "--force"]:
+            if arguments[1:4] == ["worktree", "remove", "--force"]:
                 temporary_parent = Path(arguments[-1]).parent
                 if temporary_parent.exists():
                     temporary_parent.rmdir()
@@ -2673,6 +4393,8 @@ class ControlPlaneTests(unittest.TestCase):
                     dispatch["source"]["head"],
                     source_digests,
                     reachable,
+                    fixture.prompt.read_bytes(),
+                    dispatch["source"]["pre_tree_fingerprint"],
                 )
         self.assertEqual(
             git(fixture.root, "worktree", "list", "--porcelain"), before
@@ -2680,7 +4402,7 @@ class ControlPlaneTests(unittest.TestCase):
 
         def fail_add_after_registering(arguments, **kwargs):
             result = real_run(arguments, **kwargs)
-            if arguments[:4] == ["git", "worktree", "add", "--detach"]:
+            if arguments[1:4] == ["worktree", "add", "--detach"]:
                 return subprocess.CompletedProcess(
                     arguments, 92, result.stdout, b"injected add failure"
                 )
@@ -2697,6 +4419,8 @@ class ControlPlaneTests(unittest.TestCase):
                     dispatch["source"]["head"],
                     source_digests,
                     reachable,
+                    fixture.prompt.read_bytes(),
+                    dispatch["source"]["pre_tree_fingerprint"],
                 )
         self.assertEqual(
             git(fixture.root, "worktree", "list", "--porcelain"), before
@@ -2704,11 +4428,11 @@ class ControlPlaneTests(unittest.TestCase):
 
         def fail_primary_and_cleanup(arguments, **kwargs):
             result = real_run(arguments, **kwargs)
-            if arguments[:4] == ["git", "worktree", "add", "--detach"] and result.returncode == 0:
+            if arguments[1:4] == ["worktree", "add", "--detach"] and result.returncode == 0:
                 checkout = Path(arguments[-2])
                 manifest = checkout / "scripts/masterpiece/angles/manifest.json"
                 manifest.write_bytes(manifest.read_bytes() + b"\n")
-            if arguments[:4] == ["git", "worktree", "remove", "--force"]:
+            if arguments[1:4] == ["worktree", "remove", "--force"]:
                 temporary_parent = Path(arguments[-1]).parent
                 if temporary_parent.exists():
                     temporary_parent.rmdir()
@@ -2729,6 +4453,8 @@ class ControlPlaneTests(unittest.TestCase):
                     dispatch["source"]["head"],
                     source_digests,
                     reachable,
+                    fixture.prompt.read_bytes(),
+                    dispatch["source"]["pre_tree_fingerprint"],
                 )
         self.assertEqual(
             git(fixture.root, "worktree", "list", "--porcelain"), before
@@ -2884,34 +4610,15 @@ class ControlPlaneTests(unittest.TestCase):
         sweep = [task for task in validated["tasks"] if task["kind"] == "sweep"]
         reviews = [task for task in validated["tasks"] if task["kind"] == "self_review"]
         reachable = control.load_reachable(fixture.reachable)
-        snapshot = control.require_clean_snapshot(
-            fixture.root, explicit_paths=reachable
-        )
-        source_paths = [item["path"] for item in snapshot["manifest"]]
-        sweep_angle = next(
-            angle
-            for angle in plan["matrix_contract"]["angles"]
-            if angle["kind"] == "sweep"
-        )
-        expected_sweep_paths = control._resolve_patterns(
-            source_paths, sweep_angle["include"], "test sweep"
-        )
-        expected_sizes = [
-            len(expected_sweep_paths[start : start + control.MAX_TASK_FILES])
-            for start in range(0, len(expected_sweep_paths), control.MAX_TASK_FILES)
-        ]
-        self.assertEqual(
-            [path for task in sweep for path in task["assigned_paths"]],
-            expected_sweep_paths,
-        )
-        self.assertEqual(
-            [len(task["assigned_paths"]) for task in sweep], expected_sizes
-        )
+        swept_paths = {
+            path for task in sweep for path in task["assigned_paths"]
+        }
+        self.assertTrue(set(reachable).issubset(swept_paths))
         self.assertGreaterEqual(len(reviews), 1)
         self.assertTrue(all(len(task["assigned_paths"]) <= 40 for task in plan["tasks"]))
         self.assertEqual(
             [angle["id"] for angle in plan["matrix_contract"]["angles"]],
-            ["c1", "c2"],
+            [f"c{number}" for number in range(1, 11)],
         )
 
         def rejected(mutated: dict, message: str) -> None:
@@ -2930,15 +4637,35 @@ class ControlPlaneTests(unittest.TestCase):
         changed_brief["matrix_contract"]["angles"][0]["brief_sha256"] = "0" * 64
         rejected(changed_brief, "shard binding|manifest-derived")
 
-        missing_surface = copy.deepcopy(plan)
-        surface = missing_surface["matrix_contract"]["mandatory_surfaces"][0]
-        surface["paths"].pop()
-        surface["count"] = len(surface["paths"])
-        surface["paths_sha256"] = control.sha256_value(surface["paths"])
-        rejected(missing_surface, "binding is invalid|source-complete")
+        missing_semantic_source = copy.deepcopy(plan)
+        semantic_partition = missing_semantic_source["matrix_contract"][
+            "semantic_partition"
+        ]
+        semantic_partition["source_path_count"] -= 1
+        rejected(missing_semantic_source, "semantic partition binding is stale")
 
         mutated = copy.deepcopy(plan)
-        mutated["tasks"][0]["assigned_paths"].append(mutated["tasks"][1]["assigned_paths"][0])
+        capped = next(
+            task
+            for task in mutated["tasks"]
+            if len(task["assigned_paths"]) == control.MAX_TASK_FILES
+        )
+        donor = next(
+            task
+            for task in mutated["tasks"]
+            if any(
+                segment["path"] not in capped["assigned_paths"]
+                for segment in task["assigned_segments"]
+            )
+        )
+        extra = next(
+            segment
+            for segment in donor["assigned_segments"]
+            if segment["path"] not in capped["assigned_paths"]
+        )
+        capped["assigned_paths"].append(extra["path"])
+        capped["assigned_paths"].sort()
+        capped["assigned_segments"].append(copy.deepcopy(extra))
         rejected(mutated, "file cap")
 
     def test_partition_plan_rejects_an_external_reachable_inventory(self) -> None:
@@ -2971,13 +4698,136 @@ class ControlPlaneTests(unittest.TestCase):
         with self.assertRaisesRegex(control.ContractError, "canonical reachable"):
             control.validate_partition_plan(forged_plan, fixture.root)
 
+    def test_blueprint_review_replay_rejects_hostile_capture_and_source_mutations(
+        self,
+    ) -> None:
+        fixture = PartitionFixture(self.base, bind_repeat=False)
+        round_dir = fixture.round_dir
+        evidence_root = round_dir / control.BLUEPRINT_REVIEW_EVIDENCE_NAME
+        validated = control.validate_blueprint_review_receipt(
+            fixture.root, round_dir
+        )
+        self.assertTrue(validated["approved"])
+        index = json.loads(
+            (evidence_root / control.BLUEPRINT_REVIEW_EVIDENCE_INDEX).read_text()
+        )
+        cross_shards = list(
+            index["calibration"]["CROSS_SHARD_CONTRADICTION"]["shards"].values()
+        )
+        first = cross_shards[0]["captures"]
+        second = cross_shards[1]["captures"]
+        production_synthesis = index["production"]["synthesis"]["captures"]
+
+        def mutate_and_reject(
+            replacements: dict[Path, bytes | None],
+        ) -> None:
+            originals = {
+                path: path.read_bytes() if path.exists() else None
+                for path in replacements
+            }
+            try:
+                for path, payload in replacements.items():
+                    if payload is None:
+                        path.unlink()
+                    else:
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_bytes(payload)
+                with self.assertRaises(control.ContractError):
+                    control.validate_blueprint_review_receipt(
+                        fixture.root, round_dir
+                    )
+            finally:
+                for path, payload in originals.items():
+                    if payload is None:
+                        if path.exists():
+                            path.unlink()
+                    else:
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_bytes(payload)
+
+        prompt_path = evidence_root / first["prompt"]["path"]
+        input_path = evidence_root / first["input"]["path"]
+        schema_path = evidence_root / first["output_schema"]["path"]
+        artifact_path = evidence_root / first["artifact"]["path"]
+        second_artifact_path = evidence_root / second["artifact"]["path"]
+        events_path = evidence_root / production_synthesis["events"]["path"]
+        cases = {
+            "missing": {prompt_path: None},
+            "duplicate": {
+                evidence_root / "undeclared-capture.txt": prompt_path.read_bytes()
+            },
+            "stale": {artifact_path: artifact_path.read_bytes() + b"\n"},
+            "wrong-prompt": {prompt_path: prompt_path.read_bytes() + b"HOSTILE\n"},
+            "wrong-input": {input_path: input_path.read_bytes() + b" \n"},
+            "wrong-schema": {schema_path: b"{}\n"},
+            "partial-events": {
+                events_path: events_path.read_bytes().splitlines(keepends=True)[0]
+            },
+            "calibration-laundering": {
+                artifact_path: artifact_path.read_bytes().replace(
+                    b'"conclusion":"APPROVED"',
+                    b'"conclusion":"REJECTED"',
+                    1,
+                )
+            },
+        }
+        for label, replacements in cases.items():
+            with self.subTest(label=label):
+                mutate_and_reject(replacements)
+        with self.subTest(label="swapped-captures"):
+            mutate_and_reject(
+                {
+                    artifact_path: second_artifact_path.read_bytes(),
+                    second_artifact_path: artifact_path.read_bytes(),
+                }
+            )
+        with self.subTest(label="wrong-nonce"):
+            artifact = json.loads(artifact_path.read_text())
+            artifact["execution"]["nonce"] = "0" * 32
+            mutate_and_reject(
+                {artifact_path: control.canonical_bytes(artifact) + b"\n"}
+            )
+
+        trace = fixture.root / "docs/architecture/fixture-traceability.md"
+        original_trace = trace.read_bytes()
+        try:
+            trace.write_bytes(original_trace + b"moved after review\n")
+            with self.assertRaises(control.ContractError):
+                control.validate_blueprint_review_receipt(
+                    fixture.root, round_dir
+                )
+        finally:
+            trace.write_bytes(original_trace)
+
+        manifest_path = (
+            fixture.root / control.blueprint.CANONICAL_MANIFEST_PATH
+        )
+        ledger_path = fixture.root / control.blueprint.CANONICAL_LEDGER_PATH
+        original_manifest = manifest_path.read_bytes()
+        original_ledger = ledger_path.read_bytes()
+        try:
+            incomplete_ledger = control.blueprint.incomplete_ledger_marker()
+            ledger_path.write_bytes(incomplete_ledger)
+            incomplete = control.blueprint.build_incomplete_manifest(
+                (fixture.root / control.blueprint.CANONICAL_BLUEPRINT_PATH).read_bytes(),
+                incomplete_ledger,
+            )
+            manifest_path.write_bytes(control.canonical_bytes(incomplete) + b"\n")
+            with self.assertRaisesRegex(control.ContractError, "INCOMPLETE|incomplete"):
+                control.validate_blueprint_review_readiness(fixture.root)
+        finally:
+            manifest_path.write_bytes(original_manifest)
+            ledger_path.write_bytes(original_ledger)
+
     def test_partition_plan_rejects_uncommitted_canonical_state_before_fanout(self) -> None:
         fixture = PartitionFixture(self.base, bind_repeat=False)
         state = fixture.root / "scripts/masterpiece/state.json"
         state.write_bytes(state.read_bytes() + b" \n")
 
         doomed = self.base / "doomed-dirty-state-plan.json"
-        with self.assertRaisesRegex(control.ContractError, "canonical state differs"):
+        with self.assertRaisesRegex(
+            control.ContractError, "canonical state differs|caller pin is stale"
+        ):
             control.create_partition_plan(
                 fixture.root,
                 fixture.reachable,
@@ -2988,14 +4838,22 @@ class ControlPlaneTests(unittest.TestCase):
             )
         self.assertFalse(doomed.exists())
 
-        with self.assertRaisesRegex(control.ContractError, "canonical state differs"):
+        with self.assertRaisesRegex(
+            control.ContractError, "canonical state differs|caller pin is stale"
+        ):
             control.validate_partition_plan(fixture.plan_path, fixture.root)
 
     def test_partition_plan_self_review_ref_must_match_tracked_manifest(self) -> None:
         fixture = PartitionFixture(self.base)
         changed = fixture.root / "src/file-0.txt"
         changed.write_text("later review target\n")
-        git(fixture.root, "add", "src/file-0.txt")
+        control.update_corpus_contract(fixture.root)
+        git(
+            fixture.root,
+            "add",
+            "src/file-0.txt",
+            control.CANONICAL_CORPUS_CONTRACT_PATH,
+        )
         git(
             fixture.root,
             "-c",
@@ -3110,12 +4968,12 @@ class ControlPlaneTests(unittest.TestCase):
                     message = "missing"
                 elif name == "working":
                     fixture.ledger_path.write_bytes(original + b" \n")
-                    message = "differs between HEAD"
+                    message = "differs between HEAD|caller pin is stale"
                 elif name == "staged":
                     fixture.ledger_path.write_bytes(original + b" \n")
                     git(fixture.root, "add", "scripts/masterpiece/audited_files.json")
                     fixture.ledger_path.write_bytes(original)
-                    message = "mode/blob identity|differs between HEAD"
+                    message = "mode/blob identity|differs between HEAD|caller pin is stale"
                 elif name == "mode":
                     if git(fixture.root, "config", "--bool", "core.filemode") != "true":
                         continue
@@ -3138,7 +4996,9 @@ class ControlPlaneTests(unittest.TestCase):
         state_fixture = PartitionFixture(state_case)
         state_path = state_fixture.root / "scripts/masterpiece/state.json"
         state_path.write_bytes(state_path.read_bytes() + b" \n")
-        with self.assertRaisesRegex(control.ContractError, "canonical state differs"):
+        with self.assertRaisesRegex(
+            control.ContractError, "canonical state differs|caller pin is stale"
+        ):
             frozen(state_fixture, "dirty-state")
 
         if git(state_fixture.root, "config", "--bool", "core.filemode") == "true":
@@ -3256,13 +5116,16 @@ class ControlPlaneTests(unittest.TestCase):
         with self.assertRaisesRegex(control.ContractError, "only letters"):
             control.validate_verification_plan(plan)
 
-    def test_partition_rejects_missing_duplicate_and_over_40_assignments(self) -> None:
+    def test_partition_rejects_assignment_and_task_inventory_tampering(self) -> None:
         fixture = PartitionFixture(self.base)
+        control.validate_partition_dispatch(
+            fixture.dispatch_path, fixture.reachable, expected_root=fixture.root,
+        )
         original = json.loads(fixture.dispatch_path.read_text())
         missing = copy.deepcopy(original)
         missing["tasks"][0]["assigned_files"].pop()
         write_json(fixture.dispatch_path, missing)
-        with self.assertRaises(control.ContractError):
+        with self.assertRaisesRegex(control.ContractError, "assigned_files must be non-empty|differs from its detector run plan"):
             control.validate_partition_dispatch(
                 fixture.dispatch_path,
                 fixture.reachable,
@@ -3272,51 +5135,31 @@ class ControlPlaneTests(unittest.TestCase):
         duplicate["tasks"].append(copy.deepcopy(duplicate["tasks"][0]))
         duplicate["tasks"][-1]["id"] = "c3"
         write_json(fixture.dispatch_path, duplicate)
-        with self.assertRaisesRegex(control.ContractError, "exact partition receipt"):
+        with self.assertRaisesRegex(control.ContractError, "task ids must be contiguous and ordered"):
             control.validate_partition_dispatch(
                 fixture.dispatch_path,
                 fixture.reachable,
                 expected_root=fixture.root,
             )
 
-        other = self.base / "large"
-        other.mkdir()
-        large = PartitionFixture(other, file_count=41)
-        large_dispatch = json.loads(large.dispatch_path.read_text())
-        # The fixture chunks at 40. Mutate the first shard to 41 files and bind
-        # its artifact; the second shard remains so task-id validation cannot
-        # hide the cap failure.
-        sweep_tasks = [task for task in large_dispatch["tasks"] if task["kind"] == "sweep"]
-        second = sweep_tasks[1]
-        large_dispatch["tasks"][0]["assigned_files"].append(second["assigned_files"][0])
-        paths = [item["path"] for item in large_dispatch["tasks"][0]["assigned_files"]]
-        result_path = large.round_dir / "c1.json"
-        write_json(
-            result_path,
-            {
-                "angle": "c1",
-                "examined": paths,
-                "coverage": {
-                    "assigned_file_count": len(paths),
-                    "reviewed_file_count": len(paths),
-                    "limit_hit": False,
-                },
-                "findings": [],
-            },
-        )
-        large_dispatch["tasks"][0]["artifact_sha256"] = control.sha256_file(result_path)
-        write_json(large.dispatch_path, large_dispatch)
-        with self.assertRaisesRegex(control.ContractError, "maximum is 40"):
+        duplicate_unit = copy.deepcopy(original)
+        assignments = duplicate_unit["tasks"][0]["assigned_files"]
+        assignments.append(copy.deepcopy(assignments[0]))
+        write_json(fixture.dispatch_path, duplicate_unit)
+        with self.assertRaisesRegex(control.ContractError, "assigns a review unit more than once"):
             control.validate_partition_dispatch(
-                large.dispatch_path,
-                large.reachable,
-                expected_root=large.root,
+                fixture.dispatch_path,
+                fixture.reachable,
+                expected_root=fixture.root,
             )
+        # The 40-to-41 distinct-file boundary is exercised by the rehashed
+        # plan mutation in test_partition_plan_generator_is_complete_bounded_and_mutation_sensitive.
+        # A substituted dispatch assignment must fail its plan binding first.
 
     def test_partition_rejects_stale_artifact_digest(self) -> None:
         fixture = PartitionFixture(self.base, bind_repeat=False)
         (fixture.round_dir / "c1.json").write_text("{}\n")
-        with self.assertRaisesRegex(control.ContractError, "artifact is missing or stale"):
+        with self.assertRaisesRegex(control.ContractError, "artifact caller pin is stale"):
             control.bootstrap_ledger(
                 fixture.dispatch_path,
                 fixture.reachable,
@@ -3326,6 +5169,74 @@ class ControlPlaneTests(unittest.TestCase):
 
     def test_anchor_comparator_ignores_round_but_not_prompt_or_matrix(self) -> None:
         fixture = PartitionFixture(self.base)
+        with self.assertRaisesRegex(control.ContractError, "unexpected local import"):
+            control._blueprint_runtime_imports(
+                "blueprint_review",
+                Path(control.blueprint_review.__file__).read_bytes()
+                + b"\nfrom . import corpus_contract\n",
+            )
+        # Anchor replay must execute the captured local TCB, never a substituted
+        # object already imported in this validator process.
+        live_runtime_called = AssertionError("live Blueprint runtime was called")
+        with (
+            mock.patch.object(
+                control.blueprint_review,
+                "derive_subject",
+                side_effect=live_runtime_called,
+            ),
+            mock.patch.object(
+                control.blueprint_review,
+                "validate_execution_receipt",
+                side_effect=live_runtime_called,
+            ),
+            mock.patch.object(
+                control.blueprint,
+                "validate_manifest_data",
+                side_effect=live_runtime_called,
+            ),
+        ):
+            control.validate_anchor(fixture.anchor)
+
+        anchor_bytes = fixture.anchor.read_bytes()
+        anchor_value = json.loads(anchor_bytes)
+        evidence_root = Path(anchor_value["origin"]["evidence_root"])
+        frozen_dependency = (
+            evidence_root / control.BLUEPRINT_RECONCILIATION_RUNTIME_NAME
+        )
+        dependency_bytes = frozen_dependency.read_bytes()
+        try:
+            frozen_dependency.write_bytes(
+                dependency_bytes + b"\n# substituted live dependency\n"
+            )
+            replacement_sha256 = control.sha256_file(frozen_dependency)
+            dependency_entry = next(
+                entry
+                for entry in anchor_value["origin"]["evidence_files"]
+                if entry["path"]
+                == control.BLUEPRINT_RECONCILIATION_RUNTIME_NAME
+            )
+            dependency_entry["sha256"] = replacement_sha256
+            anchor_value["origin"]["evidence_files_sha256"] = (
+                control.sha256_value(anchor_value["origin"]["evidence_files"])
+            )
+            anchor_value["anchor_id"] = control.sha256_value(
+                {
+                    key: value
+                    for key, value in anchor_value.items()
+                    if key != "anchor_id"
+                }
+            )
+            fixture.anchor.write_bytes(
+                control.canonical_bytes(anchor_value) + b"\n"
+            )
+            with self.assertRaisesRegex(
+                control.ContractError, "frozen runtime|runtime.*stale"
+            ):
+                control.validate_anchor(fixture.anchor)
+        finally:
+            frozen_dependency.write_bytes(dependency_bytes)
+            fixture.anchor.write_bytes(anchor_bytes)
+
         dispatch = json.loads(fixture.dispatch_path.read_text())
         dispatch["round"] = 901
         write_json(fixture.dispatch_path, dispatch)
@@ -3358,13 +5269,19 @@ class ControlPlaneTests(unittest.TestCase):
                 if item["path"] == "src/file-0.txt":
                     item["sha256"] = "f" * 64
         write_json(fixture.dispatch_path, moved_source)
-        with self.assertRaisesRegex(control.ContractError, "frozen audit inputs"):
+        with self.assertRaisesRegex(
+            control.ContractError,
+            "frozen audit inputs|stale for the current clean source",
+        ):
             control.compare_repeat(fixture.dispatch_path, fixture.anchor)
 
         write_json(fixture.dispatch_path, dispatch)
         dispatch["tasks"][0]["assigned_files"][0]["path"] = "proof.txt"
         write_json(fixture.dispatch_path, dispatch)
-        with self.assertRaisesRegex(control.ContractError, "scope binding|matrix differs"):
+        with self.assertRaisesRegex(
+            control.ContractError,
+            "assigned_files.*invalid|scope binding|matrix differs",
+        ):
             control.compare_repeat(fixture.dispatch_path, fixture.anchor)
 
     def test_anchor_requires_zero_and_preserves_its_fresh_evidence(self) -> None:
@@ -3380,45 +5297,14 @@ class ControlPlaneTests(unittest.TestCase):
 
         case = self.base / "nonzero"
         case.mkdir()
-        nonzero = PartitionFixture(case)
-        dispatch = json.loads(nonzero.dispatch_path.read_text())
-        dispatch["mode"] = "fresh_sweep"
-        dispatch["bounded_partition"] = True
-        dispatch.pop("anchor_id", None)
-        dispatch.pop("question_fingerprint", None)
-        dispatch["qualification"].update(
-            {
-                "eligible": False,
-                "preconditions_met": False,
-                "retirement_forbidden": False,
-                "reasons": [
-                    "bounded partition establishes an anchor; it is not a repeat qualification",
-                    "mode fresh_sweep does not count",
-                ],
-                "anchor_eligible": True,
-                "anchor_preconditions_met": True,
-                "anchor_reasons": [],
-            }
-        )
-        task_path = nonzero.round_dir / dispatch["tasks"][0]["artifact_path"]
-        result = json.loads(task_path.read_text())
-        result["findings"] = [
-            {
-                "title": "Still open",
-                "severity": "high",
-                "file": "src/file-0.txt:1",
-                "trigger": "freeze this nonzero partition",
-                "wrong_outcome": "the nonzero partition becomes an anchor",
-                "evidence": "the task artifact contains a finding",
-                "ruled_out": "the artifact remains complete and bound",
-                "fix_sketch": "reject the anchor while findings remain",
-            }
-        ]
-        write_json(task_path, result)
-        dispatch["tasks"][0]["artifact_sha256"] = control.sha256_file(task_path)
-        write_json(nonzero.dispatch_path, dispatch)
-        nonzero.anchor.unlink()
-        shutil.rmtree(Path(f"{nonzero.anchor}.evidence"))
+        nonzero = PartitionFixture(case, bind_repeat=False)
+        nonzero.prompt_text += "FIXTURE_NONZERO_PRODUCTION\n"
+        nonzero.prompt.write_text(nonzero.prompt_text)
+        # Publish the zero bootstrap, then build a genuine fresh sweep carrying
+        # its own Blueprint review evidence. Re-labelling a repeat dispatch as
+        # fresh would correctly fail the stricter receipt graph before reaching
+        # the finding-count invariant this test is intended to exercise.
+        nonzero._publish_ledger_and_rebuild_fresh_dispatch(case)
         with self.assertRaisesRegex(control.ContractError, "exactly zero"):
             control.freeze_anchor(
                 nonzero.dispatch_path,
@@ -3451,9 +5337,19 @@ class ControlPlaneTests(unittest.TestCase):
                 frozen_dispatch_path = evidence_root / anchor["origin"]["dispatch"]["path"]
                 frozen_dispatch = json.loads(frozen_dispatch_path.read_text())
                 mutate(frozen_dispatch["qualification"])
-                write_json(frozen_dispatch_path, frozen_dispatch)
-                anchor["origin"]["dispatch"]["sha256"] = control.sha256_file(
-                    frozen_dispatch_path
+                frozen_dispatch_path.write_bytes(
+                    control.canonical_bytes(frozen_dispatch) + b"\n"
+                )
+                dispatch_sha256 = control.sha256_file(frozen_dispatch_path)
+                anchor["origin"]["dispatch"]["sha256"] = dispatch_sha256
+                dispatch_inventory_entry = next(
+                    entry
+                    for entry in anchor["origin"]["evidence_files"]
+                    if entry["path"] == anchor["origin"]["dispatch"]["path"]
+                )
+                dispatch_inventory_entry["sha256"] = dispatch_sha256
+                anchor["origin"]["evidence_files_sha256"] = control.sha256_value(
+                    anchor["origin"]["evidence_files"]
                 )
                 anchor["anchor_id"] = control.sha256_value(
                     {key: value for key, value in anchor.items() if key != "anchor_id"}
@@ -3541,8 +5437,10 @@ class ControlPlaneTests(unittest.TestCase):
             control.prepare_fresh_state(state, root)
         self.assertEqual(state.read_bytes(), original)
 
-    def _qualification_fixture(self) -> tuple[PartitionFixture, Path, Path, Path]:
-        partition = PartitionFixture(self.base)
+    def _qualification_fixture(
+        self, *, ignored_reachable: bool = False
+    ) -> tuple[PartitionFixture, Path, Path, Path]:
+        partition = PartitionFixture(self.base, ignored_reachable=ignored_reachable)
         lanes_base = self.base / "lanes"
         lanes_base.mkdir()
         lane_fixture = LaneFixture(lanes_base, root=partition.root)
@@ -3580,6 +5478,10 @@ class ControlPlaneTests(unittest.TestCase):
         # Historical validation consumes the copied artifact, not the mutable
         # live path that the next repeat's backend run may overwrite.
         (fixture.root / "artifact.txt").unlink()
+        with self.assertRaisesRegex(control.ContractError, "source is unreadable|not clean"):
+            control.validate_qualification_receipt(
+                fixture.root, fixture.round_dir, fixture.anchor, reconciliation, state
+            )
         self.assertEqual(
             control.validate_historical_qualification_receipt(
                 fixture.round_dir, fixture.anchor, reconciliation
@@ -3599,6 +5501,39 @@ class ControlPlaneTests(unittest.TestCase):
         fail["log"]["sha256"] = control.sha256_file(fail_log)
         write_json(receipt_path, forged)
         with self.assertRaisesRegex(control.ContractError, "copied|execution context"):
+            control.validate_historical_qualification_receipt(
+                fixture.round_dir, fixture.anchor, reconciliation
+            )
+
+    def test_historical_repeat_replay_binds_captured_generated_source(self) -> None:
+        fixture, reconciliation, state, lock = self._qualification_fixture(ignored_reachable=True)
+        control.write_qualification(
+            fixture.root, fixture.round_dir, fixture.anchor, reconciliation, state, lock
+        )
+        generated = fixture.root / "src/generated.g.dart"
+        generated.write_text("unrelated later generator output\n")
+        with self.assertRaises(control.ContractError):
+            control.validate_qualification_receipt(
+                fixture.root, fixture.round_dir, fixture.anchor, reconciliation, state
+            )
+        self.assertEqual(
+            control.validate_historical_qualification_receipt(
+                fixture.round_dir, fixture.anchor, reconciliation
+            )["outcome"], "QUALIFIED",
+        )
+        generated.unlink()
+        self.assertEqual(
+            control.validate_historical_qualification_receipt(
+                fixture.round_dir, fixture.anchor, reconciliation
+            )["outcome"], "QUALIFIED",
+        )
+        dispatch = json.loads(fixture.dispatch_path.read_text())
+        task = next(task for task in dispatch["tasks"] if any(
+            item["path"] == "src/generated.g.dart" for item in task["assigned_files"]
+        ))
+        captured_prompt = fixture.round_dir / "_prompts" / f"{task['id']}.txt"
+        captured_prompt.write_bytes(captured_prompt.read_bytes() + b"substituted historical capture\n")
+        with self.assertRaisesRegex(control.ContractError, "caller pin is stale|digest changed"):
             control.validate_historical_qualification_receipt(
                 fixture.round_dir, fixture.anchor, reconciliation
             )
@@ -3642,37 +5577,6 @@ class ControlPlaneTests(unittest.TestCase):
             case = self.base / mutation
             case.mkdir()
             fixture = PartitionFixture(case)
-            if mutation == "artifact":
-                (fixture.root / "artifact.txt").write_text("")
-                git(fixture.root, "add", "artifact.txt")
-                git(
-                    fixture.root,
-                    "-c",
-                    "user.name=Control Test",
-                    "-c",
-                    "user.email=control@example.invalid",
-                    "commit",
-                    "-qm",
-                    "empty proof",
-                )
-                # Even a fully rebound fresh dispatch cannot move immutable
-                # schema-v1 bootstrap coverage to this later source commit.
-                snapshot = control.require_clean_snapshot(fixture.root)
-                dispatch = json.loads(fixture.dispatch_path.read_text())
-                dispatch["source"]["head"] = snapshot["head"]
-                dispatch["source"]["pre_tree_fingerprint"] = snapshot["fingerprint"]
-                dispatch["source"]["post_tree_fingerprint"] = snapshot["fingerprint"]
-                dispatch["source"]["manifest"] = snapshot["manifest"]
-                for task in dispatch["tasks"]:
-                    for item in task["assigned_files"]:
-                        item["sha256"] = control.sha256_file(fixture.root / item["path"])
-                write_json(fixture.dispatch_path, dispatch)
-                with self.assertRaisesRegex(
-                    control.ContractError,
-                    "source commit differs in a tracked audit input",
-                ):
-                    fixture.refreeze_anchor()
-                continue
             lane_base = case / "lanes"
             lane_base.mkdir()
             lane_fixture = LaneFixture(lane_base, root=fixture.root)
@@ -3686,6 +5590,17 @@ class ControlPlaneTests(unittest.TestCase):
             anchor = json.loads(fixture.anchor.read_text())
             if mutation == "central":
                 anchor["verification"]["central"][0]["argv"] = [sys.executable, "-c", "raise SystemExit(8)"]
+                control.MANDATORY_CENTRAL_COMMANDS = (
+                    ("central", tuple(anchor["verification"]["central"][0]["argv"])),
+                )
+            elif mutation == "artifact":
+                # Admit clean source, then model a falsely successful build
+                # that emits an empty required artifact during finalization.
+                # Editing source before admission only tests source staleness.
+                anchor["verification"]["central"][0]["argv"] = [
+                    sys.executable, "-c",
+                    "from pathlib import Path; Path('artifact.txt').write_text('')",
+                ]
                 control.MANDATORY_CENTRAL_COMMANDS = (
                     ("central", tuple(anchor["verification"]["central"][0]["argv"])),
                 )
@@ -3744,7 +5659,6 @@ class ControlPlaneTests(unittest.TestCase):
         control.MANDATORY_CENTRAL_COMMANDS = FIXTURE_CENTRAL_COMMANDS
         control.prepare_fresh_state(state, fixture.root)
         publish_control_state(fixture.root, "restore fresh state after source movement")
-        fixture.rebind_dispatch_to_current_source()
         fixture.refreeze_anchor()
         control.activate_anchor(state, fixture.anchor, reconciliation, fixture.root)
         publish_control_state(fixture.root, "reactivate restored anchor")
@@ -3755,7 +5669,7 @@ class ControlPlaneTests(unittest.TestCase):
         dispatch = json.loads(fixture.dispatch_path.read_text())
         dispatch["matrix_fingerprint"] = "d" * 64
         write_json(fixture.dispatch_path, dispatch)
-        with self.assertRaisesRegex(control.ContractError, "dispatch/matrix/lock binding"):
+        with self.assertRaisesRegex(control.ContractError, "partition detector run plan binding is stale"):
             control.validate_qualification_receipt(
                 fixture.root, fixture.round_dir, fixture.anchor, reconciliation, state
             )
@@ -3779,7 +5693,9 @@ class ControlPlaneTests(unittest.TestCase):
             }
         ]
         write_json(state, fabricated)
-        with self.assertRaisesRegex(control.ContractError, "differs between HEAD"):
+        with self.assertRaisesRegex(
+            control.ContractError, "differs between HEAD|caller pin is stale"
+        ):
             control.advance_round(
                 state,
                 fixture.root,
@@ -3806,39 +5722,19 @@ class ControlPlaneTests(unittest.TestCase):
         )
         publish_control_state(fixture.root, "publish first qualified repeat")
         second_round = fixture.round_dir.parent / "r901"
-        shutil.copytree(fixture.round_dir, second_round)
-        (second_round / "_qualification.json").unlink()
-        shutil.rmtree(second_round / "_qualification-evidence")
-        second_dispatch_path = second_round / "_dispatch.json"
-        second_dispatch = json.loads(second_dispatch_path.read_text())
-        second_dispatch["round"] = 901
-        second_dispatch["round_dir"] = str(second_round.resolve())
-        reachable = control.load_reachable(fixture.reachable)
-        snapshot = control.require_clean_snapshot(
-            fixture.root, explicit_paths=reachable
+        first_dispatch = json.loads(fixture.dispatch_path.read_text())
+        second_dispatch = fixture._build_detector_round(
+            second_round, fixture.anchor,
+            raw_mode="repeat_sweep", mode="repeat_sweep",
+            qualification_eligible=True, round_number=901,
         )
-        source_digests = {
-            item["path"]: item["sha256"] for item in snapshot["manifest"]
-        }
-        second_dispatch["source"] = {
-            "repo_root": str(fixture.root.resolve()),
-            "head": snapshot["head"],
-            "base_tree": git(fixture.root, "rev-parse", "HEAD^{tree}"),
-            "pre_tree_fingerprint": snapshot["fingerprint"],
-            "post_tree_fingerprint": snapshot["fingerprint"],
-            "moved": False,
-            "manifest": snapshot["manifest"],
-        }
-        for task in second_dispatch["tasks"]:
-            task["source_fingerprint"] = snapshot["fingerprint"]
-            for item in task["assigned_files"]:
-                item["sha256"] = source_digests[item["path"]]
-        for item in second_dispatch["assigned_files"]:
-            item["sha256"] = source_digests[item["path"]]
-        second_dispatch["matrix_fingerprint"] = (
-            control._partition_matrix_fingerprint(second_dispatch)
-        )
-        write_json(second_dispatch_path, second_dispatch)
+        self.assertEqual(second_dispatch["matrix_fingerprint"], first_dispatch["matrix_fingerprint"])
+        first_nonces = {task["id"]: task["execution_nonce"] for task in first_dispatch["tasks"]}
+        self.assertEqual(set(first_nonces), {task["id"] for task in second_dispatch["tasks"]})
+        self.assertTrue(all(
+            task["execution_nonce"] != first_nonces[task["id"]]
+            for task in second_dispatch["tasks"]
+        ))
         control.write_qualification(
             fixture.root, second_round, fixture.anchor, reconciliation, state, lock
         )

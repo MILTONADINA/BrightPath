@@ -1,5 +1,12 @@
 # BrightPath Loop Engine — Findings Log
 
+> **HISTORICAL EVIDENCE — DO NOT EXECUTE AS THE CURRENT AUDIT LOOP.** This file
+> preserves findings from earlier loops and may contain superseded environment
+> facts. Use [`MASTERPIECE_WORKFLOW.md`](architecture/MASTERPIECE_WORKFLOW.md)
+> and [`VERIFICATION.md`](audit/VERIFICATION.md) for the current workflow, and
+> [`ADR-002`](architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md) for the
+> canonical backend host.
+
 ## Loop 1 — DIMENSION A: DATABASE ARCHAEOLOGY — 2026-04-04T04:00:00Z
 
 ### Baseline at loop start:
@@ -270,7 +277,10 @@ Complete audit of all 905 API endpoints: DTO validation, Swagger documentation, 
 #### PASS — Swagger/OpenAPI
 - 100% coverage: all 72 controllers tagged, all endpoints documented
 - 1,409 @ApiResponse decorators
-- Swagger UI at /api/docs, disabled in production unless SWAGGER_ENABLED=true
+- Historical state: Swagger UI at `/api/docs` was once re-enabled in production
+  by `SWAGGER_ENABLED=true`. Under `INV-AUTHZ-028`, the current production/Vercel
+  containment boundary ignores that variable; only the non-serving local export
+  entry may construct the development OpenAPI document.
 
 #### PASS — Test Coverage
 - 72/72 controllers have corresponding spec files (100%)

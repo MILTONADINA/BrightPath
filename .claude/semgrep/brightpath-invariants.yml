@@ -3,6 +3,33 @@
 # Referenced by docs/audit/VERIFICATION.md S4. Wire into CI alongside the
 # existing code-quality gates.
 rules:
+  - id: brightpath-no-obsolete-zod-errors
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TRUTH-009: Zod validation failures expose issues, not errors.
+      Reading the removed property crashes or hides actionable validation feedback.
+    paths:
+      include: ["apps/portal/src", "apps/marketing/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if ($ERR instanceof z.ZodError) { ... }
+              - pattern-inside: |
+                  if ($ERR instanceof ZodError) { ... }
+              - pattern-inside: |
+                  function $FUNC(..., $ERR: ZodError, ...) { ... }
+              - pattern-inside: |
+                  function $FUNC(..., $ERR: z.ZodError, ...) { ... }
+          - pattern: $ERR.errors
+      - patterns:
+          - pattern-inside: |
+              const $RESULT = $SCHEMA.safeParse(...);
+              ...
+          - pattern: $RESULT.error.errors
+
   - id: brightpath-no-supabase-from-in-clients
     languages: [ts]
     severity: ERROR

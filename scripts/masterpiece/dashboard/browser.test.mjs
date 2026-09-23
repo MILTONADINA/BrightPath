@@ -190,6 +190,9 @@ test('built MUI viewer renders live observations safely and exposes stale/error 
   page.on('pageerror', error => failures.push(error.message));
   page.on('request', req => { if (!req.url().startsWith(viewer.url + '/')) external.push(req.url()); });
   await page.goto(viewer.url);
+  // A cold filesystem witness may outlast the bounded HTTP response under
+  // suite load; await its existing probe before asserting the settled state.
+  assert.equal((await assets.rendererStatus()).state, 'CURRENT_BUILD');
   const initialRenderer = (await (await fetch(viewer.url + '/api/state')).json()).renderer;
   assert.equal(initialRenderer.server_state, 'CURRENT_BUILD');
   assert.match(initialRenderer.server_artifact_sha256, /^[a-f0-9]{64}$/);

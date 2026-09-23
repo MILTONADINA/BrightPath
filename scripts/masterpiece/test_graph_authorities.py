@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from scripts.masterpiece import engineering_graph as graph
 from scripts.masterpiece import graph_authorities as authorities
+from scripts.masterpiece import graph_dashboard as dashboard
 from scripts.masterpiece import engineering_graph_runtime as runtime
 from scripts.masterpiece import graph_handoffs as handoffs
 from scripts.masterpiece import graph_scopes as scopes
@@ -886,9 +887,9 @@ class OwnerEvidenceTransportTests(unittest.TestCase):
     def test_fixed_get_facade_preserves_status_and_refuses_writes_or_truncation(self):
         # Actual Node execution; all HTTP bodies are explicit transport fixtures.
         # This test makes no network call or governance/admission assertion.
-        import shutil,subprocess,json
+        import subprocess,json
         from scripts.masterpiece import graph_lifecycle as life
-        node=shutil.which('node')
+        node=dashboard.node_executable()
         self.assertIsNotNone(node,'Node is required by the fixed graph runtime contract')
         source=Path(life.__file__).with_name('graph_owner_evidence.mjs').as_uri()
         code="""import assert from 'node:assert/strict';
@@ -916,9 +917,9 @@ console.log(JSON.stringify({actual_node:true,network_calls:0,transport_fixture_a
 
     def test_closed_pr_settlement_binds_both_parents_routes_and_single_parent_bytes(self):
         # Real Node/pure consumer; all provider identities are synthetic, no GET.
-        import shutil,subprocess,json
+        import subprocess,json
         from scripts.masterpiece import graph_lifecycle as life
-        node=shutil.which('node');self.assertIsNotNone(node)
+        node=dashboard.node_executable();self.assertIsNotNone(node)
         source=Path(life.__file__).with_name('graph_owner_evidence.mjs').as_uri()
         code="""import assert from 'node:assert/strict';
 const m=await import(process.argv[1]);

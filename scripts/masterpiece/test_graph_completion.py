@@ -41,7 +41,7 @@ class CompletionTests(unittest.TestCase):
         # evaluator.  Public history remains independently tested below.
         self.history = patch.object(
             completion, "_history_from_inputs",
-            side_effect=lambda value, task, inputs: (
+            side_effect=lambda value, task, inputs, *, installation=None: (
                 copy.deepcopy(self.scope_rows), copy.deepcopy(inputs[0]))).start()
         self.addCleanup(patch.stopall)
         self.assign("GRAPH-COMPLETION")

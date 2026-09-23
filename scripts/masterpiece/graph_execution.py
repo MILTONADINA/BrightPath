@@ -23,6 +23,7 @@ from scripts.masterpiece import graph_scopes as scopes
 from scripts.masterpiece import graph_scope_policy as policy
 from scripts.masterpiece import graph_workspace as workspace
 from scripts.masterpiece import graph_repairs as repairs
+from scripts.masterpiece.graph_tasks import exact_path
 
 SCHEMA = {
     'graph_executions': 'CREATE TABLE graph_executions (id TEXT PRIMARY KEY, scope TEXT UNIQUE NOT NULL, base TEXT NOT NULL, base_sha TEXT NOT NULL)',
@@ -32,6 +33,33 @@ SCHEMA = {
 TABLES = set(SCHEMA)
 PLAN = ('GRAPH-PROJECTION', 'GRAPH-RUNTIME')
 PRODUCT_CHECK = 'PRODUCT-BACKEND'
+
+# One-time bridge for the already installed, separately reviewed setup images.
+# It records provenance and final checks; it is not an ordinary write scope.
+INSTALL_STEPS = (
+    ('GRAPH-EXECUTION', 'SOURCE', '21b3b8e90d2c2156269b3eec4d7bb79665b0087fc7cf284fd47f0c61310242cc',
+     'd928d8fa847adede8d6be30dc152ad23dbf08fbc9f0d74478df89d41a0b477a5'),
+    ('GRAPH-INTEGRATION', 'SOURCE', '01571e2ef3648a9a5f825c5f7126b6372ffcc5b04f71ab904cddb10963965ad0',
+     'e4f7c543637e969d28665d1179ec4a63523d9a1681fc7344e334821b3068c9bb'),
+    ('GRAPH-TOOL-PARITY', 'SOURCE', '2be53948a8fee54287d5a4360b7562f542027ebfa559cd9102407ad5b300dcf0',
+     'e4f7c543637e969d28665d1179ec4a63523d9a1681fc7344e334821b3068c9bb'),
+    ('GRAPH-DASHBOARD', 'VIEWER_CORRECTION', '0ef5b3c2bb21e36d15cb4920547edd46799176f57d05f8ac49501c241b030f61',
+     '8cfc331fc42edf8d843156b7e8cf8c7f6b272ad5f456fe00b90e3322a6eaa67f'),
+    ('GRAPH-EXECUTION', 'CONTRACT_DELTA', None, None),
+)
+INSTALL_D_OWNERS = {
+    'scripts/masterpiece/dashboard/server.mjs': 'GRAPH-DASHBOARD',
+    'scripts/masterpiece/dashboard/build.mjs': 'GRAPH-DASHBOARD',
+    'scripts/masterpiece/dashboard/server.test.mjs': 'GRAPH-DASHBOARD',
+    'scripts/masterpiece/test_graph_dashboard.py': 'GRAPH-DASHBOARD',
+    'scripts/masterpiece/graph_check_worker.py': 'GRAPH-EXECUTION',
+    'scripts/masterpiece/test_engineering_graph_runtime.py': 'GRAPH-EXECUTION',
+}
+INSTALL_EXCLUSIONS = ['ordinary-scope-authority', 'task-completion', 'product-approval',
+                      'production-release', 'authenticated-reviewer-identity']
+INSTALL_TABLE = ('CREATE TABLE graph_setup_installations '
+                 '(id TEXT PRIMARY KEY, request TEXT NOT NULL, request_sha TEXT NOT NULL, '
+                 'response TEXT, response_sha TEXT)')
 
 
 def check_plan(request):
@@ -933,6 +961,306 @@ def recommendation(directory):
                     'implementation_authority': False, 'completion_authority': False}
         return None
     return None
+
+
+def _installation_row(db):
+    schema = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='graph_setup_installations'").fetchone()
+    if schema is None:
+        return None
+    if ' '.join(schema['sql'].split()) != ' '.join(INSTALL_TABLE.split()):
+        raise graph.GraphError('setup installation storage schema changed')
+    row = db.execute('SELECT * FROM graph_setup_installations ORDER BY rowid DESC LIMIT 1').fetchone()
+    return dict(row) if row else None
+
+
+def _installation_file(name, expected_sha):
+    if not isinstance(name, str) or not digest_value(expected_sha):
+        raise graph.GraphError('installation artifact path/hash required')
+    path = Path(name)
+    if (not path.is_absolute() or '..' in path.parts or path.is_relative_to(graph.ROOT)
+            or any(parent.is_symlink() for parent in (path, *path.parents))):
+        raise graph.GraphError('installation artifact must be outside the repository without symlinks')
+    if runtime.checked_file(path.parent, path.name) != path:
+        raise graph.GraphError('unsafe installation artifact')
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), 'rb') as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1 or info.st_size > 4 * 1024 * 1024:
+            raise graph.GraphError('unsafe or oversized installation artifact')
+        raw = stream.read(4 * 1024 * 1024 + 1)
+    if hashlib.sha256(raw).hexdigest() != expected_sha:
+        raise graph.GraphError('installation artifact changed')
+    return graph.strict_json(raw)
+
+
+def _installation_steps(value, steps, *, historical=False):
+    if not isinstance(steps, list) or len(steps) != len(INSTALL_STEPS):
+        raise graph.GraphError('one-time setup installation requires five exact stages')
+    nodes = None if historical else graph.validate(value)[0]
+    last, result = {}, []
+    for step, (task, stage, pinned_sha, pinned_manifest) in zip(steps, INSTALL_STEPS):
+        fields = {'task', 'stage', 'candidate_path', 'candidate_sha256', 'manifest_path', 'manifest_sha256'}
+        if not isinstance(step, dict) or set(step) != fields or (step['task'], step['stage']) != (task, stage):
+            raise graph.GraphError('setup installation stage/order changed')
+        if pinned_sha is not None and step['candidate_sha256'] != pinned_sha:
+            raise graph.GraphError('original setup candidate identity changed')
+        if pinned_manifest is not None and step['manifest_sha256'] != pinned_manifest:
+            raise graph.GraphError('original setup baseline manifest changed')
+        candidate = _installation_file(step['candidate_path'], step['candidate_sha256'])
+        manifest = _installation_file(step['manifest_path'], step['manifest_sha256'])
+        if not isinstance(candidate, dict) or set(candidate) != {'changes'} or not isinstance(candidate['changes'], list) or not candidate['changes']:
+            raise graph.GraphError('invalid installation candidate')
+        if not isinstance(manifest, dict) or not isinstance(manifest.get('paths'), list):
+            raise graph.GraphError('invalid installation baseline manifest')
+        if manifest.get('candidate_sha256', step['candidate_sha256']) != step['candidate_sha256']:
+            raise graph.GraphError('installation manifest candidate mismatch')
+        manifest_paths = {item['path']: item for item in manifest['paths'] if isinstance(item, dict) and isinstance(item.get('path'), str)}
+        if len(manifest_paths) != len(manifest['paths']):
+            raise graph.GraphError('duplicate or invalid installation manifest path')
+        allowed = None if historical else set(nodes[task]['payload']['write_paths'])
+        if stage == 'VIEWER_CORRECTION':
+            if {item.get('path') for item in candidate['changes'] if isinstance(item, dict)} != set(INSTALL_D_OWNERS):
+                raise graph.GraphError('viewer correction must contain its six exact owned files')
+            if not historical:
+                allowed = {path for path, owner in INSTALL_D_OWNERS.items()
+                           if path in nodes[owner]['payload']['write_paths']}
+                if allowed != set(INSTALL_D_OWNERS):
+                    raise graph.GraphError('viewer correction owner declarations changed')
+        paths, seen = [], set()
+        for change in candidate['changes']:
+            if not isinstance(change, dict) or set(change) != {'path', 'after_base64'}:
+                raise graph.GraphError('installation candidate contains unsupported operation')
+            path = change['path']
+            if (not isinstance(path, str) or path in seen or path not in manifest_paths
+                    or allowed is not None and path not in allowed):
+                raise graph.GraphError('installation path is duplicate, undeclared or unowned')
+            exact_path(path, graph.ROOT, graph.GraphError)
+            seen.add(path)
+            encoded = change['after_base64']
+            if not isinstance(encoded, str) or len(encoded) > 3 * 1024 * 1024:
+                raise graph.GraphError('installation after image is missing or oversized')
+            try:
+                after = base64.b64decode(encoded, validate=True)
+            except (ValueError, base64.binascii.Error) as error:
+                raise graph.GraphError('invalid installation after image') from error
+            if base64.b64encode(after).decode() != encoded:
+                raise graph.GraphError('noncanonical installation after image')
+            record = manifest_paths[path]
+            before_sha = record.get('baseline_sha256', record.get('before_sha256'))
+            after_sha = hashlib.sha256(after).hexdigest()
+            if (record.get('after_sha256') != after_sha or
+                    before_sha is not None and not digest_value(before_sha)):
+                raise graph.GraphError('installation manifest image mismatch')
+            if 'before_base64' in record:
+                before = base64.b64decode(record['before_base64'], validate=True)
+                if hashlib.sha256(before).hexdigest() != before_sha:
+                    raise graph.GraphError('installation before image mismatch')
+            if record.get('source_candidate_sha256', step['candidate_sha256']) != step['candidate_sha256']:
+                raise graph.GraphError('installation document provenance mismatch')
+            if path in last and before_sha != last[path]:
+                raise graph.GraphError('installation stages do not form an exact image chain')
+            last[path] = after_sha
+            paths.append({'path': path, 'before_sha256': before_sha, 'after_sha256': after_sha})
+        result.append({**step, 'paths': paths})
+    if not historical:
+        for path, sha in last.items():
+            if graph.read_source(graph.ROOT, path)[1] != sha:
+                raise graph.GraphError('installed source differs from attested final after image: ' + path)
+    return result
+
+
+def _installation_context(directory, value, steps):
+    from scripts.masterpiece import graph_bootstrap as bootstrap
+    binding, attempts = bootstrap.checks(directory, value)
+    installed = _installation_steps(value, steps)
+    adverse = [{'id': item['id'], 'task': item['task'], 'state': item['state']}
+               for item in runtime.rows(directory) if item['state'] != 'PASSED']
+    return binding, attempts, installed, adverse
+
+
+def _installation_validate_response(response, request, sha):
+    fields = {'request_id', 'request_sha256', 'reviewer', 'binding', 'steps', 'findings',
+              'in_scope_limitations', 'exclusions'}
+    if not isinstance(response, dict) or set(response) != fields:
+        raise graph.GraphError('invalid independent installation review')
+    if (response['request_id'] != request['id'] or response['request_sha256'] != sha
+            or response['reviewer'] != request['reviewer'] or response['binding'] != request['binding']
+            or response['exclusions'] != INSTALL_EXCLUSIONS):
+        raise graph.GraphError('installation review identity/source/authority mismatch')
+    if not isinstance(response['steps'], list) or len(response['steps']) != len(INSTALL_STEPS):
+        raise graph.GraphError('installation review must assess every stage')
+    for assessment, installed in zip(response['steps'], request['installed']):
+        if (not isinstance(assessment, dict)
+                or set(assessment) != {'task', 'stage', 'paths', 'boundary', 'evidence', 'falsifier'}
+                or (assessment['task'], assessment['stage']) != (installed['task'], installed['stage'])
+                or assessment['paths'] != [item['path'] for item in installed['paths']]):
+            raise graph.GraphError('installation review did not assess exact candidate paths')
+        for field in ('boundary', 'evidence', 'falsifier'):
+            handoffs.text(assessment[field], 'installation ' + field)
+    for field in ('findings', 'in_scope_limitations'):
+        if not isinstance(response[field], list):
+            raise graph.GraphError('installation findings/limitations must be explicit')
+        for item in response[field]:
+            handoffs.text(item, 'installation ' + field)
+
+
+def prepare_installation(directory, owner, reviewer, identifier, seq, input_value, *, retry=False):
+    """Request independent attestation after the single final registered P/R pair."""
+    directory = runtime.safe_directory(directory)
+    handoffs.owner_name(owner)
+    handoffs.owner_name(reviewer)
+    if (owner == reviewer or type(seq) is not int or seq < 0
+            or not isinstance(input_value, dict) or set(input_value) != {'kind', 'steps'}
+            or input_value['kind'] != 'GRAPH_SETUP_INSTALLATION_INPUT_V1'):
+        raise graph.GraphError('exact installation input and independent reviewer required')
+    with runtime.lease(directory):
+        value = graph.build()
+        binding, attempts, installed, adverse = _installation_context(directory, value, input_value['steps'])
+        with runtime.connect(directory, writable=True) as db:
+            db.execute('BEGIN IMMEDIATE')
+            handoff = handoffs.current_record(db)
+            scopes.ownership(handoff, owner, identifier, seq)
+            if handoff['node'] != 'GRAPH-EXECUTION':
+                raise graph.GraphError('one-time installation requires active GRAPH-EXECUTION owner')
+            prior = _installation_row(db)
+            if prior and prior['response'] is not None:
+                old = graph.strict_json(prior['response'])
+                if not old['findings'] and not old['in_scope_limitations']:
+                    raise graph.GraphError('one-time setup installation already attested')
+            if prior and not retry:
+                raise graph.GraphError('prior installation request retained; explicit --retry required')
+            if (binding, attempts, installed, adverse) != _installation_context(directory, graph.build(), input_value['steps']):
+                raise graph.GraphError('installation source/check history changed during preparation')
+            request = {'id': str(uuid.uuid4()), 'kind': 'GRAPH_SETUP_INSTALLATION_REVIEW_V1',
+                       'owner': owner, 'reviewer': reviewer, 'graph_sha256': graph.digest(value),
+                       'handoff': identifier, 'seq': seq, 'head_sha': handoff['head_sha'],
+                       'binding': binding, 'attempts': attempts, 'steps': input_value['steps'],
+                       'installed': installed, 'adverse_attempts': adverse,
+                       'deviations': ['source was already installed outside an ordinary scope',
+                                      'intermediate per-scope checks were replaced by one final source-bound projection/runtime pair'],
+                       'exclusions': INSTALL_EXCLUSIONS}
+            if prior is None and _installation_row(db) is None:
+                db.execute(INSTALL_TABLE)
+            sha = graph.digest(request)
+            db.execute('INSERT INTO graph_setup_installations VALUES (?,?,?,NULL,NULL)',
+                       (request['id'], json.dumps(request), sha))
+        return {'request': request, 'request_sha256': sha, 'reused': False}
+
+
+def installation_observe(directory, value=None):
+    directory = runtime.safe_directory(directory)
+    try:
+        with runtime.connect(directory) as db:
+            row = _installation_row(db)
+        if row is None:
+            return {'state': 'NOT_ADMITTED', 'reason': 'no setup installation review'}
+        request = graph.strict_json(row['request'])
+        if (request.get('kind') != 'GRAPH_SETUP_INSTALLATION_REVIEW_V1'
+                or request.get('id') != row['id'] or graph.digest(request) != row['request_sha']
+                or request.get('exclusions') != INSTALL_EXCLUSIONS):
+            raise graph.GraphError('retained installation request changed')
+        value = value or graph.build()
+        from scripts.masterpiece import graph_bootstrap as bootstrap
+        with runtime.connect(directory) as db:
+            handoff = handoffs.read_record(db, request['handoff'])
+            transitions = list(db.execute('SELECT * FROM graph_handoff_events WHERE handoff=? AND seq>? ORDER BY seq',
+                                          (request['handoff'], request['seq'])))
+        bootstrap.unchanged_handoff(handoff, request, transitions=transitions)
+        binding, attempts, installed, adverse = _installation_context(directory, value, request['steps'])
+        current_adverse = {item['id']: item for item in adverse}
+        if (request['graph_sha256'], request['binding'], request['attempts'], request['installed']) != (graph.digest(value), binding, attempts, installed) or any(
+                current_adverse.get(item['id']) != item for item in request['adverse_attempts']):
+            raise graph.GraphError('installation source, image or registered checks are stale')
+        if installed != _installation_steps(value, request['steps']) or binding != runtime.binding(graph.build()):
+            raise graph.GraphError('installation source or candidate changed during observation')
+        with runtime.connect(directory) as db:
+            if _installation_row(db) != row:
+                raise graph.GraphError('installation history changed during observation')
+        if row['response'] is None:
+            return {'state': 'REVIEW_PENDING', 'request_id': row['id'], 'request_sha256': row['request_sha']}
+        raw = row['response'].encode()
+        if hashlib.sha256(raw).hexdigest() != row['response_sha']:
+            raise graph.GraphError('installation review bytes changed')
+        response = graph.strict_json(raw)
+        _installation_validate_response(response, request, row['request_sha'])
+        if response['findings'] or response['in_scope_limitations']:
+            return {'state': 'REVIEW_REJECTED', 'findings': response['findings'],
+                    'limitations': response['in_scope_limitations']}
+        return {'state': 'CURRENT_ATTESTED_INSTALLATION', 'request_id': row['id'],
+                'request_sha256': row['request_sha'], 'review_sha256': row['response_sha'],
+                'binding': binding, 'attempts': attempts,
+                'members': ['GRAPH-EXECUTION', 'GRAPH-INTEGRATION', 'GRAPH-TOOL-PARITY'],
+                'authority': 'one-time reviewed installed images and final registered checks',
+                'exclusions': INSTALL_EXCLUSIONS}
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        return {'state': 'NOT_ADMITTED', 'reason': str(error)}
+
+
+def installation_history(directory):
+    """Replay an accepted installation as history, without claiming current checks."""
+    directory = runtime.safe_directory(directory)
+    try:
+        with runtime.connect(directory) as db:
+            row = _installation_row(db)
+        if row is None or row['response'] is None:
+            return {'state': 'NOT_ADMITTED', 'reason': 'no accepted setup installation'}
+        request = graph.strict_json(row['request'])
+        if (request.get('kind') != 'GRAPH_SETUP_INSTALLATION_REVIEW_V1'
+                or request.get('id') != row['id'] or graph.digest(request) != row['request_sha']
+                or request.get('exclusions') != INSTALL_EXCLUSIONS
+                or request['installed'] != _installation_steps(None, request['steps'], historical=True)):
+            raise graph.GraphError('retained installation provenance changed')
+        raw = row['response'].encode()
+        if hashlib.sha256(raw).hexdigest() != row['response_sha']:
+            raise graph.GraphError('retained installation review changed')
+        response = graph.strict_json(raw)
+        _installation_validate_response(response, request, row['request_sha'])
+        if response['findings'] or response['in_scope_limitations']:
+            return {'state': 'NOT_ADMITTED', 'reason': 'installation review rejected'}
+        attempts = request['attempts']
+        if not isinstance(attempts, dict) or set(attempts) != set(PLAN):
+            raise graph.GraphError('installation check plan changed')
+        retained = {item['id']: item for item in runtime.rows(directory)}
+        for task in PLAN:
+            attempt = retained.get(attempts[task])
+            if (attempt is None or attempt['task'] != task or attempt['state'] != 'PASSED'
+                    or attempt['exit_code'] != 0 or attempt['binding'] != request['binding']):
+                raise graph.GraphError('retained installation check identity changed')
+            for name, sha in (('result.json', attempt['report_sha']), ('output.log', attempt['log_sha'])):
+                if hashlib.sha256(runtime.artifact(directory, attempt, name).read_bytes()).hexdigest() != sha:
+                    raise graph.GraphError('retained installation check artifact changed')
+        with runtime.connect(directory) as db:
+            if _installation_row(db) != row:
+                raise graph.GraphError('installation history changed during replay')
+        return {'state': 'ACCEPTED_INSTALLATION_HISTORY', 'request_id': row['id'],
+                'request_sha256': row['request_sha'], 'review_sha256': row['response_sha'],
+                'binding': request['binding'], 'attempts': attempts,
+                'members': ['GRAPH-EXECUTION', 'GRAPH-INTEGRATION', 'GRAPH-TOOL-PARITY'],
+                'authority': 'historical installation provenance; current checks are separate'}
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        return {'state': 'NOT_ADMITTED', 'reason': str(error)}
+
+
+def record_installation(directory, identifier, request_sha, review_sha, path):
+    directory = runtime.safe_directory(directory)
+    if path.parent != directory or runtime.checked_file(directory, path.name) != path:
+        raise graph.GraphError('installation review must be directly in private evidence')
+    raw = path.read_bytes()
+    if len(raw) > 256 * 1024 or hashlib.sha256(raw).hexdigest() != review_sha:
+        raise graph.GraphError('installation review size/hash mismatch')
+    response = graph.strict_json(raw)
+    with runtime.lease(directory), runtime.connect(directory, writable=True) as db:
+        db.execute('BEGIN IMMEDIATE')
+        row = _installation_row(db)
+        if row is None or row['id'] != identifier or row['request_sha'] != request_sha or row['response'] is not None:
+            raise graph.GraphError('installation request replaced or already answered')
+        request = graph.strict_json(row['request'])
+        _installation_validate_response(response, request, request_sha)
+        state = installation_observe(directory)
+        if state['state'] != 'REVIEW_PENDING' or state['request_id'] != identifier:
+            raise graph.GraphError('installation source/check history changed before review')
+        db.execute('UPDATE graph_setup_installations SET response=?,response_sha=? WHERE id=? AND response IS NULL',
+                   (raw.decode(), review_sha, identifier))
+    return installation_observe(directory)
 
 
 def main(argv=None):

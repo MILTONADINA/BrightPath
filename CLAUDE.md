@@ -348,6 +348,12 @@ tools and repair loops are subordinate executors, not alternative planners.
 Missing semantic approval or trace links stay open; local graph-check receipts
 cannot approve product requirements or sweeps.
 
+Across Codex, Claude Code and Cursor handoffs, reuse the same absolute,
+symlink-resolved private evidence directory described by the run/resume
+procedure in `docs/architecture/ENGINEERING_GRAPH.md`. Recover its checkpoint
+with the primary `handoff-status` command in a fresh process; a new directory
+cannot resume the retained handoff.
+
 ### Canonical branch topology
 
 - `main` is the permanent production branch; `dev` is the permanent integration

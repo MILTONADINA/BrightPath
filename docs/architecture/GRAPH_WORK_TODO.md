@@ -1,19 +1,82 @@
 # Graph Engineering — Complete Readiness Checklist
 
-## Definition of done
+## Live graph setup status — 2026-09-23
 
-**Graph ready for development** means the installed system governs specification,
-implementation, independent review, verification, recovery, qualification and
-owner-authorized release handoff through the same graph. The reconciled Blueprint
-and all 485 declared product tasks are published and usable under their actual
-prerequisites. The live dashboard shows this system. Every acceptance condition
-G01–G18 below must have evidence for the final source before setup is called done.
+Retained graph evidence is authoritative; these boxes track the installation.
+BrightPath product development remains downstream graph-selected work.
 
-This is the complete known readiness scope against the current repository
-contract. It cannot guarantee that execution reveals no defects. A failed
-acceptance condition remains under its existing item, with the actual failure and
-repair recorded. New requirements must be identified as scope changes, never
-quietly added after announcing that only a few steps remain.
+**Completed and retained**
+
+- [x] TASKS declaration scope was reviewed, applied and closed
+  (`6325503f-c765-4db5-97ed-c0f4025b7029`); its earlier projection passed
+  47/47 and runtime passed 709/709 at their recorded binding.
+- [x] TASKS, DASHBOARD, COMPLETION and ADMISSION reviews were recorded at the
+  earlier binding; recovery made those records stale for current admission.
+- [x] The reviewed EXECUTION inverse restored its 19 targets while preserving
+  outside edits; its projection passed. Its joined runtime refused after Git
+  index drift, and that adverse history remains visible.
+- [x] A current-generation runtime attempt (`da71d6c8-545f-43ad-b4c0-2c9991684c8b`)
+  completed 709/709 cases but **FAILED** live-viewer shutdown. A focused
+  reproduction confirmed an outstanding renderer probe can outlive dashboard
+  close. Do not count this attempt as a passing check.
+- [x] Laya and Jev each made an advisory-only shadow call; neither has routing
+  authority or demonstrated token savings.
+- [x] Installed the exact reviewed 19-file EXECUTION source candidate and the
+  narrow INTEGRATION and TOOL-PARITY documentation changes in the worktree.
+  Their bootstrap attestation, final check and completion records are pending;
+  installation alone is not graph admission.
+
+**Remaining graph setup, in dependency order**
+
+- [x] Fix and independently review dashboard shutdown so renderer probes are
+  cancelled and drained. The 27 focused server tests and the worker-stop
+  regression pass; the old failed runtime remains adverse evidence until the
+  final current run passes.
+- [x] Install and independently review the five-stage E/I/P/D/E attestation
+  contract. Its installed-image chain validates, five focused protocol tests
+  pass, and a real dashboard start/restart/stop closes cleanly. The contract
+  preserves historical installation evidence after later source changes while
+  each task still needs current completion review.
+- [x] Commit the reviewed graph source and this tracker on the setup branch;
+  freeze the source before the final registered checks.
+- [ ] Run the required final projection and **one** full runtime check only
+  after known defects and prerequisites are resolved; keep the tracked source
+  stable and inspect the exact receipt.
+- [ ] Independently attest the reviewed EXECUTION, INTEGRATION and TOOL-PARITY
+  bootstrap installations with the dashboard repair provenance against that
+  one final projection/runtime pair.
+- [ ] Renew/complete TASKS, DASHBOARD, COMPLETION, ADMISSION, EXECUTION,
+  INTEGRATION and TOOL-PARITY records at the admitted final binding.
+- [ ] Verify live `next` selects graph-governed development/review work, restart
+  and inspect the dashboard on port 4317, close stale ownership, retain the
+  terminal status outside the source-bound checkout, and stop setup.
+
+The G01–G18 conditions below remain open wherever their own evidence is
+pending. Setup records do not approve Blueprint semantics, hosted CI, product
+behavior or release.
+
+## Definition of local graph readiness
+
+**Local graph engineering ready to lead development** means the installed graph
+can select and govern specification/review, implementation, independent review,
+verification and recovery with current setup evidence, declared authority and a
+working dashboard. Its 485 declared product tasks must remain subject to their
+actual prerequisites; unapproved Blueprint semantics cannot become approved by
+setup evidence. The current source must pass its registered checks.
+
+G01–G03, G11–G18 below contain the local control routes, installation evidence
+and handoff checks for this milestone. G04–G10 also describe the captured
+Blueprint review, chapter completion, calibration and semantic admission that
+the graph must **govern next**; their outcomes are not prerequisites for the
+local platform to start directing that work. G08 clean-source and G14 hosted
+ruleset outcomes likewise remain explicit downstream jobs after their local
+control paths work. Open boxes remain open; this milestone does not claim the
+stronger project-onboarding checklist is complete.
+
+The longer G01–G18 checklist remains the known project-onboarding scope. A
+failed local graph acceptance condition stays open with its actual failure and
+repair; later graph-governed product or provider work is not silently renamed
+as graph installation.
 
 The 485 product implementations, product-wide CENTRAL/ZERO/REPEAT achievements,
 production deployment, store submission and profile activation are outcomes the
@@ -798,6 +861,9 @@ followed by a `sqlite3 .backup` + directory copy under
 ## Fixed readiness checklist
 
 ### Live execution plan (re-sequenced 2026-09-14 from the graph's own selector and validators)
+
+This dated plan is retained as historical context. The live status and local
+readiness boundary at the top of this file supersede its stage estimates.
 
 | Stage | Checklist items | Current state and next concrete result |
 | --- | --- | --- |

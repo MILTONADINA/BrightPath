@@ -168,11 +168,24 @@ class ControllerTests(unittest.TestCase):
                 controller.next_observation(self.directory)
 
     def test_bundle_refuses_changed_terminal_control_identities(self):
-        for field in ('attempts', 'graph_bootstrap', 'graph_completion', 'graph_scopes'):
+        for field in ('attempts', 'graph_bootstrap', 'graph_completion', 'graph_setup_installations', 'graph_scopes'):
             with self.subTest(field=field), self.renewal_evidence(), \
                  patch.object(controller, 'control_snapshot', side_effect=[{}, {field: 'changed'}]):
                 with self.assertRaisesRegex(graph.GraphError, 'control evidence changed'):
                     controller.next_observation(self.directory)
+
+    def test_late_installation_review_refuses_primary_selection(self):
+        from scripts.masterpiece import graph_execution
+        with self.renewal_evidence():
+            def late_installation(*args, **kwargs):
+                with runtime.connect(self.directory, writable=True) as db:
+                    db.execute(graph_execution.INSTALL_TABLE)
+                    db.execute('INSERT INTO graph_setup_installations VALUES (?,?,?,NULL,NULL)',
+                               ('fixture-installation', '{}', 'fixture-request'))
+                return {'tasks': [], 'available': {}}
+            controller.graph_completion.observe.side_effect = late_installation
+            with self.assertRaisesRegex(graph.GraphError, 'control evidence changed'):
+                controller.next_observation(self.directory)
 
     def test_open_scope_bundle_does_not_observe_completion(self):
         from scripts.masterpiece import graph_execution, graph_scopes, graph_repairs
@@ -425,3 +438,106 @@ class ControllerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Explicit protocol fixtures. These tests exercise owned journal/schema
+# boundaries and never claim canonical producer, native or product approval.
+def lifecycle_request(operation='CENTRAL'):
+    from scripts.masterpiece import graph_lifecycle as life
+    return {'kind':life.KIND,'id':'11111111-1111-4111-8111-111111111111',
+        'operation':operation,'node':life.OPERATIONS[operation]['node'],'owner':'fixture-owner',
+        'ownership':None,'selection':{},'graph_sha256':'a'*64,'source_binding':'b'*64,
+        'control':{},'canonical_before':{},'inputs':{},
+        'stages':list(life.OPERATIONS[operation]['stages']),'exclusions':list(life.EXCLUSIONS)}
+
+
+class LifecycleBoundaryTests(unittest.TestCase):
+    def test_closed_harness_routes_never_expand_setup_or_owner_authority(self):
+        from scripts.masterpiece import graph_lifecycle as life, graph_tasks as tasks
+        self.assertNotIn('H1-HARNESS',tasks.SETUP_TASKS)
+        self.assertNotIn('H2-LAUNCHER-RECOVERY',tasks.SETUP_TASKS)
+        self.assertEqual(life.OPERATIONS['HARNESS_RUN']['stages'],('H1_AGGREGATE',))
+        self.assertEqual(life.OPERATIONS['OWNER_RELEASE']['stages'],('OWNER_OBSERVE',))
+        self.assertEqual(life.RELEASE_CONSUMERS,())
+        with self.assertRaises(graph.GraphError): life.validate_inputs('CENTRAL',{'argv':['true']},current=False)
+        with self.assertRaises(graph.GraphError): life.validate_inputs('CENTRAL',{'timeout':None},current=False)
+
+    def test_proof_inputs_and_predecessor_never_supply_terminal_authority(self):
+        from scripts.masterpiece import graph_lifecycle as life
+        self.assertEqual(life.OPERATIONS['PROOF_EXECUTION']['stages'],('PROTOCOL_PROOFS',))
+        self.assertEqual(life.OPERATIONS['LAUNCHER_RECOVERY']['stages'],('PROTOCOL_TERMINALS','ROLL_FORWARD'))
+        with self.assertRaises(graph.GraphError):
+            life.validate_inputs('PROOF_EXECUTION',{'proof_plan':{},'expected_candidates':1},current=False)
+        with patch.object(life,'records',return_value=[{'request':{'operation':'PROOF_EXECUTION'},'state':'CLOSED'}]):
+            with self.assertRaisesRegex(graph.GraphError,'actual owned producer'):
+                life.harness_subject(Path('/unused'),'H2-LAUNCHER-RECOVERY')
+
+    def test_preparation_prefix_holds_writer_and_unknown_event_never_closes(self):
+        from scripts.masterpiece import graph_lifecycle as life
+        import copy
+        with tempfile.TemporaryDirectory() as temporary:
+            directory=Path(temporary).resolve();runtime.initialize(directory)
+            request=lifecycle_request()
+            with runtime.connect(directory,writable=True) as db:
+                life.initialize_tables(db)
+                db.execute(f'INSERT INTO {life.RECORDS} VALUES (?,?,?)',(request['id'],json.dumps(request),life.digest(request)))
+            self.assertEqual(life.active(directory)['state'],'PREPARED')
+            self.assertFalse(life.operation_path(directory,request['id']).exists())
+            with self.assertRaisesRegex(graph.GraphError,'LIFECYCLE_HELD'):
+                life.assert_idle(directory)
+            life.assert_idle(directory,operation=request['id'])
+            with self.assertRaises(graph.GraphError):
+                life.append_event(directory,request,'CLOSED',{'replay_sha256':'c'*64})
+            with self.assertRaises(graph.GraphError):
+                life.append_event(directory,request,'PASS',{'value':True})
+            self.assertEqual(life.get_record(directory,request['id'])['events'],[])
+            forged=copy.deepcopy(request);forged['stages']=['OWNER_OBSERVE']
+            with self.assertRaises(graph.GraphError): life.validate_request(forged)
+
+    def test_finite_p_namespace_still_requires_exact_task_ceiling(self):
+        # Fixture paths are drawn only from the BASE engineering control
+        # namespace, so this EXECUTION-owned case depends on nothing the
+        # ADMISSION scope installs. The widened allowlist is pinned separately,
+        # in the ADMISSION-owned test_graph_scopes.ScopePolicyNamespaceTests.
+        from scripts.masterpiece import graph_scope_policy as policy
+        paths=['AGENTS.md','CLAUDE.md','.github/workflows/code-quality-gates.yml']
+        for path in paths:
+            self.assertTrue(policy.engineering_path(path))
+        node={'id':'GRAPH-TOOL-PARITY','kind':'task','authority':'engineering',
+              'payload':{'id':'GRAPH-TOOL-PARITY','title':'Explicit fixture task','requires':[],
+                         'authority':'engineering','priority':1,'trace':{},'package':'GRAPH-SETUP','write_paths':paths}}
+        record={'node':node['id'],'id':'owned','owner':'fixture-owner','seq':0}
+        proposal={key:None for key in policy.PROPOSAL_FIELDS}
+        proposal.update(kind='ENGINEERING_PROPOSAL_ONLY',implementation_authority=False,completion_authority=False,
+            independent_scope_review_required=True,seq=0,task=node['id'],handoff='owned',owner='fixture-owner',
+            graph_sha256=graph.digest({}),source_binding='source',baseline={},
+            capsule={'schema_version':1,'changes':[{'path':p} for p in paths]})
+        with patch.object(policy.graph,'validate',return_value=({node['id']:node},{},[])), \
+             patch.object(policy.workspace,'compare',return_value={'state':'NOT_APPLIED'}), \
+             patch.object(policy.workspace,'ignored',return_value=False):
+            policy.candidate(proposal,{},'source',record,{})
+            node['payload']['write_paths']=paths[:-1]
+            with self.assertRaisesRegex(graph.GraphError,'graph-declared'):
+                policy.candidate(proposal,{},'source',record,{})
+            node['id']='UNREGISTERED-OWNER';record['node']=node['id'];proposal['task']=node['id']
+            with self.assertRaises(graph.GraphError): policy.candidate(proposal,{},'source',record,{})
+        for neighbor in ['AGENTS-other.md','CLAUDE-other.md',
+                '.github/workflows/code-quality-gates-other.yml']:
+            self.assertFalse(policy.engineering_path(neighbor))
+
+    def test_lifecycle_prologue_is_fenced_by_an_absent_control_store(self):
+        # Regression pin: the lifecycle prologue must observe the same lazy store
+        # fence as the capture branch. Opening the runtime database before that
+        # fence breaks primary selection on an interrupted or not-yet-initialised
+        # evidence directory.
+        from scripts.masterpiece import graph_blueprint_capture as capture
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary).resolve()
+            (directory / 'blueprint-capture').mkdir()
+            self.assertFalse((directory / 'attempts.sqlite3').exists())
+            observations = {'bootstrap': None, 'completion': None, 'canonical': None}
+            with patch.object(capture, 'fences', return_value=['explicit-fixture-capture']):
+                result = controller.select_work(directory, {}, observations)
+        self.assertEqual(result['action'], 'RECONCILE_BLUEPRINT_CAPTURE')
+        self.assertFalse(result['implementation_authority'])
+        self.assertFalse(result['completion_authority'])

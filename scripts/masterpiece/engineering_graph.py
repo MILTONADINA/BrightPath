@@ -409,16 +409,18 @@ def _main(argv=None):
     parser.add_argument("command", choices=("status", "snapshot", "impact", "authority-status", "init", "run", "next", "execution-status",
                                             "init-handoffs", "assign", "handoff-status", "checkpoint", "release", "rebind",
                                             "bootstrap-prepare", "bootstrap-record", "bootstrap-status", "scope-propose",
+                                            "setup-install-prepare", "setup-install-record", "setup-install-status",
                                             "scope-request", "scope-record", "scope-status", "scope-close",
                                             "completion-prepare", "completion-record", "completion-status", "recovery-propose",
                                             "storage-wal", "storage-reconcile", "storage-checkpoint",
                                             "init-executions", "scope-execute", "execution-reconcile", "execution-check", "scope-execution-status",
-                                            "generated-propose", "generated-reconcile", "blueprint-capture-prepare", "blueprint-capture-execute", "blueprint-capture-reconcile", "blueprint-capture-import", "blueprint-matrix-handoff", "blueprint-matrix-run"))
+                                            "generated-propose", "generated-reconcile", "blueprint-capture-prepare", "blueprint-capture-execute", "blueprint-capture-reconcile", "blueprint-capture-import", "blueprint-matrix-handoff", "blueprint-matrix-run", "lifecycle-prepare", "lifecycle-execute", "lifecycle-observe", "lifecycle-recover-produced", "lifecycle-reconcile", "lifecycle-close", "lifecycle-owner-update", "lifecycle-settlement-reference"))
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--previous", type=Path)
     parser.add_argument("--review-round", type=Path)
     parser.add_argument("--evidence-dir", type=Path)
     parser.add_argument("--task")
+    parser.add_argument("--operation")
     parser.add_argument("--retry", action="store_true")
     parser.add_argument("--owner")
     parser.add_argument("--expected-graph")
@@ -444,14 +446,15 @@ def _main(argv=None):
             raise GraphError("repair-input applies only to scope-request")
         if args.command in {"init", "run", "next", "execution-status", "init-handoffs", "assign", "handoff-status", "checkpoint", "release", "rebind",
                             "bootstrap-prepare", "bootstrap-record", "bootstrap-status", "scope-propose",
+                            "setup-install-prepare", "setup-install-record", "setup-install-status",
                             "scope-request", "scope-record", "scope-status", "scope-close",
                             "completion-prepare", "completion-record", "completion-status", "recovery-propose",
                             "storage-wal", "storage-reconcile", "storage-checkpoint",
                             "init-executions", "scope-execute", "execution-reconcile", "execution-check", "scope-execution-status",
-                            "generated-propose", "generated-reconcile", "blueprint-capture-prepare", "blueprint-capture-execute", "blueprint-capture-reconcile", "blueprint-capture-import", "blueprint-matrix-handoff", "blueprint-matrix-run"}:
+                            "generated-propose", "generated-reconcile", "blueprint-capture-prepare", "blueprint-capture-execute", "blueprint-capture-reconcile", "blueprint-capture-import", "blueprint-matrix-handoff", "blueprint-matrix-run", "lifecycle-prepare", "lifecycle-execute", "lifecycle-observe", "lifecycle-recover-produced", "lifecycle-reconcile", "lifecycle-close", "lifecycle-owner-update", "lifecycle-settlement-reference"}:
             if args.root.resolve() != ROOT or args.evidence_dir is None:
                 raise GraphError("primary execution requires this repository and --evidence-dir")
-            if args.command not in {"run", "completion-prepare", "execution-check"} and args.task or args.command not in {"run", "bootstrap-prepare", "completion-prepare", "scope-execute", "execution-check", "generated-propose"} and args.retry:
+            if args.command not in {"run", "completion-prepare", "execution-check"} and args.task or args.command not in {"run", "bootstrap-prepare", "completion-prepare", "setup-install-prepare", "scope-execute", "execution-check", "generated-propose"} and args.retry:
                 raise GraphError("task applies to run/completion-prepare; retry applies to run or review preparation")
             import sys
             sys.path.insert(0, str(ROOT))
@@ -460,7 +463,43 @@ def _main(argv=None):
             from scripts.masterpiece import graph_bootstrap
             from scripts.masterpiece import graph_scopes
             from scripts.masterpiece import graph_completion
-            if args.command in {'generated-propose', 'generated-reconcile'}:
+            if args.command in {'setup-install-prepare', 'setup-install-record', 'setup-install-status'}:
+                from scripts.masterpiece import graph_execution
+                if args.command == 'setup-install-prepare':
+                    if args.input is None:
+                        raise GraphError('setup-install-prepare requires the five-stage --input manifest')
+                    result = graph_execution.prepare_installation(args.evidence_dir, args.owner, args.reviewer,
+                                                                 args.handoff, args.expected_seq,
+                                                                 strict_json(args.input.read_bytes()), retry=args.retry)
+                elif args.command == 'setup-install-record':
+                    if args.input is None:
+                        raise GraphError('setup-install-record requires independent --input')
+                    result = graph_execution.record_installation(args.evidence_dir, args.request_id,
+                                                                 args.request_sha, args.review_sha, args.input)
+                else:
+                    result = graph_execution.installation_observe(args.evidence_dir)
+            elif args.command.startswith('lifecycle-'):
+                from scripts.masterpiece import graph_lifecycle
+                if args.command == 'lifecycle-prepare':
+                    if args.input is None:
+                        raise GraphError('lifecycle preparation requires the closed exact input object')
+                    result = graph_lifecycle.prepare(args.evidence_dir, args.owner, args.operation, strict_json(args.input.read_bytes()))
+                elif args.command == 'lifecycle-observe':
+                    result = graph_lifecycle.observe(args.evidence_dir)
+                elif args.command == 'lifecycle-execute':
+                    result = graph_lifecycle.execute(args.evidence_dir, args.owner, args.request_id)
+                elif args.command == 'lifecycle-recover-produced':
+                    result = graph_lifecycle.recover_produced(args.evidence_dir, args.owner, args.request_id)
+                elif args.command == 'lifecycle-reconcile':
+                    result = graph_lifecycle.reconcile(args.evidence_dir, args.owner, args.request_id, args.reason)
+                elif args.command == 'lifecycle-close':
+                    result = graph_lifecycle.close(args.evidence_dir, args.owner, args.request_id)
+                elif args.command in {'lifecycle-owner-update', 'lifecycle-settlement-reference'}:
+                    if args.input is None:
+                        raise GraphError('typed owner update requires exact input')
+                    function = graph_lifecycle.record_owner_update if args.command == 'lifecycle-owner-update' else graph_lifecycle.record_settlement_reference
+                    result = function(args.evidence_dir, args.owner, args.request_id, args.expected_seq, strict_json(args.input.read_bytes()))
+            elif args.command in {'generated-propose', 'generated-reconcile'}:
                 from scripts.masterpiece import graph_generated
                 if args.command == 'generated-reconcile':
                     result = graph_generated.reconcile(args.evidence_dir, args.request_id)

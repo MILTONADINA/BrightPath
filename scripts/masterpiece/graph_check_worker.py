@@ -31,7 +31,8 @@ CHECKS = {
                          "scripts.masterpiece.test_graph_product_tasks", "scripts.masterpiece.test_graph_product_declarations",
                          "scripts.masterpiece.test_graph_product_execution", "scripts.masterpiece.test_graph_blueprint_capture", "scripts.masterpiece.test_graph_blueprint_initial",
                          "scripts.masterpiece.test_graph_product_compact", "scripts.masterpiece.test_graph_product_generated", "scripts.masterpiece.test_graph_generated",
-                         "scripts.masterpiece.test_graph_agent_topology"],
+                         "scripts.masterpiece.test_graph_agent_topology",
+                         "scripts.masterpiece.test_detector_contract"],
 }
 
 VIEWER_REPORT_FIELDS = {
@@ -43,6 +44,9 @@ VIEWER_URL = re.compile(r"^BrightPath read-only local graph: (http://127\.0\.0\.
 VIEWER_VIEWS = ("activity", "overview", "graph", "authority")
 VIEWER_HTTP_TIMEOUT_SECONDS = 5
 VIEWER_SAMPLE_SECONDS = 5
+VIEWER_SHUTDOWN_HEARTBEAT = "BrightPath read-only local graph shutdown: active"
+VIEWER_STOP_IDLE_SECONDS = 10
+VIEWER_STOP_POLL_SECONDS = 0.25
 
 
 def viewer_report_shape_valid(value):
@@ -168,12 +172,25 @@ class LiveViewer:
             return
         if process.poll() is None:
             process.terminate()
-            try:
-                process.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
-                self.errors.append("viewer required forced termination")
+            last_heartbeat = time.monotonic()
+            while process.poll() is None:
+                try:
+                    line = self.lines.get(timeout=VIEWER_STOP_POLL_SECONDS)
+                except queue.Empty:
+                    pass
+                else:
+                    if line == VIEWER_SHUTDOWN_HEARTBEAT:
+                        last_heartbeat = time.monotonic()
+                now = time.monotonic()
+                # Heartbeats prove only that the event loop still responds,
+                # not that cleanup has progressed. Preserve completion-driven
+                # waiting while they arrive; escalate after heartbeat silence.
+                if now - last_heartbeat >= VIEWER_STOP_IDLE_SECONDS:
+                    if process.poll() is None:
+                        process.kill()
+                        process.wait(timeout=5)
+                        self.errors.append("viewer required forced termination")
+                    break
         if process.returncode != 0:
             self.errors.append("viewer exited nonzero during controlled restart/stop")
         if self.reader is not None:
@@ -325,6 +342,9 @@ class Result(unittest.TextTestResult):
 MODULE_PRIORITY = ("test_graph_scopes", "test_graph_execution", "test_graph_product_execution",
                    "test_graph_integration", "test_graph_completion", "test_graph_generated",
                    "test_graph_dashboard", "test_graph_blueprint_capture", "test_graph_blueprint_initial")
+# Preserve the reviewed four-process ceiling for the registered runtime battery.
+# Completion-driven waits do not enlarge concurrent execution authority.
+MODULE_WORKER_BOUND = 4
 MODULE_COUNTERS = ("tests_run", "failures", "errors", "skipped", "expected_failures", "unexpected_successes")
 
 
@@ -461,7 +481,7 @@ def run_modules(args, planned):
     indices = sorted(range(len(CHECKS[args.check])), key=lambda index: (
         priorities.get(CHECKS[args.check][index].rsplit('.', 1)[-1], len(priorities)), index))
     cancellation = _ModuleCancellation()
-    pool = ThreadPoolExecutor(max_workers=4)
+    pool = ThreadPoolExecutor(max_workers=MODULE_WORKER_BOUND)
     futures = []
     try:
         # Ordinary failed module reports are still joined across the full registry.

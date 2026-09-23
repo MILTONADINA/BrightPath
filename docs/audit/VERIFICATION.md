@@ -61,6 +61,13 @@ battery to completion under the completion-driven policy. Adding separate run
 times does not prove the combined runtime battery passed. This module does not establish
 tool parity or product dispatch.
 
+The four `IntegrationTests` cases above are the fixed
+`graph_completion.HANDLERS` criteria. The registered runtime worker also
+runs `IntegrationTests.test_installed_worker_has_no_synthetic_viewer_escape_hatch`,
+and integration completion additionally routes
+`SurfaceLifecycle.test_each_surface_full_lifecycle_and_external_proof_refusal`
+from `test_graph_product_execution.py`. Retain both additional case results.
+
 When the self-contained integration corpus substitutes its copied worker's
 viewer behavior, verify its retained installed/fixture worker digests and
 `installed_authority: false` marker. That isolated protocol test must never be

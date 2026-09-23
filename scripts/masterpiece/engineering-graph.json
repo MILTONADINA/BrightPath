@@ -375,7 +375,10 @@
         "docs/architecture/ENGINEERING_GRAPH.md",
         "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
         "docs/audit/VERIFICATION.md",
-        "scripts/masterpiece/test_engineering_graph.py"
+        "scripts/masterpiece/test_engineering_graph.py",
+        ".github/workflows/branch-protection-check.yml",
+        "scripts/test-verification-workflow-guards.py",
+        "docs/ops/BRANCHING_STRATEGY.md"
       ],
       "trace": {
         "outcome": {
@@ -546,6 +549,107 @@
         "recovery": {
           "path": "docs/architecture/ENGINEERING_GRAPH.md",
           "anchor": "Initial Blueprint review capture and import"
+        }
+      }
+    },
+    {
+      "id": "H1-HARNESS",
+      "title": "Canonical H1 harness evidence and recovery",
+      "package": "H1",
+      "requires": [
+        "GRAPH-SETUP"
+      ],
+      "authority": "engineering",
+      "priority": 80,
+      "write_paths": [
+        "scripts/masterpiece/control_plane.py",
+        "scripts/masterpiece/run-round.sh",
+        "scripts/masterpiece/graph_lifecycle.py",
+        "scripts/masterpiece/graph_authorities.py",
+        "scripts/masterpiece/test_graph_authorities.py",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/README.md",
+        "scripts/masterpiece/vitest-proof-reporter.mjs",
+        "scripts/masterpiece/vitest-proof-reporter.test.mjs",
+        "scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs",
+        "scripts/masterpiece/fixtures/vitest-proof/native.fixture.mjs",
+        "scripts/masterpiece/fixtures/vitest-proof/vitest.config.mjs"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "decision": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        }
+      }
+    },
+    {
+      "id": "H2-LAUNCHER-RECOVERY",
+      "title": "Canonical H2 harness evidence and recovery",
+      "package": "H2",
+      "requires": [
+        "GRAPH-SETUP",
+        "H1",
+        "GIT-AUTHORITY"
+      ],
+      "authority": "engineering",
+      "priority": 70,
+      "write_paths": [
+        "scripts/masterpiece/control_plane.py",
+        "scripts/masterpiece/run-round.sh",
+        "scripts/masterpiece/graph_lifecycle.py",
+        "scripts/masterpiece/graph_authorities.py",
+        "scripts/masterpiece/test_graph_authorities.py",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/README.md"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "decision": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
         }
       }
     }

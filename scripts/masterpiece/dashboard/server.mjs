@@ -7,6 +7,7 @@ import path from 'node:path';
 export const VIEWS = Object.freeze({ activity: 5000, overview: 5000, graph: 30000, authority: 60000 });
 export const MAX_OUTPUT = 8 * 1024 * 1024;
 export const RENDERER_STATUS_TIMEOUT_MS = 1000;
+export const SHUTDOWN_HEARTBEAT = 'BrightPath read-only local graph shutdown: active';
 const rootDefault = fileURLToPath(new URL('../../../', import.meta.url));
 
 function safeError(error) {
@@ -19,22 +20,48 @@ function safeError(error) {
 // tests) does not inherit a stale reading and still observes the cold path.
 const rendererStatusCache = new WeakMap();
 
-async function rendererStatus(assets) {
-  if (!assets.rendererStatus) return { state: 'UNBOUND_BUILD' };
+function createRendererStatus(assets) {
   const fallBack = () => rendererStatusCache.get(assets) ?? { state: 'UNAVAILABLE' };
-  let timer;
-  try {
-    const result = await Promise.race([
-      Promise.resolve().then(() => assets.rendererStatus()),
-      new Promise(resolve => { timer = setTimeout(resolve, RENDERER_STATUS_TIMEOUT_MS); }),
-    ]);
-    if (result && typeof result === 'object' && typeof result.state === 'string') {
-      rendererStatusCache.set(assets, result);
-      return result;
-    }
-    return fallBack();
-  } catch { return fallBack(); }
-  finally { clearTimeout(timer); }
+  const draining = new Set();
+  let pending = null, stopped = false;
+  function read() {
+    if (!assets.rendererStatus) return Promise.resolve({ state: 'UNBOUND_BUILD' });
+    if (stopped) return Promise.resolve(fallBack());
+    if (pending) return pending.response;
+    const controller = new AbortController();
+    let timer, onAbort;
+    const cancelled = new Promise(resolve => {
+      onAbort = () => resolve(fallBack());
+      controller.signal.addEventListener('abort', onAbort, { once: true });
+    });
+    const probe = Promise.resolve().then(() => assets.rendererStatus(controller.signal)).then(result => {
+      if (!controller.signal.aborted && result && typeof result === 'object'
+        && typeof result.state === 'string') {
+        rendererStatusCache.set(assets, result);
+        return result;
+      }
+      return fallBack();
+    }, () => fallBack()).finally(() => {
+      draining.delete(probe);
+      if (pending?.controller === controller) pending = null;
+    });
+    draining.add(probe);
+    const deadline = new Promise(resolve => {
+      timer = setTimeout(() => resolve(fallBack()), RENDERER_STATUS_TIMEOUT_MS);
+    });
+    const response = Promise.race([probe, cancelled, deadline]).finally(() => {
+      clearTimeout(timer);
+      controller.signal.removeEventListener('abort', onAbort);
+    });
+    pending = { controller, response };
+    return response;
+  }
+  async function stop() {
+    stopped = true;
+    pending?.controller.abort();
+    await Promise.all([...draining]);
+  }
+  return { read, stop };
 }
 
 export function pythonCollector({ root, evidenceDir, python = 'python3' }) {
@@ -289,6 +316,7 @@ export async function startDashboard({ root = rootDefault, evidenceDir, port = 4
   }
   const observations = createObservations(collector ?? pythonCollector({ root, evidenceDir,
     python: pythonExecutable ?? 'python3' }), { intervals, dutyCycle });
+  const rendererProbe = createRendererStatus(assets);
   let actualPort;
   const server = http.createServer({ maxHeaderSize: 8192 }, async (req, res) => {
     const send = (status, content, type = 'application/json; charset=utf-8') => {
@@ -307,7 +335,7 @@ export async function startDashboard({ root = rootDefault, evidenceDir, port = 4
     }
     if (!['GET', 'HEAD'].includes(req.method)) return send(405, '{"error":"Read-only observer"}');
     if (req.url === '/api/state') {
-      const built = await rendererStatus(assets);
+      const built = await rendererProbe.read();
       const identities = [];
       for (let index = 0; index < req.rawHeaders.length; index += 2) {
         if (req.rawHeaders[index].toLowerCase() === 'x-brightpath-renderer') identities.push(req.rawHeaders[index + 1]);
@@ -335,11 +363,15 @@ export async function startDashboard({ root = rootDefault, evidenceDir, port = 4
       server.once('error', reject);
       server.listen(port, '127.0.0.1', () => { actualPort = server.address().port; resolve(); });
     });
-  } catch (error) { await observations.stop(); throw error; }
-  return { server, url: `http://127.0.0.1:${actualPort}`, async close() {
-    const closing = new Promise(resolve => server.close(resolve));
-    server.closeAllConnections();
-    await Promise.all([closing, observations.stop()]);
+  } catch (error) { await Promise.all([observations.stop(), rendererProbe.stop()]); throw error; }
+  let closingDashboard;
+  return { server, url: `http://127.0.0.1:${actualPort}`, close() {
+    if (!closingDashboard) closingDashboard = (async () => {
+      const closing = new Promise(resolve => server.close(resolve));
+      server.closeAllConnections();
+      await Promise.all([closing, observations.stop(), rendererProbe.stop()]);
+    })();
+    return closingDashboard;
   } };
 }
 
@@ -359,7 +391,15 @@ async function main() {
   console.log(`BrightPath read-only local graph: ${viewer.url}`);
   console.log('Ctrl+C stops only this viewer. No graph or evidence state is changed.');
   let stopping = false;
-  const stop = async () => { if (!stopping) { stopping = true; await viewer.close(); } };
+  const stop = async () => {
+    if (stopping) return;
+    stopping = true;
+    console.log(SHUTDOWN_HEARTBEAT);
+    const heartbeat = setInterval(() => console.log(SHUTDOWN_HEARTBEAT), 1000);
+    try { await viewer.close(); }
+    catch (error) { console.error(safeError(error)); process.exitCode = 1; }
+    finally { clearInterval(heartbeat); }
+  };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
 }

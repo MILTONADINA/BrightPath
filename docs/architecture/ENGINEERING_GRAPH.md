@@ -126,6 +126,18 @@ printed absolute, symlink-resolved path as `--evidence-dir`. Retain that path
 across sessions; do not initialize a new directory merely because a command
 takes time. Initialization refuses to overwrite an existing attempt database.
 
+That private directory MUST live on a location that survives reboots and is
+never subject to operating-system temporary-file cleaning; on macOS it MUST NOT
+be under `/private/tmp` or `$TMPDIR`, and a directory under
+`~/Library/Application Support/<project>/` with mode `0700` satisfies this. The
+store's storage-identity binding records the directory's `device` and `inode`,
+so a copied or re-created store is not adoptable: losing the directory loses all
+retained evidence, and no later command can reconstruct it. A consistent
+forensic copy (SQLite online backup plus a copy of the retained artifacts)
+SHOULD be taken after each recorded milestone; such a copy is history only and
+is never a live store. See also the private evidence directory described under
+the registered local check's trusted computing base below.
+
 ```sh
 python3 -B scripts/masterpiece/engineering_graph.py init --evidence-dir /absolute/private/graph-evidence
 python3 -B scripts/masterpiece/engineering_graph.py next --evidence-dir /absolute/private/graph-evidence
@@ -1487,7 +1499,8 @@ old restoration, and does not rewrite a partial closure as `NOT_APPLIED`.
 
 Completion history and each criterion's cited scope allowlist MUST use the same
 derived implementation-evidence predicate: an ordinary `MATCHES_PROPOSAL` scope
-that is not a restored-away root and is not an inverse/continuation. Recovery
+that is not a restored-away root and is not an inverse/continuation, or the
+separately reviewed one-time setup installation defined below. Recovery
 purpose and reconciliation metadata are projections of validated records, not
 reviewer-supplied approval flags. Inverse-only history cannot satisfy completion;
 even when genuine later work exists, neither its restored-away predecessor nor
@@ -1505,6 +1518,46 @@ historical predicate. Current admission and replay MUST explicitly require the
 new derived eligibility metadata; legacy or partly missing metadata cannot be
 current implementation evidence. Preserve old bytes and require a fresh review
 rather than rewriting historical receipts or upgrading their authority.
+
+### One-time installed setup image attestation
+
+The already installed GRAPH-EXECUTION, GRAPH-INTEGRATION and GRAPH-TOOL-PARITY
+source images have an explicit one-time review bridge. It records their real
+installation provenance; it is **not** an ordinary implementation scope and
+does not reclassify the earlier inverse, divergent observation or failed runtime
+attempt as successful. Future changes use ordinary reviewed scopes.
+
+After all setup source edits are frozen, run one registered `GRAPH-PROJECTION`
+and one `GRAPH-RUNTIME` at the same final binding. Then use
+`setup-install-prepare --owner OWNER --reviewer SEPARATE_REVIEWER --handoff ID
+--expected-seq SEQ --input INPUT --evidence-dir DIR` under the active E handoff.
+INPUT is `GRAPH_SETUP_INSTALLATION_INPUT_V1` with five
+ordered `steps`: E source, I source, P source, D viewer correction, E contract
+delta. The D correction pins six exact files to their declared D/E owners and
+provides repair provenance, not a new D completion. Each step has
+`task`, `stage`, absolute `candidate_path`, `candidate_sha256`, absolute
+`manifest_path`, and `manifest_sha256`. The first four candidate and manifest digests are
+fixed in `graph_execution.py`. Every candidate has exact `changes` with
+`path`/`after_base64`; each manifest names the path's baseline or before SHA
+and after SHA. Repeated paths must form a contiguous image chain and final
+after-images must equal the live source. The separately retained contract delta
+states the E-owned bytes changed after the original E candidate; the viewer
+correction has its own stage. The input and review artifacts remain private.
+
+An independent reviewer assesses all five stages and the explicitly retained
+deviations from ordinary per-scope checks. Its response cites the returned
+`request_id`, `request_sha256`, `reviewer`, `binding`, exact `exclusions`, empty
+or explicit `findings` and `in_scope_limitations`, and ordered `steps` with
+`task`, `stage`, exact `paths`, `boundary`, `evidence`, `falsifier`. Record with
+`setup-install-record --request-id ID --request-sha SHA --review-sha RAW_SHA
+--input REVIEW --evidence-dir DIR`; `setup-install-status` replays the exact
+images and final registered receipts. A positive attestation yields separate
+`ATTESTED_INSTALLATION` history entries for E, I and P, each still requiring
+its own independent task-completion review. The accepted installation remains
+historical implementation provenance after later source changes; current task
+completion still needs fresh source-bound checks, prerequisites and review.
+Altered candidate, manifest, retained receipt or review bytes revoke historical
+provenance. No production or product authority is granted.
 
 ### Durable review/decomposition handoffs (INV-VERIFY-052)
 
@@ -2200,3 +2253,204 @@ the declaration scope, then independent TASKS renewal and actual graph-selected
 implementation ownership. The implementation is one separately reviewed exact
 scope, followed by required final-source checks and task reviews. No metadata-only
 check exemption or self-certifying construction shortcut is introduced.
+
+### Canonical verification before an anchor
+
+The closed lifecycle CENTRAL operation calls
+`central_verification.run(root, evidence_dir, lock_dir, source_sha256=...,
+state_sha256=...)`. `inputs(root)` derives the preparation pins from the actual
+clean checkout and committed state. The adapter runs the four fixed canonical
+battery commands, retains their actual results and backend artifacts, and
+publishes a `CANONICAL_CENTRAL_V1` receipt only after terminal source and evidence
+validation. It does not require an anchor or audit-ledger coverage.
+
+The output directory is a new, empty direct child of the shared canonical round
+namespace; its lock is the shared `.run-round.lock`. The graph lifecycle owns
+the process tree, inherited leases, operation identity and interruption recovery.
+The adapter has no elapsed execution deadline, caller-selected command, automatic
+retry or independent scheduler. Every command runs with the fixed restricted
+environment and actual executable identities.
+
+`validate(root, evidence_dir, receipt_sha256=...)` replays exact command roles,
+source/control/mode/environment pins and the complete retained evidence before
+the graph consumes success. A valid receipt establishes only current CENTRAL
+evidence. Blueprint admission, anchor freeze, zero qualification, both repeats,
+owner Git settlement and release authorization retain their separate gates.
+
+### G01 canonical lifecycle routing
+
+The primary graph owns the complete engineering lifecycle. Every operation has
+a closed producer, source and prerequisite pins, exact evidence consumer and
+explicit recovery action. Missing product, device, provider or owner authority
+stays visible with its precise required input. A declared node without a working
+producer/consumer/recovery route is unfinished graph installation.
+
+| Node | Required producer and accepted outcome | Recovery boundary |
+| --- | --- | --- |
+| GRAPH-SETUP and Blueprint reconciliation | Existing owned setup scopes, checks, independent completion records and captured review/import | Preserve interrupted scopes, contrary findings and source-bound renewal |
+| BLUEPRINT-SEMANTICS | Calibrated canonical review matrix and actual receipt replay | Correct actual objections; renew changed source evidence |
+| D1–D5 | Approved product-task declarations, their owned work and exact phase-boundary evidence | Preserve pending requirements and reopen invalidated dependents |
+| H1 / H1-HARNESS | Actual native origin/classification, complete Flutter execution, four-role replay/interruption harness conformance, and exhaustive finding-disposition evidence under the delivery-plan contract | Graph-owned repair scope or a specific missing proof; evidence establishes only its bound harness claim |
+| GIT-AUTHORITY | Owner-authorized protected-branch settlement with the committed launcher, validated by the trusted read-only repository observer | Refresh exact repository/branch/PR evidence; no automatic protected-branch write |
+| H2 / H2-LAUNCHER-RECOVERY | Canonical reviewed proof execution, parent-sealed roll-forward inputs and actual reconciliation transition | Preserve exact old/new bundles, partial execution and publication identities |
+| CENTRAL | Complete pre-anchor canonical verification and its independently replayable receipt | Observe owned execution, retain actual failure and explicitly recover |
+| ZERO | Genuine bounded fresh dispatch; initial ledger bootstrap or a validated later generation; canonical anchor and zero qualification | Exact state/ledger publication, explicit invalidation and fresh review after source changes |
+| REPEAT-1 and REPEAT-2 | Fresh-process complete qualification against the same unchanged anchor and generation, followed by validated state advancement | Retain historical proofs; changed inputs restart fresh qualification |
+| R1 | Owner-authorized release and aftercare handoff with the approved profile, required production signals and recovery contract | Preserve a specific owner hold; observation never activates a profile or deploys production |
+
+H1's four-role replay/interruption requirement proves harness conformance against
+its bound harness fixtures. H1 does not require an H2 qualifying launch receipt,
+terminal ledger or roll-forward. H2 produces the fresh complete candidate
+four-role proof set after H1 and Git settlement. GIT-AUTHORITY proves the exact
+committed reviewed launcher bytes; it does not require the H2 launch receipt.
+
+`H1-HARNESS` requires GRAPH-SETUP. `H2-LAUNCHER-RECOVERY` requires GRAPH-SETUP,
+H1 and GIT-AUTHORITY. Their exact declared supporting paths authorize only their
+reviewed harness work. They cannot authorize product implementation, generic
+commands, alternative proof producers or arbitrary file writes.
+
+Lifecycle operation identity binds the selected node, owner, source, canonical
+state, ledger generation, prerequisite receipts and every external input. The
+append-only journal records preparation, execution, actual result, exact
+publication, recovery and closure. Shared graph leases and the canonical round
+lock exclude competing writers and producers. Source-changing results retain
+their exact before/after images; Git settlement is a distinct authorized step.
+
+The graph must observe or reconcile an existing operation before accepting a
+retry. An interrupted or lost-acknowledgement operation cannot be converted to
+success from metadata alone. Healthy execution has no elapsed deadline; actual
+failure and explicit cancellation retain owned-process cleanup and evidence.
+Required external bundles are versioned and pinned; changing their execution
+policy requires a reviewed successor, preserving all historical bundle bytes.
+
+Completion requires a working selection → producer → validated result →
+successor chain for every row above, with retained evidence for duplicate,
+stale-input, interruption, failure and publication recovery cases. No local
+receipt grants semantic approval, claims unobserved device/production evidence,
+or substitutes for owner authority.
+
+### H1 recorded harness finding admission
+
+H1's finite finding inventory is exactly `REVIEW-0905-01` through
+`REVIEW-0905-09` in `docs/audit/R124_INDEPENDENT_REVIEW_20260905.md`. Its linked
+`R124_LOADER_CLOSURE_20260905.md`, assertion-origin, native Vitest and Flutter
+component records refine those obligations. The primary record's native
+interruption and late-process obligation is included. Product and graph-setup
+records are separate work; the historical 135-case result predates these findings
+and cannot close them. Bind the complete source records and their exact hashes.
+
+The fixed H1 producer runs every test discovered from the independently reviewed,
+pinned external `test_reseal_builder.py` module in one fresh owned child. No
+caller-selected module, test filter, command or elapsed deadline is allowed.
+Before launch, retain the intent, current source/control, complete bundle,
+interpreter/environment and unique ordered case inventory. Its structured result
+must account for every discovered case exactly once and retain every failure,
+error, skip, expected failure, unexpected success and adverse subtest. A passing
+aggregate requires a nonempty exact inventory, successful cases, normal process
+exit and settled ownership; counts are derived from the actual pinned module.
+
+The closed input kind `H1_RUN_INPUT_V1` has exactly `kind`, `protocol_bundle`,
+`source`, `bundle_review`, `evidence_dir` and `harness_contract`. Source and
+directory must match the operation's derived authority. The actual distinct
+bundle reviewer binds every member and the complete finding-to-proof contract.
+Neither this input nor the bundle review asserts finding completion.
+
+Actual native tests must emit `H1_NATIVE_FIXTURE_INDEX_V1`. Its root keys are
+exactly `kind`, `operation_id`, `bundle`, `harness_contract`, `fixture_groups`
+and `artifacts`. Every group has exactly `id`, `finding_ids`, `framework`,
+`reviewed_group`, `execution_root`, `roles` and `adversaries`. A role has exactly
+`role`, `process_receipt`, `stdout`, `stderr`, `native_reports`, `toolchain`,
+`source_before`, `source_after` and `mutation`. An adversary has exactly `id`,
+`role`, `process_receipt`, `stdout`, `stderr`, `native_reports` and
+`expected_refusal`. Artifact bindings are exact `{path, sha256}` references under
+owned evidence or an explicitly reviewed durable fixture/toolchain dependency.
+Duplicate, missing, substituted or undeclared evidence refuses.
+
+Required frameworks are Jest, Vitest, Playwright, Deno, Flutter and the approved
+custom adapter. Required roles are `test_green`, `mutation_red`, `restore_green`
+and `overapply_red`. The reviewed contract fixes native recipes, cases and exact
+expected refusals before execution. The consumer replays the existing strict
+test-contract, toolchain and native report validators against actual process
+exit, command/cwd, raw streams, source/loader identities and mutations. It must
+prove true assertion class and exact origin, reject runtime-word/later-caller
+spoofs, contradictory identity, abnormal exits and infrastructure errors, and
+verify role restoration, interruption and final replay. Report parsing alone
+does not prove actual native execution or complete loader custody.
+
+Flutter additionally requires its actual package cwd and paired native lifecycle,
+complete private package/config/source/SDK/alias closure, explicit supported
+assets and generated/plugin inputs, exact startup writes and final source/report
+mapping. Unqualified stack/exception/configuration forms stay refused. H1 uses
+bound harness fixtures; it cannot require or borrow H2's candidate proof set,
+qualifying launch, terminal ledger or roll-forward.
+
+Independent completion uses `H1_FINDING_DISPOSITION_V1` with exactly `kind`,
+`reviewer`, `request_id`, `request_sha256`, `source`, `protocol_bundle`,
+`bundle_review`, `aggregate`, `native_fixture_index`, `findings`, `limitations`
+and `exclusions`. Each finding has exactly `id`, `clauses`, `decision`, `boundary`,
+`tests`, `native_evidence`, `falsifier` and `rationale`; decisions are `OPEN` or
+`CLOSED`. All nine rows, complete linked obligations, accepted actual native
+evidence and the current complete aggregate are required. One OPEN row prevents
+H1 completion. Recheck source/control/bundle and every consumed retained artifact
+through publication and replay. Actual failed or interrupted work stays retained;
+recovery never imports a partial result or rewrites a terminal result as PASS.
+
+### Verification evidence across exact control publication
+
+A canonical state or ledger publication changes HEAD. Reusing an earlier CENTRAL
+or qualification receipt therefore requires an explicit validated publication
+chain; unchanged final application files alone are insufficient. Keep the direct
+exact-source validators strict. Historical replay by itself supplies no current
+authority, and mutable-control paths are never a general staleness exemption.
+
+The lifecycle consumer first replays the actual retained original verification
+evidence, then compares fresh non-control source content, modes, explicit inputs,
+reachable inventory and executable/environment identities. They must remain
+identical. Every intervening commit must be a single-parent immediate child that
+changes exactly one canonical state or ledger path and uniquely corresponds to
+an actual CLOSED lifecycle producer plus settlement result. Replay the owned
+execution and canonical producer evidence, and match exact Git before/after
+bytes, modes and absence to those produced images. Every control must advance
+contiguously; unproduced controls remain unchanged. Empty commits, merges,
+unowned writes, ambiguous ownership, intermediate source edits followed by a
+revert, or missing/altered history must refuse.
+
+Retain original receipt identities and report the derived control-publication
+chain separately. Do not relabel historical verification as a new execution.
+Terminal source, HEAD/index, controls, environment and retained-evidence checks
+must span the complete derivation. Initial ZERO can use the original pre-anchor
+CENTRAL only with this exact chain. Later repeats may consume actual CENTRAL
+evidence inside fully replayed canonical qualification, with the same exact
+chain covering the subsequent state advancement. This grants no owner, Blueprint,
+product or release authority and never admits an unreviewed control transition.
+
+These singleton state/ledger commits are local control publications on the owned
+work branch. They do not have to equal protected `main` or `dev`, and do not
+constitute protected publication. Initial/final protected Git settlement remains
+a separate strict gate through the canonical PR topology. A later merge is not
+admitted by this single-parent lineage: replay its actual current prerequisites
+before consuming qualification or release authority. No stage permits a direct
+push to a protected branch.
+
+### Finite tool-parity governance correction
+
+The lifecycle construction scope may prospectively declare three additional
+GRAPH-TOOL-PARITY paths: `.github/workflows/branch-protection-check.yml`,
+`scripts/test-verification-workflow-guards.py` and
+`docs/ops/BRANCHING_STRATEGY.md`. These exact files join the engineering control
+namespace; the current selected task's declared path ceiling and independent
+exact-delta/dirty-preservation review remain mandatory. No directory-wide or
+product-data permission is added. The invariant specification is already a
+declared TOOL-PARITY path.
+
+TOOL-PARITY separately owns the reviewed correction for GitHub's actual
+personal-repository fork-setting limitation and the dedicated PR-attestation
+App's status source. The provider's HTTP 422 remains evidence of an unsupported
+setting, never a successful configuration change. The correction must preserve
+the canonical private repository and owner identity, rejection of every fork PR,
+disabled private-fork workflow/token/secret forwarding, main-only credential
+environments and all applicable protected-branch checks. Organisation-owned
+private repositories still require disabled fork creation. Unknown ownership or
+unreadable policy remains blocking. This declaration does not install or approve
+the correction, configure credentials, transfer ownership, change billing, alter
+branch history or claim hosted CI success.

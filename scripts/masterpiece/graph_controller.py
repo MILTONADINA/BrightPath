@@ -16,11 +16,14 @@ CONTROL_IDENTITIES = {
     "graph_handoff_cursor": "singleton,handoff",
     "graph_bootstrap": "id,request_sha,response_sha",
     "graph_completion": "id,task,request_sha,response_sha",
+    "graph_setup_installations": "id,request_sha,response_sha",
     "graph_scopes": "id,request_sha,response_sha,closure_sha",
     "graph_attempt_epochs": "attempt,epoch",
     "graph_executions": "id,scope,base_sha",
     "graph_execution_events": "execution,seq,kind,previous_sha,sha",
     "graph_execution_checks": "execution,attempt,task",
+    "graph_lifecycle_records": "id,request_sha",
+    "graph_lifecycle_events": "operation,seq,kind,previous_sha,sha",
 }
 
 
@@ -31,13 +34,13 @@ def control_snapshot(directory):
                 if name in tables else None for name, columns in CONTROL_IDENTITIES.items()}
 
 
-def next_work(directory, *, review_round=None, include_handoff=True, include_scope=True, include_capture=True):
+def next_work(directory, *, review_round=None, include_handoff=True, include_scope=True, include_capture=True, include_lifecycle=True):
     return next_observation(directory, review_round=review_round,
                             include_handoff=include_handoff, include_scope=include_scope,
-                            include_capture=include_capture)['primary']
+                            include_capture=include_capture, include_lifecycle=include_lifecycle)['primary']
 
 
-def next_observation(directory, *, review_round=None, include_handoff=True, include_scope=True, include_capture=True):
+def next_observation(directory, *, review_round=None, include_handoff=True, include_scope=True, include_capture=True, include_lifecycle=True):
     """One invocation's validated facts; never a reusable approval cache.
 
     Early branches leave unobserved components explicitly unavailable. Neither
@@ -48,7 +51,7 @@ def next_observation(directory, *, review_round=None, include_handoff=True, incl
     source_observation = {}
     observations = {'bootstrap': None, 'completion': None, 'canonical': None}
     result = select_work(directory, source_observation, observations, review_round=review_round,
-                         include_handoff=include_handoff, include_scope=include_scope, include_capture=include_capture)
+                         include_handoff=include_handoff, include_scope=include_scope, include_capture=include_capture, include_lifecycle=include_lifecycle)
     # Source replay precedes the last control read. This is an observation,
     # never permission to bypass subsequent lease/owner/source checks.
     if "execution" in source_observation:
@@ -74,7 +77,14 @@ def next_observation(directory, *, review_round=None, include_handoff=True, incl
     return {'primary': result, 'observations': observations}
 
 
-def select_work(directory, source_observation, observations, *, review_round=None, include_handoff=True, include_scope=True, include_capture=True):
+def select_work(directory, source_observation, observations, *, review_round=None, include_handoff=True, include_scope=True, include_capture=True, include_lifecycle=True):
+    # Lazy, like the capture branch below: an absent or unadmitted control store
+    # leaves the lifecycle component explicitly unobserved instead of opening a
+    # database this invocation has no fence for.
+    if include_lifecycle and (graph.ROOT / 'scripts/masterpiece/graph_lifecycle.py').is_file():
+        from scripts.masterpiece import graph_lifecycle
+        if graph_lifecycle.metadata_present(directory) and graph_lifecycle.active(directory) is not None:
+            return graph_lifecycle.observe(directory)
     if include_capture and os.path.lexists(Path(directory) / 'blueprint-capture'):
         from scripts.masterpiece import graph_blueprint_capture
         blocked = graph_blueprint_capture.fences(directory)
@@ -131,7 +141,7 @@ def select_work(directory, source_observation, observations, *, review_round=Non
     if review_round is None and retained is not None:
         # Presence is significant: an explicit null must not become legacy absence.
         review_round = references.validate(retained[references.KEY])
-    authority = graph_authorities.status(review_round=review_round)
+    authority = graph_authorities.status(review_round=review_round, evidence_dir=directory) if (graph.ROOT / 'scripts/masterpiece/graph_lifecycle.py').is_file() else graph_authorities.status(review_round=review_round)
     if graph.digest(value) != authority["graph_sha256"] or runtime.binding(value) != local["binding"]:
         raise graph.GraphError("graph changed during primary work selection")
     observations['canonical'] = authority
@@ -189,6 +199,10 @@ def select_work(directory, source_observation, observations, *, review_round=Non
             revalidate = active["state"] == "REVALIDATION_REQUIRED" or bool(waiting)
             result = {"action": "REVALIDATE_HANDOFF" if revalidate else "RESUME_HANDOFF",
                       "node": active["node"], "handoff": active, "graph_sha256": graph.digest(value)}
+            if not revalidate and active['node'] == 'H1-HARNESS':
+                result['lifecycle_operations'] = ['HARNESS_RUN']
+            if not revalidate and active['node'] == 'H2-LAUNCHER-RECOVERY':
+                result['lifecycle_operations'] = ['PROOF_EXECUTION', 'LAUNCHER_RECOVERY']
             if not revalidate and target.get('payload', {}).get('generated_contract') is not None:
                 result['adapter'] = 'generated-propose'
                 result['generated_contract'] = target['payload']['generated_contract']
@@ -225,11 +239,19 @@ def _select_pending(directory, value, nodes, prerequisites, local, authority, av
                 "graph_sha256": graph.digest(value), "source_binding": local["binding"],
                 "adapter": "blueprint-matrix-handoff", "implementation_authority": False,
                 "completion_authority": False, "anchor_authority": False}
+    # Canonical and owner gates have closed producers; they never enter the
+    # generic engineering handoff namespace. Priority is compared below.
+    lifecycle = None
+    if (graph.ROOT / 'scripts/masterpiece/graph_lifecycle.py').is_file():
+        from scripts.masterpiece import graph_lifecycle
+        lifecycle = graph_lifecycle.pending(value, available, owned_nodes=owned_nodes)
     eligible = [node for key, node in nodes.items() if key not in available and node["kind"] == "task"
                 and node["authority"] == "engineering" and node.get("payload", {}).get("write_paths")
                 and not prerequisites[key] - available
                 and (owned_nodes is None or key in owned_nodes)]
     eligible.sort(key=lambda node: (-node["priority"], node["id"]))
+    if lifecycle is not None and (not eligible or nodes[lifecycle['node']]['priority'] > eligible[0]['priority']):
+        return lifecycle
     if not eligible:
         return {"action": "BLOCKED", "graph_sha256": graph.digest(value),
                 "authority_blockers": authority["blockers"], "automatic_scope_reduction": False}

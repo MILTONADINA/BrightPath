@@ -36,7 +36,7 @@ def blueprint_review(root, round_dir):
     }}
 
 
-def convergence(root):
+def convergence(root, evidence_dir=None):
     state_path = root / "scripts/masterpiece/state.json"
     state = canonical.validate_masterpiece_state(state_path, root, require_complete=False)
     control = state["masterpiece_control"]
@@ -48,9 +48,17 @@ def convergence(root):
     repeats = control["qualified_repeats"]
     # Current-source qualification has stronger requirements than historical replay.
     if repeats:
-        canonical.validate_qualification_receipt(
-            root, repeats[-1]["round_dir"], control["active_anchor"]["path"],
-            control["r122_reconciliation"]["path"], state_path)
+        try:
+            canonical.validate_qualification_receipt(
+                root, repeats[-1]["round_dir"], control["active_anchor"]["path"],
+                control["r122_reconciliation"]["path"], state_path)
+        except canonical.ContractError:
+            if evidence_dir is None:
+                raise
+            from scripts.masterpiece import graph_lifecycle
+            replay = graph_lifecycle.validate_current_qualification_after_control_publication(evidence_dir,root)
+            if replay['state']!=state or replay['anchor']!=anchor or replay['source']!=snapshot:
+                raise graph.GraphError('current qualification lineage changed the aggregate or source')
     base = {"authority": "canonical current-state/anchor/qualification replay",
             "anchor_id": anchor["anchor_id"], "source_fingerprint": snapshot["fingerprint"],
             "_source_paths": [item["path"] for item in snapshot["manifest"]]}
@@ -63,7 +71,7 @@ def convergence(root):
 
 def project(value, evidence, blockers):
     nodes, prerequisites, order = graph.validate(value)
-    if set(evidence) - {"BLUEPRINT-SEMANTICS", "ZERO", "REPEAT-1", "REPEAT-2"}:
+    if set(evidence) - {"BLUEPRINT-SEMANTICS", "ZERO", "REPEAT-1", "REPEAT-2", "CENTRAL", "GIT-AUTHORITY"}:
         raise graph.GraphError("unregistered canonical graph authority")
     available = {key for key, node in nodes.items() if node["kind"] == "artifact"}
     results = []
@@ -71,7 +79,7 @@ def project(value, evidence, blockers):
         if key not in evidence:
             continue
         waiting = sorted(prerequisites[key] - available)
-        owner = nodes[key]["authority"] == "owner"
+        owner = nodes[key]["authority"] == "owner" and key != "GIT-AUTHORITY"
         state = "EVIDENCED_WITH_GRAPH_GAPS" if waiting or owner else "CURRENT_CANONICAL_EVIDENCE"
         results.append({"id": key, "state": state, "waiting_on": waiting,
                         "owner_gated": owner, "evidence": {k: v for k, v in evidence[key].items() if k != "_source_paths"}})
@@ -105,7 +113,7 @@ def compose_available(value, available, projection):
     engineering receipt alone cannot prove a canonical gate.
     """
     nodes, requires, _ = graph.validate(value)
-    gates = {'BLUEPRINT-SEMANTICS', 'ZERO', 'REPEAT-1', 'REPEAT-2'}
+    gates = {'BLUEPRINT-SEMANTICS', 'ZERO', 'REPEAT-1', 'REPEAT-2', 'CENTRAL', 'GIT-AUTHORITY'}
     if projection.get('graph_sha256') != graph.digest(value):
         raise graph.GraphError('canonical projection belongs to a different graph')
     result = set(available) - gates
@@ -121,7 +129,7 @@ def compose_available(value, available, projection):
         before = set(result)
         result = graph.completed_packages(value, result)
         for key, item in proofs.items():
-            if (nodes[key]['authority'] == 'engineering' and item['owner_gated'] is False
+            if ((nodes[key]['authority'] == 'engineering' or key == 'GIT-AUTHORITY') and item['owner_gated'] is False
                     and item['state'] in {'CURRENT_CANONICAL_EVIDENCE', 'EVIDENCED_WITH_GRAPH_GAPS'}
                     and requires[key] <= result):
                 result.add(key)
@@ -129,17 +137,22 @@ def compose_available(value, available, projection):
             return result
 
 
-def status(root=graph.ROOT, *, review_round=None):
+def status(root=graph.ROOT, *, review_round=None, evidence_dir=None):
     root = Path(root).resolve()
     value = graph.build(root)
     state_before = graph.read_source(root, "scripts/masterpiece/state.json")[0]
     evidence, blockers = {}, []
     for name, check in (("BLUEPRINT-SEMANTICS", lambda: blueprint_review(root, review_round)),
-                        ("CONVERGENCE", lambda: convergence(root))):
+                        ("CONVERGENCE", lambda: convergence(root, evidence_dir))):
         try:
             evidence.update(check())
         except (canonical.ContractError, graph.GraphError, OSError, KeyError, TypeError) as error:
             blockers.append({"authority": name, "reason": str(error), "state": "NOT_ADMITTED"})
+    if evidence_dir is not None:
+        from scripts.masterpiece import graph_lifecycle
+        if graph_lifecycle.metadata_present(evidence_dir):
+            additional, failures = graph_lifecycle.current_authorities(evidence_dir, root)
+            evidence.update(additional); blockers.extend(failures)
     if graph.build(root) != value or graph.read_source(root, "scripts/masterpiece/state.json")[0] != state_before:
         raise graph.GraphError("graph or canonical state changed during authority observation")
     assert_current(root, evidence)

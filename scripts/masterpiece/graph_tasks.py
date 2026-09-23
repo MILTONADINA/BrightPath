@@ -19,6 +19,38 @@ CAPTURE_WRITE_PATHS = (
 )
 
 
+HARNESS_TASKS = {'H1-HARNESS': ('H1', ('GRAPH-SETUP',)),
+                 'H2-LAUNCHER-RECOVERY': ('H2', ('GRAPH-SETUP', 'H1', 'GIT-AUTHORITY'))}
+HARNESS_WORK_KIND = 'canonical_harness_lifecycle'
+HARNESS_PATHS = frozenset({
+    'scripts/masterpiece/control_plane.py', 'scripts/masterpiece/run-round.sh',
+    'scripts/masterpiece/graph_lifecycle.py', 'scripts/masterpiece/graph_authorities.py',
+    'scripts/masterpiece/vitest-proof-reporter.mjs',
+    'scripts/masterpiece/vitest-proof-reporter.test.mjs',
+    'scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs',
+    'scripts/masterpiece/fixtures/vitest-proof/native.fixture.mjs',
+    'scripts/masterpiece/fixtures/vitest-proof/vitest.config.mjs',
+    'scripts/masterpiece/test_graph_authorities.py',
+    'docs/architecture/ENGINEERING_GRAPH.md',
+    'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md',
+    'docs/audit/VERIFICATION.md', 'scripts/masterpiece/README.md',
+})
+
+
+def is_harness_task(node):
+    if not isinstance(node, dict) or node.get('id') not in HARNESS_TASKS:
+        return False
+    payload = node.get('payload', {})
+    parent, requires = HARNESS_TASKS[node['id']]
+    paths = payload.get('write_paths')
+    return (node.get('kind') == 'task' and node.get('authority') == 'engineering'
+            and payload.get('package') == parent and payload.get('requires') == list(requires)
+            and payload.get('work_kind') == HARNESS_WORK_KIND
+            and isinstance(paths, list) and bool(paths) and len(paths) == len(set(paths))
+            and set(paths) <= HARNESS_PATHS
+            and not any(payload.get(k) for k in ('candidate_ids', 'requirement_ids', 'acceptance_ids')))
+
+
 def is_capture_task(node):
     """Declaration shape only; importing a process executor grants no authority."""
     if not isinstance(node, dict) or not isinstance(node.get("payload"), dict):
@@ -88,12 +120,19 @@ def project(tasks, packages, root, add, link, read_source, error):
                     or task["requires"] != expected or task["write_paths"] != paths):
                 raise error("Blueprint capture declaration differs from its exact task/path boundary")
         nonempty_list(task["write_paths"], "intended write paths", error)
+        if key in HARNESS_TASKS:
+            parent, requires = HARNESS_TASKS[key]
+            if (task['package'] != parent or task['authority'] != 'engineering'
+                    or task['requires'] != list(requires)
+                    or not set(task['write_paths']) <= HARNESS_PATHS):
+                raise error('harness child changed its closed parent/prerequisite/path boundary')
         for path in task["write_paths"]:
             exact_path(path, root, error)
         trace = task["trace"]
         if not isinstance(trace, dict) or set(trace) != TRACE:
             raise error("complete task trace references required")
-        payload = {**task, "work_kind": CAPTURE_WORK_KIND} if key == CAPTURE_TASK else task
+        payload = ({**task, "work_kind": CAPTURE_WORK_KIND} if key == CAPTURE_TASK else
+                   {**task, "work_kind": HARNESS_WORK_KIND} if key in HARNESS_TASKS else task)
         add(key, "task", payload, priority=task["priority"], authority=task["authority"],
             gaps=["independent semantic/implementation admission", "validated task completion evidence"])
         link(task["package"], key)

@@ -329,7 +329,7 @@ def checked_file(directory, name):
 
 
 @contextmanager
-def lease(directory, *, create=False, admit_work=True, capture_recovery=None):
+def lease(directory, *, create=False, admit_work=True, capture_recovery=None, lifecycle_operation=None):
     path = checked_file(directory, "execution.lock")
     flags = os.O_RDWR | os.O_NOFOLLOW | (os.O_CREAT if create else 0)
     descriptor = os.open(path, flags, 0o600)
@@ -338,6 +338,14 @@ def lease(directory, *, create=False, admit_work=True, capture_recovery=None):
             fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise graph.GraphError("RUNNING: another graph execution holds the lease") from None
+        # Query the retained schema before importing the additive helper. A
+        # prepared request is itself a fence even before its directory exists.
+        if (Path(directory) / 'attempts.sqlite3').exists():
+            with connect(directory) as db:
+                lifecycle_present = bool(db.execute("SELECT name FROM sqlite_master WHERE name IN ('graph_lifecycle_records','graph_lifecycle_events')").fetchall())
+            if lifecycle_present:
+                from scripts.masterpiece import graph_lifecycle
+                graph_lifecycle.assert_idle(directory, operation=lifecycle_operation)
         if not create and (Path(directory) / 'blueprint-capture').exists():
             from scripts.masterpiece import graph_blueprint_capture
             graph_blueprint_capture.assert_idle(directory, reconciling=capture_recovery)

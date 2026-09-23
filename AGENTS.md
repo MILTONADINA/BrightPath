@@ -175,6 +175,11 @@ not itself authorize running the development backlog. Missing semantic approval
 and trace links remain open; local graph-check receipts cannot approve product
 requirements or sweeps.
 
+Across Codex, Claude Code and Cursor handoffs, reuse the same absolute,
+symlink-resolved private evidence directory. Recover its checkpoint with the
+primary `handoff-status` command in a fresh process; a new directory cannot
+resume the retained handoff.
+
 ### Canonical branch topology
 
 - `main` is the permanent production branch; `dev` is the permanent integration

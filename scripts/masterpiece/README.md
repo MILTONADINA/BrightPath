@@ -438,3 +438,46 @@ artifacts are copied into each round's `_qualification-evidence/` directory.
 Advancement of R125 replays R124's logs, copies, task zero, anchor, and
 reconciliation; final validation replays both again and derives the exact
 two-round streak and COMPLETE plan from them.
+
+### Fresh coverage after a later source change
+
+The original v2/bootstrap-v1 publication remains immutable. A later source
+change makes its coverage historical. Use the graph's qualification recovery
+handoff and its actual writer/runner exclusion to prepare a new generation:
+
+```sh
+python3 scripts/masterpiece/control_plane.py restart-fresh-generation \
+  --root "$PWD" --state scripts/masterpiece/state.json \
+  --state-sha256 <exact-committed-state-sha256> \
+  --ledger-sha256 <exact-current-published-ledger-sha256> \
+  --head <exact-current-clean-HEAD> --reason <specific-source-change-reason>
+```
+
+This produces an unpublished state-only candidate, preserving the exact prior
+committed state, anchor and qualified-repeat evidence. Commit only that state
+transition immediately after its pinned prior source. Create and execute a new
+canonical bounded fresh partition on the resulting clean source. After it
+completes with exactly zero findings, derive the successor:
+
+```sh
+python3 scripts/masterpiece/control_plane.py renew-ledger \
+  --root "$PWD" --dispatch <actual-fresh-round>/_dispatch.json \
+  --reachable scripts/masterpiece/reachable_files.json \
+  --output scripts/masterpiece/audited_files.json \
+  --ledger-sha256 <exact-prior-published-ledger-sha256> \
+  --head <exact-dispatch-source-HEAD>
+```
+
+Publish only that ledger as the immediate child of the dispatch source. The v3
+ledger links to its exact predecessor and replays every historical generation;
+it does not rewrite the old publication or reuse old coverage. Run a new fresh
+partition on this resulting HEAD before freezing an anchor. Findings,
+incomplete evidence or stale source remain blocking. Current CENTRAL/ZERO and
+repeat accomplishments are separate future outcomes.
+
+The corresponding `derive_fresh_generation` and `derive_renewed_ledger` APIs are
+read-only exact-afterimage recovery helpers. The graph must compare actual bytes
+and mode and retain ambiguous writes; a derivation is not approval or a commit.
+Do not use `prepare-fresh` to discard a qualified anchor or pretend an old
+ledger covers changed source. Existing R124 READY/fresh_sweep setup needs no
+normalization solely because its state has not yet been committed.

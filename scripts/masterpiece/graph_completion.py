@@ -13,7 +13,7 @@ from scripts.masterpiece import graph_scope_policy as scope_policy
 from scripts.masterpiece import graph_repairs as repairs
 from scripts.masterpiece import graph_product_tasks as product_tasks
 from scripts.masterpiece import graph_chapter_review as chapter_review
-from scripts.masterpiece.graph_tasks import CAPTURE_TASK, is_capture_task
+from scripts.masterpiece.graph_tasks import CAPTURE_TASK, HARNESS_TASKS, is_harness_task, is_capture_task
 
 
 def _capture():
@@ -331,6 +331,42 @@ HANDLERS['GRAPH-ADMISSION'][0].extend([
 
 HANDLERS['GRAPH-ADMISSION'][2].append('test_graph_product_execution.ProductIntegration.test_product_timeout_uses_owned_cleanup_and_cannot_complete')
 
+HARNESS_KIND = 'CANONICAL_HARNESS_COMPLETION_V1'
+HANDLERS['H1-HARNESS'] = [
+    ['test_graph_completion.HarnessCompletionTests.test_harness_completion_requires_actual_owned_subject'],
+    ['test_graph_completion.HarnessCompletionTests.test_h1_requires_all_nine_independent_native_dispositions'],
+    ['test_graph_execution.LifecycleProcessTests.test_owned_child_waits_for_actual_parent_acknowledgement'],
+    ['test_graph_controller.LifecycleBoundaryTests.test_closed_harness_routes_never_expand_setup_or_owner_authority'],
+]
+HANDLERS['H2-LAUNCHER-RECOVERY'] = [
+    ['test_graph_completion.HarnessCompletionTests.test_harness_completion_requires_actual_owned_subject'],
+    ['test_graph_controller.LifecycleBoundaryTests.test_proof_inputs_and_predecessor_never_supply_terminal_authority'],
+    ['test_graph_execution.LifecycleProcessTests.test_owned_child_waits_for_actual_parent_acknowledgement'],
+    ['test_graph_completion.HarnessCompletionTests.test_h2_cannot_import_h1_or_generic_pass'],
+]
+# Removing any fixed target below revokes admission for the dynamic lane: an
+# incomplete registry must never silently broaden completion targets.
+REQUIRED_HANDLERS = (SETUP_TASKS - {bootstrap.TASK}) | set(HARNESS_TASKS)
+
+HANDLERS['GRAPH-COMPLETION'][3].extend('test_graph_authorities.CentralVerificationTests.' + name for name in (
+    'test_preanchor_real_process_receipt_needs_no_anchor_or_coverage',
+    'test_missing_reordered_failed_or_substituted_evidence_refuses',
+    'test_changed_source_mode_or_canonical_state_revokes',
+    'test_actual_failure_lock_and_stale_preparation_never_publish_success',
+    'test_late_retained_artifact_change_cannot_survive_source_replay',
+    'test_publication_and_input_races_refuse_and_primary_error_is_preserved',
+))
+
+
+def _lifecycle():
+    from scripts.masterpiece import graph_lifecycle
+    return graph_lifecycle
+
+
+def harness_request(request):
+    return isinstance(request,dict) and request.get('kind') == HARNESS_KIND
+
+
 def criteria(task):
     if task == CAPTURE_TASK:
         return list(_capture().CRITERIA)
@@ -380,7 +416,7 @@ def target(value, task):
     criteria(task)
     setup_task = (node.get("authority") == "engineering" and node.get("kind") == "task"
                   and node.get("payload", {}).get("package") == "GRAPH-SETUP")
-    if not setup_task and not product_tasks.is_reconciliation_task(node) and not is_capture_task(node):
+    if not setup_task and not product_tasks.is_reconciliation_task(node) and not is_capture_task(node) and not is_harness_task(node):
         raise graph.GraphError("completion cannot admit product or owner work")
     return node["payload"]
 
@@ -388,17 +424,17 @@ def target(value, task):
 def implementation_scopes(retained):
     """Derived eligible evidence, never a reviewer-supplied completion flag."""
     if (not isinstance(retained, list) or any(not isinstance(item, dict)
-            or item.get("purpose") not in {"IMPLEMENTATION", "RESTORE_TO_REVIEW"}
+            or item.get("purpose") not in {"IMPLEMENTATION", "RESTORE_TO_REVIEW", "ATTESTED_INSTALLATION"}
             or not isinstance(item.get("reconciliations"), list) for item in retained)):
         return []
     return [item["id"] for item in retained
-            if item.get("purpose") == "IMPLEMENTATION"
-            and item.get("application") == "MATCHES_PROPOSAL"
+            if ((item.get("purpose") == "IMPLEMENTATION" and item.get("application") == "MATCHES_PROPOSAL")
+                or (item.get("purpose") == "ATTESTED_INSTALLATION" and item.get("application") == "ATTESTED_HISTORY"))
             and item.get("reconciliations") == []]
 
 
-def history(db, value, task):
-    return _history_from_inputs(value, task, _history_inputs(db))
+def history(db, value, task, *, installation=None):
+    return _history_from_inputs(value, task, _history_inputs(db), installation=installation)
 
 
 def _history_inputs(db):
@@ -422,7 +458,7 @@ def _history_inputs(db):
     return findings, reconciled, by_task
 
 
-def _history_from_inputs(value, task, inputs):
+def _history_from_inputs(value, task, inputs, *, installation=None):
     findings, reconciled, scope_rows = inputs
     retained = []
     for row in scope_rows.get(task, []):
@@ -446,11 +482,19 @@ def _history_from_inputs(value, task, inputs):
                              "handoff": request["proposal"]["handoff"], "application": applied,
                              "purpose": "RESTORE_TO_REVIEW" if inverse else "IMPLEMENTATION",
                              "reconciliations": reconciliation})
+    if (installation is not None and installation.get('state') == 'ACCEPTED_INSTALLATION_HISTORY'
+            and task in installation['members']):
+        retained.append({'id': installation['request_id'] + ':' + task,
+                         'request_sha256': installation['request_sha256'],
+                         'review_sha256': installation['review_sha256'], 'closure_sha256': None,
+                         'handoff': None, 'application': 'ATTESTED_HISTORY',
+                         'purpose': 'ATTESTED_INSTALLATION', 'reconciliations': []})
     if not implementation_scopes(retained):
         node = graph.validate(value)[0].get(task, {})
         untouched_chapter = (product_tasks.is_reconciliation_task(node)
                              and not scope_rows.get(task))
-        if not untouched_chapter:
+        evidence_only_harness = is_harness_task(node) and not scope_rows.get(task)
+        if not untouched_chapter and not evidence_only_harness:
             raise graph.GraphError("completion requires retained applied implementation evidence")
     # Independent task observations must not expose aliases into the private
     # shared inventory (or into another task's returned history).
@@ -476,11 +520,18 @@ def validate_request(request):
             raise graph.GraphError('product completion requires independent reviewer/exact sequence')
         return
     readonly = chapter_review.typed(request)
-    extra = {'kind', 'chapter_subject'} if readonly else set()
+    harness = harness_request(request)
+    extra = {'kind', 'chapter_subject'} if readonly else {'kind','harness_evidence'} if harness else set()
     if not isinstance(request, dict) or set(request) != REQUEST_FIELDS | extra:
         raise graph.GraphError("invalid completion request fields")
     if readonly:
         chapter_review.validate(request)
+    if harness:
+        evidence=request['harness_evidence']
+        if (request['task'] not in {'H1-HARNESS','H2-LAUNCHER-RECOVERY'}
+                or not isinstance(evidence,dict) or evidence.get('kind')!='CANONICAL_HARNESS_COMPLETION_EVIDENCE_V1'
+                or evidence.get('task')!=request['task'] or evidence.get('source_binding')!=request['binding']):
+            raise graph.GraphError('typed harness completion requires exact canonical producer evidence')
     if str(uuid.UUID(request["id"])) != request["id"]:
         raise graph.GraphError("invalid completion nonce")
     if request["criteria"] != criteria(request["task"]) or request["exclusions"] != EXCLUSIONS:
@@ -500,12 +551,15 @@ def validate_response(response, request, sha, *, current=False):
     product = request.get('kind') in {'PRODUCT_COMPLETION_V1', 'SPECIFICATION_COMPLETION_V1'}
     surface = product and 'ac_evidence' in request['product_evidence']['check']
     readonly = chapter_review.typed(request)
-    extra = ({'product_evidence_sha256'} if product else set()) | ({'external_captures'} if surface else set())
+    harness = harness_request(request)
+    extra = ({'harness_evidence_sha256','harness_disposition'} if harness else set()) | ({'product_evidence_sha256'} if product else set()) | ({'external_captures'} if surface else set())
     if readonly:
         chapter_review.validate(request)
         extra.add('chapter_subject_sha256')
     if not isinstance(response, dict) or set(response) != RESPONSE_FIELDS | extra:
         raise graph.GraphError("invalid completion review fields")
+    if harness:
+        _lifecycle().validate_harness_review(response,request)
     if readonly and response['chapter_subject_sha256'] != request['chapter_subject']['sha256']:
         raise graph.GraphError('independent chapter review subject mismatch')
     if product and response['product_evidence_sha256'] != graph.digest(request['product_evidence']):
@@ -544,7 +598,7 @@ def validate_response(response, request, sha, *, current=False):
             raise graph.GraphError("completion assessment lacks exact executed test/scope evidence")
         for field, allowed in (("tests", request["tests"][key]), ("scopes", allowed_scopes)):
             values = item[field]
-            if readonly and field == 'scopes':
+            if (readonly or (harness and not allowed_scopes)) and field == 'scopes':
                 if values != []:
                     raise graph.GraphError('read-only chapter review cannot claim implementation scopes')
                 continue
@@ -599,11 +653,13 @@ def completion_targets(value, *, include_reconciliation=False):
     silently broadening completion targets.
     """
     targets = list(HANDLERS)
-    if not include_reconciliation or not (SETUP_TASKS - {bootstrap.TASK}) <= set(HANDLERS):
+    if not include_reconciliation or not REQUIRED_HANDLERS <= set(HANDLERS):
         return targets
     nodes = graph.validate(value)[0]
-    return targets + [key for key in sorted(nodes) if product_tasks.is_reconciliation_task(nodes[key])
-                      or is_capture_task(nodes[key])]
+    # Harness children are fixed registry entries above; the dynamic lane adds
+    # only work the fixed registry does not already carry.
+    return targets + [key for key in sorted(nodes) if key not in HANDLERS
+                      and (product_tasks.is_reconciliation_task(nodes[key]) or is_capture_task(nodes[key]))]
 
 
 def project(directory, value, current, retained, histories, bootstrap_state, *, include_reconciliation=False):
@@ -640,6 +696,8 @@ def project(directory, value, current, retained, histories, bootstrap_state, *, 
             actual_scopes, actual_findings = histories[task]
             if chapter_review.typed(request):
                 chapter_review.replay(value, request)
+            if harness_request(request) and request['harness_evidence'] != _lifecycle().harness_subject(directory,task):
+                raise graph.GraphError('actual harness producer/native evidence changed')
             if (request["binding"] != binding or request["graph_sha256"] != graph.digest(value)
                     or request["attempts"] != attempts or request["prerequisites"] != expected
                     or request["trace"] != payload["trace"]
@@ -664,7 +722,7 @@ def project(directory, value, current, retained, histories, bootstrap_state, *, 
             "implementation_authority": False, "product_complete": False}
 
 
-def snapshot(directory, value, *, include_reconciliation=False):
+def snapshot(directory, value, *, include_reconciliation=False, installation=None):
     with runtime.connect(directory) as db:
         retained = rows(db)
         histories = {}
@@ -676,7 +734,7 @@ def snapshot(directory, value, *, include_reconciliation=False):
                 # own failure does not discard successfully captured inputs.
                 if inputs is None:
                     inputs = _history_inputs(db)
-                histories[task] = _history_from_inputs(value, task, inputs)
+                histories[task] = _history_from_inputs(value, task, inputs, installation=installation)
             except graph.GraphError:
                 histories[task] = None
         heads = {row["id"]: handoffs.read_record(db, row["id"])["head_sha"] for row in db.execute("SELECT id FROM graph_handoffs ORDER BY rowid")}
@@ -690,21 +748,25 @@ def _observe_local(directory, value=None, *, include_product=False):
             return {"tasks": [], "available": {}, "exclusions": EXCLUSIONS,
                     "implementation_authority": False, "product_complete": False}
     value = value or graph.build()
-    before = snapshot(directory, value)
+    from scripts.masterpiece import graph_execution as execution
+    installation = execution.installation_history(directory)
+    before = snapshot(directory, value, installation=installation)
     try:
         current = context(directory, value)
         fixed = bootstrap.observe(directory, value)
         result = project(directory, value, current, before[0], before[1], fixed)
         include_reconciliation = "GRAPH-SETUP" in result["available"]
         if include_reconciliation:
-            before = snapshot(directory, value, include_reconciliation=True)
+            before = snapshot(directory, value, include_reconciliation=True, installation=installation)
             result = project(directory, value, current, before[0], before[1], fixed,
                              include_reconciliation=True)
         # Replay potentially lengthy evidence first. A checkpoint during those
         # reads must be caught by the terminal history/head snapshot.
         if (fixed != bootstrap.observe(directory, value) or current != context(directory, value)
+                or installation != execution.installation_history(directory)
                 or current[0] != runtime.binding(graph.build())
-                or before != snapshot(directory, value, include_reconciliation=include_reconciliation)):
+                or before != snapshot(directory, value, include_reconciliation=include_reconciliation,
+                                      installation=installation)):
             raise graph.GraphError("completion evidence changed during observation")
         if include_product:
             result = project_products(directory, value, result)
@@ -737,6 +799,8 @@ def prepare(directory, owner, reviewer, identifier, seq, task, *, retry=False):
         if product_tasks.is_reconciliation_task(nodes[task]):
             product_tasks.completion_ready(nodes, task, graph.GraphError)
         current = context(directory, value)
+        from scripts.masterpiece import graph_execution as execution
+        installation = execution.installation_history(directory)
         view = observe(directory, value)
         fixed = bootstrap.observe(directory, value)
         available = {**base_available(value, current, fixed), **view["available"]}
@@ -750,19 +814,21 @@ def prepare(directory, owner, reviewer, identifier, seq, task, *, retry=False):
             scopes.ownership(record, owner, identifier, seq)
             active = graph.validate(value)[0].get(record['node'], {})
             if not (product_tasks.is_setup_task(active) or product_tasks.is_reconciliation_task(active)
-                    or product_tasks.is_development_task(active) or is_capture_task(active)):
+                    or product_tasks.is_development_task(active) or is_capture_task(active) or is_harness_task(active)):
                 raise graph.GraphError('completion renewal requires closed task type')
             if not product_tasks.is_development_task(active):
                 target(value, record['node'])
             if task not in ancestors(value, record["node"]):
                 raise graph.GraphError("completion renewal requires target or actual descendant ownership")
-            scope_history, findings = history(db, value, task)
+            scope_history, findings = history(db, value, task, installation=installation)
             request = {"id": str(uuid.uuid4()), "task": task, "owner": owner, "reviewer": reviewer,
                        "handoff": identifier, "seq": seq, "head_sha": record["head_sha"],
                        "graph_sha256": graph.digest(value), "binding": current[0], "attempts": current[1],
                        "criteria": criteria(task), "tests": task_tests(task, current[2]), "trace": payload["trace"],
                        "prerequisites": {key: available[key] for key in sorted(requires[task])},
                        "scopes": scope_history, "findings": findings, "exclusions": EXCLUSIONS}
+            if is_harness_task(nodes[task]):
+                request.update(kind=HARNESS_KIND,harness_evidence=_lifecycle().harness_subject(directory,task))
             if product_tasks.is_reconciliation_task(nodes[task]) and not scope_history:
                 request.update(kind=chapter_review.KIND,
                                chapter_subject=chapter_review.subject(value, task))
@@ -948,3 +1014,21 @@ def prepare_product(directory, value, owner, reviewer, identifier, seq, task, *,
         sha = graph.digest(request)
         db.execute('INSERT INTO graph_completion VALUES (?,?,?,?,NULL,NULL)', (request['id'], task, json.dumps(request), sha))
     return {'request': request, 'request_sha256': sha, 'reused': False}
+
+
+HANDLERS['GRAPH-EXECUTION'][3].extend([
+    'test_graph_execution.LifecycleProcessTests.test_owned_child_waits_for_actual_parent_acknowledgement',
+    'test_graph_execution.LifecycleRecoveryTests.test_g12_afterimage_recovery_derives_exact_bytes_without_rewriting',
+    'test_graph_execution.LifecycleRecoveryTests.test_legacy_control_writers_recover_exact_owned_publication_after_crash',
+    'test_graph_controller.LifecycleBoundaryTests.test_preparation_prefix_holds_writer_and_unknown_event_never_closes',
+    'test_graph_controller.LifecycleBoundaryTests.test_lifecycle_prologue_is_fenced_by_an_absent_control_store',
+    'test_graph_controller.LifecycleBoundaryTests.test_finite_p_namespace_still_requires_exact_task_ceiling',
+    'test_graph_authorities.OwnerEvidenceTransportTests.test_fixed_get_facade_preserves_status_and_refuses_writes_or_truncation',
+    'test_graph_authorities.OwnerEvidenceTransportTests.test_closed_pr_settlement_binds_both_parents_routes_and_single_parent_bytes',
+])
+
+HANDLERS['GRAPH-COMPLETION'][3].extend('test_graph_authorities.LocalControlLineageTests.' + name for name in ('test_exact_owned_state_publication_reuses_origin', 'test_unowned_control_commit_refuses', 'test_source_edit_revert_is_not_control_lineage', 'test_forged_beforeimage_refuses', 'test_mode_change_refuses', 'test_duplicate_owner_refuses', 'test_actual_producer_replay_failure_refuses', 'test_retained_evidence_mutation_during_replay_refuses'))
+
+HANDLERS['H1-HARNESS'][0].append('test_graph_completion.HarnessAggregateTests.test_full_dynamic_inventory_keeps_each_adverse_outcome')
+
+HANDLERS['H1-HARNESS'][1].append('test_graph_completion.HarnessNativeBindingTests.test_native_receipt_cannot_move_between_cases_recipes_or_adversaries')

@@ -7,13 +7,22 @@ import { createHash } from 'node:crypto';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 
-export async function toolchainWitnessCurrent(witness) {
+function requireActive(signal) {
+  if (signal?.aborted) throw new Error('Renderer freshness probe cancelled');
+}
+
+export async function toolchainWitnessCurrent(witness, { signal } = {}) {
+  requireActive(signal);
   if (!Array.isArray(witness) || !witness.length || witness.length > 40000) return false;
   try {
     for (const [kind, filename, expected] of witness) {
+      requireActive(signal);
       if (kind === 'absent') {
-        try { await lstat(filename); return false; }
-        catch (error) { if (!['ENOENT', 'ENOTDIR'].includes(error.code)) return false; }
+        try { await lstat(filename); requireActive(signal); return false; }
+        catch (error) {
+          requireActive(signal);
+          if (!['ENOENT', 'ENOTDIR'].includes(error.code)) return false;
+        }
       } else if (kind === 'resolve') {
         if (await realpath(filename) !== expected) return false;
       } else if (kind === 'stat') {
@@ -21,9 +30,11 @@ export async function toolchainWitnessCurrent(witness) {
         const actual = ['ino', 'dev', 'mode', 'size', 'mtimeNs', 'ctimeNs'].map(field => String(info[field]));
         if (JSON.stringify(actual) !== JSON.stringify(expected)) return false;
       } else return false;
+      requireActive(signal);
     }
+    requireActive(signal);
     return true;
-  } catch { return false; }
+  } catch { requireActive(signal); return false; }
 }
 
 // Fixed verification toolchain, not a user-selected command or version-only claim.
@@ -172,10 +183,12 @@ export async function toolchainIdentity(root) {
     packages: packages.size, entries: inventory.length,
     sha256: hash(JSON.stringify(inventory)), witness: [...uniqueWitness.values()] };
 }
-async function rendererSource(directory) {
+async function rendererSource(directory, signal) {
   const sources = [];
   for (const name of ['App.tsx', 'GraphView.tsx', 'model.ts', 'index.html', 'build.mjs', 'server.mjs']) {
-    sources.push([name, hash(await readFile(path.join(directory, name)))]);
+    requireActive(signal);
+    sources.push([name, hash(await readFile(path.join(directory, name), { signal }))]);
+    requireActive(signal);
   }
   return hash(JSON.stringify(sources));
 }
@@ -237,16 +250,22 @@ export async function buildAssets(root, directory = fileURLToPath(new URL('.', i
     .map(([route, item]) => [route, item.type, hash(item.body)])));
   let latest;
   let pending;
-  assets.rendererStatus = () => {
+  assets.rendererStatus = signal => {
+    requireActive(signal);
     if (pending) return pending;
     if (latest && Date.now() - Date.parse(latest.checked_at) < 5000) return Promise.resolve(latest);
-    // One bounded refresh shared by all HTTP requests; freshness is explicit.
+    // One refresh shared by HTTP requests; cancellation cannot publish a false fresh state.
     pending = (async () => {
       let state;
       try {
-        state = source === await rendererSource(directory)
-          && await toolchainWitnessCurrent(toolchain.witness) ? 'CURRENT_BUILD' : 'STALE_BUILD';
-      } catch { state = 'UNAVAILABLE'; }
+        state = source === await rendererSource(directory, signal)
+          && await toolchainWitnessCurrent(toolchain.witness, { signal }) ? 'CURRENT_BUILD' : 'STALE_BUILD';
+        requireActive(signal);
+      } catch (error) {
+        requireActive(signal);
+        state = 'UNAVAILABLE';
+      }
+      requireActive(signal);
       latest = { state, checked_at: new Date().toISOString(), source_sha256: source,
         toolchain_sha256: toolchain.sha256, input_sha256: input, artifact_sha256: artifact };
       return latest;

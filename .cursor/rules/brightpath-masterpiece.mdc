@@ -16,6 +16,11 @@ selected nodes. Run `scripts/masterpiece/engineering_graph.py next` with the
 retained `--evidence-dir` on resume and at coherent work boundaries. The graph
 drives all workflows; helper tools are subordinate executors. Missing semantic
 approval and trace links stay open. Local checks cannot approve product or sweeps.
+Across Codex, Claude Code and Cursor handoffs, reuse the same absolute,
+symlink-resolved private evidence directory described by the run/resume
+procedure in `docs/architecture/ENGINEERING_GRAPH.md`. Recover its checkpoint
+with the primary `handoff-status` command in a fresh process; a new directory
+cannot resume the retained handoff.
 
 Ask before each meaningful action:
 

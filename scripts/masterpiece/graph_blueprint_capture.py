@@ -186,7 +186,11 @@ def detector(binding, *, current=True):
             fail("detector contract is not canonical")
         # This entry point never accepts an application/API secret or ambient env.
         # Dedicated CLI Auth custody is the existing canonical sealed adapter.
-        if contract["authentication"]["mode"] != "CODEX_AUTH_JSON":
+        # Dedicated CLI Auth custody: the retained Codex auth.json binding, or
+        # the Claude macOS login-keychain OAuth grant.  An application/API
+        # secret or ambient environment credential is still refused.
+        if contract["authentication"]["mode"] not in (
+                "CODEX_AUTH_JSON", "CLAUDE_OAUTH_KEYCHAIN"):
             fail("initial capture requires explicitly pinned dedicated CLI Auth custody")
         c.assert_unchanged(allow_parent_metadata_changes=True)
         return contract
@@ -793,8 +797,16 @@ def execute_single(directory, path, request, lease, files, contract, check):
                         fail('live or unverifiable child prohibits terminal capture')
                     if exit_code != 0:
                         fail("initial reviewer process failed")
+                    cp._detector_materialize_artifact(
+                        contract,
+                        cp._detector_event_summary(
+                            events, "initial reviewer event stream",
+                            require_success=True,
+                            event_protocol=contract["event_protocol"]),
+                        path / "artifact.json")
                     artifact = read(path / "artifact.json")
-                    summary = cp._blueprint_review_event_artifact(events, artifact, "initial reviewer")
+                    summary = cp._blueprint_review_event_artifact(events, artifact, "initial reviewer",
+                            event_protocol=contract["event_protocol"])
                     validate_response(bp.strict_json(artifact, "actual reviewer output"), request)
                     subject_tree.assert_unchanged(allow_parent_metadata_changes=True)
                     process.update(sealed_post=sealed.assert_unchanged(), origin_post=cp._captured_file_identity(origin),
@@ -892,11 +904,33 @@ def _replay_process(path, request, terminal_sha, *, current_tool=True, recovery=
             or any((entry["mode"] & 0o777) != (0o400 if relative in expected_files else 0o500)
                    for relative, entry in tree["identity_manifest"].items())):
         fail("captured source tree/cwd is not the exact read-only subject")
-    summary = cp._blueprint_review_event_artifact(raw["events.ndjson"], raw["artifact.json"], "initial reviewer replay")
+    summary = cp._blueprint_review_event_artifact(raw["events.ndjson"], raw["artifact.json"],
+            "initial reviewer replay", event_protocol=initial_review_protocol(request))
     if summary != process["event_summary"]:
         fail("captured event summary was substituted")
     response = validate_response(bp.strict_json(raw["artifact.json"], "reviewer response"), request)
     return result, response, raw
+
+
+INITIAL_REVIEW_TOOL_NAMES = {
+    cp.DETECTOR_CODEX_EVENT_PROTOCOL: "canonical-pinned-codex-initial-review",
+    cp.DETECTOR_CLAUDE_EVENT_PROTOCOL: "canonical-pinned-claude-initial-review",
+}
+# request["tool"] is a fixed projection of the contract that predates
+# event_protocol, so the protocol is recovered from the pinned CLI version it
+# already carries.  Retained requests keep resolving to the Codex protocol and
+# therefore to the exact recorded tool string in historical evidence.
+INITIAL_REVIEW_PROTOCOL_BY_VERSION = {
+    policy["version"]: protocol
+    for protocol, policy in cp._DETECTOR_RETAINED_POLICIES.items()
+}
+
+
+def initial_review_protocol(request):
+    protocol = INITIAL_REVIEW_PROTOCOL_BY_VERSION.get(request["tool"]["version"])
+    if protocol is None:
+        fail("initial review tool is not a reviewed detector protocol")
+    return protocol
 
 
 def prospective(root, request, result, response, raw):
@@ -917,7 +951,10 @@ def prospective(root, request, result, response, raw):
         **{k: response[k] for k in ("preparer_id", "reviewer", "subject_sha256", "challenge_attestations",
                                     "span_reviews", "limitations", "conclusion")},
         "reviewed_at": result["reviewed_at"],
-        "execution": {"run_id": request["id"], "tool": "canonical-pinned-codex-initial-review",
+        # Retained recorded string for the Codex protocol; new Claude runs emit
+        # their own tool name.  Both are accepted on replay.
+        "execution": {"run_id": request["id"], "tool": INITIAL_REVIEW_TOOL_NAMES[
+            initial_review_protocol(request)],
             "executable_sha256": request["tool"]["executable"]["sha256"],
             "process_nonce": request["nonce"], "fresh_process": True,
             "exit_code": result["process"]["exit_code"],

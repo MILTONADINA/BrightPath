@@ -163,6 +163,7 @@ class AuthorityProjectionTests(unittest.TestCase):
         with patch.object(authorities.canonical, "require_clean_snapshot", return_value={"fingerprint": "after"}):
             with self.assertRaisesRegex(graph.GraphError, "inputs changed"):
                 authorities.assert_current(graph.ROOT, evidence)
+        _prove_ledger_generation_recovery(self)
 
     def test_repeated_authority_scopes_reuse_one_final_snapshot_not_prior_evidence(self):
         evidence = {"ZERO": {"_source_paths": ["input"], "source_fingerprint": "current"},
@@ -658,5 +659,547 @@ class ReferenceTests(unittest.TestCase):
 
 
 
+
+
+def _prove_ledger_generation_recovery(case):
+    """Real temporary Git/dispatch history; deterministic nonproduction detector."""
+    import inspect
+    from scripts.masterpiece import control_plane as cp
+    from scripts.masterpiece import audit_ledger_generations as generations
+    from scripts.masterpiece import test_control_plane as fixture
+    with tempfile.TemporaryDirectory(prefix='brightpath-generation-fixture-') as directory, \
+         patch.object(fixture, 'control', cp):
+        base = Path(directory).resolve()
+        f = fixture.PartitionFixture(base, bind_repeat=False)
+        root, state_path = f.root, f.root / 'scripts/masterpiece/state.json'
+        initial_dispatch_path = f.dispatch_path
+        initial = cp.bootstrap_ledger(f.dispatch_path, f.reachable, f.ledger_path, expected_root=root)
+        origin_publication = fixture.publish_bootstrap_ledger(root)
+        original_ledger = f.ledger_path.read_bytes()
+        case.assertEqual(cp.validate_current_audit_coverage(root)['ledger'], initial)
+        # A genuinely changed committed source invalidates old current coverage.
+        (root / 'src/file-0.txt').write_text('changed source for next generation\n')
+        fixture.write_json(state_path, {'round': 900, 'known_open': [], 'consecutive_zero_rounds': 0})
+        fixture.write_fixture_corpus_contract(root)
+        fixture.git(root, 'add', '.')
+        fixture.git(root, '-c', 'user.name=Control Test', '-c', 'user.email=control@example.invalid',
+                    'commit', '-qm', 'synthetic authorized next source')
+        changed_head = fixture.git(root, 'rev-parse', 'HEAD')
+        with case.assertRaisesRegex(cp.ContractError, 'tracked audit input'):
+            cp.validate_current_audit_coverage(root)
+        prior_state_bytes = state_path.read_bytes()
+        pins = dict(expected_state_sha256=cp.sha256_bytes(prior_state_bytes),
+                    expected_ledger_sha256=cp.sha256_bytes(original_ledger),
+                    expected_head=changed_head, reason='synthetic changed-source recovery', round_number=900)
+        state_mode = state_path.stat().st_mode
+        state_path.chmod(state_mode | 0o111)
+        try:
+            with case.assertRaisesRegex(cp.ContractError, 'mode differs'):
+                cp.restart_fresh_generation(state_path, root, **pins)
+            case.assertEqual(state_path.read_bytes(), prior_state_bytes)
+        finally:
+            state_path.chmod(state_mode)
+        ledger_link_target = base / 'substituted-ledger.json'
+        ledger_link_target.write_bytes(original_ledger)
+        f.ledger_path.unlink()
+        f.ledger_path.symlink_to(ledger_link_target)
+        try:
+            with case.assertRaises(cp.ContractError):
+                cp.restart_fresh_generation(state_path, root, **pins)
+        finally:
+            f.ledger_path.unlink()
+            f.ledger_path.write_bytes(original_ledger)
+        proposed = cp.derive_fresh_generation(state_path, root, **pins)
+        case.assertEqual(state_path.read_bytes(), prior_state_bytes)
+        prepared = cp.restart_fresh_generation(state_path, root, **pins)
+        case.assertEqual(prepared, proposed)
+        case.assertEqual(cp.derive_fresh_generation(state_path, root, **pins), prepared)
+        case.assertEqual(prepared['fresh_generation']['prior_state']['commit'], changed_head)
+        case.assertEqual(cp.git_output(root, 'show', f'{changed_head}:scripts/masterpiece/state.json'), prior_state_bytes)
+        case.assertEqual(prepared['known_open'], [])
+        with case.assertRaisesRegex(cp.ContractError, 'beforeimage'):
+            cp.restart_fresh_generation(state_path, root, **pins)
+        fixture.publish_control_state(root, 'publish exact fresh generation')
+        with case.assertRaisesRegex(cp.ContractError, 'already prepared'):
+            cp.restart_fresh_generation(state_path, root, **{
+                **pins, 'expected_state_sha256': cp.sha256_file(state_path),
+                'expected_head': fixture.git(root, 'rev-parse', 'HEAD')})
+        f.rebind_dispatch_to_current_source()
+        fresh_head = fixture.git(root, 'rev-parse', 'HEAD')
+        renewal = dict(expected_root=root, expected_ledger_sha256=cp.sha256_bytes(original_ledger),
+                       expected_head=fresh_head)
+        validated = cp.validate_partition_dispatch(f.dispatch_path, f.reachable, expected_root=root)
+        bad_validated = {**validated, 'finding_count': 1}
+        with patch.object(cp, 'validate_partition_dispatch', return_value=bad_validated), \
+             case.assertRaisesRegex(cp.ContractError, 'exactly zero'):
+            cp.renew_audit_ledger(f.dispatch_path, f.reachable, f.ledger_path, **renewal)
+        case.assertEqual(f.ledger_path.read_bytes(), original_ledger)
+        candidate = cp.derive_renewed_ledger(f.dispatch_path, f.reachable, f.ledger_path, **renewal)
+        case.assertEqual(f.ledger_path.read_bytes(), original_ledger)
+        case.assertEqual(cp.renew_audit_ledger(f.dispatch_path, f.reachable, f.ledger_path, **renewal), candidate)
+        candidate_bytes = f.ledger_path.read_bytes()
+        case.assertEqual(cp.derive_renewed_ledger(f.dispatch_path, f.reachable, f.ledger_path, **renewal), candidate)
+        with case.assertRaises(cp.ContractError):
+            cp.validate_canonical_audit_ledger(root)  # Unpublished is never authority.
+        # A self-consistent new zero proof cannot silently substitute its parent.
+        forged = copy.deepcopy(candidate)
+        forged['previous']['ledger_sha256'] = '0' * 64
+        f.ledger_path.write_bytes(cp.canonical_bytes(forged) + b'\n')
+        fixture.publish_bootstrap_ledger(root)
+        with case.assertRaisesRegex(cp.ContractError, 'skipped, forked or rebound'):
+            cp.validate_canonical_audit_ledger(root)
+        # Real guard mutation on these same retained bytes: the regression must fail.
+        source = inspect.getsource(generations._history_records)
+        old = ' or value["previous"] != expected'
+        case.assertEqual(source.count(old), 1)
+        namespace = dict(generations.__dict__)
+        exec(compile(source.replace(old, ''), '<private-removed-parent-guard>', 'exec'), namespace)
+        with patch.object(generations, '_history_records', namespace['_history_records']):
+            with case.assertRaises(AssertionError):
+                with case.assertRaises(cp.ContractError):
+                    cp.validate_canonical_audit_ledger(root)
+        with case.assertRaisesRegex(cp.ContractError, 'skipped, forked or rebound'):
+            cp.validate_canonical_audit_ledger(root)
+        # Only the isolated fixture branch is restored; all live sources are untouched.
+        fixture.git(root, 'reset', '--hard', fresh_head)
+        f.ledger_path.write_bytes(candidate_bytes)
+        publication = fixture.publish_bootstrap_ledger(root)
+        case.assertNotEqual(publication, origin_publication)
+        case.assertEqual(cp.validate_canonical_audit_ledger(root), candidate)
+        case.assertEqual(cp.validate_current_audit_coverage(root)['ledger'], candidate)
+        case.assertEqual(cp.git_output(root, 'show', f'{origin_publication}:scripts/masterpiece/audited_files.json'), original_ledger)
+        with case.assertRaises(cp.ContractError):
+            cp.validate_audit_ledger_bootstrap(initial, expected_root=root)
+        # Rejected/unconsumed JSON is retained as bytes, never interpreted as
+        # authority to open an unrelated external path or evidence directory.
+        unused = initial_dispatch_path.parent / '_unused-rejected.json'
+        fixture.write_json(unused, {'path': '/missing/unrelated', 'sha256': '0' * 64,
+                                    'evidence_root': '/missing/unrelated-directory'})
+        case.assertEqual(cp.validate_canonical_audit_ledger(root), candidate)
+        # Mutate an already validated generation during the next replay. Both
+        # dispatch and task bytes must stay witnessed until the entire return.
+        original_validator = cp._validate_audit_ledger_bootstrap_contents
+        initial_dispatch = cp.read_json(initial_dispatch_path)
+        oldest_artifact = initial_dispatch_path.parent / initial_dispatch['tasks'][0]['artifact_path']
+        for retained in (initial_dispatch_path, oldest_artifact, f.ledger_path):
+            before = retained.read_bytes()
+            def mutate_earlier(value, **kwargs):
+                result = original_validator(value, **kwargs)
+                if value['bootstrap']['dispatch']['path'] == str(f.dispatch_path):
+                    retained.write_bytes(before + b' ')
+                return result
+            try:
+                with patch.object(cp, '_validate_audit_ledger_bootstrap_contents', side_effect=mutate_earlier):
+                    with case.assertRaises(cp.ContractError):
+                        cp.validate_canonical_audit_ledger(root)
+            finally:
+                retained.write_bytes(before)
+        raw = f.dispatch_path.read_bytes()
+        try:
+            f.dispatch_path.write_bytes(raw + b' ')
+            with case.assertRaisesRegex(cp.ContractError, 'stale'):
+                cp.validate_canonical_audit_ledger(root)
+        finally:
+            f.dispatch_path.write_bytes(raw)
+        # A later executable-bit-only source edit also invalidates current coverage.
+        target = root / 'src/file-0.txt'
+        target.chmod(target.stat().st_mode | 0o111)
+        fixture.git(root, 'add', 'src/file-0.txt')
+        fixture.git(root, '-c', 'user.name=Control Test', '-c', 'user.email=control@example.invalid',
+                    'commit', '-qm', 'synthetic changed source mode')
+        with case.assertRaisesRegex(cp.ContractError, 'tracked audit input'):
+            cp.validate_current_audit_coverage(root)
+        # The aggregate oracle is explicitly synthetic; its predicates are the
+        # actual shared validator, not a hand-written substitute for its rules.
+        old_anchor = base / 'prior-anchor.json'
+        old_reconciliation = base / 'prior-reconciliation.json'
+        old_anchor.write_text('{"synthetic":"anchor"}\n')
+        old_reconciliation.write_text('{"synthetic":"reconciliation"}\n')
+        anchor = {'anchor_id': 'old-anchor', 'question_fingerprint': 'old-question'}
+        records, replays = [], {}
+        for number in (900, 901):
+            round_dir = base / f'prior-repeat-{number}'
+            round_dir.mkdir()
+            receipt_file = round_dir / '_qualification.json'
+            receipt_file.write_text('{"synthetic":"retained qualification"}\n')
+            fixture.write_json(round_dir / '_dispatch.json', {'tasks': [
+                {'id': 'TASK', 'execution_nonce': f'nonce-{number}'}]})
+            records.append({'round': number, 'round_dir': str(round_dir), 'question_fingerprint': 'old-question',
+                'qualification_sha256': cp.sha256_file(receipt_file), 'matrix_fingerprint': 'old-matrix',
+                'source_fingerprint': 'old-source'})
+            replays[str(round_dir)] = {'round': number, 'dispatch': {'matrix_fingerprint': 'old-matrix'},
+                'source': {'pre_fingerprint': 'old-source'}, 'reconciliation': {'receipts_fingerprint': 'old-receipts'},
+                'finalization_lock': {'path': '/synthetic/lock'}}
+        prior = {'round': 902, 'consecutive_zero_rounds': 2,
+            'next_round_plan': {'round': 902, 'mode': 'repeat_sweep', 'anchor_path': str(old_anchor),
+                **anchor, 'status': 'COMPLETE'},
+            'masterpiece_control': {
+                'active_anchor': {'path': str(old_anchor), 'sha256': cp.sha256_file(old_anchor), **anchor, 'first_repeat_round': 900},
+                'r122_reconciliation': {'path': str(old_reconciliation), 'sha256': cp.sha256_file(old_reconciliation)},
+                'qualified_repeats': records, 'status': 'COMPLETE'}}
+        reconciliation = {'kind': cp.RECONCILIATION_ROLL_FORWARD_KIND,
+            'receipts_fingerprint': 'old-receipts', 'lock_namespace': '/synthetic/lock'}
+        def replay(path, *_):
+            return replays[str(path)]
+        with patch.object(cp, 'validate_anchor', return_value=anchor), \
+             patch.object(cp, '_historical_generation_reconciliation', return_value=reconciliation), \
+             patch.object(cp, 'validate_historical_qualification_receipt', side_effect=replay) as validate:
+            generations._prior_control(cp, prior, root)
+            case.assertGreaterEqual(validate.call_count, 2)
+            adverse = []
+            stale = copy.deepcopy(prior); stale['round'] = 901
+            adverse.append(('round', stale))
+            stale = copy.deepcopy(prior); stale['masterpiece_control']['status'] = 'ANCHOR_ACTIVE'
+            adverse.append(('status', stale))
+            stale = copy.deepcopy(prior); stale['next_round_plan']['status'] = 'READY'
+            adverse.append(('next plan', stale))
+            stale = copy.deepcopy(prior); stale['masterpiece_control']['active_anchor']['extra'] = True
+            adverse.append(('keys', stale))
+            for label, stale in adverse:
+                with case.assertRaises(cp.ContractError, msg=label):
+                    generations._prior_control(cp, stale, root)
+            second_dispatch = Path(records[1]['round_dir']) / '_dispatch.json'
+            original = second_dispatch.read_bytes()
+            fixture.write_json(second_dispatch, {'tasks': [{'id': 'TASK', 'execution_nonce': 'nonce-900'}]})
+            try:
+                with case.assertRaisesRegex(cp.ContractError, 'reused a detector execution nonce'):
+                    generations._prior_control(cp, prior, root)
+            finally:
+                second_dispatch.write_bytes(original)
+            replays[records[1]['round_dir']]['dispatch']['matrix_fingerprint'] = 'different'
+            with case.assertRaisesRegex(cp.ContractError, 'semantic matrix fingerprint'):
+                generations._prior_control(cp, prior, root)
+            replays[records[1]['round_dir']]['dispatch']['matrix_fingerprint'] = 'old-matrix'
+            replays[records[1]['round_dir']]['finalization_lock']['path'] = '/synthetic/other-lock'
+            with case.assertRaisesRegex(cp.ContractError, 'lock namespace'):
+                generations._prior_control(cp, prior, root)
+            replays[records[1]['round_dir']]['finalization_lock']['path'] = '/synthetic/lock'
+            validate.side_effect = cp.ContractError('synthetic missing old evidence')
+            with case.assertRaisesRegex(cp.ContractError, 'missing old evidence'):
+                generations._prior_control(cp, prior, root)
+
+
+
+
+
+class OwnerEvidenceTransportTests(unittest.TestCase):
+    def test_fixed_get_facade_preserves_status_and_refuses_writes_or_truncation(self):
+        # Actual Node execution; all HTTP bodies are explicit transport fixtures.
+        # This test makes no network call or governance/admission assertion.
+        import shutil,subprocess,json
+        from scripts.masterpiece import graph_lifecycle as life
+        node=shutil.which('node')
+        self.assertIsNotNone(node,'Node is required by the fixed graph runtime contract')
+        source=Path(life.__file__).with_name('graph_owner_evidence.mjs').as_uri()
+        code="""import assert from 'node:assert/strict';
+const m=await import(process.argv[1]);
+let calls=0;
+const fetchImpl=async()=>{calls++;return new Response(JSON.stringify({message:'absent'}),{status:404});};
+const transcript=[];
+const api=m.readOnlyFacade({token:'fixture-only',transcript,routes:[],fetchImpl});
+await assert.rejects(api.request('POST /repos/{owner}/{repo}',{owner:'MILTONADINA',repo:'BrightPath'}));
+assert.equal(calls,0);
+await assert.rejects(api.request('GET /repos/{owner}/{repo}',{owner:'attacker',repo:'BrightPath'}));
+assert.equal(calls,0);
+await assert.rejects(api.request('GET /repos/{owner}/{repo}',{owner:'MILTONADINA',repo:'BrightPath'}),e=>e.status===404);
+assert.equal(transcript[0].status,404);assert.equal(transcript[0].error,'HTTP_404');
+const paginated=m.readOnlyFacade({token:'fixture-only',transcript:[],routes:[],fetchImpl:async()=>new Response(JSON.stringify(Array(100).fill({id:1})),{status:200})});
+await assert.rejects(paginated.paginate('GET /repos/{owner}/{repo}',{owner:'MILTONADINA',repo:'BrightPath'}),/pagination/);
+assert.throws(()=>m.verifierPrefix(Buffer.from('untrusted workflow')),/trusted/);
+assert.equal(m.WORKFLOW_SHA256,'0c41403961b3216d546dd53c4049463e2c7d64d09e6809cb1fcb94ad30f0426d');
+console.log(JSON.stringify({actual_node:true,network_calls:0,transport_fixture_assertions:8}));
+"""
+        result=subprocess.run([node,'--input-type=module','-e',code,source],capture_output=True,text=True,check=False)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(json.loads(result.stdout)['network_calls'],0)
+
+
+    def test_closed_pr_settlement_binds_both_parents_routes_and_single_parent_bytes(self):
+        # Real Node/pure consumer; all provider identities are synthetic, no GET.
+        import shutil,subprocess,json
+        from scripts.masterpiece import graph_lifecycle as life
+        node=shutil.which('node');self.assertIsNotNone(node)
+        source=Path(life.__file__).with_name('graph_owner_evidence.mjs').as_uri()
+        code="""import assert from 'node:assert/strict';
+const m=await import(process.argv[1]);
+const base='a'.repeat(40),head='b'.repeat(40),merge='c'.repeat(40),tree='d'.repeat(40);
+const repo={id:1067021582,full_name:'MILTONADINA/BrightPath'};
+const pr={id:17,number:9,state:'closed',merged:true,base:{ref:'main',sha:base,repo},head:{ref:'dev',sha:head,repo},merge_commit_sha:merge};
+const commit={sha:merge,parents:[{sha:base},{sha:head}],commit:{tree:{sha:tree}}};
+const expected={branch:'main',commit:merge,pr_number:9};
+const check=(p=pr,c=commit,e=expected,h=null)=>m.validateMergedSettlement(p,c,e,h);
+assert.deepEqual(check(),{transaction_kind:'PROTECTED_TWO_PARENT_MERGE',problems:[]});
+for(const mutate of [p=>p.base.sha='e'.repeat(40),p=>p.head.sha='e'.repeat(40),p=>p.head.ref='feature/wrong-main',p=>p.head.repo={...repo,id:1},p=>p.number=10,p=>p.state='open',p=>p.merge_commit_sha='e'.repeat(40)]){
+ const p=structuredClone(pr);mutate(p);assert.ok(check(p).problems.length);
+}
+const reversed=structuredClone(commit);reversed.parents.reverse();assert.ok(check(pr,reversed).problems.length);
+const reconcile=structuredClone(pr);reconcile.base.ref='dev';reconcile.head.ref='main';
+assert.equal(check(reconcile,commit,{...expected,branch:'dev'}).problems.length,0);
+const squash=structuredClone(pr);squash.base.ref='dev';squash.head.ref='feature/real-work';
+const one={...commit,parents:[{sha:base}]},headCommit={sha:head,commit:{tree:{sha:tree}}};
+assert.deepEqual(check(squash,one,{...expected,branch:'dev'},headCommit),{transaction_kind:'SINGLE_PARENT_PR_PUBLICATION',problems:[]});
+assert.ok(check(squash,one,{...expected,branch:'dev'},{...headCommit,commit:{tree:{sha:'f'.repeat(40)}}}).problems.length);
+const rebase=check(squash,{...one,parents:[{sha:'e'.repeat(40)}]},{...expected,branch:'dev'},headCommit);
+assert.ok(rebase.problems.some(p=>p.includes('OWNER_GIT settlement references')));
+assert.equal(pr.state,'closed');
+console.log(JSON.stringify({actual_node:true,network_calls:0,protected_and_single_parent_cases:true}));
+"""
+        result=subprocess.run([node,'--input-type=module','-e',code,source],capture_output=True,text=True,check=False)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertTrue(json.loads(result.stdout)['protected_and_single_parent_cases'])
+
+
+# Real local Git/capture cases; canonical producer/ownership oracles are explicitly synthetic.
+from scripts.masterpiece import graph_lifecycle as m
+import subprocess, contextlib, copy
+def _lineage_test_git(root, *args):
+    return subprocess.run(['git', *args],cwd=root,check=True,stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE).stdout.decode().strip()
+
+
+class _LocalControlLineageFixture:
+    def __init__(self, base):
+        self.root=base/'repo';self.root.mkdir();self.evidence=base/'evidence';self.evidence.mkdir()
+        _lineage_test_git(self.root,'init','-q');_lineage_test_git(self.root,'config','user.email','fixture@example.invalid')
+        _lineage_test_git(self.root,'config','user.name','Explicit Lineage Fixture')
+        (self.root/'source.txt').write_text('stable source\n')
+        (self.root/m.STATE_PATH).parent.mkdir(parents=True)
+        (self.root/m.STATE_PATH).write_text('{"round":1}\n')
+        (self.root/m.LEDGER_PATH).write_text('{"fixture":"nonproduction ledger"}\n')
+        _lineage_test_git(self.root,'add','.');_lineage_test_git(self.root,'commit','-qm','synthetic initial source')
+        self.before=m.tracked_snapshot(self.root)
+        self.records=[]
+    def publish(self):
+        before=m.tracked_snapshot(self.root)
+        (self.root/m.STATE_PATH).write_text('{"round":2}\n')
+        after=m.tracked_snapshot(self.root)
+        _lineage_test_git(self.root,'add',m.STATE_PATH);_lineage_test_git(self.root,'commit','-qm','synthetic produced state')
+        settled=m.tracked_snapshot(self.root)
+        ident='11111111-1111-4111-8111-111111111111'
+        directory=m.operation_path(self.evidence,ident);directory.mkdir(parents=True)
+        self.retained=directory/'retained.json';self.retained.write_text('{"synthetic":"owned evidence"}\n')
+        owner=directory/'owner.json';owner.write_text('{"synthetic":"owner evidence"}\n')
+        pin=m.file_pin(owner)
+        request={'id':ident,'operation':'ANCHOR_INVALIDATION','stages':['FRESH_GENERATION','SETTLE_STATE'],
+                 'canonical_before':copy.deepcopy(before)}
+        self.results=[{'stage':'FRESH_GENERATION','index':0,'before':before,'after':after,
+                       'value':{'state':after['controls'][m.STATE_PATH]}},
+                      {'stage':'SETTLE_STATE','index':1,'before':settled,'after':settled,
+                       'value':{'local_publication':pin}}]
+        self.records=[{'request':request,'state':'CLOSED','request_sha256':m.digest(request),
+                       'replay_sha256':m.digest(self.results),'event_head':'a'*64}]
+    def run(self, *, replay=None, records=None):
+        saved=records if records is not None else self.records
+        with patch.object(m.graph,'ROOT',self.root), \
+             patch.object(m.canonical,'validate_canonical_state',return_value={'synthetic':True}), \
+             patch.object(m,'records',side_effect=lambda _:copy.deepcopy(saved)), \
+             patch.object(m,'produced',side_effect=lambda _:copy.deepcopy(self.results)), \
+             patch.object(m,'replay_stage',side_effect=replay) as proof:
+            value=m.validate_control_publication_lineage(self.evidence,self.root,
+                origin_source=self.before['source'],origin_modes=self.before['modes'],
+                origin_controls=self.before['controls'])
+            return value,proof.call_count
+
+
+class LocalControlLineageTests(unittest.TestCase):
+    def fixture(self):
+        temporary=tempfile.TemporaryDirectory(prefix='brightpath-g01-lineage-proof-')
+        self.addCleanup(temporary.cleanup)
+        return _LocalControlLineageFixture(Path(temporary.name).resolve())
+    def test_exact_owned_state_publication_reuses_origin(self):
+        f=self.fixture();f.publish();result,calls=f.run()
+        self.assertEqual(len(result['links']),1);self.assertEqual(calls,2)
+        self.assertEqual(result['links'][0]['path'],m.STATE_PATH)
+        self.assertEqual(result['origin_head'],f.before['source']['head'])
+    def test_unowned_control_commit_refuses(self):
+        f=self.fixture();f.publish()
+        with self.assertRaisesRegex(m.graph.GraphError,'actual CLOSED producer'):
+            f.run(records=[])
+    def test_source_edit_revert_is_not_control_lineage(self):
+        f=self.fixture();source=f.root/'source.txt'
+        for text in ('changed\n','stable source\n'):
+            source.write_text(text);_lineage_test_git(f.root,'add','source.txt');_lineage_test_git(f.root,'commit','-qm','unowned source change')
+        f.publish()
+        with self.assertRaisesRegex(m.graph.GraphError,'actual CLOSED producer'):
+            f.run()
+    def test_forged_beforeimage_refuses(self):
+        f=self.fixture();f.publish()
+        f.results[0]['before']['controls'][m.STATE_PATH]['sha256']='0'*64
+        f.records[0]['request']['canonical_before']=copy.deepcopy(f.results[0]['before'])
+        f.records[0]['replay_sha256']=m.digest(f.results)
+        with self.assertRaisesRegex(m.graph.GraphError,'not contiguous'):
+            f.run()
+    def test_mode_change_refuses(self):
+        f=self.fixture();f.publish();(f.root/'source.txt').chmod(0o755)
+        _lineage_test_git(f.root,'add','source.txt');_lineage_test_git(f.root,'commit','-qm','changed executable mode')
+        with self.assertRaisesRegex(m.graph.GraphError,'source or mode changes'):
+            f.run()
+    def test_duplicate_owner_refuses(self):
+        f=self.fixture();f.publish()
+        duplicate=copy.deepcopy(f.records[0]);duplicate['request']['id']='22222222-2222-4222-8222-222222222222'
+        second=m.operation_path(f.evidence,duplicate['request']['id']);second.mkdir(parents=True)
+        (second/'synthetic.json').write_text('{}')
+        with self.assertRaisesRegex(m.graph.GraphError,'multiple claimed producer owners'):
+            f.run(records=[*f.records,duplicate])
+    def test_actual_producer_replay_failure_refuses(self):
+        f=self.fixture();f.publish()
+        def refusal(*args,**kwargs):
+            raise m.graph.GraphError('explicit missing actual producer evidence')
+        with self.assertRaisesRegex(m.graph.GraphError,'missing actual producer evidence'):
+            f.run(replay=refusal)
+    def test_retained_evidence_mutation_during_replay_refuses(self):
+        f=self.fixture();f.publish()
+        def mutation(*args,**kwargs):
+            if args[2]==1:f.retained.write_text('{"changed":true}')
+        with self.assertRaises(m.canonical.ContractError):
+            f.run(replay=mutation)
+
+
+
+
+class CentralVerificationTests(unittest.TestCase):
+    """Real-process/Git fixtures; the substituted battery grants no real CENTRAL authority."""
+    def setUp(self):
+        import shutil
+        from scripts.masterpiece import central_verification as central
+        self.central = central
+        self.c = central.c
+        tmp = tempfile.TemporaryDirectory(prefix='brightpath-central-contract-fixture-')
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve()
+        self.root = self.base / 'source'; self.root.mkdir()
+        for name, value in {'source.txt': 'original\n',
+                'scripts/masterpiece/state.json': '{"round":1,"known_open":[]}\n',
+                'scripts/masterpiece/reachable_files.json': '["source.txt"]\n'}.items():
+            path = self.root / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_text(value)
+        for args in [('init', '-q'), ('add', '.'), ('-c', 'user.name=Fixture', '-c',
+                    'user.email=fixture@example.invalid', 'commit', '-qm', 'fixture')]:
+            subprocess.run(['/usr/bin/git', '-C', str(self.root), *args], check=True, capture_output=True)
+        script = "from pathlib import Path; p=Path('.git/brightpath-verification'); p.mkdir(); (p/'backend.json').write_text('fixture only'); (p/'backend.log').write_text('fixture only'); print('fixture battery')"
+        self.commands = (('fixture-run', (sys.executable, '-c', script)),
+                         ('fixture-check', (sys.executable, '-c', "print('fixture check')")))
+        for target, name, replacement in [(self.c, 'MANDATORY_CENTRAL_COMMANDS', self.commands),
+                (central, '_environment', lambda: {'tools': {sys.executable: {
+                    'path': str(Path(sys.executable).resolve()), **central._file(Path(sys.executable).resolve())}},
+                    'env_sha256': self.c.sha256_value(central._env())})]:
+            p = patch.object(target, name, replacement); p.start(); self.addCleanup(p.stop)
+        self.directory = self.base / 'central'; self.directory.mkdir()
+        self.lock = self.base / '.run-round.lock'
+
+    def execute(self):
+        pins = self.central.inputs(self.root)
+        return self.central.run(self.root, self.directory, self.lock,
+            source_sha256=pins['source_sha256'], state_sha256=pins['state_sha256'])
+
+    def replay(self):
+        return self.central.validate(self.root, self.directory,
+            receipt_sha256=self.c.sha256_file(self.directory / 'receipt.json'))
+
+    def test_preanchor_real_process_receipt_needs_no_anchor_or_coverage(self):
+        actual = self.execute()
+        self.assertEqual(self.replay(), actual)
+        self.assertFalse((self.root / 'scripts/masterpiece/audited_files.json').exists())
+        self.assertEqual(actual['exclusions'], self.central.EXCLUSIONS)
+        self.assertFalse(self.lock.exists())
+        for item in actual['central']:
+            self.assertIn(b'fixture', (self.directory / item['log']['path']).read_bytes())
+        with self.assertRaises(self.c.ContractError):
+            self.execute()  # Retained work is never implicitly redispatched.
+
+    def test_missing_reordered_failed_or_substituted_evidence_refuses(self):
+        import copy
+        self.execute(); path = self.directory / 'receipt.json'; original = path.read_bytes()
+        base = json.loads(original)
+        variants = []
+        for value in ([], list(reversed(base['central']))):
+            changed = copy.deepcopy(base); changed['central'] = value; variants.append(changed)
+        changed = copy.deepcopy(base); changed['central'][0]['exit_code'] = False; variants.append(changed)
+        changed = copy.deepcopy(base); changed['artifacts'] = []; variants.append(changed)
+        changed = copy.deepcopy(base); changed['artifacts'][1]['file'] = changed['artifacts'][0]['file']; variants.append(changed)
+        changed = copy.deepcopy(base); changed['artifacts'][0]['file'] = changed['central'][0]['log']; variants.append(changed)
+        for changed in variants:
+            path.write_text(json.dumps(changed))
+            with self.assertRaises(self.c.ContractError): self.replay()
+        path.write_bytes(original)
+        log = self.directory / base['central'][0]['log']['path']; raw = log.read_bytes()
+        log.write_bytes(raw.replace(b'fixture battery', b'substitute text'))
+        with self.assertRaises(self.c.ContractError): self.replay()
+        log.write_bytes(raw); self.replay()
+
+    def test_changed_source_mode_or_canonical_state_revokes(self):
+        self.execute(); source = self.root / 'source.txt'; before = source.read_bytes()
+        source.write_text('changed\n')
+        with self.assertRaises(self.c.ContractError): self.replay()
+        source.write_bytes(before)
+        mode = source.stat().st_mode & 0o777; source.chmod(0o755)
+        with self.assertRaises(self.c.ContractError): self.replay()
+        source.chmod(mode)
+        state = self.root / 'scripts/masterpiece/state.json'; raw = state.read_bytes()
+        state.write_text('{"round":2,"known_open":[]}\n')
+        with self.assertRaises(self.c.ContractError): self.replay()
+        state.write_bytes(raw); self.replay()
+
+    def test_actual_failure_lock_and_stale_preparation_never_publish_success(self):
+        pins = self.central.inputs(self.root)
+        with self.assertRaises(self.c.ContractError):
+            self.central.run(self.root, self.directory, self.lock,
+                source_sha256='0' * 64, state_sha256=pins['state_sha256'])
+        self.assertEqual(list(self.directory.iterdir()), [])
+        self.lock.mkdir()
+        with self.assertRaises(self.c.ContractError): self.execute()
+        self.lock.rmdir()
+        with patch.object(self.c, 'MANDATORY_CENTRAL_COMMANDS',
+                (('fixture-failure', (sys.executable, '-c', 'raise SystemExit(7)')),)):
+            with self.assertRaises(self.c.ContractError): self.execute()
+        self.assertTrue((self.directory / 'failure.json').is_file())
+        self.assertFalse((self.directory / 'receipt.json').exists())
+        self.assertFalse(self.lock.exists())
+        result = json.loads((self.directory / 'central-fixture-failure.result.json').read_text())
+        self.assertEqual(result['exit_code'], 7)
+
+    def test_late_retained_artifact_change_cannot_survive_source_replay(self):
+        self.execute(); original = self.central.inputs
+        target = self.directory / 'central-fixture-run.result.json'
+        def mutate_after_inputs(root):
+            value = original(root)
+            target.write_bytes(target.read_bytes() + b'\n')
+            return value
+        with patch.object(self.central, 'inputs', side_effect=mutate_after_inputs):
+            with self.assertRaises(self.c.ContractError): self.replay()
+
+    def test_publication_and_input_races_refuse_and_primary_error_is_preserved(self):
+        source = self.root / 'source.txt'; mode = source.stat().st_mode & 0o777
+        environment = self.central._environment
+        def change_mode():
+            result = environment(); source.chmod(0o600); return result
+        with patch.object(self.central, '_environment', side_effect=change_mode):
+            with self.assertRaises(self.c.ContractError): self.central.inputs(self.root)
+        source.chmod(mode)
+        original_inputs = self.central.inputs; calls = 0
+        def change_during_publication(root):
+            nonlocal calls
+            calls += 1
+            value = original_inputs(root)
+            if calls == 4:  # execute pins, run pre, run post, publication validator
+                target = self.directory / 'central-fixture-run.result.json'
+                target.write_bytes(target.read_bytes() + b'\n')
+            return value
+        with patch.object(self.central, 'inputs', side_effect=change_during_publication):
+            with self.assertRaises(self.c.ContractError): self.execute()
+        self.assertFalse((self.directory / 'receipt.json').exists())
+        self.assertTrue((self.directory / 'failure.json').exists())
+        self.directory = self.base / 'failure-publication'; self.directory.mkdir()
+        original_write = self.c.atomic_json_new
+        def failed_record(path, *args, **kwargs):
+            if Path(path).name == 'failure.json': raise OSError('fixture record failure')
+            return original_write(path, *args, **kwargs)
+        with patch.object(self.c, 'MANDATORY_CENTRAL_COMMANDS',
+                (('fixture-failure', (sys.executable, '-c', 'raise SystemExit(7)')),)), \
+                patch.object(self.c, 'atomic_json_new', side_effect=failed_record):
+            with self.assertRaisesRegex(self.c.ContractError, 'central verification failed'):
+                self.execute()
+        self.assertFalse((self.directory / 'receipt.json').exists())
+
+
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main(verbosity=2)

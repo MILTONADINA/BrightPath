@@ -1082,3 +1082,136 @@ class ReconciliationTargetsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HarnessCompletionTests(unittest.TestCase):
+    def test_harness_completion_requires_actual_owned_subject(self):
+        from scripts.masterpiece import graph_lifecycle as life
+        from unittest.mock import patch
+        with patch.object(life,'records',return_value=[]):
+            for task in ('H1-HARNESS','H2-LAUNCHER-RECOVERY'):
+                with self.assertRaisesRegex(graph.GraphError,'actual owned producer'):
+                    life.harness_subject(Path('/unused'),task)
+        self.assertEqual(len(completion.criteria('H1-HARNESS')),4)
+        with self.assertRaises(graph.GraphError): completion.criteria('H3-CALLER-PASS')
+
+    def test_h1_requires_all_nine_independent_native_dispositions(self):
+        from scripts.masterpiece import graph_lifecycle as life
+        evidence={'producer_request':{},'evidence':{}}
+        request={'task':'H1-HARNESS','harness_evidence':evidence}
+        with self.assertRaises(graph.GraphError):
+            life.validate_harness_review({'harness_evidence_sha256':life.digest(evidence),
+                'harness_disposition':{'kind':'H1_FINDING_DISPOSITION_V1','findings':[]}},request)
+        self.assertEqual(life.H1_FINDINGS,[f'REVIEW-0905-{i:02d}' for i in range(1,10)])
+        self.assertEqual(life.H1_FRAMEWORKS,['custom','deno','flutter','jest','playwright','vitest'])
+        self.assertIn('native-interruption-replay',life.H1_FLUTTER)
+
+    def test_h2_cannot_import_h1_or_generic_pass(self):
+        from scripts.masterpiece import graph_lifecycle as life
+        evidence={'explicit_fixture_only':True}
+        request={'task':'H2-LAUNCHER-RECOVERY','harness_evidence':evidence}
+        with self.assertRaises(graph.GraphError):
+            life.validate_harness_review({'harness_evidence_sha256':'0'*64,'harness_disposition':None},request)
+        with self.assertRaises(graph.GraphError):
+            life.validate_harness_review({'harness_evidence_sha256':life.digest(evidence),
+                'harness_disposition':{'kind':'H1_FINDING_DISPOSITION_V1'}},request)
+
+
+class HarnessAggregateTests(unittest.TestCase):
+    def test_full_dynamic_inventory_keeps_each_adverse_outcome(self):
+        # Actual unittest module discovery/result execution with an explicit
+        # synthetic bundle/source oracle. This is not a native H1 acceptance.
+        from scripts.masterpiece import graph_lifecycle as life
+        from contextlib import nullcontext
+        from types import SimpleNamespace
+        import contextlib,io
+        variants={
+            'success':'    def test_second(self): self.assertTrue(True)',
+            'skip':'    @unittest.skip("explicit adverse fixture")\n    def test_second(self): pass',
+            'failure':'    def test_second(self): self.fail("explicit adverse fixture")',
+            'error':'    def test_second(self): raise ValueError("explicit adverse fixture")',
+            'expected_failure':'    @unittest.expectedFailure\n    def test_second(self): self.fail("expected but not admissible")',
+            'unexpected_success':'    @unittest.expectedFailure\n    def test_second(self): pass',
+            'subtest':'    def test_second(self):\n        with self.subTest(value=1): self.fail("adverse subtest")',
+        }
+        for variant,body in variants.items():
+            with self.subTest(variant=variant),tempfile.TemporaryDirectory() as temporary:
+                root=Path(temporary).resolve();output=root/'owned';output.mkdir()
+                module=root/'test_reseal_builder.py'
+                module.write_text('import unittest\nreseal=None\nclass Fixed(unittest.TestCase):\n    def test_first(self): self.assertEqual(1,1)\n'+body+'\n')
+                manifest=root/'bundle.json';manifest.write_text('{}\n')
+                request={'id':'11111111-1111-4111-8111-111111111111','inputs':{
+                    'protocol_bundle':life.file_pin(manifest),'harness_contract':life.file_pin(manifest)}}
+                bundle=SimpleNamespace(binding={'explicit_synthetic_bundle':True},assert_unchanged=lambda:None)
+                with patch.object(life,'h1_contract',return_value={'groups':[]}), \
+                     patch.object(life.canonical,'ProtocolBundleCapture',return_value=nullcontext(bundle)), \
+                     patch.object(life,'tracked_snapshot',return_value={'explicit_synthetic_source':True}), \
+                     contextlib.redirect_stderr(io.StringIO()):
+                    if variant=='success': result=life.run_h1_aggregate(request,output)
+                    else:
+                        with self.assertRaisesRegex(graph.GraphError,'incomplete or adverse'):
+                            life.run_h1_aggregate(request,output)
+                aggregate=life.load(output/'aggregate.json')
+                self.assertEqual(len(aggregate['planned']),2)
+                self.assertEqual(aggregate['executed'],aggregate['planned'])
+                if variant=='success':
+                    self.assertEqual(aggregate['successes'],aggregate['planned']);self.assertEqual(aggregate['adverse'],[])
+                else:
+                    self.assertTrue(aggregate['adverse']);self.assertNotEqual(aggregate['successes'],aggregate['planned'])
+
+
+class HarnessNativeBindingTests(unittest.TestCase):
+    def test_native_receipt_cannot_move_between_cases_recipes_or_adversaries(self):
+        # Real retained-file/hash/schema boundaries; the process/source values
+        # below are explicit test doubles, never native execution evidence.
+        from scripts.masterpiece import graph_lifecycle as life
+        import copy
+        with tempfile.TemporaryDirectory() as temporary:
+            stage=Path(temporary).resolve();leaf=stage/'native-0000';leaf.mkdir()
+            for name in ('stdout','stderr'):(leaf/name).write_bytes(b'fixture')
+            bundle={'explicit_fixture_bundle':True};owner={'explicit_fixture_owner':True}
+            recipe={'toolchain':{'explicit_fixture':True},'mutation':None}
+            recipe_path=stage/'recipe.json';life.write_new(recipe_path,recipe)
+            request={'id':'11111111-1111-4111-8111-111111111111'}
+            group={'id':'fixed-native-group','execution_root':'/private/fixture'}
+            expected={'tests':['test_reseal_builder.Fixed.test_native'],'adversaries':[
+                {'id':'fixed-adverse','role':'mutation_red','expected_refusal':'exact refusal',
+                 'tests':['test_reseal_builder.Fixed.test_native'],'recipe':life.file_pin(recipe_path)}]}
+            reviewed={'roles':{role:recipe for role in life.H1_ROLES}}
+            source={'explicit_fixture_source':True}
+            intent={'kind':'H1_NATIVE_PROCESS_INTENT_V1','operation_id':request['id'],
+                'case':expected['tests'][0],'group':group['id'],'role':'test_green','adversary':None,
+                'execution_root':group['execution_root'],'recipe_sha256':life.digest(recipe),
+                'source':source,'bundle':bundle,'owner_process':owner}
+            receipt={'kind':'H1_NATIVE_PROCESS_RECEIPT_V1','intent':None,'exit_code':0,
+                'children':[{'pid':4242,'exit_code':0}],'settled':True,
+                'stdout':life.file_pin(leaf/'stdout'),'stderr':life.file_pin(leaf/'stderr'),
+                'refusal':None,'toolchain':recipe['toolchain'],'source_before':source,'source_after':source}
+            row={'role':'test_green','process_receipt':None,'stdout':receipt['stdout'],'stderr':receipt['stderr'],
+                'native_reports':[receipt['stdout']],'toolchain':recipe['toolchain'],
+                'source_before':source,'source_after':source,'mutation':None}
+            def check(changed_intent=None,changed_receipt=None,changed_row=None):
+                actual_intent=changed_intent if changed_intent is not None else intent
+                (leaf/'intent.json').write_bytes(life.canonical.canonical_bytes(actual_intent)+b'\n')
+                actual_receipt=copy.deepcopy(changed_receipt if changed_receipt is not None else receipt)
+                actual_receipt['intent']=life.file_pin(leaf/'intent.json')
+                (leaf/'receipt.json').write_bytes(life.canonical.canonical_bytes(actual_receipt)+b'\n')
+                actual_row=copy.deepcopy(changed_row if changed_row is not None else row)
+                actual_row['process_receipt']=life.file_pin(leaf/'receipt.json')
+                return life._h1_bound_native_row(request,group,expected,actual_row,reviewed,
+                    set(expected['tests']),bundle,owner,stage)
+            self.assertEqual(check()[1],intent)
+            for key,value in [('recipe_sha256','0'*64),('case','test_reseal_builder.Other.test_native'),
+                    ('adversary','fixed-adverse'),('execution_root','/private/other'),
+                    ('bundle',{'forged':True}),('owner_process',{'other':True})]:
+                with self.subTest(intent=key),self.assertRaises(graph.GraphError):
+                    changed=copy.deepcopy(intent);changed[key]=value;check(changed_intent=changed)
+            for key,value in [('toolchain',{'other':True}),('source_after',{'other':True})]:
+                with self.subTest(receipt=key),self.assertRaises(graph.GraphError):
+                    changed=copy.deepcopy(receipt);changed[key]=value;check(changed_receipt=changed)
+            for key,value in [('toolchain',{'other':True}),('source_after',{'other':True}),('mutation',{'other':True})]:
+                with self.subTest(row=key),self.assertRaises(graph.GraphError):
+                    changed=copy.deepcopy(row);changed[key]=value;check(changed_row=changed)
+            adverse={k:v for k,v in row.items() if k in {'role','process_receipt','stdout','stderr','native_reports'}}
+            adverse.update(id='fixed-adverse',role='restore_green',expected_refusal='exact refusal')
+            with self.assertRaisesRegex(graph.GraphError,'role/refusal'):check(changed_row=adverse)

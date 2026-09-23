@@ -431,6 +431,16 @@ class TaskDeclarationTests(unittest.TestCase):
                     self.build()
             self.contract["tasks"][0][field] = original
 
+    def test_harness_children_reject_malformed_write_paths(self):
+        original = copy.deepcopy(self.contract)
+        for task_id in ('H1-HARNESS', 'H2-LAUNCHER-RECOVERY'):
+            with self.subTest(task_id=task_id):
+                self.contract = copy.deepcopy(original)
+                task = next(item for item in self.contract['tasks'] if item['id'] == task_id)
+                task['write_paths'] = [{}]
+                with self.assertRaisesRegex(graph.GraphError, 'nonempty intended write paths'):
+                    self.build()
+
     def test_reference_bytes_invalidate_task_and_package(self):
         before = self.build()
         after = copy.deepcopy(before)
@@ -477,10 +487,48 @@ class TaskDeclarationTests(unittest.TestCase):
                                 "graph_agent_topology.py", "test_graph_agent_topology.py",
                                 "dashboard/server.test.mjs", "dashboard/browser.test.mjs"},
         }
+        # Closed lifecycle-harness children are not setup scopes: they never own
+        # the graph projection machinery, so instead of the setup wiring they
+        # must keep the exact declared ceiling reviewed for them here.
+        harness = {
+            "H1-HARNESS": {"scripts/masterpiece/control_plane.py", "scripts/masterpiece/run-round.sh",
+                           "scripts/masterpiece/graph_lifecycle.py", "scripts/masterpiece/graph_authorities.py",
+                           "scripts/masterpiece/test_graph_authorities.py",
+                           "scripts/masterpiece/vitest-proof-reporter.mjs",
+                           "scripts/masterpiece/vitest-proof-reporter.test.mjs",
+                           "scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs",
+                           "scripts/masterpiece/fixtures/vitest-proof/native.fixture.mjs",
+                           "scripts/masterpiece/fixtures/vitest-proof/vitest.config.mjs",
+                           "docs/architecture/ENGINEERING_GRAPH.md",
+                           "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+                           "docs/audit/VERIFICATION.md", "scripts/masterpiece/README.md"},
+            "H2-LAUNCHER-RECOVERY": {"scripts/masterpiece/control_plane.py", "scripts/masterpiece/run-round.sh",
+                                     "scripts/masterpiece/graph_lifecycle.py", "scripts/masterpiece/graph_authorities.py",
+                                     "scripts/masterpiece/test_graph_authorities.py",
+                                     "docs/architecture/ENGINEERING_GRAPH.md",
+                                     "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+                                     "docs/audit/VERIFICATION.md", "scripts/masterpiece/README.md"},
+        }
+        projection = {"scripts/masterpiece/engineering_graph.py", "scripts/masterpiece/engineering-graph.json",
+                      "scripts/masterpiece/graph_check_worker.py", "scripts/masterpiece/graph_tasks.py",
+                      "scripts/masterpiece/engineering_graph_runtime.py", "scripts/masterpiece/graph_completion.py",
+                      "scripts/masterpiece/graph_scope_policy.py", "scripts/masterpiece/graph_admission.py",
+                      "scripts/masterpiece/graph_controller.py", "scripts/masterpiece/test_engineering_graph.py",
+                      "scripts/ci-local-gates.sh"}
         for task in self.contract["tasks"]:
             if task["id"] == "BP-REVIEW-CAPTURE":
                 self.assertNotIn(task["id"], graph_tasks.SETUP_TASKS)
                 continue  # Its exact documentation ceiling is tested separately above.
+            if task["id"] in harness:
+                with self.subTest(task=task["id"]):
+                    self.assertNotIn(task["id"], graph_tasks.SETUP_TASKS)
+                    self.assertEqual(set(task["write_paths"]), harness[task["id"]],
+                                     "harness child must keep its exact reviewed write ceiling")
+                    self.assertFalse(set(task["write_paths"]) & projection,
+                                     "harness work must not claim graph projection authority")
+                continue
+            self.assertIn(task["id"], supporting,
+                          "every declared task needs a reviewed supporting-path ceiling")
             with self.subTest(task=task["id"]):
                 required = common | {f"scripts/masterpiece/{path}" for path in supporting[task["id"]]}
                 if task["id"] == "GRAPH-TASKS":

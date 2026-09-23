@@ -7,7 +7,7 @@ from scripts.masterpiece import engineering_graph as graph
 from scripts.masterpiece import engineering_graph_runtime as runtime
 from scripts.masterpiece import graph_handoffs as handoffs
 from scripts.masterpiece import graph_product_tasks as product_tasks
-from scripts.masterpiece.graph_tasks import is_capture_task
+from scripts.masterpiece.graph_tasks import is_harness_task, is_capture_task
 
 TASK = "GRAPH-TASKS"
 CRITERIA = ["GE-TASKS-001", "GE-TASKS-002", "GE-TASKS-003", "GE-TASKS-004"]
@@ -65,7 +65,7 @@ def permitted_handoff(record, value):
     # or implementation permission. Graph construction validates the generated
     # closed Blueprint catalogue before this predicate is reached.
     reconciliation = product_tasks.is_reconciliation_task(active)
-    if not (setup or reconciliation or product_tasks.is_development_task(active) or is_capture_task(active)):
+    if not (setup or reconciliation or product_tasks.is_development_task(active) or is_capture_task(active) or is_harness_task(active)):
         raise graph.GraphError("bootstrap cannot borrow product or owner authority")
     pending, seen = [record["node"]], set()
     while pending:

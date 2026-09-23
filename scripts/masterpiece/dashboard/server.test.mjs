@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { spawn } from 'node:child_process';
 import { mkdtemp, writeFile, readFile, mkdir, chmod, realpath, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -243,9 +244,22 @@ test('slow collectors do not block HTTP or multiply lanes', async t => {
 
 test('slow renderer freshness cannot block the read-only state response', { timeout: 5000 }, async t => {
   const boundAssets = new Map(assets);
-  let resolveStatus;
-  const pending = new Promise(resolve => { resolveStatus = resolve; });
-  boundAssets.rendererStatus = () => pending;
+  let latest, aborted = 0;
+  boundAssets.rendererStatus = signal => {
+    if (latest) return Promise.resolve(latest);
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        latest = { state: 'CURRENT_BUILD', input_sha256: 'a'.repeat(64),
+          artifact_sha256: 'b'.repeat(64), source_sha256: 'c'.repeat(64) };
+        resolve(latest);
+      }, RENDERER_STATUS_TIMEOUT_MS + 250);
+      signal.addEventListener('abort', () => {
+        aborted += 1;
+        clearTimeout(timer);
+        reject(new Error('freshness probe cancelled by response deadline'));
+      }, { once: true });
+    });
+  };
   const viewer = await startDashboard({ port: 0, collector: async view => fixture(view), assets: boundAssets, intervals });
   t.after(() => viewer.close());
   const response = await Promise.race([
@@ -256,9 +270,50 @@ test('slow renderer freshness cannot block the read-only state response', { time
   assert.equal(response.status, 200);
   assert.equal(renderer.server_state, 'UNAVAILABLE');
   assert.equal(renderer.state, 'RELOAD_REQUIRED');
-  resolveStatus({ state: 'CURRENT_BUILD', input_sha256: 'a'.repeat(64), artifact_sha256: 'b'.repeat(64), source_sha256: 'c'.repeat(64) });
+  await until(() => latest !== undefined, 1000);
   const recovered = JSON.parse((await request(viewer, '/api/state', { headers: { 'X-Brightpath-Renderer': 'a'.repeat(64) } })).body).renderer;
+  assert.equal(recovered.server_state, 'CURRENT_BUILD');
   assert.equal(recovered.state, 'CURRENT_BUILD');
+  assert.equal(aborted, 0);
+});
+
+test('viewer process exits after close cancels an active renderer freshness probe', { timeout: 7000 }, async () => {
+  const source = `
+    import { startDashboard } from ${JSON.stringify(new URL('./server.mjs', import.meta.url).href)};
+    const assets = new Map([['/', { type: 'text/html', body: '<!doctype html>' }]]);
+    let started;
+    const activated = new Promise(resolve => { started = resolve; });
+    assets.rendererStatus = signal => new Promise((resolve, reject) => {
+      const keepAlive = setInterval(() => {}, 1000);
+      console.log('PROBE_STARTED');
+      started();
+      signal?.addEventListener('abort', () => {
+        clearInterval(keepAlive);
+        reject(new Error('probe cancelled'));
+      }, { once: true });
+    });
+    const collector = mode => Promise.resolve({ read_only: true, mode,
+      observed_at: new Date().toISOString(),
+      data: mode === 'activity' ? { validation: 'NOT_REVALIDATED', attempts: [], ownership: null } : {} });
+    const viewer = await startDashboard({ port: 0, collector, assets });
+    void fetch(viewer.url + '/api/state').catch(() => {});
+    await activated;
+    await viewer.close();
+    console.log('CLOSED');
+  `;
+  const child = spawn(process.execPath, ['--input-type=module', '-e', source],
+    { stdio: ['ignore', 'pipe', 'pipe'] });
+  let stdout = '', stderr = '';
+  child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
+  child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
+  const result = await new Promise(resolve => {
+    const deadline = setTimeout(() => { child.kill('SIGKILL'); resolve({ timeout: true }); }, 4000);
+    child.once('close', (code, signal) => { clearTimeout(deadline); resolve({ code, signal }); });
+    child.once('error', error => { clearTimeout(deadline); resolve({ error }); });
+  });
+  assert.deepEqual(result, { code: 0, signal: null }, `viewer did not drain its renderer probe: ${stdout} ${stderr}`);
+  assert.match(stdout, /PROBE_STARTED/);
+  assert.match(stdout, /CLOSED/);
 });
 
 test('errors retain last good data with explicit unavailability and redact local paths', async t => {

@@ -1,6 +1,6 @@
 """Real Git/SQLite/process boundaries; reviewer and prerequisite fixtures are synthetic."""
 import base64
-from contextlib import closing, redirect_stdout
+from contextlib import closing, nullcontext, redirect_stdout
 import fcntl
 import hashlib
 import io
@@ -12,6 +12,7 @@ import signal
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 import uuid
@@ -25,8 +26,163 @@ from scripts.masterpiece import graph_handoffs as handoffs
 from scripts.masterpiece import graph_workspace as workspace
 from scripts.masterpiece import graph_repairs as repairs
 from scripts.masterpiece import graph_controller as controller
+from scripts.masterpiece import graph_completion as completion
 from scripts.masterpiece.graph_dashboard import node_executable
 from scripts.masterpiece import test_graph_scopes as fixtures
+
+
+class SetupInstallationTests(unittest.TestCase):
+    """The exceptional installation bridge cannot bypass source or completion review."""
+
+    def fixture(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        home = Path(temporary.name).resolve()
+        root, evidence = home / 'repository', home / 'candidate-evidence'
+        root.mkdir(); evidence.mkdir()
+        source = 'scripts/masterpiece/graph_execution.py'
+        integration = 'docs/audit/VERIFICATION.md'
+        parity = 'AGENTS.md'
+        plans = [
+            ('GRAPH-EXECUTION', 'SOURCE', [(source, b'E0', b'E1')]),
+            ('GRAPH-INTEGRATION', 'SOURCE', [(integration, b'I0', b'I1')]),
+            ('GRAPH-TOOL-PARITY', 'SOURCE', [(parity, b'P0', b'P1')]),
+            ('GRAPH-DASHBOARD', 'VIEWER_CORRECTION',
+             [(name, b'D0:' + name.encode(), b'D1:' + name.encode()) for name in execution.INSTALL_D_OWNERS]),
+            ('GRAPH-EXECUTION', 'CONTRACT_DELTA', [(source, b'E1', b'E2')]),
+        ]
+        steps, pinned, final = [], [], {}
+        for index, (task, stage, changes) in enumerate(plans):
+            candidate = {'changes': [{'path': name, 'after_base64': base64.b64encode(after).decode()}
+                                     for name, _, after in changes]}
+            candidate_path = evidence / f'candidate-{index}.json'
+            candidate_path.write_text(json.dumps(candidate))
+            candidate_sha = hashlib.sha256(candidate_path.read_bytes()).hexdigest()
+            manifest = {'candidate_sha256': candidate_sha,
+                        'paths': [{'path': name, 'baseline_sha256': hashlib.sha256(before).hexdigest(),
+                                   'after_sha256': hashlib.sha256(after).hexdigest()}
+                                  for name, before, after in changes]}
+            manifest_path = evidence / f'manifest-{index}.json'
+            manifest_path.write_text(json.dumps(manifest))
+            manifest_sha = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+            steps.append({'task': task, 'stage': stage, 'candidate_path': str(candidate_path),
+                          'candidate_sha256': candidate_sha, 'manifest_path': str(manifest_path),
+                          'manifest_sha256': manifest_sha})
+            pinned.append((task, stage, candidate_sha, manifest_sha))
+            final.update({name: after for name, _, after in changes})
+        for name, content in final.items():
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+        owners = {
+            'GRAPH-EXECUTION': {source, *(name for name, owner in execution.INSTALL_D_OWNERS.items()
+                                         if owner == 'GRAPH-EXECUTION')},
+            'GRAPH-INTEGRATION': {integration}, 'GRAPH-TOOL-PARITY': {parity},
+            'GRAPH-DASHBOARD': {name for name, owner in execution.INSTALL_D_OWNERS.items()
+                                if owner == 'GRAPH-DASHBOARD'},
+        }
+        nodes = {task: {'payload': {'write_paths': sorted(paths)}} for task, paths in owners.items()}
+        return root, steps, pinned, nodes
+
+    def test_exact_image_chain_refuses_tampering_and_source_drift(self):
+        root, steps, pinned, nodes = self.fixture()
+        with patch.object(graph, 'ROOT', root), patch.object(graph, 'validate', return_value=(nodes, {}, [])), \
+                patch.object(execution, 'INSTALL_STEPS', pinned):
+            installed = execution._installation_steps({}, steps)
+            self.assertEqual(len(installed), 5)
+            candidate = Path(steps[0]['candidate_path'])
+            original = candidate.read_bytes()
+            try:
+                candidate.write_bytes(original + b' ')
+                with self.assertRaisesRegex(graph.GraphError, 'artifact changed'):
+                    execution._installation_steps({}, steps)
+            finally:
+                candidate.write_bytes(original)
+            manifest = Path(steps[0]['manifest_path'])
+            original_manifest = manifest.read_bytes()
+            try:
+                manifest.write_bytes(original_manifest + b' ')
+                with self.assertRaisesRegex(graph.GraphError, 'artifact changed'):
+                    execution._installation_steps({}, steps)
+            finally:
+                manifest.write_bytes(original_manifest)
+            path = root / 'scripts/masterpiece/graph_execution.py'
+            path.write_bytes(b'unreviewed source drift')
+            with self.assertRaisesRegex(graph.GraphError, 'differs from attested'):
+                execution._installation_steps({}, steps)
+
+    def test_failed_final_receipt_cannot_create_installation_request(self):
+        from scripts.masterpiece import graph_bootstrap
+        with patch.object(runtime, 'safe_directory', side_effect=lambda path: path), \
+                patch.object(runtime, 'lease', return_value=nullcontext()), \
+                patch.object(graph, 'build', return_value={}), \
+                patch.object(graph_bootstrap, 'checks', side_effect=graph.GraphError('failed final runtime')), \
+                patch.object(runtime, 'connect', side_effect=AssertionError('no review storage write')):
+            with self.assertRaisesRegex(graph.GraphError, 'failed final runtime'):
+                execution.prepare_installation(Path('/private/evidence'), 'owner', 'other-reviewer',
+                                               'handoff', 0, {'kind': 'GRAPH_SETUP_INSTALLATION_INPUT_V1',
+                                                              'steps': [{}] * 5})
+
+    def test_accepted_installation_history_survives_later_source_change(self):
+        root, steps, pinned, nodes = self.fixture()
+        with patch.object(graph, 'ROOT', root), patch.object(graph, 'validate', return_value=(nodes, {}, [])), \
+                patch.object(execution, 'INSTALL_STEPS', pinned):
+            installed = execution._installation_steps({}, steps)
+        old_binding = 'f' * 64
+        attempts = {'GRAPH-PROJECTION': str(uuid.uuid4()), 'GRAPH-RUNTIME': str(uuid.uuid4())}
+        request = {'id': str(uuid.uuid4()), 'kind': 'GRAPH_SETUP_INSTALLATION_REVIEW_V1',
+                   'reviewer': 'other-reviewer', 'binding': old_binding, 'steps': steps,
+                   'installed': installed, 'attempts': attempts, 'exclusions': execution.INSTALL_EXCLUSIONS}
+        request_sha = graph.digest(request)
+        response = {'request_id': request['id'], 'request_sha256': request_sha,
+                    'reviewer': request['reviewer'], 'binding': old_binding,
+                    'steps': [{'task': item['task'], 'stage': item['stage'],
+                               'paths': [path['path'] for path in item['paths']],
+                               'boundary': 'Exact installed image', 'evidence': 'Reviewed source bytes',
+                               'falsifier': 'Changed candidate or manifest'} for item in installed],
+                    'findings': [], 'in_scope_limitations': [], 'exclusions': execution.INSTALL_EXCLUSIONS}
+        raw = json.dumps(response)
+        row = {'id': request['id'], 'request': json.dumps(request), 'request_sha': request_sha,
+               'response': raw, 'response_sha': hashlib.sha256(raw.encode()).hexdigest()}
+        retained, artifacts = [], {}
+        for task, identifier in attempts.items():
+            report, log = root.parent / (identifier + '.json'), root.parent / (identifier + '.log')
+            report.write_bytes(b'old passed report'); log.write_bytes(b'old passed log')
+            retained.append({'id': identifier, 'task': task, 'state': 'PASSED', 'exit_code': 0,
+                             'binding': old_binding, 'report_sha': hashlib.sha256(report.read_bytes()).hexdigest(),
+                             'log_sha': hashlib.sha256(log.read_bytes()).hexdigest()})
+            artifacts[(identifier, 'result.json')] = report
+            artifacts[(identifier, 'output.log')] = log
+        (root / 'scripts/masterpiece/graph_execution.py').write_bytes(b'later reviewed engineering work')
+        with patch.object(graph, 'ROOT', root), patch.object(graph, 'build', side_effect=AssertionError('historical source need not match')), \
+                patch.object(execution, 'INSTALL_STEPS', pinned), \
+                patch.object(runtime, 'safe_directory', side_effect=lambda path: path), \
+                patch.object(runtime, 'connect', return_value=nullcontext(object())), \
+                patch.object(execution, '_installation_row', return_value=row), \
+                patch.object(runtime, 'rows', return_value=retained), \
+                patch.object(runtime, 'artifact', side_effect=lambda directory, attempt, name: artifacts[(attempt['id'], name)]):
+            historical = execution.installation_history(root.parent)
+        self.assertEqual(historical['state'], 'ACCEPTED_INSTALLATION_HISTORY')
+        history, _ = completion._history_from_inputs({}, 'GRAPH-EXECUTION', ([], {}, {}), installation=historical)
+        self.assertEqual(completion.implementation_scopes(history), [history[0]['id']])
+
+    def test_attested_installation_still_requires_task_completion_review(self):
+        evidence = {'state': 'ACCEPTED_INSTALLATION_HISTORY', 'request_id': str(uuid.uuid4()),
+                    'request_sha256': 'a' * 64, 'review_sha256': 'b' * 64,
+                    'members': ['GRAPH-EXECUTION', 'GRAPH-INTEGRATION', 'GRAPH-TOOL-PARITY']}
+        history, _ = completion._history_from_inputs({}, 'GRAPH-EXECUTION', ([], {}, {}),
+                                                      installation=evidence)
+        self.assertEqual(history[0]['purpose'], 'ATTESTED_INSTALLATION')
+        self.assertEqual(completion.implementation_scopes(history), [history[0]['id']])
+        nodes = {'GRAPH-EXECUTION': {'kind': 'task'}}
+        with patch.object(graph, 'validate', return_value=(nodes, {'GRAPH-EXECUTION': set()}, ['GRAPH-EXECUTION'])), \
+                patch.object(completion, 'completion_targets', return_value=['GRAPH-EXECUTION']), \
+                patch.object(completion, 'target', return_value={'trace': {}}), \
+                patch.object(completion, 'base_available', return_value={}):
+            projected = completion.project(Path('/private/evidence'), {}, ('binding', {}, []), [],
+                                           {'GRAPH-EXECUTION': (history, [])}, {})
+        self.assertEqual(projected['tasks'][0]['state'], 'NOT_ADMITTED')
+        self.assertIn('no independent task-completion review', projected['tasks'][0]['reason'])
 
 
 class ExecutionTests(unittest.TestCase):
@@ -1268,3 +1424,414 @@ with scope_declaration_fixture():
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class LifecycleProcessTests(unittest.TestCase):
+    def test_owned_child_waits_for_actual_parent_acknowledgement(self):
+        # Only the producer/source oracles are synthetic. SQLite INTENT/STARTED,
+        # inherited lease, actual fresh process, pipes, acknowledgement and
+        # child-authored result are the installed lifecycle implementation.
+        from scripts.masterpiece import graph_lifecycle as life
+        from scripts.masterpiece.test_graph_controller import lifecycle_request
+        import os, select, subprocess, sys, json, tempfile
+        from pathlib import Path
+        for permit in (False,True):
+            with self.subTest(permit=permit), tempfile.TemporaryDirectory() as temporary:
+                directory=Path(temporary).resolve();runtime.initialize(directory)
+                request=lifecycle_request();request['canonical_before']['node']=life.file_pin(Path(sys.executable).resolve())
+                stable={'source':{'head':'a'*40,'manifest':[]},'modes':{},'controls':{}}
+                request['canonical_before'].update(stable)
+                with runtime.connect(directory,writable=True) as db:
+                    life.initialize_tables(db)
+                    db.execute(f'INSERT INTO {life.RECORDS} VALUES (?,?,?)',(request['id'],json.dumps(request),life.digest(request)))
+                life.append_event(directory,request,'INTENT',{'stage':'CENTRAL_RUN','index':0,'request_sha256':life.digest(request)})
+                operation,path=life.stage_paths(directory,request,0);path.mkdir(parents=True)
+                ready_r,ready_w=os.pipe();permit_r,permit_w=os.pipe()
+                with runtime.lease(directory,lifecycle_operation=request['id']) as lease:
+                    launch={'kind':life.KIND,'id':request['id'],'request_sha256':life.digest(request),
+                        'index':0,'stage':'CENTRAL_RUN','lease':life._lease_identity(lease),'parent':life.process_identity()}
+                    life.write_new(path/'launch.json',launch)
+                    code="""import sys,json
+from pathlib import Path
+sys.path.insert(0,sys.argv[1])
+import scripts.masterpiece
+scripts.masterpiece.__path__=[sys.argv[2],*scripts.masterpiece.__path__]
+from scripts.masterpiece import graph_lifecycle as m
+m.current_fence=lambda *a,**k: None
+m.controls=lambda *a: {}
+m.current_owner=lambda *a: None
+m.tracked_snapshot=lambda *a: json.loads(sys.argv[8])
+def producer(directory,record,path,lease):
+    (path/'executed').write_text('explicit synthetic producer')
+    return {'fixture_only':True}
+m.producer=producer
+m.owned_stage(Path(sys.argv[3]),sys.argv[4],0,int(sys.argv[5]),int(sys.argv[6]),int(sys.argv[7]))
+"""
+                    child=subprocess.Popen([sys.executable,'-I','-B','-c',code,str(Path(life.canonical.__file__).resolve().parents[2]),
+                        str(Path(life.__file__).parent),str(directory),request['id'],str(lease),str(ready_w),str(permit_r),json.dumps(stable)],
+                        pass_fds=(lease,ready_w,permit_r),start_new_session=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+                    os.close(ready_w);os.close(permit_r)
+                    try:
+                        self.assertTrue(select.select([ready_r],[],[],10)[0], 'owned child must announce before producer')
+                        raw=os.read(ready_r,4096)
+                        if not raw:
+                            out,err=child.communicate();self.fail('owned child exited before handshake: '+err.decode())
+                        owned=graph.strict_json(raw);self.assertFalse((path/'executed').exists())
+                        if permit:
+                            life.append_event(directory,request,'STARTED',{'owned':owned})
+                            life.write_new(path/'ack.json',{'owned_sha256':life.digest(owned),
+                                'request_sha256':life.digest(request),'stage':'CENTRAL_RUN','index':0})
+                            os.write(permit_w,b'G')
+                        os.close(permit_w);permit_w=None
+                        stdout,stderr=child.communicate()
+                        self.assertEqual(child.returncode,0 if permit else 1,stderr.decode())
+                        self.assertEqual((path/'executed').exists(),permit)
+                        self.assertEqual((path/'result.json').exists(),permit)
+                        if permit:
+                            result=life.load(path/'result.json')
+                            self.assertEqual(result['origin'],{'kind':'ACKNOWLEDGED_CHILD_RESULT'})
+                            self.assertEqual(result['owned_sha256'],life.digest(owned))
+                            self.assertEqual(life.load(path/'before.json'),stable)
+                    finally:
+                        if child.poll() is None:
+                            os.killpg(child.pid,9);child.communicate()
+                        os.close(ready_r)
+                        if permit_w is not None:os.close(permit_w)
+
+
+    def test_central_producer_creates_exact_private_directory_and_refuses_reuse(self):
+        from scripts.masterpiece import graph_lifecycle as life, central_verification
+        import stat, tempfile
+        with tempfile.TemporaryDirectory() as temporary:
+            shared = Path(temporary).resolve()
+            identifier = str(uuid.uuid4())
+            request = {'id': identifier, 'stages': ['CENTRAL_RUN'], 'inputs': {},
+                'canonical_before': {'central': {'source_sha256': 'a' * 64, 'state_sha256': 'b' * 64}}}
+            record = {'request': request, 'stage_index': 0}
+            output = shared / ('central-' + identifier)
+            calls = []
+
+            def run(root, directory, lock, *, source_sha256, state_sha256):
+                self.assertEqual((root, directory, lock),
+                    (graph.ROOT, output, shared / '.run-round.lock'))
+                self.assertEqual((source_sha256, state_sha256), ('a' * 64, 'b' * 64))
+                self.assertEqual(stat.S_IMODE(directory.lstat().st_mode), 0o700)
+                self.assertEqual(list(directory.iterdir()), [])
+                (directory / 'receipt.json').write_bytes(b'{"fixture":"central"}\n')
+                calls.append('run')
+
+            def validate(root, directory, *, receipt_sha256, require_current_source):
+                self.assertEqual((root, directory, require_current_source), (graph.ROOT, output, True))
+                self.assertEqual(receipt_sha256, hashlib.sha256((output / 'receipt.json').read_bytes()).hexdigest())
+                calls.append('validate')
+                return {'validated': 'central'}
+
+            with patch.object(life, 'canonical_namespace', return_value=shared), \
+                    patch.object(central_verification, 'run', side_effect=run), \
+                    patch.object(central_verification, 'validate', side_effect=validate):
+                result = life.producer(shared, record, shared / 'stage', -1)
+                self.assertEqual(result['receipt'], life.file_pin(output / 'receipt.json'))
+                self.assertEqual(result['validated_sha256'], life.digest({'validated': 'central'}))
+                self.assertEqual(calls, ['run', 'validate'])
+                with self.assertRaisesRegex(graph.GraphError, 'already exists'):
+                    life.producer(shared, record, shared / 'stage', -1)
+                linked = dict(request, id=str(uuid.uuid4()))
+                (shared / ('central-' + linked['id'])).symlink_to(output, target_is_directory=True)
+                with self.assertRaisesRegex(graph.GraphError, 'already exists'):
+                    life.producer(shared, {'request': linked, 'stage_index': 0}, shared / 'stage', -1)
+                self.assertEqual(calls, ['run', 'validate'])
+
+    def test_control_publications_refuse_overlapping_canonical_runner_lock(self):
+        from scripts.masterpiece import graph_lifecycle as life
+        import tempfile
+        with tempfile.TemporaryDirectory() as temporary:
+            shared = Path(temporary).resolve()
+            lock = shared / '.run-round.lock'
+            lock.mkdir(mode=0o700)
+            with patch.object(life, 'canonical_namespace', return_value=shared), \
+                    patch.object(life.canonical, 'restart_fresh_generation') as fresh, \
+                    patch.object(life.canonical, 'renew_audit_ledger') as ledger:
+                for stage in ('FRESH_GENERATION', 'LEDGER_WRITE'):
+                    with self.subTest(stage=stage):
+                        record = {'request': {'id': str(uuid.uuid4()), 'stages': [stage],
+                            'inputs': {}, 'canonical_before': {}}, 'stage_index': 0}
+                        with self.assertRaisesRegex(life.canonical.ContractError, 'already held'):
+                            life.producer(shared, record, shared / 'stage', -1)
+                fresh.assert_not_called()
+                ledger.assert_not_called()
+                self.assertTrue(lock.is_dir())
+
+
+class LifecycleRecoveryTests(unittest.TestCase):
+    def test_g12_killed_writer_lock_recovery_and_replaced_lock_refusal(self):
+        from scripts.masterpiece import graph_lifecycle as life
+        import shutil, tempfile, traceback
+        for stage in ('FRESH_GENERATION', 'LEDGER_WRITE'):
+            with self.subTest(stage=stage), tempfile.TemporaryDirectory() as temporary:
+                area = Path(temporary).resolve(); rounds = area / 'rounds'; rounds.mkdir()
+                path = area / 'stage'; path.mkdir(); lock = rounds / '.run-round.lock'
+                control = area / 'root' / (life.STATE_PATH if stage == 'FRESH_GENERATION' else life.LEDGER_PATH)
+                control.parent.mkdir(parents=True); control.write_text('{"prior":true}\n')
+                request = {'id': str(uuid.uuid4()), 'stages': [stage], 'inputs': {},
+                    'control': {}, 'ownership': None}
+                record = {'request': request, 'stage_index': 0, 'state': 'RUNNING'}
+                launch = {'id': request['id'], 'request_sha256': life.digest(request),
+                    'index': 0, 'stage': stage}
+                life.write_new(path / 'launch.json', launch)
+                life.write_new(path / 'before.json', {'source': {'head': 'a' * 40},
+                    'modes': {}, 'controls': {}})
+                ready_read, ready_write = os.pipe(); permit_read, permit_write = os.pipe()
+                child = os.fork()
+                if child == 0:
+                    try:
+                        os.close(ready_read); os.close(permit_write); os.setsid()
+                        owned = {'process': life.process_identity(), 'launch_sha256': life.digest(launch)}
+                        record['owned'] = owned
+                        life.write_new(path / 'owned.json', owned)
+                        os.write(ready_write, b'R'); os.close(ready_write)
+                        if os.read(permit_read, 1) != b'G':
+                            os._exit(74)
+                        os.close(permit_read)
+                        with life.canonical.ExclusiveLock(lock):
+                            life.write_g12_lock_intent(record, path, lock)
+                            life.canonical.atomic_json(control, {'produced': stage})
+                            os._exit(73)  # Real atomic control write, before lock exit or producer result.
+                    except BaseException:
+                        (path / 'child-error.txt').write_text(traceback.format_exc())
+                        os._exit(76)
+                os.close(ready_write); os.close(permit_read)
+                try:
+                    self.assertEqual(os.read(ready_read, 1), b'R')
+                    owned = life.load(path / 'owned.json'); record['owned'] = owned
+                    life.write_new(path / 'ack.json', {'owned_sha256': life.digest(owned),
+                        'request_sha256': life.digest(request), 'stage': stage, 'index': 0})
+                    os.write(permit_write, b'G'); os.close(permit_write); permit_write = None
+                    _, status = os.waitpid(child, 0); child = None
+                    self.assertEqual(os.waitstatus_to_exitcode(status), 73,
+                        (path / 'child-error.txt').read_text() if (path / 'child-error.txt').exists() else 'child failed')
+                finally:
+                    os.close(ready_read)
+                    if permit_write is not None:
+                        os.close(permit_write)
+                    if child is not None:
+                        os.killpg(child, 9); os.waitpid(child, 0)
+                self.assertTrue(lock.is_dir())
+                self.assertTrue((path / 'g12-lock-intent.json').is_file())
+                self.assertFalse((path / 'result.json').exists())
+                exact, inode = control.read_bytes(), control.stat().st_ino
+                self.assertEqual(exact, life.canonical.canonical_bytes({'produced': stage}) + b'\n')
+                with patch.object(life, 'canonical_namespace', return_value=rounds):
+                    displaced = rounds / 'original-dead-lock'
+                    lock.rename(displaced)
+                    lock.mkdir(); (lock / 'owner').write_bytes((displaced / 'owner').read_bytes())
+                    with self.assertRaisesRegex(graph.GraphError, 'replaced'):
+                        life.retain_dead_g12_lock(record, path, required=True)
+                    self.assertFalse((path / 'recovered-g12-lock').exists())
+                    shutil.rmtree(lock); displaced.rename(lock)
+                    life.retain_dead_g12_lock(record, path, required=True)
+                    life.retain_dead_g12_lock(record, path, required=True)
+                    self.assertFalse(lock.exists())
+                    self.assertTrue((path / 'recovered-g12-lock' / 'owner').is_file())
+                    self.assertFalse((path / 'result.json').exists())  # Retirement is not success or retry.
+                    self.assertEqual((control.read_bytes(), control.stat().st_ino), (exact, inode))
+                    life.runner_idle()
+
+    def test_g12_afterimage_recovery_derives_exact_bytes_without_rewriting(self):
+        from scripts.masterpiece import graph_lifecycle as life
+        import tempfile,copy
+        def git(root,*args):
+            return subprocess.run(['git',*args],cwd=root,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE).stdout
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary).resolve()/'root';root.mkdir();evidence=root.parent/'evidence';evidence.mkdir()
+            git(root,'init','-q');git(root,'config','user.email','fixture@example.invalid');git(root,'config','user.name','Fixture')
+            (root/life.STATE_PATH).parent.mkdir(parents=True);(root/life.STATE_PATH).write_text('{"prior":1}\n')
+            (root/life.LEDGER_PATH).write_text('{"fixture":true}\n');(root/'source').write_text('stable')
+            git(root,'add','.');git(root,'commit','-qm','before')
+            before=life.tracked_snapshot(root);path=evidence/'stage';path.mkdir()
+            life.write_new(path/'before.json',before);life.write_new(path/'launch.json',{'index':0})
+            value={'derived_by_explicit_canonical_fixture':True}
+            raw=life.canonical.canonical_bytes(value)+b'\n';(root/life.STATE_PATH).write_bytes(raw)
+            inode=(root/life.STATE_PATH).stat().st_ino
+            record={'stage_index':0,'request':{'stages':['FRESH_GENERATION'],'inputs':{'reason':'fixture'},'control':{},'ownership':None}}
+            with patch.object(life.graph,'ROOT',root),patch.object(life,'controls',return_value={}), \
+                 patch.object(life,'current_owner',return_value=None), \
+                 patch.object(life.canonical,'derive_fresh_generation',return_value=value,create=True) as derive:
+                result=life.derive_g12_afterimage(evidence,record,path)
+                self.assertEqual(result['value_sha256'],life.digest(value))
+                self.assertEqual((root/life.STATE_PATH).read_bytes(),raw)
+                self.assertEqual((root/life.STATE_PATH).stat().st_ino,inode)
+                self.assertEqual(derive.call_args.kwargs['expected_head'],before['source']['head'])
+                (root/life.STATE_PATH).write_text('{"forged":true}\n')
+                with self.assertRaisesRegex(graph.GraphError,'exact canonically derived'):
+                    life.derive_g12_afterimage(evidence,record,path)
+                (root/life.STATE_PATH).write_bytes(raw);(root/'source').write_text('unrelated drift')
+                with self.assertRaisesRegex(graph.GraphError,'unrelated source'):
+                    life.derive_g12_afterimage(evidence,record,path)
+
+    def test_legacy_control_writers_recover_exact_owned_publication_after_crash(self):
+        """Real Git, acknowledged child, canonical writes and death; proof approvals are explicit fixtures."""
+        import copy, tempfile, traceback
+        from contextlib import ExitStack
+        from scripts.masterpiece import graph_lifecycle as life
+        cp = life.canonical
+        def git(root, *args):
+            return subprocess.run(['git', *args], cwd=root, check=True,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
+        for stage in ('ANCHOR_ACTIVATE', 'REPEAT_ADVANCE', 'BOOTSTRAP_WRITE'):
+            with self.subTest(stage=stage), tempfile.TemporaryDirectory(prefix='g01-legacy-publication-fixture-') as temporary:
+                area=Path(temporary).resolve();root=area/'root';root.mkdir();directory=area/'evidence';directory.mkdir()
+                path=directory/'stage';path.mkdir();rounds=directory/'rounds';rounds.mkdir();rd=rounds/'R001';rd.mkdir()
+                state_path=root/life.STATE_PATH;state_path.parent.mkdir(parents=True)
+                ledger_path=root/life.LEDGER_PATH;reachable=root/cp.CANONICAL_REACHABLE_PATH
+                (root/'source').write_text('stable source')
+                reachable.write_text('["source"]\n');ledger_path.write_text('{"version":1,"legacy":true}\n')
+                anchor_path=directory/'anchor.json';reconciliation=directory/'reconciliation.json'
+                reconciliation.write_text('{"fixture":"not canonical approval"}\n')
+                source_sha=hashlib.sha256((root/'source').read_bytes()).hexdigest()
+                git(root,'init','-q');git(root,'config','user.email','fixture@example.invalid');git(root,'config','user.name','Fixture')
+                git(root,'add','.');git(root,'commit','-qm','exact original source')
+                # The anchor's origin fingerprint is the canonical producer's own input, so
+                # it must be computed from the very snapshot activate_anchor recomputes:
+                # require_clean_snapshot's manifest is every tracked path minus
+                # MUTABLE_CONTROL_OUTPUTS (state.json, audited_files.json) unioned with the
+                # anchor's assigned paths -- i.e. 'source' AND the tracked canonical
+                # reachable inventory, not 'source' alone.
+                snapshot=cp.require_clean_snapshot(root,explicit_paths=['source'])
+                source_digests={item['path']:item['sha256'] for item in snapshot['manifest']}
+                assert source_digests['source']==source_sha
+                anchor={'anchor_id':'fixture-anchor','question_fingerprint':'a'*64,
+                    'origin':{'evidence_root':str(rd),'dispatch':{'path':'_dispatch.json'},
+                        'audit_input_fingerprint':cp.audit_input_fingerprint(source_digests)},
+                    'tasks':[{'assigned_paths':['source']}]}
+                anchor_path.write_text(json.dumps(anchor))
+                prior={'round':1,'known_open':[],'unchanged_user_field':{'keep':[1,2]},
+                    'consecutive_zero_rounds':0,'next_round_plan':{'round':1,'mode':'fresh_sweep','status':'READY'}}
+                if stage=='REPEAT_ADVANCE':
+                    prior['masterpiece_control']={'active_anchor':{'path':str(anchor_path),'sha256':cp.sha256_file(anchor_path),
+                        'anchor_id':anchor['anchor_id'],'question_fingerprint':anchor['question_fingerprint'],'first_repeat_round':1},
+                        'r122_reconciliation':{'path':str(reconciliation),'sha256':cp.sha256_file(reconciliation)},
+                        'qualified_repeats':[],'status':'ANCHOR_ACTIVE'}
+                    prior['next_round_plan']={'round':1,'mode':'repeat_sweep','anchor_path':str(anchor_path),
+                        'anchor_id':anchor['anchor_id'],'question_fingerprint':anchor['question_fingerprint'],'status':'READY'}
+                cp.atomic_json(state_path,prior)
+                git(root,'add','-A');git(root,'commit','-qm','exact original control')
+                before=life.tracked_snapshot(root)
+                dispatch={'round':1,'round_dir':str(rd),'source':{'head':before['source']['head'],
+                    'pre_tree_fingerprint':'b'*64},'matrix_fingerprint':'c'*64,
+                    'tasks':[{'id':'sweep','kind':'sweep','assigned_files':[{'path':'source'}]}]}
+                cp.atomic_json(rd/'_dispatch.json',dispatch)
+                receipt={'round':1,'dispatch':{'matrix_fingerprint':'c'*64},'source':{'pre_fingerprint':'d'*64}}
+                cp.atomic_json(rd/'_qualification.json',receipt)
+                dispatch_pin=life.file_pin(rd/'_dispatch.json')
+                values={'SWEEP_RUN':{'round_dir':str(rd),'dispatch':dispatch_pin},
+                    'ANCHOR_FREEZE':{'anchor':life.file_pin(anchor_path)},
+                    'REPEAT_QUALIFY':{'qualification':life.file_pin(rd/'_qualification.json')}}
+                request={'id':str(uuid.uuid4()),'stages':[stage,'SETTLE_LEDGER' if stage=='BOOTSTRAP_WRITE' else 'SETTLE_STATE'],
+                    'inputs':{'reachable':life.file_pin(reachable),'reconciliation':life.file_pin(reconciliation)},'control':{},'ownership':None}
+                record={'request':request,'stage_index':0,'state':'RUNNING'}
+                launch={'id':request['id'],'request_sha256':life.digest(request),'index':0,'stage':stage}
+                life.write_new(path/'launch.json',launch);life.write_new(path/'before.json',before)
+                validated={'dispatch':dispatch,'artifact_root':rd,'finding_count':0,'reachable':['source'],
+                    'source_digests':{'source':source_sha},'dispatch_sha256':dispatch_pin['sha256']}
+                def fixture_witness(evidence,*args):
+                    # Exact file/tree capture is real; this tiny declared proof is synthetic.
+                    evidence.round(rd);evidence.file(anchor_path);evidence.file(reconciliation)
+                    return copy.deepcopy(prior)
+                def exact_before(_directory,_request,_index,value):
+                    if value!=before:raise graph.GraphError('fixture predecessor changed')
+                with ExitStack() as patches:
+                    for target,name,replacement in [
+                        (life.graph,'ROOT',root),(life,'controls',lambda *a:{}),(life,'current_owner',lambda *a:None),
+                        (life,'canonical_namespace',lambda:rounds),(life,'previous_value',lambda rec,key:values[key]),
+                        (life,'validate_stage_before',exact_before),(life,'_legacy_proof_witness',fixture_witness),
+                        (cp,'validate_current_audit_coverage',lambda *a:None),(cp,'validate_reconciliation',lambda *a:{}),
+                        (cp,'validate_anchor',lambda *a:copy.deepcopy(anchor)),
+                        (cp,'validate_masterpiece_state',lambda *a,**k:copy.deepcopy(prior)),
+                        (cp,'_validate_masterpiece_aggregate',lambda value,*a,**k:value),
+                        (cp,'validate_qualification_receipt',lambda *a,**k:copy.deepcopy(receipt)),
+                        (cp,'validate_historical_qualification_receipt',lambda *a,**k:copy.deepcopy(receipt)),
+                        (cp,'validate_partition_dispatch',lambda *a,**k:validated),
+                        (cp,'_validate_bootstrap_dispatch_contract',lambda *a:None),
+                        (cp,'_validate_audit_ledger_bootstrap_contents',lambda value,**k:value),
+                        (cp,'_bootstrap_artifact_inventory',lambda *a:[])]:
+                        patches.enter_context(patch.object(target,name,replacement))
+                    ready_r,ready_w=os.pipe();permit_r,permit_w=os.pipe()
+                    child=os.fork()
+                    if child==0:
+                        try:
+                            os.close(ready_r);os.close(permit_w);os.setsid()
+                            owned={'process':life.process_identity(),'launch_sha256':life.digest(launch)}
+                            life.write_new(path/'owned.json',owned);record['owned']=owned
+                            os.write(ready_w,b'R');os.close(ready_w)
+                            if os.read(permit_r,1)!=b'G':os._exit(74)
+                            os.close(permit_r)
+                            original=cp.atomic_json
+                            def publish_then_die(target,value):
+                                original(target,value)
+                                os._exit(73)  # Genuine final atomic write, before producer result/lock exit.
+                            cp.atomic_json=publish_then_die
+                            with life.legacy_publication_boundary(directory,record,path):
+                                life.producer(directory,record,path,-1)
+                            os._exit(75)
+                        except BaseException:
+                            (path/'child-error.txt').write_text(traceback.format_exc())
+                            os._exit(76)
+                    os.close(ready_w);os.close(permit_r)
+                    try:
+                        self.assertEqual(os.read(ready_r,1),b'R')
+                        owned=life.load(path/'owned.json');record['owned']=owned
+                        life.write_new(path/'ack.json',{'owned_sha256':life.digest(owned),
+                            'request_sha256':life.digest(request),'stage':stage,'index':0})
+                        self.assertFalse((path/'control-publication-intent.json').exists())
+                        os.write(permit_w,b'G');os.close(permit_w);permit_w=None
+                        _,status=os.waitpid(child,0);child=None
+                        self.assertEqual(os.waitstatus_to_exitcode(status),73,
+                            (path/'child-error.txt').read_text() if (path/'child-error.txt').exists() else 'unexpected child exit')
+                    finally:
+                        os.close(ready_r)
+                        if permit_w is not None:os.close(permit_w)
+                        if child is not None:
+                            os.killpg(child,9);os.waitpid(child,0)
+                    self.assertFalse((path/'result.json').exists());self.assertFalse((path/'failure.json').exists())
+                    target=ledger_path if stage=='BOOTSTRAP_WRITE' else state_path
+                    exact=target.read_bytes();inode=target.stat().st_ino
+                    result=life.derive_legacy_control_afterimage(directory,record,path)
+                    self.assertEqual(target.read_bytes(),exact);self.assertEqual(target.stat().st_ino,inode)
+                    self.assertEqual(result['value_sha256'],life.digest(json.loads(exact)))
+                    if stage=='REPEAT_ADVANCE':
+                        self.assertTrue((rounds/'.run-round.lock').is_dir())
+                        (rounds/'.run-round.lock'/'foreign').write_text('extra')
+                        with self.assertRaises((graph.GraphError,cp.ContractError)):
+                            life.retain_dead_legacy_lock(directory,record,path)
+                        (rounds/'.run-round.lock'/'foreign').unlink()
+                        life.retain_dead_legacy_lock(directory,record,path)
+                        life.retain_dead_legacy_lock(directory,record,path)
+                        self.assertFalse((rounds/'.run-round.lock').exists())
+                        self.assertTrue((path/'recovered-finalize-lock'/'owner').is_file())
+                    produced={'id':request['id'],'request_sha256':life.digest(request),'stage':stage,'index':0,
+                        'owned_sha256':life.digest(owned),'before':before,
+                        'origin':{'kind':'DERIVED_CANONICAL_CONTROL_AFTERIMAGE'}}
+                    life.write_new(path/'result.json',produced)
+                    replay=dict(record,state='STAGE_COMPLETE',stage_index=1,result=life.file_pin(path/'result.json'))
+                    self.assertEqual(life.derive_legacy_control_afterimage(directory,replay,path),result)
+                    with self.assertRaises(graph.GraphError):
+                        life.derive_legacy_control_afterimage(directory,dict(replay,result=None),path)
+                    with patch.object(life,'process_alive',return_value=True),self.assertRaises(graph.GraphError):
+                        life.derive_legacy_control_afterimage(directory,record,path)
+                    target.chmod(0o755)
+                    with self.assertRaises(graph.GraphError):life.derive_legacy_control_afterimage(directory,record,path)
+                    target.chmod(0o644)
+                    intent_path=path/'control-publication-intent.json';original_intent=intent_path.read_bytes()
+                    altered=json.loads(original_intent)
+                    if stage=='BOOTSTRAP_WRITE':altered['candidate']['bootstrap']['dispatch']['sha256']='f'*64
+                    else:altered['candidate']['unchanged_user_field']={'forged_but_schema_valid':True}
+                    forged=cp.canonical_bytes(altered['candidate'])+b'\n'
+                    altered['after_sha256']=hashlib.sha256(forged).hexdigest()
+                    cp.atomic_json(intent_path,altered);target.write_bytes(forged)
+                    with self.assertRaises(graph.GraphError):life.derive_legacy_control_afterimage(directory,record,path)
+                    intent_path.write_bytes(original_intent);target.write_bytes(exact)
+                    (root/'source').write_text('unrelated drift')
+                    with self.assertRaises(graph.GraphError):life.derive_legacy_control_afterimage(directory,record,path)
+                    (root/'source').write_text('stable source')
+                    (rd/'_dispatch.json').write_bytes((rd/'_dispatch.json').read_bytes()+b' ')
+                    with self.assertRaises(graph.GraphError):life.derive_legacy_control_afterimage(directory,record,path)

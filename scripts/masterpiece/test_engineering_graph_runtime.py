@@ -116,7 +116,7 @@ class ModuleSchedulingTests(unittest.TestCase):
                     pool.first = False
                     def interrupted(*_args, **_kwargs):
                         if not started.wait(5):
-                            raise AssertionError('four owned module children did not start')
+                            raise AssertionError('every owned module child did not start')
                         raise primary
                     future.result = interrupted
                 return future
@@ -137,7 +137,7 @@ class ModuleSchedulingTests(unittest.TestCase):
                 time.sleep(0.005)
             with lock:
                 ready.add(process.pid)
-                if len(ready) == 4:
+                if len(ready) == check_worker.MODULE_WORKER_BOUND:
                     started.set()
             return process
         with tempfile.TemporaryDirectory(prefix='brightpath-module-cancel-') as folder:
@@ -153,14 +153,15 @@ class ModuleSchedulingTests(unittest.TestCase):
                         check_worker.run_suite(None, viewer, lambda _: check_worker.run_modules(args, []))
                     self.assertLess(time.monotonic() - beginning, 15, 'cancellation cannot wait for the fixed module deadline')
                 self.assertIs(caught.exception, primary)
-                self.assertEqual(pool_limits, [4], 'the module process upper bound is fixed at four')
-                self.assertEqual(len(children), 4, 'queued modules must never launch after cancellation')
-                self.assertEqual(len(ready), 4, 'all four owned children were live before interruption')
+                self.assertEqual(check_worker.MODULE_WORKER_BOUND, 4, 'the module process upper bound is fixed at four')
+                self.assertEqual(pool_limits, [check_worker.MODULE_WORKER_BOUND], 'the pool must use exactly the fixed bound')
+                self.assertEqual(len(children), check_worker.MODULE_WORKER_BOUND, 'queued modules must never launch after cancellation')
+                self.assertEqual(len(ready), check_worker.MODULE_WORKER_BOUND, 'every owned child was live before interruption')
                 self.assertEqual(len(submitted), len(check_worker.CHECKS[args.check]))
                 self.assertGreater(len(submitted), len(children), 'the interruption must leave queued modules')
                 self.assertTrue(all(future.done() for future in submitted), 'shutdown cannot leave pending work')
                 self.assertTrue(all(future.cancelled() or isinstance(future.exception(), CancelledError)
-                                    for future in submitted[4:]), 'every queued module must cancel or refuse launch')
+                                    for future in submitted[check_worker.MODULE_WORKER_BOUND:]), 'every queued module must cancel or refuse launch')
                 self.assertTrue(all(child.poll() is not None for child in children), 'owned module children are reaped')
                 self.assertTrue(any(child.returncode == -signal.SIGKILL for child in children), 'TERM-resistant child required bounded KILL escalation')
                 self.assertEqual(sum(child.returncode == -signal.SIGKILL for child in children), 2,
@@ -892,6 +893,48 @@ class ReportTests(unittest.TestCase):
                         else:
                             with self.assertRaisesRegex(KeyboardInterrupt, "explicit startup cancellation"):
                                 viewer._start(4317)
+
+    def test_live_viewer_shutdown_waits_for_heartbeat_and_fences_stalled_cleanup(self):
+        class FakeProcess:
+            def __init__(self, clock, exit_at):
+                self.clock, self.exit_at = clock, exit_at
+                self.returncode = None
+                self.killed = False
+            def poll(self):
+                if self.returncode is None and self.clock[0] >= self.exit_at:
+                    self.returncode = 0
+                return self.returncode
+            def terminate(self):
+                pass
+            def kill(self):
+                self.killed = True
+                self.returncode = -signal.SIGKILL
+            def wait(self, timeout=None):
+                return self.returncode
+
+        class Lines:
+            def __init__(self, clock, heartbeat):
+                self.clock, self.heartbeat = clock, heartbeat
+            def get(self, timeout=None):
+                self.clock[0] += 1
+                if self.heartbeat:
+                    return check_worker.VIEWER_SHUTDOWN_HEARTBEAT
+                raise check_worker.queue.Empty
+
+        with tempfile.TemporaryDirectory(prefix="brightpath-viewer-stop-") as directory:
+            for heartbeat, exit_at, forced in ((True, 65, False), (False, 100, True)):
+                with self.subTest(heartbeat=heartbeat, exit_at=exit_at):
+                    clock = [0]
+                    viewer = LiveViewer(Path(sys.executable), Path(directory))
+                    viewer.process = FakeProcess(clock, exit_at)
+                    viewer.lines = Lines(clock, heartbeat)
+                    process = viewer.process
+                    with patch.object(check_worker.time, "monotonic", side_effect=lambda: clock[0]):
+                        viewer._stop()
+                    self.assertEqual(process.killed, forced)
+                    self.assertEqual(bool(viewer.errors), forced)
+                    self.assertGreaterEqual(clock[0], exit_at if not forced else
+                                            check_worker.VIEWER_STOP_IDLE_SECONDS)
 
     def test_failed_viewer_receipt_has_a_schema_but_never_qualifies_a_pass(self):
         failed = {

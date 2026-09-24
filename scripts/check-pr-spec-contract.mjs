@@ -833,7 +833,9 @@ async function validateHumanContract(api, owner, repo, pr, trustRootSha, files, 
   await validateRun(api, owner, repo, pr, receipt, 'red', errors);
   await validateRun(api, owner, repo, pr, receipt, 'green', errors);
   const protectedChanges = (files ?? []).filter((file) =>
-    typeof file?.filename === 'string' && governanceProtectedPath(file.filename));
+    (typeof file?.filename === 'string' && governanceProtectedPath(file.filename)) ||
+    (typeof file?.previous_filename === 'string' &&
+      governanceProtectedPath(file.previous_filename)));
   if (protectedChanges.length > 0 && receipt.maintenance === undefined) errors.push('Protected governance changes require a signed, content-addressed maintenance transaction.');
   if (receipt.maintenance !== undefined) errors.push('Governance maintenance manifests are accepted only by the offline CAS maintenance tool, never by a PR head.');
   return { contractBlobSha: contractFile.blobSha, receipt, nAApprovals };

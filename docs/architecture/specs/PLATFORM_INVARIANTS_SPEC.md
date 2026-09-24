@@ -10,6 +10,9 @@ actual proof paths; this file makes no product-release claim.
 The bootstrap gate exercises the governance contract against deliberately broken
 inputs and checks that its required workflow remains reachable on both protected
 branches. Live owner-controlled configuration remains a separate observation.
+Complete privileged-workflow digest attestation and global required-job semantic
+allowlisting are not implemented by this first-root gate; they remain blockers
+to final governance admission.
 
 ### INV-VERIFY-050 — Spec-driven promotion MUST use the protected branch topology
 
@@ -53,8 +56,7 @@ exist only as `BRANCH_GOVERNANCE_TOKEN` in a `branch-governance` environment
 whose one custom deployment branch policy is exactly `main`; the same secret
 MUST NOT exist at repository scope. The privileged verifier MUST have only
 schedule and default-branch `branch_governance_verify` repository-dispatch
-triggers, MUST NOT expose selectable-ref or pull-request execution, and MUST
-match the reviewed normalized workflow digest. Every merged
+triggers and MUST NOT expose selectable-ref or pull-request execution. Every merged
 canonical `dev` or `hotfix/*` main advance MUST have exactly one subsequent
 canonical `main` to `dev` reconciliation whose head contains the main-advance
 merge result before another main advance may merge. For the newest advance this
@@ -80,19 +82,21 @@ status context, so an obsolete successful executor cannot satisfy the ruleset.
 It MUST
 execute only `github.workflow_sha`, the immutable current `main` commit that
 supplied the privileged workflow; base and head bytes MUST remain inert API
-data. Its normalized workflow MUST match one reviewed digest, every privileged
-action MUST use an approved full 40-character commit SHA, and no extra
-permission, step, write, head reference, `eval`, `Function`, dynamic import, or
-API-loaded executable code MAY be accepted. Per-PR cancellation and a final
+data. Every privileged action in the admitted workflows MUST use an approved
+full 40-character commit SHA. Per-PR cancellation and a final
 live PR/default-root/manifest re-read, including the exact PR `updated_at`, MUST
-reject same-head edit and push interleavings. Every
-required status MUST be source-bound to GitHub Actions App ID `15368`. Static
+reject same-head edit and push interleavings. Every ordinary workflow status
+MUST be source-bound to GitHub Actions App ID `15368`. The required custom
+`PR specification contract` status MUST instead be source-bound to the
+dedicated attestation App ID, distinct from `15368`, authenticated by the
+default-root workflow. Static
 GitHub Actions job display names MUST be globally unique so another job cannot
-impersonate a required context. Reachability MUST be parsed from a real YAML
-AST; quoted job IDs, comments, and flow mappings MUST NOT evade it. Required
-job semantics MUST be exactly allowlisted (normalizing only an existing
-external action's version) so `||`, `set +e`, pipeline, unpropagated-status, or
-unreviewed `if !` masks cannot be introduced.
+impersonate a required context. Bootstrap reachability for the required
+`Enforcement machinery` and `OpenAPI spec freshness` jobs MUST be parsed from a
+real YAML AST; quoted job IDs, comments, and flow mappings MUST NOT evade it.
+Those two jobs MUST reject job or step conditionals and `continue-on-error`
+masks. Full semantic allowlisting of every required job is still needed before final governance
+admission.
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a
@@ -124,7 +128,7 @@ resolved conversations, count contributor approvals, and disable code-owner
 review, last-push approval, extra approval for unattributed changes,
 review-dismissal actor restrictions, and required reviewers. Required status
 checks MUST be strict, apply on ref creation, and contain only the declared
-context and GitHub Actions integration identifier. A stale, filtered, unbound,
+context and its expected integration identifier. A stale, filtered, unbound,
 ambiguous, or solo-deadlocking context or rule MUST NOT be accepted.
 
 Every human-authored change pull request MUST follow the allowed head/base
@@ -246,7 +250,9 @@ cycle impossible because the first promotion discarded shared commit identity.
 `scripts/check-pr-spec-contract.mjs`, and
 `scripts/branch-governance-maintenance.mjs`; their hostile cases in
 `scripts/check-pr-spec-contract.test.mjs` and
-`scripts/branch-governance-maintenance.test.mjs`; and the unfiltered,
+`scripts/branch-governance-maintenance.test.mjs`;
+`scripts/test-branch-graph-recurrence.py` for the actual verifier's two-cycle
+graph behavior; and the unfiltered,
 mutation-proven bootstrap job in `.github/workflows/gate-integrity.yml`.
 The live branch verifier is deliberately fail-closed until its owner-controlled
 App, secret, ruleset, and branch transitions are configured and observed.

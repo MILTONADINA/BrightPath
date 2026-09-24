@@ -62,8 +62,11 @@ Its `source_type` is `Repository`, its source is
 `MILTONADINA/BrightPath`, and `current_user_can_bypass` is `never`. Its ref
 condition includes exactly
 `refs/heads/main` and `refs/heads/dev`, has no exclusions or bypass actors, and
-requires the repository's declared PR checks with each context source-bound to
-GitHub Actions App ID `15368`. Required checks may be listed only when their
+requires the repository's declared PR checks. Ordinary workflow contexts are
+source-bound to GitHub Actions App ID `15368`; the required custom
+`PR specification contract` status is bound to the dedicated attestation App
+ID configured as `PR_SPEC_APP_ID`, which must differ from `15368`.
+Required checks may be listed only when their
 workflow job is reachable for pull requests to both protected branches; a
 path-filtered job is not a universal required check. Additional active branch
 rulesets and all active push rulesets are rejected, including inherited ones;
@@ -128,9 +131,12 @@ data only. The token can read Actions, contents, and PR metadata and can write
 only commit statuses. Both `actions/checkout` and `actions/github-script` are
 pinned to the approved full 40-character commit SHAs in
 `.github/branch-governance-root.json`. The complete normalized privileged
-workflow is digest-allowlisted, so an extra permission, step, write, mutable
-action ref, `eval`/`Function`/dynamic import, fetched code, or head reference is
-rejected. The automatic job is named `PR specification contract executor`,
+workflow is not yet digest-attested by the live verifier or the first-root
+gate. An approved digest comparison and full required-job semantic allowlist
+remain prerequisites to final governance admission. The first-root source gate
+checks the current privileged action pins, but does not claim that all extra
+permissions, steps, writes, dynamic code, or head references are rejected by
+digest. The automatic job is named `PR specification contract executor`,
 deliberately different from the required custom commit-status context
 `PR specification contract`; an obsolete successful executor therefore cannot
 satisfy the ruleset. Per-PR cancellation plus a final live

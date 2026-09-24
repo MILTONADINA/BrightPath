@@ -4,8 +4,17 @@ import { fileURLToPath } from 'node:url';
 
 const PROOFS = [
   ['scripts/check-governance-bootstrap-source.test.mjs', 6],
-  ['scripts/check-pr-spec-contract.test.mjs', 30],
+  ['scripts/check-pr-spec-contract.test.mjs', 99],
   ['scripts/branch-governance-maintenance.test.mjs', 10],
+];
+const GRAPH_PROOF = 'scripts/test-branch-graph-recurrence.py';
+const GRAPH_CASES = [
+  'two complete release/reconciliation cycles',
+  'first main advance squashed',
+  'first reconciliation squashed',
+  'second main advance squashed',
+  'second reconciliation squashed',
+  'first reconciliation skipped',
 ];
 
 export function summaryProblems(output, status, floor) {
@@ -16,6 +25,15 @@ export function summaryProblems(output, status, floor) {
       Number(tests) < floor || Number(pass) !== Number(tests) || Number(fail) !== 0) {
     return `exit=${status} pass=${pass ?? 'missing'}/${tests ?? 'missing'} ` +
       `fail=${fail ?? 'missing'} floor=${floor}`;
+  }
+  return null;
+}
+
+export function graphSummaryProblems(output, status) {
+  const lines = output.trim().split(/\r?\n/);
+  if (status !== 0 || !GRAPH_CASES.every((name) => lines.includes(`PASS: ${name}`)) ||
+      lines.length !== GRAPH_CASES.length) {
+    return `exit=${status} passed=${lines.filter((line) => line.startsWith('PASS: ')).length}/${GRAPH_CASES.length}`;
   }
   return null;
 }
@@ -34,8 +52,22 @@ export function runProofs() {
       if (result.error) console.error(result.error.message);
       failed = true;
     } else {
-      console.log(`PASS: ${path} (${floor}+ tests, zero failures)`);
+      const count = [...output.matchAll(/^# tests (\d+)$/gm)].at(-1)?.[1];
+      console.log(`PASS: ${path} (${count} tests, zero failures; floor ${floor})`);
     }
+  }
+  const graph = spawnSync('python3', [GRAPH_PROOF], {
+    encoding: 'utf8', maxBuffer: 2 ** 22, timeout: 120000,
+  });
+  const graphOutput = `${graph.stdout ?? ''}${graph.stderr ?? ''}`;
+  const graphProblem = graphSummaryProblems(graphOutput, graph.status);
+  if (graphProblem) {
+    console.error(`FAIL: ${GRAPH_PROOF}: ${graphProblem}`);
+    console.error(graphOutput);
+    if (graph.error) console.error(graph.error.message);
+    failed = true;
+  } else {
+    console.log(`PASS: ${GRAPH_PROOF} (six graph scenarios)`);
   }
   return failed ? 1 : 0;
 }

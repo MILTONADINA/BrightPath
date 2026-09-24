@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { clauseFieldValues, clauseStructureProblems, parseClauses } from './spec-clause-grammar.mjs';
 
 const GATE_PATH = '.github/workflows/gate-integrity.yml';
+const QUALITY_PATH = '.github/workflows/code-quality-gates.yml';
 const VERIFIER_PATH = '.github/workflows/branch-protection-check.yml';
+const PR_WORKFLOW_PATH = '.github/workflows/pr-spec-contract.yml';
 const ROOT_PATH = '.github/branch-governance-root.json';
 const SPEC_PATH = 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md';
 const YAML_PARSER = String.raw`
@@ -36,13 +38,17 @@ function same(left, right) {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-export function sourceProblems({ gate, verifier, root, spec, exists = existsSync }) {
+export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec, exists = existsSync }) {
   const errors = [];
   let workflow;
+  let qualityWorkflow;
   let liveVerifier;
+  let attestor;
   let manifest;
   try { workflow = parseYaml(gate); } catch (error) { errors.push(error.message); }
+  try { qualityWorkflow = parseYaml(quality); } catch (error) { errors.push(error.message); }
   try { liveVerifier = parseYaml(verifier); } catch (error) { errors.push(error.message); }
+  try { attestor = parseYaml(prWorkflow); } catch (error) { errors.push(error.message); }
   try { manifest = JSON.parse(root); } catch { errors.push('governance root is not valid JSON'); }
   if (errors.length) return errors;
 
@@ -82,18 +88,56 @@ export function sourceProblems({ gate, verifier, root, spec, exists = existsSync
     }
   }
 
+  const qualityEvents = qualityWorkflow?.on ?? qualityWorkflow?.true;
+  if (!qualityEvents || !same(Object.keys(qualityEvents).sort(), ['pull_request', 'push']) ||
+      !same(qualityEvents.pull_request ?? {}, {}) ||
+      !same(qualityEvents.push, { branches: ['main'] })) {
+    errors.push('code-quality-gates must run on every pull request and on main pushes');
+  }
+  const qualityJob = qualityWorkflow?.jobs?.['openapi-freshness'];
+  if (qualityJob?.name !== 'OpenAPI spec freshness' || qualityJob?.['runs-on'] !== 'ubuntu-latest') {
+    errors.push('required OpenAPI spec freshness job is missing or renamed');
+  }
+  for (const key of ['if', 'needs', 'strategy', 'environment', 'continue-on-error']) {
+    if (qualityJob && key in qualityJob) errors.push(`required OpenAPI job cannot declare ${key}`);
+  }
+  for (const step of Array.isArray(qualityJob?.steps) ? qualityJob.steps : []) {
+    for (const key of ['if', 'continue-on-error']) {
+      if (step && key in step) errors.push(`required OpenAPI step cannot declare ${key}`);
+    }
+  }
+
   const verifierSteps = liveVerifier?.jobs?.['check-protection']?.steps;
   const script = verifierSteps?.find((step) =>
     step.name === 'Verify canonical branch governance')?.with?.script;
   const source = /context: 'Enforcement machinery',\s*workflow: '\.github\/workflows\/gate-integrity\.yml',\s*job: 'gate-integrity',\s*job_name: 'Enforcement machinery',\s*pull_request_bases: \['main', 'dev'\]/;
   if (typeof script !== 'string' || !source.test(script) ||
       !script.includes('source.context === \'PR specification contract\'') ||
+      !script.includes('? prSpecAppId') ||
       !script.includes(': ACTIONS_APP_ID;')) {
-    errors.push('live verifier does not bind this job to both branches and the Actions App');
+    errors.push('live verifier does not bind this job and PR status to both branches and their declared Apps');
   }
   if (!same(manifest?.branches, ['main', 'dev']) ||
       manifest?.verifier_workflow !== VERIFIER_PATH) {
     errors.push('governance root does not bind the same branches and verifier');
+  }
+  const approvedActions = manifest?.approved_privileged_actions;
+  for (const [path, document, jobId] of [
+    [VERIFIER_PATH, liveVerifier, 'check-protection'],
+    [PR_WORKFLOW_PATH, attestor, 'pr-spec-contract'],
+  ]) {
+    const steps = document?.jobs?.[jobId]?.steps;
+    if (!Array.isArray(steps)) {
+      errors.push(`${path} has no privileged job steps`);
+      continue;
+    }
+    for (const step of steps) {
+      if (!step?.uses) continue;
+      const [action, sha, extra] = String(step.uses).split('@');
+      if (extra || !/^[0-9a-f]{40}$/.test(sha ?? '') || approvedActions?.[action] !== sha) {
+        errors.push(`${path} uses an unapproved privileged action: ${step.uses}`);
+      }
+    }
   }
 
   const clauses = parseClauses(spec);
@@ -111,12 +155,14 @@ export function sourceProblems({ gate, verifier, root, spec, exists = existsSync
 }
 
 export function checkCurrentSources() {
-  for (const path of [GATE_PATH, VERIFIER_PATH, ROOT_PATH, SPEC_PATH]) {
+  for (const path of [GATE_PATH, QUALITY_PATH, VERIFIER_PATH, PR_WORKFLOW_PATH, ROOT_PATH, SPEC_PATH]) {
     if (!existsSync(path)) return [`required governance source is absent: ${path}`];
   }
   return sourceProblems({
     gate: readFileSync(GATE_PATH, 'utf8'),
+    quality: readFileSync(QUALITY_PATH, 'utf8'),
     verifier: readFileSync(VERIFIER_PATH, 'utf8'),
+    prWorkflow: readFileSync(PR_WORKFLOW_PATH, 'utf8'),
     root: readFileSync(ROOT_PATH, 'utf8'),
     spec: readFileSync(SPEC_PATH, 'utf8'),
   });

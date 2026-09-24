@@ -53,7 +53,10 @@ case "$baseline" in
 esac
 
 run_tsc() {
-  pnpm exec tsc --pretty false "$@" 2>&1
+  # The full portal program exceeds Node 24's default 2 GiB heap in hosted CI.
+  # Keep the larger heap scoped to tsc so every caller runs the same real gate.
+  NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--max-old-space-size=4096" \
+    pnpm exec tsc --pretty false "$@" 2>&1
 }
 
 # One compiler invocation owns BOTH the exact diagnostic transcript and the

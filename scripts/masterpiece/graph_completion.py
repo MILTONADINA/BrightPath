@@ -344,9 +344,49 @@ HANDLERS['H2-LAUNCHER-RECOVERY'] = [
     ['test_graph_execution.LifecycleProcessTests.test_owned_child_waits_for_actual_parent_acknowledgement'],
     ['test_graph_completion.HarnessCompletionTests.test_h2_cannot_import_h1_or_generic_pass'],
 ]
-# Removing any fixed target below revokes admission for the dynamic lane: an
-# incomplete registry must never silently broaden completion targets.
-REQUIRED_HANDLERS = (SETUP_TASKS - {bootstrap.TASK}) | set(HARNESS_TASKS)
+HANDLERS['GRAPH-PR-PUBLICATION'] = [
+    ['test_graph_git_publication.PublicationTests.test_protected_branch_dirty_and_stale_dev_refuse_before_reservation',
+     'test_graph_git_publication.PublicationTests.test_out_of_scope_and_changed_reviewed_bytes_refuse_before_commit',
+     'test_graph_git_publication.PublicationTests.test_manifest_policy_allows_only_exact_declared_contract_path',
+     'test_graph_git_publication.ScopeBindingTests.test_scope_request_must_match_reserved_owner_handoff_sequence_and_head',
+     'test_graph_git_publication.ScopeBindingTests.test_manifest_scope_requires_independent_exact_bytes_before_write_and_closed_application_after',
+     'test_graph_git_publication.ManifestContractTests.test_full_v3_shape_clause_failure_hosted_claims_and_lifecycle_are_prevalidated',
+     'test_graph_git_publication.HostedApiTests.test_protected_branch_push_is_refused_at_git_boundary'],
+    ['test_graph_git_publication.PublicationTests.test_lost_local_reservation_and_commit_ack_reconcile_exact_ref',
+     'test_graph_git_publication.PublicationTests.test_reserving_reconcile_rechecks_handoff_graph_source_and_base_before_branch_switch',
+     'test_graph_git_publication.PublicationTests.test_no_effect_local_commit_intent_reconciles_to_retry',
+     'test_graph_git_publication.PublicationTests.test_installed_local_commit_reconciliation_rechecks_owner_before_reset',
+     'test_graph_git_publication.PublicationTests.test_installed_local_commit_reconciliation_preserves_user_staging',
+     'test_graph_git_publication.PublicationTests.test_lost_push_ack_requires_read_reconciliation_and_never_repushes',
+     'test_graph_git_publication.PublicationTests.test_failed_push_read_settles_old_head_before_explicit_retry',
+     'test_graph_git_publication.PublicationTests.test_lost_pr_ack_observes_same_owned_draft_without_duplicate_create'],
+    ['test_graph_git_publication.PublicationTests.test_planned_mutation_and_proof_blob_cannot_be_substituted',
+     'test_graph_git_publication.HostedApiTests.test_hosted_red_requires_exact_pr_association_and_fingerprint',
+     'test_graph_git_publication.RealGitCommitTests.test_alternate_index_commit_preserves_exact_setup_then_green_paths'],
+    ['test_graph_git_publication.PublicationTests.test_red_green_attestation_requires_hosted_runs_and_reports_exact_draft',
+     'test_graph_git_publication.PublicationTests.test_existing_v3_manifest_updates_and_disk_tampering_refuses',
+     'test_graph_git_publication.PublicationTests.test_recovery_generation_change_revokes_push_before_remote_write',
+     'test_graph_git_publication.PublicationTests.test_changed_handoff_owner_or_source_refuses_before_remote_write',
+     'test_graph_git_publication.PublicationTests.test_uncertain_remote_ack_cannot_reconcile_after_handoff_change',
+     'test_graph_git_publication.PublicationTests.test_remote_mutations_hold_graph_lease_through_remote_call',
+     'test_graph_git_publication.PublicationTests.test_remote_expected_ref_race_cannot_take_over_branch',
+     'test_graph_git_publication.PublicationTests.test_green_push_requires_one_exact_owned_draft_before_write_and_ack',
+     'test_graph_git_publication.PublicationTests.test_uncertain_attestation_write_replays_reviewed_application_and_current_controls',
+     'test_graph_git_publication.TrackedCommandTests.test_elapsed_progress_does_not_abort_or_repeat_command',
+     'test_graph_git_publication.TrackedCommandTests.test_cancellation_terminates_child_and_preserves_caller_journal',
+     'test_graph_git_publication.HostedApiTests.test_final_hosted_checks_require_every_context_and_exact_pr_suite',
+     'test_graph_git_publication.HostedApiTests.test_pr_contract_is_dedicated_app_commit_status',
+     'test_graph_git_publication.PublicationTests.test_foreign_draft_and_diverged_remote_head_refuse'],
+]
+# These two declared setup tasks are not executable or completable until their
+# own reviewed implementations install real, fixed case handlers. Keep the
+# existing registry ratchet intact during that declaration-only interval.
+PENDING_DECLARATION_ONLY_HANDLERS = frozenset({'GRAPH-AGENT-LAUNCH', 'GRAPH-DETECTOR-COMPAT'})
+if not PENDING_DECLARATION_ONLY_HANDLERS <= SETUP_TASKS or PENDING_DECLARATION_ONLY_HANDLERS & HANDLERS.keys():
+    raise graph.GraphError('declaration-only completion registry is inconsistent')
+# Removing any installed fixed target still revokes the dynamic lane.
+REQUIRED_HANDLERS = ((SETUP_TASKS - PENDING_DECLARATION_ONLY_HANDLERS)
+                     - {bootstrap.TASK}) | set(HARNESS_TASKS)
 
 HANDLERS['GRAPH-COMPLETION'][3].extend('test_graph_authorities.CentralVerificationTests.' + name for name in (
     'test_preanchor_real_process_receipt_needs_no_anchor_or_coverage',

@@ -617,6 +617,9 @@ def init_repo(
     (fixture_control.parent / "corpus_contract.py").write_bytes(
         Path(control.corpus.__file__).read_bytes()
     )
+    (fixture_control.parent / "detector_profiles.py").write_bytes(
+        Path(control.detector_profiles.__file__).read_bytes()
+    )
     write_complete_blueprint_fixture(root)
     if ignored_generated:
         (root / ".gitignore").write_text("*.g.dart\n")

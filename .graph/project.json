@@ -1,0 +1,43 @@
+{
+  "version": "1.0.0",
+  "projectId": "51370519-d166-5caa-808d-c2d9b857b297",
+  "name": "BrightPath",
+  "policy": {
+    "version": "1.0.0",
+    "inference": "allowlisted",
+    "providers": ["qwen", "laya", "jev"],
+    "network": "allowlisted",
+    "allowedHosts": ["api.typesafe.ai"],
+    "exportPaths": [],
+    "excludedPaths": [
+      ".env",
+      ".env.*",
+      "**/.env*",
+      "*.pem",
+      "*.key",
+      "**/credentials*",
+      "**/secrets*",
+      ".graph/**"
+    ],
+    "publication": "none",
+    "maxWorkers": 1,
+    "maxAttempts": 1,
+    "maxContextTokens": 16000,
+    "maxOutputTokens": 4000,
+    "maxTurns": 12,
+    "timeoutSeconds": null,
+    "maxCostUsd": 0.1,
+    "decisionMode": "shadow",
+    "promotedCategories": []
+  },
+  "verification": [
+    {
+      "image": "node:24",
+      "argv": [
+        "node",
+        "-e",
+        "const fs=require('node:fs'); const graph=JSON.parse(fs.readFileSync('scripts/masterpiece/engineering-graph.json','utf8')); if (!Array.isArray(graph.tasks) || graph.tasks.length===0) process.exit(1);"
+      ]
+    }
+  ]
+}

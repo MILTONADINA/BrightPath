@@ -88,7 +88,8 @@ def engineering_path(path):
             or path in {"AGENTS.md", "CLAUDE.md", "scripts/ci-local-gates.sh", "docs/audit/VERIFICATION.md",
                         "docs/architecture/ENGINEERING_GRAPH.md", "docs/architecture/MASTERPIECE_WORKFLOW.md",
                         "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-                        ".github/workflows/code-quality-gates.yml"})
+                        ".github/workflows/code-quality-gates.yml",
+                        ".github/brightpath-pr-contract.json", ".graph/project.json"})
 
 
 def candidate(proposal, value, binding, record, current):

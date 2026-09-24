@@ -1053,6 +1053,22 @@ class ReconciliationTargetsTests(unittest.TestCase):
         self.assertEqual(set(targets), set(completion.HANDLERS) | self.expected | {completion.CAPTURE_TASK})
         self.assertEqual(len(targets), len(set(targets)))
 
+    def test_declaration_only_setup_tasks_cannot_complete_or_unlock_graph_setup(self):
+        pending = completion.PENDING_DECLARATION_ONLY_HANDLERS
+        self.assertEqual(pending, {'GRAPH-AGENT-LAUNCH', 'GRAPH-DETECTOR-COMPAT'})
+        self.assertIn('GRAPH-PR-PUBLICATION', completion.HANDLERS)
+        self.assertFalse(pending & completion.HANDLERS.keys())
+        targets = completion.completion_targets(self.value, include_reconciliation=True)
+        self.assertTrue(self.expected <= set(targets))
+        prerequisites = graph.validate(self.value)[1]
+        available = prerequisites['GRAPH-SETUP'] - pending
+        self.assertNotIn('GRAPH-SETUP', graph.completed_packages(self.value, available))
+        for task in pending:
+            with self.subTest(task=task):
+                self.assertNotIn(task, targets)
+                with self.assertRaisesRegex(graph.GraphError, 'unregistered setup completion target'):
+                    completion.target(self.value, task)
+
     def test_incomplete_registry_never_opens_reconciliation(self):
         for missing in completion.HANDLERS:
             with self.subTest(missing=missing):

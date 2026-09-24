@@ -459,6 +459,14 @@ class ScopeTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertFalse(policy.engineering_path(path))
 
+    def test_bridge_and_publication_allow_only_exact_configuration_paths(self):
+        self.assertTrue(policy.engineering_path(".graph/project.json"))
+        self.assertTrue(policy.engineering_path(".github/brightpath-pr-contract.json"))
+        for path in (".graph/local/laya-token", ".graph/decisions.json",
+                     ".github/brightpath-pr-contract.json.bak"):
+            with self.subTest(path=path):
+                self.assertFalse(policy.engineering_path(path))
+
     def test_replayed_prerequisite_revocation_removes_write_authority(self):
         self.record(self.request())
         with patch.object(scopes, "eligible", side_effect=graph.GraphError("revoked receipt")):

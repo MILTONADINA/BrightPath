@@ -243,7 +243,7 @@ export default function StudentDetails() {
           <TabsContent value="documents">
             <Card>
               <CardHeader>
-                <CardTitle>Documents & Certificates</CardTitle>
+                <CardTitle>Documents &amp; Certificates</CardTitle>
                 <CardDescription>Certificates and issued documents on record</CardDescription>
               </CardHeader>
               <CardContent>

@@ -1,0 +1,57 @@
+{
+  "id": 91,
+  "name": "BrightPath protected branches",
+  "target": "branch",
+  "enforcement": "active",
+  "source_type": "Repository",
+  "source": "brightpath/brightpath",
+  "current_user_can_bypass": "never",
+  "bypass_actors": [],
+  "conditions": {
+    "ref_name": {
+      "include": ["refs/heads/main", "refs/heads/dev"],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "pull_request",
+      "parameters": {
+        "allowed_merge_methods": ["merge", "squash", "rebase"],
+        "dismiss_stale_reviews_on_push": true,
+        "dismissal_restriction": {
+          "allowed_actors": [],
+          "enabled": false
+        },
+        "ignore_approvals_from_contributors": false,
+        "require_code_owner_review": false,
+        "require_extra_approval_for_unattributed_changes": false,
+        "require_last_push_approval": false,
+        "required_approving_review_count": 0,
+        "required_review_thread_resolution": true,
+        "required_reviewers": []
+      }
+    },
+    {"type": "non_fast_forward"},
+    {"type": "deletion"},
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "do_not_enforce_on_create": false,
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [
+          {"context": "Local gates (mirror of scripts/ci-local-gates.sh)", "integration_id": 15368},
+          {"context": "Edge functions (Deno)", "integration_id": 15368},
+          {"context": "OpenAPI spec freshness", "integration_id": 15368},
+          {"context": "God-file line limits", "integration_id": 15368},
+          {"context": "No unbounded Prisma queries", "integration_id": 15368},
+          {"context": "sast-semgrep", "integration_id": 15368},
+          {"context": "Secret & Credential Scanning", "integration_id": 15368},
+          {"context": "Scan for secrets", "integration_id": 15368},
+          {"context": "Enforcement machinery", "integration_id": 15368},
+          {"context": "PR specification contract", "integration_id": 7654321}
+        ]
+      }
+    }
+  ]
+}

@@ -24,6 +24,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Fetch exact PR base for graph proof selection
+        if: github.event_name == 'pull_request'
+        env:
+          GRAPH_PROOF_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          case "$GRAPH_PROOF_BASE_SHA" in
+            ''|*[!0-9a-f]*) exit 1 ;;
+          esac
+          test "${#GRAPH_PROOF_BASE_SHA}" -eq 40
+          git fetch --no-tags --depth=1 origin "$GRAPH_PROOF_BASE_SHA"
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
@@ -37,9 +49,17 @@ jobs:
       - name: Install workspace deps (portal ratchet needs them)
         run: pnpm install --frozen-lockfile
       - name: Install backend deps (tsc build gate needs them)
-        run: cd backend && npm ci
+        run: cd backend && npm ci --workspaces=false --include-workspace-root=false
+      - name: Install semgrep for the invariant ratchet
+        run: pipx install semgrep
       - name: Run the gate script
-        run: bash scripts/ci-local-gates.sh
+        env:
+          SEMGREP_REQUIRED: '1'
+          GRAPH_PROOF_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GRAPH_PROOF_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          semgrep --version
+          bash scripts/ci-local-gates.sh
 
   edge-function-tests:
     name: Edge functions (Deno)
@@ -71,14 +91,13 @@ jobs:
     # heuristic is insufficient: an unrelated edit to backend/openapi.json can
     # otherwise hide a stale route or DTO contract.
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - name: Install backend dependencies
         working-directory: backend
-        run: npm ci
+        run: npm ci --workspaces=false --include-workspace-root=false
       - name: Prove the freshness guard fails closed
         run: node --test scripts/check-openapi-freshness.test.mjs
       - name: Regenerate and compare OpenAPI

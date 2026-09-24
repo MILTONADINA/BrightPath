@@ -165,7 +165,7 @@ export default function Security() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Compliance & Standards</CardTitle>
+              <CardTitle>Compliance &amp; Standards</CardTitle>
             </CardHeader>
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
@@ -194,7 +194,7 @@ export default function Security() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Data Backup & Recovery</CardTitle>
+              <CardTitle>Data Backup &amp; Recovery</CardTitle>
             </CardHeader>
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>

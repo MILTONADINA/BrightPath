@@ -1,34 +1,31 @@
 {
-  "algorithm": "sha256-v2:type-null-posix-path-null-line-col-null-collapsed-source-context",
+  "algorithm": "sha256-v3:type-path-rule-message-sorted-all-spans-with-context",
   "entries": [
     {
-      "col": 30,
-      "context_sha256": "d60ad6f14a0b91c0b99fc52e79b4d42b1dca0eaf91019e63ce2505a3e7f2d910",
+      "col": 12,
       "count": 1,
-      "fingerprint": "36f32435d4faeff13f414af5eb9607d70946e55c61d1745c6cc1625e6599cce2",
-      "line": 260,
-      "path": "apps/portal/src/components/onboarding/steps/user/IdentityStep.tsx",
+      "fingerprint": "85a358da70b0417c8ef950fbcb6a860f951dbe646b296529ad4c0b5641a3bc51",
+      "line": 17254,
+      "message_sha256": "257bb943f76c7cca399eba268435b6190f13dac236a9ddcc28c9676b3d6584e4",
+      "path": "apps/portal/src/integrations/supabase/types.ts",
+      "rule_id": "<no-rule-id>",
+      "span_count": 1821,
+      "spans_sha256": "166c6d510d1bd2047c99e01940c32d3616e30e2b8a5f15b11a318596258d65ff",
       "type": "PartialParsing"
     },
     {
-      "col": 34,
-      "context_sha256": "101950df94d670ffe60b333c33159438be5bed33f0011821de4c12ae42fef6b4",
+      "col": 12,
       "count": 1,
-      "fingerprint": "7905b312659a6eb1031c549b62468aae164fb9ccf9f4baa9927fba959228e515",
-      "line": 278,
-      "path": "apps/portal/src/pages/onboarding/GroupSchools.tsx",
-      "type": "PartialParsing"
-    },
-    {
-      "col": 52,
-      "context_sha256": "90553a92f2ad1b29b196c860dfa01499447133bbed689d88f47ef965f3bb7cf3",
-      "count": 1,
-      "fingerprint": "a0cfe1f2e946ce44af326868a09cae469783f99ce3482e33f9d495d35fbc1e21",
-      "line": 148,
-      "path": "apps/portal/src/pages/ResetPassword.tsx",
+      "fingerprint": "bbdd5bf0618b7780c37b560384d0234669747540da97e9483b79e4483fd695b2",
+      "line": 17234,
+      "message_sha256": "55b4be46fce2f31c2e18565e379105384d0f95546416138703930ab94b16adec",
+      "path": "apps/portal/src/types/database.types.ts",
+      "rule_id": "<no-rule-id>",
+      "span_count": 1823,
+      "spans_sha256": "814c144364899804aded068a4a011adae35b8d061d58295da7a42eec7e912b33",
       "type": "PartialParsing"
     }
   ],
-  "total": 3,
-  "version": 1
+  "total": 2,
+  "version": 2
 }

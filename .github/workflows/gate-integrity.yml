@@ -1,0 +1,23 @@
+name: Gate integrity
+
+# INV-VERIFY-050 bootstrap: this required context proves the source-level
+# governance machinery while the live ruleset and App remain owner-controlled.
+# It has no path, branch, or event-type filter on pull requests.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  gate-integrity:
+    name: Enforcement machinery
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Verify governance source and required-check reachability
+        run: node scripts/check-governance-bootstrap-source.mjs
+      - name: Exercise governance refusal paths with test floors
+        run: node scripts/run-governance-bootstrap-proof.mjs

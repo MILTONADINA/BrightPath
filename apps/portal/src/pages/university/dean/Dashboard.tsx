@@ -53,7 +53,7 @@ export default function DeanDashboard() {
         <div>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Dean Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
-            Faculty of Science & Technology overview
+            Faculty of Science &amp; Technology overview
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>

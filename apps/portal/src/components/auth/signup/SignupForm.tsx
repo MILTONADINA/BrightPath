@@ -194,7 +194,7 @@ export function SignupForm({
           {isLoading && (
             <CircularProgress size={16} sx={{ mr: 1 }} />
           )}
-          Create Account & Continue
+          Create Account &amp; Continue
         </Button>
       </Box>
 

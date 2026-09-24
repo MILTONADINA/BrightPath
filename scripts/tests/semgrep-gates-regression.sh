@@ -493,6 +493,105 @@ else
   pass "custom-invariant gate rejects reported scan errors"
 fi
 
+# A PartialParsing error can contain thousands of spans. The baseline must bind
+# every one, not just the first, or later parser gaps can silently change while
+# retaining an approved first location.
+printf 'const first = true;\nconst second = true;\nconst third = true;\n' \
+  >"$FIXTURE_REPO/apps/portal/src/multi-span.ts"
+MULTI_SPAN_REPORT="$TEST_ROOT/multi-span-report.json"
+CHANGED_LATER_SPAN_REPORT="$TEST_ROOT/changed-later-span-report.json"
+ADDED_LATER_SPAN_REPORT="$TEST_ROOT/added-later-span-report.json"
+python3 - \
+  "$MULTI_SPAN_REPORT" \
+  "$CHANGED_LATER_SPAN_REPORT" \
+  "$ADDED_LATER_SPAN_REPORT" <<'PY'
+import json
+import pathlib
+import sys
+
+baseline_path, changed_path, added_path = map(pathlib.Path, sys.argv[1:])
+first = {
+    "file": "apps/portal/src/multi-span.ts",
+    "start": {"line": 1, "col": 1},
+    "end": {"line": 1, "col": 6},
+}
+second = {
+    "file": "apps/portal/src/multi-span.ts",
+    "start": {"line": 2, "col": 1},
+    "end": {"line": 2, "col": 6},
+}
+third = {
+    "file": "apps/portal/src/multi-span.ts",
+    "start": {"line": 3, "col": 1},
+    "end": {"line": 3, "col": 6},
+}
+
+def report(spans):
+    return {
+        "results": [],
+        "errors": [{
+            "type": ["PartialParsing", spans],
+            "path": "apps/portal/src/multi-span.ts",
+            "message": "fixture parser debt",
+            "spans": spans,
+        }],
+    }
+
+baseline_path.write_text(json.dumps(report([first, second])), encoding="utf-8")
+changed_path.write_text(json.dumps(report([first, third])), encoding="utf-8")
+added_path.write_text(json.dumps(report([first, second, third])), encoding="utf-8")
+PY
+MULTI_SPAN_BASELINE="$TEST_ROOT/multi-span-baseline.json"
+if (
+  cd "$FIXTURE_REPO" &&
+    python3 scripts/check-semgrep-errors.py \
+      "$MULTI_SPAN_REPORT" "$MULTI_SPAN_BASELINE" --update >/dev/null
+); then
+  if (
+    cd "$FIXTURE_REPO" &&
+      python3 scripts/check-semgrep-errors.py \
+        "$CHANGED_LATER_SPAN_REPORT" "$MULTI_SPAN_BASELINE" >/dev/null 2>&1
+  ); then
+    fail "changing a later parser-error span must invalidate its baseline"
+  else
+    pass "registry error fingerprints bind every parser-error span"
+  fi
+  if (
+    cd "$FIXTURE_REPO" &&
+      python3 scripts/check-semgrep-errors.py \
+        "$ADDED_LATER_SPAN_REPORT" "$MULTI_SPAN_BASELINE" >/dev/null 2>&1
+  ); then
+    fail "adding a later parser-error span must invalidate its baseline"
+  else
+    pass "registry error fingerprints reject added parser-error spans"
+  fi
+else
+  fail "could not create the multi-span parser-error fixture baseline"
+fi
+
+TIMEOUT_BASELINE_REPORT="$TEST_ROOT/timeout-baseline-report.json"
+TIMEOUT_CHANGED_RULE_REPORT="$TEST_ROOT/timeout-changed-rule-report.json"
+printf '%s\n' \
+  '{"results":[],"errors":[{"type":"Timeout","rule_id":"fixture.rule-a","message":"timed out"}]}' \
+  >"$TIMEOUT_BASELINE_REPORT"
+printf '%s\n' \
+  '{"results":[],"errors":[{"type":"Timeout","rule_id":"fixture.rule-b","message":"timed out"}]}' \
+  >"$TIMEOUT_CHANGED_RULE_REPORT"
+TIMEOUT_BASELINE="$TEST_ROOT/timeout-baseline.json"
+if (
+  cd "$FIXTURE_REPO" &&
+    python3 scripts/check-semgrep-errors.py \
+      "$TIMEOUT_BASELINE_REPORT" "$TIMEOUT_BASELINE" --update >/dev/null
+) && (
+  cd "$FIXTURE_REPO" &&
+    ! python3 scripts/check-semgrep-errors.py \
+      "$TIMEOUT_CHANGED_RULE_REPORT" "$TIMEOUT_BASELINE" >/dev/null 2>&1
+); then
+  pass "spanless timeout fingerprints bind the responsible rule id"
+else
+  fail "spanless timeouts from different rules shared a baseline allowance"
+fi
+
 WORKFLOW_FIXTURE="$TEST_ROOT/workflow"
 mkdir -p "$WORKFLOW_FIXTURE/fake-bin"
 cat >"$WORKFLOW_FIXTURE/fake-bin/semgrep" <<'SH'
@@ -503,7 +602,7 @@ SH
 chmod +x "$WORKFLOW_FIXTURE/fake-bin/semgrep"
 
 SCAN_SCRIPT="$TEST_ROOT/registry-scan-step.sh"
-if extract_workflow_run_script "semgrep scan --config=p/typescript" "$SCAN_SCRIPT"; then
+if extract_workflow_run_script "semgrep scan --timeout=30" "$SCAN_SCRIPT"; then
   if (
     cd "$WORKFLOW_FIXTURE" &&
       PATH="$WORKFLOW_FIXTURE/fake-bin:$PATH" \
@@ -529,7 +628,7 @@ if extract_workflow_run_script "name: Registry-ruleset ERROR ratchet" "$RATCHET_
     mkdir -p "$case_dir/scripts"
     cp "$REPO_ROOT/scripts/check-semgrep-errors.py" "$case_dir/scripts/"
     printf '%s\n' \
-      '{"algorithm":"sha256-v2:type-null-posix-path-null-line-col-null-collapsed-source-context","entries":[],"total":0,"version":1}' \
+      '{"algorithm":"sha256-v3:type-path-rule-message-sorted-all-spans-with-context","entries":[],"total":0,"version":2}' \
       >"$case_dir/scripts/semgrep-errors-baseline.json"
     printf '0\n' >"$case_dir/.semgrep-registry-baseline"
     printf '%s\n' "$status_value" >"$case_dir/semgrep-status.txt"

@@ -103,7 +103,7 @@ const ChildFees = () => {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fees & Payments</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fees &amp; Payments</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             View statements, pay fees, and access receipts
           </Box>
@@ -117,7 +117,7 @@ const ChildFees = () => {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fees & Payments</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fees &amp; Payments</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             View statements, pay fees, and access receipts
           </Box>
@@ -136,7 +136,7 @@ const ChildFees = () => {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fees & Payments</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fees &amp; Payments</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             View statements, pay fees, and access receipts
           </Box>

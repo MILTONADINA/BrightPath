@@ -242,7 +242,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Button type="submit" disabled={isVerifying || otp.length !== 6} sx={{ width: '100%' }}>
                   {isVerifying && <CircularProgress size={16} sx={{ mr: 1 }} />}
-                  Verify & Continue
+                  Verify &amp; Continue
                 </Button>
                 <Button
                   type="button"

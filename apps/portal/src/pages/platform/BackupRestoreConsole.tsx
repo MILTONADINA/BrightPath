@@ -149,7 +149,7 @@ export default function BackupRestoreConsole() {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Backup & Restore</Box>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Backup &amp; Restore</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
               Manage database backups and recovery points
             </Box>

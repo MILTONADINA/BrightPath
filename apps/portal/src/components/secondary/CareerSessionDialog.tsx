@@ -151,7 +151,7 @@ export const CareerSessionDialog: React.FC<CareerSessionDialogProps> = ({ open, 
             />
           </div>
           <div>
-            <Label>Notes & Outcomes</Label>
+            <Label>Notes &amp; Outcomes</Label>
             <Textarea
               placeholder="Summary of discussion, recommendations, and action items..."
               rows={4}

@@ -1,0 +1,55 @@
+{
+  "schema": "brightpath-governance-root/v1",
+  "repository": "MILTONADINA/BrightPath",
+  "repository_id": 1067021582,
+  "maintainers": [
+    {"login": "MILTONADINA", "id": 106546372}
+  ],
+  "branches": ["main", "dev"],
+  "maintenance_manifest": ".github/branch-governance-maintenance.json",
+  "protected_paths": [
+    ".github/branch-governance-root.json",
+    ".github/pull_request_template.md",
+    ".github/workflows/",
+    ".gitleaks.toml",
+    ".gitleaksignore",
+    ".cursor/rules/brightpath-masterpiece.mdc",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "CONTRIBUTING.md",
+    "docs/architecture/MASTERPIECE_WORKFLOW.md",
+    "docs/architecture/ADR/ADR-004-PROTECTED-BRANCH-GRAPH-PRESERVATION.md",
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+    "docs/ops/BRANCHING_STRATEGY.md",
+    "scripts/",
+    "scripts/check-pr-spec-contract.mjs",
+    "scripts/check-pr-spec-contract.test.mjs",
+    "scripts/spec-clause-grammar.mjs",
+    "scripts/test-verification-workflow-guards.py"
+  ],
+  "max_ttl_seconds": 3600,
+  "ruleset_name": "BrightPath protected branches",
+  "verifier_workflow": ".github/workflows/branch-protection-check.yml",
+  "governance_environment": "branch-governance",
+  "governance_secret": "BRANCH_GOVERNANCE_TOKEN",
+  "pr_attestation": {
+    "activation_status": "BLOCKED_PENDING_OWNER_CONFIGURATION",
+    "environment": "pr-spec-contract",
+    "app_id_variable": "PR_SPEC_APP_ID",
+    "app_slug_variable": "PR_SPEC_APP_SLUG",
+    "private_key_secret": "PR_SPEC_APP_PRIVATE_KEY",
+    "forbidden_app_ids": [15368],
+    "required_permissions": {
+      "contents": "read",
+      "metadata": "read",
+      "pull_requests": "read",
+      "statuses": "write"
+    },
+    "required_events": []
+  },
+  "approved_privileged_actions": {
+    "actions/checkout": "11d5960a326750d5838078e36cf38b85af677262",
+    "actions/create-github-app-token": "bcd2ba49218906704ab6c1aa796996da409d3eb1",
+    "actions/github-script": "3a2844b7e9c422d3c10d287c895573f7108da1b3"
+  }
+}

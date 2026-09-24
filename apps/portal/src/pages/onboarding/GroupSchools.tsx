@@ -275,7 +275,7 @@ export default function GroupSchools() {
               </Button>
               <Button type="submit" sx={{ flex: 1 }} disabled={isLoading}>
                 {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
-                Send Invitations & Complete
+                Send Invitations &amp; Complete
               </Button>
             </Box>
           </Box>

@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import sqlite3
 import unittest
+import uuid
 from unittest.mock import patch
 
 from scripts.masterpiece import engineering_graph as graph
@@ -16,6 +17,8 @@ from scripts.masterpiece import graph_handoffs as handoffs
 from scripts.masterpiece import graph_completion as completion
 from scripts.masterpiece import graph_repairs as repairs
 from scripts.masterpiece import graph_scopes as scopes
+from scripts.masterpiece import control_plane as canonical
+from scripts.masterpiece import detector_profiles
 
 
 class CompletionTests(unittest.TestCase):
@@ -1053,6 +1056,23 @@ class ReconciliationTargetsTests(unittest.TestCase):
         self.assertEqual(set(targets), set(completion.HANDLERS) | self.expected | {completion.CAPTURE_TASK})
         self.assertEqual(len(targets), len(set(targets)))
 
+    def test_declaration_only_setup_tasks_cannot_complete_or_unlock_graph_setup(self):
+        pending = completion.PENDING_DECLARATION_ONLY_HANDLERS
+        self.assertEqual(pending, {'GRAPH-AGENT-LAUNCH'})
+        self.assertIn('GRAPH-PR-PUBLICATION', completion.HANDLERS)
+        self.assertIn(completion.DETECTOR_TASK, completion.HANDLERS)
+        self.assertFalse(pending & completion.HANDLERS.keys())
+        targets = completion.completion_targets(self.value, include_reconciliation=True)
+        self.assertTrue(self.expected <= set(targets))
+        prerequisites = graph.validate(self.value)[1]
+        available = prerequisites['GRAPH-SETUP'] - pending
+        self.assertNotIn('GRAPH-SETUP', graph.completed_packages(self.value, available))
+        for task in pending:
+            with self.subTest(task=task):
+                self.assertNotIn(task, targets)
+                with self.assertRaisesRegex(graph.GraphError, 'unregistered setup completion target'):
+                    completion.target(self.value, task)
+
     def test_incomplete_registry_never_opens_reconciliation(self):
         for missing in completion.HANDLERS:
             with self.subTest(missing=missing):
@@ -1215,3 +1235,151 @@ class HarnessNativeBindingTests(unittest.TestCase):
             adverse={k:v for k,v in row.items() if k in {'role','process_receipt','stdout','stderr','native_reports'}}
             adverse.update(id='fixed-adverse',role='restore_green',expected_refusal='exact refusal')
             with self.assertRaisesRegex(graph.GraphError,'role/refusal'):check(changed_row=adverse)
+
+
+class DetectorCompletionEvidenceTests(unittest.TestCase):
+    """Protocol fixtures prove refusal/binding, never operational calibration."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix='brightpath-detector-completion-')
+        self.addCleanup(temporary.cleanup)
+        self.directory = Path(temporary.name).resolve()
+        runtime.initialize(self.directory)
+        self.profile = graph.ROOT / detector_profiles.CANONICAL_REGISTRY
+        self.profile_bytes = self.profile.read_bytes()
+        self.round = self.directory / 'round-r900'
+        self.round.mkdir(mode=0o700)
+        self.contract = self.round / '_detector-contract.json'
+        self.calibration = self.round / '_detector-calibration.json'
+        self.contract.write_bytes(b'{}\n')
+        self.calibration.write_bytes(b'{}\n')
+        self.pins = {
+            'kind': completion.DETECTOR_KIND,
+            'profile': {'path': str(self.profile), 'sha256': hashlib.sha256(self.profile_bytes).hexdigest()},
+            'contract': {'path': str(self.contract), 'sha256': hashlib.sha256(self.contract.read_bytes()).hexdigest()},
+            'calibration': {'path': str(self.calibration), 'sha256': hashlib.sha256(self.calibration.read_bytes()).hexdigest()},
+        }
+        self.contract_value = {
+            'schema_version': 3, 'provider_profile': {'profile_id': 'reviewed-profile'},
+            'reviewed_registry_sha256': hashlib.sha256(self.profile_bytes[:-1]).hexdigest(),
+            'event_protocol': 'CLAUDE_CODE_STREAM_JSON_COMPAT_V1', 'contract_id': 'contract-id',
+        }
+        self.receipt_value = {'calibration_id': 'calibration-id', 'source': {'fingerprint': 'source-fingerprint'}}
+
+    def test_missing_profile_or_calibration_refuses(self):
+        with patch.object(canonical, 'validate_detector_execution_contract', return_value={**self.contract_value, 'provider_profile': None}):
+            with self.assertRaisesRegex(graph.GraphError, 'nonempty v3 provider profile'):
+                completion.detector_evidence(self.directory, self.pins)
+        with patch.object(canonical, 'validate_detector_execution_contract', return_value=self.contract_value), patch.object(
+            canonical, 'validate_detector_calibration_receipt', side_effect=canonical.ContractError('no passing calibration')
+        ):
+            with self.assertRaisesRegex(graph.GraphError, 'no passing calibration'):
+                completion.detector_evidence(self.directory, self.pins)
+
+    def test_receipt_pins_and_canonical_replay_are_mandatory(self):
+        for label in ('profile', 'contract', 'calibration'):
+            altered = copy.deepcopy(self.pins)
+            altered[label]['sha256'] = '0' * 64
+            with self.subTest(label=label), self.assertRaises(graph.GraphError):
+                completion.detector_evidence(self.directory, altered)
+        with patch.object(canonical, 'validate_detector_execution_contract', return_value=self.contract_value) as contract, patch.object(
+            canonical, 'validate_detector_calibration_receipt', return_value=self.receipt_value
+        ) as receipt:
+            subject = completion.detector_evidence(self.directory, self.pins)
+        self.assertEqual(subject['profile_id'], 'reviewed-profile')
+        self.assertEqual(subject['calibration_id'], 'calibration-id')
+        contract.assert_called_once_with(str(self.contract), self.pins['contract']['sha256'])
+        receipt.assert_called_once_with(graph.ROOT, str(self.calibration), self.pins['calibration']['sha256'],
+                                        expected_detector_execution=self.contract_value, require_pass=True,
+                                        require_current_source=True)
+
+    def test_real_nested_round_replays_relative_journal(self):
+        # Use the production round writer and unmocked canonical replay. Its
+        # deterministic detector is v2, so this verifies retained layout and
+        # journal replay without pretending to admit a v3 provider profile.
+        from scripts.masterpiece.test_control_plane import PartitionFixture
+        base = self.directory / 'canonical-fixture'
+        base.mkdir(mode=0o700)
+        fixture = PartitionFixture(base, file_count=1, bind_repeat=False)
+        evidence_root = base / 'rounds'
+        evidence_root.chmod(0o700)
+        round_dir = fixture.round_dir
+        contract_path = round_dir / '_detector-contract.json'
+        receipt_path = round_dir / '_detector-calibration.json'
+        pins = copy.deepcopy(self.pins)
+        pins['contract'] = {'path': str(contract_path), 'sha256': canonical.sha256_file(contract_path)}
+        pins['calibration'] = {'path': str(receipt_path), 'sha256': canonical.sha256_file(receipt_path)}
+        checked, _ = completion.detector_pins(evidence_root, pins)
+        self.assertEqual(checked['contract']['path'], str(contract_path))
+        contract = canonical.validate_detector_execution_contract(contract_path, pins['contract']['sha256'])
+        receipt = canonical.validate_detector_calibration_receipt(
+            fixture.root, receipt_path, pins['calibration']['sha256'],
+            expected_detector_execution=contract, require_pass=True, require_current_source=True)
+        self.assertTrue(receipt['passed'])
+        self.assertEqual((round_dir / receipt['attempt_journal']['path']).parent, round_dir)
+        with self.assertRaisesRegex(graph.GraphError, 'nonempty v3 provider profile'):
+            completion.detector_evidence(evidence_root, pins)
+
+    def test_noncanonical_or_linked_round_refuses(self):
+        wrong = copy.deepcopy(self.pins)
+        wrong['contract']['path'] = str(self.round / 'detector-contract.json')
+        with self.assertRaisesRegex(graph.GraphError, 'canonical child round'):
+            completion.detector_pins(self.directory, wrong)
+        sibling = self.directory / 'other-round'
+        sibling.mkdir(mode=0o700)
+        (sibling / self.calibration.name).write_bytes(self.calibration.read_bytes())
+        wrong = copy.deepcopy(self.pins)
+        wrong['calibration']['path'] = str(sibling / self.calibration.name)
+        with self.assertRaisesRegex(graph.GraphError, 'share one round'):
+            completion.detector_pins(self.directory, wrong)
+        linked = self.directory / 'linked-round'
+        linked.symlink_to(self.round, target_is_directory=True)
+        wrong = copy.deepcopy(self.pins)
+        wrong['contract']['path'] = str(linked / self.contract.name)
+        wrong['calibration']['path'] = str(linked / self.calibration.name)
+        with self.assertRaisesRegex(graph.GraphError, 'owned nonsymlink child'):
+            completion.detector_pins(self.directory, wrong)
+        self.round.chmod(0o777)
+        try:
+            with self.assertRaisesRegex(graph.GraphError, 'owned nonsymlink child'):
+                completion.detector_pins(self.directory, self.pins)
+        finally:
+            self.round.chmod(0o700)
+
+    def test_review_binds_exact_detector_evidence(self):
+        with patch.object(canonical, 'validate_detector_execution_contract', return_value=self.contract_value), patch.object(
+            canonical, 'validate_detector_calibration_receipt', return_value=self.receipt_value
+        ):
+            subject = completion.detector_evidence(self.directory, self.pins)
+        criteria = completion.criteria(completion.DETECTOR_TASK)
+        tests = {key: ['scripts.masterpiece.' + name for name in cases]
+                 for key, cases in zip(criteria, completion.HANDLERS[completion.DETECTOR_TASK])}
+        request = {key: None for key in completion.REQUEST_FIELDS}
+        request.update(id=str(uuid.uuid4()), task=completion.DETECTOR_TASK, reviewer='independent-reviewer',
+                       owner='worker-owner', handoff='handoff-id', seq=0, head_sha='head',
+                       graph_sha256='graph', binding='source', attempts={}, criteria=criteria,
+                       tests=tests, trace=[], prerequisites={},
+                       scopes=[{'id': 'reviewed-scope', 'purpose': 'IMPLEMENTATION',
+                                'application': 'MATCHES_PROPOSAL', 'reconciliations': []}],
+                       findings=[], exclusions=completion.EXCLUSIONS,
+                       kind=completion.DETECTOR_KIND, detector_evidence=subject)
+        completion.validate_request(request)
+        response = {'request_id': request['id'], 'request_sha256': 'request-sha',
+                    'reviewer': request['reviewer'], 'binding': request['binding'],
+                    'criteria': [{'id': key, 'boundary': 'Reviewed detector boundary',
+                                  'evidence': 'Retained calibration evidence', 'falsifier': 'Receipt replay fails',
+                                  'tests': tests[key], 'scopes': ['reviewed-scope']} for key in criteria],
+                    'findings': [], 'in_scope_limitations': [], 'exclusions': completion.EXCLUSIONS,
+                    'detector_evidence_sha256': graph.digest(subject)}
+        completion.validate_response(response, request, 'request-sha', current=True)
+        response['detector_evidence_sha256'] = '0' * 64
+        with self.assertRaisesRegex(graph.GraphError, 'exact canonical evidence binding'):
+            completion.validate_response(response, request, 'request-sha', current=True)
+
+    def test_declared_tests_cannot_authorize_without_live_receipt(self):
+        self.assertIn(completion.DETECTOR_TASK, completion.HANDLERS)
+        with self.assertRaises(graph.GraphError):
+            completion.detector_evidence(self.directory, self.pins)
+        with self.assertRaisesRegex(graph.GraphError, 'retained canonical contract and calibration pins'):
+            completion.prepare(self.directory, 'worker-owner', 'independent-reviewer', 'handoff-id', 0,
+                               completion.DETECTOR_TASK)

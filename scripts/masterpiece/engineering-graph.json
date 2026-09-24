@@ -484,6 +484,192 @@
       }
     },
     {
+      "id": "GRAPH-AGENT-LAUNCH",
+      "title": "Selected Graph Engineering context and worker bridge with exact path bounds",
+      "package": "GRAPH-SETUP",
+      "requires": [
+        "GRAPH-TOOL-PARITY",
+        "GRAPH-DASHBOARD"
+      ],
+      "authority": "engineering",
+      "priority": 145,
+      "write_paths": [
+        "scripts/masterpiece/engineering_graph.py",
+        "scripts/masterpiece/graph_check_worker.py",
+        "scripts/masterpiece/engineering_graph_runtime.py",
+        "scripts/masterpiece/test_engineering_graph.py",
+        "scripts/ci-local-gates.sh",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/graph_agent_topology.py",
+        "scripts/masterpiece/graph_agent_execution.py",
+        "scripts/masterpiece/graph_ge_bridge.py",
+        "scripts/masterpiece/test_graph_agent_topology.py",
+        "scripts/masterpiece/test_graph_agent_execution.py",
+        "scripts/masterpiece/test_graph_ge_bridge.py",
+        "scripts/masterpiece/graph_scope_policy.py",
+        "scripts/masterpiece/test_graph_scopes.py",
+        "scripts/masterpiece/graph_controller.py",
+        "scripts/masterpiece/test_graph_controller.py",
+        "scripts/masterpiece/graph_handoffs.py",
+        "scripts/masterpiece/test_graph_handoffs.py",
+        "scripts/masterpiece/graph_workspace.py",
+        "scripts/masterpiece/test_graph_workspace.py",
+        "scripts/masterpiece/graph_dashboard.py",
+        "scripts/masterpiece/test_graph_dashboard.py",
+        "scripts/masterpiece/graph_completion.py",
+        "scripts/masterpiece/test_graph_completion.py",
+        "scripts/masterpiece/test_engineering_graph_runtime.py",
+        ".graph/project.json"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The graph selects and retains one engineering task before a coding-agent launch."
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The coding agent writes only in its isolated worktree."
+        },
+        "decision": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The launch grants no approval of candidate bytes, requirement,"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Hostile launch tests prove selected-task, source, scope, process,"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The dashboard reports only retained observed worker identity and"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "A dead or\nuncertain worker remains nonterminal"
+        }
+      }
+    },
+    {
+      "id": "GRAPH-PR-PUBLICATION",
+      "title": "Owned short-lived Git branch, draft PR and hosted CI evidence",
+      "package": "GRAPH-SETUP",
+      "requires": [
+        "GRAPH-AGENT-LAUNCH"
+      ],
+      "authority": "engineering",
+      "priority": 144,
+      "write_paths": [
+        "scripts/masterpiece/engineering_graph.py",
+        "scripts/masterpiece/graph_check_worker.py",
+        "scripts/masterpiece/engineering_graph_runtime.py",
+        "scripts/masterpiece/test_engineering_graph.py",
+        "scripts/ci-local-gates.sh",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/graph_git_publication.py",
+        "scripts/masterpiece/test_graph_git_publication.py",
+        "scripts/masterpiece/graph_controller.py",
+        "scripts/masterpiece/test_graph_controller.py",
+        "scripts/masterpiece/graph_handoffs.py",
+        "scripts/masterpiece/test_graph_handoffs.py",
+        "scripts/masterpiece/graph_workspace.py",
+        "scripts/masterpiece/test_graph_workspace.py",
+        "scripts/masterpiece/graph_scopes.py",
+        "scripts/masterpiece/test_graph_scopes.py",
+        "scripts/masterpiece/graph_scope_policy.py",
+        "scripts/masterpiece/graph_execution.py",
+        "scripts/masterpiece/test_graph_execution.py",
+        "scripts/masterpiece/graph_completion.py",
+        "scripts/masterpiece/test_graph_completion.py",
+        "scripts/masterpiece/graph_product_execution.py",
+        "scripts/masterpiece/test_graph_product_execution.py",
+        "scripts/masterpiece/test_engineering_graph_runtime.py",
+        ".github/brightpath-pr-contract.json"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "A separate selected engineering task owns Git and GitHub publication of a"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "the owned short-lived branch and creates or observes a draft PR targeting `dev`."
+        },
+        "decision": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "lineage may carry that effect over commit-only source identity changes; a new"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "publication tests prove protected-branch, stale-dev, dirty/out-of-scope,"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The graph reports the exact draft PR URL, head SHA and hosted check identities"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "An ambiguous remote write is never\nrepeated until branch and PR state are re-read and reconciled."
+        }
+      }
+    },
+    {
+      "id": "GRAPH-DETECTOR-COMPAT",
+      "title": "Versioned canonical detector profile with exact protocol calibration",
+      "package": "GRAPH-SETUP",
+      "requires": [
+        "GRAPH-AGENT-LAUNCH"
+      ],
+      "authority": "engineering",
+      "priority": 143,
+      "write_paths": [
+        "scripts/masterpiece/engineering_graph.py",
+        "scripts/masterpiece/graph_check_worker.py",
+        "scripts/masterpiece/engineering_graph_runtime.py",
+        "scripts/masterpiece/test_engineering_graph.py",
+        "scripts/ci-local-gates.sh",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/control_plane.py",
+        "scripts/masterpiece/detector_profiles.py",
+        "scripts/masterpiece/detector-provider-profiles.json",
+        "scripts/masterpiece/test_detector_contract.py",
+        "scripts/masterpiece/test_control_plane.py",
+        "scripts/masterpiece/graph_completion.py",
+        "scripts/masterpiece/test_graph_completion.py",
+        "scripts/masterpiece/test_engineering_graph_runtime.py"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "A separately selected GRAPH-DETECTOR-COMPAT task consumes the reviewed"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Each detector run binds\nthe exact installed CLI realpath"
+        },
+        "decision": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "A newer\navailable version is a candidate"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Independent hostile tests cover changed fields, missing terminal events,"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "A changed or unmeasured\nprofile blocks the detector run"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Retain\nhistorical detector receipts under their original profile"
+        }
+      }
+    },
+    {
       "id": "BP-REVIEW-CAPTURE",
       "title": "Capture and import the independently reviewed complete Blueprint submission",
       "package": "BLUEPRINT-RECONCILIATION",

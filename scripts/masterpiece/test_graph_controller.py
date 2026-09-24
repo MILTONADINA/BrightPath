@@ -293,6 +293,16 @@ class ControllerTests(unittest.TestCase):
         self.assertFalse(result["completion_authority"])
         self.assertIn("reviewed candidate disposition", result["unresolved"][0])
 
+    def test_declaration_only_agent_task_is_selected_before_setup_package(self):
+        # Synthetic predecessor receipts exercise scheduling only; they do not
+        # create a completion handler or supply real completion authority.
+        pending = {'GRAPH-AGENT-LAUNCH', 'GRAPH-PR-PUBLICATION', 'GRAPH-DETECTOR-COMPAT'}
+        with self.renewal_evidence(tuple(sorted(SETUP_TASKS - pending))):
+            result = controller.next_work(self.directory)
+        self.assertEqual((result['action'], result['node']),
+                         ('REVIEW_OR_DECOMPOSE', 'GRAPH-AGENT-LAUNCH'))
+        self.assertFalse(result['completion_authority'])
+
     def test_failed_check_routes_to_repair_not_automatic_retry(self):
         self.local["checks"][0].update(state="RETRY_REQUIRED", attempt="retained")
         result = self.select()

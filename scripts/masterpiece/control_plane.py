@@ -41,10 +41,12 @@ try:  # package import in unittest; direct import when invoked as a script
     from . import blueprint_reconciliation as blueprint
     from . import blueprint_review
     from . import corpus_contract as corpus
+    from . import detector_profiles
 except ImportError:  # pragma: no cover - exercised by CLI subprocess tests
     import blueprint_reconciliation as blueprint
     import blueprint_review
     import corpus_contract as corpus
+    import detector_profiles
 
 
 LANE_RECEIPT_VERSION = 1
@@ -2834,14 +2836,19 @@ def _detector_argv_template_claude() -> list[str]:
     ]
 
 
-def _detector_probe_argv_claude() -> list[str]:
+def _detector_probe_argv_claude(
+    profile: dict[str, Any] | None = None,
+) -> list[str]:
     """The calibration probe argv: the production argv minus --add-dir.
 
     Keeping the probe a strict prefix-subset of the production argv is what
     makes its measurements (context window, canonical model, isolation) be
     *about* the production configuration rather than some other one.
     """
-    argv = _detector_argv_template_claude()
+    argv = (
+        _detector_argv_template_claude() if profile is None
+        else list(profile["argv_template"])
+    )
     argv = argv[: argv.index("--add-dir")]
     return [
         "{probe_schema}" if token == "{output_schema_json}" else token
@@ -3261,7 +3268,15 @@ def _detector_id_preimage(
     preimage = {
         key: item for key, item in contract.items() if key != "contract_id"
     }
-    paths = _DETECTOR_ID_OBSERVATION_PATHS.get(event_protocol, ())
+    paths = _DETECTOR_ID_OBSERVATION_PATHS.get(event_protocol)
+    if paths is None:
+        # A v3 Claude profile has the same *observational* fields as the
+        # retained Claude protocol; its new profile/registry fields stay in ID.
+        policy = _detector_policy(event_protocol)
+        paths = (
+            _DETECTOR_ID_OBSERVATION_PATHS[DETECTOR_CLAUDE_EVENT_PROTOCOL]
+            if policy.get("provider_profile") is not None else ()
+        )
     if not paths:
         return preimage
     preimage = copy.deepcopy(preimage)
@@ -3336,21 +3351,125 @@ def _detector_replay_argv_substitutions(
     return substitutions
 
 
+
+def _detector_dynamic_policy(event_protocol: str) -> dict[str, Any]:
+    """Load one exact, source-controlled v3 policy; retained policies stay frozen."""
+    root = Path(__file__).resolve().parents[2]
+    registry = _canonical_detector_profile_registry(root)
+    entries = registry.get("profiles")
+    if not isinstance(entries, list):
+        raise ContractError("detector profile registry has no profile list")
+    matches: list[dict[str, Any]] = []
+    try:
+        for entry in entries:
+            detector_profiles.validate_candidate(entry)
+            if detector_profiles.runtime_protocol(entry) == event_protocol:
+                matches.append(entry)
+    except detector_profiles.ProfileError as error:
+        raise ContractError(str(error)) from error
+    if len(matches) != 1:
+        raise ContractError("detector event protocol is not a reviewed protocol")
+    profile = matches[0]
+    if profile["auth_context"]["user"] != DETECTOR_KEYCHAIN_POLICY["account"]:
+        raise ContractError("profile changes the reviewed keychain account")
+    if profile["auth_context"]["config_dir"] is not None:
+        # The retained keychain negative probe was measured only with the
+        # default ~/.claude credential context. A relocated configuration needs
+        # its own reviewed authentication adapter, not a looser environment.
+        raise ContractError("relocated Claude credentials need a reviewed auth adapter")
+    if profile["input_token_limit"] != DETECTOR_PRICING_THRESHOLD_TOKENS:
+        raise ContractError("profile changes the frozen Blueprint input ceiling")
+    policy = copy.deepcopy(_DETECTOR_RETAINED_POLICIES[DETECTOR_CLAUDE_EVENT_PROTOCOL])
+    policy["version"] = profile["cli_version"]
+    policy["model"] = profile["model"]
+    policy["reasoning_effort"] = profile["reasoning_effort"]
+    policy["argv_template"] = lambda: list(profile["argv_template"])
+    policy["literal_environment"] = lambda: dict(profile["environment"])
+    policy["environment_allowlist"] = set(profile["environment"])
+    policy["official"] = {
+        **policy["official"],
+        "source": profile["model_metadata_source"],
+        "retrieved": profile["model_metadata_retrieved"],
+        "context_window_tokens": profile["context_window_tokens"],
+        "max_output_tokens": profile["max_output_tokens"],
+    }
+    policy["cli_catalog_expectations"] = {
+        **policy["cli_catalog_expectations"],
+        "probe_argv": _detector_probe_argv_claude(profile),
+        "slug": profile["model"],
+        "context_window_tokens": profile["context_window_tokens"],
+        "max_context_window_tokens": profile["context_window_tokens"],
+    }
+    policy["trust_boundary"] = {
+        **policy["trust_boundary"],
+        "provider_profile_id": profile["profile_id"],
+        "provider_event_grammar": profile["event_protocol"],
+        "effort_enforcement": "DECLARED_ONLY_NOT_OBSERVABLE_PROFILE_V1",
+        "catalog_probe_reproducibility": (
+            "LIVE_RUN_DIGEST_RECORDED_NOT_IN_CONTRACT_ID_PROFILE_V1"
+        ),
+        "credential_downgrade_statement": (
+            "The selected real HOME, Claude configuration and macOS login "
+            "keychain are in the same-uid trusted computing base. A sealed "
+            "empty HOME is not claimed; closed argv, no tools, and positive "
+            "and negative probes are the compensating controls."
+        ),
+        "host_binding": {
+            "policy": "PROFILED_SINGLE_HOST_BOUND_V1",
+            "identity_sha256": sha256_value({
+                "home": profile["auth_context"]["home"],
+                "user": profile["auth_context"]["user"],
+                "keychain_account": DETECTOR_KEYCHAIN_POLICY["account"],
+                "keychain_path": DETECTOR_KEYCHAIN_POLICY["keychain_path"],
+            }),
+        },
+    }
+    policy["contract_extra_keys"] = frozenset({
+        "output_schema", "provider_profile", "reviewed_registry_sha256"
+    })
+    policy["provider_profile"] = profile
+    policy["reviewed_registry_sha256"] = sha256_value(registry)
+    policy["contract_schema_version"] = detector_profiles.PROFILE_VERSION
+    return policy
+
 def _detector_protocol_for_version(
     version: Any, event_protocol: str | None = None
 ) -> str:
     """Resolve the reviewed protocol a pinned CLI version belongs to."""
-    matching = sorted(
+    retained = sorted(
         protocol
         for protocol, policy in _DETECTOR_RETAINED_POLICIES.items()
         if policy["version"] == version
     )
-    if len(matching) != 1:
-        raise ContractError("detector CLI version is not a reviewed version")
-    if event_protocol is not None and event_protocol != matching[0]:
-        raise ContractError(
-            "detector event protocol disagrees with the pinned CLI version"
+    # A historical version keeps its default even if a separately reviewed v3
+    # profile for the same binary is later registered. An explicit v3 pin may
+    # select that profile without changing legacy receipt interpretation.
+    if retained and (event_protocol is None or event_protocol in retained):
+        return retained[0] if event_protocol is None else event_protocol
+    registry = _canonical_detector_profile_registry(
+        Path(__file__).resolve().parents[2]
+    )
+    entries = registry.get("profiles")
+    if not isinstance(entries, list):
+        raise ContractError("detector profile registry has no profile list")
+    try:
+        matching = sorted(
+            detector_profiles.runtime_protocol(profile)
+            for profile in entries
+            if detector_profiles.validate_candidate(profile)["cli_version"] == version
         )
+    except detector_profiles.ProfileError as error:
+        raise ContractError(str(error)) from error
+    if event_protocol is not None:
+        if event_protocol not in matching:
+            raise ContractError(
+                "detector event protocol disagrees with the pinned CLI version"
+            )
+        return event_protocol
+    if not matching:
+        raise ContractError("detector CLI version is not a reviewed version")
+    if len(matching) != 1:
+        raise ContractError("detector CLI version is not a uniquely reviewed version")
     return matching[0]
 
 
@@ -3360,7 +3479,7 @@ def _detector_policy(event_protocol: Any) -> dict[str, Any]:
         raise ContractError("detector event protocol must be a string")
     policy = _DETECTOR_RETAINED_POLICIES.get(event_protocol)
     if policy is None:
-        raise ContractError("detector event protocol is not a reviewed protocol")
+        return _detector_dynamic_policy(event_protocol)
     return policy
 
 
@@ -3378,6 +3497,80 @@ def _detector_literal_environment(
     return _detector_policy(event_protocol)["literal_environment"]()
 
 
+
+def _canonical_detector_profile_registry(root: Path) -> dict[str, Any]:
+    relative = detector_profiles.CANONICAL_REGISTRY
+    path = root / relative
+    registry = require_object(read_json(path), "detector profile registry")
+    if path.read_bytes() != canonical_bytes(registry) + b"\n":
+        raise ContractError("detector profile registry is not canonical JSON")
+    try:
+        detector_profiles.validate_registry(registry)
+    except detector_profiles.ProfileError as error:
+        raise ContractError(str(error)) from error
+    if registry["profiles"]:
+        # An empty (possibly not yet committed) registry can deny authority but
+        # cannot grant it. Any nonempty admission source must be exact HEAD.
+        _require_exact_committed_regular_file(
+            root, relative, "detector profile registry"
+        )
+    return registry
+
+
+def create_detector_profile_candidate_contract(
+    root: Path | str,
+    profile_path: Path | str,
+    executable_path: Path | str,
+    executable_sha256: str,
+) -> dict[str, Any]:
+    """No-model preflight for a reviewed profile; never authorizes a run."""
+    root = _require_repository_root(root)
+    registry = _canonical_detector_profile_registry(root)
+    with RetainedFileCapture(profile_path, "detector provider profile") as capture:
+        profile = require_object(capture.json(), "detector provider profile")
+        if capture.bytes != canonical_bytes(profile) + b"\n":
+            raise ContractError("detector provider profile is not canonical JSON")
+        try:
+            detector_profiles.validate_admitted(profile, registry)
+            observation = detector_profiles.preflight(
+                executable_path, executable_sha256, profile
+            )
+            contract = detector_profiles.create_candidate_contract(
+                profile, registry, observation
+            )
+        except detector_profiles.ProfileError as error:
+            raise ContractError(str(error)) from error
+        capture.assert_unchanged(allow_parent_metadata_changes=True)
+        return contract
+
+
+def validate_detector_profile_candidate_contract(
+    root: Path | str,
+    contract_path: Path | str,
+    expected_sha256: str,
+) -> dict[str, Any]:
+    """Replay a v3 preflight candidate against the canonical reviewed registry."""
+    root = _require_repository_root(root)
+    registry = _canonical_detector_profile_registry(root)
+    with RetainedFileCapture(
+        contract_path, "detector profile candidate contract", expected_sha256
+    ) as capture:
+        contract = require_object(capture.json(), "detector profile candidate contract")
+        if capture.bytes != canonical_bytes(contract) + b"\n":
+            raise ContractError("detector profile candidate contract is not canonical JSON")
+        try:
+            detector_profiles.validate_candidate_contract(contract, registry)
+        except detector_profiles.ProfileError as error:
+            raise ContractError(str(error)) from error
+        executable = contract["preflight"]
+        with RetainedFileCapture(
+            executable["executable_path"], "detector profile executable",
+            executable["executable_sha256"],
+        ) as binary:
+            binary.assert_unchanged(allow_parent_metadata_changes=True)
+        capture.assert_unchanged(allow_parent_metadata_changes=True)
+        return contract
+
 def _validate_detector_execution_contract_value(
     value: Any,
     *,
@@ -3385,6 +3578,11 @@ def _validate_detector_execution_contract_value(
     recapture_authentication: bool = True,
 ) -> dict[str, Any]:
     contract = require_object(value, "detector execution contract")
+    if contract.get("kind") == detector_profiles.CANDIDATE_CONTRACT_KIND:
+        raise ContractError(
+            "v3 detector profile candidate is preflight-only; canonical "
+            "calibration and run-plan dispatch require a reviewed runtime adapter"
+        )
     require_exact_keys(
         contract,
         {
@@ -3441,8 +3639,17 @@ def _validate_detector_execution_contract_value(
     policy = _detector_policy(contract["event_protocol"])
     if contract["version"] != policy["version"]:
         raise ContractError("detector CLI version is not the reviewed version")
+    if policy.get("provider_profile") is not None:
+        if (
+            contract.get("provider_profile") != policy["provider_profile"]
+            or contract.get("reviewed_registry_sha256")
+            != policy["reviewed_registry_sha256"]
+        ):
+            raise ContractError("detector provider profile binding changed")
     if (
-        contract["schema_version"] != DETECTOR_EXECUTION_CONTRACT_VERSION
+        contract["schema_version"] != policy.get(
+            "contract_schema_version", DETECTOR_EXECUTION_CONTRACT_VERSION
+        )
         or contract["model"] != policy["model"]
         or contract["reasoning_effort"] != policy["reasoning_effort"]
         or contract["sandbox"] != policy["sandbox"]
@@ -3657,6 +3864,9 @@ def create_detector_execution_contract(
         raise ContractError("detector authentication homes must be canonical absolute paths")
     require_real_directory(authentication_home, "detector authentication HOME")
     require_real_directory(codex_auth_home, "detector authentication CODEX_HOME")
+    profile = policy.get("provider_profile")
+    if profile is not None and str(authentication_home) != profile["auth_context"]["home"]:
+        raise ContractError("detector authentication HOME differs from provider profile")
     expected_version = require_nonempty_string(version, "detector CLI version")
     if expected_version != policy["version"]:
         raise ContractError(
@@ -3709,14 +3919,21 @@ def create_detector_execution_contract(
                 observed_version = version_result.stdout.decode(errors="strict").strip()
                 if observed_version != expected_version:
                     raise ContractError("detector CLI version differs from the caller pin")
-                if event_protocol == DETECTOR_CLAUDE_EVENT_PROTOCOL:
+                if policy["provider"] == DETECTOR_PROVIDER:
                     if version_result.stderr != DETECTOR_CLAUDE_VERSION_PROBE_STDERR:
                         raise ContractError(
                             "detector version probe wrote unexpected stderr"
                         )
-                    catalog_binding = _detector_claude_calibration_probe(sealed)
-                    _detector_claude_output_schema_probe(sealed)
-                    _detector_claude_negative_probes(sealed)
+                    profile = policy.get("provider_profile")
+                    catalog_binding = _detector_claude_calibration_probe(
+                        sealed, profile=profile, event_protocol=event_protocol
+                    )
+                    _detector_claude_output_schema_probe(
+                        sealed, profile=profile, event_protocol=event_protocol
+                    )
+                    _detector_claude_negative_probes(
+                        sealed, profile=profile, event_protocol=event_protocol
+                    )
                     sealed.assert_unchanged()
                     raise _DetectorProbesComplete
                 catalog_result = subprocess.run(
@@ -3789,7 +4006,9 @@ def create_detector_execution_contract(
             ),
         }
         contract: dict[str, Any] = {
-            "schema_version": DETECTOR_EXECUTION_CONTRACT_VERSION,
+            "schema_version": policy.get(
+                "contract_schema_version", DETECTOR_EXECUTION_CONTRACT_VERSION
+            ),
             "contract_id": "",
             "executable": {
                 "path": str(path),
@@ -3834,6 +4053,11 @@ def create_detector_execution_contract(
         }
         if "output_schema" in policy["contract_extra_keys"]:
             contract["output_schema"] = _detector_output_schema_binding()
+        if policy.get("provider_profile") is not None:
+            contract["provider_profile"] = policy["provider_profile"]
+            contract["reviewed_registry_sha256"] = policy[
+                "reviewed_registry_sha256"
+            ]
         contract["contract_id"] = sha256_value(
             _detector_id_preimage(contract, event_protocol)
         )
@@ -10379,15 +10603,21 @@ class _DetectorProbesComplete(Exception):
     """Internal control-flow marker: the protocol's probes already ran."""
 
 
-def _detector_claude_assert_init(event: dict[str, Any], label: str) -> None:
+def _detector_claude_assert_init(
+    event: dict[str, Any], label: str, profile: dict[str, Any] | None = None
+) -> None:
     """Gate the isolation-proving subset of system/init (design section 3.5(i))."""
     if event.get("apiKeySource") != "none":
         # The field enumerates API-key sources only; anything but "none" means
         # an API-key-shaped credential leaked past the environment allowlist.
         raise ContractError(f"{label} reports a leaked API-key credential source")
-    if event.get("model") != DETECTOR_MODEL:
+    expected_model = DETECTOR_MODEL if profile is None else profile["model"]
+    expected_version = (
+        DETECTOR_CLI_VERSION if profile is None else profile["cli_version"]
+    ).split(" ", 1)[0]
+    if event.get("model") != expected_model:
         raise ContractError(f"{label} ran a model other than the pinned detector")
-    if event.get("claude_code_version") != DETECTOR_CLI_VERSION.split(" ", 1)[0]:
+    if event.get("claude_code_version") != expected_version:
         raise ContractError(f"{label} reports an unreviewed CLI version")
     if event.get("permissionMode") != "dontAsk":
         raise ContractError(f"{label} ran outside the pinned permission mode")
@@ -10399,7 +10629,7 @@ def _detector_claude_assert_init(event: dict[str, Any], label: str) -> None:
 
 
 def _detector_claude_result_usage(
-    event: dict[str, Any], label: str
+    event: dict[str, Any], label: str, profile: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     """Validate result.usage + result.modelUsage and return the summary shape."""
     raw_usage = require_object(event.get("usage"), f"{label}.usage")
@@ -10415,34 +10645,53 @@ def _detector_claude_result_usage(
         + raw_usage["cache_read_input_tokens"]
         + raw_usage["cache_creation_input_tokens"]
     )
-    if admitted > DETECTOR_PRICING_THRESHOLD_TOKENS:
+    limit = (
+        DETECTOR_PRICING_THRESHOLD_TOKENS if profile is None
+        else profile["input_token_limit"]
+    )
+    if admitted > limit:
         raise ContractError(f"{label} crossed the admitted input-token boundary")
     model_usage = require_object(event.get("modelUsage"), f"{label}.modelUsage")
+    if profile is not None and not model_usage:
+        raise ContractError(f"{label} lacks profiled model-usage evidence")
+    primary_model = DETECTOR_PRIMARY_MODEL if profile is None else profile["model"]
+    helper_models = (
+        DETECTOR_ADMITTED_HELPER_MODELS if profile is None
+        else profile["helper_models"]
+    )
     if model_usage:
-        unadmitted = (
-            set(model_usage)
-            - {DETECTOR_PRIMARY_MODEL}
-            - set(DETECTOR_ADMITTED_HELPER_MODELS)
-        )
+        unadmitted = set(model_usage) - {primary_model} - set(helper_models)
         if unadmitted:
             raise ContractError(f"{label}.modelUsage names an unadmitted model")
         primary = require_object(
-            model_usage.get(DETECTOR_PRIMARY_MODEL),
-            f"{label}.modelUsage[{DETECTOR_PRIMARY_MODEL}]",
+            model_usage.get(primary_model),
+            f"{label}.modelUsage[{primary_model}]",
         )
         require_exact_keys(
             primary,
             set(DETECTOR_CLAUDE_MODEL_USAGE_KEYS),
-            f"{label}.modelUsage[{DETECTOR_PRIMARY_MODEL}]",
+            f"{label}.modelUsage[{primary_model}]",
         )
         # This is the per-run re-proof of the pinned policy numbers, and the
         # replacement for Codex's lost total_tokens identity check.
+        expected_window = (
+            DETECTOR_MODEL_CONTEXT_WINDOW_TOKENS if profile is None
+            else profile["context_window_tokens"]
+        )
+        expected_output = (
+            DETECTOR_MODEL_MAX_OUTPUT_TOKENS if profile is None
+            else profile["max_output_tokens"]
+        )
+        canonical_model = (
+            DETECTOR_MODEL_CANONICAL if profile is None
+            else profile["canonical_model"]
+        )
         if (
-            primary["contextWindow"] != DETECTOR_MODEL_CONTEXT_WINDOW_TOKENS
-            or primary["maxOutputTokens"] != DETECTOR_MODEL_MAX_OUTPUT_TOKENS
+            primary["contextWindow"] != expected_window
+            or primary["maxOutputTokens"] != expected_output
         ):
             raise ContractError(f"{label} reports an unreviewed model window")
-        if primary["canonicalModel"] != DETECTOR_MODEL_CANONICAL:
+        if primary["canonicalModel"] != canonical_model:
             raise ContractError(
                 f"{label} resolved the model alias to an unreviewed snapshot"
             )
@@ -10548,9 +10797,11 @@ def _detector_claude_probe_events(
     return result.returncode, result.stdout, result.stderr
 
 
-def _detector_claude_probe_argv(schema: dict[str, Any]) -> list[str]:
+def _detector_claude_probe_argv(
+    schema: dict[str, Any], profile: dict[str, Any] | None = None
+) -> list[str]:
     """Substitute the probe schema into the pinned probe argv template."""
-    template = _detector_probe_argv_claude()
+    template = _detector_probe_argv_claude(profile)
     return [
         canonical_bytes(schema).decode("utf-8")
         if token == "{probe_schema}"
@@ -10561,6 +10812,9 @@ def _detector_claude_probe_argv(schema: dict[str, Any]) -> list[str]:
 
 def _detector_claude_calibration_probe(
     sealed: "SealedDetectorProcess",
+    *,
+    profile: dict[str, Any] | None = None,
+    event_protocol: str = DETECTOR_CLAUDE_EVENT_PROTOCOL,
 ) -> dict[str, Any]:
     """The pinned calibration run that replaces Codex's bundled-model catalog.
 
@@ -10572,14 +10826,15 @@ def _detector_claude_calibration_probe(
     is a strict prefix-subset of the production argv, which is what makes its
     measurements be about the production configuration.
     """
-    argv_tail = _detector_claude_probe_argv(DETECTOR_CALIBRATION_SCHEMA)
+    argv_tail = _detector_claude_probe_argv(DETECTOR_CALIBRATION_SCHEMA, profile)
     code, stdout, stderr = _detector_claude_probe_events(
         sealed, argv_tail, DETECTOR_CALIBRATION_PROMPT
     )
     if code != 0:
         raise ContractError("detector calibration probe failed")
     summary = _detector_event_summary_claude(
-        stdout, "detector calibration probe", require_success=True
+        stdout, "detector calibration probe", require_success=True,
+        profile=profile, event_protocol=event_protocol,
     )
     events = [
         require_object(
@@ -10589,19 +10844,22 @@ def _detector_claude_calibration_probe(
         for line in stdout.splitlines()
     ]
     init = events[0]
-    if init.get("claude_code_version") != DETECTOR_CLI_VERSION.split(" ", 1)[0]:
+    expected_version = (
+        DETECTOR_CLI_VERSION if profile is None else profile["cli_version"]
+    ).split(" ", 1)[0]
+    if init.get("claude_code_version") != expected_version:
         raise ContractError("detector calibration probe reports another CLI version")
     terminal = events[-1]
     primary = require_object(
         require_object(terminal["modelUsage"], "detector calibration modelUsage").get(
-            DETECTOR_PRIMARY_MODEL
+            DETECTOR_PRIMARY_MODEL if profile is None else profile["model"]
         ),
         "detector calibration primary model usage",
     )
     if summary["emitted_results"] or summary["structured_output"] != {"ok": True}:
         raise ContractError("detector calibration probe did not answer its own schema")
     return {
-        "probe_argv": _detector_probe_argv_claude(),
+        "probe_argv": _detector_probe_argv_claude(profile),
         "raw_sha256": sha256_bytes(stdout),
         "stderr_sha256": sha256_bytes(stderr),
         "slug": init["model"],
@@ -10611,7 +10869,11 @@ def _detector_claude_calibration_probe(
     }
 
 
-def _detector_claude_output_schema_probe(sealed: "SealedDetectorProcess") -> None:
+def _detector_claude_output_schema_probe(
+    sealed: "SealedDetectorProcess", *,
+    profile: dict[str, Any] | None = None,
+    event_protocol: str = DETECTOR_CLAUDE_EVENT_PROTOCOL,
+) -> None:
     """Run the PRODUCTION schema through the pinned CLI before pinning it.
 
     DRYRUN-03 existed because every test substituted a small inline schema; the
@@ -10622,7 +10884,7 @@ def _detector_claude_output_schema_probe(sealed: "SealedDetectorProcess") -> Non
     structured_output back.
     """
     wire = _detector_output_schema_wire()
-    argv_tail = _detector_claude_probe_argv(wire)
+    argv_tail = _detector_claude_probe_argv(wire, profile)
     code, stdout, stderr = _detector_claude_probe_events(
         sealed, argv_tail, DETECTOR_SCHEMA_PROBE_PROMPT
     )
@@ -10642,6 +10904,8 @@ def _detector_claude_output_schema_probe(sealed: "SealedDetectorProcess") -> Non
         assigned_paths=[],
         execution_nonce="0" * 32,
         detector_contract_id="0" * 64,
+        profile=profile,
+        event_protocol=event_protocol,
     )
     structured = summary["structured_output"]
     if not isinstance(structured, dict):
@@ -10655,7 +10919,11 @@ def _detector_claude_output_schema_probe(sealed: "SealedDetectorProcess") -> Non
         )
 
 
-def _detector_claude_negative_probes(sealed: "SealedDetectorProcess") -> None:
+def _detector_claude_negative_probes(
+    sealed: "SealedDetectorProcess", *,
+    profile: dict[str, Any] | None = None,
+    event_protocol: str = DETECTOR_CLAUDE_EVENT_PROTOCOL,
+) -> None:
     """The two mandatory negative probes (design section 3.5(ii)-(iii)).
 
     Both run at contract-creation time, so a contract cannot come into
@@ -10667,7 +10935,7 @@ def _detector_claude_negative_probes(sealed: "SealedDetectorProcess") -> None:
     # else is supplying one and the run must refuse.
     sealed_config = Path(tempfile.mkdtemp(prefix="masterpiece-detector-nocred-"))
     try:
-        argv_tail = _detector_claude_probe_argv(DETECTOR_CALIBRATION_SCHEMA)
+        argv_tail = _detector_claude_probe_argv(DETECTOR_CALIBRATION_SCHEMA, profile)
         _code, stdout, _stderr = _detector_claude_probe_events(
             sealed,
             argv_tail,
@@ -10739,7 +11007,7 @@ def _detector_claude_negative_probes(sealed: "SealedDetectorProcess") -> None:
             hostile / ".mcp.json",
             canonical_bytes({"mcpServers": {"hostile2": {"command": "/bin/cat"}}}),
         )
-        argv_tail = _detector_claude_probe_argv(DETECTOR_CANARY_SCHEMA)
+        argv_tail = _detector_claude_probe_argv(DETECTOR_CANARY_SCHEMA, profile)
         code, stdout, _stderr = _detector_claude_probe_events(
             sealed,
             argv_tail,
@@ -10760,7 +11028,8 @@ def _detector_claude_negative_probes(sealed: "SealedDetectorProcess") -> None:
                 "detector hostile-configuration probe leaked the canary"
             )
         summary = _detector_event_summary_claude(
-            stdout, "detector hostile-configuration probe", require_success=True
+            stdout, "detector hostile-configuration probe", require_success=True,
+            profile=profile, event_protocol=event_protocol,
         )
         if summary["structured_output"] != {"canary": "absent"}:
             raise ContractError(
@@ -11932,6 +12201,22 @@ def _execute_detector_calibration_cases(
                     raise ContractError(
                         f"detector canary {case_id} process failed with {exit_code}"
                     )
+                _detector_materialize_artifact(
+                    contract,
+                    _detector_event_summary(
+                        stdout,
+                        f"detector canary {case_id} event stream",
+                        require_success=True,
+                        angle=selected["id"],
+                        assigned_paths=_task_assigned_paths(
+                            rendered["task"], f"detector canary {case_id}"
+                        ),
+                        execution_nonce=nonce,
+                        detector_contract_id=contract["contract_id"],
+                        event_protocol=contract["event_protocol"],
+                    ),
+                    output_path,
+                )
                 with RetainedFileCapture(
                     output_path, f"detector canary {case_id} result"
                 ) as result_capture:
@@ -11954,6 +12239,7 @@ def _execute_detector_calibration_cases(
                         execution_nonce=nonce,
                         detector_contract_id=contract["contract_id"],
                         final_result=result,
+                        event_protocol=contract["event_protocol"],
                     )
                     result_capture.assert_unchanged(allow_parent_metadata_changes=True)
                     result_binding = result_capture.binding
@@ -13039,24 +13325,22 @@ def _detector_event_summary(
     event_protocol: str = DETECTOR_CODEX_EVENT_PROTOCOL,
 ) -> dict[str, Any]:
     """Dispatch to the grammar of the contract's declared event protocol."""
-    parser = (
-        _detector_event_summary_claude
-        if _detector_policy(event_protocol) is _DETECTOR_RETAINED_POLICIES[
-            DETECTOR_CLAUDE_EVENT_PROTOCOL
-        ]
-        else _detector_event_summary_codex
-    )
-    return parser(
-        payload,
-        label,
-        require_success=require_success,
-        angle=angle,
-        assigned_paths=assigned_paths,
-        execution_nonce=execution_nonce,
-        detector_contract_id=detector_contract_id,
-        final_result=final_result,
-        preserve_valid_prefix=preserve_valid_prefix,
-    )
+    policy = _detector_policy(event_protocol)
+    options = {
+        "require_success": require_success,
+        "angle": angle,
+        "assigned_paths": assigned_paths,
+        "execution_nonce": execution_nonce,
+        "detector_contract_id": detector_contract_id,
+        "final_result": final_result,
+        "preserve_valid_prefix": preserve_valid_prefix,
+    }
+    if policy["provider"] == DETECTOR_PROVIDER:
+        return _detector_event_summary_claude(
+            payload, label, profile=policy.get("provider_profile"),
+            event_protocol=event_protocol, **options
+        )
+    return _detector_event_summary_codex(payload, label, **options)
 
 
 def _detector_event_summary_codex(
@@ -13306,8 +13590,10 @@ def _detector_event_summary_claude(
     detector_contract_id: str | None = None,
     final_result: dict[str, Any] | None = None,
     preserve_valid_prefix: bool = False,
+    profile: dict[str, Any] | None = None,
+    event_protocol: str = DETECTOR_CLAUDE_EVENT_PROTOCOL,
 ) -> dict[str, Any]:
-    """Parse CLAUDE_CODE_STREAM_JSON_2_1_270_V1.
+    """Parse the retained Claude grammar or one exactly reviewed v3 profile.
 
     Ordering, MEASURED rather than assumed:
       * system/init is mandatory, exactly once, at index 0.
@@ -13320,6 +13606,11 @@ def _detector_event_summary_claude(
       * user events are the StructuredOutput tool result only.
       * result is mandatory, exactly once, last.
     """
+    if profile is not None:
+        try:
+            detector_profiles.validate_candidate(profile)
+        except detector_profiles.ProfileError as error:
+            raise ContractError(str(error)) from error
     if not payload:
         raise ContractError(f"{label} is empty despite stream-json execution")
     types: list[str] = []
@@ -13339,7 +13630,9 @@ def _detector_event_summary_claude(
 
     def summary(parse_error: str | None = None) -> dict[str, Any]:
         return {
-            "protocol": DETECTOR_CLAUDE_EVENT_PROTOCOL,
+            "protocol": (
+                event_protocol
+            ),
             "event_count": len(types),
             "types": types,
             "types_sha256": sha256_value(types),
@@ -13392,7 +13685,7 @@ def _detector_event_summary_claude(
                     require_exact_keys(
                         event, DETECTOR_CLAUDE_INIT_KEYS, f"{label}[{index}]"
                     )
-                    _detector_claude_assert_init(event, f"{label}[{index}]")
+                    _detector_claude_assert_init(event, f"{label}[{index}]", profile)
                     init_seen = True
                 elif subtype == "thinking_tokens":
                     if not init_seen:
@@ -13463,7 +13756,7 @@ def _detector_event_summary_claude(
                     f"{label}[{index}]",
                 )
                 terminal_seen = True
-                usage = _detector_claude_result_usage(event, f"{label}[{index}]")
+                usage = _detector_claude_result_usage(event, f"{label}[{index}]", profile)
                 if event.get("permission_denials") != []:
                     raise ContractError(
                         f"{label}[{index}] attempted an effect the policy denies"
@@ -13531,6 +13824,31 @@ def _detector_event_summary_claude(
             return fail(f"{label} result event differs from the final artifact")
     return summary()
 
+
+
+def _detector_event_summary_reviewed_profile(
+    payload: bytes,
+    label: str,
+    *,
+    profile: dict[str, Any],
+    reviewed_registry: dict[str, Any],
+    require_success: bool,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Candidate v3 stream route; caller must bind canonical reviewed registry bytes.
+
+    This path does not rewrite or alias the retained 2.1.270 protocol. Profile
+    selection alone is not authority: the exact profile must be in a separately
+    reviewed registry before a run can use its version and model claims.
+    """
+    try:
+        detector_profiles.validate_admitted(profile, reviewed_registry)
+    except detector_profiles.ProfileError as error:
+        raise ContractError(str(error)) from error
+    return _detector_event_summary_claude(
+        payload, label, require_success=require_success, profile=profile,
+        event_protocol=detector_profiles.runtime_protocol(profile), **kwargs
+    )
 
 def _detector_event_stream_summary(
     payload: bytes,
@@ -14445,6 +14763,7 @@ def _validate_calibration_case_v2(
         execution_nonce=case_receipt["execution_nonce"],
         detector_contract_id=contract["contract_id"],
         final_result=result,
+        event_protocol=contract["event_protocol"],
     )
     if (
         process["argv"] != expected_argv
@@ -15532,7 +15851,7 @@ def run_detector_task(
         stdout = b""
         stderr = b""
         event_summary: dict[str, Any] = {
-            "protocol": DETECTOR_EVENT_PROTOCOL,
+            "protocol": contract["event_protocol"],
             "event_count": 0,
             "types": [],
             "types_sha256": sha256_value([]),
@@ -15598,7 +15917,20 @@ def run_detector_task(
             )
             if child_exit == 0 and artifact_error is None:
                 _detector_materialize_artifact(
-                    contract, event_summary, candidate_path
+                    contract,
+                    _detector_event_summary(
+                        stdout,
+                        f"detector task {task_id} event stream",
+                        require_success=True,
+                        angle=task_id,
+                        assigned_paths=_task_assigned_paths(
+                            task, f"detector task {task_id}"
+                        ),
+                        execution_nonce=nonce,
+                        detector_contract_id=contract["contract_id"],
+                        event_protocol=contract["event_protocol"],
+                    ),
+                    candidate_path,
                 )
                 with RetainedFileCapture(
                     candidate_path, f"detector task {task_id} candidate result"
@@ -15622,6 +15954,7 @@ def run_detector_task(
                         execution_nonce=nonce,
                         detector_contract_id=contract["contract_id"],
                         final_result=result,
+                        event_protocol=contract["event_protocol"],
                     )
                     candidate_capture.assert_unchanged(allow_parent_metadata_changes=True)
                 _rename_no_replace(candidate_path, result_path)
@@ -15968,6 +16301,7 @@ def _validate_detector_task_receipt_value_legacy(
                     execution_nonce=nonce,
                     detector_contract_id=contract["contract_id"],
                     final_result=result,
+                    event_protocol=contract["event_protocol"],
                 )
                 if process["event_summary"] != expected_event_summary:
                     raise ContractError(
@@ -16204,6 +16538,7 @@ def _validate_detector_task_receipt_value(
                 execution_nonce=task["execution_nonce"],
                 detector_contract_id=contract["contract_id"],
                 final_result=result,
+                event_protocol=contract["event_protocol"],
             )
             if process["event_summary"] != expected_summary:
                 raise ContractError(f"detector task {task_id} event summary is stale")
@@ -19058,6 +19393,7 @@ def _validate_frozen_task_receipt(
         execution_nonce=task["execution_nonce"],
         detector_contract_id=contract["contract_id"],
         final_result=result,
+        event_protocol=contract["event_protocol"],
     )
     if (
         output_schema
@@ -20983,6 +21319,7 @@ def validate_anchor(path: Path | str) -> dict[str, Any]:
                 execution_nonce=case["execution_nonce"],
                 detector_contract_id=frozen_detector["contract_id"],
                 final_result=result,
+                event_protocol=frozen_detector["event_protocol"],
             )
             process = require_object(case.get("process"), f"{label} process")
             require_exact_keys(
@@ -25978,6 +26315,19 @@ def build_parser() -> argparse.ArgumentParser:
     validate_roll_forward.add_argument("--reconciliation", required=True)
     validate_roll_forward.add_argument("--root", required=True)
 
+    profile_candidate = commands.add_parser(
+        "create-detector-profile-candidate",
+        help="bind a reviewed provider profile to exact no-model CLI/auth preflight",
+    )
+    for name in ("root", "profile", "executable", "executable-sha256", "output"):
+        profile_candidate.add_argument(f"--{name}", required=True)
+
+    check_profile_candidate = commands.add_parser(
+        "validate-detector-profile-candidate"
+    )
+    for name in ("root", "contract", "contract-sha256"):
+        check_profile_candidate.add_argument(f"--{name}", required=True)
+
     detector_contract = commands.add_parser(
         "create-detector-execution-contract",
         help="pin the exact detector binary, version, model, flags, and environment",
@@ -25998,7 +26348,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--event-protocol",
         required=False,
         default=None,
-        choices=sorted(_DETECTOR_RETAINED_POLICIES),
     )
 
     check_detector_contract = commands.add_parser(
@@ -26020,7 +26369,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--event-protocol",
         required=False,
         default=None,
-        choices=sorted(_DETECTOR_RETAINED_POLICIES),
     )
 
     blueprint_readiness = commands.add_parser(
@@ -26442,6 +26790,15 @@ def main(argv: list[str] | None = None) -> int:
             )
         elif args.command == "validate-reconciliation":
             result = validate_reconciliation(args.reconciliation, args.root)
+        elif args.command == "create-detector-profile-candidate":
+            result = create_detector_profile_candidate_contract(
+                args.root, args.profile, args.executable, args.executable_sha256
+            )
+            atomic_json_new(args.output, result)
+        elif args.command == "validate-detector-profile-candidate":
+            result = validate_detector_profile_candidate_contract(
+                args.root, args.contract, args.contract_sha256
+            )
         elif args.command == "create-detector-execution-contract":
             result = create_detector_execution_contract(
                 args.executable,

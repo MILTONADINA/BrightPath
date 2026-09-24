@@ -541,8 +541,17 @@ def _main(argv=None):
                 result = graph_repairs.prepare_recovery(args.evidence_dir, args.owner, args.handoff,
                             args.expected_seq, strict_json(args.recovery_input.read_bytes()), strict_json(args.input.read_bytes()))
             elif args.command == "completion-prepare":
+                if args.task == 'GRAPH-DETECTOR-COMPAT':
+                    if args.input is None:
+                        raise GraphError('detector completion requires --input with retained contract and calibration pins')
+                    detector_input = strict_json(args.input.read_bytes())
+                else:
+                    if args.input is not None:
+                        raise GraphError('--input is reserved for detector completion preparation')
+                    detector_input = None
                 result = graph_completion.prepare(args.evidence_dir, args.owner, args.reviewer, args.handoff,
-                                                  args.expected_seq, args.task, retry=args.retry)
+                                                  args.expected_seq, args.task, retry=args.retry,
+                                                  detector_input=detector_input)
             elif args.command == "completion-record":
                 if args.input is None:
                     raise GraphError("completion-record requires independent --input")

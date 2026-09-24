@@ -7,7 +7,8 @@ import re
 TRACE = {"outcome", "acceptance", "decision", "verification", "signal", "recovery"}
 FIELDS = {"id", "title", "package", "requires", "authority", "priority", "write_paths", "trace"}
 SETUP_TASKS = {"GRAPH-TASKS", "GRAPH-ADMISSION", "GRAPH-EXECUTION", "GRAPH-COMPLETION",
-               "GRAPH-INTEGRATION", "GRAPH-TOOL-PARITY", "GRAPH-DASHBOARD"}
+               "GRAPH-INTEGRATION", "GRAPH-TOOL-PARITY", "GRAPH-DASHBOARD",
+               "GRAPH-AGENT-LAUNCH", "GRAPH-PR-PUBLICATION", "GRAPH-DETECTOR-COMPAT"}
 CAPTURE_TASK = "BP-REVIEW-CAPTURE"
 CAPTURE_WORK_KIND = "blueprint_initial_review_capture"
 CAPTURE_WRITE_PATHS = (

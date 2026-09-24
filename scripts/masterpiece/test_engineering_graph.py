@@ -328,6 +328,34 @@ class TaskDeclarationTests(unittest.TestCase):
         ):
             self.assertIn(boundary, normalized_contract)
 
+    def test_agent_pr_and_detector_route_are_required_declaration_only(self):
+        value = self.build()
+        nodes, prerequisites, _ = graph.validate(value)
+        contract = (graph.ROOT / "docs/architecture/ENGINEERING_GRAPH.md").read_text()
+        self.assertIn("A provider profile pins the observed executable realpath, binary digest,", contract)
+        self.assertIn("version or protocol drift fails closed", contract)
+        self.assertEqual(prerequisites["GRAPH-AGENT-LAUNCH"],
+                         {"GRAPH-TOOL-PARITY", "GRAPH-DASHBOARD"})
+        self.assertEqual(prerequisites["GRAPH-PR-PUBLICATION"],
+                         {"GRAPH-AGENT-LAUNCH"})
+        self.assertEqual(prerequisites["GRAPH-DETECTOR-COMPAT"],
+                         {"GRAPH-AGENT-LAUNCH"})
+        for key, helper, test in (
+                ("GRAPH-AGENT-LAUNCH", "graph_agent_execution.py", "test_graph_agent_execution.py"),
+                ("GRAPH-PR-PUBLICATION", "graph_git_publication.py", "test_graph_git_publication.py"),
+                ("GRAPH-DETECTOR-COMPAT", "control_plane.py", "test_detector_contract.py")):
+            with self.subTest(task=key):
+                task = nodes[key]
+                self.assertIn(key, graph_tasks.SETUP_TASKS)
+                self.assertIn(key, prerequisites["GRAPH-SETUP"])
+                self.assertEqual(task["authority"], "engineering")
+                paths = task["payload"]["write_paths"]
+                self.assertIn("scripts/masterpiece/" + helper, paths)
+                self.assertIn("scripts/masterpiece/" + test, paths)
+                self.assertFalse(any(path.startswith(("apps/", "backend/", "supabase/")) for path in paths))
+                self.assertFalse(any(field in task["payload"] for field in
+                                     ("approved", "complete", "command", "model", "worker_live")))
+
     def test_registered_worker_budget_matches_current_spec_and_workflow(self):
         from scripts.masterpiece import engineering_graph_runtime as runtime
         spec = (graph.ROOT / "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md").read_text()
@@ -478,6 +506,30 @@ class TaskDeclarationTests(unittest.TestCase):
                                   "test_graph_blueprint_capture.py", "test_graph_product_tasks.py", "test_graph_authorities.py"},
             "GRAPH-TOOL-PARITY": {"test_graph_integration.py", "graph_scope_policy.py", "test_graph_scopes.py",
                                   "graph_completion.py", "test_graph_completion.py"},
+            "GRAPH-AGENT-LAUNCH": {"graph_agent_topology.py", "graph_agent_execution.py",
+                                   "graph_ge_bridge.py", "test_graph_ge_bridge.py",
+                                   "graph_scope_policy.py", "test_graph_scopes.py",
+                                   "test_graph_agent_topology.py", "test_graph_agent_execution.py",
+                                   "graph_controller.py", "test_graph_controller.py",
+                                   "graph_handoffs.py", "test_graph_handoffs.py",
+                                   "graph_workspace.py", "test_graph_workspace.py",
+                                   "graph_dashboard.py", "test_graph_dashboard.py",
+                                   "graph_completion.py", "test_graph_completion.py",
+                                   "test_engineering_graph_runtime.py"},
+            "GRAPH-PR-PUBLICATION": {"graph_git_publication.py", "test_graph_git_publication.py",
+                                     "graph_controller.py", "test_graph_controller.py",
+                                     "graph_handoffs.py", "test_graph_handoffs.py",
+                                     "graph_workspace.py", "test_graph_workspace.py",
+                                     "graph_scopes.py", "test_graph_scopes.py",
+                                     "graph_scope_policy.py", "graph_execution.py", "test_graph_execution.py",
+                                     "graph_completion.py", "test_graph_completion.py",
+                                     "graph_product_execution.py", "test_graph_product_execution.py",
+                                     "test_engineering_graph_runtime.py"},
+            "GRAPH-DETECTOR-COMPAT": {"control_plane.py", "detector_profiles.py",
+                                      "test_control_plane.py",
+                                       "detector-provider-profiles.json", "test_detector_contract.py",
+                                       "graph_completion.py", "test_graph_completion.py",
+                                       "test_engineering_graph_runtime.py"},
             "GRAPH-DASHBOARD": {"graph_dashboard.py", "test_graph_dashboard.py",
                                 "graph_repairs.py", "test_graph_scopes.py",
                                 "engineering_graph_runtime.py", "test_engineering_graph_runtime.py",
@@ -536,6 +588,10 @@ class TaskDeclarationTests(unittest.TestCase):
                                      "docs/product/PRODUCT_TASK_BOUNDARIES.json"})
                 if task["id"] == "GRAPH-TOOL-PARITY":
                     required.add(".github/workflows/code-quality-gates.yml")
+                if task["id"] == "GRAPH-AGENT-LAUNCH":
+                    required.add(".graph/project.json")
+                if task["id"] == "GRAPH-PR-PUBLICATION":
+                    required.add(".github/brightpath-pr-contract.json")
                 self.assertFalse(required - set(task["write_paths"]), "declared work must include its verification wiring")
 
         by_id = {task["id"]: set(task["write_paths"]) for task in self.contract["tasks"]}

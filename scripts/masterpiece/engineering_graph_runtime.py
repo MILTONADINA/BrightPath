@@ -328,8 +328,61 @@ def checked_file(directory, name):
     return path
 
 
+BRIDGE_LEDGER = 'graph-ge-bridge.json'
+BRIDGE_CANCEL = 'graph-ge-cancel-request.json'
+BRIDGE_FENCED_STATES = frozenset({
+    'PREPARED', 'DISPATCH_INTENT', 'RUNNING', 'STAGE_COMPLETED',
+    'BOTH_CONSULTED', 'PLANNED', 'RECONCILE_REQUIRED', 'STAGE_FAILED',
+    'STAGE_CANCELLED', 'RECONCILING',
+    'FEEDBACK_INTENT', 'FEEDBACK_RECORDED',
+})
+
+
+def bridge_record(directory):
+    path = checked_file(directory, BRIDGE_LEDGER)
+    if not path.exists():
+        return None
+    info = path.lstat()
+    if info.st_mode & 0o077 or info.st_size > 16 * 1024 * 1024:
+        raise graph.GraphError('unsafe GE bridge ledger')
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), 'rb') as stream:
+        raw = stream.read(16 * 1024 * 1024 + 1)
+    if len(raw) > 16 * 1024 * 1024:
+        raise graph.GraphError('GE bridge ledger exceeds evidence bound')
+    record = graph.strict_json(raw)
+    if not isinstance(record, dict) or not isinstance(record.get('state'), str):
+        raise graph.GraphError('invalid GE bridge ledger')
+    return record
+
+
+def bridge_identity(directory):
+    path = checked_file(directory, BRIDGE_LEDGER)
+    if not path.exists():
+        return None
+    record = bridge_record(directory)
+    cancellation = checked_file(directory, BRIDGE_CANCEL)
+    return (record['state'], hashlib.sha256(path.read_bytes()).hexdigest(),
+            hashlib.sha256(cancellation.read_bytes()).hexdigest() if cancellation.exists() else None)
+
+
+def process_birth(pid):
+    if type(pid) is not int or pid <= 1:
+        return None
+    result = subprocess.run(['/bin/ps', '-o', 'lstart=', '-p', str(pid)],
+                            capture_output=True, check=False)
+    return result.stdout.decode(errors='replace').strip() or None
+
+
+def bridge_controller_alive(record):
+    controller = record.get('controller')
+    return (isinstance(controller, dict) and type(controller.get('pid')) is int
+            and isinstance(controller.get('birth'), str) and controller['birth']
+            and process_birth(controller['pid']) == controller['birth'])
+
+
 @contextmanager
-def lease(directory, *, create=False, admit_work=True, capture_recovery=None, lifecycle_operation=None):
+def lease(directory, *, create=False, admit_work=True, capture_recovery=None,
+          lifecycle_operation=None, bridge_operation=False, bridge_recovery=False):
     path = checked_file(directory, "execution.lock")
     flags = os.O_RDWR | os.O_NOFOLLOW | (os.O_CREAT if create else 0)
     descriptor = os.open(path, flags, 0o600)
@@ -338,6 +391,15 @@ def lease(directory, *, create=False, admit_work=True, capture_recovery=None, li
             fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise graph.GraphError("RUNNING: another graph execution holds the lease") from None
+        bridge = bridge_record(directory) if not create else None
+        if bridge is not None and bridge['state'] in BRIDGE_FENCED_STATES:
+            if not (bridge_operation or bridge_recovery):
+                raise graph.GraphError('GE bridge has retained work; reconcile or wait before another writer')
+            if bridge_operation and (not bridge_controller_alive(bridge)
+                                     or bridge['controller']['pid'] != os.getpid()):
+                raise graph.GraphError('GE bridge operation lacks its retained controller identity')
+            if bridge_recovery and bridge_controller_alive(bridge):
+                raise graph.GraphError('GE bridge controller remains live; recovery is not authorized')
         # Query the retained schema before importing the additive helper. A
         # prepared request is itself a fence even before its directory exists.
         if (Path(directory) / 'attempts.sqlite3').exists():

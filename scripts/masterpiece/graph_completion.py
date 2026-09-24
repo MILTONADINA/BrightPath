@@ -1,8 +1,12 @@
 """Setup-only completion replay. Separate review is operator-attested, not signed."""
 import hashlib
 import json
+import re
 import uuid
 import copy
+import os
+import stat
+from pathlib import Path
 
 from scripts.masterpiece import engineering_graph as graph
 from scripts.masterpiece import engineering_graph_runtime as runtime
@@ -21,6 +25,81 @@ def _capture():
     from scripts.masterpiece import graph_blueprint_capture
     return graph_blueprint_capture
 from scripts.masterpiece.graph_tasks import SETUP_TASKS
+
+DETECTOR_TASK = 'GRAPH-DETECTOR-COMPAT'
+DETECTOR_KIND = 'GRAPH_DETECTOR_COMPLETION_EVIDENCE_V1'
+
+
+def detector_pins(directory, pins):
+    """Capture exact pins from one owned round beneath the private evidence root."""
+    directory = runtime.safe_directory(directory)
+    if not isinstance(pins, dict) or set(pins) != {'kind', 'profile', 'contract', 'calibration'} or pins['kind'] != DETECTOR_KIND:
+        raise graph.GraphError('detector completion requires exact retained evidence pins')
+    checked = {}
+    round_directory = None
+    for label in ('profile', 'contract', 'calibration'):
+        item = pins[label]
+        if (not isinstance(item, dict) or set(item) != {'path', 'sha256'}
+                or not isinstance(item['path'], str) or not isinstance(item['sha256'], str)
+                or re.fullmatch(r'[0-9a-f]{64}', item['sha256']) is None):
+            raise graph.GraphError('detector completion evidence path/hash is invalid')
+        path = Path(item['path'])
+        if label == 'profile':
+            from scripts.masterpiece import detector_profiles
+            if path != graph.ROOT / detector_profiles.CANONICAL_REGISTRY or path.is_symlink():
+                raise graph.GraphError('detector profile pin must identify the canonical tracked registry')
+        else:
+            basename = '_detector-contract.json' if label == 'contract' else '_detector-calibration.json'
+            if not path.is_absolute() or path.name != basename or path.parent.parent != directory:
+                raise graph.GraphError('detector evidence must use one canonical child round')
+            if round_directory is None:
+                round_directory = path.parent
+                try:
+                    info = round_directory.lstat()
+                except OSError as error:
+                    raise graph.GraphError('detector round is unavailable') from error
+                if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+                        or info.st_mode & 0o022 or round_directory.is_symlink()):
+                    raise graph.GraphError('detector round must be an owned nonsymlink child of the private store')
+            elif path.parent != round_directory:
+                raise graph.GraphError('detector contract and calibration must share one round')
+            if runtime.checked_file(round_directory, basename) != path:
+                raise graph.GraphError('detector evidence path changed')
+        checked[label] = {'path': str(path), 'sha256': item['sha256']}
+    from scripts.masterpiece import control_plane as canonical
+    try:
+        for label in ('profile', 'contract', 'calibration'):
+            with canonical.RetainedFileCapture(checked[label]['path'], 'detector completion ' + label,
+                                              checked[label]['sha256']) as capture:
+                if label == 'profile':
+                    profile_bytes = capture.bytes
+                capture.assert_unchanged(allow_parent_metadata_changes=True)
+    except (canonical.ContractError, OSError, ValueError) as error:
+        raise graph.GraphError('retained detector evidence is unavailable: ' + str(error)) from error
+    return checked, profile_bytes
+
+
+def detector_evidence(directory, pins):
+    """Replay real, passing canonical detector evidence; tests alone cannot admit it."""
+    checked, profile_bytes = detector_pins(directory, pins)
+    from scripts.masterpiece import control_plane as canonical
+    try:
+        contract = canonical.validate_detector_execution_contract(
+            checked['contract']['path'], checked['contract']['sha256'])
+        profile = contract.get('provider_profile')
+        if (contract.get('schema_version') != 3 or not isinstance(profile, dict)
+                or not isinstance(profile.get('profile_id'), str) or not profile['profile_id']):
+            raise graph.GraphError('detector completion requires a reviewed nonempty v3 provider profile')
+        if not profile_bytes.endswith(b'\n') or contract.get('reviewed_registry_sha256') != hashlib.sha256(profile_bytes[:-1]).hexdigest():
+            raise graph.GraphError('detector contract is not bound to the pinned reviewed registry')
+        receipt = canonical.validate_detector_calibration_receipt(
+            graph.ROOT, checked['calibration']['path'], checked['calibration']['sha256'],
+            expected_detector_execution=contract, require_pass=True, require_current_source=True)
+    except (canonical.ContractError, OSError, ValueError, KeyError, TypeError) as error:
+        raise graph.GraphError('canonical detector evidence is unavailable: ' + str(error)) from error
+    return {'kind': DETECTOR_KIND, **checked, 'profile_id': profile['profile_id'],
+            'event_protocol': contract['event_protocol'], 'contract_id': contract['contract_id'],
+            'calibration_id': receipt['calibration_id'], 'source': receipt['source']}
 
 
 HANDLERS = {
@@ -332,6 +411,7 @@ HANDLERS['GRAPH-ADMISSION'][0].extend([
 HANDLERS['GRAPH-ADMISSION'][2].append('test_graph_product_execution.ProductIntegration.test_product_timeout_uses_owned_cleanup_and_cannot_complete')
 
 HARNESS_KIND = 'CANONICAL_HARNESS_COMPLETION_V1'
+AGENT_KIND = 'GRAPH_GE_AGENT_COMPLETION_V1'
 HANDLERS['H1-HARNESS'] = [
     ['test_graph_completion.HarnessCompletionTests.test_harness_completion_requires_actual_owned_subject'],
     ['test_graph_completion.HarnessCompletionTests.test_h1_requires_all_nine_independent_native_dispositions'],
@@ -344,9 +424,78 @@ HANDLERS['H2-LAUNCHER-RECOVERY'] = [
     ['test_graph_execution.LifecycleProcessTests.test_owned_child_waits_for_actual_parent_acknowledgement'],
     ['test_graph_completion.HarnessCompletionTests.test_h2_cannot_import_h1_or_generic_pass'],
 ]
-# Removing any fixed target below revokes admission for the dynamic lane: an
-# incomplete registry must never silently broaden completion targets.
-REQUIRED_HANDLERS = (SETUP_TASKS - {bootstrap.TASK}) | set(HARNESS_TASKS)
+HANDLERS['GRAPH-PR-PUBLICATION'] = [
+    ['test_graph_git_publication.PublicationTests.test_protected_branch_dirty_and_stale_dev_refuse_before_reservation',
+     'test_graph_git_publication.PublicationTests.test_out_of_scope_and_changed_reviewed_bytes_refuse_before_commit',
+     'test_graph_git_publication.PublicationTests.test_manifest_policy_allows_only_exact_declared_contract_path',
+     'test_graph_git_publication.ScopeBindingTests.test_scope_request_must_match_reserved_owner_handoff_sequence_and_head',
+     'test_graph_git_publication.ScopeBindingTests.test_manifest_scope_requires_independent_exact_bytes_before_write_and_closed_application_after',
+     'test_graph_git_publication.ManifestContractTests.test_full_v3_shape_clause_failure_hosted_claims_and_lifecycle_are_prevalidated',
+     'test_graph_git_publication.HostedApiTests.test_protected_branch_push_is_refused_at_git_boundary'],
+    ['test_graph_git_publication.PublicationTests.test_lost_local_reservation_and_commit_ack_reconcile_exact_ref',
+     'test_graph_git_publication.PublicationTests.test_reserving_reconcile_rechecks_handoff_graph_source_and_base_before_branch_switch',
+     'test_graph_git_publication.PublicationTests.test_no_effect_local_commit_intent_reconciles_to_retry',
+     'test_graph_git_publication.PublicationTests.test_installed_local_commit_reconciliation_rechecks_owner_before_reset',
+     'test_graph_git_publication.PublicationTests.test_installed_local_commit_reconciliation_preserves_user_staging',
+     'test_graph_git_publication.PublicationTests.test_lost_push_ack_requires_read_reconciliation_and_never_repushes',
+     'test_graph_git_publication.PublicationTests.test_failed_push_read_settles_old_head_before_explicit_retry',
+     'test_graph_git_publication.PublicationTests.test_lost_pr_ack_observes_same_owned_draft_without_duplicate_create'],
+    ['test_graph_git_publication.PublicationTests.test_planned_mutation_and_proof_blob_cannot_be_substituted',
+     'test_graph_git_publication.HostedApiTests.test_hosted_red_requires_exact_pr_association_and_fingerprint',
+     'test_graph_git_publication.RealGitCommitTests.test_alternate_index_commit_preserves_exact_setup_then_green_paths'],
+    ['test_graph_git_publication.PublicationTests.test_red_green_attestation_requires_hosted_runs_and_reports_exact_draft',
+     'test_graph_git_publication.PublicationTests.test_existing_v3_manifest_updates_and_disk_tampering_refuses',
+     'test_graph_git_publication.PublicationTests.test_recovery_generation_change_revokes_push_before_remote_write',
+     'test_graph_git_publication.PublicationTests.test_changed_handoff_owner_or_source_refuses_before_remote_write',
+     'test_graph_git_publication.PublicationTests.test_uncertain_remote_ack_cannot_reconcile_after_handoff_change',
+     'test_graph_git_publication.PublicationTests.test_remote_mutations_hold_graph_lease_through_remote_call',
+     'test_graph_git_publication.PublicationTests.test_remote_expected_ref_race_cannot_take_over_branch',
+     'test_graph_git_publication.PublicationTests.test_green_push_requires_one_exact_owned_draft_before_write_and_ack',
+     'test_graph_git_publication.PublicationTests.test_uncertain_attestation_write_replays_reviewed_application_and_current_controls',
+     'test_graph_git_publication.TrackedCommandTests.test_elapsed_progress_does_not_abort_or_repeat_command',
+     'test_graph_git_publication.TrackedCommandTests.test_cancellation_terminates_child_and_preserves_caller_journal',
+     'test_graph_git_publication.HostedApiTests.test_final_hosted_checks_require_every_context_and_exact_pr_suite',
+     'test_graph_git_publication.HostedApiTests.test_pr_contract_is_dedicated_app_commit_status',
+     'test_graph_git_publication.PublicationTests.test_foreign_draft_and_diverged_remote_head_refuse'],
+]
+HANDLERS[DETECTOR_TASK] = [
+    ['test_detector_contract.DetectorProviderProfileCandidateTests.test_profile_requires_exact_reviewed_registry_entry',
+     'test_detector_contract.DetectorProviderProfileCandidateTests.test_profile_refuses_protocol_argv_and_auth_environment_drift',
+     'test_detector_contract.DetectorProviderProfileCandidateTests.test_preflight_binds_exact_version_and_requires_headless_auth'],
+    ['test_detector_contract.DetectorDynamicExecutionContractTests.test_v3_contract_creation_and_strict_replay_use_exact_profile',
+     'test_detector_contract.DetectorDynamicExecutionContractTests.test_v3_contract_refuses_changed_profile_and_unreviewed_version',
+     'test_detector_contract.DetectorDynamicExecutionContractTests.test_retained_version_keeps_v2_default_with_explicit_v3_option'],
+    ['test_detector_contract.DetectorDynamicExecutionContractTests.test_v3_calibration_event_can_materialize_and_replay',
+     'test_detector_contract.DetectorDynamicExecutionContractTests.test_v3_contract_enters_canonical_run_plan_with_exact_binding',
+     'test_graph_completion.DetectorCompletionEvidenceTests.test_missing_profile_or_calibration_refuses'],
+    ['test_graph_completion.DetectorCompletionEvidenceTests.test_receipt_pins_and_canonical_replay_are_mandatory',
+     'test_graph_completion.DetectorCompletionEvidenceTests.test_real_nested_round_replays_relative_journal',
+     'test_graph_completion.DetectorCompletionEvidenceTests.test_noncanonical_or_linked_round_refuses',
+     'test_graph_completion.DetectorCompletionEvidenceTests.test_review_binds_exact_detector_evidence',
+     'test_graph_completion.DetectorCompletionEvidenceTests.test_declared_tests_cannot_authorize_without_live_receipt'],
+]
+HANDLERS['GRAPH-AGENT-LAUNCH'] = [
+    ['test_graph_ge_bridge.GraphEngineeringBridgeTests.test_selected_task_and_exact_paths_are_frozen',
+     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_out_of_scope_isolated_patch_never_becomes_brightpath_proposal'],
+    ['test_graph_ge_bridge.GraphEngineeringBridgeTests.test_dual_request_exports_only_bounded_operational_state',
+     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_two_distinct_real_typed_observations_are_required',
+     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_dual_preflight_binds_exact_scope_without_exporting_paths'],
+    ['test_graph_ge_bridge.GraphEngineeringBridgeTests.test_reviewed_launcher_identity_is_required',
+     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_plan_cannot_expand_worker_or_publication_scope',
+     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_stage_keeps_process_evidence_and_does_not_relaunch_same_log'],
+    ['test_graph_ge_bridge.GraphEngineeringBridgeTests.test_completion_proof_requires_store_and_recovery',
+     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_terminal_failure_disposition_requires_no_publication',
+     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_learning_requires_real_review_and_archive_preserves_history',
+     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_interrupted_feedback_archive_replays_exact_manifest',
+     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_feedback_intent_without_pid_recovers_through_idempotent_event',
+     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_feedback_intent_without_pid_and_with_logs_retains_fence'],
+]
+PENDING_DECLARATION_ONLY_HANDLERS = frozenset()
+if not PENDING_DECLARATION_ONLY_HANDLERS <= SETUP_TASKS or PENDING_DECLARATION_ONLY_HANDLERS & HANDLERS.keys():
+    raise graph.GraphError('declaration-only completion registry is inconsistent')
+# Removing any installed fixed target still revokes the dynamic lane.
+REQUIRED_HANDLERS = ((SETUP_TASKS - PENDING_DECLARATION_ONLY_HANDLERS)
+                     - {bootstrap.TASK}) | set(HARNESS_TASKS)
 
 HANDLERS['GRAPH-COMPLETION'][3].extend('test_graph_authorities.CentralVerificationTests.' + name for name in (
     'test_preanchor_real_process_receipt_needs_no_anchor_or_coverage',
@@ -361,6 +510,11 @@ HANDLERS['GRAPH-COMPLETION'][3].extend('test_graph_authorities.CentralVerificati
 def _lifecycle():
     from scripts.masterpiece import graph_lifecycle
     return graph_lifecycle
+
+
+def _bridge():
+    from scripts.masterpiece import graph_ge_bridge
+    return graph_ge_bridge
 
 
 def harness_request(request):
@@ -521,9 +675,23 @@ def validate_request(request):
         return
     readonly = chapter_review.typed(request)
     harness = harness_request(request)
-    extra = {'kind', 'chapter_subject'} if readonly else {'kind','harness_evidence'} if harness else set()
+    detector = isinstance(request, dict) and request.get('task') == DETECTOR_TASK
+    agent = isinstance(request, dict) and request.get('kind') == AGENT_KIND
+    extra = ({'kind', 'detector_evidence'} if detector else
+             {'kind', 'chapter_subject'} if readonly else
+             {'kind', 'harness_evidence'} if harness else
+             {'kind', 'agent_evidence'} if agent else set())
     if not isinstance(request, dict) or set(request) != REQUEST_FIELDS | extra:
         raise graph.GraphError("invalid completion request fields")
+    if detector:
+        evidence = request['detector_evidence']
+        if (request['kind'] != DETECTOR_KIND or not isinstance(evidence, dict)
+                or set(evidence) != {'kind', 'profile', 'contract', 'calibration', 'profile_id',
+                                      'event_protocol', 'contract_id', 'calibration_id', 'source'}
+                or evidence.get('kind') != DETECTOR_KIND
+                or not all(isinstance(evidence.get(key), str) and evidence[key]
+                           for key in ('profile_id', 'event_protocol', 'contract_id', 'calibration_id'))):
+            raise graph.GraphError('detector completion request lacks canonical evidence identity')
     if readonly:
         chapter_review.validate(request)
     if harness:
@@ -532,6 +700,13 @@ def validate_request(request):
                 or not isinstance(evidence,dict) or evidence.get('kind')!='CANONICAL_HARNESS_COMPLETION_EVIDENCE_V1'
                 or evidence.get('task')!=request['task'] or evidence.get('source_binding')!=request['binding']):
             raise graph.GraphError('typed harness completion requires exact canonical producer evidence')
+    if agent:
+        evidence = request['agent_evidence']
+        if (request['task'] != 'GRAPH-AGENT-LAUNCH' or not isinstance(evidence, dict)
+                or evidence.get('kind') != 'GRAPH_GE_MANAGED_CANDIDATE_V1'
+                or evidence.get('task') != request['task']
+                or evidence.get('completion_authority') is not False):
+            raise graph.GraphError('agent completion requires real bound managed candidate evidence')
     if str(uuid.UUID(request["id"])) != request["id"]:
         raise graph.GraphError("invalid completion nonce")
     if request["criteria"] != criteria(request["task"]) or request["exclusions"] != EXCLUSIONS:
@@ -552,7 +727,9 @@ def validate_response(response, request, sha, *, current=False):
     surface = product and 'ac_evidence' in request['product_evidence']['check']
     readonly = chapter_review.typed(request)
     harness = harness_request(request)
-    extra = ({'harness_evidence_sha256','harness_disposition'} if harness else set()) | ({'product_evidence_sha256'} if product else set()) | ({'external_captures'} if surface else set())
+    detector = request.get('task') == DETECTOR_TASK
+    agent = request.get('kind') == AGENT_KIND
+    extra = ({'harness_evidence_sha256','harness_disposition'} if harness else set()) | ({'agent_evidence_sha256'} if agent else set()) | ({'product_evidence_sha256'} if product else set()) | ({'external_captures'} if surface else set()) | ({'detector_evidence_sha256'} if detector else set())
     if readonly:
         chapter_review.validate(request)
         extra.add('chapter_subject_sha256')
@@ -560,6 +737,10 @@ def validate_response(response, request, sha, *, current=False):
         raise graph.GraphError("invalid completion review fields")
     if harness:
         _lifecycle().validate_harness_review(response,request)
+    if agent and response['agent_evidence_sha256'] != graph.digest(request['agent_evidence']):
+        raise graph.GraphError('independent agent review did not bind the managed candidate proof')
+    if detector and response['detector_evidence_sha256'] != graph.digest(request['detector_evidence']):
+        raise graph.GraphError('independent detector review lacks exact canonical evidence binding')
     if readonly and response['chapter_subject_sha256'] != request['chapter_subject']['sha256']:
         raise graph.GraphError('independent chapter review subject mismatch')
     if product and response['product_evidence_sha256'] != graph.digest(request['product_evidence']):
@@ -694,6 +875,8 @@ def project(directory, value, current, retained, histories, bootstrap_state, *, 
             if histories[task] is None:
                 raise graph.GraphError('completion history validation failed')
             actual_scopes, actual_findings = histories[task]
+            if task == 'GRAPH-AGENT-LAUNCH' and request.get('agent_evidence') != _bridge().completion_proof(directory, task, actual_scopes):
+                raise graph.GraphError('managed GE candidate evidence changed after completion preparation')
             if chapter_review.typed(request):
                 chapter_review.replay(value, request)
             if harness_request(request) and request['harness_evidence'] != _lifecycle().harness_subject(directory,task):
@@ -704,6 +887,12 @@ def project(directory, value, current, retained, histories, bootstrap_state, *, 
                     or request["tests"] != task_tests(task, successful)
                     or request["scopes"] != actual_scopes or request["findings"] != actual_findings):
                 raise graph.GraphError("completion source/evidence/history is stale")
+            if task == DETECTOR_TASK:
+                validate_request(request)
+                evidence = request['detector_evidence']
+                pins = {key: evidence[key] for key in ('kind', 'profile', 'contract', 'calibration')}
+                if detector_evidence(directory, pins) != evidence:
+                    raise graph.GraphError('canonical detector evidence changed after review')
             result.update(request_id=row["id"], request_sha256=row["request_sha"])
             if row["response"] is None:
                 result["state"] = "REVIEW_PENDING"
@@ -788,11 +977,16 @@ def observe(directory, value=None, *, include_product=True):
     return project_products(directory, value, local)
 
 
-def prepare(directory, owner, reviewer, identifier, seq, task, *, retry=False):
+def prepare(directory, owner, reviewer, identifier, seq, task, *, retry=False, detector_input=None):
     directory = runtime.safe_directory(directory)
     with runtime.lease(directory):
         value = graph.build()
         payload = target(value, task)
+        if task == DETECTOR_TASK:
+            if detector_input is None:
+                raise graph.GraphError('detector completion requires retained canonical contract and calibration pins')
+        elif detector_input is not None:
+            raise graph.GraphError('detector evidence applies only to detector compatibility completion')
         nodes = graph.validate(value)[0]
         if product_tasks.is_development_task(nodes[task]):
             return prepare_product(directory, value, owner, reviewer, identifier, seq, task, retry=retry)
@@ -807,6 +1001,8 @@ def prepare(directory, owner, reviewer, identifier, seq, task, *, retry=False):
         _, requires, _ = graph.validate(value)
         if requires[task] - available.keys():
             raise graph.GraphError("completion target prerequisites are not current")
+        if task == DETECTOR_TASK:
+            detector_subject = detector_evidence(directory, detector_input)
         with runtime.connect(directory, writable=True) as db:
             db.execute("BEGIN IMMEDIATE")
             scopes.assert_closed(db)
@@ -827,8 +1023,13 @@ def prepare(directory, owner, reviewer, identifier, seq, task, *, retry=False):
                        "criteria": criteria(task), "tests": task_tests(task, current[2]), "trace": payload["trace"],
                        "prerequisites": {key: available[key] for key in sorted(requires[task])},
                        "scopes": scope_history, "findings": findings, "exclusions": EXCLUSIONS}
+            if task == DETECTOR_TASK:
+                request.update(kind=DETECTOR_KIND, detector_evidence=detector_subject)
             if is_harness_task(nodes[task]):
                 request.update(kind=HARNESS_KIND,harness_evidence=_lifecycle().harness_subject(directory,task))
+            if task == 'GRAPH-AGENT-LAUNCH':
+                request.update(kind=AGENT_KIND,
+                               agent_evidence=_bridge().completion_proof(directory, task, scope_history))
             if product_tasks.is_reconciliation_task(nodes[task]) and not scope_history:
                 request.update(kind=chapter_review.KIND,
                                chapter_subject=chapter_review.subject(value, task))
@@ -839,7 +1040,8 @@ def prepare(directory, owner, reviewer, identifier, seq, task, *, retry=False):
                 if previous["response"] is None and old == {**request, "id": old["id"]}:
                     return {"request": old, "request_sha256": previous["request_sha"], "reused": True}
                 raise graph.GraphError("prior completion review retained; explicit retry required")
-            if (current != context(directory, value) or view != observe(directory, value)
+            if ((task == DETECTOR_TASK and detector_evidence(directory, detector_input) != detector_subject)
+                    or current != context(directory, value) or view != observe(directory, value)
                     or fixed != bootstrap.observe(directory, value) or current[0] != runtime.binding(graph.build())):
                 raise graph.GraphError("completion inputs changed during preparation")
             db.execute("CREATE TABLE IF NOT EXISTS graph_completion (id TEXT PRIMARY KEY, task TEXT NOT NULL, request TEXT NOT NULL, request_sha TEXT NOT NULL, response TEXT, response_sha TEXT)")

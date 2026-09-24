@@ -8,9 +8,8 @@ that no registered check discovers
 (test_engineering_graph.TaskDeclarationTests.
  test_existing_declared_test_modules_are_really_discovered_and_removal_fails),
 and registering the whole 114-test control-plane module in graph-runtime-v1 is
-not an acceptable price.  This module is registered in
-graph_check_worker.CHECKS["graph-runtime-v1"], so the graph really collects it,
-and test_control_plane.py stays byte-identical to what it was.
+    not an acceptable price. This module is registered in
+    graph_check_worker.CHECKS["graph-runtime-v1"], so the graph collects it.
 
 EVERY TEST HERE IS HERMETIC AND NOTHING SKIPS:
   * a fake `security` shim, injected through the probe's explicit
@@ -1730,3 +1729,387 @@ class DetectorStrictModeTests(HermeticDetectorFixture):
             expected_codex_auth_home=self.claude_home,
             security_executable=shim)
         self.assertEqual(strict["contract_id"], contract["contract_id"])
+
+
+class DetectorProviderProfileCandidateTests(unittest.TestCase):
+    """No-model proof for the candidate v3 version-flexible profile boundary."""
+
+    def setUp(self):
+        from scripts.masterpiece import detector_profiles as profiles
+        self.profiles = profiles
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        self.home = self.root / "home"
+        self.home.mkdir()
+        auth = {"mode": "CLAUDE_OAUTH_KEYCHAIN", "home": str(self.home),
+                "user": "milto", "config_dir": None}
+        self.profile = {
+            "schema_version": 3,
+            "kind": profiles.PROFILE_KIND,
+            "provider": "ANTHROPIC_CLAUDE_CODE",
+            "event_protocol": profiles.CLAUDE_ADAPTER,
+            "cli_version": "2.1.280 (Claude Code)",
+            "model": "claude-opus-5", "canonical_model": "claude-opus-5",
+            "model_metadata_source": "https://platform.claude.com/docs/en/models/opus-5/overview",
+            "model_metadata_retrieved": control.DETECTOR_MODEL_METADATA_RETRIEVED,
+            "context_window_tokens": 1000000, "max_output_tokens": 64000,
+            "input_token_limit": 272000, "helper_models": [],
+            "reasoning_effort": "xhigh", "auth_context": auth,
+            "argv_template": profiles.expected_argv("claude-opus-5", "xhigh"),
+            "environment": profiles.expected_environment(auth),
+        }
+        self.refresh_id()
+        self.registry = {"schema_version": 1, "kind": profiles.REGISTRY_KIND,
+                         "profiles": [copy.deepcopy(self.profile)]}
+
+    def refresh_id(self):
+        self.profile["profile_id"] = self.profiles.profile_id(self.profile)
+
+    def fake(self, *, version="2.1.280 (Claude Code)", logged_in=True):
+        path = self.root / "claude"
+        path.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json,sys\n"
+            f"version={version!r}\n"
+            f"logged_in={logged_in!r}\n"
+            "if sys.argv[1:]==['--version']: print(version)\n"
+            "elif sys.argv[1:]==['auth','status','--json']: "
+            "print(json.dumps({'loggedIn':logged_in}))\n"
+            "else: raise SystemExit(2)\n"
+        )
+        path.chmod(0o700)
+        return path, control.sha256_file(path)
+
+    def test_profile_requires_exact_reviewed_registry_entry(self):
+        self.assertEqual(
+            self.profiles.validate_admitted(self.profile, self.registry)["profile_id"],
+            self.profile["profile_id"])
+        mutated = copy.deepcopy(self.profile)
+        mutated["model"] = "claude-sonnet-5"
+        mutated["model_metadata_source"] = "https://platform.claude.com/docs/en/models/sonnet-5/overview"
+        mutated["argv_template"] = self.profiles.expected_argv("claude-sonnet-5", "xhigh")
+        mutated["profile_id"] = self.profiles.profile_id(mutated)
+        with self.assertRaisesRegex(self.profiles.ProfileError, "not exactly admitted"):
+            self.profiles.validate_admitted(mutated, self.registry)
+        with self.assertRaisesRegex(self.profiles.ProfileError, "not exactly admitted"):
+            self.profiles.validate_admitted(self.profile, {**self.registry, "profiles": []})
+
+    def test_profile_refuses_protocol_argv_and_auth_environment_drift(self):
+        for field, value, expected in (
+            ("event_protocol", "CLAUDE_CODE_STREAM_JSON_V2", "unreviewed adapter"),
+            ("argv_template", ["claude", "-p"], "argv changed"),
+            ("environment", {**self.profile["environment"], "ANTHROPIC_API_KEY": "x"},
+             "environment changed"),
+        ):
+            mutated = copy.deepcopy(self.profile)
+            mutated[field] = value
+            mutated["profile_id"] = self.profiles.profile_id(mutated)
+            with self.subTest(field=field), self.assertRaisesRegex(
+                self.profiles.ProfileError, expected
+            ):
+                self.profiles.validate_candidate(mutated)
+
+    def test_profile_cannot_raise_the_current_blueprint_input_ceiling(self):
+        inflated = copy.deepcopy(self.profile)
+        inflated["input_token_limit"] = 272001
+        inflated["profile_id"] = self.profiles.profile_id(inflated)
+        with self.assertRaisesRegex(self.profiles.ProfileError, "token limits are unsafe"):
+            self.profiles.validate_candidate(inflated)
+
+    def test_current_official_model_page_must_match_exact_model(self):
+        profile = copy.deepcopy(self.profile)
+        profile["model_metadata_source"] = (
+            "https://platform.claude.com/docs/en/models/opus-5/overview"
+        )
+        profile["profile_id"] = self.profiles.profile_id(profile)
+        self.profiles.validate_candidate(profile)
+        for source in (
+            "https://platform.claude.com/docs/en/models/sonnet-5/overview",
+            "https://platform.claude.com.evil/docs/en/models/opus-5/overview",
+            "https://platform.claude.com/docs/en/models/opus-5/overview?x=1",
+            "https://docs.claude.com/en/docs/about-claude/models/overview",
+            "https://docs.claude.com.evil/en/docs/about-claude/models/overview",
+        ):
+            altered = copy.deepcopy(profile)
+            altered["model_metadata_source"] = source
+            altered["profile_id"] = self.profiles.profile_id(altered)
+            with self.subTest(source=source), self.assertRaisesRegex(
+                self.profiles.ProfileError, "official model source is invalid"
+            ):
+                self.profiles.validate_candidate(altered)
+
+    def test_preflight_binds_exact_version_and_requires_headless_auth(self):
+        path, sha = self.fake()
+        observed = self.profiles.preflight(path, sha, self.profile)
+        self.assertEqual(observed["authentication"], "OBSERVED_AUTHENTICATED")
+        self.assertEqual(observed["executable_sha256"], sha)
+        path, sha = self.fake(version="2.1.281 (Claude Code)")
+        with self.assertRaisesRegex(self.profiles.ProfileError, "version differs"):
+            self.profiles.preflight(path, sha, self.profile)
+        path, sha = self.fake(logged_in=False)
+        with self.assertRaisesRegex(self.profiles.ProfileError, "not authenticated"):
+            self.profiles.preflight(path, sha, self.profile)
+        with self.assertRaisesRegex(self.profiles.ProfileError, "digest changed"):
+            self.profiles.preflight(path, "0" * 64, self.profile)
+
+    def test_reviewed_profile_stream_binds_version_model_auth_and_terminal(self):
+        stream = [_copy(CLAUDE_INIT, claude_code_version="2.1.280"),
+                  CLAUDE_ASSISTANT, CLAUDE_RESULT]
+        summary = control._detector_event_summary_reviewed_profile(
+            _claude_stream(stream), "profiled detector", profile=self.profile,
+            reviewed_registry=self.registry, require_success=True)
+        self.assertEqual(
+            summary["protocol"], self.profiles.runtime_protocol(self.profile)
+        )
+        mutations = (
+            ([_copy(stream[0], claude_code_version="2.1.281"), *stream[1:]],
+             "unreviewed CLI version"),
+            ([_copy(stream[0], model="claude-sonnet-5"), *stream[1:]],
+             "model other than"),
+            ([_copy(stream[0], apiKeySource="apiKey"), *stream[1:]],
+             "leaked API-key"),
+            (stream[:-1], "missing its required init/result"),
+            ([*stream[:-1], _copy(CLAUDE_RESULT, modelUsage={})],
+             "lacks profiled model-usage evidence"),
+            ([*stream[:-1], _copy(CLAUDE_RESULT,
+                                  modelUsage={"claude-opus-5": {
+                                      **CLAUDE_MODEL_USAGE["claude-opus-5"],
+                                      "canonicalModel": "claude-opus-5-20260923"}})],
+             "unreviewed snapshot"),
+        )
+        for events, message in mutations:
+            with self.subTest(message=message), self.assertRaisesRegex(
+                control.ContractError, message
+            ):
+                control._detector_event_summary_reviewed_profile(
+                    _claude_stream(events), "profiled detector",
+                    profile=self.profile, reviewed_registry=self.registry,
+                    require_success=True)
+        with self.assertRaisesRegex(control.ContractError, "not exactly admitted"):
+            control._detector_event_summary_reviewed_profile(
+                _claude_stream(stream), "profiled detector", profile=self.profile,
+                reviewed_registry={**self.registry, "profiles": []},
+                require_success=True)
+
+    def test_v3_candidate_contract_never_grants_run_authority(self):
+        path, sha = self.fake()
+        observation = self.profiles.preflight(path, sha, self.profile)
+        contract = self.profiles.create_candidate_contract(
+            self.profile, self.registry, observation)
+        self.assertEqual(contract["authority"], "PREFLIGHT_ONLY_NOT_RUNNABLE")
+        self.profiles.validate_candidate_contract(contract, self.registry)
+        altered = copy.deepcopy(contract)
+        altered["preflight"]["executable_sha256"] = "0" * 64
+        with self.assertRaisesRegex(self.profiles.ProfileError, "contract changed"):
+            self.profiles.validate_candidate_contract(altered, self.registry)
+        with self.assertRaisesRegex(self.profiles.ProfileError, "registry binding changed"):
+            self.profiles.validate_candidate_contract(
+                contract, {**self.registry, "profiles": []})
+
+    def test_control_plane_candidate_dispatch_stays_out_of_v2_runtime(self):
+        path, sha = self.fake()
+        profile_path = self.root / "profile.json"
+        profile_path.write_bytes(self.profiles.canonical_bytes(self.profile) + b"\n")
+        with mock.patch.object(control, "_canonical_detector_profile_registry",
+                               return_value=self.registry):
+            candidate = control.create_detector_profile_candidate_contract(
+                HERE.parents[1], profile_path, path, sha)
+            stored = self.root / "candidate.json"
+            stored.write_bytes(control.canonical_bytes(candidate) + b"\n")
+            self.assertEqual(
+                control.validate_detector_profile_candidate_contract(
+                    HERE.parents[1], stored, control.sha256_file(stored))["contract_id"],
+                candidate["contract_id"])
+        with self.assertRaisesRegex(
+            control.ContractError, "preflight-only; canonical calibration"
+        ):
+            control._validate_detector_execution_contract_value(candidate)
+
+
+class DetectorDynamicExecutionContractTests(HermeticDetectorFixture):
+    """Exercise a reviewed v3 profile through real fake-CLI probes, not a model."""
+
+    def setUp(self):
+        super().setUp()
+        from scripts.masterpiece import detector_profiles as profiles
+        self.profiles = profiles
+        auth = {"mode": "CLAUDE_OAUTH_KEYCHAIN", "home": str(self.home),
+                "user": "milto", "config_dir": None}
+        self.profile = {
+            "schema_version": 3, "kind": profiles.PROFILE_KIND,
+            "provider": "ANTHROPIC_CLAUDE_CODE",
+            "event_protocol": profiles.CLAUDE_ADAPTER,
+            "cli_version": "2.1.281 (Claude Code)",
+            "model": "claude-opus-5", "canonical_model": "claude-opus-5",
+            "model_metadata_source": control.DETECTOR_OFFICIAL_MODEL_SOURCE,
+            "model_metadata_retrieved": control.DETECTOR_MODEL_METADATA_RETRIEVED,
+            "context_window_tokens": 1000000, "max_output_tokens": 64000,
+            "input_token_limit": 272000,
+            "helper_models": ["claude-haiku-4-5-20251001"],
+            "reasoning_effort": "xhigh", "auth_context": auth,
+            "argv_template": profiles.expected_argv("claude-opus-5", "xhigh"),
+            "environment": profiles.expected_environment(auth),
+        }
+        self.profile["profile_id"] = profiles.profile_id(self.profile)
+        self.registry = {"schema_version": 1, "kind": profiles.REGISTRY_KIND,
+                         "profiles": [copy.deepcopy(self.profile)]}
+        self.protocol = profiles.runtime_protocol(self.profile)
+        self.exe = self.base / "claude-v3"
+        self.exe.write_text(
+            FAKE_CLAUDE_MODES.replace("__MODE__", repr("ok"))
+            .replace("2.1.270", "2.1.281")
+        )
+        self.exe.chmod(0o755)
+        self.shim = self.security_shim()
+
+    def dynamic_contract(self):
+        with mock.patch.object(control, "_canonical_detector_profile_registry",
+                               return_value=self.registry):
+            return control.create_detector_execution_contract(
+                self.exe, control.sha256_file(self.exe),
+                self.profile["cli_version"], self.home, self.claude_home,
+                event_protocol=self.protocol, security_executable=self.shim)
+
+    def test_v3_contract_creation_and_strict_replay_use_exact_profile(self):
+        contract = self.dynamic_contract()
+        self.assertEqual(contract["schema_version"], 3)
+        self.assertEqual(contract["event_protocol"], self.protocol)
+        self.assertEqual(contract["provider_profile"], self.profile)
+        path = self.write_contract(contract, "dynamic.json")
+        with mock.patch.object(control, "_canonical_detector_profile_registry",
+                               return_value=self.registry):
+            strict = control.validate_detector_execution_contract(
+                path, control.sha256_file(path),
+                expected_executable_path=self.exe,
+                expected_executable_sha256=control.sha256_file(self.exe),
+                expected_version=self.profile["cli_version"],
+                expected_authentication_home=self.home,
+                expected_codex_auth_home=self.claude_home,
+                event_protocol=self.protocol,
+                security_executable=self.shim)
+        self.assertEqual(strict["contract_id"], contract["contract_id"])
+
+    def test_v3_contract_refuses_changed_profile_and_unreviewed_version(self):
+        contract = self.dynamic_contract()
+        altered = copy.deepcopy(contract)
+        altered["provider_profile"]["model"] = "claude-sonnet-5"
+        with mock.patch.object(control, "_canonical_detector_profile_registry",
+                               return_value=self.registry):
+            with self.assertRaisesRegex(control.ContractError, "profile binding changed"):
+                control._validate_detector_execution_contract_value(
+                    altered, recapture_executable=False,
+                    recapture_authentication=False)
+            with self.assertRaisesRegex(control.ContractError, "not a reviewed version"):
+                control.create_detector_execution_contract(
+                    self.exe, control.sha256_file(self.exe),
+                    "2.1.282 (Claude Code)", self.home, self.claude_home,
+                    security_executable=self.shim)
+
+    def test_retained_version_keeps_v2_default_with_explicit_v3_option(self):
+        profile = copy.deepcopy(self.profile)
+        profile["cli_version"] = control.DETECTOR_CLI_VERSION
+        profile["profile_id"] = self.profiles.profile_id(profile)
+        registry = {**self.registry, "profiles": [profile]}
+        protocol = self.profiles.runtime_protocol(profile)
+        with mock.patch.object(control, "_canonical_detector_profile_registry",
+                               return_value=registry):
+            self.assertEqual(
+                control._detector_protocol_for_version(control.DETECTOR_CLI_VERSION),
+                control.DETECTOR_CLAUDE_EVENT_PROTOCOL)
+            self.assertEqual(
+                control._detector_protocol_for_version(
+                    control.DETECTOR_CLI_VERSION, protocol), protocol)
+
+    def test_v3_calibration_event_can_materialize_and_replay(self):
+        contract = self.dynamic_contract()
+        result = {
+            "angle": "schema-probe",
+            "execution": {"nonce": "0" * 32,
+                          "detector_contract_id": contract["contract_id"]},
+            "examined": [],
+            "coverage": {"assigned_file_count": 0,
+                         "reviewed_file_count": 0, "limit_hit": False},
+            "findings": [],
+        }
+        events = _claude_stream([
+            _copy(CLAUDE_INIT, claude_code_version="2.1.281"),
+            CLAUDE_ASSISTANT, CLAUDE_USER,
+            _copy(CLAUDE_RESULT, structured_output=result),
+        ])
+        output = self.base / "v3-calibration.result.json"
+        with mock.patch.object(control, "_canonical_detector_profile_registry",
+                               return_value=self.registry):
+            summary = control._detector_event_summary(
+                events, "v3 calibration", require_success=True,
+                angle="schema-probe", assigned_paths=[],
+                execution_nonce="0" * 32,
+                detector_contract_id=contract["contract_id"],
+                event_protocol=self.protocol)
+            control._detector_materialize_artifact(contract, summary, output)
+            replay = control._validate_detector_event_stream(
+                events, "v3 calibration", angle="schema-probe",
+                assigned_paths=[], execution_nonce="0" * 32,
+                detector_contract_id=contract["contract_id"],
+                final_result=result, event_protocol=self.protocol)
+        self.assertEqual(output.read_bytes(), control.canonical_bytes(result) + b"\n")
+        self.assertEqual(replay, summary)
+
+    def test_v3_contract_enters_canonical_run_plan_with_exact_binding(self):
+        from test_control_plane import (
+            init_repo, git, write_json, write_fixture_corpus_contract,
+        )
+        case_root = self.base / "run-plan-case"
+        case_root.mkdir()
+        root = init_repo(case_root, file_count=1).resolve()
+        (root / "src/file-0.txt").write_text("review target\n")
+        git(root, "add", ".")
+        git(root, "-c", "user.name=Control Test", "-c",
+            "user.email=control@example.invalid", "commit", "-qm", "review target")
+        ref = git(root, "rev-parse", "HEAD")
+        angle_dir = root / "scripts/masterpiece/angles"
+        angle_dir.mkdir()
+        tasks = []
+        for number in range(1, 11):
+            (angle_dir / f"c{number}.txt").write_text("review fixture\n")
+            row = {"id": f"c{number}", "kind": "sweep",
+                   "brief": f"c{number}.txt"}
+            if number == 10:
+                row.update(kind="self_review", pinned_ref=ref,
+                           assignment="pinned_diff")
+            tasks.append(row)
+        write_json(angle_dir / "manifest.json", {
+            "schema_version": 2,
+            "corpus_contract": control.CANONICAL_CORPUS_CONTRACT_PATH,
+            "tasks": tasks,
+        })
+        write_fixture_corpus_contract(root)
+        git(root, "add", ".")
+        git(root, "-c", "user.name=Control Test", "-c",
+            "user.email=control@example.invalid", "commit", "-qm", "questions")
+        prompt = self.base / "dynamic-common.txt"
+        prompt.write_text("FROZEN MASTERPIECE QUESTION\n")
+        matrix_path = self.base / "dynamic-matrix.json"
+        control.create_partition_plan(
+            root, root / control.CANONICAL_REACHABLE_PATH,
+            control.CANONICAL_ANGLES_MANIFEST_PATH, ref, prompt, matrix_path)
+        contract = self.dynamic_contract()
+        round_dir = self.base / "dynamic-round"
+        round_dir.mkdir()
+        common = round_dir / "_common.txt"
+        common.write_bytes(prompt.read_bytes())
+        contract_path = self.write_contract(contract, "dynamic-plan-contract.json")
+        source_path = round_dir / "_source.pre.json"
+        control.create_source_snapshot(root, source_path)
+        with mock.patch.object(control, "_canonical_detector_profile_registry",
+                               return_value=self.registry):
+            plan = control.create_detector_run_plan(
+                root, matrix_path, source_path, common, round_dir,
+                900, "fresh_sweep", "fresh_sweep",
+                round_dir / "_run-plan.json", contract_path,
+                frozen_matrix=True)
+        self.assertEqual(plan["detector_execution"]["contract_id"],
+                         contract["contract_id"])
+        self.assertEqual(plan["detector_execution"]["event_protocol"],
+                         self.protocol)
+        self.assertGreater(len(plan["tasks"]), 0)

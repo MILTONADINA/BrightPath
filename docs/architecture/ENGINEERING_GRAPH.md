@@ -366,6 +366,87 @@ substitute for independent evidence, safe scope isolation or throughput. The
 topology is tool-neutral and may be served by Codex, Claude Code, Cursor, a
 local model, or a human only through the same graph handoff and review gates.
 
+### Graph-owned coding-agent candidate execution (INV-VERIFY-052)
+
+The graph selects and retains one engineering task before a coding-agent launch.
+A separate independent review binds the task, handoff, owner, exact allowed
+repository paths, source/workspace identity, versioned provider profile and output
+contract. A provider profile pins the observed executable realpath, binary digest,
+CLI version, exact model identifier, argument template and event grammar for this
+run. Discovery may propose a newer installed CLI, but only a separate review of
+that exact profile admits it; version or protocol drift fails closed without
+reusing an older profile's evidence. The launch grants no approval of candidate bytes, requirement,
+completion, Git publication or release. A selected task's declared `write_paths`
+is only a ceiling; the reviewed launch names the exact subset. Product code still
+requires its current canonical semantic and acceptance authority before the
+candidate can enter an implementation scope.
+
+The coding agent writes only in its isolated worktree. The shared repository
+remains under the existing exact-capsule publisher. Retain the launch nonce,
+observed PID/group/start identity, fixed command and environment identity,
+complete bounded output, exit and candidate file identities before importing
+any byte. At most one writer and one distinct independent reviewer may occupy
+this route. The dashboard reports only retained observed worker identity and
+terminal state; declared Luna lanes remain `NOT_OBSERVED` without such proof.
+The exact candidate delta enters the existing `scope-propose`, `scope-request`,
+`scope-record`, `scope-execute`, `scope-close`, joined-check and per-AC completion
+path; a worker result or its own review never bypasses those gates. A dead or
+uncertain worker remains nonterminal until its actual process and staged bytes
+are reconciled. Hostile launch tests prove selected-task, source, scope, process,
+cancellation and recovery fences.
+
+The separate Graph Engineering service supplies source retrieval, private
+memory and managed workers as a subordinate executor. BrightPath alone selects
+the task, fixes the source/worktree snapshot and exact write ceiling, and admits
+candidate bytes and completion. Its reviewed `.graph/project.json` contains
+policy, never credentials. Dart, SQL, migrations and OpenAPI coverage must be
+reported explicitly; text-only retrieval cannot claim complete symbol coverage.
+Before every graph-led worker dispatch, one real local Laya response and one
+real hosted Jev response are required for bounded, export-reviewed choices.
+Missing, stale or unpriced responses pause dispatch; neither grants write,
+approval or completion authority. Retain outcome-linked context, decisions,
+cost and validation as private observations. Shared memories or routing-policy
+promotion require separate review and real disjoint evaluation; an automated
+learning loop cannot approve its own decisions.
+
+### Version-flexible canonical detector compatibility (INV-VERIFY-052)
+
+A separately selected GRAPH-DETECTOR-COMPAT task consumes the reviewed
+provider-profile capability after GRAPH-AGENT-LAUNCH. Each detector run binds
+the exact installed CLI realpath, binary digest, version, model, command and
+event protocol before it can contribute canonical sweep evidence. A newer
+available version is a candidate for exact protocol and authentication
+calibration, never an automatic alias for the historical Claude 2.1.270 pin.
+Independent hostile tests cover changed fields, missing terminal events,
+credential-source drift, model substitution and an unavailable login. Retain
+historical detector receipts under their original profile and source binding;
+no new profile silently upgrades or reinterprets them. A changed or unmeasured
+profile blocks the detector run until a new reviewed calibration is admitted.
+
+### Graph-owned short-lived Git and draft-PR publication (INV-VERIFY-050, INV-VERIFY-052)
+
+A separate selected engineering task owns Git and GitHub publication of a
+reviewed product effect. Branch creation binds the exact current remote `dev`
+head before the scope baseline. It refuses protected-branch writes, stale `dev`
+ancestry, a dirty or out-of-scope index/worktree, and a branch or pull request
+already owned by a different task. The publication record binds the reviewed
+scope, joined checks, independent per-AC completion, exact changed bytes, Git
+parents and trees, and the current recovery generation. An exact, reviewed Git
+lineage may carry that effect over commit-only source identity changes; a new
+unreviewed source byte, changed task control or unverified Git transition
+revokes it. This is not a general exemption from source-bound checks.
+
+The route follows the committed v3 PR contract: test/spec setup and the
+hosted RED run precede the reviewed GREEN implementation commit and hosted
+GREEN run; a final attestation-only manifest commit follows. It pushes only
+the owned short-lived branch and creates or observes a draft PR targeting `dev`.
+The graph reports the exact draft PR URL, head SHA and hosted check identities
+only after authenticated re-observation. An ambiguous remote write is never
+repeated until branch and PR state are re-read and reconciled. Hostile
+publication tests prove protected-branch, stale-dev, dirty/out-of-scope,
+duplicate and lost-ack refusals. Local checks, a pushed branch or a draft PR
+alone never count as hosted CI proof, protected settlement or release.
+
 ### Owner-requested local dashboard (INV-VERIFY-052)
 
 The owner explicitly requested a read-only local browser dashboard to observe

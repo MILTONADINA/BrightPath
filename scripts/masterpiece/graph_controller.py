@@ -30,17 +30,22 @@ CONTROL_IDENTITIES = {
 def control_snapshot(directory):
     with runtime.connect(directory) as db:
         tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        return {name: [tuple(row) for row in db.execute(f"SELECT {columns} FROM {name} ORDER BY rowid")]
-                if name in tables else None for name, columns in CONTROL_IDENTITIES.items()}
+        state = {name: [tuple(row) for row in db.execute(f"SELECT {columns} FROM {name} ORDER BY rowid")]
+                 if name in tables else None for name, columns in CONTROL_IDENTITIES.items()}
+    state['graph_ge_bridge'] = runtime.bridge_identity(directory)
+    return state
 
 
-def next_work(directory, *, review_round=None, include_handoff=True, include_scope=True, include_capture=True, include_lifecycle=True):
+def next_work(directory, *, review_round=None, include_handoff=True, include_scope=True,
+              include_capture=True, include_lifecycle=True, include_bridge=True):
     return next_observation(directory, review_round=review_round,
                             include_handoff=include_handoff, include_scope=include_scope,
-                            include_capture=include_capture, include_lifecycle=include_lifecycle)['primary']
+                            include_capture=include_capture, include_lifecycle=include_lifecycle,
+                            include_bridge=include_bridge)['primary']
 
 
-def next_observation(directory, *, review_round=None, include_handoff=True, include_scope=True, include_capture=True, include_lifecycle=True):
+def next_observation(directory, *, review_round=None, include_handoff=True, include_scope=True,
+                     include_capture=True, include_lifecycle=True, include_bridge=True):
     """One invocation's validated facts; never a reusable approval cache.
 
     Early branches leave unobserved components explicitly unavailable. Neither
@@ -51,7 +56,9 @@ def next_observation(directory, *, review_round=None, include_handoff=True, incl
     source_observation = {}
     observations = {'bootstrap': None, 'completion': None, 'canonical': None}
     result = select_work(directory, source_observation, observations, review_round=review_round,
-                         include_handoff=include_handoff, include_scope=include_scope, include_capture=include_capture, include_lifecycle=include_lifecycle)
+                         include_handoff=include_handoff, include_scope=include_scope,
+                         include_capture=include_capture, include_lifecycle=include_lifecycle,
+                         include_bridge=include_bridge)
     # Source replay precedes the last control read. This is an observation,
     # never permission to bypass subsequent lease/owner/source checks.
     if "execution" in source_observation:
@@ -77,7 +84,17 @@ def next_observation(directory, *, review_round=None, include_handoff=True, incl
     return {'primary': result, 'observations': observations}
 
 
-def select_work(directory, source_observation, observations, *, review_round=None, include_handoff=True, include_scope=True, include_capture=True, include_lifecycle=True):
+def select_work(directory, source_observation, observations, *, review_round=None, include_handoff=True,
+                include_scope=True, include_capture=True, include_lifecycle=True, include_bridge=True):
+    if include_bridge:
+        bridge = runtime.bridge_record(directory)
+        if bridge is not None and bridge['state'] in runtime.BRIDGE_FENCED_STATES:
+            waiting = runtime.bridge_controller_alive(bridge)
+            return {'action': 'WAIT_GE_BRIDGE' if waiting else 'RECONCILE_GE_BRIDGE',
+                    'task': bridge.get('request', {}).get('task'),
+                    'stage': bridge.get('process', {}).get('stage') if bridge.get('process') else None,
+                    'state': bridge['state'], 'automatic_retry': False,
+                    'implementation_authority': False, 'completion_authority': False}
     # Lazy, like the capture branch below: an absent or unadmitted control store
     # leaves the lifecycle component explicitly unobserved instead of opening a
     # database this invocation has no fence for.

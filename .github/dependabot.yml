@@ -3,6 +3,7 @@ updates:
   # Enable version updates for npm
   - package-ecosystem: "npm"
     directory: "/"
+    target-branch: "dev"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -47,6 +48,7 @@ updates:
   # Enable version updates for GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "dev"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -61,6 +63,7 @@ updates:
   # Enable version updates for Dart/Flutter (pub) — native app
   - package-ecosystem: "pub"
     directory: "/apps/flutter"
+    target-branch: "dev"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -85,6 +88,7 @@ updates:
   # Enable version updates for Dart/Flutter (pub) — shared Dart SDK
   - package-ecosystem: "pub"
     directory: "/packages/dart-sdk"
+    target-branch: "dev"
     schedule:
       interval: "weekly"
       day: "monday"

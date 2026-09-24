@@ -213,7 +213,7 @@ export function SMSIntegrationCard() {
                 <li>Bulk SMS sending</li>
                 <li>Real-time delivery reports</li>
                 <li>Automatic notifications</li>
-                <li>Parent & staff messaging</li>
+                <li>Parent &amp; staff messaging</li>
                 <li>Payment confirmations</li>
               </Box>
             </Box>

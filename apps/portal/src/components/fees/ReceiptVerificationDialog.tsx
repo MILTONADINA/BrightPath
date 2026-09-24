@@ -181,7 +181,7 @@ export function ReceiptVerificationDialog({
               disabled={verifyMutation.isPending}
             >
               <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Verify & Approve
+              Verify &amp; Approve
             </Button>
           </Box>
         </Box>

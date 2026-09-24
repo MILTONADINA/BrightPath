@@ -254,7 +254,7 @@ export function StoresTabContent({
                         size="sm"
                         onClick={() => onProcessRequisition(req.id, "approved")}
                       >
-                        Approve & Issue
+                        Approve &amp; Issue
                       </Button>
                     </Box>
                   </Box>

@@ -157,7 +157,7 @@ export default function AccessibilitySettings() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Motion & Animation</CardTitle>
+            <CardTitle>Motion &amp; Animation</CardTitle>
             <CardDescription>
               Control animations and transitions
             </CardDescription>
@@ -185,7 +185,7 @@ export default function AccessibilitySettings() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Navigation & Interaction</CardTitle>
+            <CardTitle>Navigation &amp; Interaction</CardTitle>
             <CardDescription>
               Customize how you interact with the interface
             </CardDescription>

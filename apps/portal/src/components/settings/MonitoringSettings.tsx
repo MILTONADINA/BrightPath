@@ -66,7 +66,7 @@ export function MonitoringSettings() {
       <CardHeader>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <TimelineIcon sx={{ height: 20, width: 20 }} />
-          <CardTitle>Error Tracking & Monitoring</CardTitle>
+          <CardTitle>Error Tracking &amp; Monitoring</CardTitle>
         </Box>
         <CardDescription>
           Configure error tracking and application monitoring. Choose a provider and enter your API credentials.

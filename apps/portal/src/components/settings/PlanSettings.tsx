@@ -145,7 +145,7 @@ export function PlanSettings() {
       {/* Usage Card */}
       <Card>
         <CardHeader>
-          <CardTitle>Usage & Limits</CardTitle>
+          <CardTitle>Usage &amp; Limits</CardTitle>
           <CardDescription>Monitor your resource consumption</CardDescription>
         </CardHeader>
 

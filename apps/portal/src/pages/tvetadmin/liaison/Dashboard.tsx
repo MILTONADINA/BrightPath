@@ -86,7 +86,7 @@ export default function LiaisonDashboard() {
         <TabsList>
           <TabsTrigger value="partners">Industry Partners</TabsTrigger>
           <TabsTrigger value="placements">Placements</TabsTrigger>
-          <TabsTrigger value="mous">MOUs & Agreements</TabsTrigger>
+          <TabsTrigger value="mous">MOUs &amp; Agreements</TabsTrigger>
           <TabsTrigger value="feedback">Supervisor Feedback</TabsTrigger>
         </TabsList>
 
@@ -267,7 +267,7 @@ export default function LiaisonDashboard() {
         <TabsContent value="mous">
           <Card>
             <CardHeader>
-              <CardTitle>MOUs & Partnership Agreements</CardTitle>
+              <CardTitle>MOUs &amp; Partnership Agreements</CardTitle>
               <CardDescription>Manage memoranda of understanding</CardDescription>
             </CardHeader>
             <CardContent>

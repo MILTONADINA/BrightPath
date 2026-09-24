@@ -153,7 +153,7 @@ export async function saveTenantConfig(tenantId: string, config: Record<string, 
 export interface ResearchProject {
     id: string;
     title: string;
-    abstract: string | null;
+    'abstract': string | null;
     research_type: string;
     status: string;
     proposal_date: string | null;
@@ -189,7 +189,7 @@ export interface ProgramEnrollment {
 
 export interface ResearchProjectInput {
     title: string;
-    abstract?: string;
+    'abstract'?: string;
     research_type: string;
     student_program_enrollment_id: string;
     supervisor_id: string;

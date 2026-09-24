@@ -257,7 +257,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
 
               <Button type="submit" disabled={isSaving} sx={{ width: '100%' }}>
                 {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
-                Set Password & Continue
+                Set Password &amp; Continue
               </Button>
             </Box>
           </TabsContent>

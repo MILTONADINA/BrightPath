@@ -38,7 +38,7 @@ export function RolePermissionsReference() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
         <SecurityIcon sx={{ height: 20, width: 20 }} />
-        <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Role Definitions & Permissions</Box>
+        <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Role Definitions &amp; Permissions</Box>
       </Box>
       <Box component="p" sx={{ color: 'text.secondary', mb: 3 }}>
         Clear role hierarchy and permissions for your school management system.

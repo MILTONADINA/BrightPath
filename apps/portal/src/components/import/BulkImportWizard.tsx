@@ -49,7 +49,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
         <CardHeader>
           <CardTitle>Bulk Import</CardTitle>
           <CardDescription>
-            Upload → Map & Preview → Validate & Commit
+            Upload → Map &amp; Preview → Validate &amp; Commit
           </CardDescription>
           <Progress
             value={stepProgress[step] + (isProcessing ? 25 : 0)}

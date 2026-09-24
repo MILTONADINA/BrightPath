@@ -1056,22 +1056,25 @@ class ReconciliationTargetsTests(unittest.TestCase):
         self.assertEqual(set(targets), set(completion.HANDLERS) | self.expected | {completion.CAPTURE_TASK})
         self.assertEqual(len(targets), len(set(targets)))
 
-    def test_declaration_only_setup_tasks_cannot_complete_or_unlock_graph_setup(self):
+    def test_agent_completion_handler_is_required_to_unlock_graph_setup(self):
         pending = completion.PENDING_DECLARATION_ONLY_HANDLERS
-        self.assertEqual(pending, {'GRAPH-AGENT-LAUNCH'})
-        self.assertIn('GRAPH-PR-PUBLICATION', completion.HANDLERS)
-        self.assertIn(completion.DETECTOR_TASK, completion.HANDLERS)
-        self.assertFalse(pending & completion.HANDLERS.keys())
+        self.assertFalse(pending)
+        for task in ('GRAPH-AGENT-LAUNCH', 'GRAPH-PR-PUBLICATION', completion.DETECTOR_TASK):
+            self.assertIn(task, completion.HANDLERS)
         targets = completion.completion_targets(self.value, include_reconciliation=True)
         self.assertTrue(self.expected <= set(targets))
+        self.assertIn('GRAPH-AGENT-LAUNCH', targets)
         prerequisites = graph.validate(self.value)[1]
-        available = prerequisites['GRAPH-SETUP'] - pending
+        available = prerequisites['GRAPH-SETUP'] - {'GRAPH-AGENT-LAUNCH'}
         self.assertNotIn('GRAPH-SETUP', graph.completed_packages(self.value, available))
-        for task in pending:
-            with self.subTest(task=task):
-                self.assertNotIn(task, targets)
-                with self.assertRaisesRegex(graph.GraphError, 'unregistered setup completion target'):
-                    completion.target(self.value, task)
+        without_agent = {key: value for key, value in completion.HANDLERS.items()
+                         if key != 'GRAPH-AGENT-LAUNCH'}
+        with patch.object(completion, 'HANDLERS', without_agent):
+            targets = completion.completion_targets(self.value, include_reconciliation=True)
+            self.assertNotIn('GRAPH-AGENT-LAUNCH', targets)
+            self.assertFalse(self.expected & set(targets))
+            with self.assertRaisesRegex(graph.GraphError, 'unregistered setup completion target'):
+                completion.target(self.value, 'GRAPH-AGENT-LAUNCH')
 
     def test_incomplete_registry_never_opens_reconciliation(self):
         for missing in completion.HANDLERS:

@@ -10,9 +10,13 @@
   with BrightPath contract values. Retained rule/parameter object shapes match
   the captured response.
 
-The live pull-request rule returned both
+The captured pull-request rule returned both
 `ignore_approvals_from_contributors` and
 `require_extra_approval_for_unattributed_changes`, despite their omission from
-the contemporaneous public OpenAPI component. BrightPath therefore treats the
-live REST response as the calibration source and requires both values to be
-explicitly `false` in its solo-safe canonical contract.
+the contemporaneous public OpenAPI component. The current BrightPath live GET
+may omit `ignore_approvals_from_contributors` and `dismissal_restriction` after
+an explicit PUT. The verifier accepts only those two omissions: an omitted
+dismissal restriction means disabled, and an omitted contributor-approval
+setting is accepted only when both derived and live approval counts are zero.
+If returned, both fields must have the exact disabled shape. The unattributed
+approval setting remains mandatory and explicitly false.

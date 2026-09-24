@@ -193,6 +193,11 @@ def clone_scenario(scenario: dict[str, object]) -> dict[str, object]:
     return json.loads(json.dumps(scenario))
 
 
+def pull_request_parameters(scenario: dict[str, object]) -> dict[str, object]:
+    rules = scenario['rulesetDetails']['91']['rules']
+    return next(rule['parameters'] for rule in rules if rule['type'] == 'pull_request')
+
+
 def run_branch_protection_script(
     script: str, scenario: dict[str, object]
 ) -> tuple[dict[str, object] | None, str | None]:
@@ -495,6 +500,68 @@ def main() -> None:
         if expected is not None and not any(expected in message for message in failures):
             raise AssertionError(f'{label}: expected refusal containing {expected}, got {failures}')
         print(f'PASS: {label}')
+
+    # The fixture retains GitHub's explicit REST shape. Exercise the two
+    # observed omissions without weakening exact keys or the approval floor.
+    team = clone_scenario(good)
+    team['collaborators'].append({
+        'login': 'reviewer', 'type': 'User', 'permissions': {'push': True},
+    })
+    pull_request_parameters(team)['required_approving_review_count'] = 1
+
+    def check_parameters(label, baseline, change, expected):
+        scenario = clone_scenario(baseline)
+        change(pull_request_parameters(scenario))
+        outcome, error = run_branch_protection_script(script, scenario)
+        if error:
+            raise AssertionError(f'{label}: {error}')
+        failures = outcome['failed']
+        if expected is None and failures:
+            raise AssertionError(f'{label}: expected pass, got {failures}')
+        if expected is not None and not any(expected in message for message in failures):
+            raise AssertionError(f'{label}: expected refusal containing {expected}, got {failures}')
+
+    check_parameters('solo omitted dismissal', good,
+                     lambda p: p.pop('dismissal_restriction'), None)
+    check_parameters('solo omitted contributor setting', good,
+                     lambda p: p.pop('ignore_approvals_from_contributors'), None)
+    check_parameters('solo omitted both optional fields', good,
+                     lambda p: (p.pop('dismissal_restriction'),
+                                p.pop('ignore_approvals_from_contributors')), None)
+    check_parameters('team omitted dismissal with explicit contributor false', team,
+                     lambda p: p.pop('dismissal_restriction'), None)
+    check_parameters('team omitted contributor setting', team,
+                     lambda p: p.pop('ignore_approvals_from_contributors'),
+                     'Omitted contributor-approval setting')
+    check_parameters('solo live approval count is not zero', good,
+                     lambda p: (p.pop('ignore_approvals_from_contributors'),
+                                p.update(required_approving_review_count=1)),
+                     'Omitted contributor-approval setting')
+
+    for value in (True, None, 'false', {}):
+        check_parameters(f'bad explicit contributor setting {value!r}', good,
+                         lambda p, v=value: p.update(ignore_approvals_from_contributors=v),
+                         'Contributor approvals must not be ignored')
+    for value, expected in (
+        (None, 'Review-dismissal restriction'),
+        (True, 'Review-dismissal restriction'),
+        ({}, 'Review-dismissal restriction'),
+        ({'enabled': True, 'allowed_actors': []}, 'Review dismissal must have no actor restriction'),
+        ({'enabled': False, 'allowed_actors': [{'actor_id': 7}]}, 'Review dismissal must have no actor restriction'),
+        ({'enabled': False, 'allowed_actors': [], 'unknown': False}, 'Review-dismissal restriction'),
+    ):
+        check_parameters(f'bad explicit dismissal {value!r}', good,
+                         lambda p, v=value: p.update(dismissal_restriction=v), expected)
+    for value in (True, None, 'false'):
+        check_parameters(f'bad explicit unattributed approval {value!r}', good,
+                         lambda p, v=value: p.update(require_extra_approval_for_unattributed_changes=v),
+                         'require_extra_approval_for_unattributed_changes')
+    check_parameters('missing unattributed approval setting', good,
+                     lambda p: p.pop('require_extra_approval_for_unattributed_changes'),
+                     'require_extra_approval_for_unattributed_changes')
+    check_parameters('unknown pull-request rule parameter', good,
+                     lambda p: p.update(unknown_policy=False),
+                     'Pull-request rule parameters must have exactly')
 
 
 if __name__ == '__main__':

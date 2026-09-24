@@ -34,6 +34,7 @@ CHECKS = {
                          "scripts.masterpiece.test_graph_agent_topology",
                          "scripts.masterpiece.test_graph_ge_bridge",
                          "scripts.masterpiece.test_graph_git_publication",
+                         "scripts.masterpiece.test_control_plane",
                          "scripts.masterpiece.test_detector_contract"],
 }
 

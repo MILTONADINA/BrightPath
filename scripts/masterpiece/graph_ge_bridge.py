@@ -49,7 +49,7 @@ ADVISORY_GE_OBSERVATIONS_ENABLED = True
 FEEDBACK_ENABLED = True
 # The independently checked private manifest pins the GE build, dependencies,
 # project policy, provider profiles and distinct credential-bound launchers.
-REVIEWED_MANIFEST_SHA256 = "798a94e0cd0308d95e1d86017ea88b1fae16cf223b2241d35ed681231da7edf2"
+REVIEWED_MANIFEST_SHA256 = "47a947eb64d2568fb7d158cdd7d11d4919351115b9aef07a04d31e2e9b1c67e8"
 
 
 def _json_bytes(value):

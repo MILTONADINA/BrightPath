@@ -17,6 +17,7 @@ import sqlite3
 import stat
 import subprocess
 import tempfile
+import uuid
 from urllib.parse import urlsplit
 from urllib.parse import quote
 
@@ -32,6 +33,12 @@ from scripts.masterpiece.graph_tasks import exact_path, is_capture_task
 
 LEDGER = "graph-ge-bridge.json"
 CANCEL_REQUEST = "graph-ge-cancel-request.json"
+WORKER_BRIEF = "graph-ge-worker-brief.json"
+MAX_WORKER_BRIEF = 4096
+LAUNCH_REVIEW_REQUEST = "graph-ge-launch-review-request.json"
+LAUNCH_REVIEW = "graph-ge-launch-review.json"
+LAUNCH_REVIEW_RECORD = "graph-ge-launch-review-record.json"
+MAX_LAUNCH_REVIEW = 16384
 MAX_OUTPUT = 2 * 1024 * 1024
 MAX_EVIDENCE = 16 * 1024 * 1024
 DECISION_KINDS = ("laya", "jev")
@@ -215,6 +222,358 @@ def _selected(directory, owner, handoff_id, seq, allowed_paths):
             "paths": sorted(allowed_paths)}, value, binding, baseline, record
 
 
+def _worker_brief(directory, request, expected_sha256, name=WORKER_BRIEF):
+    """Load a private instruction bound to this selected task, never to Jev."""
+    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise graph.GraphError("worker brief requires its exact SHA-256")
+    path = _private_file(directory, name)
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.getuid()
+                or info.st_mode & 0o077 or info.st_size > MAX_WORKER_BRIEF):
+            raise graph.GraphError("worker brief must be a private bounded regular file")
+        raw = stream.read(MAX_WORKER_BRIEF + 1)
+    if len(raw) > MAX_WORKER_BRIEF or hashlib.sha256(raw).hexdigest() != expected_sha256:
+        raise graph.GraphError("worker brief changed from its pinned digest")
+    brief = graph.strict_json(raw)
+    expected = {"kind": "GRAPH_GE_WORKER_BRIEF_V1", "task": request["task"],
+                "handoff": request["handoff"], "seq": request["seq"],
+                "handoff_head": request["handoff_head"],
+                "graph_sha256": request["graph_sha256"],
+                "source_sha256": request["source_sha256"],
+                "workspace_sha256": request["workspace_sha256"],
+                "paths": request["paths"]}
+    if (not isinstance(brief, dict) or set(brief) != set(expected) | {"instruction"}
+            or any(brief.get(key) != value for key, value in expected.items())):
+        raise graph.GraphError("worker brief does not bind the selected task, source and paths")
+    instruction = brief["instruction"]
+    if (not isinstance(instruction, str) or not instruction.strip()
+            or len(instruction) > 3000 or any(ord(char) < 32 and char not in "\n\t"
+                                               for char in instruction)):
+        raise graph.GraphError("worker brief instruction is empty or unbounded")
+    return instruction
+
+
+def _instruction_file(path):
+    path = Path(path)
+    if not path.is_absolute() or path.is_symlink():
+        raise graph.GraphError("worker instruction must be an absolute private file")
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.getuid()
+                or info.st_mode & 0o077 or info.st_size > 3000):
+            raise graph.GraphError("worker instruction file must be private and bounded")
+        raw = stream.read(3001)
+    try:
+        instruction = raw.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise graph.GraphError("worker instruction must be UTF-8") from error
+    if (len(raw) > 3000 or not instruction.strip()
+            or any(ord(char) < 32 and char not in "\n\t" for char in instruction)):
+        raise graph.GraphError("worker instruction is empty or contains controls")
+    return instruction
+
+
+def _worker_brief_value(request, instruction):
+    return {"kind": "GRAPH_GE_WORKER_BRIEF_V1", "task": request["task"],
+            "handoff": request["handoff"], "seq": request["seq"],
+            "handoff_head": request["handoff_head"],
+            "graph_sha256": request["graph_sha256"],
+            "source_sha256": request["source_sha256"],
+            "workspace_sha256": request["workspace_sha256"],
+            "paths": request["paths"], "instruction": instruction}
+
+
+def _worker_objective(request, instruction=None):
+    paths = ", ".join(request["paths"])
+    objective = f"{request['title']}\nSelected BrightPath task {request['task']}. Candidate paths only: {paths}."
+    if instruction is not None:
+        objective += ("\n\nTask-bound worker brief (candidate patch only; BrightPath review remains "
+                      "authoritative):\n" + instruction)
+    return objective
+
+
+def _qwen_profile(data_dir, project_id):
+    """Expose only the configured worker identity, never credential values."""
+    path = Path(data_dir) / "projects" / project_id / "providers.json"
+    if (path.is_symlink() or not path.is_file() or path.stat().st_size > 1024 * 1024):
+        raise graph.GraphError("reviewed GE worker profile is unavailable")
+    providers = graph.strict_json(path.read_bytes())
+    matches = [item for item in providers if isinstance(item, dict) and item.get("id") == "qwen"] \
+              if isinstance(providers, list) else []
+    if len(matches) != 1:
+        raise graph.GraphError("one configured Qwen worker profile is required")
+    profile = matches[0]
+    if (profile.get("kind") not in {"local", "openai", "anthropic", "codex", "claude", "cursor"}
+            or not isinstance(profile.get("model"), str) or not 0 < len(profile["model"]) <= 160
+            or profile.get("endpoint") is not None
+            and (not isinstance(profile["endpoint"], str) or len(profile["endpoint"]) > 512)):
+        raise graph.GraphError("Qwen worker profile has no reviewable model identity")
+    return {"provider": "qwen", "kind": profile["kind"], "model": profile["model"],
+            "endpoint": profile.get("endpoint"),
+            "profile_version_sha256": graph.digest(profile),
+            "event_protocol": "GE_CLI_MANAGED_RUN_V1"}
+
+
+def _launch_review_context(engine, dual_engine, config):
+    return {"regular_identity": engine["identity"], "dual_identity": dual_engine["identity"],
+            "reviewed_manifest_sha256": engine["reviewed_manifest_sha256"],
+            "project_id": config["projectId"], "ge_data_dir": str(engine["data_dir"]),
+            "qwen_profile": _qwen_profile(engine["data_dir"], config["projectId"])}
+
+
+def _launch_review_request(request, context, reviewer, request_id):
+    return {"kind": "GRAPH_GE_LAUNCH_REVIEW_REQUEST_V1", "id": request_id,
+            "task": request["task"], "owner": request["owner"], "reviewer": reviewer,
+            "handoff": request["handoff"], "seq": request["seq"],
+            "handoff_head": request["handoff_head"],
+            "graph_sha256": request["graph_sha256"],
+            "source_sha256": request["source_sha256"],
+            "workspace_sha256": request["workspace_sha256"],
+            "paths": request["paths"],
+            "worker_brief_sha256": request["worker_brief_sha256"],
+            "runtime": context,
+            "output_contract": {"kind": "UNAPPLIED_CANDIDATE_ONLY_V1",
+                                "publication": "none", "completion_authority": False},
+            "exclusions": ["requirement_approval", "implementation_approval",
+                           "completion", "git_publication", "release"]}
+
+
+def _pinned_private_json(directory, name, expected_sha256):
+    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise graph.GraphError("launch review needs exact SHA-256 pins")
+    path = _private_file(directory, name)
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.getuid()
+                or info.st_mode & 0o077 or info.st_size > MAX_LAUNCH_REVIEW):
+            raise graph.GraphError("launch review artifact must be a private bounded file")
+        raw = stream.read(MAX_LAUNCH_REVIEW + 1)
+    if len(raw) > MAX_LAUNCH_REVIEW or hashlib.sha256(raw).hexdigest() != expected_sha256:
+        raise graph.GraphError("launch review artifact changed from its pinned digest")
+    return graph.strict_json(raw)
+
+
+def _validate_launch_review(directory, request, context, request_sha256, response_sha256,
+                            prefix="", record_sha256=None, require_approve=True):
+    reviewed = _pinned_private_json(directory, prefix + LAUNCH_REVIEW_REQUEST, request_sha256)
+    reviewer = reviewed.get("reviewer") if isinstance(reviewed, dict) else None
+    handoffs.owner_name(reviewer)
+    if reviewer == request["owner"]:
+        raise graph.GraphError("launch requires a distinct independent reviewer")
+    try:
+        request_id = str(uuid.UUID(reviewed["id"]))
+    except (KeyError, TypeError, ValueError) as error:
+        raise graph.GraphError("launch review request has no valid nonce") from error
+    if reviewed != _launch_review_request(request, context, reviewer, request_id):
+        raise graph.GraphError("launch review request is stale or changes exact scope/profile")
+    response = _pinned_private_json(directory, prefix + LAUNCH_REVIEW, response_sha256)
+    if (not isinstance(response, dict)
+            or set(response) != {"kind", "request_id", "request_sha256", "reviewer",
+                                 "decision", "boundary", "evidence", "falsifier",
+                                 "unresolved_findings"}
+            or response.get("kind") != "GRAPH_GE_LAUNCH_REVIEW_V1"
+            or response.get("request_id") != request_id
+            or response.get("request_sha256") != request_sha256
+            or response.get("reviewer") != reviewer
+            or response.get("decision") not in {"APPROVE", "REJECT"}
+            or any(not isinstance(response.get(key), str) or not response[key].strip()
+                   or len(response[key].encode()) > 1000
+                   for key in ("boundary", "evidence", "falsifier"))
+            or not isinstance(response.get("unresolved_findings"), list)
+            or len(response["unresolved_findings"]) > 20
+            or response["decision"] == "APPROVE" and response["unresolved_findings"]):
+        raise graph.GraphError("independent launch review response is invalid")
+    if record_sha256 is not None:
+        recorded = _pinned_private_json(directory, prefix + LAUNCH_REVIEW_RECORD,
+                                        record_sha256)
+        expected_record = {"kind": "GRAPH_GE_LAUNCH_REVIEW_RECORD_V1",
+                           "request_id": request_id, "request_sha256": request_sha256,
+                           "response_sha256": response_sha256,
+                           "worker_brief_sha256": request["worker_brief_sha256"],
+                           "reviewer": reviewer, "decision": response["decision"]}
+        if recorded != expected_record:
+            raise graph.GraphError("recorded launch review differs from pinned response")
+    if require_approve and (response["decision"] != "APPROVE" or response["unresolved_findings"]):
+        raise graph.GraphError("independent launch review did not approve the exact launch")
+    return response
+
+
+def _replay_launch_review(directory, request, context, prefix=""):
+    request_sha = request.get("launch_review_request_sha256")
+    response_sha = request.get("launch_review_sha256")
+    record_sha = request.get("launch_review_record_sha256")
+    if (request_sha is None and response_sha is None and record_sha is None
+            and "worker_brief_sha256" not in request):
+        return False  # Historical dispatches predate the reviewed brief channel.
+    if request_sha is None or response_sha is None or record_sha is None:
+        raise graph.GraphError("worker brief dispatch lacks independent launch review")
+    _validate_launch_review(directory, request, context, request_sha, response_sha,
+                            prefix, record_sha)
+    return True
+
+
+def record_launch_review(directory, request_sha256, response_sha256):
+    """Retain the actual independent response, including a rejection."""
+    directory = runtime.safe_directory(Path(directory))
+    with runtime.lease(directory):
+        if _private_file(directory, LEDGER).exists():
+            raise graph.GraphError("launch review cannot be recorded after dispatch")
+        reviewed = _pinned_private_json(directory, LAUNCH_REVIEW_REQUEST, request_sha256)
+        if not isinstance(reviewed, dict):
+            raise graph.GraphError("launch review request is invalid")
+        request = {key: reviewed[key] for key in ("task", "owner", "handoff", "seq",
+                   "handoff_head", "graph_sha256", "source_sha256", "workspace_sha256",
+                   "paths", "worker_brief_sha256")}
+        _worker_brief(directory, request, request["worker_brief_sha256"])
+        response = _validate_launch_review(directory, request, reviewed["runtime"],
+                                           request_sha256, response_sha256,
+                                           require_approve=False)
+        record = {"kind": "GRAPH_GE_LAUNCH_REVIEW_RECORD_V1",
+                  "request_id": reviewed["id"], "request_sha256": request_sha256,
+                  "response_sha256": response_sha256,
+                  "worker_brief_sha256": request["worker_brief_sha256"],
+                  "reviewer": reviewed["reviewer"], "decision": response["decision"]}
+        digest = _retain_exact(directory, LAUNCH_REVIEW_RECORD, record)
+    return {"state": "LAUNCH_REVIEW_RECORDED", "decision": response["decision"],
+            "record_sha256": digest,
+            "review_approved": response["decision"] == "APPROVE"
+            and response["unresolved_findings"] == [], "dispatch_authority": False}
+
+
+def _review_nonce(value):
+    try:
+        if str(uuid.UUID(value)) != value:
+            raise ValueError("noncanonical")
+    except (TypeError, ValueError) as error:
+        raise graph.GraphError("retired launch review has no valid nonce") from error
+    return value
+
+
+def _retire_review_artifacts(directory, prefix, artifacts):
+    """Check each retained byte before moving; the last item is the recovery marker."""
+    for name, expected in artifacts:
+        active = _private_file(directory, name)
+        archived = _private_file(directory, prefix + name)
+        if active.exists() == archived.exists():
+            raise graph.GraphError("retired launch review artifact is missing or duplicated")
+        current = active if active.exists() else archived
+        if (not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected)
+                or _hash_file(current) != expected):
+            raise graph.GraphError("retired launch review artifact changed")
+        if current == active:
+            os.replace(active, archived)
+
+
+def _retire_launch_review(directory):
+    """Explicitly retire an undispatched review or interrupted preparation."""
+    if _private_file(directory, LAUNCH_REVIEW).exists() \
+            and not _private_file(directory, LAUNCH_REVIEW_RECORD).exists():
+        raise graph.GraphError("unrecorded response must pass review-record before retry")
+    record_path = _private_file(directory, LAUNCH_REVIEW_RECORD)
+    request_path = _private_file(directory, LAUNCH_REVIEW_REQUEST)
+    brief_path = _private_file(directory, WORKER_BRIEF)
+    if record_path.exists():
+        record = _read(directory, LAUNCH_REVIEW_RECORD)
+        if (not isinstance(record, dict) or record.get("kind") != "GRAPH_GE_LAUNCH_REVIEW_RECORD_V1"
+                or record.get("decision") not in {"APPROVE", "REJECT"}):
+            raise graph.GraphError("recorded launch review is invalid for retry")
+        prefix = "graph-ge-retired-" + _review_nonce(record.get("request_id")) + "-"
+        old_request = _private_file(directory, LAUNCH_REVIEW_REQUEST)
+        if not old_request.exists():
+            old_request = _private_file(directory, prefix + LAUNCH_REVIEW_REQUEST)
+        old_response = _private_file(directory, LAUNCH_REVIEW)
+        if not old_response.exists():
+            old_response = _private_file(directory, prefix + LAUNCH_REVIEW)
+        if (not old_request.exists() or not old_response.exists()
+                or _hash_file(old_request) != record.get("request_sha256")
+                or _hash_file(old_response) != record.get("response_sha256")):
+            raise graph.GraphError("recorded review request or response changed before retry")
+        original = graph.strict_json(old_request.read_bytes())
+        response = graph.strict_json(old_response.read_bytes())
+        if (not isinstance(original, dict) or not isinstance(response, dict)
+                or original.get("id") != record["request_id"]
+                or original.get("worker_brief_sha256") != record.get("worker_brief_sha256")
+                or original.get("reviewer") != record.get("reviewer")
+                or response.get("request_id") != record["request_id"]
+                or response.get("request_sha256") != record["request_sha256"]
+                or response.get("decision") != record["decision"]
+                or response.get("reviewer") != record["reviewer"]):
+            raise graph.GraphError("recorded review decision changed before retry")
+        artifacts = ((WORKER_BRIEF, record["worker_brief_sha256"]),
+                     (LAUNCH_REVIEW_REQUEST, record["request_sha256"]),
+                     (LAUNCH_REVIEW, record["response_sha256"]),
+                     (LAUNCH_REVIEW_RECORD, _hash_file(record_path)))
+        _retire_review_artifacts(directory, prefix, artifacts)
+    elif request_path.exists():
+        request = _read(directory, LAUNCH_REVIEW_REQUEST)
+        if not isinstance(request, dict) or request.get("kind") != "GRAPH_GE_LAUNCH_REVIEW_REQUEST_V1":
+            raise graph.GraphError("pending launch review request is invalid")
+        prefix = "graph-ge-retired-" + _review_nonce(request.get("id")) + "-"
+        _retire_review_artifacts(directory, prefix,
+                                 ((WORKER_BRIEF, request["worker_brief_sha256"]),
+                                  (LAUNCH_REVIEW_REQUEST, _hash_file(request_path))))
+    elif brief_path.exists():
+        brief_sha = _hash_file(brief_path)
+        for index in range(1000):
+            prefix = f"graph-ge-orphan-{brief_sha[:16]}-{index}-"
+            if not _private_file(directory, prefix + WORKER_BRIEF).exists():
+                _retire_review_artifacts(directory, prefix, ((WORKER_BRIEF, brief_sha),))
+                return
+        raise graph.GraphError("orphan worker brief history exceeds retry bound")
+
+
+def prepare_launch_review(directory, owner, reviewer, handoff_id, seq, allowed_paths,
+                          launcher_path, launcher_sha256, dual_launcher_path,
+                          dual_launcher_sha256, manifest_path, data_dir, ge_root,
+                          worker_instruction_path, *, retry=False):
+    """Create one bound private request for a separate reviewer; dispatch nothing."""
+    directory = runtime.safe_directory(Path(directory))
+    handoffs.owner_name(reviewer)
+    if reviewer == owner:
+        raise graph.GraphError("launch reviewer must differ from handoff owner")
+    with runtime.lease(directory):
+        if _private_file(directory, LEDGER).exists():
+            raise graph.GraphError("existing bridge record blocks a new launch review")
+        if retry:
+            _retire_launch_review(directory)
+        elif _private_file(directory, LAUNCH_REVIEW_RECORD).exists():
+            raise graph.GraphError("recorded launch review requires explicit retry or dispatch")
+        elif _private_file(directory, LAUNCH_REVIEW).exists():
+            raise graph.GraphError("independent response must be recorded before another prepare")
+        config = _config()
+        engine, dual_engine = _reviewed_engines(directory, launcher_path, launcher_sha256,
+                                                dual_launcher_path, dual_launcher_sha256,
+                                                data_dir, ge_root, config, manifest_path)
+        request, _, _, _, _ = _selected(directory, owner, handoff_id, seq, allowed_paths)
+        instruction = _instruction_file(worker_instruction_path)
+        worker_brief_sha256 = _retain_exact(directory, WORKER_BRIEF,
+                                            _worker_brief_value(request, instruction))
+        _worker_brief(directory, request, worker_brief_sha256)
+        request["worker_brief_sha256"] = worker_brief_sha256
+        existing = _private_file(directory, LAUNCH_REVIEW_REQUEST)
+        request_id = str(uuid.uuid4())
+        if existing.exists():
+            retained = _read(directory, LAUNCH_REVIEW_REQUEST)
+            if not isinstance(retained, dict):
+                raise graph.GraphError("existing launch review request is invalid")
+            request_id = retained.get("id")
+            try:
+                if str(uuid.UUID(request_id)) != request_id:
+                    raise ValueError("noncanonical")
+            except (TypeError, ValueError) as error:
+                raise graph.GraphError("existing launch review request lacks a valid nonce") from error
+        prepared = _launch_review_request(request, _launch_review_context(engine, dual_engine, config),
+                                          reviewer, request_id)
+        if len(_json_bytes(prepared)) > MAX_LAUNCH_REVIEW:
+            raise graph.GraphError("launch review request exceeds its bound")
+        digest = _retain_exact(directory, LAUNCH_REVIEW_REQUEST, prepared)
+    return {"state": "LAUNCH_REVIEW_REQUIRED", "request_path": str(directory / LAUNCH_REVIEW_REQUEST),
+            "request_sha256": digest, "request_id": request_id,
+            "worker_brief_sha256": worker_brief_sha256, "reviewer": reviewer,
+            "dispatch_authority": False}
+
+
 def _bounded_outcome_summary(summary, request):
     if (not isinstance(summary, dict) or set(summary) != {
                 "version", "kind", "observedRuns", "unverifiedClaims", "groups",
@@ -325,12 +684,19 @@ def require_dual_proceed(result, request):
 
 
 def _scope_sha256(request):
-    return graph.digest({"taskId": request["task"], "handoffId": request["handoff"],
-                         "handoffSeq": request["seq"],
-                         "sourceSha256": request["source_sha256"],
-                         "workspaceSha256": request["workspace_sha256"],
-                         "writePaths": sorted(request["paths"]),
-                         "acceptanceAnchor": request["acceptance"]})
+    bound = {"taskId": request["task"], "handoffId": request["handoff"],
+             "handoffSeq": request["seq"],
+             "sourceSha256": request["source_sha256"],
+             "workspaceSha256": request["workspace_sha256"],
+             "writePaths": sorted(request["paths"]),
+             "acceptanceAnchor": request["acceptance"]}
+    if "worker_brief_sha256" in request:
+        bound["workerBriefSha256"] = request["worker_brief_sha256"]
+    if "launch_review_request_sha256" in request:
+        bound["launchReviewRequestSha256"] = request["launch_review_request_sha256"]
+        bound["launchReviewSha256"] = request["launch_review_sha256"]
+        bound["launchReviewRecordSha256"] = request["launch_review_record_sha256"]
+    return graph.digest(bound)
 
 
 def _dual_preflight(consulted, request):
@@ -764,7 +1130,9 @@ def _candidate(request, value, binding, baseline, record, run, plan, data_dir, p
 
 
 def launch(directory, owner, handoff_id, seq, allowed_paths, launcher_path, launcher_sha256,
-           dual_launcher_path, dual_launcher_sha256, manifest_path, data_dir, ge_root):
+           dual_launcher_path, dual_launcher_sha256, manifest_path, data_dir, ge_root,
+           worker_brief_sha256=None, launch_review_request_sha256=None,
+           launch_review_sha256=None, launch_review_record_sha256=None):
     """Consult both decision models, run GE, retain only an unapplied proposal."""
     if not MANAGED_DISPATCH_ENABLED:
         raise graph.GraphError("GE dispatch awaits durable recovery and store provenance replay")
@@ -777,6 +1145,14 @@ def launch(directory, owner, handoff_id, seq, allowed_paths, launcher_path, laun
                                                 dual_launcher_path, dual_launcher_sha256,
                                                 data_dir, ge_root, config, manifest_path)
         request, value, binding, baseline, record = _selected(directory, owner, handoff_id, seq, allowed_paths)
+        instruction = _worker_brief(directory, request, worker_brief_sha256)
+        request["worker_brief_sha256"] = worker_brief_sha256
+        context = _launch_review_context(engine, dual_engine, config)
+        _validate_launch_review(directory, request, context, launch_review_request_sha256,
+                                launch_review_sha256, record_sha256=launch_review_record_sha256)
+        request["launch_review_request_sha256"] = launch_review_request_sha256
+        request["launch_review_sha256"] = launch_review_sha256
+        request["launch_review_record_sha256"] = launch_review_record_sha256
         birth = runtime.process_birth(os.getpid())
         if not birth:
             raise graph.GraphError("bridge controller birth could not be fenced")
@@ -787,6 +1163,7 @@ def launch(directory, owner, handoff_id, seq, allowed_paths, launcher_path, laun
                   "launcher_sha256": launcher_sha256, "runtime_identity": engine["identity"],
                   "dual_runtime_identity": dual_engine["identity"],
                   "reviewed_manifest_sha256": engine["reviewed_manifest_sha256"],
+                  "launch_review_context": context,
                   "brightpath_project_id": config["projectId"],
                   "ge_data_dir": str(engine["data_dir"]),
                   "process_history": []}
@@ -806,8 +1183,7 @@ def launch(directory, owner, handoff_id, seq, allowed_paths, launcher_path, laun
     ledger["preflight_sha256"] = _write(directory, "graph-ge-preflight.json", preflight)
     _checkpoint(directory, ledger)
     # The model advice does not grant scope or choose a worker outside policy.
-    paths = ", ".join(request["paths"])
-    objective = f"{request['title']}\nSelected BrightPath task {request['task']}. Candidate paths only: {paths}."
+    objective = _worker_objective(request, instruction)
     plan = _invoke(directory, ledger, engine,
                    ["plan", objective, "--accept", request["acceptance"], "--provider", "qwen",
                     "--dual-preflight", str(directory / "graph-ge-preflight.json")])
@@ -820,6 +1196,13 @@ def launch(directory, owner, handoff_id, seq, allowed_paths, launcher_path, laun
     _checkpoint(directory, ledger)
     # Revalidate after planning, immediately before worker dispatch.
     renewed, _, _, _, _ = _selected(directory, owner, handoff_id, seq, allowed_paths)
+    _worker_brief(directory, renewed, worker_brief_sha256)
+    renewed["worker_brief_sha256"] = worker_brief_sha256
+    _validate_launch_review(directory, renewed, context, launch_review_request_sha256,
+                            launch_review_sha256, record_sha256=launch_review_record_sha256)
+    renewed["launch_review_request_sha256"] = launch_review_request_sha256
+    renewed["launch_review_sha256"] = launch_review_sha256
+    renewed["launch_review_record_sha256"] = launch_review_record_sha256
     if renewed != request:
         raise graph.GraphError("graph selection or source changed before GE worker dispatch")
     consulted_raw = _private_file(directory, "graph-ge-dual-result.json").read_bytes()
@@ -828,6 +1211,7 @@ def launch(directory, owner, handoff_id, seq, allowed_paths, launcher_path, laun
         raise graph.GraphError("dual decision evidence changed before GE worker dispatch")
     if _scope_sha256(renewed) != ledger["scope_sha256"]:
         raise graph.GraphError("BrightPath exact scope changed before GE worker dispatch")
+    _assert_reviewed_engine(dual_engine)
     run = _invoke(directory, ledger, engine,
                   ["run", plan_id, "--scope-sha256", ledger["scope_sha256"]])
     ledger["run_id"] = run.get("id") if isinstance(run, dict) else None
@@ -963,6 +1347,18 @@ def reconcile(directory, launcher_path, launcher_sha256, dual_launcher_path,
             raise graph.GraphError("GE bridge has no recoverable active fence")
         process = ledger.get("process")
         if process:
+            if process.get("pid") is None:
+                stage = process.get("stage")
+                if stage not in {"outcome-summary", "dual-consult", "plan", "run",
+                                 "run-receipt", "workspace-fingerprint", "outcome-record"}:
+                    raise graph.GraphError("GE PID-less stage identity is uncertain; retain fence")
+                # Logs are created before Popen. A crash between Popen and the
+                # PID checkpoint leaves the same retained shape as a pre-spawn
+                # crash, so the absence of a GE run receipt is insufficient.
+                if any(os.path.lexists(_private_file(directory, stem + stage + suffix))
+                       for stem in ("graph-ge-", "graph-ge-recovery-")
+                       for suffix in (".stdout", ".stderr")):
+                    raise graph.GraphError("GE child may be untracked; retain PID-less stage fence")
             group = process.get("group")
             if (type(group) is int and group > 1 and runtime.group_alive(group)):
                 raise graph.GraphError("GE process group still exists; preserve fence and wait")
@@ -970,14 +1366,21 @@ def reconcile(directory, launcher_path, launcher_sha256, dual_launcher_path,
             if (type(pid) is int and runtime.process_birth(pid) == process.get("birth")):
                 raise graph.GraphError("GE process still exists; preserve fence and wait")
     config = _config()
-    engine, _ = _reviewed_engines(directory, launcher_path, launcher_sha256,
-                                  dual_launcher_path, dual_launcher_sha256,
-                                  data_dir, ge_root, config, manifest_path)
+    engine, dual_engine = _reviewed_engines(directory, launcher_path, launcher_sha256,
+                                           dual_launcher_path, dual_launcher_sha256,
+                                           data_dir, ge_root, config, manifest_path)
     if (engine["identity"] != ledger.get("runtime_identity")
             or str(engine["data_dir"]) != ledger.get("ge_data_dir")
             or config["projectId"] != ledger.get("brightpath_project_id")):
         raise graph.GraphError("GE recovery identities differ from retained dispatch")
     request = ledger.get("request", {})
+    if "launch_review_context" in ledger:
+        context = _launch_review_context(engine, dual_engine, config)
+        if context != ledger["launch_review_context"]:
+            raise graph.GraphError("GE launch review profile changed during recovery")
+        _replay_launch_review(directory, request, context)
+    elif "worker_brief_sha256" in request:
+        raise graph.GraphError("worker brief dispatch lacks retained launch review")
     plan_id = ledger.get("plan_id")
     matches = _stored_runs(engine["data_dir"], config["projectId"], plan_id)
     if len(matches) > 1:
@@ -1015,10 +1418,18 @@ def reconcile(directory, launcher_path, launcher_sha256, dual_launcher_path,
         raise graph.GraphError("GE store run does not match retained dispatch")
     frozen, value, binding, baseline, record = _selected(
         directory, request["owner"], request["handoff"], request["seq"], request["paths"])
+    instruction = None
+    if "worker_brief_sha256" in request:
+        instruction = _worker_brief(directory, frozen, request["worker_brief_sha256"])
+        frozen["worker_brief_sha256"] = request["worker_brief_sha256"]
+    if "launch_review_context" in ledger:
+        _replay_launch_review(directory, frozen, ledger["launch_review_context"])
+        frozen["launch_review_request_sha256"] = request["launch_review_request_sha256"]
+        frozen["launch_review_sha256"] = request["launch_review_sha256"]
+        frozen["launch_review_record_sha256"] = request["launch_review_record_sha256"]
     if frozen != request:
         raise graph.GraphError("BrightPath task or source changed during GE recovery")
-    objective = (f"{request['title']}\nSelected BrightPath task {request['task']}. "
-                 f"Candidate paths only: {', '.join(request['paths'])}.")
+    objective = _worker_objective(request, instruction)
     consulted = require_dual_proceed(_read(directory, "graph-ge-dual-result.json"), request)
     preflight = _dual_preflight(consulted, request)
     if (ledger.get("preflight_sha256") != hashlib.sha256(
@@ -1192,6 +1603,22 @@ def completion_proof(directory, task, implementation_scopes):
         if graph.strict_json(decision_stdout_raw) != dual:
             raise graph.GraphError("dual decision artifact differs from observed GE process output")
         plan = graph.strict_json(plan_raw)
+        context = ledger.get("launch_review_context")
+        if context is not None:
+            if (not isinstance(context, dict)
+                    or context.get("regular_identity") != ledger.get("runtime_identity")
+                    or context.get("dual_identity") != ledger.get("dual_runtime_identity")
+                    or context.get("reviewed_manifest_sha256") != ledger.get("reviewed_manifest_sha256")
+                    or context.get("project_id") != ledger.get("brightpath_project_id")
+                    or context.get("ge_data_dir") != ledger.get("ge_data_dir")):
+                raise graph.GraphError("GE launch review context changed in retained ledger")
+            _replay_launch_review(directory, request, context, prefix)
+        elif "worker_brief_sha256" in request:
+            raise graph.GraphError("worker brief completion lacks independent launch review")
+        instruction = (_worker_brief(directory, request, request["worker_brief_sha256"],
+                                     prefix + WORKER_BRIEF)
+                       if "worker_brief_sha256" in request else None)
+        objective = _worker_objective(request, instruction)
         receipt = graph.strict_json(receipt_raw)
         run = receipt.get("run") if recovered and isinstance(receipt, dict) else graph.strict_json(run_raw)
         receipts = [item for item in ledger.get("process_history", [])
@@ -1206,6 +1633,11 @@ def completion_proof(directory, task, implementation_scopes):
                 or ledger["runtime_identity"].get("launcher_sha256") != ledger.get("launcher_sha256")):
             raise graph.GraphError("GE bridge lacks a retained successful managed run")
         if (not isinstance(plan, dict) or plan.get("id") != ledger.get("plan_id")
+                or plan.get("objective") != objective
+                or not isinstance(plan.get("steps"), list) or len(plan["steps"]) != 1
+                or not isinstance(plan["steps"][0], dict)
+                or not isinstance(plan["steps"][0].get("objective"), str)
+                or not plan["steps"][0]["objective"].startswith(objective + "\n\nWorkflow: ")
                 or plan.get("dualPreflight") != {"version": "1.0.0", **preflight}
                 or not any(item.get("stage") == "plan" and item.get("exit_code") == 0
                            and item.get("stdout_sha256") == hashlib.sha256(plan_raw).hexdigest()
@@ -1253,7 +1685,7 @@ def completion_proof(directory, task, implementation_scopes):
             if (scope_request.get("proposal") == candidate
                     and candidate.get("task") == task
                     and candidate.get("handoff") == request.get("handoff")):
-                return {"kind": "GRAPH_GE_MANAGED_CANDIDATE_V1", "task": task,
+                proof = {"kind": "GRAPH_GE_MANAGED_CANDIDATE_V1", "task": task,
                         "scope": scope_id, "run": run["id"],
                         "source_before_sha256": request["source_sha256"],
                         "consultation_sha256": hashlib.sha256(decision_raw).hexdigest(),
@@ -1262,6 +1694,10 @@ def completion_proof(directory, task, implementation_scopes):
                         "jev_call": dual["observations"]["jev"]["callId"],
                         "launcher_sha256": ledger["launcher_sha256"],
                         "completion_authority": False}
+                if context is not None:
+                    proof["launch_review_sha256"] = request["launch_review_sha256"]
+                    proof["launch_review_record_sha256"] = request["launch_review_record_sha256"]
+                return proof
     raise graph.GraphError("no retained GE candidate matches an applied BrightPath scope")
 
 
@@ -1404,6 +1840,16 @@ def _archive(directory, ledger):
              CANCEL_REQUEST,
              "graph-ge-reconciliation.json",
              "graph-ge-feedback.json"]
+    brief_sha = ledger.get("request", {}).get("worker_brief_sha256")
+    if brief_sha is not None:
+        _retained_artifact(directory, ledger, WORKER_BRIEF, brief_sha)
+        names.append(WORKER_BRIEF)
+    if "launch_review_context" in ledger:
+        for name, key in ((LAUNCH_REVIEW_REQUEST, "launch_review_request_sha256"),
+                          (LAUNCH_REVIEW, "launch_review_sha256"),
+                          (LAUNCH_REVIEW_RECORD, "launch_review_record_sha256")):
+            _retained_artifact(directory, ledger, name, ledger["request"][key])
+            names.append(name)
     names.extend("graph-ge-" + stage + "." + suffix
                  for stage in ("dual-consult", "plan", "run", "run-receipt", "workspace-fingerprint",
                                "outcome-record")
@@ -1610,9 +2056,11 @@ def _recover_feedback(directory, initial, launcher_path, launcher_sha256,
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("identity", "launch", "status", "reconcile", "cancel", "feedback"))
+    parser.add_argument("command", choices=("identity", "prepare", "review-record", "launch", "status",
+                                            "reconcile", "cancel", "feedback"))
     parser.add_argument("--evidence-dir", type=Path, required=True)
     parser.add_argument("--owner")
+    parser.add_argument("--reviewer")
     parser.add_argument("--handoff")
     parser.add_argument("--expected-seq", type=int)
     parser.add_argument("--path", action="append", dest="paths")
@@ -1623,10 +2071,31 @@ def main(argv=None):
     parser.add_argument("--reviewed-manifest", type=Path)
     parser.add_argument("--ge-data-dir", type=Path)
     parser.add_argument("--ge-root", type=Path)
+    parser.add_argument("--worker-brief-sha256")
+    parser.add_argument("--worker-instruction-file", type=Path)
+    parser.add_argument("--launch-review-request-sha256")
+    parser.add_argument("--launch-review-sha256")
+    parser.add_argument("--launch-review-record-sha256")
+    parser.add_argument("--retry", action="store_true")
     args = parser.parse_args(argv)
     try:
+        if (args.worker_brief_sha256 is not None and args.command != "launch"
+                or args.worker_instruction_file is not None and args.command != "prepare"
+                or args.reviewer is not None and args.command != "prepare"
+                or args.retry and args.command != "prepare"
+                or (args.launch_review_request_sha256 is not None
+                    or args.launch_review_sha256 is not None)
+                   and args.command not in {"launch", "review-record"}
+                or args.launch_review_record_sha256 is not None and args.command != "launch"):
+            raise graph.GraphError("launch preparation and review flags apply only to their stage")
         if args.command == "status":
             result = status(args.evidence_dir)
+        elif args.command == "review-record":
+            if args.launch_review_request_sha256 is None or args.launch_review_sha256 is None:
+                raise graph.GraphError("review-record requires exact request and response SHA-256")
+            result = record_launch_review(args.evidence_dir,
+                                          args.launch_review_request_sha256,
+                                          args.launch_review_sha256)
         elif args.command == "cancel" and (result := request_cancel(args.evidence_dir)) is not None:
             pass
         else:
@@ -1647,6 +2116,16 @@ def main(argv=None):
                           "dual_identity": dual["identity"],
                           "ge_data_dir": str(args.ge_data_dir.resolve()),
                           "review_state": "UNREVIEWED_INPUT_ONLY"}
+            elif args.command == "prepare":
+                if args.reviewer is None or args.worker_instruction_file is None:
+                    raise graph.GraphError("prepare requires a distinct reviewer and private worker instruction file")
+                result = prepare_launch_review(args.evidence_dir, args.owner, args.reviewer,
+                                               args.handoff, args.expected_seq, args.paths or [],
+                                               args.launcher, args.launcher_sha256,
+                                               args.dual_launcher, args.dual_launcher_sha256,
+                                               args.reviewed_manifest, args.ge_data_dir,
+                                               args.ge_root, args.worker_instruction_file,
+                                               retry=args.retry)
             elif args.command in {"reconcile", "cancel"}:
                 result = reconcile(args.evidence_dir, args.launcher, args.launcher_sha256,
                                    args.dual_launcher, args.dual_launcher_sha256,
@@ -1658,11 +2137,20 @@ def main(argv=None):
                                   args.dual_launcher_sha256, args.reviewed_manifest,
                                   args.ge_data_dir, args.ge_root)
             else:
+                if (args.worker_brief_sha256 is None
+                        or args.launch_review_request_sha256 is None
+                        or args.launch_review_sha256 is None
+                        or args.launch_review_record_sha256 is None):
+                    raise graph.GraphError("launch requires the pinned brief and independent review")
                 result = launch(args.evidence_dir, args.owner, args.handoff,
                                 args.expected_seq, args.paths or [], args.launcher,
                                 args.launcher_sha256, args.dual_launcher,
                                 args.dual_launcher_sha256, args.reviewed_manifest,
-                                args.ge_data_dir, args.ge_root)
+                                args.ge_data_dir, args.ge_root,
+                                args.worker_brief_sha256,
+                                args.launch_review_request_sha256,
+                                args.launch_review_sha256,
+                                args.launch_review_record_sha256)
         print(json.dumps(result, sort_keys=True, indent=2))
         return 0
     except (graph.GraphError, OSError, ValueError, KeyError, TypeError) as error:

@@ -7,6 +7,7 @@ from contextlib import nullcontext
 from pathlib import Path
 import tempfile
 import unittest
+import uuid
 from unittest.mock import patch
 
 from scripts.masterpiece import engineering_graph as graph
@@ -97,6 +98,411 @@ class GraphEngineeringBridgeTests(unittest.TestCase):
         altered = {**request, "paths": ["other.py"]}
         self.assertNotEqual(bridge._scope_sha256(altered), preflight["scopeSha256"])
         self.assertNotIn("writePaths", preflight)
+
+    def test_private_worker_brief_binds_selection_and_stays_out_of_jev(self):
+        request = {**self.request(), "title": "Selected task", "handoff_head": "head-123",
+                   "graph_sha256": "c" * 64}
+        instruction = "Add read-only observed worker status and absent/live/uncertain tests."
+        brief = {"kind": "GRAPH_GE_WORKER_BRIEF_V1", "task": request["task"],
+                 "handoff": request["handoff"], "seq": request["seq"],
+                 "handoff_head": request["handoff_head"],
+                 "graph_sha256": request["graph_sha256"],
+                 "source_sha256": request["source_sha256"],
+                 "workspace_sha256": request["workspace_sha256"],
+                 "paths": request["paths"], "instruction": instruction}
+        with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o700)
+            digest = bridge._write(directory, bridge.WORKER_BRIEF, brief)
+            self.assertEqual(bridge._worker_brief(directory, request, digest), instruction)
+            self.assertIn(instruction, bridge._worker_objective(request, instruction))
+            self.assertNotIn(instruction, json.dumps(bridge._dual_request(
+                {**request, "worker_brief_sha256": digest})))
+            self.assertNotIn(digest, json.dumps(bridge._dual_request(
+                {**request, "worker_brief_sha256": digest})))
+            self.assertNotEqual(bridge._scope_sha256(request), bridge._scope_sha256(
+                {**request, "worker_brief_sha256": digest}))
+            for key, altered in (("task", "OTHER"), ("handoff", "other"),
+                                 ("seq", 3), ("handoff_head", "other-head"),
+                                 ("graph_sha256", "e" * 64),
+                                 ("source_sha256", "d" * 64),
+                                 ("workspace_sha256", "e" * 64),
+                                 ("paths", ["other.py"])):
+                with self.subTest(key=key), self.assertRaisesRegex(
+                        graph.GraphError, "does not bind"):
+                    bridge._worker_brief(directory, {**request, key: altered}, digest)
+            with self.assertRaisesRegex(graph.GraphError, "pinned digest"):
+                bridge._worker_brief(directory, request, "f" * 64)
+            path = directory / bridge.WORKER_BRIEF
+            path.chmod(0o644)
+            with self.assertRaises(graph.GraphError):
+                bridge._worker_brief(directory, request, digest)
+            path.chmod(0o600)
+            path.unlink()
+            path.symlink_to(directory / "target")
+            with self.assertRaises((graph.GraphError, OSError)):
+                bridge._worker_brief(directory, request, digest)
+            path.unlink()
+            path.write_bytes(b"x" * (bridge.MAX_WORKER_BRIEF + 1))
+            path.chmod(0o600)
+            with self.assertRaisesRegex(graph.GraphError, "private bounded"):
+                bridge._worker_brief(directory, request, digest)
+
+    def test_launch_sends_private_brief_to_worker_plan_only(self):
+        request = {**self.request(), "title": "Selected task", "handoff_head": "head-123",
+                   "graph_sha256": "c" * 64, "owner": "owner"}
+        instruction = "Make the selected read-only dashboard observation change."
+        brief = {"kind": "GRAPH_GE_WORKER_BRIEF_V1", "task": request["task"],
+                 "handoff": request["handoff"], "seq": request["seq"],
+                 "handoff_head": request["handoff_head"],
+                 "graph_sha256": request["graph_sha256"],
+                 "source_sha256": request["source_sha256"],
+                 "workspace_sha256": request["workspace_sha256"],
+                 "paths": request["paths"], "instruction": instruction}
+        with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o700)
+            digest = bridge._write(directory, bridge.WORKER_BRIEF, brief)
+            engine = {"identity": {"regular": True}, "data_dir": directory,
+                      "reviewed_manifest_sha256": "a" * 64}
+            dual_engine = {"identity": {"dual": True}}
+            profile = {"provider": "qwen", "kind": "local", "model": "qwen-code",
+                       "endpoint": None, "profile_version_sha256": "d" * 64,
+                       "event_protocol": "GE_CLI_MANAGED_RUN_V1"}
+            context = {"regular_identity": engine["identity"],
+                       "dual_identity": dual_engine["identity"],
+                       "reviewed_manifest_sha256": engine["reviewed_manifest_sha256"],
+                       "project_id": "project-123", "ge_data_dir": str(directory),
+                       "qwen_profile": profile}
+            review_request = bridge._launch_review_request(
+                {**request, "worker_brief_sha256": digest}, context, "reviewer", str(uuid.uuid4()))
+            request_sha = bridge._write(directory, bridge.LAUNCH_REVIEW_REQUEST, review_request)
+            response = {"kind": "GRAPH_GE_LAUNCH_REVIEW_V1", "request_id": review_request["id"],
+                        "request_sha256": request_sha, "reviewer": "reviewer",
+                        "decision": "APPROVE", "boundary": "Candidate only",
+                        "evidence": "Exact source and profile inspected",
+                        "falsifier": "Changed source or profile", "unresolved_findings": []}
+            response_sha = bridge._write(directory, bridge.LAUNCH_REVIEW, response)
+            record_sha = bridge._write(directory, bridge.LAUNCH_REVIEW_RECORD,
+                                       {"kind": "GRAPH_GE_LAUNCH_REVIEW_RECORD_V1",
+                                        "request_id": review_request["id"],
+                                        "request_sha256": request_sha,
+                                        "response_sha256": response_sha,
+                                        "worker_brief_sha256": digest,
+                                        "reviewer": "reviewer", "decision": "APPROVE"})
+            choices = self.result()
+            for kind in ("laya", "jev"):
+                choices["observations"][kind]["choices"]["dispatch"] = "proceed"
+            commands = []
+            class PlanReached(Exception):
+                pass
+            def invoke(_directory, _ledger, _engine, arguments):
+                commands.append(arguments)
+                if arguments[0] == "dual-consult":
+                    return choices
+                raise PlanReached()
+            with (patch.object(bridge.runtime, "lease", return_value=nullcontext()),
+                  patch.object(bridge.runtime, "process_birth", return_value="birth"),
+                  patch.object(bridge, "_config", return_value={"projectId": "project-123"}),
+                  patch.object(bridge, "_reviewed_engines", return_value=(engine, dual_engine)),
+                  patch.object(bridge, "_qwen_profile", return_value=profile),
+                  patch.object(bridge, "_selected", return_value=(request, {}, {}, {}, {})),
+                  patch.object(bridge, "_invoke", side_effect=invoke),
+                  patch.object(bridge, "ADVISORY_GE_OBSERVATIONS_ENABLED", False),
+                  self.assertRaises(PlanReached)):
+                bridge.launch(directory, "owner", request["handoff"], request["seq"],
+                              request["paths"], None, "b" * 64, None, "c" * 64,
+                              None, directory, directory, digest, request_sha, response_sha,
+                              record_sha)
+            self.assertEqual([item[0] for item in commands], ["dual-consult", "plan"])
+            self.assertIn(instruction, commands[1][1])
+            self.assertNotIn(instruction, (directory / "graph-ge-dual-request.json").read_text())
+            self.assertEqual(bridge._read(directory, bridge.LEDGER)["request"]["worker_brief_sha256"], digest)
+
+    def test_prepared_launch_review_requires_distinct_exact_approval(self):
+        request = {**self.request(), "title": "Selected task", "handoff_head": "head-123",
+                   "graph_sha256": "c" * 64, "owner": "owner"}
+        with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o700)
+            instruction = directory / "instruction.txt"
+            instruction.write_text("Add a read-only observed worker status.")
+            instruction.chmod(0o600)
+            engine = {"identity": {"regular": True}, "data_dir": directory,
+                      "reviewed_manifest_sha256": "a" * 64}
+            dual_engine = {"identity": {"dual": True}}
+            profile = {"provider": "qwen", "kind": "local", "model": "qwen-code",
+                       "endpoint": None, "profile_version_sha256": "d" * 64,
+                       "event_protocol": "GE_CLI_MANAGED_RUN_V1"}
+            config = {"projectId": "project-123"}
+            with (patch.object(bridge.runtime, "lease", return_value=nullcontext()),
+                  patch.object(bridge, "_config", return_value=config),
+                  patch.object(bridge, "_reviewed_engines", return_value=(engine, dual_engine)),
+                  patch.object(bridge, "_selected", return_value=(request, {}, {}, {}, {})),
+                  patch.object(bridge, "_qwen_profile", return_value=profile),
+                  patch.object(bridge, "_invoke", side_effect=AssertionError("prepare called a model"))):
+                prepared = bridge.prepare_launch_review(
+                    directory, "owner", "reviewer", request["handoff"], request["seq"],
+                    request["paths"], None, "a" * 64, None, "b" * 64,
+                    None, directory, directory, instruction)
+                same = bridge.prepare_launch_review(
+                    directory, "owner", "reviewer", request["handoff"], request["seq"],
+                    request["paths"], None, "a" * 64, None, "b" * 64,
+                    None, directory, directory, instruction)
+            self.assertEqual(prepared["request_sha256"], same["request_sha256"])
+            pinned = {**request, "worker_brief_sha256": prepared["worker_brief_sha256"]}
+            reviewed = bridge._read(directory, bridge.LAUNCH_REVIEW_REQUEST)
+            self.assertEqual(reviewed["id"], prepared["request_id"])
+            self.assertEqual(reviewed["worker_brief_sha256"], pinned["worker_brief_sha256"])
+            self.assertEqual(reviewed["paths"], request["paths"])
+            self.assertEqual(reviewed["runtime"]["qwen_profile"], profile)
+            self.assertEqual(bridge._worker_brief(
+                directory, request, prepared["worker_brief_sha256"]), instruction.read_text())
+            context = reviewed["runtime"]
+            response = {"kind": "GRAPH_GE_LAUNCH_REVIEW_V1", "request_id": reviewed["id"],
+                        "request_sha256": prepared["request_sha256"], "reviewer": "reviewer",
+                        "decision": "APPROVE", "boundary": "Candidate only",
+                        "evidence": "Exact source and profile inspected",
+                        "falsifier": "Changed source or profile", "unresolved_findings": []}
+            response_sha = bridge._write(directory, bridge.LAUNCH_REVIEW, response)
+            with patch.object(bridge.runtime, "lease", return_value=nullcontext()):
+                recorded = bridge.record_launch_review(directory, prepared["request_sha256"],
+                                                       response_sha)
+            self.assertEqual(recorded["decision"], "APPROVE")
+            self.assertEqual(bridge._validate_launch_review(
+                directory, pinned, context, prepared["request_sha256"], response_sha,
+                record_sha256=recorded["record_sha256"]), response)
+            with self.assertRaisesRegex(graph.GraphError, "pinned digest"):
+                bridge._validate_launch_review(directory, pinned, context,
+                                               prepared["request_sha256"], response_sha,
+                                               record_sha256="f" * 64)
+            with self.assertRaisesRegex(graph.GraphError, "stale"):
+                bridge._validate_launch_review(directory, {**pinned, "source_sha256": "f" * 64},
+                                               context, prepared["request_sha256"], response_sha)
+            with self.assertRaisesRegex(graph.GraphError, "stale"):
+                bridge._validate_launch_review(directory, pinned,
+                                               {**context, "qwen_profile": {**profile, "model": "other"}},
+                                               prepared["request_sha256"], response_sha)
+            with self.assertRaisesRegex(graph.GraphError, "pinned digest"):
+                bridge._validate_launch_review(directory, pinned, context,
+                                               "e" * 64, response_sha)
+            rejected_sha = bridge._write(directory, bridge.LAUNCH_REVIEW,
+                                         {**response, "decision": "REJECT"})
+            with self.assertRaisesRegex(graph.GraphError, "did not approve"):
+                bridge._validate_launch_review(directory, pinned, context,
+                                               prepared["request_sha256"], rejected_sha)
+            self_request = bridge._launch_review_request(pinned, context, "owner", str(uuid.uuid4()))
+            self_sha = bridge._write(directory, bridge.LAUNCH_REVIEW_REQUEST, self_request)
+            with self.assertRaisesRegex(graph.GraphError, "distinct independent reviewer"):
+                bridge._validate_launch_review(directory, pinned, context, self_sha, rejected_sha)
+
+    def test_launch_without_review_refuses_before_any_model_call(self):
+        request = {**self.request(), "title": "Selected task", "handoff_head": "head-123",
+                   "graph_sha256": "c" * 64, "owner": "owner"}
+        with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o700)
+            digest = bridge._write(directory, bridge.WORKER_BRIEF,
+                                   bridge._worker_brief_value(request, "Read-only change."))
+            engine = {"identity": {"regular": True}, "data_dir": directory,
+                      "reviewed_manifest_sha256": "a" * 64}
+            with (patch.object(bridge.runtime, "lease", return_value=nullcontext()),
+                  patch.object(bridge, "_config", return_value={"projectId": "project-123"}),
+                  patch.object(bridge, "_reviewed_engines", return_value=(engine, {"identity": {"dual": True}})),
+                  patch.object(bridge, "_selected", return_value=(request, {}, {}, {}, {})),
+                  patch.object(bridge, "_qwen_profile", return_value={"model": "qwen-code"}),
+                  patch.object(bridge, "_invoke", side_effect=AssertionError("model called")),
+                  self.assertRaisesRegex(graph.GraphError, "exact SHA-256 pins")):
+                bridge.launch(directory, "owner", request["handoff"], request["seq"],
+                              request["paths"], None, "b" * 64, None, "c" * 64,
+                              None, directory, directory, digest)
+            self.assertFalse((directory / bridge.LEDGER).exists())
+
+    def test_launch_review_artifacts_survive_partial_archive(self):
+        with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o700)
+            brief_sha = bridge._write(directory, bridge.WORKER_BRIEF, {"instruction": "bounded"})
+            request_sha = bridge._write(directory, bridge.LAUNCH_REVIEW_REQUEST,
+                                        {"kind": "review-request"})
+            response_sha = bridge._write(directory, bridge.LAUNCH_REVIEW,
+                                         {"kind": "review-response"})
+            record_sha = bridge._write(directory, bridge.LAUNCH_REVIEW_RECORD,
+                                       {"kind": "review-record"})
+            ledger = {"request": {"handoff": "handoff-123",
+                                  "worker_brief_sha256": brief_sha,
+                                  "launch_review_request_sha256": request_sha,
+                                  "launch_review_sha256": response_sha,
+                                  "launch_review_record_sha256": record_sha},
+                      "state": "FEEDBACK_RECORDED", "launch_review_context": {}}
+            ledger["archive_manifest"] = {bridge.WORKER_BRIEF: brief_sha,
+                                          bridge.LAUNCH_REVIEW_REQUEST: request_sha,
+                                          bridge.LAUNCH_REVIEW: response_sha,
+                                          bridge.LAUNCH_REVIEW_RECORD: record_sha}
+            bridge._write(directory, bridge.LEDGER, ledger)
+            prefix = bridge._archive_prefix(ledger)
+            os.replace(directory / bridge.LAUNCH_REVIEW_REQUEST,
+                       directory / (prefix + bridge.LAUNCH_REVIEW_REQUEST))
+            archive = Path(bridge._archive(directory, ledger))
+            self.assertTrue(archive.is_file())
+            for name in (bridge.WORKER_BRIEF, bridge.LAUNCH_REVIEW_REQUEST,
+                         bridge.LAUNCH_REVIEW, bridge.LAUNCH_REVIEW_RECORD):
+                self.assertTrue((directory / (prefix + name)).is_file())
+                self.assertFalse((directory / name).exists())
+            with self.assertRaisesRegex(graph.GraphError, "pinned digest"):
+                bridge._pinned_private_json(directory, prefix + bridge.LAUNCH_REVIEW,
+                                            "f" * 64)
+
+    def test_recorded_decisions_are_retained_before_explicit_fresh_retry(self):
+        request = {**self.request(), "title": "Selected task", "handoff_head": "head-123",
+                   "graph_sha256": "c" * 64, "owner": "owner"}
+        with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o700)
+            old_brief_sha = bridge._write(directory, bridge.WORKER_BRIEF,
+                                          bridge._worker_brief_value(request, "Old instruction."))
+            engine = {"identity": {"regular": True}, "data_dir": directory,
+                      "reviewed_manifest_sha256": "a" * 64}
+            dual_engine = {"identity": {"dual": True}}
+            profile = {"provider": "qwen", "kind": "local", "model": "qwen-code",
+                       "endpoint": None, "profile_version_sha256": "d" * 64,
+                       "event_protocol": "GE_CLI_MANAGED_RUN_V1"}
+            context = {"regular_identity": engine["identity"],
+                       "dual_identity": dual_engine["identity"],
+                       "reviewed_manifest_sha256": engine["reviewed_manifest_sha256"],
+                       "project_id": "project-123", "ge_data_dir": str(directory),
+                       "qwen_profile": profile}
+            old = bridge._launch_review_request({**request, "worker_brief_sha256": old_brief_sha},
+                                                context, "reviewer", str(uuid.uuid4()))
+            old_request_sha = bridge._write(directory, bridge.LAUNCH_REVIEW_REQUEST, old)
+            rejection = {"kind": "GRAPH_GE_LAUNCH_REVIEW_V1", "request_id": old["id"],
+                         "request_sha256": old_request_sha, "reviewer": "reviewer",
+                         "decision": "REJECT", "boundary": "Candidate only",
+                         "evidence": "Instruction too broad", "falsifier": "Narrow the brief",
+                         "unresolved_findings": ["instruction needs narrowing"]}
+            old_response_sha = bridge._write(directory, bridge.LAUNCH_REVIEW, rejection)
+            instruction = directory / "instruction.txt"
+            instruction.write_text("Narrowed read-only dashboard status.")
+            instruction.chmod(0o600)
+            with (patch.object(bridge.runtime, "lease", return_value=nullcontext()),
+                  patch.object(bridge, "_config", return_value={"projectId": "project-123"}),
+                  patch.object(bridge, "_reviewed_engines", return_value=(engine, dual_engine)),
+                  patch.object(bridge, "_selected", return_value=(request, {}, {}, {}, {})),
+                  patch.object(bridge, "_qwen_profile", return_value=profile)):
+                recorded = bridge.record_launch_review(directory, old_request_sha,
+                                                       old_response_sha)
+                self.assertFalse(recorded["review_approved"])
+                with self.assertRaisesRegex(graph.GraphError, "explicit retry"):
+                    bridge.prepare_launch_review(
+                        directory, "owner", "reviewer", request["handoff"], request["seq"],
+                        request["paths"], None, "a" * 64, None, "b" * 64,
+                        None, directory, directory, instruction)
+                old_prefix = "graph-ge-retired-" + old["id"] + "-"
+                os.replace(directory / bridge.WORKER_BRIEF,
+                           directory / (old_prefix + bridge.WORKER_BRIEF))
+                prepared = bridge.prepare_launch_review(
+                    directory, "owner", "reviewer", request["handoff"], request["seq"],
+                    request["paths"], None, "a" * 64, None, "b" * 64,
+                    None, directory, directory, instruction, retry=True)
+            self.assertNotEqual(prepared["request_id"], old["id"])
+            self.assertNotEqual(prepared["worker_brief_sha256"], old_brief_sha)
+            prefix = "graph-ge-retired-" + old["id"] + "-"
+            for name in (bridge.WORKER_BRIEF, bridge.LAUNCH_REVIEW_REQUEST,
+                         bridge.LAUNCH_REVIEW, bridge.LAUNCH_REVIEW_RECORD):
+                self.assertTrue((directory / (prefix + name)).is_file())
+            self.assertFalse((directory / bridge.LAUNCH_REVIEW).exists())
+            self.assertFalse((directory / bridge.LAUNCH_REVIEW_RECORD).exists())
+            approval = {"kind": "GRAPH_GE_LAUNCH_REVIEW_V1",
+                        "request_id": prepared["request_id"],
+                        "request_sha256": prepared["request_sha256"],
+                        "reviewer": "reviewer", "decision": "APPROVE",
+                        "boundary": "Candidate only", "evidence": "Current scoped request",
+                        "falsifier": "A changed source invalidates this review",
+                        "unresolved_findings": []}
+            approval_sha = bridge._write(directory, bridge.LAUNCH_REVIEW, approval)
+            with (patch.object(bridge.runtime, "lease", return_value=nullcontext()),
+                  patch.object(bridge, "_config", return_value={"projectId": "project-123"}),
+                  patch.object(bridge, "_reviewed_engines", return_value=(engine, dual_engine)),
+                  patch.object(bridge, "_selected", return_value=(request, {}, {}, {}, {})),
+                  patch.object(bridge, "_qwen_profile", return_value=profile)):
+                accepted = bridge.record_launch_review(directory, prepared["request_sha256"],
+                                                       approval_sha)
+                self.assertTrue(accepted["review_approved"])
+                approved_prefix = "graph-ge-retired-" + prepared["request_id"] + "-"
+                os.replace(directory / bridge.LAUNCH_REVIEW,
+                           directory / (approved_prefix + bridge.LAUNCH_REVIEW))
+                fresh = bridge.prepare_launch_review(
+                    directory, "owner", "reviewer", request["handoff"], request["seq"],
+                    request["paths"], None, "a" * 64, None, "b" * 64,
+                    None, directory, directory, instruction, retry=True)
+            self.assertNotEqual(fresh["request_id"], prepared["request_id"])
+            for name in (bridge.WORKER_BRIEF, bridge.LAUNCH_REVIEW_REQUEST,
+                         bridge.LAUNCH_REVIEW, bridge.LAUNCH_REVIEW_RECORD):
+                self.assertTrue((directory / (approved_prefix + name)).is_file())
+
+    def test_retry_retires_brief_only_and_stale_pending_request(self):
+        original = {**self.request(), "title": "Selected task", "handoff_head": "head-123",
+                    "graph_sha256": "c" * 64, "owner": "owner"}
+        for state in ("brief-only", "pending"):
+            with self.subTest(state=state), tempfile.TemporaryDirectory(
+                    dir="/private/tmp") as temporary:
+                directory = Path(temporary)
+                directory.chmod(0o700)
+                old_brief_sha = bridge._write(directory, bridge.WORKER_BRIEF,
+                                              bridge._worker_brief_value(original, "Old instruction."))
+                engine = {"identity": {"regular": True}, "data_dir": directory,
+                          "reviewed_manifest_sha256": "a" * 64}
+                dual_engine = {"identity": {"dual": True}}
+                profile = {"provider": "qwen", "kind": "local", "model": "qwen-code",
+                           "endpoint": None, "profile_version_sha256": "d" * 64,
+                           "event_protocol": "GE_CLI_MANAGED_RUN_V1"}
+                context = {"regular_identity": engine["identity"],
+                           "dual_identity": dual_engine["identity"],
+                           "reviewed_manifest_sha256": engine["reviewed_manifest_sha256"],
+                           "project_id": "project-123", "ge_data_dir": str(directory),
+                           "qwen_profile": profile}
+                pending = None
+                if state == "pending":
+                    pending = bridge._launch_review_request(
+                        {**original, "worker_brief_sha256": old_brief_sha},
+                        context, "reviewer", str(uuid.uuid4()))
+                    bridge._write(directory, bridge.LAUNCH_REVIEW_REQUEST, pending)
+                    prefix = "graph-ge-retired-" + pending["id"] + "-"
+                    os.replace(directory / bridge.WORKER_BRIEF,
+                               directory / (prefix + bridge.WORKER_BRIEF))
+                current = {**original, "source_sha256": "f" * 64}
+                instruction = directory / "instruction.txt"
+                instruction.write_text("Current, narrower instruction.")
+                instruction.chmod(0o600)
+                with (patch.object(bridge.runtime, "lease", return_value=nullcontext()),
+                      patch.object(bridge, "_config", return_value={"projectId": "project-123"}),
+                      patch.object(bridge, "_reviewed_engines", return_value=(engine, dual_engine)),
+                      patch.object(bridge, "_selected", return_value=(current, {}, {}, {}, {})),
+                      patch.object(bridge, "_qwen_profile", return_value=profile)):
+                    fresh = bridge.prepare_launch_review(
+                        directory, "owner", "reviewer", current["handoff"], current["seq"],
+                        current["paths"], None, "a" * 64, None, "b" * 64,
+                        None, directory, directory, instruction, retry=True)
+                self.assertNotEqual(fresh["worker_brief_sha256"], old_brief_sha)
+                self.assertEqual(bridge._read(directory, bridge.LAUNCH_REVIEW_REQUEST)[
+                    "source_sha256"], current["source_sha256"])
+                if pending is None:
+                    self.assertTrue((directory / (
+                        f"graph-ge-orphan-{old_brief_sha[:16]}-0-" + bridge.WORKER_BRIEF)).is_file())
+                else:
+                    self.assertNotEqual(fresh["request_id"], pending["id"])
+                    prefix = "graph-ge-retired-" + pending["id"] + "-"
+                    self.assertTrue((directory / (prefix + bridge.WORKER_BRIEF)).is_file())
+                    self.assertTrue((directory / (prefix + bridge.LAUNCH_REVIEW_REQUEST)).is_file())
+
+    def test_retry_refuses_unrecorded_response(self):
+        with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o700)
+            bridge._write(directory, bridge.LAUNCH_REVIEW, {"decision": "REJECT"})
+            with self.assertRaisesRegex(graph.GraphError, "review-record"):
+                bridge._retire_launch_review(directory)
+            self.assertTrue((directory / bridge.LAUNCH_REVIEW).is_file())
 
     def test_selected_task_and_exact_paths_are_frozen(self):
         request = self.request()
@@ -607,6 +1013,51 @@ class GraphEngineeringBridgeTests(unittest.TestCase):
                                           None, directory, directory)
             self.assertEqual(result["state"], "ABORTED_RECONCILED")
             self.assertFalse((directory / bridge.LEDGER).exists())
+            self.assertTrue(Path(result["archive"]).is_file())
+
+    def test_pidless_stage_logs_retain_uncertain_child_fence(self):
+        for stage, stem, suffix in (("dual-consult", "graph-ge-", ".stdout"),
+                                    ("plan", "graph-ge-", ".stderr"),
+                                    ("run", "graph-ge-", ".stdout"),
+                                    ("run-receipt", "graph-ge-recovery-", ".stderr"),
+                                    ("workspace-fingerprint", "graph-ge-", ".stdout")):
+            with self.subTest(stage=stage), tempfile.TemporaryDirectory(
+                    dir="/private/tmp") as temporary:
+                directory = Path(temporary)
+                directory.chmod(0o700)
+                ledger = {"state": "DISPATCH_INTENT", "request": {"task": "GRAPH-AGENT-LAUNCH"},
+                          "process": {"stage": stage, "pid": None}, "plan_id": "plan-123"}
+                bridge._write(directory, bridge.LEDGER, ledger)
+                log = directory / (stem + stage + suffix)
+                log.write_bytes(b"")
+                log.chmod(0o600)
+                with (patch.object(bridge.runtime, "lease", return_value=nullcontext()),
+                      patch.object(bridge, "_stored_runs", side_effect=AssertionError(
+                          "must not infer child status from GE run store")),
+                      self.assertRaisesRegex(graph.GraphError, "untracked")):
+                    bridge.reconcile(directory, None, None, None, None,
+                                     None, directory, directory)
+                self.assertEqual(bridge._read(directory, bridge.LEDGER), ledger)
+                self.assertFalse((directory / "graph-ge-reconciliation.json").exists())
+
+    def test_pidless_stage_without_logs_can_abort_before_spawn(self):
+        with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o700)
+            ledger = {"state": "DISPATCH_INTENT", "request": {"task": "GRAPH-AGENT-LAUNCH",
+                      "handoff": "handoff-123", "dispatch_id": "dispatch-123"},
+                      "process": {"stage": "plan", "pid": None}, "plan_id": None,
+                      "runtime_identity": {"pinned": True}, "ge_data_dir": str(directory),
+                      "brightpath_project_id": "project-123"}
+            bridge._write(directory, bridge.LEDGER, ledger)
+            engine = {"identity": {"pinned": True}, "data_dir": directory}
+            with (patch.object(bridge.runtime, "lease", return_value=nullcontext()),
+                  patch.object(bridge, "_config", return_value={"projectId": "project-123"}),
+                  patch.object(bridge, "_reviewed_engines", return_value=(engine, {})),
+                  patch.object(bridge, "_stored_runs", return_value=[])):
+                result = bridge.reconcile(directory, None, None, None, None,
+                                          None, directory, directory)
+            self.assertEqual(result["state"], "ABORTED_RECONCILED")
             self.assertTrue(Path(result["archive"]).is_file())
 
     def test_terminal_failure_disposition_requires_no_publication(self):

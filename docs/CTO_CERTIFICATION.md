@@ -120,7 +120,7 @@ Four audit sprints were completed between 2026-03-29 and 2026-03-31.
 - Non-root Docker container (`USER appuser`)
 - Secrets in Render environment variables only (21 env vars, 0 in codebase)
 - Git history purged via `git filter-repo` — 0 occurrences of old credentials
-- CodeQL static analysis on every push
+- CodeQL was configured historically; it is unavailable for this private personal repository. The Semgrep CE replacement remains a candidate pending hosted verification and independent review.
 - Gitleaks secret scanning on every PR (pre-commit hook)
 - Dependabot weekly dependency updates (4 CI PRs merged in Sprint 3)
 - Helmet HTTP headers: HSTS (1yr preload), X-Frame-Options DENY, noSniff, strict referrer

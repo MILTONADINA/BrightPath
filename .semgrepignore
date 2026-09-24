@@ -1,0 +1,7 @@
+# A custom ignore file replaces Semgrep's built-in test exclusion. Preserve the
+# existing portal application corpus while adding the two vendor pages below.
+apps/portal/src/tests/
+
+# Semgrep's built-in ignore list skips every directory named vendor. These are
+# BrightPath application pages, so keep them in the SAST source corpus.
+!apps/portal/src/pages/vendor/

@@ -127,7 +127,7 @@ Until both lift, no code path that requires the backend or CI verification can a
 | RLS tenant isolation | ✅ 340+ tables |
 | `strictNullChecks` | ✅ Enabled (103 errors fixed historically) |
 | Non-root Docker container | ✅ |
-| CodeQL static analysis | ✅ Configured (`security-scan.yml`) |
+| Static analysis | 🟡 Semgrep CE replacement candidate configured (`security.yml`); exact-head hosted proof and independent review pending. CodeQL is unavailable for this private personal repository. |
 | Dependency vulnerability scan | ✅ Configured (Dependabot + npm audit gate) |
 | Secret detection | ✅ Gitleaks + pre-commit secret scan |
 | Header audit pen-test | ✅ 14/14 PASS (2026-03-25, against staging) |

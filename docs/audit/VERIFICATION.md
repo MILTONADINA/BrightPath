@@ -137,7 +137,7 @@ grep -rEn '\bfetch\(|axios\.' apps/portal/src --include='*.ts' --include='*.tsx'
 | S3 | Flutter deps | `cd apps/flutter && flutter pub outdated` | no security-flagged majors unaddressed |
 | S4 | semgrep invariants | `bash scripts/semgrep-invariants-ratchet.sh` | count must not exceed `.semgrep-baseline` (54) |
 | S5 | Supabase advisor | Supabase MCP `get_advisors(security)` | 0 ERROR-level |
-| S6 | CodeQL | GitHub → Security tab on the PR | 0 unresolved alerts |
+| S6 | Semgrep CE SAST | Exact-head GitHub `sast-semgrep` check and both retained reports; see `docs/security/SEMGREP_SAST_POLICY.md` | registry ERROR findings 0, no new warning identity or scan error, backend/portal corpus complete; if graph source exists, every supported graph file scanned with 0 findings/errors. An absent graph source is recorded as N/A, not a graph pass |
 
 ## 7. Live-system probes (local backend + remote or staging DB)
 

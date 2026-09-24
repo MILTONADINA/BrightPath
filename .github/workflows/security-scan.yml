@@ -2,72 +2,16 @@ name: Security Scanning
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, dev]
   pull_request:
-    branches: [main, develop]
+    branches: [main, dev]
   schedule:
     # Run weekly on Monday at 10 AM UTC
     - cron: '0 10 * * 1'
 
 jobs:
-  # CodeQL Analysis
-  codeql:
-    name: CodeQL Analysis
-    runs-on: ubuntu-latest
-    permissions:
-      security-events: write
-      actions: read
-      contents: read
-
-    strategy:
-      fail-fast: false
-      matrix:
-        language: ['javascript']
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
-        with:
-          languages: ${{ matrix.language }}
-          queries: security-extended
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        # version read from packageManager in package.json
-
-      - name: Setup Node.js for build
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build for CodeQL
-        run: pnpm --filter @brightpath/portal build
-        env:
-          CI: false
-          NODE_ENV: production
-          VITE_SUPABASE_URL: https://test-project.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
-          VITE_SUPABASE_PROJECT_ID: test-project
-          VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
-          VITE_ENABLE_PWA: false
-          VITE_ENV: production
-
-      # BLOCKING: CodeQL is this repo's primary SAST signal. A prior
-      # `continue-on-error: true` here meant analysis errors (or CodeQL
-      # failing to run at all) passed silently — a green badge over an
-      # unread report. Genuine analysis failures must fail this job.
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
-        with:
-          category: "/language:${{matrix.language}}"
-
+  # Primary SAST is the `sast-semgrep` job in security.yml. CodeQL
+  # code scanning is unavailable to this private personal repository.
   # Dependency Vulnerability Scanning
   dependency-scan:
     name: Dependency Vulnerability Scan

@@ -1,0 +1,61 @@
+{
+  "algorithm": "sha256-v1:severity-rule-path-span-message-source",
+  "entries": [
+    {
+      "col": 23,
+      "count": 1,
+      "fingerprint": "187a334d013899d938b37ed34c4ab397c01dfc26d20e9a9aba702085033c449f",
+      "line": 21,
+      "path": "backend/src/common/guards/app-throttler.guard.spec.ts",
+      "rule_id": "javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret",
+      "severity": "WARNING"
+    },
+    {
+      "col": 7,
+      "count": 1,
+      "fingerprint": "47a2a24c180376038a8b44b0c1863fe9e2928f064786003c5ba5ccbf2d216cb3",
+      "line": 105,
+      "path": "backend/src/security/security-mfa-mutation-path.spec.ts",
+      "rule_id": "javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret",
+      "severity": "WARNING"
+    },
+    {
+      "col": 7,
+      "count": 1,
+      "fingerprint": "5e778d6e1928063a3e869acf16a86e116a3614cd5a723feb8fc1ea4ba7673065",
+      "line": 124,
+      "path": "backend/src/auth/mfa-policy.guard.spec.ts",
+      "rule_id": "javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret",
+      "severity": "WARNING"
+    },
+    {
+      "col": 5,
+      "count": 1,
+      "fingerprint": "6febf8846a85084ab8ea25b75cc5244a8d35d9f1e331c2a7be3a5dd5a66d08ab",
+      "line": 74,
+      "path": "backend/src/auth/auth.integration.spec.ts",
+      "rule_id": "javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret",
+      "severity": "WARNING"
+    },
+    {
+      "col": 7,
+      "count": 1,
+      "fingerprint": "ca3857af55a97bbc47628f8d64c3a2e55c257cec0db0f533ddec8cdcc7edb03e",
+      "line": 91,
+      "path": "backend/src/common/guards/app-throttler.guard.spec.ts",
+      "rule_id": "javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret",
+      "severity": "WARNING"
+    },
+    {
+      "col": 50,
+      "count": 1,
+      "fingerprint": "e95ee1a1d2bceac4969b264f7298f3cffe1cc784dd96c4f1609b00b7a4728d72",
+      "line": 86,
+      "path": "backend/src/serverless.ts",
+      "rule_id": "javascript.express.security.cors-misconfiguration.cors-misconfiguration",
+      "severity": "WARNING"
+    }
+  ],
+  "total": 6,
+  "version": 1
+}

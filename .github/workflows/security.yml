@@ -1,10 +1,15 @@
 name: Security Scan
 on:
+  push:
+    branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
   schedule:
     - cron: '0 4 * * 1'  # Weekly Monday 4 AM UTC
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   # Threshold rationale (2026-07-25): this job used to end every audit step in
@@ -30,22 +35,25 @@ jobs:
       - name: Workspace audit — production deps (GATE, fails on critical)
         run: pnpm audit --prod --audit-level=critical
       - name: Backend install
-        run: cd backend && npm ci
+        run: cd backend && npm ci --workspaces=false --include-workspace-root=false
       - name: Backend audit — full tree (report only, visibly advisory)
-        run: cd backend && npm audit --audit-level=moderate || echo "::warning::backend has moderate+ vulnerabilities (full tree incl. dev deps) — see step log; NOT blocking"
+        run: cd backend && npm audit --workspaces=false --include-workspace-root=false --audit-level=moderate || echo "::warning::backend has moderate+ vulnerabilities (full tree incl. dev deps) — see step log; NOT blocking"
       - name: Backend audit — production deps (GATE, fails on critical)
-        run: cd backend && npm audit --omit=dev --audit-level=critical
+        run: cd backend && npm audit --workspaces=false --include-workspace-root=false --omit=dev --audit-level=critical
 
   sast-semgrep:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     container:
       # Keep parser behavior aligned with the checked-in scan-error baseline.
-      image: returntocorp/semgrep:1.172.0
+      image: returntocorp/semgrep:1.172.0@sha256:65dcd4408adda7c183a6b4550cb1e9b19f7f627a6fbb7e0559bd466bedc44d7b
     steps:
       - uses: actions/checkout@v4
       - name: Semgrep gate regression tests
         shell: sh
-        run: sh scripts/tests/semgrep-gates-regression.sh
+        run: |
+          sh scripts/tests/semgrep-gates-regression.sh
+          python3 scripts/test-semgrep-sast-report.py
       - name: Run registry Semgrep scan
         shell: sh
         run: |
@@ -63,6 +71,8 @@ jobs:
           path: |
             semgrep-report.json
             semgrep-status.txt
+          if-no-files-found: error
+          retention-days: 30
       # Five OWASP/JWT/secrets rulesets used to write an artifact that nothing
       # read. This step parses the report and ratchets on ERROR findings. It
       # also rejects fatal scanner statuses and errors[] fingerprints above the
@@ -127,6 +137,12 @@ jobs:
             echo "::error::registry semgrep ERROR findings increased ($BASE -> $COUNT)"
             exit 1
           fi
+      - name: Registry source coverage
+        run: python3 scripts/check-semgrep-registry-coverage.py semgrep-report.json
+      - name: Registry finding identity ratchet
+        run: >-
+          python3 scripts/check-semgrep-registry-findings.py
+          semgrep-report.json scripts/semgrep-registry-findings-baseline.json
       # The repo's OWN invariant rules (.claude/semgrep/) were never run by this
       # job — it passed registry rulesets only, and `|| true` meant nothing
       # could fail anyway. This step DOES gate: it fails on any custom
@@ -135,6 +151,42 @@ jobs:
       - name: Custom invariant ratchet (.claude/semgrep/)
         # `sh`, not `bash` — this job's container is Alpine-based.
         run: sh scripts/semgrep-invariants-ratchet.sh
+
+      # The graph tools do not exist on dev yet. Once tracked, every Python
+      # and JavaScript/TypeScript source file must be in paths.scanned[];
+      # shell files are outside Semgrep's reliable parser coverage.
+      - name: Run graph-source Semgrep scan
+        shell: sh
+        run: |
+          if [ ! -d scripts/masterpiece ]; then
+            printf 'absent\n' > semgrep-graph-status.txt
+            printf '{"status":"graph-source-absent"}\n' > semgrep-graph-report.json
+            exit 0
+          fi
+          set +e
+          semgrep scan --timeout=120 --timeout-threshold=0 \
+            --max-target-bytes=2000000 \
+            --include '*.py' --include '*.mjs' --include '*.js' \
+            --include '*.cjs' --include '*.ts' --include '*.tsx' \
+            --include '*.jsx' \
+            --config=p/typescript --config=p/nodejs --config=p/jwt \
+            --config=p/secrets --config=p/owasp-top-ten --config=p/python \
+            scripts/masterpiece/ --json > semgrep-graph-report.json
+          SEMGREP_STATUS=$?
+          set -e
+          printf '%s\n' "$SEMGREP_STATUS" > semgrep-graph-status.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-graph-report
+          path: |
+            semgrep-graph-report.json
+            semgrep-graph-status.txt
+          if-no-files-found: error
+          retention-days: 30
+      - name: Graph-source zero-finding and exact-coverage gate
+        run: >-
+          python3 scripts/check-semgrep-graph-report.py
+          semgrep-graph-status.txt semgrep-graph-report.json
 
   secret-scan:
     # Skip on dependabot PRs — dependabot's GITHUB_TOKEN is read-only and

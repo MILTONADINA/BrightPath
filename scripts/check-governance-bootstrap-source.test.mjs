@@ -61,6 +61,11 @@ test('a mutable privileged PR action is refused', () => {
     'actions/checkout@v4') }, /unapproved privileged action/);
 });
 
+test('a scanner allowlist removed from the maintenance boundary is refused', () => {
+  reject({ root: current.root.replace('    ".gitleaksignore",\n', '') },
+    /must protect scanner policy \.gitleaksignore/);
+});
+
 test('a spec clause naming a missing enforcer is refused', () => {
   reject({ spec: current.spec.replace('`scripts/branch-governance-maintenance.mjs`',
     '`scripts/missing-governance-control.mjs`') }, /missing enforcer/);

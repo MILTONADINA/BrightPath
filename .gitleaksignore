@@ -2,3 +2,7 @@
 # in client bundles); value redacted in the doc at HEAD, this entry covers
 # the historical commit on the audit branch.
 d1ea31235a024c9216dd50c94805c2effdb7e57e:docs/audit/findings/observability-gaps.md:generic-api-key:95
+
+# Public GitHub Action commit pin imported by the first-root governance commit.
+# Keep the rule active for every other value, path, commit, and line.
+be335442fccbbdab2ccd148e4dc2192844356445:.github/branch-governance-root.json:generic-api-key:50

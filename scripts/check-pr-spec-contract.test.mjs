@@ -1081,6 +1081,8 @@ test('protected governance changes never self-authorize through a PR head', asyn
   assert.match((await humanErrors((state) => { state.files.push({ filename: '.github/workflows/security.yml' }); })).join(' '), /signed, content-addressed maintenance/);
   assert.match((await humanErrors((state) => { state.files.push({ filename: '.github/workflows/gate-integrity.yml' }); })).join(' '), /signed, content-addressed maintenance/);
   assert.match((await humanErrors((state) => { state.files.push({ filename: 'scripts/masterpiece/graph_scope_policy.py' }); })).join(' '), /signed, content-addressed maintenance/);
+  assert.match((await humanErrors((state) => { state.files.push({ filename: '.gitleaksignore' }); })).join(' '), /signed, content-addressed maintenance/);
+  assert.match((await humanErrors((state) => { state.files.push({ filename: '.gitleaks.toml' }); })).join(' '), /signed, content-addressed maintenance/);
   assert.match((await humanErrors((state) => { state.files.push({ status: 'renamed', previous_filename: 'scripts/masterpiece/graph_scope_policy.py', filename: 'docs/renamed-policy.txt' }); })).join(' '), /signed, content-addressed maintenance/);
   assert.match((await humanErrors((state) => { state.files.push({ status: 'renamed', previous_filename: '.github/workflows/gate-integrity.yml', filename: 'docs/renamed-workflow.txt' }); })).join(' '), /signed, content-addressed maintenance/);
   assert.match((await humanErrors((state) => { state.files.push({ filename: 'AGENTS.md' }); })).join(' '), /signed, content-addressed maintenance/);

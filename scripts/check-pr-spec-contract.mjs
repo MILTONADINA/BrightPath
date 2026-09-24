@@ -66,6 +66,8 @@ const PROTECTED_GOVERNANCE_PATHS = new Set([
   '.github/branch-governance-root.json',
   '.github/branch-governance-maintenance.json',
   '.github/pull_request_template.md',
+  '.gitleaks.toml',
+  '.gitleaksignore',
   '.github/workflows/branch-protection-check.yml',
   '.github/workflows/pr-spec-contract.yml',
   'scripts/test-verification-workflow-guards.py',

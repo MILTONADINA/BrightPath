@@ -121,6 +121,11 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
       manifest?.verifier_workflow !== VERIFIER_PATH) {
     errors.push('governance root does not bind the same branches and verifier');
   }
+  for (const path of ['.gitleaks.toml', '.gitleaksignore']) {
+    if (!manifest?.protected_paths?.includes(path)) {
+      errors.push(`governance root must protect scanner policy ${path}`);
+    }
+  }
   const approvedActions = manifest?.approved_privileged_actions;
   for (const [path, document, jobId] of [
     [VERIFIER_PATH, liveVerifier, 'check-protection'],

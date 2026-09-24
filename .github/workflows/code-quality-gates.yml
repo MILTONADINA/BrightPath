@@ -37,7 +37,7 @@ jobs:
       - name: Install workspace deps (portal ratchet needs them)
         run: pnpm install --frozen-lockfile
       - name: Install backend deps (tsc build gate needs them)
-        run: cd backend && npm ci
+        run: cd backend && npm ci --workspaces=false --include-workspace-root=false
       - name: Install semgrep for the invariant ratchet
         run: pipx install semgrep
       - name: Run the gate script
@@ -83,7 +83,7 @@ jobs:
         with: { node-version: 24 }
       - name: Install backend dependencies
         working-directory: backend
-        run: npm ci
+        run: npm ci --workspaces=false --include-workspace-root=false
       - name: Prove the freshness guard fails closed
         run: node --test scripts/check-openapi-freshness.test.mjs
       - name: Regenerate and compare OpenAPI

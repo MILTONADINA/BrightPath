@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+import { sourceProblems } from './check-governance-bootstrap-source.mjs';
+import { summaryProblems } from './run-governance-bootstrap-proof.mjs';
+
+const current = {
+  gate: readFileSync('.github/workflows/gate-integrity.yml', 'utf8'),
+  verifier: readFileSync('.github/workflows/branch-protection-check.yml', 'utf8'),
+  root: readFileSync('.github/branch-governance-root.json', 'utf8'),
+  spec: readFileSync('docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md', 'utf8'),
+};
+
+function reject(change, expected) {
+  assert.match(sourceProblems({ ...current, ...change }).join('\n'), expected);
+}
+
+test('the admitted source has a real unfiltered governance job', () => {
+  assert.deepEqual(sourceProblems(current), []);
+});
+
+test('a path-filtered required job is refused', () => {
+  reject({ gate: current.gate.replace('  pull_request:\n', '  pull_request:\n    paths: ["scripts/**"]\n') },
+    /every pull request/);
+});
+
+test('a conditional required job is refused', () => {
+  reject({ gate: current.gate.replace('    runs-on: ubuntu-latest',
+    '    runs-on: ubuntu-latest\n    if: false') }, /cannot declare if/);
+});
+
+test('removing the source proof command is refused', () => {
+  reject({ gate: current.gate.replace('node scripts/check-governance-bootstrap-source.mjs',
+    'node -e "process.exit(0)"') }, /source and proof commands/);
+});
+
+test('renaming the required status in the live verifier is refused', () => {
+  reject({ verifier: current.verifier.replace("context: 'Enforcement machinery',",
+    "context: 'Unbound machinery',") }, /does not bind this job/);
+});
+
+test('changing the live status App binding is refused', () => {
+  reject({ verifier: current.verifier.replace(': ACTIONS_APP_ID;', ': 0;') },
+    /Actions App/);
+});
+
+test('a spec clause naming a missing enforcer is refused', () => {
+  reject({ spec: current.spec.replace('`scripts/branch-governance-maintenance.mjs`',
+    '`scripts/missing-governance-control.mjs`') }, /missing enforcer/);
+});
+
+test('a passing process with no test summary cannot satisfy the proof floor', () => {
+  assert.match(summaryProblems('', 0, 6), /missing/);
+  assert.match(summaryProblems('# tests 5\n# pass 5\n# fail 0\n', 0, 6), /floor=6/);
+  assert.match(summaryProblems('# tests 6\n# pass 5\n# fail 1\n', 1, 6), /fail=1/);
+  assert.equal(summaryProblems('# tests 6\n# pass 6\n# fail 0\n', 0, 6), null);
+});

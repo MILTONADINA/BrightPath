@@ -90,7 +90,7 @@ const FormStreaming: React.FC = () => {
         <div>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <GridViewIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
-            Form Streaming & Rankings
+            Form Streaming &amp; Rankings
           </Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage form streams and view student rankings

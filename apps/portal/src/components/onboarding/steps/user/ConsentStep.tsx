@@ -113,7 +113,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
     return (
         <Card sx={{ maxWidth: '2xl', mx: 'auto' }}>
             <CardHeader>
-                <CardTitle>Terms & Consent</CardTitle>
+                <CardTitle>Terms &amp; Consent</CardTitle>
                 <CardDescription>
                     Please review and accept our policies to continue
                 </CardDescription>
@@ -272,7 +272,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                             }
                         >
                             {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
-                            Accept & Continue
+                            Accept &amp; Continue
                         </Button>
                     </Box>
 

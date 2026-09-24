@@ -132,7 +132,7 @@ export default function OrgAdminDashboard() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{metrics?.totalStaff?.toLocaleString() || 0}</Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>teachers & admins</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>teachers &amp; admins</Box>
           </CardContent>
         </Card>
 
@@ -222,7 +222,7 @@ export default function OrgAdminDashboard() {
           <CardContent sx={{ py: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
             <CreditCardIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             <div>
-              <Box component="p" sx={{ fontWeight: 500 }}>Billing & Plans</Box>
+              <Box component="p" sx={{ fontWeight: 500 }}>Billing &amp; Plans</Box>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Subscription management</Box>
             </div>
           </CardContent>

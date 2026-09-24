@@ -1,0 +1,173 @@
+name: Pull Request Specification Contract
+
+on:
+  pull_request_target:
+    branches: [main, dev]
+    types: [opened, reopened, synchronize, edited]
+
+# pull_request_target is used only to read canonical metadata and publish this
+# one status on the PR head. Every executable byte is checked out from the same
+# immutable default-branch commit that supplied this workflow (`workflow_sha`);
+# base/head files are inert API data and are never imported or executed.
+permissions:
+  actions: read
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: pr-spec-contract-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-spec-contract:
+    # Deliberately differs from the required commit-status context. Otherwise
+    # this automatic job check could satisfy the ruleset while a same-SHA edit
+    # leaves the separately race-checked metadata status pending.
+    name: PR specification contract executor
+    runs-on: ubuntu-latest
+    # Only pull_request_target's immutable default-main workflow can satisfy
+    # this custom branch policy. Head-authored workflows cannot read the App
+    # private key and therefore cannot publish the App-bound required status.
+    environment: pr-spec-contract
+    steps:
+      - name: Mint dedicated attestation App token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+        with:
+          app-id: ${{ vars.PR_SPEC_APP_ID }}
+          private-key: ${{ secrets.PR_SPEC_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+
+      - name: Authenticate App and mark head attestation pending
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        env:
+          EXPECTED_APP_ID: ${{ vars.PR_SPEC_APP_ID }}
+          EXPECTED_APP_SLUG: ${{ vars.PR_SPEC_APP_SLUG }}
+          MINTED_APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          MINTED_INSTALLATION_ID: ${{ steps.app-token.outputs.installation-id }}
+        with:
+          github-token: ${{ steps.app-token.outputs.token }}
+          script: |
+            const appIdText = process.env.EXPECTED_APP_ID ?? '';
+            const appId = /^[1-9][0-9]*$/.test(appIdText) ? Number(appIdText) : null;
+            const appSlug = process.env.EXPECTED_APP_SLUG ?? '';
+            const expectedPermissions = {
+              contents: 'read',
+              metadata: 'read',
+              pull_requests: 'read',
+              statuses: 'write',
+            };
+            const canonical = (value) => JSON.stringify(
+              Object.fromEntries(Object.entries(value ?? {}).sort(([left], [right]) => left.localeCompare(right))),
+            );
+            if (
+              !Number.isSafeInteger(appId) ||
+              appId === 15368 ||
+              !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(appSlug) ||
+              process.env.MINTED_APP_SLUG !== appSlug ||
+              !/^[1-9][0-9]*$/.test(process.env.MINTED_INSTALLATION_ID ?? '')
+            ) {
+              throw new Error('Dedicated PR attestation App identity is absent or is the shared GitHub Actions App.');
+            }
+            const [{ data: app }, { data: scope }] = await Promise.all([
+              github.request('GET /apps/{app_slug}', { app_slug: appSlug }),
+              github.request('GET /installation/repositories', { per_page: 100 }),
+            ]);
+            if (
+              app?.id !== appId ||
+              app?.slug !== appSlug ||
+              app?.owner?.login !== 'MILTONADINA' ||
+              app?.owner?.id !== 106546372 ||
+              canonical(app?.permissions) !== canonical(expectedPermissions) ||
+              !Array.isArray(app?.events) ||
+              app.events.length !== 0 ||
+              scope?.total_count !== 1 ||
+              !Array.isArray(scope?.repositories) ||
+              scope.repositories.length !== 1 ||
+              scope.repositories[0]?.id !== 1067021582 ||
+              scope.repositories[0]?.full_name !== 'MILTONADINA/BrightPath'
+            ) {
+              throw new Error('Dedicated PR attestation App identity, permissions, events, or repository scope drifted.');
+            }
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: context.payload.pull_request.head.sha,
+              state: 'pending',
+              context: 'PR specification contract',
+              description: 'Base-bound metadata and conformance verification is running',
+              target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            });
+
+      - name: Checkout immutable default-branch trust root
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Prove the immutable-root contract fails closed
+        id: proof
+        run: |
+          set -uo pipefail
+          out=$(node --test --test-reporter=tap scripts/check-pr-spec-contract.test.mjs 2>&1)
+          rc=$?
+          printf '%s\n' "$out"
+          tests=$(printf '%s\n' "$out" | awk '/^# tests [0-9]+$/ { print $3 }' | tail -1)
+          pass=$(printf '%s\n' "$out" | awk '/^# pass [0-9]+$/ { print $3 }' | tail -1)
+          tests=${tests:-0}; pass=${pass:-0}
+          if [ "$rc" -ne 0 ] || [ "$tests" -lt 99 ] || [ "$pass" -ne "$tests" ]; then
+            echo "FAIL: trusted PR contract proof (exit $rc, $pass/$tests, floor 99)"
+            exit 1
+          fi
+          echo "PASS: trusted PR contract proof ($pass/$tests, floor 99)"
+
+      - name: Validate canonical PR metadata and machine receipt
+        id: validation
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TRUST_ROOT_SHA: ${{ github.workflow_sha }}
+        run: node scripts/check-pr-spec-contract.mjs --event "$GITHUB_EVENT_PATH"
+
+      - name: Publish head attestation result
+        if: always()
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        env:
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EVENT_UPDATED_AT: ${{ github.event.pull_request.updated_at }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+          PROOF_OUTCOME: ${{ steps.proof.outcome }}
+          VALIDATION_OUTCOME: ${{ steps.validation.outcome }}
+        with:
+          github-token: ${{ steps.app-token.outputs.token }}
+          script: |
+            const { data: live } = await github.rest.pulls.get({
+              ...context.repo,
+              pull_number: context.payload.pull_request.number,
+            });
+            const { data: main } = await github.rest.repos.getBranch({
+              ...context.repo,
+              branch: 'main',
+            });
+            if (
+              live.head.sha !== process.env.EVENT_HEAD_SHA ||
+              live.updated_at !== process.env.EVENT_UPDATED_AT ||
+              main.commit.sha !== process.env.WORKFLOW_SHA
+            ) {
+              core.notice('A newer head or trust root exists; this obsolete run publishes no final status.');
+              return;
+            }
+            const passed =
+              process.env.PROOF_OUTCOME === 'success' &&
+              process.env.VALIDATION_OUTCOME === 'success';
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: live.head.sha,
+              state: passed ? 'success' : 'failure',
+              context: 'PR specification contract',
+              description: passed
+                ? 'Trusted route and machine receipt verified'
+                : 'Trusted route or machine receipt rejected',
+              target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            });

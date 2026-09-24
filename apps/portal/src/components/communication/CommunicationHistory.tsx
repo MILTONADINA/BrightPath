@@ -70,7 +70,7 @@ export function CommunicationReview({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 2 }}>Review & Confirm</Box>
+        <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 2 }}>Review &amp; Confirm</Box>
         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
           Please review your communication before sending
         </Box>

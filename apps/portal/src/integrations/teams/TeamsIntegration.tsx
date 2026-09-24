@@ -182,7 +182,7 @@ export function TeamsIntegration() {
                             disabled={syncing}
                         >
                             <RefreshIcon sx={{ fontSize: 16, animation: syncing ? `${spin} 1s linear infinite` : 'none' }} />
-                            Sync Teams & Members
+                            Sync Teams &amp; Members
                         </Button>
                     </Box>
                 </CardContent>

@@ -43,6 +43,9 @@ importers:
 
   .:
     devDependencies:
+      '@electric-sql/pglite':
+        specifier: 0.4.3
+        version: 0.4.3
       '@lhci/cli':
         specifier: 0.15.1
         version: 0.15.1

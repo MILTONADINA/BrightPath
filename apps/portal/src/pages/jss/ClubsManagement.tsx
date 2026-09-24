@@ -115,7 +115,7 @@ const ClubsManagement: React.FC = () => {
         <div>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <PeopleIcon sx={{ height: 32, width: 32, color: 'secondary.main' }} />
-            Clubs & Societies
+            Clubs &amp; Societies
           </Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage student clubs, societies, and extracurricular activities
@@ -179,7 +179,7 @@ const ClubsManagement: React.FC = () => {
             </Card>
             <Card>
               <CardHeader sx={{ pb: 1 }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Arts & Service</CardTitle>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Arts &amp; Service</CardTitle>
               </CardHeader>
               <CardContent>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>

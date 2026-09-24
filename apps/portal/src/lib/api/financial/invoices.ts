@@ -7,7 +7,7 @@ import type {
   Invoice, InvoiceItem, CreateInvoiceInput, InvoiceCreatePayload,
   CreateFeeStructureInput, FeeStats, AcademicYear, BulkInvoiceInput,
   StudentFeeSearchResult, StudentBasicInfo, FinancialReportByTerm,
-  FinanceSummaryStats,
+  FinanceSummaryStats, Payment,
 } from './types';
 import { mapInvoiceRows, type RawInvoiceWireRow } from './invoice-row-mapper';
 import { mapFeeStructureRow, mapFeeStructureRows, type RawFeeStructureListWireRow, type RawFeeStructureWireRow } from './fee-structure-row-mapper';
@@ -56,7 +56,7 @@ export async function fetchStudentsForStatements(schoolId: string) {
 export async function getStudentFinancialSummary(studentId: string) {
     const { data } = await backendApi.get<{
         invoices: Invoice[];
-        payments: import('./types').Payment[];
+        payments: Payment[];
         summary: { totalInvoiced: number; totalPaid: number; balance: number }
     }>(`/finance/students/${studentId}/summary`);
 

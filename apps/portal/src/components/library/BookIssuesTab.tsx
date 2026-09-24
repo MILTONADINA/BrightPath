@@ -53,7 +53,7 @@ export function BookIssuesTab() {
       <CardHeader>
         <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <MenuBookIcon sx={{ height: 20, width: 20 }} />
-          Book Issues & Returns
+          Book Issues &amp; Returns
         </CardTitle>
         <CardDescription>
           Track all book borrowing and return transactions

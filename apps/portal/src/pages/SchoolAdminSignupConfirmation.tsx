@@ -25,7 +25,7 @@ export function SchoolAdminSignupConfirmation({
         {isLoading && (
           <CircularProgress size={18} sx={{ mr: 1, color: "inherit" }} />
         )}
-        Create Account & Continue
+        Create Account &amp; Continue
       </Button>
 
       <Box sx={{ mt: 2.5, textAlign: "center" }}>

@@ -60,7 +60,7 @@ const DepartmentCourses = () => {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Courses & Staff</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Courses &amp; Staff</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage course assignments and department resources
           </Box>
@@ -74,7 +74,7 @@ const DepartmentCourses = () => {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Courses & Staff</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Courses &amp; Staff</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage course assignments and department resources
           </Box>
@@ -92,7 +92,7 @@ const DepartmentCourses = () => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Courses & Staff</Box>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Courses &amp; Staff</Box>
         <Box component="p" sx={{ color: 'text.secondary' }}>
           {department.name} - Manage course assignments and resources
         </Box>

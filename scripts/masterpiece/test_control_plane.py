@@ -2326,7 +2326,7 @@ class ControlPlaneTests(unittest.TestCase):
                     "create_origin_correction", "create_candidate_inventory",
                     "create_superseding_candidate_inventory",
                     "write_reconciliation_transition", "write_qualification",
-                    "main", "main", "main",
+                    "main", "main", "main", "main",
                 ]),
                 "publish_directory_new": sorted([
                     "import_lane_drafts", "_run_detector_calibration_legacy",

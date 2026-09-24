@@ -1942,7 +1942,7 @@ class DetectorDynamicExecutionContractTests(HermeticDetectorFixture):
             "event_protocol": profiles.CLAUDE_ADAPTER,
             "cli_version": "2.1.281 (Claude Code)",
             "model": "claude-opus-5", "canonical_model": "claude-opus-5",
-            "model_metadata_source": control.DETECTOR_OFFICIAL_MODEL_SOURCE,
+            "model_metadata_source": "https://platform.claude.com/docs/en/models/opus-5/overview",
             "model_metadata_retrieved": control.DETECTOR_MODEL_METADATA_RETRIEVED,
             "context_window_tokens": 1000000, "max_output_tokens": 64000,
             "input_token_limit": 272000,

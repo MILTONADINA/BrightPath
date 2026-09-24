@@ -409,7 +409,7 @@ test('dashboard default collector uses a pinned absolute Python executable', asy
       ? { validation: 'NOT_REVALIDATED', attempts: [], ownership: null } : { fixture: true };
     console.log(JSON.stringify({ mode, read_only: true, observed_at: new Date().toISOString(), data }));
   `, { mode: 0o700 });
-  const viewer = await startDashboard({ root: directory, evidenceDir: directory,
+  const viewer = await startDashboard({ root: directory, evidenceDir: directory, port: 0,
     pythonExecutable: executable, assets, intervals: { graph: 20, overview: 20, authority: 20, activity: 20 }, dutyCycle: 1 });
   t.after(() => viewer.close());
   let state;

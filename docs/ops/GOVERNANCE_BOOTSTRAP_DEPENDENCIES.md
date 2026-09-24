@@ -6,16 +6,17 @@ The read-only live snapshot on 2026-09-23 had `main` and `dev` both at `0c3ec357
 
 ## PR 1: prerequisite reachability
 
-The accompanying `chore/governance-prereqs-20260923` branch starts from the live `dev` SHA. Its four YAML changes are bounded as follows:
+The accompanying `chore/governance-prereqs-20260923` branch starts from the live `dev` SHA. Its five YAML changes are bounded as follows:
 
 | Path | Source mapping | Effect |
 | --- | --- | --- |
 | `.github/dependabot.yml` | Four `target-branch: "dev"` lines copied from `3653a3bde` | Future configured update families request `dev` once this config reaches the default branch. Existing open PRs need separate review. |
-| `.github/workflows/e2e-tests.yml` | PR trigger adapted from `origin/dev`; source branch has the same trigger | Backend E2E runs on relevant PRs to `dev`; its path filter and `main` push behavior are unchanged. |
+| `.github/workflows/e2e-tests.yml` | PR trigger and backend `npm ci --workspaces=false --include-workspace-root=false` command match `3653a3bde` | Backend E2E runs on relevant PRs to `dev`; the isolated npm install can use `backend/package-lock.json`. Its path filter and `main` push behavior are unchanged. |
+| `.github/workflows/code-quality-gates.yml` | Two backend `npm ci --workspaces=false --include-workspace-root=false` commands from `3653a3bde` | Existing OpenAPI freshness and local-gates jobs can use the backend lockfile on the root npm workspace. |
 | `.github/workflows/security.yml` | PR trigger adapted from `origin/dev`; source branch has the same trigger | The `sast-semgrep` job can run on PRs to `dev`. |
 | `.github/workflows/security-scan.yml` | `develop` replaced with `dev` in the two branch filters, matching the source branch | The `Secret & Credential Scanning` job can run on PRs to `dev` and on `dev` pushes. |
 
-This PR does not install the default-main PR contract, branch verifier, gate-integrity job, or ruleset. It makes no governance-readiness claim. The current default workflows already make five `Code Quality Gates` jobs and the gitleaks `Scan for secrets` job reachable on PRs to both `main` and `dev`; this branch adds two more required security sources to that route. Hosted runs on this PR must be assessed by exact head SHA before any merge.
+This PR does not install the default-main PR contract, branch verifier, gate-integrity job, or ruleset. It makes no governance-readiness claim. The current default workflows already make five `Code Quality Gates` jobs and the gitleaks `Scan for secrets` job reachable on PRs to both `main` and `dev`; this branch adds two more required security sources to that route and repairs three backend dependency-install steps that failed with npm EUSAGE on its first hosted head. Hosted runs on this PR must be assessed by exact head SHA before any merge.
 
 ## PR 2: first trusted root, after its prerequisites are complete
 

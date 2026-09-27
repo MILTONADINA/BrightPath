@@ -17,7 +17,8 @@
       "*.key",
       "**/credentials*",
       "**/secrets*",
-      ".graph/**"
+      ".graph/**",
+      ".agents/**"
     ],
     "publication": "none",
     "requireDualBeforeWorker": true,

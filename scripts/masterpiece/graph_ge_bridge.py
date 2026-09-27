@@ -6,7 +6,9 @@ checks, completion, and publication remain separate authorities.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
+import http.client
 import json
 import math
 import os
@@ -17,6 +19,8 @@ import sqlite3
 import stat
 import subprocess
 import tempfile
+import urllib.error
+import urllib.request
 import uuid
 from urllib.parse import urlsplit
 from urllib.parse import quote
@@ -42,6 +46,18 @@ MAX_LAUNCH_REVIEW = 16384
 MAX_OUTPUT = 2 * 1024 * 1024
 MAX_EVIDENCE = 16 * 1024 * 1024
 DECISION_KINDS = ("laya", "jev")
+# Worker kinds the bridge can dispatch. API kinds wait for a reviewed key-custody path.
+WORKER_KINDS = frozenset({"local", "codex", "claude", "cursor"})
+INSTALLED_WORKER_KINDS = frozenset({"codex", "claude", "cursor"})
+WORKER_CLIENT_MODES = frozenset({"proposal-only", "restricted-read"})
+WORKER_EVENT_PROTOCOL = "GE_CLI_MANAGED_RUN_V1"
+DEFAULT_LOCAL_ENDPOINT = "http://127.0.0.1:11434/v1"  # GE's default for an unset local endpoint.
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+PROVIDER_ID = re.compile(r"[a-zA-Z0-9_-]{1,80}")
+WORKER_MODEL = re.compile(r"[a-zA-Z0-9_.:+/-]{1,160}")
+WORKER_EFFORT = re.compile(r"[a-zA-Z0-9_-]{1,40}")
+MAX_PROBE_OUTPUT = 256 * 1024
+DECISION_QUESTION_IDS = ("dispatch", "context_profile", "worker_suitability")
 MANAGED_DISPATCH_ENABLED = True
 # Only GE-observed automated outcomes enter local Laya context; BrightPath
 # acceptance feedback stays disabled until the exact scope/proof join is reviewed.
@@ -49,7 +65,7 @@ ADVISORY_GE_OBSERVATIONS_ENABLED = True
 FEEDBACK_ENABLED = True
 # The independently checked private manifest pins the GE build, dependencies,
 # project policy, provider profiles and distinct credential-bound launchers.
-REVIEWED_MANIFEST_SHA256 = "47a947eb64d2568fb7d158cdd7d11d4919351115b9aef07a04d31e2e9b1c67e8"
+REVIEWED_MANIFEST_SHA256 = "7b2c3c44518ad197ab744c7f0aaad6d2e8dba1caf830c1e58fecf89d53c94c87"
 
 
 def _json_bytes(value):
@@ -159,7 +175,10 @@ def _config():
     if (not isinstance(identifier, str) or not re.fullmatch(r"[A-Za-z0-9_-]{8,80}", identifier)
             or policy.get("publication") != "none" or policy.get("maxWorkers") != 1
             or policy.get("requireDualBeforeWorker") is not True
-            or "qwen" not in policy.get("providers", [])
+            or not isinstance(policy.get("providers"), list) or not policy["providers"]
+            or any(not isinstance(item, str) or not PROVIDER_ID.fullmatch(item)
+                   for item in policy["providers"])
+            or len(set(policy["providers"])) != len(policy["providers"])
             or policy.get("decisionMode") not in {"shadow", "promoted"}
             or policy.get("exportPaths") != [] or policy.get("allowedHosts") != ["api.typesafe.ai"]
             or not isinstance(config.get("verification"), list) or not config["verification"]):
@@ -220,6 +239,60 @@ def _selected(directory, owner, handoff_id, seq, allowed_paths):
             "owner": owner, "seq": seq, "graph_sha256": graph.digest(value),
             "source_sha256": graph.digest(binding), "workspace_sha256": graph.digest(baseline),
             "paths": sorted(allowed_paths)}, value, binding, baseline, record
+
+
+def _excluded_exactly(path, patterns):
+    """Exclusion GE certainly applies: an exact path or a dir/** prefix, never a glob guess."""
+    return any(path == pattern or pattern.endswith("/**") and (path + "/").startswith(pattern[:-2])
+               for pattern in patterns)
+
+
+def _head_symlinks(baseline, paths):
+    """HEAD tree entries for the given paths: {path: (mode, oid)}."""
+    entries = {}
+    for record in workspace.git(Path(baseline["root"]), "ls-tree", "-z", "HEAD", "--", *paths).split(b"\0"):
+        if record:
+            header, name = record.split(b"\t", 1)
+            mode, _, oid = header.decode().split()
+            entries[name.decode()] = (mode, oid)
+    return entries
+
+
+def _refuse_uncapturable_paths(baseline, config):
+    """Refuse, before any review or spend, paths GE cannot reproduce in its workspace.
+
+    GE rejects every symlink its copy loop reaches and skips policy-excluded dirty files, so a
+    run would fail on the first and capture would misread the second as worker edits. A
+    HEAD-identical symlink is reproduced by GE's worktree only when policy keeps it out of the
+    copy loop. The dirty check deliberately over-matches: a false refusal only asks for a cleanup.
+    """
+    patterns = config["policy"].get("excludedPaths", [])
+    symlinks = sorted(path for path, item in baseline["files"].items() if item and item.get("kind") == "symlink")
+    head = _head_symlinks(baseline, symlinks) if symlinks else {}
+    algorithm = baseline["git"]["object_format"]
+    hits = []
+    for path in symlinks:
+        target = baseline["files"][path]["target"].encode()
+        blob = hashlib.new(algorithm, b"blob %d\0" % len(target) + target).hexdigest()
+        if not (_excluded_exactly(path, patterns) and head.get(path) == ("120000", blob)):
+            hits.append(path)
+    for path in baseline["dirty_paths"]:
+        if (baseline["files"].get(path) or {}).get("kind") == "symlink":
+            continue  # Judged exactly above.
+        name = path.rsplit("/", 1)[-1]
+        for pattern in patterns:
+            if pattern.endswith("/**"):
+                hit = (path + "/").startswith(pattern[:-2])
+            else:
+                tail = pattern[3:] if pattern.startswith("**/") else pattern
+                hit = (fnmatch.fnmatchcase(path, pattern)
+                       or "/" not in tail and fnmatch.fnmatchcase(name, tail))
+            if hit:
+                hits.append(path)
+                break
+    if hits:
+        raise graph.GraphError("paths GE cannot reproduce in its workspace would fail the run or capture: "
+                               + ", ".join(sorted(hits)[:20]))
 
 
 def _worker_brief(directory, request, expected_sha256, name=WORKER_BRIEF):
@@ -293,37 +366,232 @@ def _worker_objective(request, instruction=None):
     return objective
 
 
-def _qwen_profile(data_dir, project_id):
-    """Expose only the configured worker identity, never credential values."""
-    path = Path(data_dir) / "projects" / project_id / "providers.json"
+def _private_profiles(data_dir, project_id, name):
+    """Read one private GE profile list; identities only, never credential values."""
+    path = Path(data_dir) / "projects" / project_id / name
     if (path.is_symlink() or not path.is_file() or path.stat().st_size > 1024 * 1024):
         raise graph.GraphError("reviewed GE worker profile is unavailable")
-    providers = graph.strict_json(path.read_bytes())
-    matches = [item for item in providers if isinstance(item, dict) and item.get("id") == "qwen"] \
-              if isinstance(providers, list) else []
+    profiles = graph.strict_json(path.read_bytes())
+    if not isinstance(profiles, list) or any(not isinstance(item, dict) for item in profiles):
+        raise graph.GraphError("reviewed GE profile list is malformed: " + name)
+    return profiles
+
+
+class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None  # A loopback probe never follows a redirect elsewhere.
+
+
+def _loopback(endpoint):
+    try:
+        parts = urlsplit(endpoint)
+        return (parts.scheme in {"http", "https"} and parts.hostname in LOOPBACK_HOSTS
+                and not parts.username and not parts.password)
+    except ValueError:
+        return False
+
+
+def _probe_local_models(endpoint):
+    """Bounded loopback GET <endpoint>/models: served model ids, or None if unavailable."""
+    if not _loopback(endpoint):
+        raise graph.GraphError("local worker probe requires a loopback endpoint")
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _RefuseRedirect())
+    try:
+        with opener.open(endpoint.rstrip("/") + "/models", timeout=3) as response:
+            body = response.read(MAX_PROBE_OUTPUT + 1)
+        if len(body) > MAX_PROBE_OUTPUT:
+            return None
+        listed = graph.strict_json(body).get("data")
+    except urllib.error.HTTPError as error:
+        error.close()  # Includes a refused redirect.
+        return None
+    except (OSError, ValueError, AttributeError, http.client.HTTPException, graph.GraphError):
+        return None  # Any failed exchange, including a non-HTTP listener, is unavailable.
+    if not isinstance(listed, list):
+        return None
+    return {item["id"] for item in listed if isinstance(item, dict) and isinstance(item.get("id"), str)}
+
+
+def _probe_installed_workers(engine):
+    """GE's read-only `capabilities` probe (no login, no inference), or None if unknown."""
+    _assert_reviewed_engine(engine)
+    if hashlib.sha256(engine["launcher"].read_bytes()).hexdigest() != engine["launcher_sha256"]:
+        raise graph.GraphError("reviewed GE launcher changed before capability probe")
+    env = {key: os.environ[key] for key in ("HOME", "USER", "LANG", "LC_ALL", "PATH")
+           if key in os.environ}
+    env.update(GRAPH_ENGINE_DATA_DIR=str(engine["data_dir"]), NO_COLOR="1")
+    try:
+        completed = subprocess.run([str(engine["launcher"]), "capabilities"], cwd=graph.ROOT,
+                                   env=env, stdin=subprocess.DEVNULL, capture_output=True,
+                                   timeout=60, check=False)
+        if completed.returncode != 0 or len(completed.stdout) > MAX_PROBE_OUTPUT:
+            return None
+        clients = graph.strict_json(completed.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired, graph.GraphError):
+        return None
+    return clients if isinstance(clients, list) else None
+
+
+def _worker_state(profile, policy, clients):
+    """One closed state per candidate; mirrors GE's provider refusals before any spend."""
+    kind = profile.get("kind")
+    if kind not in WORKER_KINDS:
+        return "UNSUPPORTED_KIND"
+    efforts, effort = profile.get("efforts"), profile.get("defaultEffort")
+    if (not isinstance(profile.get("model"), str) or not WORKER_MODEL.fullmatch(profile["model"])
+            or efforts is not None and (not isinstance(efforts, list) or len(efforts) > 8
+                                        or any(not isinstance(item, str) or not WORKER_EFFORT.fullmatch(item)
+                                               for item in efforts))
+            or effort is not None and (efforts is None or effort not in efforts)):
+        return "UNSUPPORTED_SETTING"
+    if kind != "local" and (policy.get("inference") == "local" or policy.get("network") == "deny"):
+        return "NETWORK_POLICY_DENIES"
+    if policy.get("maxCostUsd") is not None and (
+            kind != "local" or profile.get("inputCostPerMillion") is None
+            or profile.get("outputCostPerMillion") is None):
+        return "COST_CAP_UNSUPPORTED"  # Installed clients have no hard monetary ceiling.
+    if kind == "local":
+        endpoint = profile.get("endpoint") or DEFAULT_LOCAL_ENDPOINT
+        if not isinstance(endpoint, str) or len(endpoint) > 512 or not _loopback(endpoint):
+            return "ENDPOINT_NOT_LOOPBACK"
+        served = _probe_local_models(endpoint)
+        if served is None:
+            return "ENDPOINT_UNAVAILABLE"
+        return "ELIGIBLE" if profile["model"] in served else "MODEL_NOT_SERVED"
+    matches = [item for item in clients() or [] if isinstance(item, dict) and item.get("kind") == kind]
     if len(matches) != 1:
-        raise graph.GraphError("one configured Qwen worker profile is required")
-    profile = matches[0]
-    if (profile.get("kind") not in {"local", "openai", "anthropic", "codex", "claude", "cursor"}
-            or not isinstance(profile.get("model"), str) or not 0 < len(profile["model"]) <= 160
-            or profile.get("endpoint") is not None
-            and (not isinstance(profile["endpoint"], str) or len(profile["endpoint"]) > 512)):
-        raise graph.GraphError("Qwen worker profile has no reviewable model identity")
-    return {"provider": "qwen", "kind": profile["kind"], "model": profile["model"],
-            "endpoint": profile.get("endpoint"),
-            "profile_version_sha256": graph.digest(profile),
-            "event_protocol": "GE_CLI_MANAGED_RUN_V1"}
+        return "CAPABILITY_UNKNOWN"
+    if matches[0].get("installed") is not True or matches[0].get("available") is not True:
+        return "CLIENT_UNAVAILABLE"
+    if (not isinstance(matches[0].get("version"), str)
+            or not re.fullmatch(r"\d+\.\d+\.\d+", matches[0]["version"])
+            or matches[0].get("mode") not in WORKER_CLIENT_MODES
+            or matches[0].get("authentication") not in {"native-login", "api-key"}):
+        return "CAPABILITY_UNKNOWN"
+    return "ELIGIBLE"
 
 
-def _launch_review_context(engine, dual_engine, config):
+def _select_worker(engine, config):
+    """First available owner-authorized worker, in the reviewed policy.providers order.
+
+    Only the decision-relevant prefix is evaluated: candidates after the selected
+    worker are NOT_EVALUATED, so no client is probed unless it could be chosen.
+    """
+    data_dir, project_id, policy = engine["data_dir"], config["projectId"], config["policy"]
+    decisions = {item.get("id") for item in _private_profiles(data_dir, project_id, "decisions.json")}
+    workers = _private_profiles(data_dir, project_id, "providers.json")
+    probed = []
+
+    def clients():
+        if not probed:
+            probed.append(_probe_installed_workers(engine))
+        return probed[0]
+
+    candidates, worker = [], None
+    for provider in (item for item in policy["providers"] if item not in decisions):
+        matches = [item for item in workers if item.get("id") == provider]
+        if worker is not None:
+            state = "NOT_EVALUATED"
+        elif not matches:
+            state = "NOT_CONFIGURED"
+        elif len(matches) > 1:
+            state = "AMBIGUOUS_PROFILE"
+        else:
+            state = _worker_state(matches[0], policy, clients)
+        candidates.append({"provider": provider,
+                           "kind": matches[0].get("kind") if len(matches) == 1 else None,
+                           "state": state})
+        if state == "ELIGIBLE":
+            profile = matches[0]
+            client = None
+            if profile["kind"] in INSTALLED_WORKER_KINDS:
+                client = next({key: item[key] for key in ("version", "mode", "authentication")}
+                              for item in clients()
+                              if isinstance(item, dict) and item.get("kind") == profile["kind"])
+            worker = {"provider": provider, "kind": profile["kind"], "model": profile["model"],
+                      "endpoint": profile.get("endpoint"), "effort": profile.get("defaultEffort"),
+                      "profile_version_sha256": graph.digest(profile), "client": client,
+                      "event_protocol": WORKER_EVENT_PROTOCOL}
+    if worker is None:
+        raise graph.GraphError("no owner-authorized worker is available: " + (
+            ", ".join(item["provider"] + "=" + item["state"] for item in candidates) or "none authorized"))
+    return worker, {"rule": "FIRST_ELIGIBLE_IN_POLICY_ORDER", "candidates": candidates,
+                    "selected": worker["provider"]}
+
+
+def _launch_review_context(engine, dual_engine, config, selection=None):
+    """Recovery passes the retained selection: it re-binds identities, never re-probes."""
+    worker, record = selection if selection is not None else _select_worker(engine, config)
     return {"regular_identity": engine["identity"], "dual_identity": dual_engine["identity"],
             "reviewed_manifest_sha256": engine["reviewed_manifest_sha256"],
             "project_id": config["projectId"], "ge_data_dir": str(engine["data_dir"]),
-            "qwen_profile": _qwen_profile(engine["data_dir"], config["projectId"])}
+            "worker": worker, "worker_selection": record}
+
+
+def _dual_questions():
+    """Closed choices; only dispatch may hold the fixed reviewed worker."""
+    return [
+        {"id": "dispatch", "category": "worker",
+         "candidates": {"proceed": "Proceed with selected scoped task",
+                        "pause": "Pause for more evidence"},
+         "baseline": "pause", "exportable": True},
+        {"id": "context_profile", "category": "retrieval-scope",
+         "candidates": {
+             "lexical": "Use bounded exact and lexical retrieval",
+             "graph": "Expand bounded indexed relationships from lexical seeds",
+             "hybrid": "Combine available lexical, graph and local semantic retrieval"},
+         "baseline": "hybrid", "exportable": True},
+        {"id": "worker_suitability", "category": "worker-suitability",
+         "candidates": {
+             "current_worker": "The reviewed current worker is suitable for this task",
+             "specialist_review": "Ask for an independently reviewed specialist worker",
+             "insufficient_context": "The exported metadata is insufficient to judge worker suitability"},
+         "baseline": "insufficient_context", "exportable": True},
+    ]
+
+
+def _base_cloud_state(request):
+    return {"taskBinding": {"taskId": request["task"],
+                            "sourceSha256": request["source_sha256"]},
+            "writePathCount": len(request["paths"]),
+            "acceptanceCount": request["acceptance_count"],
+            "sourceDirty": request["source_dirty"],
+            "textOnlyCoverage": request["text_only_coverage"]}
+
+
+def _decision_export(request, context):
+    """Propose bounded metadata for independent declassification before Jev."""
+    title = request.get("title")
+    if (not isinstance(title, str) or not 12 <= len(title) <= 240
+            or title.strip() != title
+            or any(ord(char) < 32 or ord(char) == 127 for char in title)):
+        raise graph.GraphError("selected task lacks a bounded exportable summary")
+    suffixes = {Path(path).suffix.lower() for path in request["paths"]}
+    family = {".ts": "typescript", ".tsx": "typescript",
+              ".js": "javascript", ".jsx": "javascript", ".mjs": "javascript",
+              ".py": "python", ".dart": "dart", ".sql": "sql",
+              ".md": "documentation", ".mdx": "documentation"}
+    families = sorted({family.get(suffix, "other") for suffix in suffixes})
+    worker = context["worker"]
+    if (not isinstance(worker.get("provider"), str) or not PROVIDER_ID.fullmatch(worker["provider"])
+            or not isinstance(worker.get("model"), str) or not WORKER_MODEL.fullmatch(worker["model"])
+            or worker.get("effort") is not None and (not isinstance(worker["effort"], str)
+                                                     or not WORKER_EFFORT.fullmatch(worker["effort"]))):
+        raise graph.GraphError("reviewed worker identity is unavailable")
+    return {"cloudState": {**_base_cloud_state(request),
+                           "taskClass": request["task_kind"],
+                           "changeKind": "other",  # No unreviewed task-type inference.
+                           "languageFamilies": families,
+                           "reviewedTaskSummary": title,
+                           "workerProfile": {"provider": worker["provider"], "model": worker["model"],
+                                             "efforts": [worker["effort"]] if worker.get("effort") else []}},
+            "questions": _dual_questions()}
 
 
 def _launch_review_request(request, context, reviewer, request_id):
-    return {"kind": "GRAPH_GE_LAUNCH_REVIEW_REQUEST_V1", "id": request_id,
+    export = request.get("decision_export")
+    return {"kind": ("GRAPH_GE_LAUNCH_REVIEW_REQUEST_V2" if export is not None
+                     else "GRAPH_GE_LAUNCH_REVIEW_REQUEST_V1"), "id": request_id,
             "task": request["task"], "owner": request["owner"], "reviewer": reviewer,
             "handoff": request["handoff"], "seq": request["seq"],
             "handoff_head": request["handoff_head"],
@@ -336,7 +604,8 @@ def _launch_review_request(request, context, reviewer, request_id):
             "output_contract": {"kind": "UNAPPLIED_CANDIDATE_ONLY_V1",
                                 "publication": "none", "completion_authority": False},
             "exclusions": ["requirement_approval", "implementation_approval",
-                           "completion", "git_publication", "release"]}
+                           "completion", "git_publication", "release"],
+            **({"decision_export": export} if export is not None else {})}
 
 
 def _pinned_private_json(directory, name, expected_sha256):
@@ -367,12 +636,15 @@ def _validate_launch_review(directory, request, context, request_sha256, respons
         raise graph.GraphError("launch review request has no valid nonce") from error
     if reviewed != _launch_review_request(request, context, reviewer, request_id):
         raise graph.GraphError("launch review request is stale or changes exact scope/profile")
+    v2 = reviewed["kind"] == "GRAPH_GE_LAUNCH_REVIEW_REQUEST_V2"
     response = _pinned_private_json(directory, prefix + LAUNCH_REVIEW, response_sha256)
     if (not isinstance(response, dict)
             or set(response) != {"kind", "request_id", "request_sha256", "reviewer",
                                  "decision", "boundary", "evidence", "falsifier",
-                                 "unresolved_findings"}
-            or response.get("kind") != "GRAPH_GE_LAUNCH_REVIEW_V1"
+                                 "unresolved_findings"} | ({"decision_export_sha256"} if v2 else set())
+            or response.get("kind") != ("GRAPH_GE_LAUNCH_REVIEW_V2" if v2
+                                        else "GRAPH_GE_LAUNCH_REVIEW_V1")
+            or v2 and response.get("decision_export_sha256") != graph.digest(reviewed["decision_export"])
             or response.get("request_id") != request_id
             or response.get("request_sha256") != request_sha256
             or response.get("reviewer") != reviewer
@@ -408,6 +680,9 @@ def _replay_launch_review(directory, request, context, prefix=""):
         return False  # Historical dispatches predate the reviewed brief channel.
     if request_sha is None or response_sha is None or record_sha is None:
         raise graph.GraphError("worker brief dispatch lacks independent launch review")
+    if ("decision_export" in request
+            and request.get("export_review_sha256") != response_sha):
+        raise graph.GraphError("V2 decision export lacks its independent review pin")
     _validate_launch_review(directory, request, context, request_sha, response_sha,
                             prefix, record_sha)
     return True
@@ -425,6 +700,8 @@ def record_launch_review(directory, request_sha256, response_sha256):
         request = {key: reviewed[key] for key in ("task", "owner", "handoff", "seq",
                    "handoff_head", "graph_sha256", "source_sha256", "workspace_sha256",
                    "paths", "worker_brief_sha256")}
+        if reviewed.get("kind") == "GRAPH_GE_LAUNCH_REVIEW_REQUEST_V2":
+            request["decision_export"] = reviewed["decision_export"]
         _worker_brief(directory, request, request["worker_brief_sha256"])
         response = _validate_launch_review(directory, request, reviewed["runtime"],
                                            request_sha256, response_sha256,
@@ -507,7 +784,8 @@ def _retire_launch_review(directory):
         _retire_review_artifacts(directory, prefix, artifacts)
     elif request_path.exists():
         request = _read(directory, LAUNCH_REVIEW_REQUEST)
-        if not isinstance(request, dict) or request.get("kind") != "GRAPH_GE_LAUNCH_REVIEW_REQUEST_V1":
+        if (not isinstance(request, dict) or request.get("kind") not in {
+                "GRAPH_GE_LAUNCH_REVIEW_REQUEST_V1", "GRAPH_GE_LAUNCH_REVIEW_REQUEST_V2"}):
             raise graph.GraphError("pending launch review request is invalid")
         prefix = "graph-ge-retired-" + _review_nonce(request.get("id")) + "-"
         _retire_review_artifacts(directory, prefix,
@@ -545,12 +823,15 @@ def prepare_launch_review(directory, owner, reviewer, handoff_id, seq, allowed_p
         engine, dual_engine = _reviewed_engines(directory, launcher_path, launcher_sha256,
                                                 dual_launcher_path, dual_launcher_sha256,
                                                 data_dir, ge_root, config, manifest_path)
-        request, _, _, _, _ = _selected(directory, owner, handoff_id, seq, allowed_paths)
+        request, _, _, baseline, _ = _selected(directory, owner, handoff_id, seq, allowed_paths)
+        _refuse_uncapturable_paths(baseline, config)
         instruction = _instruction_file(worker_instruction_path)
         worker_brief_sha256 = _retain_exact(directory, WORKER_BRIEF,
                                             _worker_brief_value(request, instruction))
         _worker_brief(directory, request, worker_brief_sha256)
         request["worker_brief_sha256"] = worker_brief_sha256
+        context = _launch_review_context(engine, dual_engine, config)
+        request["decision_export"] = _decision_export(request, context)
         existing = _private_file(directory, LAUNCH_REVIEW_REQUEST)
         request_id = str(uuid.uuid4())
         if existing.exists():
@@ -563,13 +844,13 @@ def prepare_launch_review(directory, owner, reviewer, handoff_id, seq, allowed_p
                     raise ValueError("noncanonical")
             except (TypeError, ValueError) as error:
                 raise graph.GraphError("existing launch review request lacks a valid nonce") from error
-        prepared = _launch_review_request(request, _launch_review_context(engine, dual_engine, config),
-                                          reviewer, request_id)
+        prepared = _launch_review_request(request, context, reviewer, request_id)
         if len(_json_bytes(prepared)) > MAX_LAUNCH_REVIEW:
             raise graph.GraphError("launch review request exceeds its bound")
         digest = _retain_exact(directory, LAUNCH_REVIEW_REQUEST, prepared)
     return {"state": "LAUNCH_REVIEW_REQUIRED", "request_path": str(directory / LAUNCH_REVIEW_REQUEST),
             "request_sha256": digest, "request_id": request_id,
+            "decision_export_sha256": graph.digest(request["decision_export"]),
             "worker_brief_sha256": worker_brief_sha256, "reviewer": reviewer,
             "dispatch_authority": False}
 
@@ -615,20 +896,64 @@ def _dual_request(request, summary=None):
     # Only reviewed operational metadata crosses to Jev. No source, path,
     # requirement text, acceptance content, or private evidence is exported.
     binding = {"taskId": request["task"], "sourceSha256": request["source_sha256"]}
-    return {"ownerId": request["dispatch_id"],
+    base_cloud = _base_cloud_state(request)
+    v2 = "decision_export" in request
+    export = request.get("decision_export")
+    if v2:
+        if (not isinstance(export, dict) or set(export) != {"cloudState", "questions"}
+                or export["questions"] != _dual_questions()
+                or not isinstance(export["cloudState"], dict)
+                or set(export["cloudState"]) != set(base_cloud) | {
+                    "taskClass", "changeKind", "languageFamilies",
+                    "reviewedTaskSummary", "workerProfile"}
+                or any(export["cloudState"].get(key) != value
+                       for key, value in base_cloud.items())
+                or export["cloudState"]["taskClass"] != request["task_kind"]
+                or export["cloudState"]["changeKind"] not in {
+                    "feature", "bug-fix", "refactor", "investigate", "other"}
+                or not isinstance(export["cloudState"]["languageFamilies"], list)
+                or not 1 <= len(export["cloudState"]["languageFamilies"]) <= 7
+                or any(not isinstance(family, str)
+                       for family in export["cloudState"]["languageFamilies"])
+                or len(set(export["cloudState"]["languageFamilies"]))
+                   != len(export["cloudState"]["languageFamilies"])
+                or not set(export["cloudState"]["languageFamilies"]) <= {
+                    "typescript", "javascript", "python", "dart", "sql", "documentation", "other"}
+                or not isinstance(export["cloudState"]["reviewedTaskSummary"], str)
+                or not 12 <= len(export["cloudState"]["reviewedTaskSummary"]) <= 240
+                or export["cloudState"]["reviewedTaskSummary"].strip()
+                   != export["cloudState"]["reviewedTaskSummary"]
+                or not isinstance(export["cloudState"]["workerProfile"], dict)
+                or set(export["cloudState"]["workerProfile"]) != {"provider", "model", "efforts"}
+                or not isinstance(export["cloudState"]["workerProfile"]["provider"], str)
+                or not PROVIDER_ID.fullmatch(export["cloudState"]["workerProfile"]["provider"])
+                or not isinstance(export["cloudState"]["workerProfile"]["model"], str)
+                or not WORKER_MODEL.fullmatch(export["cloudState"]["workerProfile"]["model"])
+                or not isinstance(export["cloudState"]["workerProfile"]["efforts"], list)
+                or len(export["cloudState"]["workerProfile"]["efforts"]) > 1
+                or any(not isinstance(effort, str) or not WORKER_EFFORT.fullmatch(effort)
+                       for effort in export["cloudState"]["workerProfile"]["efforts"])
+                or request.get("export_review_sha256") != request.get("launch_review_sha256")
+                or not isinstance(request.get("export_review_sha256"), str)
+                or not re.fullmatch(r"[0-9a-f]{64}", request["export_review_sha256"])):
+            raise graph.GraphError("V2 decision export lacks exact reviewed metadata")
+    elif "export_review_sha256" in request:
+        raise graph.GraphError("decision export review has no metadata")
+    metadata = ({key: export["cloudState"][key] for key in
+                ("taskClass", "changeKind", "languageFamilies", "reviewedTaskSummary",
+                 "workerProfile")} if v2 else {})
+    return {**({"consultationVersion": "2.0.0"} if v2 else {}),
+            "ownerId": request["dispatch_id"],
             "binding": binding,
             "state": {"taskClass": request["task_kind"], "writePathCount": len(request["paths"]),
                       "workspaceSha256": request["workspace_sha256"], "taskBinding": binding,
+                      **metadata,
+                      **({"exportReviewSha256": request["export_review_sha256"]} if v2 else {}),
                       **({"outcomeHistory": summary} if summary is not None else {})},
-            "cloudState": {"taskBinding": binding,
-                           "writePathCount": len(request["paths"]),
-                           "acceptanceCount": request["acceptance_count"],
-                           "sourceDirty": request["source_dirty"],
-                           "textOnlyCoverage": request["text_only_coverage"]},
-            "questions": [{"id": "dispatch", "category": "worker",
-                           "candidates": {"proceed": "Proceed with selected scoped task",
-                                          "pause": "Pause for more evidence"},
-                           "baseline": "pause", "exportable": True}]}
+            "cloudState": {**export["cloudState"],
+                           "exportReviewSha256": request["export_review_sha256"]}
+                          if v2 else base_cloud,
+            "questions": export["questions"] if v2 else _dual_questions()[:1]}
 
 
 def validate_dual(result, request):
@@ -641,10 +966,16 @@ def validate_dual(result, request):
             or result.get("binding") != {"taskId": request["task"],
                                           "sourceSha256": request["source_sha256"]}):
         raise graph.GraphError("both bound decision consultations are required")
+    v2 = "decision_export" in request
+    if v2 and (result.get("version") != "2.0.0" or
+               result.get("consultationVersion") is not None):
+        raise graph.GraphError("V2 consultation version is missing")
+    if not v2 and result.get("version") not in (None, "1.0.0"):
+        raise graph.GraphError("V1 consultation cannot replay a different version")
     observations = result.get("observations")
     if not isinstance(observations, dict) or set(observations) != set(DECISION_KINDS):
         raise graph.GraphError("dual consultation omitted a required provider")
-    call_ids = set()
+    call_ids, decision_ids = set(), set()
     for kind in DECISION_KINDS:
         item = observations[kind]
         if (not isinstance(item, dict) or item.get("provider") != kind
@@ -668,10 +999,60 @@ def validate_dual(result, request):
                     or parsed.port is None or parsed.path != "/v1/decide"
                     or parsed.username is not None or parsed.password is not None):
                 raise graph.GraphError("Laya decision did not use a loopback sidecar")
+        if v2:
+            questions = _dual_questions()
+            choices = item["choices"]
+            records = item["records"]
+            if (set(choices) != set(DECISION_QUESTION_IDS)
+                    or any(choices[question["id"]] not in question["candidates"]
+                           for question in questions)
+                    or item["usage"].get("questionCount") != 3
+                    or len(records) != 3):
+                raise graph.GraphError("V2 consultation omitted a batched decision")
+            seen = set()
+            for record in records:
+                evidence = record.get("evidence") if isinstance(record, dict) else None
+                question_id = evidence.get("questionId") if isinstance(evidence, dict) else None
+                question = next((entry for entry in questions if entry["id"] == question_id), None)
+                if (question is None or question_id in seen
+                        or not isinstance(record.get("id"), str) or not record["id"]
+                        or record["id"] in decision_ids
+                        or record.get("provider") != kind
+                        or record.get("category") != question["category"]
+                        or record.get("selected") != choices[question_id]
+                        or not isinstance(record.get("candidates"), list)
+                        or any(not isinstance(candidate, str)
+                               for candidate in record["candidates"])
+                        or set(record["candidates"]) != set(question["candidates"])
+                        or record.get("baseline") != question["baseline"]
+                        or record.get("modelVersion") != item["observedModel"]
+                        or record.get("policyVersion") != result["policyVersion"]
+                        or record.get("mode") != "shadow"
+                        or evidence.get("callId") != item["callId"]):
+                    raise graph.GraphError("V2 decision record changed question or provider")
+                seen.add(question_id)
+                decision_ids.add(record["id"])
+            if seen != set(DECISION_QUESTION_IDS):
+                raise graph.GraphError("V2 consultation lacks all three decision records")
         call_ids.add(item["callId"])
     if len(call_ids) != 2:
         raise graph.GraphError("Laya and Jev must be distinct observed calls")
     return result
+
+
+def _decision_ids(result, request):
+    """Map every retained decision once, preserving V1 feedback replay."""
+    validate_dual(result, request)
+    if "decision_export" in request:
+        ids = [next(record["id"] for record in result["observations"][kind]["records"]
+                    if record["evidence"]["questionId"] == question_id)
+               for kind in DECISION_KINDS for question_id in DECISION_QUESTION_IDS]
+    else:
+        ids = [result["observations"][kind]["records"][0]["id"]
+               for kind in DECISION_KINDS]
+    if len(ids) != len(set(ids)) or any(not isinstance(value, str) or not value for value in ids):
+        raise graph.GraphError("decision mapping lacks unique retained IDs")
+    return ids
 
 
 def require_dual_proceed(result, request):
@@ -871,6 +1252,12 @@ def _invoke(directory, ledger, engine, arguments, *, recovery=False):
     stage = arguments[0] if arguments else "unknown"
     if (stage == "dual-consult") != (engine["kind"] == "dual"):
         raise graph.GraphError("GE stage selected a launcher with the wrong credential boundary")
+    log_stem = "graph-ge-" + ("recovery-" if recovery else "") + stage
+    output = _private_file(directory, log_stem + ".stdout")
+    errors = _private_file(directory, log_stem + ".stderr")
+    # Refuse before the intent checkpoint: foreign logs must not fence a stage that never ran.
+    if output.exists() or errors.exists():
+        raise graph.GraphError("GE stage logs already exist; reconcile before retry")
     ledger.update(state="DISPATCH_INTENT", process={"stage": stage, "pid": None,
                                                      "argv_sha256": graph.digest(arguments)})
     _checkpoint(directory, ledger)
@@ -882,11 +1269,6 @@ def _invoke(directory, ledger, engine, arguments, *, recovery=False):
     env["GRAPH_ENGINE_DATA_DIR"] = str(data_dir)
     env["NO_COLOR"] = "1"
     command = [str(launcher), *arguments]
-    log_stem = "graph-ge-" + ("recovery-" if recovery else "") + stage
-    output = _private_file(directory, log_stem + ".stdout")
-    errors = _private_file(directory, log_stem + ".stderr")
-    if output.exists() or errors.exists():
-        raise graph.GraphError("GE stage logs already exist; reconcile before retry")
     with open(output, "xb", buffering=0) as out, open(errors, "xb", buffering=0) as err:
         os.chmod(output, 0o600)
         os.chmod(errors, 0o600)
@@ -987,7 +1369,7 @@ def _invoke(directory, ledger, engine, arguments, *, recovery=False):
     return graph.strict_json(output.read_bytes())
 
 
-def validate_plan(plan, config, objective, acceptance, preflight=None):
+def validate_plan(plan, config, objective, acceptance, provider, preflight=None):
     if (not isinstance(plan, dict) or plan.get("projectId") != config["projectId"]
             or plan.get("publication") != "none" or plan.get("objective") != objective
             or plan.get("acceptance") != [acceptance]
@@ -998,7 +1380,8 @@ def validate_plan(plan, config, objective, acceptance, preflight=None):
         raise graph.GraphError("GE plan changed project, snapshot, acceptance or publication authority")
     steps = plan.get("steps")
     if (not isinstance(steps, list) or len(steps) != 1 or not isinstance(steps[0], dict)
-            or steps[0].get("kind") != "worker" or steps[0].get("providerId") != "qwen"
+            or steps[0].get("kind") != "worker" or not isinstance(provider, str)
+            or steps[0].get("providerId") != provider
             or steps[0].get("dependsOn") != []
             or not isinstance(steps[0].get("objective"), str)
             or not steps[0]["objective"].startswith(objective + "\n\nWorkflow: ")):
@@ -1073,6 +1456,14 @@ def validate_workspace_fingerprint(result, run, verified_hash):
     return result
 
 
+class CandidateRefused(graph.GraphError):
+    """A succeeded run whose workspace holds no admissible candidate bytes."""
+
+    def __init__(self, changed):
+        self.changed = changed
+        super().__init__("GE candidate is empty or changed an undeclared path")
+
+
 def _candidate(request, value, binding, baseline, record, run, plan, data_dir, project_id):
     run_id = run.get("id") if isinstance(run, dict) else None
     if not isinstance(run_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{8,80}", run_id):
@@ -1093,7 +1484,7 @@ def _candidate(request, value, binding, baseline, record, run, plan, data_dir, p
     changed = sorted(path for path in set(baseline_files) | set(changed_files)
                      if baseline_files.get(path) != changed_files.get(path))
     if not changed or not set(changed) <= set(request["paths"]):
-        raise graph.GraphError("GE candidate is empty or changed an undeclared path")
+        raise CandidateRefused(changed)
     if graph.digest(workspace.snapshot(graph.ROOT)) != request["workspace_sha256"]:
         raise graph.GraphError("BrightPath workspace changed during GE run")
     current_graph = graph.build()
@@ -1145,14 +1536,17 @@ def launch(directory, owner, handoff_id, seq, allowed_paths, launcher_path, laun
                                                 dual_launcher_path, dual_launcher_sha256,
                                                 data_dir, ge_root, config, manifest_path)
         request, value, binding, baseline, record = _selected(directory, owner, handoff_id, seq, allowed_paths)
+        _refuse_uncapturable_paths(baseline, config)
         instruction = _worker_brief(directory, request, worker_brief_sha256)
         request["worker_brief_sha256"] = worker_brief_sha256
         context = _launch_review_context(engine, dual_engine, config)
+        request["decision_export"] = _decision_export(request, context)
         _validate_launch_review(directory, request, context, launch_review_request_sha256,
                                 launch_review_sha256, record_sha256=launch_review_record_sha256)
         request["launch_review_request_sha256"] = launch_review_request_sha256
         request["launch_review_sha256"] = launch_review_sha256
         request["launch_review_record_sha256"] = launch_review_record_sha256
+        request["export_review_sha256"] = launch_review_sha256
         birth = runtime.process_birth(os.getpid())
         if not birth:
             raise graph.GraphError("bridge controller birth could not be fenced")
@@ -1185,9 +1579,11 @@ def launch(directory, owner, handoff_id, seq, allowed_paths, launcher_path, laun
     # The model advice does not grant scope or choose a worker outside policy.
     objective = _worker_objective(request, instruction)
     plan = _invoke(directory, ledger, engine,
-                   ["plan", objective, "--accept", request["acceptance"], "--provider", "qwen",
+                   ["plan", objective, "--accept", request["acceptance"],
+                    "--provider", context["worker"]["provider"],
                     "--dual-preflight", str(directory / "graph-ge-preflight.json")])
-    validate_plan(plan, config, objective, request["acceptance"], preflight)
+    validate_plan(plan, config, objective, request["acceptance"], context["worker"]["provider"],
+                  preflight)
     plan_id = plan.get("id") if isinstance(plan, dict) else None
     if not isinstance(plan_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{8,80}", plan_id):
         raise graph.GraphError("GE plan identity is missing")
@@ -1195,14 +1591,19 @@ def launch(directory, owner, handoff_id, seq, allowed_paths, launcher_path, laun
     ledger["state"] = "PLANNED"
     _checkpoint(directory, ledger)
     # Revalidate after planning, immediately before worker dispatch.
-    renewed, _, _, _, _ = _selected(directory, owner, handoff_id, seq, allowed_paths)
+    if _launch_review_context(engine, dual_engine, config) != context:
+        raise graph.GraphError("worker availability changed before GE worker dispatch")
+    with runtime.bridge_authority("operation"):  # This controller's own fenced ledger.
+        renewed, _, _, _, _ = _selected(directory, owner, handoff_id, seq, allowed_paths)
     _worker_brief(directory, renewed, worker_brief_sha256)
     renewed["worker_brief_sha256"] = worker_brief_sha256
+    renewed["decision_export"] = _decision_export(renewed, context)
     _validate_launch_review(directory, renewed, context, launch_review_request_sha256,
                             launch_review_sha256, record_sha256=launch_review_record_sha256)
     renewed["launch_review_request_sha256"] = launch_review_request_sha256
     renewed["launch_review_sha256"] = launch_review_sha256
     renewed["launch_review_record_sha256"] = launch_review_record_sha256
+    renewed["export_review_sha256"] = launch_review_sha256
     if renewed != request:
         raise graph.GraphError("graph selection or source changed before GE worker dispatch")
     consulted_raw = _private_file(directory, "graph-ge-dual-result.json").read_bytes()
@@ -1289,7 +1690,7 @@ def _stored_runs(data_dir, project_id, plan_id):
         connection.close()
 
 
-def _terminal_failure_disposition(receipt, run, plan, data_dir, project_id):
+def _terminal_failure_disposition(receipt, run, plan, data_dir, project_id, expected_head=None):
     """Review a terminal GE failure without claiming its partial patch was accepted."""
     run_id = run.get("id")
     events = receipt.get("events")
@@ -1312,6 +1713,7 @@ def _terminal_failure_disposition(receipt, run, plan, data_dir, project_id):
         raise graph.GraphError("GE terminal failure may have publication or uncertain side effects")
     expected = data_dir / "projects" / project_id / "workspaces" / run_id
     workspace_path = run.get("workspace")
+    reported = workspace_path is not None
     if workspace_path is not None:
         actual = Path(workspace_path)
         if (not actual.is_absolute() or actual.is_symlink()
@@ -1326,11 +1728,23 @@ def _terminal_failure_disposition(receipt, run, plan, data_dir, project_id):
                                  "--git-common-dir").strip()):
             raise graph.GraphError("GE terminal failure workspace branch or repository changed")
     elif expected.exists() or expected.is_symlink():
-        raise graph.GraphError("GE terminal failure has an unreported workspace")
+        # GE can fail after creating its worktree but before recording it. Accept only a
+        # provably untouched worktree of this repository at the dispatch HEAD, and retain it.
+        if (expected_head is None or expected.is_symlink() or not expected.is_dir()
+                or any(item.get("type") not in {"run.started", "run.stopped"} for item in events)
+                or workspace.git(expected, "symbolic-ref", "--quiet", "--short", "HEAD").strip()
+                != ("graph/" + run_id).encode()
+                or workspace.git(expected, "rev-parse", "HEAD").strip().decode() != expected_head
+                or workspace.git(expected, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+                != workspace.git(graph.ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+                or workspace.git(expected, "status", "--porcelain", "--untracked-files=all", "--ignored").strip()):
+            raise graph.GraphError("GE terminal failure has an unreported workspace")
+        workspace_path = str(expected)
     return {"kind": "GE_TERMINAL_FAILURE_DISPOSITION_V1", "run": run_id,
             "status": run["status"], "plan": plan["id"],
             "store_receipt_sha256": graph.digest(receipt),
             "workspace": workspace_path, "workspace_retained": bool(workspace_path),
+            "workspace_reported": reported,
             "publication_observed": False, "brightpath_scope_imported": False,
             "automatic_retry": False}
 
@@ -1375,8 +1789,11 @@ def reconcile(directory, launcher_path, launcher_sha256, dual_launcher_path,
         raise graph.GraphError("GE recovery identities differ from retained dispatch")
     request = ledger.get("request", {})
     if "launch_review_context" in ledger:
-        context = _launch_review_context(engine, dual_engine, config)
-        if context != ledger["launch_review_context"]:
+        retained = ledger["launch_review_context"]
+        context = _launch_review_context(
+            engine, dual_engine, config,
+            selection=(retained.get("worker"), retained.get("worker_selection")))
+        if context != retained:
             raise graph.GraphError("GE launch review profile changed during recovery")
         _replay_launch_review(directory, request, context)
     elif "worker_brief_sha256" in request:
@@ -1416,17 +1833,21 @@ def reconcile(directory, launcher_path, launcher_sha256, dual_launcher_path,
     if (ledger.get("run_id_candidate") not in (None, run.get("id"))
             or run.get("plan", {}).get("id") != plan_id):
         raise graph.GraphError("GE store run does not match retained dispatch")
-    frozen, value, binding, baseline, record = _selected(
-        directory, request["owner"], request["handoff"], request["seq"], request["paths"])
+    with runtime.bridge_authority("recovery"):  # The dead controller's fenced ledger.
+        frozen, value, binding, baseline, record = _selected(
+            directory, request["owner"], request["handoff"], request["seq"], request["paths"])
     instruction = None
     if "worker_brief_sha256" in request:
         instruction = _worker_brief(directory, frozen, request["worker_brief_sha256"])
         frozen["worker_brief_sha256"] = request["worker_brief_sha256"]
     if "launch_review_context" in ledger:
-        _replay_launch_review(directory, frozen, ledger["launch_review_context"])
         frozen["launch_review_request_sha256"] = request["launch_review_request_sha256"]
         frozen["launch_review_sha256"] = request["launch_review_sha256"]
         frozen["launch_review_record_sha256"] = request["launch_review_record_sha256"]
+        if "decision_export" in request:
+            frozen["decision_export"] = _decision_export(frozen, ledger["launch_review_context"])
+            frozen["export_review_sha256"] = frozen["launch_review_sha256"]
+        _replay_launch_review(directory, frozen, ledger["launch_review_context"])
     if frozen != request:
         raise graph.GraphError("BrightPath task or source changed during GE recovery")
     objective = _worker_objective(request, instruction)
@@ -1436,14 +1857,17 @@ def reconcile(directory, launcher_path, launcher_sha256, dual_launcher_path,
             _private_file(directory, "graph-ge-preflight.json").read_bytes()).hexdigest()
             or _read(directory, "graph-ge-preflight.json") != preflight):
         raise graph.GraphError("GE recovered plan lacks retained dual preflight")
-    plan = validate_plan(run["plan"], config, objective, request["acceptance"], preflight)
+    plan = validate_plan(run["plan"], config, objective, request["acceptance"],
+                         (ledger.get("launch_review_context") or {}).get("worker", {}).get("provider"),
+                         preflight)
     if plan["id"] != plan_id:
         raise graph.GraphError("GE recovered plan identity changed")
     if run.get("status") in {"failed", "cancelled"}:
         if ledger.get("candidate_sha256") or _private_file(directory, "graph-ge-candidate.json").exists():
             raise graph.GraphError("GE terminal failure has a candidate requiring independent review")
         disposition = _terminal_failure_disposition(
-            receipt, run, plan, engine["data_dir"], config["projectId"])
+            receipt, run, plan, engine["data_dir"], config["projectId"],
+            expected_head=baseline["git"]["head"])
         disposition.update(task=request["task"], dispatch_id=request["dispatch_id"],
                            source_sha256=request["source_sha256"],
                            scope_sha256=preflight["scopeSha256"])
@@ -1480,8 +1904,32 @@ def reconcile(directory, launcher_path, launcher_sha256, dual_launcher_path,
         ledger.update(state="RECONCILING", process=None,
                       controller={"pid": os.getpid(), "birth": birth})
         _write(directory, LEDGER, ledger)
-    proposal = _candidate(request, value, binding, baseline, record, run, plan,
-                          engine["data_dir"], config["projectId"])
+    try:
+        proposal = _candidate(request, value, binding, baseline, record, run, plan,
+                              engine["data_dir"], config["projectId"])
+    except CandidateRefused as refused:
+        disposition = {"kind": "GE_RUN_WITHOUT_ADMISSIBLE_CANDIDATE_V1", "run": run["id"],
+                       "plan": plan["id"], "store_receipt_sha256": graph.digest(receipt),
+                       "changed_paths": refused.changed,
+                       "undeclared_paths": sorted(set(refused.changed) - set(request["paths"])),
+                       "workspace": run["workspace"], "workspace_retained": True,
+                       "brightpath_scope_imported": False, "automatic_retry": False,
+                       "task": request["task"], "dispatch_id": request["dispatch_id"],
+                       "source_sha256": request["source_sha256"],
+                       "scope_sha256": preflight["scopeSha256"]}
+        with runtime.lease(directory, bridge_operation=True):  # This process now holds the fence.
+            if (_read(directory, LEDGER) != ledger
+                    or _stored_runs(engine["data_dir"], config["projectId"], plan_id) != [receipt]):
+                raise graph.GraphError("GE candidate disposition inputs changed")
+            ledger["run_id"] = run["id"]
+            ledger["run_receipt_sha256"] = _retain_exact(directory, "graph-ge-run-receipt.json", receipt)
+            ledger["reconciliation_sha256"] = _write(directory, "graph-ge-reconciliation.json", disposition)
+            ledger.update(state="CANDIDATE_REFUSED_DISPOSED", process=None)
+            _write(directory, LEDGER, ledger)
+            archived = _archive(directory, ledger)
+        return {"state": "CANDIDATE_REFUSED_DISPOSED", "run": run["id"], "archive": archived,
+                "automatic_retry": False, "implementation_authority": False,
+                "completion_authority": False}
     original_stdout = _private_file(directory, "graph-ge-workspace-fingerprint.stdout")
     completed_original = (original_stdout.is_file()
         and any(item.get("stage") == "workspace-fingerprint" and item.get("exit_code") == 0
@@ -1814,7 +2262,12 @@ def _finish_feedback(directory, ledger, feedback, event):
 
 
 def _archive_prefix(ledger):
-    return "graph-ge-archived-" + hashlib.sha256(ledger["request"]["handoff"].encode()).hexdigest() + "-"
+    """One namespace per dispatch; a ledger without a reviewed launch keeps the per-handoff name."""
+    request = ledger["request"]
+    identity = request["handoff"]
+    if isinstance(request.get("launch_review_request_sha256"), str):
+        identity += ":" + request["launch_review_request_sha256"]
+    return "graph-ge-archived-" + hashlib.sha256(identity.encode()).hexdigest() + "-"
 
 
 def _retained_artifact(directory, ledger, name, expected):
@@ -1851,8 +2304,8 @@ def _archive(directory, ledger):
             _retained_artifact(directory, ledger, name, ledger["request"][key])
             names.append(name)
     names.extend("graph-ge-" + stage + "." + suffix
-                 for stage in ("dual-consult", "plan", "run", "run-receipt", "workspace-fingerprint",
-                               "outcome-record")
+                 for stage in ("outcome-summary", "dual-consult", "plan", "run", "run-receipt",
+                               "workspace-fingerprint", "outcome-record")
                  for suffix in ("stdout", "stderr"))
     names.extend("graph-ge-recovery-workspace-fingerprint." + suffix
                  for suffix in ("stdout", "stderr"))
@@ -1919,12 +2372,10 @@ def feedback(directory, launcher_path, launcher_sha256, dual_launcher_path,
                 or hashlib.sha256(consultation_raw).hexdigest() != ledger.get("consultation_sha256")):
             raise graph.GraphError("retained dual consultation changed before feedback")
         consulted = require_dual_proceed(graph.strict_json(consultation_raw), request)
-        decision_ids = [consulted["observations"][kind]["records"][0]["id"]
-                        for kind in DECISION_KINDS]
-        if len(decision_ids) != len(set(decision_ids)) or len(decision_ids) != 2:
-            raise graph.GraphError("decision mapping lacks unique retained IDs")
+        decision_ids = _decision_ids(consulted, request)
         usage = {kind: consulted["observations"][kind]["usage"] for kind in DECISION_KINDS}
-        result = {"schema_version": 1, "task": request["task"],
+        result = {"schema_version": 2 if "decision_export" in request else 1,
+                  "task": request["task"],
                   "task_kind": request["task_kind"],
                   "context": {"write_path_count": len(request["paths"]),
                               "acceptance_count": request["acceptance_count"],

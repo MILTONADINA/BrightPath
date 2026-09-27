@@ -408,6 +408,70 @@ approval or completion authority. Retain outcome-linked context, decisions,
 cost and validation as private observations. Shared memories or routing-policy
 promotion require separate review and real disjoint evaluation; an automated
 learning loop cannot approve its own decisions.
+The V2 consultation asks each provider three closed questions in one observed
+call: mandatory proceed/pause dispatch, advisory retrieval context, and advisory
+worker suitability. A distinct prelaunch reviewer approves the exact metadata
+and question packet before Jev receives it; the review response digest binds the
+export. Task summary, language families, task class and the already reviewed
+selected worker's provider, model and pinned effort are bounded metadata, while
+paths, source text, acceptance text and the private worker brief stay local.
+Retrieval and suitability answers cannot change the selected worker, widen scope
+or promote the shadow routing policy.
+Retained V1 consultations and their two-decision feedback remain replayable;
+V2 feedback retains all six decision IDs as unverified external observations.
+
+The coding worker is selected from what is actually available, never from a fixed
+name. Candidates are the owner-authorized worker ids in the reviewed project
+policy's `providers` order, excluding decision providers; that order is the
+owner's preference and changing it requires a new reviewed runtime manifest.
+Each candidate receives one closed state that mirrors Graph Engineering's own
+provider refusals before any consultation spend: missing or ambiguous profile,
+unsupported kind or setting, network policy, a cost ceiling that installed
+clients cannot enforce, a non-loopback, unavailable or non-serving local
+endpoint, or an installed client whose read-only capability probe is absent,
+unavailable or unknown. The first eligible candidate is selected; later
+candidates are recorded as not evaluated and are not probed. No eligible
+candidate refuses before either decision provider is called. The selected
+provider, kind, model, pinned effort, profile digest and any installed client
+version, mode and authentication enter the independently reviewed launch packet
+with every evaluated state. Launch recomputes the selection and refuses as stale
+if any recorded state or pin changed, including a lower-preference candidate;
+it rechecks again after planning and refuses before worker dispatch on drift. The
+plan must name the selected worker. Recovery replays the retained selection and
+never re-probes availability. A routing choice never authorizes a file, skips a
+check or approves a requirement.
+
+Each dispatch's retained evidence, including every stage log it produced, is
+archived under a namespace unique to that reviewed dispatch, so repeated
+dispatches on one handoff never collide and no stage log outlives its dispatch.
+A stage whose logs already exist is refused before any dispatch intent is
+recorded, so foreign bytes cannot fence a stage that never ran. While its ledger
+is fenced, only that dispatch's own live controller, or explicit recovery after
+it has died, may replay graph selection; that scoped authority never admits
+another writer past the fence. A succeeded run whose workspace holds no admissible
+candidate, empty or outside the reviewed paths, is disposed terminally with its
+receipt retained, never imported and never retried. Dirty paths that the policy
+keeps out of the Graph Engineering workspace refuse dispatch before any review
+or model spend, because capture would misread them as worker edits. Graph
+Engineering rejects every symlink its copy loop reaches, so each Git-visible
+symlink must be covered by an exact or directory exclusion and be identical to
+HEAD, or dispatch is refused before spend. A failed run whose workspace Graph
+Engineering created but never reported may be disposed only when that worktree
+is provably untouched at the dispatch HEAD; it is retained, never deleted.
+
+Graph Engineering budgets a worker request at one byte per token. Local indexing
+diagnostics, the task, the instructions and the schema are never trimmed, and a
+local worker receives the diagnostics in full. A source file the worker requests
+must fit within seven tenths of the budget, or the run fails. The policy budget
+is therefore sized to hold those mandatory bytes plus the whole reviewed files a
+worker may request. Configured checks feed a worker's retry only through policy
+attempts, so a single attempt never self-corrects. The verification list must
+also exercise the selected paths. The focused dashboard checks serve the current
+GRAPH-AGENT-LAUNCH pilot, and the observed-worker check fails when no such test
+exists, so a candidate cannot pass without its tests. A task on other paths
+extends the list through a reviewed scope before dispatch. Graph Engineering rebuilds paths the policy
+excludes from its workspace, such as `.graph/project.json`, only from HEAD. A
+reviewed change to such a path is committed before launch preparation.
 
 ### Version-flexible canonical detector compatibility (INV-VERIFY-052)
 

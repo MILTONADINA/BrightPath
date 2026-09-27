@@ -373,6 +373,23 @@ def process_birth(pid):
     return result.stdout.decode(errors='replace').strip() or None
 
 
+# The bridge controller's own authority over its fenced ledger, scoped to the
+# nested graph reads it performs (selection replay). Every lease still enforces
+# the controller identity check that bridge_operation/bridge_recovery require.
+_BRIDGE_AUTHORITY = ContextVar('graph_bridge_lease_authority', default=None)
+
+
+@contextmanager
+def bridge_authority(kind):
+    if kind not in {'operation', 'recovery'}:
+        raise graph.GraphError('unknown GE bridge lease authority')
+    token = _BRIDGE_AUTHORITY.set(kind)
+    try:
+        yield
+    finally:
+        _BRIDGE_AUTHORITY.reset(token)
+
+
 def bridge_controller_alive(record):
     controller = record.get('controller')
     return (isinstance(controller, dict) and type(controller.get('pid')) is int
@@ -392,6 +409,9 @@ def lease(directory, *, create=False, admit_work=True, capture_recovery=None,
         except BlockingIOError:
             raise graph.GraphError("RUNNING: another graph execution holds the lease") from None
         bridge = bridge_record(directory) if not create else None
+        authority = _BRIDGE_AUTHORITY.get()
+        bridge_operation = bridge_operation or authority == 'operation'
+        bridge_recovery = bridge_recovery or authority == 'recovery'
         if bridge is not None and bridge['state'] in BRIDGE_FENCED_STATES:
             if not (bridge_operation or bridge_recovery):
                 raise graph.GraphError('GE bridge has retained work; reconcile or wait before another writer')

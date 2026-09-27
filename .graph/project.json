@@ -23,9 +23,9 @@
     "publication": "none",
     "requireDualBeforeWorker": true,
     "maxWorkers": 1,
-    "maxAttempts": 1,
-    "maxContextTokens": 16000,
-    "maxOutputTokens": 4000,
+    "maxAttempts": 3,
+    "maxContextTokens": 196608,
+    "maxOutputTokens": 16384,
     "maxTurns": 12,
     "timeoutSeconds": null,
     "maxCostUsd": 0.1,
@@ -39,6 +39,32 @@
         "node",
         "-e",
         "const fs=require('node:fs'); const graph=JSON.parse(fs.readFileSync('scripts/masterpiece/engineering-graph.json','utf8')); if (!Array.isArray(graph.tasks) || graph.tasks.length===0) process.exit(1);"
+      ]
+    },
+    {
+      "image": "python:3.12-slim",
+      "argv": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "-k",
+        "*DashboardTests.test_activity*",
+        "-k",
+        "*DashboardTests.test_authority*",
+        "scripts.masterpiece.test_graph_dashboard"
+      ]
+    },
+    {
+      "image": "python:3.12-slim",
+      "argv": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "-k",
+        "*observed_worker*",
+        "scripts.masterpiece.test_graph_dashboard"
       ]
     }
   ]

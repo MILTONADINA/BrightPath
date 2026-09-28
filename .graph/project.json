@@ -5,10 +5,13 @@
   "policy": {
     "version": "1.0.0",
     "inference": "allowlisted",
-    "providers": ["qwen", "laya", "jev"],
+    "providers": ["claude", "laya", "jev"],
     "network": "allowlisted",
-    "allowedHosts": ["api.typesafe.ai"],
-    "exportPaths": [],
+    "allowedHosts": ["api.typesafe.ai", "api.anthropic.com", "claude.ai"],
+    "exportPaths": [
+      "scripts/masterpiece/graph_dashboard.py",
+      "scripts/masterpiece/test_graph_dashboard.py"
+    ],
     "excludedPaths": [
       ".env",
       ".env.*",
@@ -25,10 +28,10 @@
     "maxWorkers": 1,
     "maxAttempts": 3,
     "maxContextTokens": 196608,
-    "maxOutputTokens": 16384,
+    "maxOutputTokens": 65536,
     "maxTurns": 12,
-    "timeoutSeconds": null,
-    "maxCostUsd": 0.1,
+    "timeoutSeconds": 3600,
+    "maxCostUsd": null,
     "decisionMode": "shadow",
     "promotedCategories": []
   },

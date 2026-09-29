@@ -28,7 +28,7 @@
     "maxWorkers": 1,
     "maxAttempts": 3,
     "maxContextTokens": 196608,
-    "maxOutputTokens": 65536,
+    "maxOutputTokens": 128000,
     "maxTurns": 12,
     "timeoutSeconds": 3600,
     "maxCostUsd": null,

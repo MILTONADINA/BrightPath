@@ -1,14 +1,15 @@
 version: 2
+# Owner decision 2026-09-29: every ecosystem updates monthly with at most two
+# open Dependabot PRs, always targeting dev.
 updates:
   # Enable version updates for npm
   - package-ecosystem: "npm"
     directory: "/"
     target-branch: "dev"
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "monthly"
       time: "09:00"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 2
     reviewers:
       - "MILTONADINA"
     assignees:
@@ -50,8 +51,8 @@ updates:
     directory: "/"
     target-branch: "dev"
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "monthly"
+    open-pull-requests-limit: 2
     reviewers:
       - "MILTONADINA"
     labels:
@@ -65,10 +66,9 @@ updates:
     directory: "/apps/flutter"
     target-branch: "dev"
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "monthly"
       time: "09:00"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 2
     reviewers:
       - "MILTONADINA"
     assignees:
@@ -90,10 +90,9 @@ updates:
     directory: "/packages/dart-sdk"
     target-branch: "dev"
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "monthly"
       time: "09:00"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 2
     reviewers:
       - "MILTONADINA"
     assignees:

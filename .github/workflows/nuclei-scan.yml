@@ -1,15 +1,16 @@
 name: Nuclei Security Scan
 
 on:
+  # Owner decision 2026-09-29: scans run only on pushes to main (plus manual
+  # dispatch); no PR, schedule or other-branch triggers. See INV-VERIFY-050.
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       target_url:
         description: "Target URL to scan (e.g., https://bright-path-ten.vercel.app)"
         required: false
         default: ""
-  schedule:
-    # Weekly on Sunday at 2 AM UTC
-    - cron: "0 2 * * 0"
 
 jobs:
   nuclei-scan:
@@ -27,7 +28,8 @@ jobs:
         run: |
           set -euo pipefail
           # `github.event.inputs` is populated ONLY on workflow_dispatch. On the
-          # weekly `schedule` run it interpolates to "", so the old code set
+          # non-dispatch run (then the weekly schedule, now a push to main) it
+          # interpolates to "", so the old code set
           # skip=true and EVERY remaining step was skipped by
           # `if: steps.target.outputs.skip != 'true'` — the job went green each
           # Sunday having scanned nothing. A security scan that reports success

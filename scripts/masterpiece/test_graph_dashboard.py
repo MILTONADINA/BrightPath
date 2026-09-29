@@ -1259,6 +1259,406 @@ class DashboardTests(unittest.TestCase):
                     self.assertFalse(runtime.group_alive(child.pid), 'owned browser fixture must be fully reaped')
 
 
+    OBSERVED_WORKER_UNCERTAIN = {'status': 'UNCERTAIN_OBSERVATION', 'state': None, 'stage': None,
+                                  'task': None, 'run': None, 'candidate_sha256': None}
+    OBSERVED_WORKER_RUN = '3f2b7c1e-0a4d-4e8b-9c55-1d2e3f4a5b6c'
+    OBSERVED_WORKER_DIGEST = 'a' * 64
+    OBSERVED_WORKER_EARLY_BUNDLE = {'primary': {'action': 'OBSERVE_EXISTING_EXECUTION'},
+                                     'observations': {'bootstrap': None, 'completion': None, 'canonical': None}}
+    OBSERVED_WORKER_CANONICAL_BUNDLE = {
+        'primary': {'action': 'BLOCKED', 'node': 'GRAPH-DASHBOARD', 'reason': 'review absent',
+                    'private': 'DO_NOT_EXPOSE'},
+        'observations': {
+            'bootstrap': {'state': 'NOT_ADMITTED', 'private': 'DO_NOT_EXPOSE'},
+            'completion': {'tasks': [{'id': 'GRAPH-DASHBOARD', 'state': 'REVIEW_REJECTED',
+                                       'private': 'DO_NOT_EXPOSE'}]},
+            'canonical': {'authority_evidence': [], 'blockers': ['No anchor'], 'private': 'DO_NOT_EXPOSE'}}}
+
+    def call_observed_worker(self, **patch_kwargs):
+        from scripts.masterpiece import graph_ge_bridge
+        with patch.object(graph_ge_bridge, 'status', **patch_kwargs):
+            return dashboard.observed_worker_view(self.directory)
+
+    def write_observed_worker_ledger(self, payload):
+        path = self.directory / 'graph-ge-bridge.json'
+        data = payload if isinstance(payload, bytes) else json.dumps(payload).encode('utf-8')
+        descriptor = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            os.write(descriptor, data)
+        finally:
+            os.close(descriptor)
+        return path
+
+    def test_observed_worker_absent_not_observed(self):
+        result = self.call_observed_worker(return_value={'state': 'NO_BRIDGE_RECORD',
+                                                           'ready_for_new_dispatch': True})
+        self.assertEqual(result, {'status': 'NOT_OBSERVED', 'state': 'NO_BRIDGE_RECORD', 'stage': None,
+                                   'task': None, 'run': None, 'candidate_sha256': None})
+
+    def test_observed_worker_absent_ignores_extra_fields(self):
+        record = {'state': 'NO_BRIDGE_RECORD', 'ready_for_new_dispatch': True, 'pid': 73191,
+                  'stage': 'run', 'task': 'T73191', 'run': 'R73191SENTINEL',
+                  'candidate_sha256': '73191' + 'a' * 59}
+        result = self.call_observed_worker(return_value=record)
+        self.assertEqual(result, {'status': 'NOT_OBSERVED', 'state': 'NO_BRIDGE_RECORD', 'stage': None,
+                                   'task': None, 'run': None, 'candidate_sha256': None})
+
+    def test_observed_worker_no_bridge_record_without_ready_flag_uncertain(self):
+        variants = [{'state': 'NO_BRIDGE_RECORD', 'ready_for_new_dispatch': False},
+                    {'state': 'NO_BRIDGE_RECORD', 'ready_for_new_dispatch': 1},
+                    {'state': 'NO_BRIDGE_RECORD', 'ready_for_new_dispatch': 'SENTINEL-READY-73191'},
+                    {'state': 'NO_BRIDGE_RECORD'}]
+        for record in variants:
+            with self.subTest(record=record):
+                result = self.call_observed_worker(return_value=record)
+                self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+
+    def test_observed_worker_running_and_reconcile_required_observed(self):
+        for state in ('RUNNING', 'RECONCILE_REQUIRED'):
+            with self.subTest(state=state):
+                record = {'state': state, 'stage': 'run', 'pid': 73191,
+                          'ready_for_new_dispatch': 'SENTINEL-READY-73191',
+                          'task': 'T73191', 'run': 'R73191SENTINEL',
+                          'candidate_sha256': '73191' + 'a' * 59}
+                result = self.call_observed_worker(return_value=record)
+                self.assertEqual(result, {'status': 'OBSERVED', 'state': state, 'stage': 'run',
+                                           'task': None, 'run': None, 'candidate_sha256': None})
+
+    def test_observed_worker_running_missing_stage_key_is_none(self):
+        record = {'state': 'RUNNING', 'pid': 73191, 'ready_for_new_dispatch': 'SENTINEL-READY-73191'}
+        result = self.call_observed_worker(return_value=record)
+        self.assertEqual(result, {'status': 'OBSERVED', 'state': 'RUNNING', 'stage': None,
+                                   'task': None, 'run': None, 'candidate_sha256': None})
+
+    def test_observed_worker_reconcile_required_stage_none_value(self):
+        record = {'state': 'RECONCILE_REQUIRED', 'stage': None, 'pid': 73191,
+                  'ready_for_new_dispatch': 'SENTINEL-READY-73191'}
+        result = self.call_observed_worker(return_value=record)
+        self.assertEqual(result, {'status': 'OBSERVED', 'state': 'RECONCILE_REQUIRED', 'stage': None,
+                                   'task': None, 'run': None, 'candidate_sha256': None})
+
+    def test_observed_worker_state_prefix_variants_are_other_states(self):
+        for state in ('RUNNINGX', 'RECONCILE_REQUIRED_X'):
+            with self.subTest(state=state):
+                record = {'state': state, 'pid': 73191, 'ready_for_new_dispatch': 'SENTINEL-READY-73191',
+                          'task': 'GRAPH-AGENT-LAUNCH', 'run': self.OBSERVED_WORKER_RUN,
+                          'candidate_sha256': self.OBSERVED_WORKER_DIGEST}
+                result = self.call_observed_worker(return_value=record)
+                self.assertEqual(result, {'status': 'OBSERVED', 'state': state, 'stage': None,
+                                           'task': 'GRAPH-AGENT-LAUNCH', 'run': self.OBSERVED_WORKER_RUN,
+                                           'candidate_sha256': self.OBSERVED_WORKER_DIGEST})
+
+    def test_observed_worker_candidate_review_required_copies_all_fields(self):
+        record = {'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan', 'pid': 73191,
+                  'ready_for_new_dispatch': 'SENTINEL-READY-73191', 'task': 'GRAPH-AGENT-LAUNCH',
+                  'run': self.OBSERVED_WORKER_RUN, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST}
+        result = self.call_observed_worker(return_value=record)
+        self.assertEqual(result, {'status': 'OBSERVED', 'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan',
+                                   'task': 'GRAPH-AGENT-LAUNCH', 'run': self.OBSERVED_WORKER_RUN,
+                                   'candidate_sha256': self.OBSERVED_WORKER_DIGEST})
+
+    def test_observed_worker_candidate_review_required_missing_fields_are_none(self):
+        base = {'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan', 'pid': 73191,
+                'ready_for_new_dispatch': 'SENTINEL-READY-73191', 'task': 'GRAPH-AGENT-LAUNCH',
+                'run': self.OBSERVED_WORKER_RUN, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST}
+        for missing in ('task', 'run', 'candidate_sha256'):
+            with self.subTest(missing=missing):
+                record = dict(base)
+                del record[missing]
+                expected = {'status': 'OBSERVED', 'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan',
+                            'task': 'GRAPH-AGENT-LAUNCH', 'run': self.OBSERVED_WORKER_RUN,
+                            'candidate_sha256': self.OBSERVED_WORKER_DIGEST}
+                expected[missing] = None
+                result = self.call_observed_worker(return_value=record)
+                self.assertEqual(result, expected)
+
+    def test_observed_worker_tuple_exceptions_uncertain(self):
+        exceptions = (graph.GraphError, OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError)
+        for exc in exceptions:
+            for message in ('SENTINEL-ERROR-73191', 'x73191', 'X73191'):
+                with self.subTest(exc=exc, message=message):
+                    result = self.call_observed_worker(side_effect=exc(message))
+                    self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+
+    def test_observed_worker_non_tuple_exceptions_propagate(self):
+        for exc in (RuntimeError, IndexError):
+            with self.subTest(exc=exc):
+                with self.assertRaises(exc):
+                    self.call_observed_worker(side_effect=exc('SENTINEL-ERROR-73191'))
+
+    def test_observed_worker_non_dict_or_wrong_state_results_uncertain(self):
+        import types
+        record = {'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan', 'pid': 73191,
+                  'ready_for_new_dispatch': 'SENTINEL-READY-73191', 'task': 'GRAPH-AGENT-LAUNCH',
+                  'run': self.OBSERVED_WORKER_RUN, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST}
+        for value in ([record], None, types.MappingProxyType(record)):
+            with self.subTest(value=type(value)):
+                result = self.call_observed_worker(return_value=value)
+                self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+        for bad_state in (None, 7, ''):
+            with self.subTest(bad_state=bad_state):
+                broken = dict(record)
+                broken['state'] = bad_state
+                result = self.call_observed_worker(return_value=broken)
+                self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+        missing_state = dict(record)
+        del missing_state['state']
+        result = self.call_observed_worker(return_value=missing_state)
+        self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+
+    def test_observed_worker_unshaped_state_uncertain(self):
+        values = ['RUNNING/Users/S-73191', 'https://s73191.example', 'S73191' + 'X' * 64, 'S' * 65,
+                  'Running', 'rUNNING', 'RUNNING/X', 'RUNNING\n']
+        for state in values:
+            with self.subTest(state=state):
+                record = {'state': state, 'pid': 73191, 'ready_for_new_dispatch': 'SENTINEL-READY-73191'}
+                result = self.call_observed_worker(return_value=record)
+                self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+
+    def test_observed_worker_unshaped_stage_uncertain(self):
+        values = ['', 73191, '/Users/S-73191', 'r/Users/S-73191', 's' * 65, 'Run', '9run',
+                  'run\n', 'r/x', 'plan/tmp', 'r73191' + 'q' * 5000]
+        for state in ('RUNNING', 'RECONCILE_REQUIRED', 'CANDIDATE_REVIEW_REQUIRED'):
+            for stage in values:
+                with self.subTest(state=state, stage=stage if isinstance(stage, int) else stage[:24]):
+                    record = {'state': state, 'stage': stage, 'pid': 73191,
+                              'ready_for_new_dispatch': 'SENTINEL-READY-73191', 'task': 'GRAPH-AGENT-LAUNCH',
+                              'run': self.OBSERVED_WORKER_RUN, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST}
+                    result = self.call_observed_worker(return_value=record)
+                    self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+
+    def test_observed_worker_unshaped_task_uncertain(self):
+        values = ['', 73191, '/Users/S-73191', 'G/Users/S-73191', 'T73191' + 'X' * 115,
+                  'graph-agent-launch', '-GRAPH', '/X', '/GRAPH', 'G/X', 'GRAPH-AGENT-LAUNCH\n']
+        for task in values:
+            with self.subTest(task=task if isinstance(task, int) else task[:24]):
+                record = {'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan', 'task': task,
+                          'run': self.OBSERVED_WORKER_RUN, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST,
+                          'pid': 73191, 'ready_for_new_dispatch': 'SENTINEL-READY-73191'}
+                result = self.call_observed_worker(return_value=record)
+                self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+
+    def test_observed_worker_unshaped_run_uncertain(self):
+        values = ['', 7, 12345678, 'r' * 8 + '\n', 'run7319', 'r73191' + 'r' * 75,
+                  '/Volumes/S-73191', 'r/Users/S-73191']
+        for run in values:
+            with self.subTest(run=run if isinstance(run, int) else run[:24]):
+                record = {'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan', 'task': 'GRAPH-AGENT-LAUNCH',
+                          'run': run, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST,
+                          'pid': 73191, 'ready_for_new_dispatch': 'SENTINEL-READY-73191'}
+                result = self.call_observed_worker(return_value=record)
+                self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+
+    def test_observed_worker_unshaped_candidate_sha256_uncertain(self):
+        values = ['', [], int('1' * 64), 'a' * 64 + '\n', 'a' * 63, 'a' * 65, 'A' * 64, 'z' * 64]
+        for digest in values:
+            with self.subTest(digest=digest if isinstance(digest, (int, list)) else digest[:24]):
+                record = {'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan', 'task': 'GRAPH-AGENT-LAUNCH',
+                          'run': self.OBSERVED_WORKER_RUN, 'candidate_sha256': digest,
+                          'pid': 73191, 'ready_for_new_dispatch': 'SENTINEL-READY-73191'}
+                result = self.call_observed_worker(return_value=record)
+                self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+
+    def test_observed_worker_boundary_state_values_copied(self):
+        for state in ('S' * 64, 'S9', 'S2_REVIEW', 'REVIEW_REJECTED', 'NO_BRIDGE_RECORDX'):
+            with self.subTest(state=state):
+                record = {'state': state, 'stage': 's' * 64, 'task': 'GRAPH-AGENT-LAUNCH',
+                          'run': self.OBSERVED_WORKER_RUN, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST,
+                          'pid': 73191, 'ready_for_new_dispatch': 'SENTINEL-READY-73191'}
+                result = self.call_observed_worker(return_value=record)
+                self.assertEqual(result, {'status': 'OBSERVED', 'state': state, 'stage': 's' * 64,
+                                           'task': 'GRAPH-AGENT-LAUNCH', 'run': self.OBSERVED_WORKER_RUN,
+                                           'candidate_sha256': self.OBSERVED_WORKER_DIGEST})
+
+    def test_observed_worker_boundary_task_and_run_values_copied(self):
+        for task in ('T' + 'X' * 119, '9TASK', '7GRAPH', 'GRAPH-WAL-TRANSITION-V1'):
+            with self.subTest(task=task):
+                record = {'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan', 'task': task,
+                          'run': self.OBSERVED_WORKER_RUN, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST,
+                          'pid': 73191, 'ready_for_new_dispatch': 'SENTINEL-READY-73191'}
+                result = self.call_observed_worker(return_value=record)
+                self.assertEqual(result, {'status': 'OBSERVED', 'state': 'CANDIDATE_REVIEW_REQUIRED',
+                                           'stage': 'plan', 'task': task, 'run': self.OBSERVED_WORKER_RUN,
+                                           'candidate_sha256': self.OBSERVED_WORKER_DIGEST})
+        for run in ('r' * 8, 'r' * 80):
+            with self.subTest(run=run):
+                record = {'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan', 'task': 'GRAPH-AGENT-LAUNCH',
+                          'run': run, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST,
+                          'pid': 73191, 'ready_for_new_dispatch': 'SENTINEL-READY-73191'}
+                result = self.call_observed_worker(return_value=record)
+                self.assertEqual(result, {'status': 'OBSERVED', 'state': 'CANDIDATE_REVIEW_REQUIRED',
+                                           'stage': 'plan', 'task': 'GRAPH-AGENT-LAUNCH', 'run': run,
+                                           'candidate_sha256': self.OBSERVED_WORKER_DIGEST})
+
+    def test_observed_worker_unmocked_no_ledger_not_observed(self):
+        path = self.directory / 'graph-ge-bridge.json'
+        self.assertFalse(path.exists())
+        result = dashboard.observed_worker_view(self.directory)
+        self.assertEqual(result, {'status': 'NOT_OBSERVED', 'state': 'NO_BRIDGE_RECORD', 'stage': None,
+                                   'task': None, 'run': None, 'candidate_sha256': None})
+
+    def test_observed_worker_unmocked_candidate_review_required(self):
+        path = self.write_observed_worker_ledger(
+            {'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan',
+             'request': {'task': 'GRAPH-AGENT-LAUNCH', 'brief': 'SENTINEL-BRIEF-73191'},
+             'run_id': self.OBSERVED_WORKER_RUN, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST,
+             'provider_response': 'SENTINEL-PROVIDER-73191'})
+        try:
+            result = dashboard.observed_worker_view(self.directory)
+        finally:
+            path.unlink()
+        self.assertEqual(result, {'status': 'OBSERVED', 'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': None,
+                                   'task': 'GRAPH-AGENT-LAUNCH', 'run': self.OBSERVED_WORKER_RUN,
+                                   'candidate_sha256': self.OBSERVED_WORKER_DIGEST})
+
+    def test_observed_worker_unmocked_running_without_controller_reconciles(self):
+        path = self.write_observed_worker_ledger(
+            {'state': 'RUNNING', 'request': {'task': 'GRAPH-AGENT-LAUNCH'}, 'run_id': self.OBSERVED_WORKER_RUN,
+             'process': {'pid': 73191, 'stage': 'run'}})
+        try:
+            result = dashboard.observed_worker_view(self.directory)
+        finally:
+            path.unlink()
+        self.assertEqual(result, {'status': 'OBSERVED', 'state': 'RECONCILE_REQUIRED', 'stage': 'run',
+                                   'task': None, 'run': None, 'candidate_sha256': None})
+
+    def test_observed_worker_unmocked_running_without_stage_key_reconciles(self):
+        path = self.write_observed_worker_ledger(
+            {'state': 'RUNNING', 'request': {'task': 'GRAPH-AGENT-LAUNCH'}, 'run_id': self.OBSERVED_WORKER_RUN,
+             'process': {'pid': 73191}})
+        try:
+            result = dashboard.observed_worker_view(self.directory)
+        finally:
+            path.unlink()
+        self.assertEqual(result, {'status': 'OBSERVED', 'state': 'RECONCILE_REQUIRED', 'stage': None,
+                                   'task': None, 'run': None, 'candidate_sha256': None})
+
+    def test_observed_worker_unmocked_process_stage_unshaped_uncertain(self):
+        path = self.write_observed_worker_ledger(
+            {'state': 'RUNNING', 'request': {'task': 'GRAPH-AGENT-LAUNCH'}, 'run_id': self.OBSERVED_WORKER_RUN,
+             'process': {'pid': 73191, 'stage': 'plan/x'}})
+        try:
+            result = dashboard.observed_worker_view(self.directory)
+        finally:
+            path.unlink()
+        self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+
+    def test_observed_worker_unmocked_process_stage_float_uncertain(self):
+        payload = ('{"state": "RUNNING", "request": {"task": "GRAPH-AGENT-LAUNCH"}, "run_id": "%s", '
+                   '"process": {"pid": 73191, "stage": 1e999}}') % self.OBSERVED_WORKER_RUN
+        path = self.write_observed_worker_ledger(payload.encode('utf-8'))
+        try:
+            result = dashboard.observed_worker_view(self.directory)
+        finally:
+            path.unlink()
+        self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+
+    def test_observed_worker_unmocked_no_bridge_record_x_is_other_state(self):
+        path = self.write_observed_worker_ledger(
+            {'state': 'NO_BRIDGE_RECORDX', 'request': {'task': 'GRAPH-AGENT-LAUNCH'},
+             'run_id': self.OBSERVED_WORKER_RUN, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST})
+        try:
+            result = dashboard.observed_worker_view(self.directory)
+        finally:
+            path.unlink()
+        self.assertEqual(result, {'status': 'OBSERVED', 'state': 'NO_BRIDGE_RECORDX', 'stage': None,
+                                   'task': 'GRAPH-AGENT-LAUNCH', 'run': self.OBSERVED_WORKER_RUN,
+                                   'candidate_sha256': self.OBSERVED_WORKER_DIGEST})
+
+    def test_observed_worker_unmocked_malformed_or_ambiguous_ledgers_uncertain(self):
+        path = self.write_observed_worker_ledger({'state': 'NO_BRIDGE_RECORD'})
+        try:
+            result = dashboard.observed_worker_view(self.directory)
+        finally:
+            path.unlink()
+        self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+        path = self.write_observed_worker_ledger(b'{"state":')
+        try:
+            result = dashboard.observed_worker_view(self.directory)
+        finally:
+            path.unlink()
+        self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+        review_base = {'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan',
+                       'run_id': self.OBSERVED_WORKER_RUN, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST}
+        for request in ('SENTINEL-73191', None):
+            with self.subTest(request=request):
+                payload = dict(review_base)
+                payload['request'] = request
+                path = self.write_observed_worker_ledger(payload)
+                try:
+                    result = dashboard.observed_worker_view(self.directory)
+                finally:
+                    path.unlink()
+                self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+        payload = dict(review_base)
+        payload['request'] = {'task': 'GRAPH-AGENT-LAUNCH'}
+        payload['process'] = 'SENTINEL-73191'
+        path = self.write_observed_worker_ledger(payload)
+        try:
+            result = dashboard.observed_worker_view(self.directory)
+        finally:
+            path.unlink()
+        self.assertEqual(result, self.OBSERVED_WORKER_UNCERTAIN)
+
+    def test_authority_observed_worker_mocked_bounded(self):
+        from scripts.masterpiece import graph_ge_bridge
+        record = {'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan', 'pid': 73191,
+                  'ready_for_new_dispatch': 'SENTINEL-READY-73191', 'task': 'GRAPH-AGENT-LAUNCH',
+                  'run': self.OBSERVED_WORKER_RUN, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST,
+                  'worker_brief': 'SENTINEL-BRIEF-73191', 'provider_response': 'DO_NOT_EXPOSE'}
+        expected = {'status': 'OBSERVED', 'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan',
+                    'task': 'GRAPH-AGENT-LAUNCH', 'run': self.OBSERVED_WORKER_RUN,
+                    'candidate_sha256': self.OBSERVED_WORKER_DIGEST}
+        for bundle in (self.OBSERVED_WORKER_EARLY_BUNDLE, self.OBSERVED_WORKER_CANONICAL_BUNDLE):
+            with self.subTest(action=bundle['primary']['action']):
+                with patch.object(dashboard.controller, 'next_observation', return_value=bundle), \
+                        patch.object(dashboard.agent_topology, 'projection', return_value={}), \
+                        patch.object(graph_ge_bridge, 'status', return_value=record) as status:
+                    result = dashboard.authority_view(self.directory, 1)
+                status.assert_called_once_with(self.directory)
+                self.assertEqual(result['observed_worker'], expected)
+                dumped = json.dumps(result)
+                self.assertNotIn('73191', dumped)
+                self.assertNotIn('DO_NOT_EXPOSE', dumped)
+
+    def test_authority_observed_worker_unmocked_only_key_changes(self):
+        path = self.directory / 'graph-ge-bridge.json'
+        self.assertFalse(path.exists())
+        with patch.object(dashboard.controller, 'next_observation',
+                           return_value=self.OBSERVED_WORKER_CANONICAL_BUNDLE), \
+                patch.object(dashboard.agent_topology, 'projection', return_value={}):
+            first = dashboard.authority_view(self.directory, 1)
+        written = self.write_observed_worker_ledger(
+            {'state': 'CANDIDATE_REVIEW_REQUIRED', 'stage': 'plan', 'request': 'SENTINEL-73191',
+             'run_id': self.OBSERVED_WORKER_RUN, 'candidate_sha256': self.OBSERVED_WORKER_DIGEST})
+        try:
+            with patch.object(dashboard.controller, 'next_observation',
+                               return_value=self.OBSERVED_WORKER_CANONICAL_BUNDLE), \
+                    patch.object(dashboard.agent_topology, 'projection', return_value={}):
+                second = dashboard.authority_view(self.directory, 1)
+        finally:
+            written.unlink()
+        self.assertEqual(second['observed_worker'], self.OBSERVED_WORKER_UNCERTAIN)
+        first_rest = dict(first)
+        first_rest.pop('observed_worker')
+        second_rest = dict(second)
+        second_rest.pop('observed_worker')
+        self.assertEqual(second_rest, first_rest)
+        dumped = json.dumps(second)
+        self.assertNotIn('73191', dumped)
+        self.assertNotIn('DO_NOT_EXPOSE', dumped)
+
+    def test_authority_observed_worker_status_error_propagates(self):
+        from scripts.masterpiece import graph_ge_bridge
+        for bundle in (self.OBSERVED_WORKER_EARLY_BUNDLE, self.OBSERVED_WORKER_CANONICAL_BUNDLE):
+            with self.subTest(action=bundle['primary']['action']):
+                with patch.object(dashboard.controller, 'next_observation', return_value=bundle), \
+                        patch.object(dashboard.agent_topology, 'projection', return_value={}), \
+                        patch.object(graph_ge_bridge, 'status', side_effect=RuntimeError('SENTINEL-ERROR-73191')):
+                    with self.assertRaises(RuntimeError):
+                        dashboard.authority_view(self.directory, 1)
+
+
 class RecoverySnapshotBoundaryTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix='brightpath-snapshot-boundary-')

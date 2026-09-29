@@ -38,7 +38,10 @@ from scripts.masterpiece.graph_tasks import exact_path, is_capture_task
 LEDGER = "graph-ge-bridge.json"
 CANCEL_REQUEST = "graph-ge-cancel-request.json"
 WORKER_BRIEF = "graph-ge-worker-brief.json"
-MAX_WORKER_BRIEF = 4096
+MAX_WORKER_INSTRUCTION = 16384
+# JSON escaping at most doubles an admitted instruction (only newline and tab controls pass),
+# so every admitted instruction yields an admissible brief.
+MAX_WORKER_BRIEF = 2 * MAX_WORKER_INSTRUCTION + 4096
 LAUNCH_REVIEW_REQUEST = "graph-ge-launch-review-request.json"
 LAUNCH_REVIEW = "graph-ge-launch-review.json"
 LAUNCH_REVIEW_RECORD = "graph-ge-launch-review-record.json"
@@ -54,6 +57,11 @@ WORKER_EVENT_PROTOCOL = "GE_CLI_MANAGED_RUN_V1"
 DEFAULT_LOCAL_ENDPOINT = "http://127.0.0.1:11434/v1"  # GE's default for an unset local endpoint.
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 PROVIDER_ID = re.compile(r"[a-zA-Z0-9_-]{1,80}")
+# Hosts a reviewed policy may allow: Jev for the dual consultation, and the two
+# Anthropic hosts an installed Claude Code worker needs for its native login.
+DECISION_HOST = "api.typesafe.ai"
+POLICY_HOSTS = frozenset({DECISION_HOST, "api.anthropic.com", "claude.ai"})
+MAX_EXPORT_PATHS = 50
 WORKER_MODEL = re.compile(r"[a-zA-Z0-9_.:+/-]{1,160}")
 WORKER_EFFORT = re.compile(r"[a-zA-Z0-9_-]{1,40}")
 MAX_PROBE_OUTPUT = 256 * 1024
@@ -65,7 +73,7 @@ ADVISORY_GE_OBSERVATIONS_ENABLED = True
 FEEDBACK_ENABLED = True
 # The independently checked private manifest pins the GE build, dependencies,
 # project policy, provider profiles and distinct credential-bound launchers.
-REVIEWED_MANIFEST_SHA256 = "7b2c3c44518ad197ab744c7f0aaad6d2e8dba1caf830c1e58fecf89d53c94c87"
+REVIEWED_MANIFEST_SHA256 = "7e1c3707ea89bfacef0ca232c6ad1e70e0261fc00445a0ccefa19ac94da04186"
 
 
 def _json_bytes(value):
@@ -165,12 +173,32 @@ def _checkpoint(directory, ledger):
         _write(directory, LEDGER, ledger)
 
 
+def _exact_export_paths(paths):
+    """Exact repository-relative files only: no glob, traversal, alias or duplicate."""
+    return (isinstance(paths, list) and len(paths) <= MAX_EXPORT_PATHS
+            and all(isinstance(path, str) and path  # An absolute path has an empty first segment.
+                    and not any(char in path for char in "*?[]{}!\\")
+                    and ".." not in path.split("/") and "" not in path.split("/")
+                    and "." not in path.split("/")
+                    for path in paths)
+            and len(set(paths)) == len(paths))
+
+
 def _config():
     path = graph.ROOT / ".graph/project.json"
     if path.is_symlink() or not path.is_file():
         raise graph.GraphError("reviewed BrightPath Graph Engineering project config is missing")
-    config = graph.strict_json(path.read_bytes())
+    return _checked_config(graph.strict_json(path.read_bytes()))
+
+
+def _checked_config(config):
+    """Fail closed unless the policy keeps one local candidate writer and a closed egress set.
+
+    Exported source and extra hosts exist only for an owner-authorized installed worker;
+    dispatch additionally binds the export list to the reviewed task paths.
+    """
     policy = config.get("policy", {}) if isinstance(config, dict) else {}
+    hosts = policy.get("allowedHosts")
     identifier = config.get("projectId") if isinstance(config, dict) else None
     if (not isinstance(identifier, str) or not re.fullmatch(r"[A-Za-z0-9_-]{8,80}", identifier)
             or policy.get("publication") != "none" or policy.get("maxWorkers") != 1
@@ -180,7 +208,10 @@ def _config():
                    for item in policy["providers"])
             or len(set(policy["providers"])) != len(policy["providers"])
             or policy.get("decisionMode") not in {"shadow", "promoted"}
-            or policy.get("exportPaths") != [] or policy.get("allowedHosts") != ["api.typesafe.ai"]
+            or not _exact_export_paths(policy.get("exportPaths"))
+            or not isinstance(hosts, list) or not all(isinstance(host, str) for host in hosts)
+            or DECISION_HOST not in hosts
+            or len(set(hosts)) != len(hosts) or not set(hosts) <= POLICY_HOSTS
             or not isinstance(config.get("verification"), list) or not config["verification"]):
         raise graph.GraphError("BrightPath GE policy does not enforce local single-writer candidate mode")
     return config
@@ -321,8 +352,8 @@ def _worker_brief(directory, request, expected_sha256, name=WORKER_BRIEF):
         raise graph.GraphError("worker brief does not bind the selected task, source and paths")
     instruction = brief["instruction"]
     if (not isinstance(instruction, str) or not instruction.strip()
-            or len(instruction) > 3000 or any(ord(char) < 32 and char not in "\n\t"
-                                               for char in instruction)):
+            or len(instruction) > MAX_WORKER_INSTRUCTION
+            or any(ord(char) < 32 and char not in "\n\t" for char in instruction)):
         raise graph.GraphError("worker brief instruction is empty or unbounded")
     return instruction
 
@@ -334,14 +365,14 @@ def _instruction_file(path):
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
         info = os.fstat(stream.fileno())
         if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.getuid()
-                or info.st_mode & 0o077 or info.st_size > 3000):
+                or info.st_mode & 0o077 or info.st_size > MAX_WORKER_INSTRUCTION):
             raise graph.GraphError("worker instruction file must be private and bounded")
-        raw = stream.read(3001)
+        raw = stream.read(MAX_WORKER_INSTRUCTION + 1)
     try:
         instruction = raw.decode("utf-8")
     except UnicodeDecodeError as error:
         raise graph.GraphError("worker instruction must be UTF-8") from error
-    if (len(raw) > 3000 or not instruction.strip()
+    if (len(raw) > MAX_WORKER_INSTRUCTION or not instruction.strip()
             or any(ord(char) < 32 and char not in "\n\t" for char in instruction)):
         raise graph.GraphError("worker instruction is empty or contains controls")
     return instruction
@@ -522,10 +553,21 @@ def _select_worker(engine, config):
 def _launch_review_context(engine, dual_engine, config, selection=None):
     """Recovery passes the retained selection: it re-binds identities, never re-probes."""
     worker, record = selection if selection is not None else _select_worker(engine, config)
+    policy = config["policy"]
+    # What may leave this machine is part of what the independent reviewer approves.
     return {"regular_identity": engine["identity"], "dual_identity": dual_engine["identity"],
             "reviewed_manifest_sha256": engine["reviewed_manifest_sha256"],
             "project_id": config["projectId"], "ge_data_dir": str(engine["data_dir"]),
-            "worker": worker, "worker_selection": record}
+            "worker": worker, "worker_selection": record,
+            "export": {"paths": sorted(policy["exportPaths"]),
+                       "hosts": sorted(policy["allowedHosts"])}}
+
+
+def _refuse_export_beyond_paths(request, context):
+    """A non-local worker may receive only files inside the reviewed task paths."""
+    if (context["worker"].get("kind") != "local"
+            and not set(context["export"]["paths"]) <= set(request["paths"])):
+        raise graph.GraphError("worker export scope exceeds the reviewed task paths")
 
 
 def _dual_questions():
@@ -831,6 +873,7 @@ def prepare_launch_review(directory, owner, reviewer, handoff_id, seq, allowed_p
         _worker_brief(directory, request, worker_brief_sha256)
         request["worker_brief_sha256"] = worker_brief_sha256
         context = _launch_review_context(engine, dual_engine, config)
+        _refuse_export_beyond_paths(request, context)
         request["decision_export"] = _decision_export(request, context)
         existing = _private_file(directory, LAUNCH_REVIEW_REQUEST)
         request_id = str(uuid.uuid4())
@@ -1464,6 +1507,53 @@ class CandidateRefused(graph.GraphError):
         super().__init__("GE candidate is empty or changed an undeclared path")
 
 
+class WorkerProvenanceRefused(CandidateRefused):
+    """A succeeded run in which a worker other than the reviewed one was dispatched."""
+
+    def __init__(self, providers):
+        self.changed = []
+        self.providers = providers
+        graph.GraphError.__init__(
+            self, "GE run dispatched a worker other than the reviewed one: " + ", ".join(providers))
+
+
+def _assert_reviewed_worker(receipt, plan):
+    """GE may escalate to another permitted worker; only the reviewed worker's output is admissible.
+
+    A solution-cache replay dispatches no worker; its cache key binds the reviewed provider.
+    """
+    reviewed = plan["steps"][0]["providerId"]
+    used = sorted({str((event.get("data") or {}).get(
+                       "providerId" if event.get("type") == "attempt.started" else "provider"))
+                   for event in receipt["events"]
+                   if isinstance(event, dict) and event.get("type") in ("attempt.started", "worker.dispatched")})
+    if any(provider != reviewed for provider in used):
+        raise WorkerProvenanceRefused(used)
+
+
+def _materialized_links(root):
+    """True when Git checks tracked symlinks out as plain files holding their target."""
+    return workspace.git(root, "config", "--type=bool", "--default", "true",
+                         "--get", "core.symlinks").strip() == b"false"
+
+
+def _candidate_changes(paths, baseline_files, candidate_files, materialized):
+    """Paths whose Git entry differs between the baseline and GE's fresh worktree.
+
+    Under core.symlinks=false, `git worktree add` writes each tracked link as a 0644 file
+    holding exactly its target: the same Git entry, not a worker edit. That equivalence holds
+    only outside the reviewed paths and only byte for byte; every other difference is a change.
+    """
+    def same_entry(path, before, after):
+        return (materialized and path not in paths
+                and (before or {}).get("kind") == "symlink" and (after or {}).get("kind") == "file"
+                and after.get("mode") == 0o644
+                and after.get("sha256") == hashlib.sha256(os.fsencode(before["target"])).hexdigest())
+    return sorted(path for path in set(baseline_files) | set(candidate_files)
+                  if baseline_files.get(path) != candidate_files.get(path)
+                  and not same_entry(path, baseline_files.get(path), candidate_files.get(path)))
+
+
 def _candidate(request, value, binding, baseline, record, run, plan, data_dir, project_id):
     run_id = run.get("id") if isinstance(run, dict) else None
     if not isinstance(run_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{8,80}", run_id):
@@ -1481,8 +1571,8 @@ def _candidate(request, value, binding, baseline, record, run, plan, data_dir, p
         raise graph.GraphError("GE candidate is not a BrightPath worktree")
     candidate = workspace.snapshot(actual)
     baseline_files, changed_files = baseline["files"], candidate["files"]
-    changed = sorted(path for path in set(baseline_files) | set(changed_files)
-                     if baseline_files.get(path) != changed_files.get(path))
+    changed = _candidate_changes(request["paths"], baseline_files, changed_files,
+                                 _materialized_links(actual))
     if not changed or not set(changed) <= set(request["paths"]):
         raise CandidateRefused(changed)
     if graph.digest(workspace.snapshot(graph.ROOT)) != request["workspace_sha256"]:
@@ -1540,6 +1630,7 @@ def launch(directory, owner, handoff_id, seq, allowed_paths, launcher_path, laun
         instruction = _worker_brief(directory, request, worker_brief_sha256)
         request["worker_brief_sha256"] = worker_brief_sha256
         context = _launch_review_context(engine, dual_engine, config)
+        _refuse_export_beyond_paths(request, context)
         request["decision_export"] = _decision_export(request, context)
         _validate_launch_review(directory, request, context, launch_review_request_sha256,
                                 launch_review_sha256, record_sha256=launch_review_record_sha256)
@@ -1619,6 +1710,7 @@ def launch(directory, owner, handoff_id, seq, allowed_paths, launcher_path, laun
     receipt = _invoke(directory, ledger, engine, ["run-receipt", ledger["run_id"]])
     validate_run_receipt(receipt, run, plan, config["projectId"], engine["data_dir"])
     ledger["run_receipt_sha256"] = _write(directory, "graph-ge-run-receipt.json", receipt)
+    _assert_reviewed_worker(receipt, plan)
     proposal = _candidate(request, value, binding, baseline, record, run, plan,
                           engine["data_dir"], config["projectId"])
     fingerprint = _invoke(directory, ledger, engine, ["workspace-fingerprint", run["id"]])
@@ -1905,11 +1997,13 @@ def reconcile(directory, launcher_path, launcher_sha256, dual_launcher_path,
                       controller={"pid": os.getpid(), "birth": birth})
         _write(directory, LEDGER, ledger)
     try:
+        _assert_reviewed_worker(receipt, plan)
         proposal = _candidate(request, value, binding, baseline, record, run, plan,
                               engine["data_dir"], config["projectId"])
     except CandidateRefused as refused:
         disposition = {"kind": "GE_RUN_WITHOUT_ADMISSIBLE_CANDIDATE_V1", "run": run["id"],
                        "plan": plan["id"], "store_receipt_sha256": graph.digest(receipt),
+                       "refusal": str(refused),
                        "changed_paths": refused.changed,
                        "undeclared_paths": sorted(set(refused.changed) - set(request["paths"])),
                        "workspace": run["workspace"], "workspace_retained": True,

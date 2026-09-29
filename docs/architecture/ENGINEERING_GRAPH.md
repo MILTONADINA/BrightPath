@@ -455,7 +455,11 @@ keeps out of the Graph Engineering workspace refuse dispatch before any review
 or model spend, because capture would misread them as worker edits. Graph
 Engineering rejects every symlink its copy loop reaches, so each Git-visible
 symlink must be covered by an exact or directory exclusion and be identical to
-HEAD, or dispatch is refused before spend. A failed run whose workspace Graph
+HEAD, or dispatch is refused before spend. Under `core.symlinks=false`, Git's
+fresh worktree writes each such tracked link as a 0644 file holding exactly its
+target. Capture reads that file as the unchanged link only outside the reviewed
+paths and only byte for byte; any other kind, mode or byte difference is a
+change. A failed run whose workspace Graph
 Engineering created but never reported may be disposed only when that worktree
 is provably untouched at the dispatch HEAD; it is retained, never deleted.
 
@@ -472,6 +476,23 @@ exists, so a candidate cannot pass without its tests. A task on other paths
 extends the list through a reviewed scope before dispatch. Graph Engineering rebuilds paths the policy
 excludes from its workspace, such as `.graph/project.json`, only from HEAD. A
 reviewed change to such a path is committed before launch preparation.
+
+An owner-authorized installed worker, such as Claude Code under its native
+login, runs in Graph Engineering's proposal-only mode and never edits the
+workspace itself. Its inference leaves this machine, so the policy names the
+exact files it may receive in `exportPaths` and the closed set of hosts it may
+reach. The bridge accepts only exact repository files, and only the Jev and
+Anthropic hosts. It refuses a dispatch whose export list exceeds the reviewed
+task paths, and it shows that export scope to the launch reviewer. An installed
+client offers no enforceable monetary ceiling, so such a policy carries no
+`maxCostUsd`; its attempt, turn, token and time bounds still apply. Graph
+Engineering may escalate a failing run to another permitted worker, so the
+bridge admits a candidate only when every dispatched attempt used the reviewed
+worker. Any other run is disposed without importing its bytes. The private
+worker instruction is bounded at 16 KiB, enough to state a task's contract
+literally. The brief bound is derived from it, so every admitted instruction
+fits its brief. An installed worker's per-call output allowance is the model's
+own maximum, because a fully specified task's proposal can exceed 64K tokens.
 
 ### Version-flexible canonical detector compatibility (INV-VERIFY-052)
 

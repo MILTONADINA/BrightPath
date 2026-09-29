@@ -18,7 +18,9 @@ from scripts.masterpiece import graph_ge_bridge as bridge
 
 CLEAN_BASELINE = {"root": "/nonexistent", "files": {}, "dirty_paths": [],  # Real snapshot shape.
                   "git": {"head": "0" * 40, "object_format": "sha1"}}
-CONFIG = {"projectId": "project-123", "policy": {"excludedPaths": []}}
+CONFIG = {"projectId": "project-123",  # The fields every checked policy carries.
+          "policy": {"excludedPaths": [], "exportPaths": [], "allowedHosts": ["api.typesafe.ai"]}}
+NO_EXPORT = {"paths": [], "hosts": ["api.typesafe.ai"]}  # CONFIG's reviewed export scope.
 
 
 def selection(worker):
@@ -31,7 +33,7 @@ def selection(worker):
 
 def worker_context(worker):
     chosen, record = selection(worker)
-    return {"worker": chosen, "worker_selection": record}
+    return {"worker": chosen, "worker_selection": record, "export": NO_EXPORT}
 
 
 class GraphEngineeringBridgeTests(unittest.TestCase):
@@ -282,6 +284,46 @@ class GraphEngineeringBridgeTests(unittest.TestCase):
             with self.assertRaisesRegex(graph.GraphError, "private bounded"):
                 bridge._worker_brief(directory, request, digest)
 
+    def test_worker_instruction_bound_admits_a_specified_task_and_its_brief(self):
+        request = {**self.request(), "title": "Selected task", "handoff_head": "head-123",
+                   "graph_sha256": "c" * 64}
+        with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o700)
+            path = directory / "instruction.txt"
+
+            def instruction_file(raw):
+                if path.exists():
+                    path.unlink()
+                descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(descriptor, "wb") as stream:
+                    stream.write(raw)
+                return bridge._instruction_file(path)
+
+            # Worst case at the exact bound: every character escapes to two JSON bytes.
+            worst = b'"\n' * (bridge.MAX_WORKER_INSTRUCTION // 2)
+            self.assertEqual(len(worst), bridge.MAX_WORKER_INSTRUCTION)
+            instruction = instruction_file(worst)
+            brief = bridge._worker_brief_value(request, instruction)
+            self.assertLessEqual(len(bridge._json_bytes(brief)), bridge.MAX_WORKER_BRIEF)
+            digest = bridge._write(directory, bridge.WORKER_BRIEF, brief)
+            self.assertEqual(bridge._worker_brief(directory, request, digest), instruction)
+            with self.assertRaisesRegex(graph.GraphError, "private and bounded"):
+                instruction_file(worst + b"x")
+            real_fstat = os.fstat
+
+            def grown_after_fstat(descriptor):  # The file grows between fstat and read.
+                info = real_fstat(descriptor)
+                return os.stat_result((*info[:6], 1, *info[7:10]))
+
+            with (patch.object(bridge.os, "fstat", side_effect=grown_after_fstat),
+                  self.assertRaisesRegex(graph.GraphError, "empty or contains controls")):
+                instruction_file(worst + b"x")
+            oversized = {**brief, "instruction": "x" * (bridge.MAX_WORKER_INSTRUCTION + 1)}
+            digest = bridge._write(directory, bridge.WORKER_BRIEF, oversized)
+            with self.assertRaisesRegex(graph.GraphError, "empty or unbounded"):
+                bridge._worker_brief(directory, request, digest)
+
     def test_launch_sends_private_brief_to_worker_plan_only(self):
         request = {**self.request(), "title": "Selected task", "handoff_head": "head-123",
                    "graph_sha256": "c" * 64, "owner": "owner"}
@@ -431,6 +473,166 @@ class GraphEngineeringBridgeTests(unittest.TestCase):
             self.assertEqual(commands[1][commands[1].index("--provider") + 1], "qwen")
             self.assertEqual(bridge._read(directory, bridge.LEDGER)["state"], "PLANNED")
 
+    def test_launch_refuses_a_run_that_escalated_to_an_unreviewed_worker(self):
+        request = {**self.request(), "title": "Selected task", "handoff_head": "head-123",
+                   "graph_sha256": "c" * 64, "owner": "owner"}
+        instruction = "Make the selected read-only dashboard observation change."
+        brief = {"kind": "GRAPH_GE_WORKER_BRIEF_V1", "task": request["task"],
+                 "handoff": request["handoff"], "seq": request["seq"],
+                 "handoff_head": request["handoff_head"],
+                 "graph_sha256": request["graph_sha256"],
+                 "source_sha256": request["source_sha256"],
+                 "workspace_sha256": request["workspace_sha256"],
+                 "paths": request["paths"], "instruction": instruction}
+        with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o700)
+            digest = bridge._write(directory, bridge.WORKER_BRIEF, brief)
+            engine = {"identity": {"regular": True}, "data_dir": directory,
+                      "reviewed_manifest_sha256": "a" * 64}
+            dual_engine = {"identity": {"dual": True}}
+            profile = {"provider": "qwen", "kind": "local", "model": "qwen-code",
+                       "endpoint": None, "profile_version_sha256": "d" * 64,
+                       "event_protocol": "GE_CLI_MANAGED_RUN_V1"}
+            context = {"regular_identity": engine["identity"],
+                       "dual_identity": dual_engine["identity"],
+                       "reviewed_manifest_sha256": engine["reviewed_manifest_sha256"],
+                       "project_id": "project-123", "ge_data_dir": str(directory),
+                       **worker_context(profile)}
+            decision_export = bridge._decision_export(request, context)
+            review_request = bridge._launch_review_request(
+                {**request, "worker_brief_sha256": digest,
+                 "decision_export": decision_export}, context, "reviewer", str(uuid.uuid4()))
+            request_sha = bridge._write(directory, bridge.LAUNCH_REVIEW_REQUEST, review_request)
+            response = {"kind": "GRAPH_GE_LAUNCH_REVIEW_V2", "request_id": review_request["id"],
+                        "request_sha256": request_sha, "reviewer": "reviewer",
+                        "decision": "APPROVE", "boundary": "Candidate only",
+                        "evidence": "Exact source and profile inspected",
+                        "falsifier": "Changed source or profile", "unresolved_findings": [],
+                        "decision_export_sha256": graph.digest(decision_export)}
+            response_sha = bridge._write(directory, bridge.LAUNCH_REVIEW, response)
+            record_sha = bridge._write(directory, bridge.LAUNCH_REVIEW_RECORD,
+                                       {"kind": "GRAPH_GE_LAUNCH_REVIEW_RECORD_V1",
+                                        "request_id": review_request["id"],
+                                        "request_sha256": request_sha,
+                                        "response_sha256": response_sha,
+                                        "worker_brief_sha256": digest,
+                                        "reviewer": "reviewer", "decision": "APPROVE"})
+            choices = self.v2_result({**request, "decision_export": decision_export})
+            commands = []
+            class PlanReached(Exception):
+                pass
+            def invoke(_directory, _ledger, _engine, arguments):
+                commands.append(arguments)
+                if arguments[0] == "dual-consult":
+                    return choices
+                if arguments[0] == "plan":
+                    return {"id": "plan-12345678",
+                            "steps": [{"kind": "worker", "providerId": "qwen"}]}
+                if arguments[0] == "run":
+                    return {"id": "run-12345678", "status": "succeeded"}
+                if arguments[0] == "run-receipt":
+                    return {"run": {"id": "run-12345678"}, "events": [
+                        {"type": "attempt.started", "data": {"attempt": 1, "providerId": "qwen"}},
+                        {"type": "attempt.started", "data": {"attempt": 3, "providerId": "claude"}}]}
+                raise PlanReached()
+            with (patch.object(bridge.runtime, "lease", return_value=nullcontext()),
+                  patch.object(bridge.runtime, "process_birth", return_value="birth"),
+                  patch.object(bridge, "_config", return_value=CONFIG),
+                  patch.object(bridge, "_reviewed_engines", return_value=(engine, dual_engine)),
+                  patch.object(bridge, "_select_worker", return_value=selection(profile)),
+                  patch.object(bridge, "_assert_reviewed_engine", return_value=None),
+                  patch.object(bridge, "validate_run_receipt", side_effect=lambda receipt, *_args: receipt),
+                  patch.object(bridge, "_candidate", side_effect=AssertionError("captured foreign bytes")),
+                  patch.object(bridge, "validate_plan", side_effect=lambda plan, *_args: plan),
+                  patch.object(bridge, "_selected", return_value=(request, {}, {}, CLEAN_BASELINE, {})),
+                  patch.object(bridge, "_invoke", side_effect=invoke),
+                  patch.object(bridge, "ADVISORY_GE_OBSERVATIONS_ENABLED", False),
+                  self.assertRaisesRegex(bridge.WorkerProvenanceRefused, "claude")):
+                bridge.launch(directory, "owner", request["handoff"], request["seq"],
+                              request["paths"], None, "b" * 64, None, "c" * 64,
+                              None, directory, directory, digest, request_sha, response_sha,
+                              record_sha)
+            self.assertEqual([item[0] for item in commands], ["dual-consult", "plan", "run", "run-receipt"])
+            self.assertIsNone(bridge._read(directory, bridge.LEDGER)["candidate_sha256"])
+            self.assertFalse((directory / "graph-ge-candidate.json").exists())
+
+    def test_launch_refuses_export_beyond_reviewed_paths_before_any_model_call(self):
+        request = {**self.request(), "title": "Selected task", "handoff_head": "head-123",
+                   "graph_sha256": "c" * 64, "owner": "owner"}
+        instruction = "Make the selected read-only dashboard observation change."
+        brief = {"kind": "GRAPH_GE_WORKER_BRIEF_V1", "task": request["task"],
+                 "handoff": request["handoff"], "seq": request["seq"],
+                 "handoff_head": request["handoff_head"],
+                 "graph_sha256": request["graph_sha256"],
+                 "source_sha256": request["source_sha256"],
+                 "workspace_sha256": request["workspace_sha256"],
+                 "paths": request["paths"], "instruction": instruction}
+        with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o700)
+            digest = bridge._write(directory, bridge.WORKER_BRIEF, brief)
+            engine = {"identity": {"regular": True}, "data_dir": directory,
+                      "reviewed_manifest_sha256": "a" * 64}
+            dual_engine = {"identity": {"dual": True}}
+            profile = {"provider": "qwen", "kind": "local", "model": "qwen-code",
+                       "endpoint": None, "profile_version_sha256": "d" * 64,
+                       "event_protocol": "GE_CLI_MANAGED_RUN_V1"}
+            context = {"regular_identity": engine["identity"],
+                       "dual_identity": dual_engine["identity"],
+                       "reviewed_manifest_sha256": engine["reviewed_manifest_sha256"],
+                       "project_id": "project-123", "ge_data_dir": str(directory),
+                       **worker_context(profile)}
+            decision_export = bridge._decision_export(request, context)
+            review_request = bridge._launch_review_request(
+                {**request, "worker_brief_sha256": digest,
+                 "decision_export": decision_export}, context, "reviewer", str(uuid.uuid4()))
+            request_sha = bridge._write(directory, bridge.LAUNCH_REVIEW_REQUEST, review_request)
+            response = {"kind": "GRAPH_GE_LAUNCH_REVIEW_V2", "request_id": review_request["id"],
+                        "request_sha256": request_sha, "reviewer": "reviewer",
+                        "decision": "APPROVE", "boundary": "Candidate only",
+                        "evidence": "Exact source and profile inspected",
+                        "falsifier": "Changed source or profile", "unresolved_findings": [],
+                        "decision_export_sha256": graph.digest(decision_export)}
+            response_sha = bridge._write(directory, bridge.LAUNCH_REVIEW, response)
+            record_sha = bridge._write(directory, bridge.LAUNCH_REVIEW_RECORD,
+                                       {"kind": "GRAPH_GE_LAUNCH_REVIEW_RECORD_V1",
+                                        "request_id": review_request["id"],
+                                        "request_sha256": request_sha,
+                                        "response_sha256": response_sha,
+                                        "worker_brief_sha256": digest,
+                                        "reviewer": "reviewer", "decision": "APPROVE"})
+            choices = self.v2_result({**request, "decision_export": decision_export})
+            commands = []
+            class PlanReached(Exception):
+                pass
+            def invoke(_directory, _ledger, _engine, arguments):
+                commands.append(arguments)
+                if arguments[0] == "dual-consult":
+                    return choices
+                if arguments[0] == "plan":
+                    return {"id": "plan-12345678"}
+                raise PlanReached()
+            with (patch.object(bridge.runtime, "lease", return_value=nullcontext()),
+                  patch.object(bridge.runtime, "process_birth", return_value="birth"),
+                  patch.object(bridge, "_config", return_value={
+                      **CONFIG, "policy": {**CONFIG["policy"], "exportPaths": ["README.md"],
+                                           "allowedHosts": ["api.typesafe.ai", "api.anthropic.com"]}}),
+                  patch.object(bridge, "_reviewed_engines", return_value=(engine, dual_engine)),
+                  patch.object(bridge, "_select_worker",
+                               return_value=selection({**profile, "provider": "claude", "kind": "claude"})),
+                  patch.object(bridge, "validate_plan", side_effect=lambda plan, *_args: plan),
+                  patch.object(bridge, "_selected", return_value=(request, {}, {}, CLEAN_BASELINE, {})),
+                  patch.object(bridge, "_invoke", side_effect=invoke),
+                  patch.object(bridge, "ADVISORY_GE_OBSERVATIONS_ENABLED", False),
+                  self.assertRaisesRegex(graph.GraphError, "export scope exceeds the reviewed task paths")):
+                bridge.launch(directory, "owner", request["handoff"], request["seq"],
+                              request["paths"], None, "b" * 64, None, "c" * 64,
+                              None, directory, directory, digest, request_sha, response_sha,
+                              record_sha)
+            self.assertEqual(commands, [])
+            self.assertFalse((directory / bridge.LEDGER).exists())
+
     def test_worker_availability_drift_after_planning_prevents_run(self):
         self.drift_after_planning(lambda profile: selection({**profile, "provider": "claude",
                                                              "kind": "claude"}))
@@ -441,6 +643,42 @@ class GraphEngineeringBridgeTests(unittest.TestCase):
             return worker, {**record, "candidates": record["candidates"] + [
                 {"provider": "claude", "kind": "claude", "state": "CLIENT_UNAVAILABLE"}]}
         self.drift_after_planning(drifted)
+
+    def test_prepare_binds_and_exposes_the_installed_worker_export_scope(self):
+        request = {**self.request(), "title": "Selected task", "handoff_head": "head-123",
+                   "graph_sha256": "c" * 64, "owner": "owner"}
+        profile = {"provider": "claude", "kind": "claude", "model": "claude-sonnet-5",
+                   "profile_version_sha256": "d" * 64, "event_protocol": "GE_CLI_MANAGED_RUN_V1"}
+        hosts = ["api.typesafe.ai", "api.anthropic.com", "claude.ai"]
+        for exported, refused in ((request["paths"][:1], False), (request["paths"] + ["README.md"], True)):
+            with self.subTest(exported=exported), tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
+                directory = Path(temporary)
+                directory.chmod(0o700)
+                instruction = directory / "instruction.txt"
+                instruction.write_text("Add a read-only observed worker status.")
+                instruction.chmod(0o600)
+                engine = {"identity": {"regular": True}, "data_dir": directory,
+                          "reviewed_manifest_sha256": "a" * 64}
+                config = {**CONFIG, "policy": {**CONFIG["policy"], "exportPaths": exported,
+                                               "allowedHosts": hosts}}
+                with (patch.object(bridge.runtime, "lease", return_value=nullcontext()),
+                      patch.object(bridge, "_config", return_value=config),
+                      patch.object(bridge, "_reviewed_engines", return_value=(engine, {"identity": {"dual": True}})),
+                      patch.object(bridge, "_selected", return_value=(request, {}, {}, CLEAN_BASELINE, {})),
+                      patch.object(bridge, "_select_worker", return_value=selection(profile)),
+                      patch.object(bridge, "_invoke", side_effect=AssertionError("prepare called a model"))):
+                    call = lambda: bridge.prepare_launch_review(
+                        directory, "owner", "reviewer", request["handoff"], request["seq"],
+                        request["paths"], None, "a" * 64, None, "b" * 64,
+                        None, directory, directory, instruction)
+                    if refused:
+                        with self.assertRaisesRegex(graph.GraphError, "export scope exceeds the reviewed task paths"):
+                            call()
+                        self.assertFalse((directory / bridge.LAUNCH_REVIEW_REQUEST).exists())
+                        continue
+                    call()
+                reviewed = bridge._read(directory, bridge.LAUNCH_REVIEW_REQUEST)
+                self.assertEqual(reviewed["runtime"]["export"], {"paths": sorted(exported), "hosts": sorted(hosts)})
 
     def test_prepared_launch_review_requires_distinct_exact_approval(self):
         request = {**self.request(), "title": "Selected task", "handoff_head": "head-123",
@@ -840,6 +1078,37 @@ class GraphEngineeringBridgeTests(unittest.TestCase):
                       as refused):
                     bridge._candidate(request, {}, {}, baseline, {}, run, {}, data, "project-123")
                 self.assertEqual(refused.exception.changed, changed)
+
+    def test_capture_reads_materialized_links_as_their_git_entry(self):
+        request = self.request()
+        request.update(graph_sha256="g", workspace_sha256="w", owner="owner", seq=0)
+        exact = request["paths"][0]
+        link = {"kind": "symlink", "target": "../../.claude/skills/verify"}
+        as_file = {"kind": "file", "mode": 0o644, "size": 27, "git_blob": "8869ff6",
+                   "sha256": hashlib.sha256(b"../../.claude/skills/verify").hexdigest()}
+        baseline = {"files": {".agents/skills/verify": link, exact: {"sha256": "a"}}}
+        candidate = {"files": {".agents/skills/verify": as_file, exact: {"sha256": "b"}}}
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            run_id = "run-12345"
+            run_workspace = data / "projects" / "project-123" / "workspaces" / run_id
+            run_workspace.mkdir(parents=True)
+            run = {"id": run_id, "status": "succeeded", "workspace": str(run_workspace),
+                   "branch": "graph/" + run_id, "plan": {}}
+            for setting, changed in ((b"false\n", None), (b"true\n", [".agents/skills/verify", exact])):
+                def git_result(_root, *args):
+                    return {"symbolic-ref": b"graph/run-12345\n", "config": setting}.get(args[0], b"/same/common\n")
+                with (self.subTest(core_symlinks=setting),
+                      patch.object(bridge.workspace, "git", side_effect=git_result),
+                      patch.object(bridge.workspace, "snapshot", return_value=candidate),
+                      self.assertRaises(graph.GraphError) as raised):
+                    bridge._candidate(request, {}, {}, baseline, {}, run, {}, data, "project-123")
+                if changed is None:  # Admitted: capture moves on to the source-drift check.
+                    self.assertNotIsInstance(raised.exception, bridge.CandidateRefused)
+                    self.assertIn("workspace changed during GE run", str(raised.exception))
+                else:
+                    self.assertIsInstance(raised.exception, bridge.CandidateRefused)
+                    self.assertEqual(raised.exception.changed, changed)
 
     def test_store_receipt_binds_run_plan_branch_and_events(self):
         with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
@@ -1451,7 +1720,8 @@ class GraphEngineeringBridgeTests(unittest.TestCase):
     def test_terminal_failure_disposition_requires_no_publication(self):
         with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
             data = Path(temporary)
-            plan = {"id": "plan-123", "publication": "none"}
+            plan = {"id": "plan-123", "publication": "none",  # One reviewed worker step.
+                    "steps": [{"kind": "worker", "providerId": "qwen"}]}
             run = {"id": "run-12345", "plan": plan, "status": "failed",
                    "workspace": str(data / "projects/project-123/workspaces/run-12345"),
                    "branch": "graph/run-12345"}
@@ -1506,7 +1776,8 @@ class GraphEngineeringBridgeTests(unittest.TestCase):
                       "ge_data_dir": str(directory), "brightpath_project_id": "project-123",
                       "preflight_sha256": preflight_sha}
             bridge._write(directory, bridge.LEDGER, ledger)
-            plan = {"id": "plan-123", "publication": "none"}
+            plan = {"id": "plan-123", "publication": "none",  # One reviewed worker step.
+                    "steps": [{"kind": "worker", "providerId": "qwen"}]}
             run = {"id": "run-12345", "plan": plan, "status": "failed",
                    "workspace": str(directory / "projects/project-123/workspaces/run-12345"),
                    "branch": "graph/run-12345"}
@@ -1549,7 +1820,8 @@ class GraphEngineeringBridgeTests(unittest.TestCase):
                 "plan_id": "plan-123", "runtime_identity": {"pinned": True},
                 "ge_data_dir": str(directory), "brightpath_project_id": "project-123",
                 "preflight_sha256": preflight_sha})
-            plan = {"id": "plan-123", "publication": "none"}
+            plan = {"id": "plan-123", "publication": "none",  # One reviewed worker step.
+                    "steps": [{"kind": "worker", "providerId": "qwen"}]}
             run = {"id": "run-12345", "plan": plan, "status": "failed", "workspace": None}
             receipt = {"run": run, "events": []}
             engine = {"identity": {"pinned": True}, "data_dir": directory}
@@ -1596,7 +1868,8 @@ class GraphEngineeringBridgeTests(unittest.TestCase):
                       "process_history": [{"stage": "workspace-fingerprint", "exit_code": 0,
                                            "stdout_sha256": stdout_sha}]}
             bridge._write(directory, bridge.LEDGER, ledger)
-            plan = {"id": "plan-123", "publication": "none"}
+            plan = {"id": "plan-123", "publication": "none",  # One reviewed worker step.
+                    "steps": [{"kind": "worker", "providerId": "qwen"}]}
             run = {"id": run_id, "status": "succeeded", "plan": plan,
                    "workspace": run_workspace, "branch": "graph/" + run_id}
             receipt = {"run": run, "events": []}
@@ -1623,7 +1896,7 @@ class GraphEngineeringBridgeTests(unittest.TestCase):
                              fingerprint)
 
 
-    def reconcile_candidate(self, directory, capture_effect):
+    def reconcile_candidate(self, directory, capture_effect, events=()):
         """Reconcile a succeeded run whose candidate capture raises capture_effect."""
         request = {**self.request(), "owner": "owner", "title": "Selected task"}
         snapshot = {"files": {}}
@@ -1641,10 +1914,11 @@ class GraphEngineeringBridgeTests(unittest.TestCase):
             "plan_id": "plan-123", "runtime_identity": {"pinned": True},
             "ge_data_dir": str(directory), "brightpath_project_id": "project-123",
             "preflight_sha256": preflight_sha, "process_history": []})
-        plan = {"id": "plan-123", "publication": "none"}
+        plan = {"id": "plan-123", "publication": "none",  # One reviewed worker step.
+                    "steps": [{"kind": "worker", "providerId": "qwen"}]}
         run = {"id": run_id, "status": "succeeded", "plan": plan,
                "workspace": run_workspace, "branch": "graph/" + run_id}
-        receipt = {"run": run, "events": []}
+        receipt = {"run": run, "events": list(events)}
         engine = {"identity": {"pinned": True}, "data_dir": directory}
         with (patch.object(runtime, "lease", return_value=nullcontext()),
               patch.object(runtime, "process_birth", return_value="live"),
@@ -1701,6 +1975,96 @@ def client(kind, **override):
     return {"kind": kind, "executable": kind, "installed": True, "version": "2.1.283",
             "available": True, "authentication": "native-login", "supportsSubscription": True,
             "mode": "proposal-only", "reason": None, "limits": [], **override}
+
+
+class WorkerExportAndProvenanceTests(unittest.TestCase):
+    """An owner-authorized installed worker may see only reviewed paths, and only it may produce a candidate."""
+
+    def policy(self, **changes):
+        policy = {"publication": "none", "maxWorkers": 1, "requireDualBeforeWorker": True,
+                  "providers": ["claude", "laya", "jev"], "decisionMode": "shadow",
+                  "exportPaths": [], "allowedHosts": ["api.typesafe.ai"], **changes}
+        return {"projectId": "project-123", "policy": policy,
+                "verification": [{"image": "node:24", "argv": ["node", "-v"]}]}
+
+    def test_policy_accepts_only_a_closed_egress_set_that_keeps_jev(self):
+        for hosts in (["api.typesafe.ai"], ["api.typesafe.ai", "api.anthropic.com", "claude.ai"],
+                      ["claude.ai", "api.typesafe.ai"]):
+            with self.subTest(hosts=hosts):
+                self.assertEqual(bridge._checked_config(self.policy(allowedHosts=hosts))["policy"]["allowedHosts"],
+                                 hosts)
+        for hosts in (["api.anthropic.com"], ["api.typesafe.ai", "evil.example"],
+                      ["api.typesafe.ai", "api.typesafe.ai"], ["api.typesafe.ai", {"host": "claude.ai"}],
+                      "api.typesafe.ai", None, []):
+            with self.subTest(hosts=hosts), self.assertRaisesRegex(graph.GraphError, "single-writer"):
+                bridge._checked_config(self.policy(allowedHosts=hosts))
+
+    def test_policy_exports_only_exact_repository_files(self):
+        exact = ["scripts/masterpiece/graph_dashboard.py", "scripts/masterpiece/test_graph_dashboard.py"]
+        for paths in ([], exact, ["README.md"]):
+            with self.subTest(paths=paths):
+                self.assertEqual(bridge._checked_config(self.policy(exportPaths=paths))["policy"]["exportPaths"],
+                                 paths)
+        refused = (["scripts/*.py"], ["scripts/**"], ["../secret"], ["/etc/passwd"], ["scripts//x.py"],
+                   ["./README.md"], ["scripts/x.py/"], ["a\\b.py"], ["README.md", "README.md"], [""],
+                   [7], "README.md", None, ["f%d.py" % index for index in range(bridge.MAX_EXPORT_PATHS + 1)],
+                   ["scripts/[ab].py"], ["{a,b}.py"], ["!README.md"])
+        for paths in refused:
+            with self.subTest(paths=paths), self.assertRaisesRegex(graph.GraphError, "single-writer"):
+                bridge._checked_config(self.policy(exportPaths=paths))
+
+    def test_launch_review_context_shows_exactly_what_may_leave_this_machine(self):
+        config = self.policy(exportPaths=["b.py", "a.py"],
+                             allowedHosts=["claude.ai", "api.typesafe.ai", "api.anthropic.com"])
+        worker, record = selection({"provider": "claude", "kind": "claude", "model": "claude-sonnet-5"})
+        context = bridge._launch_review_context({"identity": {"regular": 1}, "reviewed_manifest_sha256": "a" * 64,
+                                                 "data_dir": Path("/data")},
+                                                {"identity": {"dual": 1}}, config, (worker, record))
+        self.assertEqual(context["export"], {"paths": ["a.py", "b.py"],
+                                             "hosts": ["api.anthropic.com", "api.typesafe.ai", "claude.ai"]})
+
+    def test_non_local_worker_export_stays_inside_the_reviewed_task_paths(self):
+        request = {"paths": ["scripts/masterpiece/graph_dashboard.py", "scripts/masterpiece/test_graph_dashboard.py"]}
+        claude = {"provider": "claude", "kind": "claude"}
+        inside = {"worker": claude, "export": {"paths": request["paths"][:1], "hosts": []}}
+        bridge._refuse_export_beyond_paths(request, inside)
+        bridge._refuse_export_beyond_paths(request, {**inside, "export": {"paths": [], "hosts": []}})
+        beyond = {"worker": claude, "export": {"paths": request["paths"] + ["README.md"], "hosts": []}}
+        with self.assertRaisesRegex(graph.GraphError, "export scope exceeds the reviewed task paths"):
+            bridge._refuse_export_beyond_paths(request, beyond)
+        with self.assertRaisesRegex(graph.GraphError, "export scope exceeds the reviewed task paths"):
+            bridge._refuse_export_beyond_paths(request, {**beyond, "worker": {"provider": "unknown"}})
+        # A local worker sends nothing off the machine, whatever the list says.
+        bridge._refuse_export_beyond_paths(request, {**beyond, "worker": {"provider": "qwen", "kind": "local"}})
+
+    def test_only_the_reviewed_worker_may_produce_a_candidate(self):
+        plan = {"steps": [{"kind": "worker", "providerId": "claude"}]}
+        own = [{"type": "attempt.started", "data": {"attempt": 1, "providerId": "claude"}},
+               {"type": "worker.dispatched", "data": {"provider": "claude", "model": "claude-sonnet-5"}}]
+        bridge._assert_reviewed_worker({"events": own}, plan)
+        bridge._assert_reviewed_worker({"events": [{"type": "solution.cache_hit", "data": {}}]}, plan)
+        for foreign in ([{"type": "attempt.started", "data": {"attempt": 3, "providerId": "qwen"}}],
+                        [{"type": "worker.dispatched", "data": {"provider": "qwen"}}],
+                        [{"type": "worker.dispatched", "data": {}}]):
+            with self.subTest(foreign=foreign), self.assertRaises(bridge.WorkerProvenanceRefused) as raised:
+                bridge._assert_reviewed_worker({"events": own + foreign}, plan)
+            self.assertIsInstance(raised.exception, bridge.CandidateRefused)
+            self.assertEqual(raised.exception.changed, [])
+
+    def test_escalated_worker_run_is_disposed_without_capturing_bytes(self):
+        tests = GraphEngineeringBridgeTests()
+        with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o700)
+            events = [{"type": "attempt.started", "data": {"attempt": 1, "providerId": "qwen"}},
+                      {"type": "attempt.started", "data": {"attempt": 3, "providerId": "claude"}}]
+            result = tests.reconcile_candidate(directory, AssertionError("captured foreign bytes"), events)
+            self.assertEqual(result["state"], "CANDIDATE_REFUSED_DISPOSED")
+            prefix = Path(result["archive"]).name[:-len(bridge.LEDGER)]
+            finding = bridge._read(directory, prefix + "graph-ge-reconciliation.json")
+            self.assertIn("claude", finding["refusal"])
+            self.assertEqual((finding["changed_paths"], finding["brightpath_scope_imported"]), ([], False))
+            self.assertFalse(any(directory.glob("*graph-ge-candidate.json")))
 
 
 class WorkerSelectionTests(unittest.TestCase):
@@ -2302,6 +2666,64 @@ class GeWorkspaceCaptureTests(unittest.TestCase):
             with self.assertRaisesRegex(graph.GraphError, r"\.agents/skills/y"):
                 bridge._refuse_uncapturable_paths(bridge.workspace.snapshot(root), self.config(".agents/**"))
 
+    def run_worktree(self, temporary, setting, links=()):
+        """A real GE-shaped worktree of a fresh repository, checked out under `setting`."""
+        base = Path(temporary).resolve()
+        root = base / "repo"
+        root.mkdir()
+        run = git_repo(root)
+        for name, target in links:
+            (root / name).symlink_to(target)
+        if links:
+            run("add", "-A")
+            run("commit", "-q", "-m", "links")
+        if setting is not None:
+            run("config", "core.symlinks", setting)
+        workspace_root = base / "projects/project-123/workspaces/run-12345"
+        run("worktree", "add", "-q", "-b", "graph/run-12345", str(workspace_root), "HEAD")
+        return root, workspace_root
+
+    def changes(self, root, workspace_root, paths):
+        return bridge._candidate_changes(paths, bridge.workspace.snapshot(root)["files"],
+                                         bridge.workspace.snapshot(workspace_root)["files"],
+                                         bridge._materialized_links(workspace_root))
+
+    def test_links_git_writes_as_files_are_not_worker_changes(self):
+        for setting in ("false", None, "true"):
+            with self.subTest(core_symlinks=setting), tempfile.TemporaryDirectory() as temporary:
+                root, workspace_root = self.run_worktree(temporary, setting)
+                self.assertEqual((workspace_root / ".agents/skills/x").is_symlink(), setting != "false")
+                self.assertEqual(bridge._materialized_links(workspace_root), setting == "false")
+                (workspace_root / "README.md").write_text("candidate\n")
+                self.assertEqual(self.changes(root, workspace_root, ["README.md"]), ["README.md"])
+
+    def test_materialized_link_equivalence_is_exact(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, workspace_root = self.run_worktree(
+                temporary, "false", links=((".agents/skills/u", "../../réal"),))
+            link, unicode_link = workspace_root / ".agents/skills/x", workspace_root / ".agents/skills/u"
+            self.assertEqual(unicode_link.read_bytes(), "../../réal".encode("utf-8"))
+            self.assertEqual(self.changes(root, workspace_root, ["README.md"]), [])
+            self.assertEqual(self.changes(root, workspace_root, [".agents/skills/x"]), [".agents/skills/x"])
+            link.chmod(0o755)
+            self.assertEqual(self.changes(root, workspace_root, ["README.md"]), [".agents/skills/x"])
+            link.chmod(0o644)
+            for written in (b"../../real\n", b"../../README.md", b""):
+                link.write_bytes(written)
+                with self.subTest(written=written):
+                    self.assertEqual(self.changes(root, workspace_root, ["README.md"]), [".agents/skills/x"])
+            link.unlink()
+            self.assertEqual(self.changes(root, workspace_root, ["README.md"]), [".agents/skills/x"])
+            link.write_bytes(b"../../real")
+            (workspace_root / "real/x.md").write_text("edited\n")  # Ordinary files never get the link rule.
+            self.assertEqual(self.changes(root, workspace_root, ["README.md"]), ["real/x.md"])
+        with tempfile.TemporaryDirectory() as temporary:  # A real link setting admits only real links.
+            root, workspace_root = self.run_worktree(temporary, None)
+            link = workspace_root / ".agents/skills/x"
+            link.unlink()
+            link.write_bytes(b"../../real")
+            self.assertEqual(self.changes(root, workspace_root, ["README.md"]), [".agents/skills/x"])
+
     def test_this_repository_needs_its_agent_symlinks_excluded(self):
         tracked = {}
         for record in bridge.workspace.git(graph.ROOT, "ls-files", "-s", "-z").split(b"\0"):
@@ -2332,7 +2754,8 @@ class GeWorkspaceCaptureTests(unittest.TestCase):
             expected = data / "projects/project-123/workspaces/run-12345"
             expected.parent.mkdir(parents=True)
             run("worktree", "add", "-q", "-b", "graph/run-12345", str(expected), "HEAD")
-            plan = {"id": "plan-123", "publication": "none"}
+            plan = {"id": "plan-123", "publication": "none",  # One reviewed worker step.
+                    "steps": [{"kind": "worker", "providerId": "qwen"}]}
             run_record = {"id": "run-12345", "plan": plan, "status": "failed", "workspace": None}
             events = [{"id": "start", "runId": "run-12345", "projectId": "project-123",
                        "type": "run.started", "data": {}},

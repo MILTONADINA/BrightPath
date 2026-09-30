@@ -106,6 +106,7 @@ export class BffSessionLifecycle {
     if (principal.userId !== userId) throw denied();
     const now = this.now();
     const absoluteExpiresAt = new Date(now + this.#policy.absoluteMs);
+    const idleExpiresAt = new Date(now + this.#policy.idleMs);
     const session = await this.store.create(
       attempt,
       {
@@ -114,13 +115,14 @@ export class BffSessionLifecycle {
         scope: principal.tenant_id === null ? 'identity' : 'tenant',
       },
       credentials,
-      new Date(now + this.#policy.idleMs),
+      idleExpiresAt,
       absoluteExpiresAt,
     );
     try {
       return {
         ...session,
         principal: await this.authenticator.authenticate(session.handle),
+        idleExpiresAt,
         absoluteExpiresAt,
       };
     } catch (error) {
@@ -167,6 +169,7 @@ export class BffSessionLifecycle {
       return {
         ...session,
         principal: await this.authenticator.authenticate(session.handle),
+        idleExpiresAt: idleExpiry,
         absoluteExpiresAt: claim.absoluteExpiresAt,
       };
     } catch (error) {

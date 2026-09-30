@@ -5367,6 +5367,55 @@ serialization, crash-atomic custody and account-change/clear fencing remain
 open requirements in the native custody review; this repair is not full native
 session conformance.
 
+### INV-SEC-026 — Web session transitions MUST use explicit ceremony paths under server-owned configuration
+
+**Applies to:** backend BFF web session endpoints (ADR-005), their runtime
+configuration, the ordinary cookie intake guard and the browser session DTO
+
+**Normative:** Login, current-principal, CSRF probe, refresh and logout are
+explicitly marked transition routes. Ordinary cookie intake MUST NOT
+authenticate a transition route, so refresh never requires an unexpired
+provider access token and logout uses only the revocation-only historical
+locator; every other route, including `@Public()` routes, keeps ordinary
+intake. Each transition MUST still enforce exact configured Origin, Fetch
+Metadata and, for unsafe requests with a usable cookie, the session-bound
+CSRF header, and MUST refuse any `Authorization` header. Login MUST resolve the
+identity privately before capturing its durable attempt epoch, perform provider
+I/O outside database transactions, match the verified subject to that attempt,
+and never replay ambiguous refresh material. The runtime MUST be built only
+from server-owned, bounded, frozen configuration with no lifetime, origin or
+key default: an unset enable flag yields a disabled runtime that answers 503,
+and an enabled configuration with any invalid value MUST refuse to start.
+Browser responses MUST carry only the allowlisted principal projection, the
+CSRF value and lifetimes; provider tokens, handles, raw claims and provider
+metadata MUST NOT appear in any body or header other than the opaque handle in
+`Set-Cookie`. A denied refresh MUST NOT clear the cookie, so a losing
+concurrent refresh cannot evict the winner's rotated cookie.
+
+**Falsified by:** a global intake guard that authenticates the refresh route
+and 401s an expired stored access token; a login that accepts a Bearer
+header; a logout or refresh that succeeds without the session-bound CSRF
+value; a projection that spreads the principal or emits a session id or
+token; a runtime that starts with a default origin or lifetime; or a losing
+concurrent refresh whose response sets `Max-Age=0`.
+
+**Why:** The R124 HTTP boundary checkpoint proved ordinary cookie intake but
+left the transitions unbuilt; mounting that intake globally would have made
+refresh impossible after access-token expiry and logout impossible after
+rotation, while an ad-hoc controller could have forwarded the raw principal or
+started with unreviewed defaults.
+
+**Enforced by:** `backend/src/auth/bff-web-session.http.spec.ts`,
+`backend/src/auth/bff-web-session.service.spec.ts`,
+`backend/src/auth/bff-runtime-config.helper.spec.ts`,
+`backend/src/auth/bff-web-session-projection.helper.spec.ts` and
+`backend/src/auth/bff-request-intake.http.spec.ts`, collected by the backend
+Jest suite and the canonical backend battery of gate `[28]`. The endpoint
+suite composes the real controller, intake guard, global policy guards, JWT
+verification and provider exchange over HTTP with in-memory storage doubles;
+PostgreSQL, browser, Vercel routing and AppModule activation remain separate
+evidence.
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

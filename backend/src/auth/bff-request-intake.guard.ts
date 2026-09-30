@@ -1,7 +1,9 @@
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
+import type { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import type { BffSessionAuthenticator } from './bff-session-authenticator';
 import { BFF_PRIVATE_HEADERS, BffHttpPolicy } from './bff-http-policy.helper';
+import { BFF_TRANSITION_KEY } from './bff-transition.decorator';
 
 type Principal = Awaited<ReturnType<BffSessionAuthenticator['authenticate']>>;
 // Model the actual canonical result (including nullable pretenant scope), not
@@ -26,12 +28,23 @@ export class BffRequestIntakeGuard implements CanActivate {
       BffSessionAuthenticator,
       'authenticate'
     >,
+    private readonly reflector?: Pick<Reflector, 'getAllAndOverride'>,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const http = context.switchToHttp();
     const request = http.getRequest<IntakeRequest>();
     validated.delete(request);
+    // Only an explicitly marked transition route owns its own cookie policy
+    // (refresh with an expired access token, logout by a historical handle).
+    // @Public() and every other route still receive ordinary intake.
+    if (
+      this.reflector?.getAllAndOverride<boolean>(BFF_TRANSITION_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]) === true
+    )
+      return true;
     const handle = this.policy.sessionHandle(request);
     if (handle === null) return true; // Native/anonymous intake stays separate.
     const response = http.getResponse<Response>();

@@ -202,6 +202,54 @@ in the composed application; the joined HTTP integration must do so explicitly.
 
 Design reference: [OWASP CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
 
+### Transition endpoints and runtime configuration (AUTH-WEB-AC-001/002/003/004/007)
+
+`POST auth/web-session/login`, `GET auth/web-session/current`,
+`GET auth/web-session/csrf`, `POST auth/web-session/refresh` and
+`POST auth/web-session/logout` are the explicit transition routes
+(`@BffTransition()`). The ordinary intake guard skips exactly those routes and
+no others; each applies its own contract through the reviewed policy:
+
+- Ceremony intake (login, logout, CSRF probe): single sensitive headers, no
+  `Authorization` header at all, `Sec-Fetch-Site: same-origin`, `cors`/
+  `same-origin` mode, `empty` destination, exact Origin on writes (and when
+  present on reads), and `application/json` whenever a Content-Type is
+  declared. A presented cookie is never authority; one that no longer parses
+  (for example a retired key version) counts as absent so login can replace it
+  and logout can clear it. Login revokes a presented, replaced handle only after
+  the new session exists, best effort.
+- Ordinary session intake (current, refresh): canonical cookie, mixed
+  credentials denied, CSRF mandatory on refresh. Refresh does not authenticate
+  the expired access token; `current` does, so a browser that reloads after
+  access expiry obtains the CSRF value from the probe and then refreshes.
+- Logout with a usable cookie requires the CSRF value and revokes through the
+  historical locator; with no usable cookie it only clears the cookie.
+- The CSRF probe computes the handle-bound value with no storage or provider
+  I/O; it is useless without the HttpOnly cookie the caller already holds.
+- The browser DTO is an explicit allowlist: user id, email, tenant id, scope,
+  forced-password flag, CSRF value and access/idle/absolute expiries. No token,
+  handle, raw claim or provider metadata is ever projected.
+- A denied refresh keeps the cookie: a losing concurrent claim is
+  indistinguishable from revocation and must not evict the winner's cookie.
+  Login replaces the cookie; logout clears it.
+
+Runtime configuration is server-owned and read once from the environment:
+`BFF_WEB_SESSION_ENABLED` (exactly `true`), `BFF_PORTAL_ORIGIN`,
+`SUPABASE_URL` (provider origin), `BFF_PROVIDER_API_KEY` (publishable key,
+never the service role), `BFF_PROVIDER_TIMEOUT_MS`, `BFF_SESSION_ACTIVE_KEY_ID`,
+`BFF_SESSION_KEYS` (`id:handleKey:encryptionKey` base64url 32-byte pairs, at
+most eight), `BFF_SESSION_IDLE_SECONDS`, `BFF_SESSION_ABSOLUTE_SECONDS`,
+`BFF_LOGIN_ATTEMPT_SECONDS` and `BFF_REFRESH_ATTEMPT_SECONDS`. No default
+exists for any of them; bounds are safety rails, not approved lifetimes. An
+unset flag yields a disabled runtime whose routes answer 503; an enabled but
+invalid configuration refuses to start. Refusals name the variable, never the
+value. The cookie maximum age equals the absolute lifetime. Approved production
+values, key custody and rotation rehearsal remain release evidence.
+
+Rate limits are declared per route; the global throttler meters cookie callers
+by client IP because only Bearer callers are keyed by principal. Shared-NAT
+schools therefore share the login budget; a cookie-principal tracker is open.
+
 Custody tests exercise real Node cryptography: independent instances, key
 overlap/removal, fresh nonces, tampering, row/scope/generation substitution,
 malformed/bounded inputs and redacted failure. Durable transitions additionally

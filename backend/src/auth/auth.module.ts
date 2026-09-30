@@ -25,6 +25,9 @@ import { SecurityLockoutService } from '../security/security-lockout.service';
 import { RecentReauthGuard } from './recent-reauth.guard';
 import { PasskeyController } from './passkey.controller';
 import { PasskeyService } from './passkey.service';
+import { BffWebSessionController } from './bff-web-session.controller';
+import { BffWebSessionService } from './bff-web-session.service';
+import { BffWebSessionRuntime } from './bff-web-session.runtime';
 
 @Global()
 @Module({
@@ -44,6 +47,8 @@ import { PasskeyService } from './passkey.service';
     AuthImpersonationController,
     AuthVerificationController,
     PasskeyController,
+    // ADR-005 web session transitions; disabled without server configuration.
+    BffWebSessionController,
   ],
   providers: [
     SupabaseStrategy,
@@ -57,6 +62,15 @@ import { PasskeyService } from './passkey.service';
     SecurityLockoutService,
     RecentReauthGuard,
     PasskeyService,
+    BffWebSessionService,
+    {
+      // Server-owned bounded configuration only. Unset flag → disabled runtime;
+      // an invalid enabled configuration refuses to start.
+      provide: BffWebSessionRuntime,
+      inject: [PrismaService, SupabaseStrategy],
+      useFactory: (prisma: PrismaService, strategy: SupabaseStrategy) =>
+        BffWebSessionRuntime.fromEnvironment(process.env, prisma, strategy),
+    },
     {
       provide: 'SUPABASE_CLIENT',
       useFactory: () => {

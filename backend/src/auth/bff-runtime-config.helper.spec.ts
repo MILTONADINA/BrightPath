@@ -77,6 +77,7 @@ describe('BFF server-owned runtime configuration', () => {
     [BFF_ENV.portalOrigin, 'https://user:pw@portal.brightpath.example'],
     [BFF_ENV.portalOrigin, 'https://*.vercel.app'],
     [BFF_ENV.portalOrigin, 'not a url'],
+    [BFF_ENV.portalOrigin, 'not-a-url'],
     [BFF_ENV.providerUrl, undefined],
     [BFF_ENV.providerUrl, 'https://identity.brightpath.example/auth/v1'],
     [BFF_ENV.providerApiKey, undefined],

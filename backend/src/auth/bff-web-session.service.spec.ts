@@ -285,6 +285,13 @@ describe('BFF web session service transitions', () => {
     ).toThrow(ForbiddenException);
   });
 
+  it('requires a cookie to refresh', async () => {
+    await expect(
+      service.refresh(requestWith('POST', browser), response()),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(lifecycle.refresh).not.toHaveBeenCalled();
+  });
+
   it('refreshes through the explicit transition and rotates the cookie', async () => {
     const res = response();
     const body = await service.refresh(

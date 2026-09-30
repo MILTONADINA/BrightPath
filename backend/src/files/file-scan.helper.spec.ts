@@ -80,16 +80,26 @@ function deps(
     jest.fn().mockResolvedValue({ status: 206, body: stream(PDF) });
   const updateMany =
     over.updateMany ?? jest.fn().mockResolvedValue({ count: 1 });
+  const findFirst = jest.fn().mockResolvedValue({ ingest_state: 'usable' });
   const logger = { warn: jest.fn(), error: jest.fn(), log: jest.fn() };
   const d: ScanDeps = {
-    prisma: { file_records: { updateMany } } as never,
+    prisma: { file_records: { updateMany, findFirst } } as never,
     client: { storage: { from: () => ({ list, createSignedUrl, remove }) } },
     bucket: 'uploads',
     logger: logger as unknown as Logger,
     fetchImpl,
     now: () => NOW,
   };
-  return { d, list, createSignedUrl, remove, fetchImpl, updateMany, logger };
+  return {
+    d,
+    list,
+    createSignedUrl,
+    remove,
+    fetchImpl,
+    updateMany,
+    findFirst,
+    logger,
+  };
 }
 
 describe('INV-STORAGE-004 scan helper [PENDING MIGRATION — NOT DEPLOYED: file_records.ingest_state]', () => {
@@ -525,6 +535,36 @@ describe('INV-STORAGE-004 scan helper [PENDING MIGRATION — NOT DEPLOYED: file_
       expect(remove).not.toHaveBeenCalled();
       expect(updateMany.mock.calls[0][0].data.rejection_reason).toBe(
         'object-missing',
+      );
+    });
+
+    it("reports the row's actual state, never the intended one, when the claim was lost", async () => {
+      const lost = deps({
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      });
+      await expect(
+        settleScan(lost.d, record(), { kind: 'usable' }),
+      ).resolves.toBe(
+        FileIngestState.USABLE, // the mock row happens to be usable already
+      );
+      expect(lost.findFirst).toHaveBeenCalledWith({
+        where: { id: 'file-1', tenant_id: 'tenant-1' },
+        select: { ingest_state: true },
+      });
+      lost.findFirst.mockResolvedValueOnce({ ingest_state: 'quarantined' });
+      await expect(
+        settleScan(lost.d, record(), { kind: 'unavailable', reason: 'x' }),
+      ).resolves.toBe(FileIngestState.QUARANTINED);
+      lost.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        settleScan(lost.d, record(), {
+          kind: 'rejected',
+          reason: 'object-missing',
+          bytesPresent: false,
+        }),
+      ).resolves.toBe(FileIngestState.REJECTED);
+      expect(lost.logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('lost its claim'),
       );
     });
 

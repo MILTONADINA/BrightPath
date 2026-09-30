@@ -262,7 +262,8 @@ export async function inspectClaimedFile(
 /**
  * Persist the outcome of a claimed attempt. Every write is predicated on the
  * row still being this attempt's SCAN_PENDING claim, so a reclaimed stale
- * attempt can never overwrite a later conclusive result.
+ * attempt can never overwrite a later conclusive result. When the claim was
+ * lost, the row's actual state is reported — never the intended one.
  */
 export async function settleScan(
   deps: ScanDeps,
@@ -270,31 +271,20 @@ export async function settleScan(
   outcome: ScanOutcome,
 ): Promise<FileIngestState> {
   const now = (deps.now ?? (() => new Date()))();
-  const claimed = {
-    id: record.id,
-    tenant_id: record.tenant_id,
-    ingest_state: FileIngestState.SCAN_PENDING,
-  };
   if (outcome.kind === 'unavailable') {
     deps.logger.warn(
       `File scan inconclusive for ${record.id} (attempt ${record.scan_attempts + 1}): ${outcome.reason}`,
     );
-    await deps.prisma.file_records.updateMany({
-      where: claimed,
-      data: { ingest_state: FileIngestState.QUARANTINED },
+    return applySettle(deps, record, {
+      ingest_state: FileIngestState.QUARANTINED,
     });
-    return FileIngestState.QUARANTINED;
   }
   if (outcome.kind === 'usable') {
-    await deps.prisma.file_records.updateMany({
-      where: claimed,
-      data: {
-        ingest_state: FileIngestState.USABLE,
-        scanned_at: now,
-        scan_policy_version: FILE_SCAN_POLICY_VERSION,
-      },
+    return applySettle(deps, record, {
+      ingest_state: FileIngestState.USABLE,
+      scanned_at: now,
+      scan_policy_version: FILE_SCAN_POLICY_VERSION,
     });
-    return FileIngestState.USABLE;
   }
   let bytesRemoved = !outcome.bytesPresent;
   if (outcome.bytesPresent) {
@@ -310,21 +300,46 @@ export async function settleScan(
       );
     }
   }
-  await deps.prisma.file_records.updateMany({
-    where: claimed,
-    data: {
-      ingest_state: FileIngestState.REJECTED,
-      scanned_at: now,
-      scan_policy_version: FILE_SCAN_POLICY_VERSION,
-      rejection_reason: bytesRemoved
-        ? outcome.reason
-        : `${outcome.reason};bytes-orphaned`,
-    },
-  });
   deps.logger.warn(
     `File ${record.id} rejected by ${FILE_SCAN_POLICY_VERSION}: ${outcome.reason} (bytesRemoved=${bytesRemoved})`,
   );
-  return FileIngestState.REJECTED;
+  return applySettle(deps, record, {
+    ingest_state: FileIngestState.REJECTED,
+    scanned_at: now,
+    scan_policy_version: FILE_SCAN_POLICY_VERSION,
+    rejection_reason: bytesRemoved
+      ? outcome.reason
+      : `${outcome.reason};bytes-orphaned`,
+  });
+}
+
+async function applySettle(
+  deps: ScanDeps,
+  record: ScanRecord,
+  data: {
+    ingest_state: FileIngestState;
+    scanned_at?: Date;
+    scan_policy_version?: string;
+    rejection_reason?: string;
+  },
+): Promise<FileIngestState> {
+  const applied = await deps.prisma.file_records.updateMany({
+    where: {
+      id: record.id,
+      tenant_id: record.tenant_id,
+      ingest_state: FileIngestState.SCAN_PENDING,
+    },
+    data,
+  });
+  if (applied.count === 1) return data.ingest_state;
+  deps.logger.warn(
+    `File scan settle for ${record.id} lost its claim; reporting the row's actual state`,
+  );
+  const current = await deps.prisma.file_records.findFirst({
+    where: { id: record.id, tenant_id: record.tenant_id },
+    select: { ingest_state: true },
+  });
+  return (current?.ingest_state as FileIngestState) ?? FileIngestState.REJECTED;
 }
 
 /** One complete attempt: claim → inspect → settle. Returns the final state. */

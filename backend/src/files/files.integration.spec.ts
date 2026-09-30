@@ -28,6 +28,7 @@ import { FilesController } from './files.controller';
 import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
+import { FilesScanService } from './files-scan.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
@@ -89,7 +90,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         data: [
           {
             name: 'mock.jpg',
-            metadata: { mimetype: 'image/jpeg', size: 1024 },
+            metadata: { mimetype: 'image/jpeg', size: 1024, eTag: 'etag-1' },
           },
         ],
         error: null,
@@ -165,6 +166,10 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         FilesService,
         FilesStorageService,
         FilesUploadService,
+        {
+          provide: FilesScanService,
+          useValue: { reconcileFile: jest.fn(), sweep: jest.fn() },
+        },
         { provide: SupabaseService, useValue: mockSupabaseService },
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
@@ -210,7 +215,10 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
     });
     mockSupabaseStorage.list.mockResolvedValue({
       data: [
-        { name: 'mock.jpg', metadata: { mimetype: 'image/jpeg', size: 1024 } },
+        {
+          name: 'mock.jpg',
+          metadata: { mimetype: 'image/jpeg', size: 1024, eTag: 'etag-1' },
+        },
       ],
       error: null,
     });
@@ -510,7 +518,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         data: [
           {
             name: 'valid-file.jpg',
-            metadata: { mimetype: 'image/jpeg', size: 1024 },
+            metadata: { mimetype: 'image/jpeg', size: 1024, eTag: 'etag-1' },
           },
         ],
         error: null,

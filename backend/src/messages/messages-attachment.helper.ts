@@ -2,6 +2,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { FilesStorageService } from '../files/files-storage.service';
+import { FileIngestState } from '../files/file-ingest-state';
+import { withAppliedFileSchema } from '../files/file-schema-gate.helper';
 
 const SIGNED_OBJECT_MARKER = '/storage/v1/object/sign/uploads/';
 
@@ -33,12 +35,31 @@ function attachmentNotFound(): never {
 }
 
 /**
- * INV-AUTHZ-030: a message attachment is a reference to one confirmed,
- * sender-owned, tenant-owned chat file — resolved by file id, or by the exact
- * signed-storage URL shape the read path minted. Any other URL is refused:
- * an unverified link is never persisted as uploaded evidence.
+ * INV-AUTHZ-030 / INV-STORAGE-004: a message attachment is a reference to one
+ * confirmed, USABLE, sender-owned, tenant-owned chat file — resolved by file
+ * id, or by the exact signed-storage URL shape the read path minted. Any other
+ * URL is refused, and a quarantined or rejected object is never attachable:
+ * an unverified link or uninspected bytes are never persisted as evidence.
  */
-export async function durableMessageAttachments(
+export function durableMessageAttachments(
+  prisma: PrismaService,
+  reference: AttachmentReference,
+  clientMessageId: string | undefined,
+  tenantId: string,
+  senderId: string,
+): Promise<Record<string, unknown>> {
+  return withAppliedFileSchema('Message attachment', () =>
+    resolveDurableAttachments(
+      prisma,
+      reference,
+      clientMessageId,
+      tenantId,
+      senderId,
+    ),
+  );
+}
+
+async function resolveDurableAttachments(
   prisma: PrismaService,
   reference: AttachmentReference,
   clientMessageId: string | undefined,
@@ -65,6 +86,7 @@ export async function durableMessageAttachments(
       tenant_id: tenantId,
       uploaded_by: senderId,
       category: 'chat_attachment',
+      ingest_state: FileIngestState.USABLE,
       deleted_at: null,
     },
     select: { id: true, path: true },
@@ -88,19 +110,22 @@ export async function freshMessageAttachmentUrl(
     // link; it is echoed as stored, never re-resolved.
     return (attachments?.url as string | undefined) ?? null;
   }
-  const file = await prisma.file_records.findFirst({
-    where: {
-      id: fileId,
-      tenant_id: tenantId,
-      category: 'chat_attachment',
-      deleted_at: null,
-    },
-    select: {
-      path: true,
-      file_name: true,
-      category: true,
-    },
-  });
+  const file = await withAppliedFileSchema('Message attachment read', () =>
+    prisma.file_records.findFirst({
+      where: {
+        id: fileId,
+        tenant_id: tenantId,
+        category: 'chat_attachment',
+        ingest_state: FileIngestState.USABLE,
+        deleted_at: null,
+      },
+      select: {
+        path: true,
+        file_name: true,
+        category: true,
+      },
+    }),
+  );
   if (!file) return null;
   return (
     (await storage.getSignedDownloadUrl(

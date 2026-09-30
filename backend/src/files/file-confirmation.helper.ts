@@ -3,6 +3,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { FileCategory } from './dto';
+import { FileIngestState } from './file-ingest-state';
 
 export interface ConfirmedFileData {
   tenantId: string;
@@ -11,6 +12,8 @@ export interface ConfirmedFileData {
   category: FileCategory;
   resolvedMime: string;
   resolvedSize: number;
+  /** Storage eTag of the exact object being confirmed (INV-STORAGE-004). */
+  resolvedEtag: string;
   entityType?: string;
   entityId?: string;
 }
@@ -75,6 +78,11 @@ export async function preflightFileConfirmation(
  * Consume the server-issued upload intent and create its file row in one DB
  * transaction. A path is a permanent storage-key claim: a deleted row is a
  * tombstone and can only be restored by a future explicit administrator flow.
+ *
+ * INV-STORAGE-004: confirmation lands the object in QUARANTINED only, with
+ * the eTag/size identity a later inspection must re-verify. It never marks
+ * the object usable and never attaches it. A replay returns the one existing
+ * row in whatever typed state it has reached.
  */
 export async function registerConfirmedFile(
   prisma: PrismaService,
@@ -124,6 +132,8 @@ export async function registerConfirmedFile(
         entity_type: input.entityType ?? null,
         entity_id: input.entityId ?? null,
         uploaded_by: input.requestedBy,
+        ingest_state: FileIngestState.QUARANTINED,
+        object_etag: input.resolvedEtag,
       },
     });
   });

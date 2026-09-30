@@ -88,7 +88,12 @@ describe('files-storage-gc.helper', () => {
     });
 
     expect(findFirst).toHaveBeenCalledWith({
-      where: { tenant_id: TENANT, path: PATH, deleted_at: null },
+      where: {
+        tenant_id: TENANT,
+        path: PATH,
+        deleted_at: null,
+        NOT: { ingest_state: 'rejected' },
+      },
       select: { id: true },
     });
   });
@@ -281,8 +286,16 @@ describe('files-storage-gc.helper', () => {
     const args = findMany.mock.calls[0][0];
     expect(args.take).toBe(FILE_PURGE_BATCH);
     expect(args.orderBy).toEqual({ id: 'asc' });
-    expect(args.where.deleted_at.not).toBeNull();
-    expect(args.where.deleted_at.lt).toBeInstanceOf(Date);
+    // Soft-deleted rows past retention OR rejected rows past the same window
+    // (INV-STORAGE-004); both branches share one cutoff.
+    const [softDeleted, rejected] = args.where.OR;
+    expect(softDeleted.deleted_at.not).toBeNull();
+    expect(softDeleted.deleted_at.lt).toBeInstanceOf(Date);
+    expect(rejected).toEqual({
+      ingest_state: 'rejected',
+      scanned_at: { lt: softDeleted.deleted_at.lt },
+    });
+    args.where.deleted_at = softDeleted.deleted_at;
     // ~30 days back, not "now" and not the epoch.
     const ageDays =
       (Date.now() - (args.where.deleted_at.lt as Date).getTime()) / 86_400_000;

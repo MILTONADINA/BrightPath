@@ -4587,6 +4587,54 @@ old-object and public-URL probes remain Owner Actions receipts; repository
 evidence alone is `FIXED_NOT_LIVE`, and `BP-FILE-001` remains an activation
 blocker.
 
+### INV-STORAGE-004 — A confirmed upload MUST stay quarantined until an inspection of the exact object promotes it
+
+**Applies to:** backend file confirmation, inspection, read and attachment
+paths; `file_records.ingest_state`; every business reference to a private
+upload
+
+**Normative:** Confirmation MUST register the verified object in
+`quarantined` only, recording the storage eTag and byte count that fix its
+identity, and MUST NOT mark it usable or attach it; a replayed confirmation
+MUST return the one existing row in its current typed state. Only a separately
+executed inspection operation MAY write `usable`, and only after it has
+atomically claimed the row (`quarantined`, or an abandoned `scan_pending`
+claim, to `scan_pending`), re-listed the object and found the recorded eTag
+and size unchanged, read a bounded prefix of the bytes through a server-minted
+capability, and reached a conclusive permitted verdict under the current
+policy version. A substituted, missing, empty, unsupported, signature-
+mismatched or script-bearing object MUST become `rejected` with its bytes
+removed under an observed outcome; a provider outage, timeout or refused
+capability MUST release the row to `quarantined` and count the attempt, and a
+row past the attempt cap MUST wait for review rather than promote. A read MUST
+NOT mint a download capability, and a message MUST NOT attach a file, unless
+the row is `usable`; a read of a row awaiting inspection MAY run one bounded
+attempt only after the caller's relationship is proven. Every settle write
+MUST be predicated on the attempt's own `scan_pending` claim. The `sig-v1`
+policy is byte-signature and script-bearing inspection; it is not the
+malware/content-policy decision reserved to `OWNER-FILE-001`, and this clause
+does not activate `BP-FILE-001`.
+
+**Falsified by:** a confirmation that inserts any state other than
+`quarantined` or omits the eTag; an inspection that promotes without
+re-verifying eTag and size, or that promotes on an inconclusive read; a signed
+download URL minted for a `quarantined` or `rejected` row; an attachment
+lookup without the `usable` predicate; a settle write not predicated on the
+claim; or a rejection whose storage removal result is discarded.
+
+**Why:** D3-FILE — `file-confirmation.helper.ts` created a normal record and
+`file_records` had no ingest state, so confirmed bytes were immediately
+readable and attachable with no inspection of what was actually stored.
+`API-FILE-001` requires confirmation to consume the reservation into
+quarantine and a separate operation to mark the object usable.
+
+**Enforced by:** `backend/src/files/file-scan.helper.spec.ts`,
+`backend/src/files/file-inspection.helper.spec.ts`,
+`backend/src/files/files-scan.service.spec.ts`,
+`backend/src/files/files.service.spec.ts`,
+`backend/src/files/path-safety.helper.spec.ts` and
+`backend/src/messages/messages-edge-contracts.spec.ts`.
+
 ---
 
 ## INV-STRUCT — the shape of the codebase itself

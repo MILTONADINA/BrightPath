@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
+import { FilesScanService } from './files-scan.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -19,10 +20,18 @@ interface FileRow {
   uploaded_by: string | null;
   deleted_at: Date | null;
   created_at: Date;
+  ingest_state: string;
+  object_etag: string | null;
+  scan_attempts: number;
+  scan_started_at: Date | null;
 }
 
 /**
  * PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
+ * PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20260929120000_file_ingest_lifecycle.sql
+ * PENDING-MIGRATION-COVERAGE: file_records.object_etag @ 20260929120000_file_ingest_lifecycle.sql
+ * PENDING-MIGRATION-COVERAGE: file_records.scan_attempts @ 20260929120000_file_ingest_lifecycle.sql
+ * PENDING-MIGRATION-COVERAGE: file_records.scan_started_at @ 20260929120000_file_ingest_lifecycle.sql
  * INV-CONTRACT-008 / INV-VERIFY-023: this stateful fixture models the desired
  * post-migration contract; it does not prove confirmation works in production.
  */
@@ -50,6 +59,11 @@ describe('FilesService', () => {
           uploaded_by: data.uploaded_by ?? null,
           deleted_at: null,
           created_at: new Date(),
+          // INV-STORAGE-004: confirmation lands QUARANTINED with the eTag.
+          ingest_state: data.ingest_state ?? 'quarantined',
+          object_etag: data.object_etag ?? null,
+          scan_attempts: 0,
+          scan_started_at: null,
         };
         rows.set(row.id, row);
         return Promise.resolve(row);
@@ -115,6 +129,18 @@ describe('FilesService', () => {
     },
   };
 
+  // Stand-in for the separately executed inspection (files-scan.service):
+  // an authorized read of a QUARANTINED row runs one attempt, which here
+  // promotes the row exactly like a clean sig-v1 verdict would.
+  const mockScanService = {
+    reconcileFile: jest.fn(async (id: string) => {
+      const row = rows.get(id);
+      if (row) row.ingest_state = 'usable';
+      return 'usable';
+    }),
+    sweep: jest.fn(),
+  };
+
   const mockSupabaseService = {
     getClient: jest.fn().mockReturnValue({
       storage: {
@@ -141,6 +167,7 @@ describe('FilesService', () => {
         FilesService,
         FilesStorageService,
         FilesUploadService,
+        { provide: FilesScanService, useValue: mockScanService },
         { provide: SupabaseService, useValue: mockSupabaseService },
         { provide: PrismaService, useValue: mockPrismaService },
       ],
@@ -267,7 +294,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.jpg',
-                  metadata: { mimetype: 'image/jpeg', size: 1024 },
+                  metadata: {
+                    mimetype: 'image/jpeg',
+                    size: 1024,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -307,7 +338,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.jpg',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -424,7 +459,7 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'evil.jpg',
-                  metadata: { mimetype: 'text/html', size: 64 },
+                  metadata: { mimetype: 'text/html', size: 64, eTag: 'etag-1' },
                 },
               ],
               error: null,
@@ -466,7 +501,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'big.jpg',
-                  metadata: { mimetype: 'image/jpeg', size: sixMB },
+                  metadata: {
+                    mimetype: 'image/jpeg',
+                    size: sixMB,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -503,7 +542,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'ok.jpg',
-                  metadata: { mimetype: 'image/jpeg', size: 2048 },
+                  metadata: {
+                    mimetype: 'image/jpeg',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -543,7 +586,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -586,7 +633,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -630,7 +681,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -679,7 +734,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -725,7 +784,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -895,6 +958,118 @@ describe('FilesService', () => {
       ).rejects.toThrow(/not found/i);
     });
 
+    it('confirms into QUARANTINED with the object eTag and no signed URL (INV-STORAGE-004)', async () => {
+      const confirmed = await seedFile('uploader-1');
+      expect(confirmed.ingestState).toBe('quarantined');
+      expect(confirmed.signedUrl).toBeUndefined();
+      expect(rows.get(confirmed.id)!.object_etag).toBe('etag-1');
+      expect(mockScanService.reconcileFile).not.toHaveBeenCalled();
+    });
+
+    it('replays confirmation to the one existing row in its current typed state', async () => {
+      const confirmed = await seedFile('uploader-1');
+      rows.get(confirmed.id)!.ingest_state = 'usable';
+      const replay = await service.confirmUpload(
+        { path: confirmed.path, category: 'document' as any },
+        'tenant-1',
+        'uploader-1',
+        'report.pdf',
+        'application/pdf',
+        2048,
+      );
+      expect(replay.id).toBe(confirmed.id);
+      expect(replay.ingestState).toBe('usable');
+      expect(rows.size).toBe(1);
+    });
+
+    it('runs one bounded inspection on an authorized read and mints the URL only once USABLE', async () => {
+      const confirmed = await seedFile('uploader-1');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'uploader-1',
+        roles: ['teacher'],
+      });
+      expect(mockScanService.reconcileFile).toHaveBeenCalledWith(
+        confirmed.id,
+        'tenant-1',
+      );
+      expect(result.ingestState).toBe('usable');
+      expect(result.signedUrl).toBe('https://signed/dl');
+    });
+
+    it('returns QUARANTINED without a signed URL when the inspection is inconclusive', async () => {
+      const confirmed = await seedFile('uploader-1');
+      mockScanService.reconcileFile.mockResolvedValueOnce('quarantined');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'uploader-1',
+        roles: ['teacher'],
+      });
+      expect(result.ingestState).toBe('quarantined');
+      expect(result.signedUrl).toBeUndefined();
+      expect(
+        mockSupabaseService.getClient().storage.from().createSignedUrl,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('never inspects or signs a REJECTED object', async () => {
+      const rejected = await seedFile('uploader-1');
+      rows.get(rejected.id)!.ingest_state = 'rejected';
+      const result = await service.getFile(rejected.id, 'tenant-1', {
+        userId: 'uploader-1',
+        roles: ['teacher'],
+      });
+      expect(result.ingestState).toBe('rejected');
+      expect(result.signedUrl).toBeUndefined();
+      expect(mockScanService.reconcileFile).not.toHaveBeenCalled();
+      expect(
+        mockSupabaseService.getClient().storage.from().createSignedUrl,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('never re-inspects a row past the attempt cap; it stays QUARANTINED for review', async () => {
+      const capped = await seedFile('uploader-1');
+      rows.get(capped.id)!.scan_attempts = 5;
+      const result = await service.getFile(capped.id, 'tenant-1', {
+        userId: 'uploader-1',
+        roles: ['teacher'],
+      });
+      expect(result.ingestState).toBe('quarantined');
+      expect(result.signedUrl).toBeUndefined();
+      expect(mockScanService.reconcileFile).not.toHaveBeenCalled();
+    });
+
+    it('does not re-run the inspection for a USABLE row', async () => {
+      const confirmed = await seedFile('uploader-1');
+      rows.get(confirmed.id)!.ingest_state = 'usable';
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'uploader-1',
+        roles: ['teacher'],
+      });
+      expect(mockScanService.reconcileFile).not.toHaveBeenCalled();
+      expect(result.signedUrl).toBe('https://signed/dl');
+    });
+
+    it('does not run the inspection for an unrelated caller (404 first)', async () => {
+      const confirmed = await seedFile('uploader-1');
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'stranger',
+          roles: ['owner'],
+        }),
+      ).rejects.toThrow(/not found/i);
+      expect(mockScanService.reconcileFile).not.toHaveBeenCalled();
+    });
+
+    it('fails closed with a 503 naming the lifecycle migration when its columns are absent', async () => {
+      mockPrismaService.file_records.findFirst.mockRejectedValueOnce(
+        Object.assign(new Error('column does not exist'), { code: 'P2022' }),
+      );
+      await expect(
+        service.getFile('any', 'tenant-1', { userId: 'u', roles: ['teacher'] }),
+      ).rejects.toMatchObject({
+        migration: '20260929120000_file_ingest_lifecycle.sql',
+      });
+    });
+
     it('404s when caller has no roles and did not upload the file', async () => {
       const confirmed = await seedFile('someone-else');
       await expect(
@@ -916,7 +1091,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -962,7 +1141,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -1180,7 +1363,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { size: 9999, mimetype: 'application/pdf' },
+                  metadata: {
+                    size: 9999,
+                    mimetype: 'application/pdf',
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -1213,7 +1400,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -1254,7 +1445,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'some-other-uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 11 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 11,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -1336,7 +1531,10 @@ describe('FilesService', () => {
         uploaded_by: null, // ?? ''
         created_at: new Date('2026-01-01T00:00:00.000Z'),
         deleted_at: null, // ?. ... ?? null
+        ingest_state: 'quarantined',
       });
+      expect(dto.ingestState).toBe('quarantined');
+      expect(dto.signedUrl).toBeUndefined();
       expect(dto.category).toBe('document');
       expect(dto.url).toBe('');
       expect(dto.entityType).toBeUndefined();
@@ -1363,7 +1561,9 @@ describe('FilesService', () => {
         uploaded_by: 'user-9',
         created_at: new Date('2026-01-01T00:00:00.000Z'),
         deleted_at: new Date('2026-02-01T00:00:00.000Z'),
+        ingest_state: 'usable',
       });
+      expect(dto.ingestState).toBe('usable');
       expect(dto.deletedAt).toBe('2026-02-01T00:00:00.000Z');
       expect(dto.entityType).toBe('student');
       expect(dto.entityId).toBe('stu-1');

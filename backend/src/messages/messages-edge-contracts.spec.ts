@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { PrismaService } from '../prisma/prisma.service';
+import { PendingMigrationException } from '../common/pending-schema.helper';
 import {
   classifyConversationRelationshipTargets,
   assertConversationTenantPolicy,
@@ -153,6 +154,7 @@ describe('message attachment and query edges', () => {
         tenant_id: 'tenant-1',
         uploaded_by: 'sender-1',
         category: 'chat_attachment',
+        ingest_state: 'usable',
         deleted_at: null,
       },
       select: { id: true, path: true },
@@ -166,6 +168,49 @@ describe('message attachment and query edges', () => {
         'sender-1',
       ),
     ).rejects.toMatchObject({ code: 'FILE.NOT_FOUND' });
+  });
+
+  it('refuses to attach a file that is not USABLE — quarantined bytes are never evidence (INV-STORAGE-004)', async () => {
+    const findFirst = jest.fn(
+      async ({ where }: { where: Record<string, unknown> }) =>
+        where.ingest_state === 'usable' ? null : { id: 'file-q', path: 'p' },
+    );
+    await expect(
+      durableMessageAttachments(
+        { file_records: { findFirst } } as unknown as PrismaService,
+        { attachmentFileId: 'file-q' },
+        'client-message-1',
+        'tenant-1',
+        'sender-1',
+      ),
+    ).rejects.toMatchObject({ code: 'FILE.NOT_FOUND' });
+    expect(findFirst.mock.calls[0][0].where.ingest_state).toBe('usable');
+  });
+
+  it('fails closed with a 503 naming the lifecycle migration when its columns are absent', async () => {
+    const p2022 = Object.assign(new Error('column does not exist'), {
+      code: 'P2022',
+    });
+    const prisma = {
+      file_records: { findFirst: jest.fn().mockRejectedValue(p2022) },
+    } as unknown as PrismaService;
+    await expect(
+      durableMessageAttachments(
+        prisma,
+        { attachmentFileId: 'file-1' },
+        'c',
+        't',
+        's',
+      ),
+    ).rejects.toBeInstanceOf(PendingMigrationException);
+    await expect(
+      freshMessageAttachmentUrl(
+        prisma,
+        { getSignedDownloadUrl: jest.fn() } as never,
+        { fileId: 'file-1' },
+        't',
+      ),
+    ).rejects.toBeInstanceOf(PendingMigrationException);
   });
 
   it('returns only the client id when no attachment reference is supplied', async () => {

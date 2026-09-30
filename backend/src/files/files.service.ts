@@ -5,7 +5,11 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { RequestUploadUrlDto, ConfirmUploadDto, FileResponseDto } from './dto';
 import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
+import { FilesScanService } from './files-scan.service';
 import { callerMayReadFile, FileReadCaller } from './file-read-authz.helper';
+import { FileIngestState } from './file-ingest-state';
+import { isScanClaimable } from './file-scan.helper';
+import { withAppliedFileSchema } from './file-schema-gate.helper';
 
 export type { FileReadCaller } from './file-read-authz.helper';
 
@@ -21,6 +25,7 @@ export class FilesService {
     private readonly prisma: PrismaService,
     private readonly storageService: FilesStorageService,
     private readonly uploadService: FilesUploadService,
+    private readonly scanService: FilesScanService,
   ) {}
 
   // ── Delegated to FilesUploadService ──
@@ -55,7 +60,17 @@ export class FilesService {
 
   // ── Local: read from the persistent file_records table ──
 
-  async getFile(
+  getFile(
+    fileId: string,
+    tenantId: string,
+    caller: FileReadCaller,
+  ): Promise<FileResponseDto> {
+    return withAppliedFileSchema('File read', () =>
+      this.readGuarded(fileId, tenantId, caller),
+    );
+  }
+
+  private async readGuarded(
     fileId: string,
     tenantId: string,
     caller: FileReadCaller,
@@ -79,16 +94,29 @@ export class FilesService {
       );
     }
 
-    // Only now — after tenant + relationship both pass — mint a short-lived
-    // signed URL so the (private) bucket bytes are gated by the same guard as
-    // the metadata. The stored record.url is intentionally empty; the permanent
-    // public link was removed so the bytes are never world-readable (SEC).
-    const signedUrl = await this.storageService.getSignedDownloadUrl(
-      record.path,
-      record.file_name,
-      record.category,
-    );
+    // INV-STORAGE-004: an authorized read of a row still awaiting inspection
+    // runs one bounded attempt; only that inspection can produce USABLE.
+    let state = record.ingest_state as FileIngestState;
+    if (isScanClaimable(record, new Date())) {
+      state = await this.scanService.reconcileFile(record.id, tenantId);
+    }
 
-    return this.storageService.toResponse(record, signedUrl);
+    // Only now — after tenant + relationship + USABLE all pass — mint a
+    // short-lived signed URL so the (private) bucket bytes are gated by the
+    // same guard as the metadata. Quarantined and rejected objects are never
+    // readable; the stored record.url is intentionally empty (SEC).
+    const signedUrl =
+      state === FileIngestState.USABLE
+        ? await this.storageService.getSignedDownloadUrl(
+            record.path,
+            record.file_name,
+            record.category,
+          )
+        : undefined;
+
+    return this.storageService.toResponse(
+      { ...record, ingest_state: state },
+      signedUrl,
+    );
   }
 }

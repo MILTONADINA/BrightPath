@@ -20,7 +20,8 @@ part 'file_response_dto.g.dart';
 /// * [fileSize] - File size in bytes
 /// * [category] - Upload category
 /// * [url] - Storage URL for the file. Empty for new uploads — the private bucket is not world-readable; use signedUrl from GET /files/:id to download.
-/// * [signedUrl] - Short-lived signed download URL (≈1h TTL), generated per-request only after the tenant/ownership guard passes. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.
+/// * [ingestState] - Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.
+/// * [signedUrl] - Short-lived signed download URL (≈1h TTL), generated per-request only after the relationship guard passes AND ingestState is usable. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.
 /// * [entityType] - Entity type this file is associated with
 /// * [entityId] - UUID of the associated entity
 /// * [uploadedBy] - User who uploaded the file
@@ -62,7 +63,12 @@ abstract class FileResponseDto
   @BuiltValueField(wireName: r'url')
   String get url;
 
-  /// Short-lived signed download URL (≈1h TTL), generated per-request only after the tenant/ownership guard passes. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.
+  /// Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.
+  @BuiltValueField(wireName: r'ingestState')
+  FileResponseDtoIngestStateEnum get ingestState;
+  // enum ingestStateEnum {  quarantined,  scan_pending,  usable,  rejected,  };
+
+  /// Short-lived signed download URL (≈1h TTL), generated per-request only after the relationship guard passes AND ingestState is usable. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.
   @BuiltValueField(wireName: r'signedUrl')
   String? get signedUrl;
 
@@ -152,6 +158,11 @@ class _$FileResponseDtoSerializer
       object.url,
       specifiedType: const FullType(String),
     );
+    yield r'ingestState';
+    yield serializers.serialize(
+      object.ingestState,
+      specifiedType: const FullType(FileResponseDtoIngestStateEnum),
+    );
     if (object.signedUrl != null) {
       yield r'signedUrl';
       yield serializers.serialize(
@@ -218,126 +229,108 @@ class _$FileResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'tenantId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.tenantId = valueDes;
           break;
         case r'path':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.path = valueDes;
           break;
         case r'filename':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.filename = valueDes;
           break;
         case r'mimeType':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.mimeType = valueDes;
           break;
         case r'fileSize':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.fileSize = valueDes;
           break;
         case r'category':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(FileResponseDtoCategoryEnum),
-                  )
-                  as FileResponseDtoCategoryEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FileResponseDtoCategoryEnum),
+          ) as FileResponseDtoCategoryEnum;
           result.category = valueDes;
           break;
         case r'url':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.url = valueDes;
           break;
+        case r'ingestState':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FileResponseDtoIngestStateEnum),
+          ) as FileResponseDtoIngestStateEnum;
+          result.ingestState = valueDes;
+          break;
         case r'signedUrl':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.signedUrl = valueDes;
           break;
         case r'entityType':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.entityType = valueDes;
           break;
         case r'entityId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.entityId = valueDes;
           break;
         case r'uploadedBy':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.uploadedBy = valueDes;
           break;
         case r'createdAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.createdAt = valueDes;
           break;
         case r'deletedAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.deletedAt = valueDes;
           break;
@@ -400,4 +393,36 @@ class FileResponseDtoCategoryEnum extends EnumClass {
       _$fileResponseDtoCategoryEnumValues;
   static FileResponseDtoCategoryEnum valueOf(String name) =>
       _$fileResponseDtoCategoryEnumValueOf(name);
+}
+
+class FileResponseDtoIngestStateEnum extends EnumClass {
+  /// Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.
+  @BuiltValueEnumConst(wireName: r'quarantined')
+  static const FileResponseDtoIngestStateEnum quarantined =
+      _$fileResponseDtoIngestStateEnum_quarantined;
+
+  /// Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.
+  @BuiltValueEnumConst(wireName: r'scan_pending')
+  static const FileResponseDtoIngestStateEnum scanPending =
+      _$fileResponseDtoIngestStateEnum_scanPending;
+
+  /// Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.
+  @BuiltValueEnumConst(wireName: r'usable')
+  static const FileResponseDtoIngestStateEnum usable =
+      _$fileResponseDtoIngestStateEnum_usable;
+
+  /// Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.
+  @BuiltValueEnumConst(wireName: r'rejected')
+  static const FileResponseDtoIngestStateEnum rejected =
+      _$fileResponseDtoIngestStateEnum_rejected;
+
+  static Serializer<FileResponseDtoIngestStateEnum> get serializer =>
+      _$fileResponseDtoIngestStateEnumSerializer;
+
+  const FileResponseDtoIngestStateEnum._(String name) : super(name);
+
+  static BuiltSet<FileResponseDtoIngestStateEnum> get values =>
+      _$fileResponseDtoIngestStateEnumValues;
+  static FileResponseDtoIngestStateEnum valueOf(String name) =>
+      _$fileResponseDtoIngestStateEnumValueOf(name);
 }

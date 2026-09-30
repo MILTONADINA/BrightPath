@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { STORAGE_BUCKET } from './files-storage.service';
 import { purgeExpiredFileObjects } from './files-storage-gc.helper';
+import { FilesScanService } from './files-scan.service';
 
 jest.mock('./files-storage-gc.helper', () => ({
   purgeExpiredFileObjects: jest.fn(),
@@ -27,6 +28,7 @@ const purge = purgeExpiredFileObjects as jest.Mock;
  */
 describe('FilesCronController', () => {
   let controller: FilesCronController;
+  const scanService = { sweep: jest.fn(), reconcileFile: jest.fn() };
   let getClient: jest.Mock;
   let prisma: PrismaService;
   const storageClient = { storage: { from: jest.fn() } };
@@ -42,6 +44,7 @@ describe('FilesCronController', () => {
       providers: [
         { provide: PrismaService, useValue: prisma },
         { provide: SupabaseService, useValue: { getClient } },
+        { provide: FilesScanService, useValue: scanService },
       ],
     }).compile();
 
@@ -85,5 +88,22 @@ describe('FilesCronController', () => {
     const result = await controller.run();
 
     expect(result).toEqual({ ok: true, scanned: 0, purged: 0, failed: 0 });
+  });
+
+  it('GET internal/cron/file-scan runs the bounded inspection sweep and reports its totals', async () => {
+    scanService.sweep.mockResolvedValueOnce({
+      scanned: 3,
+      usable: 1,
+      rejected: 1,
+      inconclusive: 1,
+    });
+    await expect(controller.scan()).resolves.toEqual({
+      ok: true,
+      scanned: 3,
+      usable: 1,
+      rejected: 1,
+      inconclusive: 1,
+    });
+    expect(scanService.sweep).toHaveBeenCalledWith();
   });
 });

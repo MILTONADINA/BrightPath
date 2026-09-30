@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { FileCategory } from './upload-url.dto';
+import { FileIngestState } from '../file-ingest-state';
 
 /**
  * Response DTO representing a file record stored in the database.
@@ -56,11 +57,22 @@ export class FileResponseDto {
   })
   url!: string;
 
+  @ApiProperty({
+    description:
+      'Ingest lifecycle state. Confirmation always returns quarantined; only ' +
+      'an inspection of the exact stored object promotes to usable. A file ' +
+      'is readable and attachable only when usable; rejected is final.',
+    enum: FileIngestState,
+    example: FileIngestState.QUARANTINED,
+  })
+  ingestState!: FileIngestState;
+
   @ApiPropertyOptional({
     description:
       'Short-lived signed download URL (≈1h TTL), generated per-request only ' +
-      'after the tenant/ownership guard passes. Present on the guarded read ' +
-      '(GET /files/:id); absent on confirm. Clients must re-fetch when it expires.',
+      'after the relationship guard passes AND ingestState is usable. Present ' +
+      'on the guarded read (GET /files/:id); absent on confirm. Clients must ' +
+      're-fetch when it expires.',
     example:
       'https://xyz.supabase.co/storage/v1/object/sign/uploads/...?token=...',
   })

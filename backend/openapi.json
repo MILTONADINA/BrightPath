@@ -90998,9 +90998,20 @@
             "description": "Storage URL for the file. Empty for new uploads — the private bucket is not world-readable; use signedUrl from GET /files/:id to download.",
             "example": ""
           },
+          "ingestState": {
+            "type": "string",
+            "description": "Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.",
+            "enum": [
+              "quarantined",
+              "scan_pending",
+              "usable",
+              "rejected"
+            ],
+            "example": "quarantined"
+          },
           "signedUrl": {
             "type": "string",
-            "description": "Short-lived signed download URL (≈1h TTL), generated per-request only after the tenant/ownership guard passes. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.",
+            "description": "Short-lived signed download URL (≈1h TTL), generated per-request only after the relationship guard passes AND ingestState is usable. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.",
             "example": "https://xyz.supabase.co/storage/v1/object/sign/uploads/...?token=..."
           },
           "entityType": {
@@ -91039,6 +91050,7 @@
           "fileSize",
           "category",
           "url",
+          "ingestState",
           "uploadedBy",
           "createdAt"
         ]

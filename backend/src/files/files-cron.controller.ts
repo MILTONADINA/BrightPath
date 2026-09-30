@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { STORAGE_BUCKET } from './files-storage.service';
 import { purgeExpiredFileObjects } from './files-storage-gc.helper';
+import { FilesScanService } from './files-scan.service';
 
 /**
  * Internal scheduled-task endpoint: destroy the storage objects of files that
@@ -28,7 +29,26 @@ export class FilesCronController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly supabase: SupabaseService,
+    private readonly scanService: FilesScanService,
   ) {}
+
+  /**
+   * GET /api/v1/internal/cron/file-scan — the separately executed inspection
+   * sweep of INV-STORAGE-004: reconciles rows still QUARANTINED (or holding an
+   * abandoned SCAN_PENDING claim) through the current policy version. Bounded
+   * per run; the only writer of USABLE besides the read-triggered reconcile.
+   */
+  @Get('file-scan')
+  async scan(): Promise<{
+    ok: true;
+    scanned: number;
+    usable: number;
+    rejected: number;
+    inconclusive: number;
+  }> {
+    const result = await this.scanService.sweep();
+    return { ok: true, ...result };
+  }
 
   @Get('file-purge')
   async run(): Promise<{

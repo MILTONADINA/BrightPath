@@ -8,7 +8,7 @@ const logger = new Logger('PathSafety');
 /** Storage object listing entry shape (only the fields we read). */
 interface StorageListEntry {
   name: string;
-  metadata?: { size?: number; mimetype?: string } | null;
+  metadata?: { size?: number; mimetype?: string; eTag?: string } | null;
 }
 
 /**
@@ -41,7 +41,7 @@ export function resolveStoredObjectMeta(
   objectName: string,
   clientMime: string,
   clientSize: number,
-): { resolvedMime: string; resolvedSize: number } {
+): { resolvedMime: string; resolvedSize: number; resolvedEtag: string } {
   const claimed = { claimedMimeType: clientMime, claimedSize: clientSize };
 
   if (!Array.isArray(fileList)) {
@@ -78,8 +78,19 @@ export function resolveStoredObjectMeta(
       { path: objectName, reason: 'storage-metadata-missing', ...claimed },
     );
   }
+  // INV-STORAGE-004: the object's identity is fixed at confirmation. A later
+  // inspection may promote only the object whose eTag and size still match,
+  // so a listing without an eTag cannot be confirmed (fail closed).
+  const eTag = meta?.eTag;
+  if (typeof eTag !== 'string' || eTag.length === 0) {
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      'Could not verify the uploaded object in storage. Please retry the confirmation.',
+      { path: objectName, reason: 'storage-etag-missing', ...claimed },
+    );
+  }
 
-  return { resolvedMime: mimetype, resolvedSize: size };
+  return { resolvedMime: mimetype, resolvedSize: size, resolvedEtag: eTag };
 }
 
 /**

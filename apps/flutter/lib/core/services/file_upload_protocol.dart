@@ -32,7 +32,7 @@ class FileUploadProtocol {
     );
     final expiresIn = presigned['expiresIn'];
     return FileUploadCheckpoint(
-      path: presigned['path'] as String,
+      reservationId: presigned['reservationId'] as String,
       category: category,
       fileName: fileName,
       mimeType: mimeType,
@@ -70,7 +70,8 @@ class FileUploadProtocol {
     bool preserveDioException = false,
   }) {
     return _http.confirmUpload(
-      path: checkpoint.path,
+      reservationId: checkpoint.reservationId,
+      path: checkpoint.reservationId == null ? checkpoint.path : null,
       category: checkpoint.category,
       fileName: checkpoint.fileName,
       mimeType: checkpoint.mimeType,

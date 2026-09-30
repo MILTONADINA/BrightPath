@@ -44,8 +44,8 @@ class _CommittedDropApiClient extends ApiClient {
         requestOptions: RequestOptions(path: path),
         statusCode: 200,
         data: <String, dynamic>{
+          'reservationId': 'reservation-response-lost',
           'uploadUrl': uploadUrl,
-          'path': 'tenant/uploads/response-lost.jpg',
           'expiresIn': 600,
         } as T,
       );
@@ -136,9 +136,8 @@ class _CheckpointProtocol implements FileUploadProtocol {
     onStep?.call('reserve');
     reserveCalls++;
     return FileUploadCheckpoint(
-      path: reserveCalls == 1
-          ? 'tenant/uploads/stable-path.jpg'
-          : 'tenant/uploads/stable-path-$reserveCalls.jpg',
+      reservationId:
+          reserveCalls == 1 ? 'reservation-1' : 'reservation-$reserveCalls',
       category: 'chat_attachment',
       fileName: 'camera.jpg',
       mimeType: 'image/jpeg',
@@ -162,7 +161,8 @@ class _CheckpointProtocol implements FileUploadProtocol {
     onStep?.call('put');
     beforeUpload?.call();
     uploadCalls++;
-    putPaths.add(checkpoint.path);
+    // Opaque reservation ids only: a checkpoint never carries a provider path.
+    putPaths.add(checkpoint.reservationId ?? checkpoint.path!);
     if (failPutOnce && uploadCalls == 1) {
       throw DioException(
         requestOptions: RequestOptions(path: checkpoint.uploadUrl!),
@@ -341,10 +341,12 @@ void main() {
       currentTenantId: () => tenantId,
       currentUserId: () => userId,
       protocol: protocol,
-      outbox: FileUploadOutbox(directory: () {
-        if (!directoryRequested.isCompleted) directoryRequested.complete();
-        return releaseDirectory.future;
-      },),
+      outbox: FileUploadOutbox(
+        directory: () {
+          if (!directoryRequested.isCompleted) directoryRequested.complete();
+          return releaseDirectory.future;
+        },
+      ),
     );
 
     final upload = service.upload(source);
@@ -398,7 +400,8 @@ void main() {
     await restartedQueue.init();
     final operation = restartedQueue.pending.single;
     final staged = File(operation.data['filePath'] as String);
-    expect(operation.data['uploadedPath'], 'tenant/uploads/stable-path.jpg');
+    expect(operation.data['uploadReservationId'], 'reservation-1');
+    expect(operation.data.containsKey('uploadUrl'), isFalse);
     expect(operation.data.containsKey('confirmedFileId'), isFalse);
     expect(protocol.uploadCalls, 1);
     expect(staged.existsSync(), isTrue);
@@ -499,7 +502,7 @@ void main() {
     expect(protocol.reserveCalls, 1);
     expect(protocol.uploadCalls, 2);
     expect(protocol.confirmCalls, 2);
-    expect(protocol.putPaths.toSet(), {'tenant/uploads/stable-path.jpg'});
+    expect(protocol.putPaths.toSet(), {'reservation-1'});
     expect(staged.existsSync(), isFalse);
   });
 
@@ -538,14 +541,9 @@ void main() {
     expect(protocol.reserveCalls, 2);
     expect(protocol.uploadCalls, 2);
     expect(protocol.confirmCalls, 2);
-    expect(protocol.putPaths, [
-      'tenant/uploads/stable-path.jpg',
-      'tenant/uploads/stable-path-2.jpg',
-    ]);
-    expect(
-      queue.all.single.data['uploadedPath'],
-      'tenant/uploads/stable-path-2.jpg',
-    );
+    expect(protocol.putPaths, ['reservation-1', 'reservation-2']);
+    expect(queue.all.single.data['uploadReservationId'], 'reservation-2');
+    expect(queue.all.single.data.containsKey('uploadUrl'), isFalse);
   });
 
   test('server-rejected reservation is renewed despite a future local expiry',
@@ -581,7 +579,7 @@ void main() {
     expect(protocol.reserveCalls, 2);
     expect(protocol.uploadCalls, 3);
     expect(protocol.confirmCalls, 2);
-    expect(protocol.putPaths.last, 'tenant/uploads/stable-path-2.jpg');
+    expect(protocol.putPaths.last, 'reservation-2');
   });
 
   test('an arbitrary confirm 404 never authorizes a second PUT', () async {
@@ -618,6 +616,53 @@ void main() {
 
     expect(protocol.reserveCalls, 1);
     expect(protocol.uploadCalls, 1);
+  });
+
+  test(
+      'a restart loses the transient capability: replay probes the reservation '
+      'and reserves afresh instead of reusing a bearer URL', () async {
+    final source = File('${sandbox.path}/restart-lost-capability.jpg')
+      ..writeAsBytesSync(const [4, 4, 4, 4]);
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    final protocol = _CheckpointProtocol(
+      failPutOnce: true,
+      missingOnFirstConfirm: true,
+    );
+    FileUploadService build() => FileUploadService(
+          apiClient: _PresignFailureApiClient(),
+          isOnline: () => true,
+          syncQueue: queue,
+          currentTenantId: () => 'tenant-1',
+          currentUserId: () => 'user-1',
+          protocol: protocol,
+          reconcile: (_, __) async {},
+        );
+
+    await expectLater(
+      build().upload(source, context: 'message'),
+      throwsA(isA<FileUploadOfflineException>()),
+    );
+    final operation = queue.pending.single;
+    expect(operation.data['uploadReservationId'], 'reservation-1');
+    expect(operation.data.containsKey('uploadUrl'), isFalse);
+
+    // A new service instance models a process restart: no live capability.
+    await build().replayQueued(operation);
+
+    expect(protocol.confirmCalls, 2); // probe (404) + final confirm
+    expect(protocol.reserveCalls, 2); // no bearer URL to reuse -> re-reserve
+    expect(protocol.uploadCalls, 2);
+    expect(protocol.putPaths, ['reservation-1', 'reservation-2']);
+    // Replay leaves queue completion to the sync drain; the durable row now
+    // names the renewed reservation and the confirmed file, never a URL.
+    final replayed = queue.all.single.data;
+    expect(replayed['uploadReservationId'], 'reservation-2');
+    expect(replayed['confirmedFileId'], isNotNull);
+    expect(replayed.containsKey('uploadUrl'), isFalse);
   });
 
   test('legacy post-PUT checkpoint confirms without sending bytes again',

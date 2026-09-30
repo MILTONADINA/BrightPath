@@ -10,9 +10,11 @@ extension _FileUploadServiceQueue on FileUploadService {
     );
     await _reconcile(operation.data, result);
     await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
+    _liveCapabilities.remove(operation.id);
   }
 
   Future<void> _discardQueued(SyncOperation operation) async {
+    _liveCapabilities.remove(operation.id);
     await _syncQueue.markCompleted(operation.id);
     await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
   }

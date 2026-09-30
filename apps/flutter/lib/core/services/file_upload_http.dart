@@ -42,7 +42,7 @@ class FileUploadHttp {
   /// Step 1: Request a presigned upload URL from our backend. The body MUST match
   /// RequestUploadUrlDto exactly ({filename, mimeType, fileSize, category}) — the
   /// backend runs whitelist + forbidNonWhitelisted, so a stray field or a missing
-  /// required one 400s. Returns {uploadUrl, path, expiresIn} (there is no fileId).
+  /// required one 400s. Returns {reservationId, uploadUrl, expiresIn}.
   Future<Map<String, dynamic>> requestPresignedUrl({
     required String filename,
     required String mimeType,
@@ -72,9 +72,11 @@ class FileUploadHttp {
           ? body['data'] as Map<String, dynamic>
           : body;
 
-      if (payload['uploadUrl'] == null || payload['path'] == null) {
+      // INV-STORAGE-005: the reservation id is the only durable handle; the
+      // capability URL is used for this attempt and never persisted.
+      if (payload['uploadUrl'] == null || payload['reservationId'] == null) {
         throw const FileUploadException(
-          'upload-url response missing uploadUrl or path',
+          'upload-url response missing uploadUrl or reservationId',
         );
       }
       return payload;
@@ -125,22 +127,30 @@ class FileUploadHttp {
   }
 
   /// Step 3: Confirm upload completion with the backend. Body MUST match
-  /// ConfirmUploadDto ({path, category, ...optional}). Returns the created file
-  /// record id (the confirm response carries no usable url — the object is not
-  /// world-readable; a signed url is fetched separately via [fetchSignedUrl]).
+  /// ConfirmUploadDto: exactly one of {reservationId (preferred), path
+  /// (legacy rows only)} plus category and optional metadata. Returns the
+  /// created file record id (the confirm response carries no usable url — the
+  /// object is not world-readable; a signed url is fetched separately).
   Future<String> confirmUpload({
-    required String path,
+    String? reservationId,
+    String? path,
     required String category,
     String? fileName,
     String? mimeType,
     int? sizeBytes,
     bool preserveDioException = false,
   }) async {
+    if ((reservationId == null) == (path == null)) {
+      throw const FileUploadException(
+        'confirm needs exactly one of reservationId or path',
+      );
+    }
     try {
       final response = await apiClient.post<Map<String, dynamic>>(
         '/files/confirm',
         data: {
-          'path': path,
+          if (reservationId != null) 'reservationId': reservationId,
+          if (reservationId == null) 'path': path,
           'category': category,
           if (fileName != null) 'fileName': fileName,
           if (mimeType != null) 'mimeType': mimeType,

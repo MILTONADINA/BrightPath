@@ -59,6 +59,12 @@ class FileUploadService {
   final SyncQueueManager _syncQueue;
   final FileUploadOutbox _outbox;
 
+  /// INV-STORAGE-005: presigned capabilities for in-flight reservations, keyed
+  /// by operation id. Memory-only and per isolate: a replay in another
+  /// isolate or after a restart finds nothing here and must probe the
+  /// reservation through confirm instead of reusing a bearer URL.
+  final Map<String, FileUploadCheckpoint> _liveCapabilities = {};
+
   /// R74: writes a replayed upload's server `fileUrl` back into the originating
   /// entity (send the deferred chat image / set avatar).
   final FileUploadReconcile _reconcile;
@@ -125,12 +131,15 @@ class FileUploadService {
         }
         await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
         await _syncQueue.markCompleted(operation.id);
+        _liveCapabilities.remove(operation.id);
         return result;
       });
     } on _FileUploadOwnerChanged catch (error) {
+      _liveCapabilities.remove(operation.id);
       await _pauseForOwnerChange(operation, error);
     } on DioException catch (error) {
       if (!_hasCurrentOwner(operation)) {
+        _liveCapabilities.remove(operation.id);
         await _pauseForOwnerChange(operation, const _FileUploadOwnerChanged());
       }
       final message = _friendlyDioMessage(error);
@@ -140,9 +149,11 @@ class FileUploadService {
           '$message. Upload queued for automatic retry.',
         );
       }
+      _liveCapabilities.remove(operation.id);
       await _syncQueue.markFailed(operation.id, message);
       throw FileUploadException(message);
     } catch (error) {
+      _liveCapabilities.remove(operation.id);
       await _syncQueue.markFailed(operation.id, error.toString());
       rethrow;
     }

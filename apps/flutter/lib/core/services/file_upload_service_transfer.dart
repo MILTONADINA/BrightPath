@@ -10,7 +10,9 @@ extension _FileUploadServiceTransfer on FileUploadService {
   }) async {
     var fileId = operation.data['confirmedFileId'] as String?;
     if (fileId == null) {
-      var checkpoint = FileUploadCheckpoint.fromData(operation.data);
+      // The live capability (this process only) or the durable projection.
+      var checkpoint = _liveCapabilities[operation.id] ??
+          FileUploadCheckpoint.fromData(operation.data);
       if (checkpoint == null) {
         final file = _outbox.replaySource(operation);
         checkpoint = await _reserveAndPersist(
@@ -79,7 +81,10 @@ extension _FileUploadServiceTransfer on FileUploadService {
       preserveDioException: true,
     );
     // This durable write happens before any bytes leave the device. A crash or
-    // lost PUT response can therefore probe this exact path on replay.
+    // lost PUT response can therefore probe this exact reservation on replay.
+    // Only the opaque id and metadata are persisted; the capability stays in
+    // memory for this attempt (INV-STORAGE-005).
+    _liveCapabilities[operation.id] = checkpoint;
     await _syncQueue.patchData(
       operation.id,
       checkpoint.toReservationPatch(),

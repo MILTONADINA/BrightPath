@@ -1,4 +1,6 @@
 import { Logger } from '@nestjs/common';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FilesCronController } from './files-cron.controller';
 import { PrismaService } from '../prisma/prisma.service';
@@ -105,5 +107,26 @@ describe('FilesCronController', () => {
       inconclusive: 1,
     });
     expect(scanService.sweep).toHaveBeenCalledWith();
+  });
+
+  it('the inspection sweep is scheduled by Vercel Cron alongside the purge (INV-STORAGE-004)', () => {
+    // A sweep endpoint nobody schedules would leave abandoned quarantined
+    // rows to progress only on an authorized read.
+    const vercel = JSON.parse(
+      readFileSync(join(__dirname, '../../vercel.json'), 'utf8'),
+    ) as { crons: Array<{ path: string; schedule: string }> };
+    const paths = vercel.crons.map((c) => c.path);
+    expect(paths).toContain('/api/v1/internal/cron/file-purge');
+    expect(paths).toContain('/api/v1/internal/cron/file-scan');
+    const scan = vercel.crons.find(
+      (c) => c.path === '/api/v1/internal/cron/file-scan',
+    );
+    expect(scan?.schedule).toMatch(/^\*\/\d+ \* \* \* \*$/);
+    // The route the schedule names is the route the controller declares.
+    const route = Reflect.getMetadata(
+      'path',
+      FilesCronController.prototype.scan,
+    ) as string;
+    expect(`/api/v1/internal/cron/${route}`).toBe(scan?.path);
   });
 });

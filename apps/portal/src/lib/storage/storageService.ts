@@ -23,8 +23,9 @@ import { backendApi } from '@/lib/backend-api';
 export type FileCategory = 'avatar' | 'document' | 'assignment' | 'chat_attachment';
 
 export interface UploadUrlResponse {
+  /** Opaque reservation id — the only handle the client keeps (INV-STORAGE-005). */
+  reservationId: string;
   uploadUrl: string;
-  path: string;
   expiresIn: number;
 }
 
@@ -40,6 +41,8 @@ export interface FileRecord {
   tenantId: string;
   uploadedBy: string;
   createdAt: string;
+  /** quarantined | scan_pending | usable | rejected — readable only when usable. */
+  ingestState?: 'quarantined' | 'scan_pending' | 'usable' | 'rejected';
   signedUrl?: string;
 }
 
@@ -80,16 +83,19 @@ export async function putFileToPresignedUrl(
 }
 
 /**
- * Step 3: Confirm the upload with the backend to register metadata.
+ * Step 3: Confirm the upload with the backend to register metadata. The
+ * backend resolves the storage path it chose at reservation time; the client
+ * never sees or sends a provider path. The confirmed record is QUARANTINED
+ * until the backend inspection promotes it (see FileRecord.ingestState).
  */
 export async function confirmUpload(
-  path: string,
+  reservationId: string,
   category: FileCategory,
   entityType?: string,
   entityId?: string,
 ): Promise<FileRecord> {
   const { data } = await backendApi.post<FileRecord>('/files/confirm', {
-    path,
+    reservationId,
     category,
     entityType,
     entityId,
@@ -107,9 +113,9 @@ export async function uploadFile(
   entityType?: string,
   entityId?: string,
 ): Promise<FileRecord> {
-  const { uploadUrl, path } = await requestUploadUrl(file, category);
+  const { uploadUrl, reservationId } = await requestUploadUrl(file, category);
   await putFileToPresignedUrl(uploadUrl, file);
-  return confirmUpload(path, category, entityType, entityId);
+  return confirmUpload(reservationId, category, entityType, entityId);
 }
 
 // ── Read helpers ─────────────────────────────────────────────────────────────

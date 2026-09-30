@@ -33,8 +33,8 @@ import {
 } from '@/lib/storage/storageService';
 
 const FAKE_UPLOAD_URL_RESPONSE: UploadUrlResponse = {
+  reservationId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
   uploadUrl: 'https://storage.example.com/presigned-url',
-  path: 'uploads/doc.pdf',
   expiresIn: 3600,
 };
 
@@ -109,21 +109,22 @@ describe('putFileToPresignedUrl', () => {
 describe('confirmUpload', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('posts to /files/confirm with path and category', async () => {
+  it('posts to /files/confirm with the opaque reservationId and category — never a path (INV-STORAGE-005)', async () => {
     mockPost.mockResolvedValue({ data: FAKE_FILE_RECORD });
-    const result = await confirmUpload('uploads/doc.pdf', 'document');
+    const result = await confirmUpload(FAKE_UPLOAD_URL_RESPONSE.reservationId, 'document');
     expect(mockPost).toHaveBeenCalledWith('/files/confirm', {
-      path: 'uploads/doc.pdf',
+      reservationId: FAKE_UPLOAD_URL_RESPONSE.reservationId,
       category: 'document',
       entityType: undefined,
       entityId: undefined,
     });
+    expect(mockPost.mock.calls[0][1]).not.toHaveProperty('path');
     expect(result).toEqual(FAKE_FILE_RECORD);
   });
 
   it('passes entityType and entityId when provided', async () => {
     mockPost.mockResolvedValue({ data: FAKE_FILE_RECORD });
-    await confirmUpload('path/to/file', 'document', 'course', 'course-42');
+    await confirmUpload(FAKE_UPLOAD_URL_RESPONSE.reservationId, 'document', 'course', 'course-42');
     const body = mockPost.mock.calls[0][1];
     expect(body.entityType).toBe('course');
     expect(body.entityId).toBe('course-42');
@@ -151,6 +152,14 @@ describe('uploadFile (end-to-end wrapper)', () => {
     const file = makeFile();
     await uploadFile(file, 'document');
     expect(mockFetch.mock.calls[0][0]).toBe(FAKE_UPLOAD_URL_RESPONSE.uploadUrl);
+  });
+
+  it('confirms with the reservationId from step 1 and never a provider path', async () => {
+    const file = makeFile();
+    await uploadFile(file, 'document');
+    const confirmBody = mockPost.mock.calls[1][1];
+    expect(confirmBody.reservationId).toBe(FAKE_UPLOAD_URL_RESPONSE.reservationId);
+    expect(confirmBody).not.toHaveProperty('path');
   });
 
   it('passes entityType and entityId to confirmUpload', async () => {

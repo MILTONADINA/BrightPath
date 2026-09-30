@@ -307,3 +307,60 @@ Then integrate and prove the same-origin portal transport and removal of browser
 provider credentials. All additional ceremonies and original full-scope delivery
 remain open. No production action, qualifying sweep or completion claim follows
 from this checkpoint.
+
+### D3-SESSION endpoint and runtime checkpoint — 2026-09-29
+
+Owner directive (2026-09-29): resume product work, launch blockers first.
+Work happened in an isolated clone on `feature/d3-session-bff` from
+`e75af030d`; the live repository and production were not touched.
+
+Correction to the record: the provider password/refresh exchange and the
+private login/refresh/logout orchestration already existed at the base commit
+(the `fa097efd1` snapshot) with passing specs, although no checkpoint above
+recorded them. They were reused, not rewritten.
+
+Added the remaining slice: server-owned bounded runtime configuration (no
+lifetime/origin/key defaults; unset flag → disabled runtime answering 503;
+enabled but invalid → refuses to start), the ceremony request policy (exact
+Origin, Fetch Metadata, no `Authorization` header, JSON when typed), the
+`@BffTransition()` route marker that makes ordinary cookie intake skip only
+the five transition routes (never `@Public()` routes), the allowlisted browser
+DTO, and `POST auth/web-session/login`, `GET …/current`, `GET …/csrf`,
+`POST …/refresh`, `POST …/logout` with per-route rate limits, registered in
+`AuthModule` behind the disabled-by-default runtime. Refresh does not require
+an unexpired provider access token; logout uses the revocation-only locator
+and still requires CSRF; a denied refresh keeps the cookie so a losing
+concurrent refresh cannot evict the winner's cookie. The CSRF probe is a
+design addition so a reloaded tab can refresh after access expiry. Routes
+avoid `auth/session/login`, which is the existing authenticated audit hook.
+Clause INV-SEC-026 was written for this shape and is mechanically enforced.
+
+Evidence: `../audit/R124_BFF_ENDPOINTS_20260929.md`. Fourteen focused suites
+pass 411 tests, including 20 endpoint HTTP cases over the real controller,
+intake and global policy guards, validation pipe, JWT verification and
+provider exchange with in-memory storage doubles. Four source mutations
+(transition skip, ceremony Bearer denial, logout CSRF, projection leak) each
+fail their adversarial tests; restored runs pass three times. Backend
+typecheck, zero-warning lint, OpenAPI freshness, DTO-binding, god-file,
+semgrep, vacuous-test and spec-traceability gates pass locally.
+Canonical Docker battery: run 1 on `a9ea061a1` passed every test but
+missed the statements floor by 0.02% (untested runtime assembly); run 2 on
+`750d586cf` passes with 1730 suites / 25,199 tests and coverage
+99.31/99.00/99.24/85.00 against floors 99/99/99/81, receipt CURRENT. `openapi.json`
+carries the five operations; the mobile SDK projection is unchanged and the
+legacy SDK was regenerated and formatted with CI's Dart 3.12 because local
+Dart 3.13 no longer emits the tracked style, so CI gate [27] is the authority
+for that regeneration.
+
+**Current immediate next:** run the new endpoints against the real isolated
+PostgreSQL store (extend the owned gate [17] runner) and prove the two
+refresh/revoke race commit orders through HTTP; then mount `BffRequestIntakeGuard`
+globally before the subscription/password/MFA guards with a real AppModule
+ordering test, add a cookie-principal throttle tracker, and prove the Vercel
+API-before-SPA routing and cookie transport. Only then switch the portal
+transport/auth state to `/api/v1/auth/web-session/*`, remove browser provider
+credentials, and run the browser canary tests (AUTH-WEB-AC-001). Detection
+signals (AUTH-WEB-AC-009), OAuth, recovery, MFA elevation, impersonation,
+onboarding and offline ceremonies remain open. No production configuration,
+key, lifetime, qualifying sweep or completion claim follows from this
+checkpoint.

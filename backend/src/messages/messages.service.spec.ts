@@ -745,17 +745,22 @@ describe('RealTime MessagesService', () => {
         full_name: 'User',
       });
 
-      const result = await service.sendMessage(
-        {
-          conversationId: 'conv-1',
-          content: 'Check this',
-          attachmentUrl: 'https://example.com/file.pdf',
-        } as any,
-        'user-1',
-        'tenant-1',
-      );
-
-      expect(result.attachmentUrl).toBe('https://example.com/file.pdf');
+      // INV-AUTHZ-030: an external link is not uploaded evidence — refused
+      // before any message row is written.
+      await expect(
+        service.sendMessage(
+          {
+            conversationId: 'conv-1',
+            content: 'Check this',
+            attachmentUrl: 'https://example.com/file.pdf',
+          } as any,
+          'user-1',
+          'tenant-1',
+        ),
+      ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
+      expect(
+        mockPrismaService.conversation_messages.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

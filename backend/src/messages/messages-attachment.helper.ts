@@ -17,41 +17,59 @@ function signedStoragePath(value: string): string | null {
   }
 }
 
-/** Replace a short-lived Supabase URL with the confirmed, tenant-owned file id. */
+/** The attachment reference a sender may supply. */
+export interface AttachmentReference {
+  /** Canonical: the opaque id returned by POST /files/confirm. */
+  attachmentFileId?: string;
+  /** Transitional: the signed read URL minted by GET /files/:id. */
+  attachmentUrl?: string;
+}
+
+function attachmentNotFound(): never {
+  throw new DomainException(
+    ErrorCode.FILE_NOT_FOUND,
+    'Confirmed chat attachment not found',
+  );
+}
+
+/**
+ * INV-AUTHZ-030: a message attachment is a reference to one confirmed,
+ * sender-owned, tenant-owned chat file — resolved by file id, or by the exact
+ * signed-storage URL shape the read path minted. Any other URL is refused:
+ * an unverified link is never persisted as uploaded evidence.
+ */
 export async function durableMessageAttachments(
   prisma: PrismaService,
-  attachmentUrl: string | undefined,
+  reference: AttachmentReference,
   clientMessageId: string | undefined,
   tenantId: string,
   senderId: string,
 ): Promise<Record<string, unknown>> {
   const attachments: Record<string, unknown> = { clientMessageId };
-  if (!attachmentUrl) return attachments;
+  const { attachmentFileId, attachmentUrl } = reference;
+  if (!attachmentFileId && !attachmentUrl) return attachments;
 
-  const path = signedStoragePath(attachmentUrl);
-  if (!path) {
-    // Backward compatibility for permanent external links. Only Supabase's
-    // expiring URL shape is converted to a durable file reference.
-    attachments.url = attachmentUrl;
-    return attachments;
+  const identity = attachmentFileId
+    ? { id: attachmentFileId }
+    : { path: signedStoragePath(attachmentUrl as string) ?? undefined };
+  if (identity.id === undefined && identity.path === undefined) {
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'attachmentUrl must be a signed BrightPath file URL; use attachmentFileId',
+    );
   }
 
   const file = await prisma.file_records.findFirst({
     where: {
+      ...identity,
       tenant_id: tenantId,
-      path,
       uploaded_by: senderId,
       category: 'chat_attachment',
       deleted_at: null,
     },
     select: { id: true, path: true },
   });
-  if (!file) {
-    throw new DomainException(
-      ErrorCode.FILE_NOT_FOUND,
-      'Confirmed chat attachment not found',
-    );
-  }
+  if (!file) attachmentNotFound();
   attachments.fileId = file.id;
   attachments.path = file.path;
   return attachments;
@@ -66,6 +84,8 @@ export async function freshMessageAttachmentUrl(
 ): Promise<string | null> {
   const fileId = attachments?.fileId;
   if (typeof fileId !== 'string') {
+    // Rows written before INV-AUTHZ-030 may still carry a legacy external
+    // link; it is echoed as stored, never re-resolved.
     return (attachments?.url as string | undefined) ?? null;
   }
   const file = await prisma.file_records.findFirst({

@@ -106,6 +106,13 @@ describe('FilesService', () => {
     guardians: {
       findFirst: jest.fn().mockResolvedValue(null),
     },
+    // Used by callerMayReadFile (INV-AUTHZ-029 relationship catalogue).
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    conversation_messages: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
   };
 
   const mockSupabaseService = {
@@ -557,7 +564,10 @@ describe('FilesService', () => {
         2048,
       );
 
-      const result = await service.getFile(confirmed.id, 'tenant-1');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'user-1',
+        roles: ['teacher'],
+      });
       expect(result.id).toBe(confirmed.id);
       expect(result.filename).toBe('issued-file.pdf');
     });
@@ -598,7 +608,10 @@ describe('FilesService', () => {
         2048,
       );
 
-      const result = await service.getFile(confirmed.id, 'tenant-1');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'user-1',
+        roles: ['teacher'],
+      });
       expect(result.signedUrl).toBe('https://signed/dl?t=abc');
       // 1h TTL, signed against the stored path. Document is an attachment
       // category → forced download disposition (SEC: defense-in-depth vs XSS).
@@ -641,15 +654,21 @@ describe('FilesService', () => {
         2048,
       );
 
-      const result = await service.getFile(confirmed.id, 'tenant-1');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'user-1',
+        roles: ['teacher'],
+      });
       expect(result.id).toBe(confirmed.id);
       expect(result.signedUrl).toBeUndefined();
     });
 
     it('should throw for non-existent file', async () => {
-      await expect(service.getFile('non-existent', 'tenant-1')).rejects.toThrow(
-        /not found/i,
-      );
+      await expect(
+        service.getFile('non-existent', 'tenant-1', {
+          userId: 'user-1',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(/not found/i);
     });
 
     it('should throw when tenant does not match [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
@@ -682,7 +701,10 @@ describe('FilesService', () => {
       );
 
       await expect(
-        service.getFile(confirmed.id, 'other-tenant'),
+        service.getFile(confirmed.id, 'other-tenant', {
+          userId: 'user-1',
+          roles: ['admin'],
+        }),
       ).rejects.toThrow(/not found/i);
     });
   });
@@ -694,7 +716,7 @@ describe('FilesService', () => {
   describe('getFile — ownership scoping (IDOR) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', () => {
     const seedFile = async (
       uploadedBy: string,
-      opts: { entityType?: string; entityId?: string } = {},
+      opts: { entityType?: string; entityId?: string; category?: string } = {},
     ) => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
@@ -730,16 +752,21 @@ describe('FilesService', () => {
       const row = rows.get(confirmed.id)!;
       if (opts.entityType !== undefined) row.entity_type = opts.entityType;
       if (opts.entityId !== undefined) row.entity_id = opts.entityId;
+      if (opts.category !== undefined) row.category = opts.category;
       return confirmed;
     };
 
-    it('lets a STAFF caller read any file (hierarchy short-circuit)', async () => {
+    it("denies a STAFF caller another uploader's unrelated file — no hierarchy short-circuit (INV-AUTHZ-029)", async () => {
       const confirmed = await seedFile('uploader-1');
-      const result = await service.getFile(confirmed.id, 'tenant-1', {
-        userId: 'teacher-9',
-        roles: ['teacher'],
-      });
-      expect(result.id).toBe(confirmed.id);
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'teacher-9',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(/not found/i);
+      expect(
+        mockSupabaseService.getClient().storage.from().createSignedUrl,
+      ).not.toHaveBeenCalled();
     });
 
     it('lets a non-staff caller read a file they uploaded', async () => {
@@ -749,6 +776,7 @@ describe('FilesService', () => {
         roles: ['parent'],
       });
       expect(result.uploadedBy).toBe('parent-7');
+      expect(result.signedUrl).toBe('https://signed/dl');
     });
 
     it('404s when a non-staff caller did not upload and owns no linked student', async () => {
@@ -771,7 +799,6 @@ describe('FilesService', () => {
         entityType: 'student',
         entityId: 'stu-1',
       });
-      // isStudentSelf: students.findFirst resolves the self row.
       mockPrismaService.students.findFirst.mockResolvedValueOnce({
         id: 'stu-1',
       });
@@ -798,6 +825,56 @@ describe('FilesService', () => {
       expect(result.id).toBe(confirmed.id);
     });
 
+    it('lets staff read a student file only through a role row covering that school', async () => {
+      const confirmed = await seedFile('nurse-3', {
+        entityType: 'student',
+        entityId: 'stu-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        organization_id: 'school-A',
+      });
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'teacher', organization_id: 'school-B' },
+      ]);
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'teacher-B',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(/not found/i);
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'teacher', organization_id: 'school-A' },
+      ]);
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'teacher-A',
+        roles: ['teacher'],
+      });
+      expect(result.id).toBe(confirmed.id);
+    });
+
+    it('lets a conversation participant read a chat attachment and denies a non-participant', async () => {
+      const confirmed = await seedFile('sender-1', {
+        category: 'chat_attachment',
+      });
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValueOnce({
+        id: 'm1',
+      });
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'recipient-2',
+        roles: ['parent'],
+      });
+      expect(result.id).toBe(confirmed.id);
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValueOnce(
+        null,
+      );
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'principal-1',
+          roles: ['principal'],
+        }),
+      ).rejects.toThrow(/not found/i);
+    });
+
     it('404s for a non-student entity_type even when non-staff', async () => {
       const confirmed = await seedFile('other-user', {
         entityType: 'staff',
@@ -811,19 +888,18 @@ describe('FilesService', () => {
       ).rejects.toThrow(/not found/i);
     });
 
-    it('does not scope when no caller is provided (staff controller path)', async () => {
+    it('404s when the caller identity is empty (fail closed, no unscoped read)', async () => {
       const confirmed = await seedFile('someone-else');
-      const result = await service.getFile(confirmed.id, 'tenant-1');
-      expect(result.id).toBe(confirmed.id);
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', { userId: '', roles: [] }),
+      ).rejects.toThrow(/not found/i);
     });
 
-    it('does not scope when caller has no roles (empty roles array)', async () => {
+    it('404s when caller has no roles and did not upload the file', async () => {
       const confirmed = await seedFile('someone-else');
-      const result = await service.getFile(confirmed.id, 'tenant-1', {
-        userId: 'x',
-        roles: [],
-      });
-      expect(result.id).toBe(confirmed.id);
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', { userId: 'x', roles: [] }),
+      ).rejects.toThrow(/not found/i);
     });
   });
 
@@ -864,9 +940,12 @@ describe('FilesService', () => {
       await service.deleteFile(confirmed.id, 'tenant-1', 'user-1');
 
       // File should no longer be accessible
-      await expect(service.getFile(confirmed.id, 'tenant-1')).rejects.toThrow(
-        /not found/i,
-      );
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'user-1',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(/not found/i);
     });
 
     it('should throw when deleting non-existent file', async () => {

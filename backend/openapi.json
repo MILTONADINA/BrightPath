@@ -91102,6 +91102,11 @@
             "example": "Hello, how is my child performing?",
             "maxLength": 10000
           },
+          "attachmentFileId": {
+            "type": "string",
+            "description": "Opaque id of a confirmed chat_attachment file (from POST /files/confirm) uploaded by the sender. Preferred over attachmentUrl.",
+            "example": "a1b2c3d4-e5f6-4890-abcd-ef1234567890"
+          },
           "contentType": {
             "type": "string",
             "description": "Content type of the message",
@@ -91115,8 +91120,8 @@
           },
           "attachmentUrl": {
             "type": "string",
-            "description": "URL of an attached file (stored in Supabase Storage)",
-            "example": "https://storage.example.com/messages/file.pdf"
+            "description": "Transitional: the signed read URL returned by GET /files/:id for a chat_attachment the sender confirmed. Any other URL is rejected.",
+            "example": "https://xyz.supabase.co/storage/v1/object/sign/uploads/..."
           },
           "clientMessageId": {
             "type": "string",

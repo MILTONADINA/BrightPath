@@ -377,31 +377,83 @@ describe('MessagesSendService', () => {
       expect(result.id).toBe('msg-new');
     });
 
-    it('should include the attachment URL in the created message', async () => {
+    it('refuses an external attachment URL and never inserts the message (INV-AUTHZ-030)', async () => {
       mockPrismaService.$transaction.mockImplementation(async (fn) =>
         fn(mockPrismaService),
       );
-      mockPrismaService.conversation_messages.create.mockResolvedValue({
-        ...createdMsg,
-        id: 'msg-attach',
-        attachments: {
-          clientMessageId: null,
-          url: 'https://example.com/file.pdf',
-        },
+      await expect(
+        service.sendMessage(
+          {
+            conversationId: 'conv-1',
+            content: 'Check this',
+            attachmentUrl: 'https://example.com/file.pdf',
+          } as any,
+          senderId,
+          tenantId,
+        ),
+      ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
+      expect(mockPrismaService.file_records.findFirst).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.conversation_messages.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('attaches by opaque attachmentFileId and returns a freshly minted read URL', async () => {
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.file_records.findFirst.mockResolvedValue({
+        id: 'file-7',
+        path: 'tenant-1/chat_attachment/2026/seven.jpg',
+        file_name: 'seven.jpg',
+        category: 'chat_attachment',
       });
+      mockPrismaService.conversation_messages.create.mockImplementation(
+        ({ data }) =>
+          Promise.resolve({
+            ...createdMsg,
+            id: 'msg-attach',
+            attachments: data.attachments,
+          }),
+      );
       mockPrismaService.conversations.update.mockResolvedValue({});
+      mockFilesStorageService.getSignedDownloadUrl.mockResolvedValue(
+        'https://project.supabase.co/storage/v1/object/sign/uploads/fresh?token=new',
+      );
 
       const result = await service.sendMessage(
         {
           conversationId: 'conv-1',
-          content: 'Check this',
-          attachmentUrl: 'https://example.com/file.pdf',
+          content: '',
+          clientMessageId: 'client-msg-7',
+          contentType: 'image',
+          attachmentFileId: 'file-7',
         } as any,
         senderId,
         tenantId,
       );
 
-      expect(result.attachmentUrl).toBe('https://example.com/file.pdf');
+      expect(mockPrismaService.file_records.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'file-7',
+          tenant_id: tenantId,
+          uploaded_by: senderId,
+          category: 'chat_attachment',
+          deleted_at: null,
+        },
+        select: { id: true, path: true },
+      });
+      expect(
+        mockPrismaService.conversation_messages.create.mock.calls[0][0].data
+          .attachments,
+      ).toEqual({
+        clientMessageId: 'client-msg-7',
+        fileId: 'file-7',
+        path: 'tenant-1/chat_attachment/2026/seven.jpg',
+      });
+      expect(result.attachmentUrl).toBe(
+        'https://project.supabase.co/storage/v1/object/sign/uploads/fresh?token=new',
+      );
     });
 
     it('returns successfully even when the notification path rejects (non-fatal)', async () => {

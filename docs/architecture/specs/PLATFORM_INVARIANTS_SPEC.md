@@ -2567,6 +2567,71 @@ stale deployed Edge artifacts, so this repair is `FIXED_NOT_LIVE` until exact
 deployment and orphan-removal receipts exist. It makes no claim that catalogue/
 profile activation has been implemented.
 
+### INV-AUTHZ-029 — A private file read MUST be authorized by a current resource relationship
+
+**Applies to:** backend file reads (`GET /files/:id` and every other path that
+mints or proxies a private-object read capability)
+
+**Normative:** A file record read, and the short-lived download capability it
+mints, MUST be authorized by a current relationship between the caller and the
+file's resource, evaluated from a closed relationship catalogue: the caller
+uploaded the object; the caller is an active participant of a conversation whose
+message references that exact file id; the caller is the student or a linked
+guardian of the student the file is attached to; or a staff caller holds a role
+row whose school scope covers that student's school. Role rank, a staff
+hierarchy level, an empty role list or tenant membership alone MUST NOT
+authorize the read, and the caller identity MUST be required rather than
+optional. An unrelated file MUST be answered exactly like a missing one so its
+existence is never confirmed. A category or entity type outside the catalogue
+MUST fall to the uploader-only rule, never to an implicit allow.
+
+**Falsified by:** a staff or administrator role short-circuiting the
+relationship check; a read path whose caller argument is optional and skips
+scoping when absent; a chat attachment readable by a non-participant of its
+conversation; a student-linked file readable by staff whose only role rows
+belong to another school; a test that accepts another uploader's unrelated file
+for a staff caller; or a signed download URL minted before the relationship
+resolved.
+
+**Why:** D3-FILE — `files.service.ts` exempted every role below hierarchy level
+80 from object ownership and its spec explicitly accepted another uploader's
+file for a teacher, so any staff account could enumerate UUIDs and read any
+tenant file, including chat attachments of conversations it did not belong to.
+CLAUDE.md rule 8 and `docs/architecture/RBAC.md` require a relationship, not a
+rank.
+
+**Enforced by:** `backend/src/files/file-read-authz.helper.spec.ts` and
+`backend/src/files/files.service.spec.ts`.
+
+### INV-AUTHZ-030 — A message attachment MUST reference a confirmed sender-owned file
+
+**Applies to:** backend message send paths and every attachment reference a
+client may supply
+
+**Normative:** A message attachment MUST be persisted only as a reference to
+one confirmed file record that the sender uploaded in the sender's tenant under
+the chat attachment category, resolved by the opaque file id or by the exact
+signed-storage URL shape the read path minted. A URL that does not resolve to
+such a record MUST be refused before any message row is written; it MUST NOT be
+stored or echoed as uploaded evidence. External hyperlinks are message content,
+not attachments. Read paths MUST mint the attachment capability from the stored
+file id after conversation access is verified, and MAY echo a legacy stored
+link only as stored, never re-resolved into a file.
+
+**Falsified by:** a send path storing a client-supplied URL as an attachment
+without a file lookup; an attachment resolved without the sender, tenant,
+category and non-deleted predicates; a public-object or foreign-bucket URL
+accepted as an attachment; or a test asserting that a non-matching URL is kept
+as a link.
+
+**Why:** D3-FILE — `messages-attachment.helper.ts` accepted any URL that was
+not Supabase's signed shape and stored it as `attachments.url`, so an
+unverified link from any host was delivered to recipients as an attachment.
+
+**Enforced by:** `backend/src/messages/messages-edge-contracts.spec.ts`,
+`backend/src/messages/messages-send.service.spec.ts` and
+`backend/src/messages/messages.service.spec.ts`.
+
 ---
 
 ## INV-CONTRACT — agreement between two surfaces

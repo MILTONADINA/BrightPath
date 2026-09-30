@@ -19,6 +19,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/services/file_upload_http.dart';
+import 'package:brightpath/core/services/file_upload_http_read.dart';
 import 'package:brightpath/core/services/file_upload_models.dart';
 
 import '../../helpers/fake_secure_storage.dart';

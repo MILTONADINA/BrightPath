@@ -38,6 +38,7 @@ export 'file_upload_reconciler.dart'
 
 part 'file_upload_service_provider.dart';
 part 'file_upload_service_transfer.dart';
+part 'file_upload_service_queue.dart';
 part 'file_upload_service_owner_scope.dart';
 
 /// Replays a queued `file_uploads` [SyncOperation] by re-running the real

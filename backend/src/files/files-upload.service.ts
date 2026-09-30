@@ -34,12 +34,7 @@ export class FilesUploadService {
     dto: RequestUploadUrlDto,
     tenantId: string,
     userId: string,
-  ): Promise<{
-    reservationId: string;
-    uploadUrl: string;
-    path: string;
-    expiresIn: number;
-  }> {
+  ): Promise<{ reservationId: string; uploadUrl: string; expiresIn: number }> {
     const maxSize = FILE_SIZE_LIMITS[dto.category];
     if (dto.fileSize > maxSize) {
       throw new DomainException(
@@ -109,12 +104,11 @@ export class FilesUploadService {
       );
     }
 
+    // INV-STORAGE-005: the opaque reservation id is the client's only durable
+    // handle. The server-chosen provider path never leaves the backend.
     return {
-      // INV-STORAGE-005: the opaque reservation id is the client's durable
-      // handle; `path` remains only until every client confirms by id.
       reservationId: intent.id,
       uploadUrl: data.signedUrl,
-      path,
       expiresIn: UPLOAD_URL_EXPIRY_SECONDS,
     };
   }

@@ -76,7 +76,11 @@ describe('FilesUploadService', () => {
       );
 
       expect(result.uploadUrl).toBe('https://example.com/upload');
-      expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+\.jpg$/);
+      // INV-STORAGE-005: the provider path is persisted on the intent and
+      // never returned to the client.
+      expect(result).not.toHaveProperty('path');
+      const issuedPath = createIntent.mock.calls[0][0].data.path as string;
+      expect(issuedPath).toMatch(/^tenant-1\/avatar\/\d{4}\/.+\.jpg$/);
       expect(result.expiresIn).toBe(600);
       // INV-STORAGE-005: the opaque handle is the created intent's id.
       expect(result.reservationId).toBe(
@@ -86,7 +90,7 @@ describe('FilesUploadService', () => {
         data: expect.objectContaining({
           tenant_id: 'tenant-1',
           requested_by: 'user-issued-1',
-          path: result.path,
+          path: issuedPath,
           file_name: 'photo.jpg',
           category: 'avatar',
           expires_at: expect.any(Date),
@@ -136,9 +140,11 @@ describe('FilesUploadService', () => {
         'user-issued-1',
       );
 
-      expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+$/);
+      const issuedPath = createIntent.mock.calls[0][0].data.path as string;
+      expect(issuedPath).toMatch(/^tenant-1\/avatar\/\d{4}\/.+$/);
       // Path should NOT have a trailing dot
-      expect(result.path).not.toMatch(/\.$/);
+      expect(issuedPath).not.toMatch(/\.$/);
+      expect(result).not.toHaveProperty('path');
     });
 
     it('should handle filename ending with a dot (empty extension) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
@@ -153,7 +159,9 @@ describe('FilesUploadService', () => {
         'user-issued-1',
       );
 
-      expect(result.path).not.toMatch(/\.$/);
+      const issuedPath = createIntent.mock.calls[0][0].data.path as string;
+      expect(issuedPath).not.toMatch(/\.$/);
+      expect(result).not.toHaveProperty('path');
     });
 
     it('should throw when Supabase storage fails', async () => {

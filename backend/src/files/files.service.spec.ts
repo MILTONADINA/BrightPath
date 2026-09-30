@@ -216,7 +216,12 @@ describe('FilesService', () => {
       );
 
       expect(result.uploadUrl).toBe('https://example.com/upload');
-      expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+\.jpg$/);
+      // INV-STORAGE-005: the path stays on the reservation; the client gets an id.
+      expect(result).not.toHaveProperty('path');
+      expect(result.reservationId).toBe('intent-created');
+      const issuedPath = mockPrismaService.file_upload_intents.create.mock
+        .calls[0][0].data.path as string;
+      expect(issuedPath).toMatch(/^tenant-1\/avatar\/\d{4}\/.+\.jpg$/);
       expect(result.expiresIn).toBe(600);
     });
 
@@ -262,9 +267,12 @@ describe('FilesService', () => {
         'user-issued-1',
       );
 
-      expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+$/);
+      expect(result).not.toHaveProperty('path');
+      const issuedPath = mockPrismaService.file_upload_intents.create.mock
+        .calls[0][0].data.path as string;
+      expect(issuedPath).toMatch(/^tenant-1\/avatar\/\d{4}\/.+$/);
       // Path should NOT have a trailing dot
-      expect(result.path).not.toMatch(/\.$/);
+      expect(issuedPath).not.toMatch(/\.$/);
     });
 
     it('should throw when Supabase storage fails', async () => {

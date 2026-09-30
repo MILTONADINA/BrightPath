@@ -161,13 +161,6 @@ export class UploadUrlResponseDto {
   uploadUrl!: string;
 
   @ApiProperty({
-    description:
-      'Storage path of the file (use this when confirming the upload)',
-    example: 'tenant-123/avatar/2026/abc-def.jpg',
-  })
-  path!: string;
-
-  @ApiProperty({
     description: 'Seconds until the presigned URL expires',
     example: 600,
   })

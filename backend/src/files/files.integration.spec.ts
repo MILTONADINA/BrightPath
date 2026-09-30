@@ -78,8 +78,11 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
     remove: jest.Mock;
   };
 
-  // Hoisted so reservation-id cases can shape the intent lookup (INV-STORAGE-005).
+  // Hoisted so reservation-id cases can shape/inspect the intent (INV-STORAGE-005).
   const intentFindFirst = jest.fn();
+  const mockPrismaCreateIntent = jest
+    .fn()
+    .mockResolvedValue({ id: 'intent-created' });
 
   beforeAll(async () => {
     mockSupabaseStorage = {
@@ -140,7 +143,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         update: jest.fn().mockResolvedValue({}),
       },
       file_upload_intents: {
-        create: jest.fn().mockResolvedValue({ id: 'intent-created' }),
+        create: mockPrismaCreateIntent,
         findFirst: intentFindFirst.mockResolvedValue({
           id: 'intent-confirm',
           file_name: 'mock.jpg',
@@ -250,7 +253,8 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
 
         expect(res.body.success).toBe(true);
         expect(res.body.data).toHaveProperty('uploadUrl');
-        expect(res.body.data).toHaveProperty('path');
+        expect(res.body.data).toHaveProperty('reservationId');
+        expect(res.body.data).not.toHaveProperty('path');
         expect(res.body.data).toHaveProperty('expiresIn');
       }
     });
@@ -611,28 +615,33 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
   // ── 5. Successful upload URL response shape ───────────────────────────────
 
   describe('upload URL response shape contract', () => {
-    it('response includes uploadUrl, path, and expiresIn fields [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
+    it('response includes reservationId, uploadUrl and expiresIn — and no provider path (INV-STORAGE-005) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/files/upload-url')
         .send(buildUploadUrlPayload())
         .expect(200);
 
       const data = res.body.data;
+      expect(data.reservationId).toBe('intent-created');
       expect(typeof data.uploadUrl).toBe('string');
       expect(data.uploadUrl.length).toBeGreaterThan(0);
-      expect(typeof data.path).toBe('string');
       expect(typeof data.expiresIn).toBe('number');
       expect(data.expiresIn).toBeGreaterThan(0);
+      expect(data).not.toHaveProperty('path');
     });
 
-    it('returned path includes the tenant ID as prefix (tenant isolation) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
-      const res = await request(app.getHttpServer())
+    it('the server-chosen path stays on the reservation and carries the tenant prefix [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
+      await request(app.getHttpServer())
         .post('/api/v1/files/upload-url')
         .send(buildUploadUrlPayload())
         .expect(200);
 
-      // Path must start with tenant ID so client can always verify ownership
-      expect(res.body.data.path).toMatch(new RegExp(`^${TEST_TENANT_ID}/`));
+      const issued = (
+        mockPrismaCreateIntent.mock.calls.at(-1)?.[0] as {
+          data: { path: string };
+        }
+      ).data.path;
+      expect(issued).toMatch(new RegExp(`^${TEST_TENANT_ID}/`));
     });
   });
 });

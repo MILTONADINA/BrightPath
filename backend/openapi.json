@@ -90882,11 +90882,6 @@
             "description": "Presigned URL the client should PUT the file to",
             "example": "https://xyz.supabase.co/storage/v1/object/upload/sign/..."
           },
-          "path": {
-            "type": "string",
-            "description": "Storage path of the file (use this when confirming the upload)",
-            "example": "tenant-123/avatar/2026/abc-def.jpg"
-          },
           "expiresIn": {
             "type": "number",
             "description": "Seconds until the presigned URL expires",
@@ -90896,7 +90891,6 @@
         "required": [
           "reservationId",
           "uploadUrl",
-          "path",
           "expiresIn"
         ]
       },

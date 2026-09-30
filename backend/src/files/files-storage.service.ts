@@ -12,6 +12,7 @@ import { softDeleteFileRecord } from './files-storage-gc.helper';
 import {
   preflightFileConfirmation,
   registerConfirmedFile,
+  resolveReservationPath,
 } from './file-confirmation.helper';
 import { FileRecord, toFileResponse } from './file-record-response.helper';
 import { withAppliedFileSchema } from './file-schema-gate.helper';
@@ -62,25 +63,36 @@ export class FilesStorageService {
     mimeType: string,
     fileSize: number,
   ): Promise<FileResponseDto> {
+    // INV-STORAGE-005: an opaque reservation id resolves to the server-chosen
+    // path; the transitional `path` form feeds the same chain unchanged.
+    const path =
+      dto.reservationId !== undefined
+        ? await resolveReservationPath(this.prisma, {
+            reservationId: dto.reservationId,
+            tenantId,
+            requestedBy: userId,
+            category: dto.category,
+          })
+        : (dto.path as string);
     // SEC (R74): defense-in-depth path-traversal / cross-tenant guard.
-    assertSafeTenantPath(dto.path, tenantId);
+    assertSafeTenantPath(path, tenantId);
     const existing = await preflightFileConfirmation(this.prisma, {
       tenantId,
-      path: dto.path,
+      path,
       requestedBy: userId,
       category: dto.category,
     });
     if (existing) return this.toResponse(existing);
 
     const client = this.supabase.getClient();
-    const slash = dto.path.lastIndexOf('/');
-    const objectName = dto.path.substring(slash + 1);
+    const slash = path.lastIndexOf('/');
+    const objectName = path.substring(slash + 1);
     const { data: fileList, error: listError } = await client.storage
       .from(STORAGE_BUCKET)
-      .list(dto.path.substring(0, slash), { search: objectName, limit: 1 });
+      .list(path.substring(0, slash), { search: objectName, limit: 1 });
     if (listError) {
       this.logger.warn(
-        `Storage list check failed for path "${dto.path}": ${listError.message}`,
+        `Storage list check failed for path "${path}": ${listError.message}`,
       );
     }
     // Resolve the REAL stored MIME/size/eTag (storage metadata over claims).
@@ -89,17 +101,17 @@ export class FilesStorageService {
     // SEC (stored XSS + DoS): re-validate the ACTUAL stored metadata and
     // delete the offending bytes before registering them.
     await assertStoredObjectAllowed(
-      dto.path,
+      path,
       dto.category,
       resolvedMime,
       resolvedSize,
-      () => client.storage.from(STORAGE_BUCKET).remove([dto.path]),
+      () => client.storage.from(STORAGE_BUCKET).remove([path]),
     );
     // The DB transaction consumes the caller-bound one-use intent and claims
     // the path permanently. Deleted rows are tombstones, never new uploads.
     const record = await registerConfirmedFile(this.prisma, {
       tenantId,
-      path: dto.path,
+      path,
       requestedBy: userId,
       category: dto.category,
       resolvedMime,

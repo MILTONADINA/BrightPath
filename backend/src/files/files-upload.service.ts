@@ -34,7 +34,12 @@ export class FilesUploadService {
     dto: RequestUploadUrlDto,
     tenantId: string,
     userId: string,
-  ): Promise<{ uploadUrl: string; path: string; expiresIn: number }> {
+  ): Promise<{
+    reservationId: string;
+    uploadUrl: string;
+    path: string;
+    expiresIn: number;
+  }> {
     const maxSize = FILE_SIZE_LIMITS[dto.category];
     if (dto.fileSize > maxSize) {
       throw new DomainException(
@@ -69,7 +74,7 @@ export class FilesUploadService {
     // fails the request closed, before anything is issued. An orphaned intent
     // (URL minting fails afterwards) is inert: it expires in
     // UPLOAD_URL_EXPIRY_SECONDS and confirmation still requires a real object.
-    await requireAppliedSchema(
+    const intent = await requireAppliedSchema(
       'File upload',
       PENDING_MIGRATION.FILE_UPLOAD_PATH_CLAIMS,
       () =>
@@ -105,6 +110,9 @@ export class FilesUploadService {
     }
 
     return {
+      // INV-STORAGE-005: the opaque reservation id is the client's durable
+      // handle; `path` remains only until every client confirms by id.
+      reservationId: intent.id,
       uploadUrl: data.signedUrl,
       path,
       expiresIn: UPLOAD_URL_EXPIRY_SECONDS,

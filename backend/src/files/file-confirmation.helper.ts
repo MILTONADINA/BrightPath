@@ -44,6 +44,30 @@ function assertExistingOwner(
   }
 }
 
+/**
+ * INV-STORAGE-005: clients hold an opaque reservation id, never a provider
+ * path. Resolve the id to the path the server chose at reservation time,
+ * bound to this tenant, caller and category. Consumption/expiry are NOT
+ * predicated here: a replayed confirmation whose response was lost must reach
+ * the existing row through the normal idempotent path below.
+ */
+export async function resolveReservationPath(
+  prisma: PrismaService,
+  input: { reservationId: string } & Omit<ConfirmationClaim, 'path'>,
+): Promise<string> {
+  const intent = await prisma.file_upload_intents.findFirst({
+    where: {
+      id: input.reservationId,
+      tenant_id: input.tenantId,
+      requested_by: input.requestedBy,
+      category: input.category,
+    },
+    select: { path: true },
+  });
+  if (!intent) denied('No upload reservation exists for this caller');
+  return intent.path;
+}
+
 /** Reject stale/unissued paths before storage metadata is read or removed. */
 export async function preflightFileConfirmation(
   prisma: PrismaService,

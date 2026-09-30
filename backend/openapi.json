@@ -90872,6 +90872,11 @@
       "UploadUrlResponseDto": {
         "type": "object",
         "properties": {
+          "reservationId": {
+            "type": "string",
+            "description": "Opaque reservation id. Persist this (never the URL or path) and send it as reservationId to POST /files/confirm.",
+            "example": "a1b2c3d4-e5f6-4890-abcd-ef1234567890"
+          },
           "uploadUrl": {
             "type": "string",
             "description": "Presigned URL the client should PUT the file to",
@@ -90889,6 +90894,7 @@
           }
         },
         "required": [
+          "reservationId",
           "uploadUrl",
           "path",
           "expiresIn"
@@ -90897,9 +90903,14 @@
       "ConfirmUploadDto": {
         "type": "object",
         "properties": {
+          "reservationId": {
+            "type": "string",
+            "description": "Opaque reservation id returned by POST /files/upload-url. Preferred; the server resolves the storage path it chose at reservation time.",
+            "example": "a1b2c3d4-e5f6-4890-abcd-ef1234567890"
+          },
           "path": {
             "type": "string",
-            "description": "Storage path returned from the upload-url endpoint",
+            "description": "Transitional: storage path returned from the upload-url endpoint. Only for clients that checkpointed a path before reservation ids existed.",
             "example": "tenant-123/avatar/2026/abc-def.jpg",
             "maxLength": 512
           },
@@ -90945,7 +90956,6 @@
           }
         },
         "required": [
-          "path",
           "category"
         ]
       },

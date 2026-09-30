@@ -147,6 +147,14 @@ export class RequestUploadUrlDto {
  */
 export class UploadUrlResponseDto {
   @ApiProperty({
+    description:
+      'Opaque reservation id. Persist this (never the URL or path) and send ' +
+      'it as reservationId to POST /files/confirm.',
+    example: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+  })
+  reservationId!: string;
+
+  @ApiProperty({
     description: 'Presigned URL the client should PUT the file to',
     example: 'https://xyz.supabase.co/storage/v1/object/upload/sign/...',
   })

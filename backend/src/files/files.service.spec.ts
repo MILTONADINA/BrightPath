@@ -99,13 +99,27 @@ describe('FilesService', () => {
       create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
         Promise.resolve({ id: 'intent-created', ...data }),
       ),
-      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
-        Promise.resolve({
+      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) => {
+        // Lookup by reservation id (INV-STORAGE-005): only the issued id,
+        // bound to its tenant/caller/category, resolves to the chosen path.
+        if (where.id !== undefined) {
+          // An UNBOUND lookup (no tenant/caller predicate) would find the
+          // row: the negative tests below fail if the binding is dropped.
+          const issued =
+            where.id === 'intent-active' &&
+            (where.tenant_id === undefined || where.tenant_id === 'tenant-1') &&
+            (where.requested_by === undefined ||
+              where.requested_by === 'uploader-1');
+          return Promise.resolve(
+            issued ? { path: 'tenant-1/doc/2026/uuid.pdf' } : null,
+          );
+        }
+        return Promise.resolve({
           id: 'intent-active',
           file_name: 'issued-file.pdf',
           category: where.category,
-        }),
-      ),
+        });
+      }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     $transaction: jest.fn(
@@ -956,6 +970,69 @@ describe('FilesService', () => {
       await expect(
         service.getFile(confirmed.id, 'tenant-1', { userId: '', roles: [] }),
       ).rejects.toThrow(/not found/i);
+    });
+
+    it('confirms by opaque reservationId, resolving the server-chosen path (INV-STORAGE-005)', async () => {
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
+                },
+              ],
+              error: null,
+            }),
+            remove: jest.fn(),
+          }),
+        },
+      });
+      const confirmed = await service.confirmUpload(
+        { reservationId: 'intent-active', category: 'document' as any },
+        'tenant-1',
+        'uploader-1',
+        'unknown',
+        'application/octet-stream',
+        0,
+      );
+      expect(confirmed.path).toBe('tenant-1/doc/2026/uuid.pdf');
+      expect(confirmed.ingestState).toBe('quarantined');
+      // A replay by the same id returns the same row, not a second one.
+      const replay = await service.confirmUpload(
+        { reservationId: 'intent-active', category: 'document' as any },
+        'tenant-1',
+        'uploader-1',
+        'unknown',
+        'application/octet-stream',
+        0,
+      );
+      expect(replay.id).toBe(confirmed.id);
+      expect(rows.size).toBe(1);
+    });
+
+    it('refuses a reservationId that was not issued to this caller or tenant', async () => {
+      for (const [tenantId, userId] of [
+        ['tenant-1', 'someone-else'],
+        ['tenant-2', 'uploader-1'],
+      ]) {
+        await expect(
+          service.confirmUpload(
+            { reservationId: 'intent-active', category: 'document' as any },
+            tenantId,
+            userId,
+            'unknown',
+            'application/octet-stream',
+            0,
+          ),
+        ).rejects.toMatchObject({ code: 'OPERATION.NOT_PERMITTED' });
+      }
+      expect(rows.size).toBe(0);
     });
 
     it('confirms into QUARANTINED with the object eTag and no signed URL (INV-STORAGE-004)', async () => {

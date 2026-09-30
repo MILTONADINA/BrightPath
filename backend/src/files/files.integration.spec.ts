@@ -78,6 +78,9 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
     remove: jest.Mock;
   };
 
+  // Hoisted so reservation-id cases can shape the intent lookup (INV-STORAGE-005).
+  const intentFindFirst = jest.fn();
+
   beforeAll(async () => {
     mockSupabaseStorage = {
       createSignedUploadUrl: jest.fn().mockResolvedValue({
@@ -138,7 +141,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       },
       file_upload_intents: {
         create: jest.fn().mockResolvedValue({ id: 'intent-created' }),
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: intentFindFirst.mockResolvedValue({
           id: 'intent-confirm',
           file_name: 'mock.jpg',
           category: FileCategory.AVATAR,
@@ -474,6 +477,47 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
   });
 
   // ── 4. Upload confirm — non-existent path rejection ───────────────────────
+
+  describe('POST /api/v1/files/confirm — opaque reservation id (INV-STORAGE-005)', () => {
+    it('rejects a body carrying both reservationId and path', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/files/confirm')
+        .send({
+          reservationId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+          path: `${TEST_TENANT_ID}/avatar/2026/x.jpg`,
+          category: FileCategory.AVATAR,
+        });
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects a body carrying neither identifier', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/files/confirm')
+        .send({ category: FileCategory.AVATAR });
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects a reservationId that was never issued to this caller (403, not 404)', async () => {
+      intentFindFirst.mockResolvedValueOnce(null);
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/files/confirm')
+        .send({
+          reservationId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+          category: FileCategory.AVATAR,
+        });
+      expect(res.status).toBe(403);
+      expect(intentFindFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+            tenant_id: TEST_TENANT_ID,
+            requested_by: TEST_USER_ID,
+            category: FileCategory.AVATAR,
+          }),
+        }),
+      );
+    });
+  });
 
   describe('POST /api/v1/files/confirm — path validation', () => {
     it('returns 403 when the path does not start with the tenant ID', async () => {

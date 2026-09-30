@@ -11,12 +11,17 @@ part 'upload_url_response_dto.g.dart';
 /// UploadUrlResponseDto
 ///
 /// Properties:
+/// * [reservationId] - Opaque reservation id. Persist this (never the URL or path) and send it as reservationId to POST /files/confirm.
 /// * [uploadUrl] - Presigned URL the client should PUT the file to
 /// * [path] - Storage path of the file (use this when confirming the upload)
 /// * [expiresIn] - Seconds until the presigned URL expires
 @BuiltValue()
 abstract class UploadUrlResponseDto
     implements Built<UploadUrlResponseDto, UploadUrlResponseDtoBuilder> {
+  /// Opaque reservation id. Persist this (never the URL or path) and send it as reservationId to POST /files/confirm.
+  @BuiltValueField(wireName: r'reservationId')
+  String get reservationId;
+
   /// Presigned URL the client should PUT the file to
   @BuiltValueField(wireName: r'uploadUrl')
   String get uploadUrl;
@@ -58,6 +63,11 @@ class _$UploadUrlResponseDtoSerializer
     UploadUrlResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'reservationId';
+    yield serializers.serialize(
+      object.reservationId,
+      specifiedType: const FullType(String),
+    );
     yield r'uploadUrl';
     yield serializers.serialize(
       object.uploadUrl,
@@ -100,28 +110,32 @@ class _$UploadUrlResponseDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'reservationId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.reservationId = valueDes;
+          break;
         case r'uploadUrl':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.uploadUrl = valueDes;
           break;
         case r'path':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.path = valueDes;
           break;
         case r'expiresIn':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.expiresIn = valueDes;
           break;
         default:

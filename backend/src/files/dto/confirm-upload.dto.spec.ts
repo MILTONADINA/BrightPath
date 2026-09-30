@@ -6,6 +6,8 @@ describe('ConfirmUploadDto', () => {
   it('validates with category provided (L32 arm=0)', async () => {
     const dto = plainToInstance(ConfirmUploadDto, {
       category: 'avatar',
+      // INV-STORAGE-005: a confirmation names exactly one identifier.
+      reservationId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
       name: 'test',
       tenant_id: 't1',
       fileId: 'f1',
@@ -26,7 +28,7 @@ describe('ConfirmUploadDto', () => {
     ) as any;
     if (!DtoClass) return;
     const dto = plainToInstance(DtoClass, {
-      file_path: 'path',
+      path: 'tenant-1/document/2026/abc.pdf',
       category: 'document',
     });
     const errors = await validate(dto);
@@ -104,5 +106,48 @@ describe('ConfirmUploadDto', () => {
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'path')).toBe(true);
+  });
+
+  // INV-STORAGE-005: exactly one identifier — opaque reservation id preferred.
+  describe('reservationId xor path', () => {
+    it('accepts a v4 reservationId alone', async () => {
+      const dto = plainToInstance(ConfirmUploadDto, {
+        reservationId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+        category: 'chat_attachment',
+      });
+      expect(await validate(dto)).toHaveLength(0);
+    });
+
+    it('rejects a malformed reservationId', async () => {
+      const dto = plainToInstance(ConfirmUploadDto, {
+        reservationId: 'not-a-uuid',
+        category: 'chat_attachment',
+      });
+      const errors = await validate(dto);
+      expect(errors.some((e) => e.property === 'reservationId')).toBe(true);
+    });
+
+    it('rejects both identifiers together', async () => {
+      const dto = plainToInstance(ConfirmUploadDto, {
+        reservationId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+        path: 'tenant-1/avatar/2026/abc.jpg',
+        category: 'avatar',
+      });
+      const errors = await validate(dto);
+      expect(
+        errors.some((e) =>
+          Object.keys(e.constraints ?? {}).includes(
+            'exactlyOneUploadIdentifier',
+          ),
+        ),
+      ).toBe(true);
+    });
+
+    it('rejects neither identifier', async () => {
+      const dto = plainToInstance(ConfirmUploadDto, { category: 'avatar' });
+      const errors = await validate(dto);
+      expect(errors.some((e) => e.property === 'reservationId')).toBe(true);
+      expect(errors.some((e) => e.property === 'path')).toBe(true);
+    });
   });
 });

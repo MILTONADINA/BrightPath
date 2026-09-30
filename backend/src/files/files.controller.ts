@@ -123,8 +123,7 @@ export class FilesController {
     // The client sends the real file name / MIME / size in ConfirmUploadDto;
     // fall back to deriving the name from the path. The service additionally
     // reconciles MIME/size against the actual storage object metadata.
-    const pathParts = dto.path.split('/');
-    const filenameFromPath = pathParts[pathParts.length - 1] ?? 'unknown';
+    const filenameFromPath = dto.path?.split('/').pop() ?? 'unknown';
 
     return this.filesService.confirmUpload(
       dto,

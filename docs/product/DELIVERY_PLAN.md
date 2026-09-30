@@ -307,3 +307,131 @@ Then integrate and prove the same-origin portal transport and removal of browser
 provider credentials. All additional ceremonies and original full-scope delivery
 remain open. No production action, qualifying sweep or completion claim follows
 from this checkpoint.
+
+### D3-FILE checkpoint — 2026-09-29
+
+Branch `feature/d3-file-lifecycle` (from `origin/feature/graph-agent-launch`,
+base `e75af030d`). State: **`FIXED-NOT-LIVE`**. Nine commits close the listed
+D3-FILE gaps in repository code with unit, mutation and real-database proof;
+nothing here is deployed, and migration
+`supabase/migrations/20260929120000_file_ingest_lifecycle.sql` MUST be applied
+before this backend deploys — until then every `file_records` path answers a
+503 naming `PENDING_MIGRATION.FILE_INGEST_LIFECYCLE` (INV-CONTRACT-008), not a
+500. The migration is expand-only (INV-CONTRACT-026). Commits:
+`08ca65f3f` (read/attach authorization), `0a8faee78` (quarantine lifecycle),
+`152e80777` (real-PostgreSQL proof + runner floor), `9467c792d` (reservation id
+issued/accepted), `40e7b1708` (Flutter pure-move split), `ae2863f98` (Flutter
+opaque checkpoint, transient capability), `8b017ceac` (portal reservation id),
+`af9e2f990` (provider path removed from the reservation; INV-STORAGE-005),
+`38406aa89` (inspection sweep scheduled).
+
+**Closed, with the clause each change satisfies.** `GET /files/:id` no longer
+short-circuits staff by hierarchy level; a read needs a current relationship
+from a closed catalogue — uploader, active participant of the conversation
+whose message references that file id, the student or a linked guardian, or a
+staff role row whose school scope covers the student's school — and the caller
+argument is required (INV-AUTHZ-029; `file-read-authz.helper.ts`; the spec
+that accepted another uploader's file for a teacher now asserts denial). A
+message attachment must reference a confirmed, USABLE, sender-owned,
+tenant-owned `chat_attachment` file by the new opaque `attachmentFileId` or by
+the exact signed-storage URL shape the read path minted; any other URL is
+refused before a row is written and legacy stored links are echoed as stored
+only (INV-AUTHZ-030). Confirmation records the listed object's `eTag` and byte
+count and lands the row `quarantined`; a listing without an `eTag` fails
+closed; replay returns the one existing typed row. A separately executed
+inspection claims `quarantined`/abandoned `scan_pending` rows atomically,
+re-lists and compares `eTag` + size, reads a bounded 4 KiB prefix through a
+server-minted capability with an 8 s timeout, and settles `usable` or
+`rejected` (bytes removed under an observed outcome) or releases to
+`quarantined` with the attempt counted; five attempts hold the row for review;
+every settle write is predicated on the attempt's own claim and a lost claim
+reports the row's real state. `signedUrl` is minted only for `usable` rows,
+after the relationship check; chat attach requires `usable`; the reaper also
+removes `rejected` rows past retention (INV-STORAGE-004). The sweep runs at
+`GET /api/v1/internal/cron/file-scan` every 15 minutes and on one bounded
+attempt per authorized read. `POST /files/upload-url` returns only
+`{reservationId, uploadUrl, expiresIn}`; `POST /files/confirm` takes exactly
+one of `reservationId` (resolved to the server-chosen path bound to tenant,
+caller and category) or the transitional `path`; Flutter persists only
+`uploadReservationId`, the acknowledged-PUT flag and the confirmed file id,
+holds the capability in a memory-only per-isolate map, and after a restart
+probes the reservation through confirm and reserves afresh on
+`FILE.NOT_FOUND`; the portal confirms by reservation id (INV-STORAGE-005).
+The `sig-v1` policy is byte-signature and script-bearing inspection under a
+named policy version; it is not the malware/content-policy decision reserved
+to `OWNER-FILE-001`, and `BP-FILE-001` is not activated.
+
+Evidence (commands run in this clone; local Node 26, Flutter 3.47.4 against the
+pinned 3.44.2). `cd backend && npx jest src/files src/messages` → 474 passed
+(243 in `src/files` after the cron commit). Mutation proofs, each restored to
+green: staff bypass + URL passthrough reintroduced → 13 failed; confirm lands
+`usable` / attach without the `usable` predicate / substitution promotes /
+mint regardless of state → 10 failed; reservation lookup unbound from
+tenant/caller → 3 failed (unit + integration); provider path reinstated on the
+reservation response → 7 failed; sweep schedule removed → 1 failed. Flutter:
+`flutter test test/core/services test/core/offline` → 435 passed (base 427);
+persisting `uploadUrl` again → 6 failed; skipping the confirm probe on an
+unacknowledged row → 4 failed including the lost-PUT cases. Portal:
+`vitest run` over the storage/service/course-material tests → 32 passed.
+Real database: `postgres:17-alpine`, the migration applied verbatim on the
+applied `file_records`/`file_upload_intents` DDL,
+`file-ingest-lifecycle.postgres.integration.spec.ts` → 12/12 (CHECK vocabulary,
+backfill, idempotent confirm consuming the intent once, cross-caller/tenant
+refusal, one concurrent claimant, stale reclaim, exact-object promotion,
+substituted/script-bearing rejection with bytes removed, outage → quarantined
+to the cap, lost claim cannot settle, attach requires `usable` + sender +
+tenant, reaper); storage is stubbed at the client boundary — no provider round
+trip was possible here. `npx tsc --noEmit` → 0; eslint clean;
+`check-openapi-freshness` PASS; `check-spec-traceability` PASS (242 clauses);
+`check-dto-column-bounds` PASS; migration credential scan PASS; god-files
+subgate PASS; semgrep ratchet 0/0. Canonical backend battery:
+`CANONICAL_BACKEND_VERIFICATION PASS head=08ca65f3f…` (25,124 tests) and
+`… PASS head=0a8faee78…` (25,193 tests, 99.31/99/99.23/85.01), both
+`CANONICAL_BACKEND_RECEIPT CURRENT`; the receipt for the final HEAD is recorded
+in the branch report.
+
+Pre-existing at base `e75af030d`, identical here, not attributed to this work:
+gate 43 (`check-applied-schema-deps`) is red with 8 pending BFF RPCs from the
+D3-SESSION lane — this branch adds 7 pending `file_records` columns on top,
+guarded fail-closed as above; gate 17's Postgres runner stops in
+`bff-session-store.integration.spec.ts` (`resolves literal case-insensitive
+email…`) before reaching the file suite, which is wired with a floor of 12 and
+was proven standalone; `r122-verification-wiring.test.mjs` 42/1 on
+`INV-VERIFY-051 … DETECTOR_MODEL`; `attendance_header_test.dart` RTL date case;
+portal `tsc -p tsconfig.app.json` 2825 errors, none in touched files. The
+legacy Dart SDK reflowed 980+ files under local Flutter 3.47; only the four
+changed models (`create_message_dto`, `file_response_dto`,
+`confirm_upload_dto`, `upload_url_response_dto`) were committed.
+
+Owner decisions recorded: rows confirmed before the migration are backfilled
+`usable` under `scan_policy_version = 'legacy-preinspection-unscanned'`
+(distinguishable, re-queueable by resetting to `quarantined`); attempt cap 5,
+stale claim 10 min, 4 KiB inspect, 8 s timeout and a 15-minute sweep are code
+constants pending profile values. Rollout: backend `af9e2f990`+ no longer
+returns `path`, so a portal bundle older than `8b017ceac` 400s on confirm until
+reloaded — deploy portal and backend from the same HEAD; no released native
+client depends on `path`; legacy on-device queue rows still confirm by path.
+Confirmation now fails closed with `storage-etag-missing` if the provider's
+`list()` omits `eTag`, so that field must be verified on the production bucket
+before the migration is applied.
+
+Not closed: assignment multipart still inserts `submission_files` through
+`putStorageObject` → `getPublicUrl` with no `file_records` row and no USABLE
+gate; LMS materials and document uploads likewise; `FileResponseDto.path` is
+still returned on confirm/read because the course-material flow stores it;
+Flutter attaches by the transitional signed `attachmentUrl`, not
+`attachmentFileId`; an authorized read whose inspection is inconclusive returns
+no `signedUrl`, and Flutter's foreground path then marks the upload failed
+rather than retryable; the Flutter avatar reconcile PATCHes a 1-hour signed URL
+into `avatar_url` (pre-existing, now visible); no `scripts/masterpiece/state.json`
+round entry or graph receipt was written (live repository locked).
+
+**Current immediate next:** verify `list()` metadata carries `eTag` on the
+production bucket, then apply `20260929120000_file_ingest_lifecycle.sql` and
+deploy backend + portal from one HEAD; make the not-ready read outcome retryable
+in Flutter (`FileUploadOfflineException`/`touchAttempt`); switch the Flutter
+chat reconcile to `attachmentFileId`; bring assignment, LMS and document
+ingestion through canonical `file_records` with the USABLE gate; drop
+`FileResponseDto.path` once the course-material flow keys on the file id; then
+a scanner policy version under `OWNER-FILE-001`. No production action,
+qualifying sweep or completion claim follows from this checkpoint.

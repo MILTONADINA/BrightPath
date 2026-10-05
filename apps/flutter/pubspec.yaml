@@ -41,7 +41,7 @@ dependencies:
   brightpath_mobile_api:
     path: ../../packages/dart-sdk/mobile
   built_collection: ^5.1.1
-  supabase_flutter: ^2.16.0
+  supabase_flutter: ^2.18.0
   flutter_secure_storage: ^10.3.1
   connectivity_plus: ^7.3.1
   workmanager: ^0.9.0+3

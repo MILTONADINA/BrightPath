@@ -11,7 +11,8 @@ import { FilesModule } from '../files/files.module';
 /**
  * ContentModule — document-management endpoints (@Controller('documents')).
  * Houses the `documents` table CRUD: reads + metadata update
- * (DocumentsManager), multipart upload (DocumentsUpload), and soft-delete
+ * (DocumentsManager), document create from the caller's usable canonical
+ * upload by opaque file id (DocumentsUpload, INV-STORAGE-006), and soft-delete
  * (ContentDocuments). SupabaseService (storage) is injected via the global
  * SupabaseModule.
  */

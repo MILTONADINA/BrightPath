@@ -39,9 +39,11 @@ export interface PurgeAssignmentAttachmentsArgs {
  * That orphan state is terminal. The only API that can delete an attachment,
  * AssignmentFilesService.removeAssignmentFile, looks the parent assignment up
  * and throws 404 when it is missing, so an orphaned row can never be deleted
- * again. Its object lives in the shared public `uploads` bucket and was handed
- * out as a getPublicUrl link at upload time, which makes those bytes both
- * permanently unpurgeable and permanently retrievable by anyone holding the URL.
+ * again. A legacy object lives in the shared `uploads` bucket and the retired
+ * multipart writer handed it out as a getPublicUrl link, which would make
+ * those bytes both unpurgeable and retrievable by anyone holding the URL; a
+ * canonical record would stay bound to a row nobody can delete
+ * (INV-STORAGE-006).
  *
  * Ordering and failure semantics match the course-materials precedent
  * (CourseMaterialsService.remove) and removeAttachmentStorageObject's contract:

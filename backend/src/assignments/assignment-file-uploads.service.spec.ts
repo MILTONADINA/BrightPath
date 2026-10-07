@@ -510,6 +510,16 @@ describe('AssignmentFileUploadsService', () => {
       });
       const result = await service.attachSubmissionFile('u1', 'sub1', FILE_ID);
       expect(result.id).toBe('existing-sf');
+      // The replay lookup is scoped to THIS submission: a row of another
+      // submission holding the same key is never returned as this one's.
+      expect(prisma.submission_files.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          submission_id: 'sub1',
+          file_path: CANONICAL_PATH,
+        },
+        select: { id: true, file_name: true, file_size: true, mime_type: true },
+      });
       expect(prisma.submission_files.create).not.toHaveBeenCalled();
     });
 

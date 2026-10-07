@@ -170,12 +170,36 @@ export async function materialDownloadUrl(
 }
 
 /**
+ * A legacy `lms-materials` key names no material, and the retired create
+ * routes stored client-supplied locators, so other materials may point at the
+ * same object. Its last segment (`{uuid}-{name}`, unchanged by URL encoding)
+ * identifies that object: any other material of the tenant whose locator
+ * contains it keeps the bytes. A wildcard-broad match only keeps more bytes.
+ */
+async function legacyObjectReferencedByAnotherMaterial(
+  tx: Pick<Prisma.TransactionClient, 'course_materials'>,
+  material: Pick<MaterialFileRow, 'id' | 'tenant_id'>,
+  key: string,
+): Promise<boolean> {
+  const other = await tx.course_materials.findFirst({
+    where: {
+      tenant_id: material.tenant_id,
+      id: { not: material.id },
+      file_url: { contains: key.slice(key.lastIndexOf('/') + 1) },
+    },
+    select: { id: true },
+  });
+  return other !== null;
+}
+
+/**
  * Inside a material delete (or file detach) transaction: retire the bound
- * record, purge a legacy object fail-closed, or keep bytes another record
- * owns — never a destruction primitive for a stored client locator.
+ * record, purge a legacy object fail-closed when no other material still
+ * references it, or keep the bytes — never a destruction primitive for a
+ * stored client locator.
  */
 export async function removeMaterialEvidence(
-  tx: Pick<Prisma.TransactionClient, 'file_records'>,
+  tx: Pick<Prisma.TransactionClient, 'file_records' | 'course_materials'>,
   deps: { client: MaterialStorageClient; logger: Logger },
   material: Pick<
     MaterialFileRow,
@@ -188,6 +212,8 @@ export async function removeMaterialEvidence(
     binding: materialBinding(material.id),
     legacyPrefix: materialLegacyPrefix(material.tenant_id),
     uploaderId: material.uploaded_by,
+    referencedElsewhere: (key) =>
+      legacyObjectReferencedByAnotherMaterial(tx, material, key),
   });
   if (plan === 'purge-legacy') {
     await removeMaterialStorageObject({
@@ -200,8 +226,9 @@ export async function removeMaterialEvidence(
   } else if (plan === 'keep-bytes' && material.file_url) {
     deps.logger.warn(
       `${MATERIAL_BYTES_KEPT_MARKER} id="${material.id}": stored locator is ` +
-        'owned by another record, external, or not the retired writer shape; ' +
-        'bytes were not purged from this delete',
+        'owned by another record, still referenced by another material, ' +
+        'external, or not the retired writer shape; bytes were not purged ' +
+        'from this delete',
     );
   }
   return plan;

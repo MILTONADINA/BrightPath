@@ -19,6 +19,7 @@ describe('LmsMaterialsController', () => {
   let prisma: any;
   let storageRemove: jest.Mock;
   let storageFrom: jest.Mock;
+  let otherMaterialProbe: jest.Mock;
 
   beforeEach(async () => {
     storageRemove = jest.fn().mockResolvedValue({ error: null });
@@ -35,8 +36,20 @@ describe('LmsMaterialsController', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       },
     };
+    // Inside the delete transaction, course_materials.findFirst is only the
+    // legacy-purge probe ("does another material still reference this
+    // object?"); it has its own mock so the authorization lookup's stub
+    // cannot answer it. Default: no other material.
+    otherMaterialProbe = jest.fn().mockResolvedValue(null);
     prismaMock.$transaction = jest.fn(
-      (fn: (tx: unknown) => unknown, _opts?: unknown) => fn(prismaMock),
+      (fn: (tx: unknown) => unknown, _opts?: unknown) =>
+        fn({
+          ...prismaMock,
+          course_materials: {
+            ...prismaMock.course_materials,
+            findFirst: otherMaterialProbe,
+          },
+        }),
     );
     const module: TestingModule = await Test.createTestingModule({
       controllers: [LmsMaterialsController],
@@ -155,6 +168,25 @@ describe('LmsMaterialsController', () => {
         prisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
         await controller.deleteMaterial('m1', tReq);
         expect(storageRemove).toHaveBeenCalledWith([KEY]);
+        expect(otherMaterialProbe).toHaveBeenCalledWith({
+          where: {
+            tenant_id: TENANT,
+            id: { not: 'm1' },
+            file_url: { contains: 'abc-notes.pdf' },
+          },
+          select: { id: true },
+        });
+      });
+
+      it('INV-STORAGE-006: keeps a legacy object another material still references; the row still deletes', async () => {
+        otherMaterialProbe.mockResolvedValue({ id: 'm2' });
+        prisma.course_materials.findFirst.mockResolvedValue(
+          material(PUBLIC_URL),
+        );
+        prisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
+        await controller.deleteMaterial('m1', tReq);
+        expect(storageRemove).not.toHaveBeenCalled();
+        expect(prisma.course_materials.deleteMany).toHaveBeenCalledTimes(1);
       });
 
       it('KEEPS the row when the purge fails (visible, retryable)', async () => {

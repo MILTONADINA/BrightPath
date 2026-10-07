@@ -33,7 +33,10 @@ import {
 } from './file-binding.helper';
 import { resolveEvidenceLinks } from './file-evidence-links.helper';
 import { attachSubmissionEvidence } from '../assignments/assignment-evidence.helper';
-import { createMaterialWithFile } from '../lms/material-evidence.helper';
+import {
+  createMaterialWithFile,
+  removeMaterialEvidence,
+} from '../lms/material-evidence.helper';
 
 // PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
 // PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20260929120000_file_ingest_lifecycle.sql
@@ -1013,6 +1016,87 @@ describePg(
         [path],
       );
       expect(count.rows[0].c).toBe(1);
+    });
+
+    it('INV-STORAGE-006: a submission attach never replays onto another submission row that names the same key', async () => {
+      const SUBMISSION_X = '30000000-0000-4000-8000-0000000000a1';
+      const SUBMISSION_Y = '30000000-0000-4000-8000-0000000000a2';
+      const file = await usableAssignmentFile();
+      // Crafted legacy state: another submission's row already names the key
+      // of this still-unbound upload.
+      const foreign = await pool.query(
+        `INSERT INTO public.submission_files (tenant_id, submission_id, file_name, file_path)
+         VALUES ($1, $2, 'foreign.pdf', $3) RETURNING id`,
+        [TENANT, SUBMISSION_X, file.path],
+      );
+      const view = await attachSubmissionEvidence(
+        prisma as never,
+        { reconcileFile: jest.fn() },
+        {
+          tenantId: TENANT,
+          userId: UPLOADER,
+          submissionId: SUBMISSION_Y,
+          fileId: file.id,
+        },
+      );
+      expect(view.id).not.toBe(foreign.rows[0].id);
+      const rows = await pool.query(
+        'SELECT id, submission_id FROM public.submission_files WHERE file_path = $1 ORDER BY submission_id',
+        [file.path],
+      );
+      expect(rows.rows).toEqual([
+        { id: foreign.rows[0].id, submission_id: SUBMISSION_X },
+        { id: view.id, submission_id: SUBMISSION_Y },
+      ]);
+    });
+
+    it('INV-STORAGE-006: a legacy material object is purged only by the delete of the last material that references it', async () => {
+      const ORG = '40000000-0000-4000-8000-000000000001';
+      // The retired writer's shape; `_` also proves a LIKE wildcard can only
+      // widen the reference probe (keep more), never narrow it.
+      const key = `${TENANT}/lms-materials/7d6c5b4a-0000-4000-8000-00000000000a-week_1_notes.pdf`;
+      const url = `https://p.supabase.co/storage/v1/object/public/uploads/${key}`;
+      const insert = async (tenant: string, fileUrl: string) =>
+        (
+          await pool.query(
+            `INSERT INTO public.course_materials
+               (tenant_id, organization_id, material_type, title, file_url, uploaded_by)
+             VALUES ($1, $2, 'document', 'Week 1', $3, $4)
+             RETURNING id, tenant_id, file_url, uploaded_by`,
+            [tenant, ORG, fileUrl, UPLOADER],
+          )
+        ).rows[0] as {
+          id: string;
+          tenant_id: string;
+          file_url: string;
+          uploaded_by: string;
+        };
+      const bareKeyMaterial = await insert(TENANT, key);
+      const urlMaterial = await insert(TENANT, url);
+      // Another tenant's row naming the same object is not a reference here.
+      await insert(OTHER_TENANT, url);
+      const remove = jest.fn().mockResolvedValue({ error: null });
+      const storage = {
+        client: { storage: { from: () => ({ remove }) } },
+        logger,
+      };
+      const deleteMaterial = (material: typeof bareKeyMaterial) =>
+        prisma.$transaction(async (tx) => {
+          const plan = await removeMaterialEvidence(
+            tx as never,
+            storage,
+            material,
+          );
+          await tx.course_materials.deleteMany({
+            where: { id: material.id, tenant_id: TENANT },
+          });
+          return plan;
+        });
+
+      await expect(deleteMaterial(bareKeyMaterial)).resolves.toBe('keep-bytes');
+      expect(remove).not.toHaveBeenCalled();
+      await expect(deleteMaterial(urlMaterial)).resolves.toBe('purge-legacy');
+      expect(remove).toHaveBeenCalledWith([key]);
     });
   },
 );

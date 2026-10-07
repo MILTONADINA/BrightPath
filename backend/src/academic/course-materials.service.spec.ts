@@ -60,8 +60,19 @@ describe('CourseMaterialsService FK tenant guards', () => {
     file_records: { findFirst: jest.fn(), updateMany: jest.fn() },
     $transaction: jest.fn(),
   };
+  // In the delete transaction course_materials.findFirst is only the
+  // legacy-purge probe ("another material still references this object?"),
+  // kept apart from the lookup stub. Default: no other material.
+  const otherMaterialProbe = jest.fn().mockResolvedValue(null);
   mockPrisma.$transaction.mockImplementation(
-    (fn: (tx: unknown) => unknown, _opts?: unknown) => fn(mockPrisma),
+    (fn: (tx: unknown) => unknown, _opts?: unknown) =>
+      fn({
+        ...mockPrisma,
+        course_materials: {
+          ...mockPrisma.course_materials,
+          findFirst: otherMaterialProbe,
+        },
+      }),
   );
 
   const COURSE = '11111111-1111-1111-1111-111111111111';

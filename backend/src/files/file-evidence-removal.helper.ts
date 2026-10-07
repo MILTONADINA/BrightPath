@@ -12,10 +12,12 @@ import { isLegacyEvidenceKey } from './file-evidence-links.helper';
  *  - `retired`      the canonical record bound to this business row (or its
  *                   uploader's pre-binding record) was soft-deleted with the
  *                   row; the retention reaper owns the bytes;
- *  - `purge-legacy` no record claims the key and it has the retired writer's
- *                   exact shape, so the caller purges it fail-closed;
- *  - `keep-bytes`   another record owns the key, or it has an unknown shape,
- *                   or there is no key: its bytes MUST NOT be purged here.
+ *  - `purge-legacy` no record claims the key, it has the retired writer's
+ *                   exact shape, and no other business row still references
+ *                   it, so the caller purges it fail-closed;
+ *  - `keep-bytes`   another record owns the key, another business row still
+ *                   references it, it has an unknown shape, or there is no
+ *                   key: its bytes MUST NOT be purged here.
  */
 export type EvidenceRemoval = 'retired' | 'purge-legacy' | 'keep-bytes';
 
@@ -26,6 +28,12 @@ export interface PlanEvidenceRemovalInput {
   legacyPrefix: string;
   /** The business row's uploader: admits an unbound pre-binding record. */
   uploaderId?: string | null;
+  /**
+   * Required where the legacy key shape names no resource: whether any OTHER
+   * business row still references this legacy object. Asked only right
+   * before a purge; a referenced object's bytes are kept.
+   */
+  referencedElsewhere?: (key: string) => Promise<boolean>;
 }
 
 export async function planEvidenceRemoval(
@@ -37,7 +45,14 @@ export async function planEvidenceRemoval(
   if (await keyHasCanonicalRecord(tx, input.tenantId, input.key)) {
     return 'keep-bytes';
   }
-  return isLegacyEvidenceKey(input.key, input.tenantId, input.legacyPrefix)
-    ? 'purge-legacy'
-    : 'keep-bytes';
+  if (!isLegacyEvidenceKey(input.key, input.tenantId, input.legacyPrefix)) {
+    return 'keep-bytes';
+  }
+  if (
+    input.referencedElsewhere &&
+    (await input.referencedElsewhere(input.key))
+  ) {
+    return 'keep-bytes';
+  }
+  return 'purge-legacy';
 }

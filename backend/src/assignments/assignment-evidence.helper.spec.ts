@@ -207,6 +207,38 @@ describe('assignment-evidence.helper', () => {
       ).resolves.toBe('keep-bytes');
       expect(client.file_records.findFirst).not.toHaveBeenCalled();
     });
+
+    it('keeps a legacy object another business row still references, asking only right before a purge', async () => {
+      const key = 't1/submissions/s1/uuid-x.pdf';
+      const referenced = jest.fn().mockResolvedValue(true);
+      await expect(
+        planEvidenceRemoval(tx() as never, {
+          ...input(key),
+          referencedElsewhere: referenced,
+        }),
+      ).resolves.toBe('keep-bytes');
+      expect(referenced).toHaveBeenCalledWith(key);
+
+      const unreferenced = jest.fn().mockResolvedValue(false);
+      await expect(
+        planEvidenceRemoval(tx() as never, {
+          ...input(key),
+          referencedElsewhere: unreferenced,
+        }),
+      ).resolves.toBe('purge-legacy');
+
+      // Not the legacy shape, or owned by a record: never asked.
+      const notAsked = jest.fn().mockResolvedValue(false);
+      await planEvidenceRemoval(tx() as never, {
+        ...input('t1/chat_attachment/2026/x.pdf'),
+        referencedElsewhere: notAsked,
+      });
+      await planEvidenceRemoval(tx({ record: { id: 'other' } }) as never, {
+        ...input(key),
+        referencedElsewhere: notAsked,
+      });
+      expect(notAsked).not.toHaveBeenCalled();
+    });
   });
 
   describe('removeAttachmentEvidence', () => {

@@ -4725,9 +4725,15 @@ provider path. A stored locator with no canonical record at all MAY be served
 only as legacy, when it is exactly the key shape the retired server writer
 produced for that tenant (and for that resource wherever the writer's shape
 named one), tagged with the legacy policy version;
-any other locator MUST be refused, and a byte purge MUST NOT be applied to a
-locator outside that legacy shape. A domain delete MUST retire the bound
-record in the same transaction that removes the business row. External
+any other locator MUST be refused. A byte purge MUST NOT be applied to a
+locator outside that legacy shape, nor to a legacy object another business
+row of the tenant still references — a legacy shape that names no resource
+proves nothing about who else points at it. A domain delete MUST retire the
+bound record in the same transaction that removes the business row.
+Recorded legacy exception, until a backfill binds every pre-binding record to
+the row that references it: the attach predicates require only that a record
+be unbound, so its uploader can still bind such a record to a new resource,
+after which the historical row it served no longer resolves to it. External
 hyperlinks (for example `external_url`, a submission's `file_urls`) are
 content: they MUST NOT be resolved into, minted as, or presented as uploaded
 evidence.
@@ -4738,7 +4744,8 @@ without a canonical record; a role admitted by a binding route but refused by
 accepting a client path or URL as evidence; an attach lookup missing the uploader, tenant, category,
 non-deleted or `usable` predicate; one record bound to two business
 resources, or a replayed attach creating a second business row; a client
-reusing one `Idempotency-Key` across a not-ready retry; a read minting
+reusing one `Idempotency-Key` across a not-ready retry; a legacy purge while
+another business row of the tenant still references the object; a read minting
 for a `quarantined` or `rejected` record, for a record bound to another
 resource, or for a locator outside the legacy writer's exact shape; a read
 returning a provider path; a `getPublicUrl` call on an uploaded-evidence path;

@@ -128,7 +128,13 @@ describe('material-evidence.helper', () => {
     });
     afterEach(() => jest.restoreAllMocks());
 
-    function harness(over: { retired?: number; record?: unknown } = {}) {
+    function harness(
+      over: {
+        retired?: number;
+        record?: unknown;
+        otherMaterial?: unknown;
+      } = {},
+    ) {
       const remove = jest.fn().mockResolvedValue({ error: null });
       return {
         remove,
@@ -139,10 +145,23 @@ describe('material-evidence.helper', () => {
               .mockResolvedValue({ count: over.retired ?? 0 }),
             findFirst: jest.fn().mockResolvedValue(over.record ?? null),
           },
+          course_materials: {
+            findFirst: jest.fn().mockResolvedValue(over.otherMaterial ?? null),
+          },
         },
         deps: { client: { storage: { from: () => ({ remove }) } }, logger },
       };
     }
+
+    /** The other-reference probe a legacy purge must pass first. */
+    const otherMaterialProbe = (segment: string) => ({
+      where: {
+        tenant_id: T,
+        id: { not: 'm1' },
+        file_url: { contains: segment },
+      },
+      select: { id: true },
+    });
 
     it('retires the bound record (or the uploader pre-binding one) without touching storage', async () => {
       const h = harness({ retired: 1 });
@@ -175,7 +194,34 @@ describe('material-evidence.helper', () => {
         ),
       ).resolves.toBe('purge-legacy');
       expect(h.remove).toHaveBeenCalledWith(['t1/lms-materials/uuid-a.pdf']);
+      // Only after proving no other material of the tenant points at it.
+      expect(h.tx.course_materials.findFirst).toHaveBeenCalledWith(
+        otherMaterialProbe('uuid-a.pdf'),
+      );
     });
+
+    it.each([
+      ['as a bare key', 't1/lms-materials/uuid-a.pdf'],
+      [
+        'as an uploads URL',
+        'https://p.supabase.co/storage/v1/object/public/uploads/t1/lms-materials/uuid-a.pdf',
+      ],
+    ])(
+      'keeps a legacy object another material still references (%s)',
+      async (_label, file_url) => {
+        const h = harness({ otherMaterial: { id: 'm2' } });
+        await expect(
+          removeMaterialEvidence(h.tx as never, h.deps, material({ file_url })),
+        ).resolves.toBe('keep-bytes');
+        expect(h.tx.course_materials.findFirst).toHaveBeenCalledWith(
+          otherMaterialProbe('uuid-a.pdf'),
+        );
+        expect(h.remove).not.toHaveBeenCalled();
+        expect(logger.warn).toHaveBeenCalledWith(
+          expect.stringContaining('MATERIAL_BYTES_KEPT id="m1"'),
+        );
+      },
+    );
 
     it.each([
       ['another object of the tenant', 't1/documents/uuid-medical.pdf'],
@@ -188,6 +234,8 @@ describe('material-evidence.helper', () => {
         removeMaterialEvidence(h.tx as never, h.deps, material({ file_url })),
       ).resolves.toBe('keep-bytes');
       expect(h.remove).not.toHaveBeenCalled();
+      // Not a legacy object: nothing to probe, nothing to purge.
+      expect(h.tx.course_materials.findFirst).not.toHaveBeenCalled();
     });
 
     it('keeps bytes another canonical record owns', async () => {

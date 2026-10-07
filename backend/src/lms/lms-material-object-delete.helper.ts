@@ -2,9 +2,9 @@ import { InternalServerErrorException, Logger } from '@nestjs/common';
 import { assertSafeTenantPath } from '../files/path-safety.helper';
 
 /**
- * Bucket course-material files are uploaded into. This is the SINGLE
- * definition — LmsMaterialsCreateService imports it for its `upload()` call so
- * the object destroyed here is provably the object that service created.
+ * Bucket course-material files live in: the canonical upload lifecycle's
+ * `uploads` bucket (INV-STORAGE-006), which also holds the legacy objects the
+ * retired multipart writer created and this helper may purge.
  */
 export const LMS_MATERIAL_STORAGE_BUCKET = 'uploads';
 
@@ -48,11 +48,11 @@ export interface RemoveMaterialObjectArgs {
  *
  * course_materials has NO file_path column (verify against schema.prisma —
  * `file_url String?` is the only pointer), so the key has to be recovered from
- * the stored value. Two shapes occur in the wild:
- *   - the `getPublicUrl` link LmsMaterialsCreateService.uploadFile hands back;
- *   - a bare `${tenantId}/lms-materials/...` key (what the signed-download
- *     route in lms-materials-write.controller.ts already assumes).
- * Both must resolve, or one of them leaks its bytes forever.
+ * the stored value. Two shapes occur in rows written before INV-STORAGE-006:
+ *   - the `getPublicUrl` link the retired multipart writer handed back;
+ *   - a bare `${tenantId}/lms-materials/...` key.
+ * Rows written since hold the bare canonical key of the bound record. Every
+ * shape must resolve, or one of them leaks its bytes forever.
  *
  * null means "not an object in our bucket" — e.g. a YouTube/CDN link stored on
  * a link-type material. That is NOT a failure: there is nothing to purge and
@@ -89,15 +89,22 @@ export function materialStorageKey(
 }
 
 /**
- * Destroy the storage object behind a course material BEFORE its row (or its
- * file_url pointer) is dropped.
+ * Destroy the LEGACY storage object behind a course material BEFORE its row
+ * (or its file_url pointer) is dropped.
  *
- * Why this exists (twin of F0619): LmsMaterialsCreateService.uploadFile writes
- * `${tenantId}/lms-materials/${uuid}-${name}` into the PUBLIC `uploads` bucket
- * and persists its getPublicUrl link, while DELETE /lms/materials/:id and
- * DELETE /lms/materials/:id/file dropped only the Prisma row. The bytes stayed
- * world-retrievable at the already distributed URL while the API reported the
- * material deleted — the exact defect fixed for assignment attachments.
+ * Scope (INV-STORAGE-006): a material's file is now a canonical record the
+ * delete retires in the same transaction (the retention reaper owns those
+ * bytes). This purge runs only when removeMaterialEvidence planned
+ * `purge-legacy`: no record claims the key, it has the retired writer's exact
+ * shape, and no other material of the tenant still references it.
+ *
+ * Why it exists (twin of F0619): the retired LmsMaterialsCreateService
+ * uploadFile wrote `${tenantId}/lms-materials/${uuid}-${name}` into the
+ * `uploads` bucket and handed out its getPublicUrl link, while
+ * DELETE /lms/materials/:id and DELETE /lms/materials/:id/file dropped only
+ * the Prisma row. The bytes stayed retrievable at the already distributed URL
+ * while the API reported the material deleted — the defect fixed for
+ * assignment attachments.
  *
  * Ordering is deliberate — bytes first, row second:
  *   - bytes-then-row: a failure after the purge leaves a row pointing at a gone
@@ -110,11 +117,12 @@ export function materialStorageKey(
  * and the caller must NOT delete the row: "retry later", never "forget
  * forever".
  *
- * The key is re-validated at the point of destruction. `create()` persists a
- * CLIENT-supplied file_url, so without this check `remove()` would be a
- * cross-tenant destruction primitive: a caller could store another tenant's key
- * and then delete their material to destroy it. Such a key is refused (never
- * removed) and the delete fails closed.
+ * The key is re-validated at the point of destruction. The retired create
+ * routes persisted a CLIENT-supplied file_url, so without this check
+ * `remove()` would be a cross-tenant destruction primitive for those rows: a
+ * caller could have stored another tenant's key and then deleted their
+ * material to destroy it. Such a key is refused (never removed) and the
+ * delete fails closed.
  */
 export async function removeMaterialStorageObject(
   args: RemoveMaterialObjectArgs,

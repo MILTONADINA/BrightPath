@@ -439,9 +439,9 @@ qualifying sweep or completion claim follows from this checkpoint.
 ### D3-FILE checkpoint — 2026-10-07
 
 Branch `feature/d3-file-lifecycle`, on top of `5504e3d78`. State:
-**`FIXED-NOT-LIVE`**. Seven commits deliver the code items of the previous
-"Current immediate next" in repository code, with unit, mutation, real-database
-and portal/native proof. Nothing is deployed. Item order followed owner
+**`FIXED-NOT-LIVE`**. Eight code commits deliver the code items of the
+previous "Current immediate next" in repository code, with unit, mutation,
+real-database and portal/native proof. Nothing is deployed. Item order followed owner
 decision D3.6 (portal-only first cohort): backend and portal first, Flutter
 after. The first item of that list (verify `list()` eTag on the production
 bucket, apply the file migrations, deploy) needs production authority and
@@ -452,7 +452,8 @@ Commits: `da07c68cf` (shared binding primitive + new clause INV-STORAGE-006),
 download IDOR), `ef2491976` (documents + the getPublicUrl writer retired),
 `ec63612c9` (`FileResponseDto.path` removed), `59dd2746c` (Flutter
 `attachmentFileId` + retryable not-ready), `a23ab00f1` (the student pages
-show and open their own attachments).
+show and open their own attachments), `813c79dcf` (every evidence-binding
+role reaches the upload lifecycle; found by the first battery run).
 
 **Closed, with the clause each change satisfies.** INV-STORAGE-006 (new,
 written before the fix): business evidence is the caller's own USABLE
@@ -509,6 +510,20 @@ key.
   upload is queued; before, it fell into the catch-all and was marked failed.
 - **Portal.** Uploads confirm without entity binding. `attachWhenReady`
   retries only `FILE.NOT_READY`, on a 1/2/4/8 s backoff.
+- **Role reachability (INV-AUTHZ-002, now stated in INV-STORAGE-006).** The
+  first canonical battery run found a regression this lane introduced.
+  `POST /files/upload-url` and `POST /files/confirm` admitted 12 roles. The
+  retired multipart routes also admitted the LMS material authors
+  `professor`, `associate_professor`, `senior_lecturer`,
+  `assistant_lecturer`, `tutorial_assistant` and `research_assistant`, and
+  the document writer `registrar`. Moving their uploads onto the lifecycle
+  gave them 403 on step one. `FILE_UPLOAD_ROLES` restores exactly that union
+  on both routes. `assignable-role-reachability.spec.ts` now finds every route
+  whose body DTO names an uploaded file (`fileId`/`file_id`). It found five
+  such routes, and it requires every role they admit to reach both lifecycle
+  routes. `openapi-request-body-contract.spec.ts` pinned the retired multipart
+  bodies; it now pins the opaque-id JSON bodies and asserts that the retired
+  writers stay absent.
 
 Evidence (commands run in this clone at `59dd2746c`; Node 26, Flutter 3.47.4
 against the pinned 3.44.2):
@@ -541,9 +556,22 @@ against the pinned 3.44.2):
   `tsc -p tsconfig.app.json`: 2824 errors (base 2825).
 - **Flutter.** `test/core/services`, `core/offline`, `features/messaging` and
   `shared`: 849 passed. `flutter analyze` on the changed files: no issues.
-- **Canonical backend battery.** Run once at the lane's final HEAD (the commit
-  that records this checkpoint); its receipt is reported with the lane
-  result.
+- **Canonical backend battery, run 1** (at `b54244d6d`): FAIL. Docker
+  `test:cov`: 2 of 1736 suites and 6 of 25299 tests failed. Five were the
+  stale multipart pins in `openapi-request-body-contract.spec.ts`. One was the
+  research-assistant case of `assignable-role-reachability.spec.ts`, the
+  regression above. Coverage 99.31 / 99.00 / 99.24 / 85.05 (lines /
+  statements / functions / branches; floor 99/99/99/81). Neither suite was in
+  the focused jest set. The fix is `813c79dcf`, proven by four mutations
+  (upload roles not widened; a binding route admitting a role outside the
+  lifecycle; an empty binding scan; a multipart document create), each
+  failing and then restored byte-identical. After the fix: full local
+  backend jest 1736 suites / 25308 passed; `tsc --noEmit` (full and build)
+  0; OpenAPI freshness PASS (roles are not emitted); semgrep 0/0;
+  traceability PASS (243).
+- **Canonical backend battery, run 2.** Run at the commit that records this
+  checkpoint. A receipt cannot sit inside the commit it binds to, so it is
+  reported with the lane result.
 
 Pre-existing at base `5504e3d78`, identical here, not attributed to this work:
 - `npm run lint:ci` has 2 prettier errors in
@@ -585,6 +613,15 @@ Not closed:
 - The avatar reconcile still stores a 1-hour signed URL.
 - Legacy `lms-materials` objects carry no material id in their key, so a
   legacy key can only be bound to its tenant.
+- Pre-existing, outside INV-STORAGE-006 and unchanged here: `POST /messages`
+  admits every authenticated role (`@SkipRoles`) and attaches a sender-owned
+  chat upload by `attachmentFileId`. Roles outside `FILE_UPLOAD_ROLES` (for
+  example `driver` or `security`) can send messages but cannot reserve the
+  upload that an attachment needs. This is INV-AUTHZ-002 against the
+  INV-AUTHZ-030 flow, and it needs a policy decision on which roles may
+  upload.
+- `FILE_UPLOAD_ROLES` is an explicit list. The reachability suite, not a
+  derived union, keeps it aligned with the binding routes.
 - Next tightening: `ConfirmUploadDto` still accepts client
   `entityType`/`entityId`, so an uploader can pre-set a binding at confirm.
   The attach, replay and read predicates keep that safe, and the portal no
@@ -604,6 +641,8 @@ Not closed:
 4. Sweep shared resources, student photos and the avatar reconcile under
    INV-STORAGE-003/006.
 5. Introduce a scanner policy version under `OWNER-FILE-001`.
+6. Decide which messaging roles may reserve chat uploads (INV-AUTHZ-002 /
+   INV-AUTHZ-030), then align `FILE_UPLOAD_ROLES` or the messaging route.
 
 No production action, qualifying sweep or completion claim follows from this
 checkpoint.

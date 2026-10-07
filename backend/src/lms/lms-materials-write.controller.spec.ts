@@ -308,6 +308,35 @@ describe('LmsMaterialsWriteController', () => {
       expect(storage.getSignedDownloadUrl).not.toHaveBeenCalled();
     });
 
+    it('answers 404 without a material query to a learner with no visible scope', async () => {
+      prisma.course_materials.findFirst.mockResolvedValue(material());
+      prisma.students.findFirst.mockResolvedValue(null);
+      await expect(
+        controller.getDownloadUrl('m1', {
+          user: { sub: 'student-user', tenant_id: 't1' },
+          userRoles: ['student'],
+          authorizedRoleRows: [],
+        } as any),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      // Only the staff lookup ran; an empty audience never queries materials.
+      expect(prisma.course_materials.findFirst).toHaveBeenCalledTimes(1);
+      expect(storage.getSignedDownloadUrl).not.toHaveBeenCalled();
+    });
+
+    it('propagates a non-404 staff-lookup failure instead of trying the learner path', async () => {
+      const outage = new Error('database unavailable');
+      prisma.course_materials.findFirst.mockRejectedValue(outage);
+      await expect(
+        controller.getDownloadUrl('m1', {
+          user: { sub: 'student-user', tenant_id: 't1' },
+          userRoles: ['student'],
+          authorizedRoleRows: [],
+        } as any),
+      ).rejects.toBe(outage);
+      expect(prisma.students.findFirst).not.toHaveBeenCalled();
+      expect(storage.getSignedDownloadUrl).not.toHaveBeenCalled();
+    });
+
     it('answers 404 to a staff caller with no authority and no learner role', async () => {
       prisma.course_materials.findFirst.mockResolvedValue(material());
       await expect(

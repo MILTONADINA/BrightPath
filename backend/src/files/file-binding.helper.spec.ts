@@ -3,6 +3,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { FileCategory } from './dto';
 import {
   bindFileToEntity,
+  createWithBoundFile,
   FileBindingType,
   keyHasCanonicalRecord,
   requireAttachableOwnedFile,
@@ -324,6 +325,74 @@ describe('file-binding.helper', () => {
           binding,
         }),
       ).resolves.toBe(false);
+    });
+  });
+
+  describe('createWithBoundFile', () => {
+    function harness(bound: unknown) {
+      const prisma: any = prismaWith(bound);
+      prisma.file_records.findFirst
+        .mockResolvedValueOnce(bound)
+        .mockResolvedValue(row());
+      prisma.$transaction = jest.fn((fn: (tx: unknown) => unknown) =>
+        fn(prisma),
+      );
+      const create = jest.fn().mockResolvedValue({ id: 'material-new' });
+      return { prisma, create };
+    }
+    const input = (
+      create: jest.Mock,
+      findReplay: (id: string) => Promise<{ id: string } | null>,
+    ) => ({
+      req,
+      entityType: FileBindingType.COURSE_MATERIAL,
+      findReplay,
+      create,
+    });
+
+    it('replays a lost-response create onto the row the upload is bound to', async () => {
+      const h = harness({ entity_id: 'material-1' });
+      const findReplay = jest.fn().mockResolvedValue({ id: 'material-1' });
+      await expect(
+        createWithBoundFile(h.prisma, scan(), input(h.create, findReplay)),
+      ).resolves.toEqual({ id: 'material-1' });
+      expect(findReplay).toHaveBeenCalledWith('material-1');
+      expect(h.create).not.toHaveBeenCalled();
+      expect(h.prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it("refuses an upload bound to a row the caller's replay cannot see", async () => {
+      const h = harness({ entity_id: 'material-other' });
+      expect(
+        await codeOf(
+          createWithBoundFile(
+            h.prisma,
+            scan(),
+            input(h.create, jest.fn().mockResolvedValue(null)),
+          ),
+        ),
+      ).toBe(ErrorCode.FILE_ALREADY_ATTACHED);
+      expect(h.create).not.toHaveBeenCalled();
+    });
+
+    it('creates the row and binds the usable upload in one transaction', async () => {
+      const h = harness(null);
+      await expect(
+        createWithBoundFile(
+          h.prisma,
+          scan(),
+          input(h.create, jest.fn().mockResolvedValue(null)),
+        ),
+      ).resolves.toEqual({ id: 'material-new' });
+      expect(h.prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(h.prisma.file_records.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            entity_type: FileBindingType.COURSE_MATERIAL,
+            entity_id: 'material-new',
+          },
+        }),
+      );
     });
   });
 

@@ -2,7 +2,13 @@ import 'reflect-metadata';
 import fs from 'node:fs';
 import path from 'node:path';
 import { RequestMethod } from '@nestjs/common';
-import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import {
+  METHOD_METADATA,
+  PATH_METADATA,
+  ROUTE_ARGS_METADATA,
+} from '@nestjs/common/constants';
+import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
+import { DECORATORS } from '@nestjs/swagger';
 import {
   expandRoleImplications,
   getStaffRoles,
@@ -18,7 +24,9 @@ import { TvetAttachmentTransitionsController } from '../tvet/tvet-attachment-tra
 import { TvetController } from '../tvet/tvet.controller';
 import { AttendanceWriteController } from '../attendance/attendance-write.controller';
 import { LmsMaterialsCreateController } from '../lms/lms-materials-create.controller';
+import { LmsMaterialsWriteController } from '../lms/lms-materials-write.controller';
 import { LmsReadsController } from '../lms/lms-reads.controller';
+import { FilesController } from '../files/files.controller';
 import { UPSERT_ROLE_MAP } from '../sync/sync-upsert-authz';
 
 const BACKEND_SRC = path.resolve(__dirname, '..');
@@ -277,6 +285,84 @@ function allControllerGrantRoles(
   );
 }
 
+/** Request-body fields that name the caller's own confirmed upload. */
+const UPLOADED_FILE_REFERENCE_FIELDS = new Set(['fileId', 'file_id']);
+
+/** The documented property names of a request-body DTO class. */
+function bodyDtoFields(
+  controller: { prototype: object },
+  method: string,
+): string[] {
+  const args =
+    (Reflect.getMetadata(ROUTE_ARGS_METADATA, controller, method) as
+      Record<string, { index: number; data?: unknown }> | undefined) ?? {};
+  const paramTypes =
+    (Reflect.getMetadata('design:paramtypes', controller.prototype, method) as
+      unknown[] | undefined) ?? [];
+  return Object.entries(args).flatMap(([key, arg]) => {
+    const isWholeBody =
+      Number(key.split(':')[0]) === RouteParamtypes.BODY &&
+      arg.data === undefined;
+    const dto = paramTypes[arg.index];
+    if (!isWholeBody || typeof dto !== 'function') return [];
+    const documented =
+      (Reflect.getMetadata(
+        DECORATORS.API_MODEL_PROPERTIES_ARRAY,
+        dto.prototype as object,
+      ) as string[] | undefined) ?? [];
+    return documented.map((field) => field.replace(/^:/, ''));
+  });
+}
+
+/**
+ * INV-STORAGE-006: every route whose body names an uploaded file binds the
+ * caller's OWN confirmed upload, so each role it admits must also reach the
+ * canonical upload lifecycle that produces one. Found structurally from the
+ * body DTOs, so a future binding route cannot be forgotten here.
+ */
+function uploadConsumingRoutes(): Map<string, AppRole[]> {
+  const result = new Map<string, AppRole[]>();
+  const files = walk(BACKEND_SRC, (name) => name.endsWith('.controller.ts'));
+  for (const file of files) {
+    const exports = require(file) as Record<string, unknown>;
+    for (const value of Object.values(exports)) {
+      if (typeof value !== 'function' || !value.prototype) continue;
+      const controller = value as unknown as { prototype: object };
+      const controllerPaths = nestPaths(
+        Reflect.getMetadata(PATH_METADATA, value),
+      );
+      for (const name of Object.getOwnPropertyNames(value.prototype)) {
+        const member = Object.getOwnPropertyDescriptor(
+          value.prototype,
+          name,
+        )?.value;
+        if (typeof member !== 'function') continue;
+        const method = Reflect.getMetadata(METHOD_METADATA, member) as
+          RequestMethod | undefined;
+        if (method === undefined) continue;
+        const consumesUpload = bodyDtoFields(controller, name).some((field) =>
+          UPLOADED_FILE_REFERENCE_FIELDS.has(field),
+        );
+        if (!consumesUpload) continue;
+        const methodRoles = grantedRoles(member);
+        const roles =
+          methodRoles.length > 0 ? methodRoles : grantedRoles(value);
+        for (const controllerPath of controllerPaths) {
+          for (const handlerPath of nestPaths(
+            Reflect.getMetadata(PATH_METADATA, member),
+          )) {
+            result.set(
+              `${RequestMethod[method]} ${joinedNestPath(controllerPath, handlerPath)}`,
+              roles,
+            );
+          }
+        }
+      }
+    }
+  }
+  return result;
+}
+
 describe('assignable roles are reachable (INV-AUTHZ-002)', () => {
   const backendRoutes = controllerRouteMetadata();
 
@@ -416,13 +502,46 @@ describe('assignable roles are reachable (INV-AUTHZ-002)', () => {
   });
 
   it('preserves the research-assistant material workflow', () => {
+    // INV-STORAGE-006: reserve + confirm on the canonical upload lifecycle,
+    // bind by file id on create, read and download through the material.
     for (const routeHandler of [
+      FilesController.prototype.requestUploadUrl,
+      FilesController.prototype.confirmUpload,
       LmsMaterialsCreateController.prototype.create,
-      LmsMaterialsCreateController.prototype.uploadFile,
       LmsReadsController.prototype.listMaterials,
+      LmsMaterialsWriteController.prototype.getDownloadUrl,
     ]) {
       expect(grantedRoles(routeHandler)).toContain('research_assistant');
     }
+  });
+
+  it('admits every upload-consuming role to the upload lifecycle (INV-STORAGE-006)', () => {
+    const consumers = uploadConsumingRoutes();
+    // The scan must see the known binding routes: an empty scan proves nothing.
+    expect([...consumers.keys()]).toEqual(
+      expect.arrayContaining([
+        'POST /assignments/:assignmentId/files',
+        'POST /assignments/submissions/:submissionId/files',
+        'POST /course-materials',
+        'POST /documents',
+        'POST /lms/materials',
+      ]),
+    );
+    const lifecycle = [
+      grantedRoles(FilesController.prototype.requestUploadUrl),
+      grantedRoles(FilesController.prototype.confirmUpload),
+    ];
+    const stranded = [...consumers].flatMap(([signature, roles]) =>
+      roles.length === 0
+        ? [`${signature} has no explicit @Roles`]
+        : roles
+            .filter((role) => !lifecycle.every((g) => isAdmitted(role, g)))
+            .map((role) => `${signature} ${role}`),
+    );
+    expect(stranded).toEqual([]);
+    // Document writers name the alias; the guard folds it into `admin`.
+    expect(normalizeRole('school_admin')).toBe('admin');
+    expect(lifecycle.every((g) => isAdmitted('admin', g))).toBe(true);
   });
 
   it('keeps TVET registrar competency reads separate from authorship', () => {

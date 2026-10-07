@@ -4695,7 +4695,10 @@ and their reads and deletes; the portal clients of those flows
 **Normative:** A domain flow that persists uploaded bytes as business evidence
 MUST obtain them only through the canonical reservation and confirmation
 lifecycle (INV-STORAGE-004, INV-STORAGE-005) and MUST reference them by the
-opaque file id. The attach or create MUST resolve that id against the tenant,
+opaque file id. Every role a binding route admits MUST also be admitted by the
+canonical reservation and confirmation routes (INV-AUTHZ-002), so moving a
+flow onto the lifecycle never strands a role the retired route served. The
+attach or create MUST resolve that id against the tenant,
 the caller as uploader, the flow's upload category and the non-deleted and
 `usable` predicates; the uploader MAY trigger at most one bounded inspection
 attempt for a row still awaiting one, a `rejected` row MUST answer a typed
@@ -4722,8 +4725,9 @@ content: they MUST NOT be resolved into, minted as, or presented as uploaded
 evidence.
 
 **Falsified by:** a domain route that writes bytes and inserts a business row
-without a canonical record; a create or attach accepting a client path or URL
-as evidence; an attach lookup missing the uploader, tenant, category,
+without a canonical record; a role admitted by a binding route but refused by
+`POST /files/upload-url` or `POST /files/confirm`; a create or attach
+accepting a client path or URL as evidence; an attach lookup missing the uploader, tenant, category,
 non-deleted or `usable` predicate; one record bound to two business
 resources, or a replayed attach creating a second business row; a read minting
 for a `quarantined` or `rejected` record, for a record bound to another
@@ -4761,7 +4765,11 @@ any object in the tenant.
 `backend/src/content/content-documents.service.spec.ts`,
 `apps/portal/src/tests/lib/storage/storageService.test.ts`,
 `apps/portal/src/tests/lib/api/documents.test.ts`,
-`apps/portal/src/tests/lib/api/assignments.test.ts`, the real-PostgreSQL
+`apps/portal/src/tests/lib/api/assignments.test.ts`,
+`backend/src/auth/assignable-role-reachability.spec.ts` (binding routes found
+from their body DTOs; each admitted role must reach both lifecycle routes),
+`backend/src/openapi-request-body-contract.spec.ts` (opaque-id JSON bodies;
+the retired multipart writers stay absent), the real-PostgreSQL
 suite `backend/src/files/file-ingest-lifecycle.postgres.integration.spec.ts`,
 and the `brightpath-no-public-url-for-uploaded-evidence` Semgrep invariant
 executed by `scripts/semgrep-invariants-ratchet.sh`.

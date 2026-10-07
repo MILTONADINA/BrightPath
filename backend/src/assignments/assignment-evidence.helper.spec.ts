@@ -3,6 +3,7 @@ import {
   assignmentBinding,
   assignmentLegacyPrefix,
   evidenceFileViews,
+  loadSubmissionEvidence,
   planEvidenceRemoval,
   removeAttachmentEvidence,
   submissionBinding,
@@ -94,6 +95,17 @@ describe('assignment-evidence.helper', () => {
           ingestState: 'unavailable',
         },
       ]);
+    });
+
+    it('loads nothing for no submissions', async () => {
+      const prisma = {
+        submission_files: { findMany: jest.fn() },
+        file_records: { findMany: jest.fn() },
+      };
+      const loaded = await loadSubmissionEvidence(prisma as never, sign, T, []);
+      expect(loaded.size).toBe(0);
+      expect(prisma.submission_files.findMany).not.toHaveBeenCalled();
+      expect(prisma.file_records.findMany).not.toHaveBeenCalled();
     });
 
     it('resolves assignment rows against the assignment binding', async () => {

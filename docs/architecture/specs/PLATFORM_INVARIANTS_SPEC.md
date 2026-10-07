@@ -5367,6 +5367,55 @@ serialization, crash-atomic custody and account-change/clear fencing remain
 open requirements in the native custody review; this repair is not full native
 session conformance.
 
+### INV-SEC-029 — Test and tooling targets MUST NOT default to, or be redirectable to, a live system
+
+**Applies to:** E2E, load, crawl, seed and operator-tool configuration:
+Playwright, k6, Bruno, scripts, workflows and the tracked developer environment
+
+**Normative:** A test, end-to-end, load, crawl, seed or operator-tool
+configuration MUST NOT embed a live Supabase project reference, project URL,
+publishable key or live application host as the default or fallback for an unset
+target. An unset target MUST resolve to a loopback stack or stop with a message
+that names the missing variable, and a blank value MUST count as unset. A test or
+end-to-end target MUST refuse a live identifier even when it is supplied
+explicitly, judging the URL host, the project identifier and the key (by digest,
+or by the `ref` claim of a JWT-shaped key) so that a custom domain in front of
+the live project is still caught; it MUST have no override, and it MUST require
+HTTPS and an explicit approval variable before it contacts any non-loopback host.
+A tool that mutates remote state MUST take its target only from explicit input. A
+file that names a live host for a read-only probe or a deployment check MUST be
+listed, with its reason, in the reviewed register that the repository scan
+enforces, and the number of known bad defaults in that register MAY only fall.
+
+**Falsified by:** `process.env.X || 'https://<live-ref>.supabase.co'` in a test
+configuration; a run with no environment that authenticates against the live
+project; a guard that judges only the URL host while the project identifier or key
+reaches the live project through a custom domain; a CI job that hard-codes the
+live project for a suite that needs no live service; a script with a live API as
+its default base URL; a tracked Supabase CLI link file that pre-links every clone
+to the live project; a new file naming a live identifier that is neither fixed nor
+registered; or a register whose debt count rises without a reviewed reason.
+
+**Why:** `apps/portal/playwright.config.ts` defaulted the webServer's Supabase
+URL, publishable key and project id to the live project, and the main-push CI e2e
+job hard-coded the same project, so a bare `pnpm test:e2e` with a developer's test
+credentials signed into production and drove its flows. Operator scripts carried
+the live project URL beside service-role code paths and one carried a committed
+login; `supabase/.temp/project-ref` was tracked, so every clone was pre-linked to
+the live project for `supabase db push` and `functions deploy`; and a Bruno
+environment named `staging` resolved to the live API.
+
+**Enforced by:** `apps/portal/e2e/supabase-target.check.ts` (resolver, refusals and
+the Playwright wiring) and `apps/portal/e2e/production-identifier-scan.check.ts`
+(detector and reviewed register), both run by gate `[32]`.
+
+**Limits:** The register records read-only probes and deployment checks that name
+the live hosts on purpose, and six known bad defaults awaiting a decision: the
+native build defaults and CI compile fallbacks, the tracked root `.env`, and two
+historical sprint scripts. This clause does not decide the native no-default
+policy, and it does not rotate the shared test-account password that tooling
+scripts still commit.
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

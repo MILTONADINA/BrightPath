@@ -19,7 +19,7 @@ under INV-VERIFY-014 (the canonical receipt is the lane's backend evidence).
 | --- | --- | --- | --- | --- |
 | F1 | major | INV-SEC-028 | `/auth` (`pages/Auth.tsx`) signs in through `loginWithUsernameOrEmail`, which still called the browser provider client; the guard refused it, so every valid credential showed "Invalid email or password" and the BFF login route was never requested | `c7ea4f899` |
 | F2 | major | INV-SEC-026, INV-SEC-028 | the web-session `User` had no `email_confirmed_at`, so every production build (`VITE_ENV=production`) stopped every signed-in user at the verification gate | `8f6100e67` |
-| F3 | major | INV-SEC-028 | the store published a 401/403 refusal as signed-out before re-reading; a lost cross-tab rotation flushed the shared offline queue, read stores and query cache and dropped the user, and a reload after access expiry flashed signed-out | `a8100cb26` |
+| F3 | major | INV-SEC-028 | the store published a 401/403 refusal as signed-out before re-reading; a lost cross-tab rotation flushed the shared offline queue, read stores and query cache and dropped the user, and a reload after access expiry flashed signed-out | `a8100cb26`, `d8bd8dc62` |
 | F4 | major | INV-SEC-027 | intake runs before the throttler and every cookie request wrote a device-session row (interactive transaction, advisory lock, `user_sessions` update), so 429'd cookie traffic still wrote; Limits understated the cost | `4c07e5b2c` |
 | F5 | minor | INV-SEC-028 | the guard test looped over the guard's own set; exhaustive classification then found unrefused session-acquiring members in supabase-js 2.111.0 | `6d2eb7fb8` |
 | F6 | minor | INV-SEC-028 | `cache: 'no-store'`, `redirect: 'error'` and 403 handling were unpinned | `a8100cb26` |
@@ -57,7 +57,7 @@ canonical scripts (only `dart format` routed through the `dart:3.12` image);
 `regenerate_contract_apis.sh --check`, `mobile-dart-sdk.sh --check` and
 `check-openapi-freshness.mjs` pass.
 
-### F3 and F6: final outcomes only; pinned fetch init
+### F3 and F6: final outcomes only, the REFRESHING window, pinned fetch init
 
 `#settle` is called only with final outcomes. `#refresh` re-reads `current`
 after a 401/403 before settling. `#bootstrap` carries the outcome through
@@ -70,6 +70,28 @@ refused refresh confirmed by a refused read, refresh outage. Every transition
 request is checked for `credentials: 'same-origin'`, `cache: 'no-store'` and
 `redirect: 'error'`. Through the real AuthProvider, a lost rotation causes no
 `offlineQueue.clearAll`, no null-user render, and adopts the fresh CSRF value.
+
+Self-review then found that `a8100cb26` alone was not enough against the real
+server (`d8bd8dc62`). `bff_claim_refresh` marks the row REFRESHING and
+`bff_read_session` serves ACTIVE rows only, so while the winning tab's
+provider call is in flight, another tab's refresh and its re-read of `current`
+both get 401. The single re-read then published signed-out inside that window.
+The fake backend had rotated atomically and hidden it. The store now re-reads
+on a bounded backoff (250, 500, 1000, 2000, 4000 ms, about 7.75 s) while
+`current` answers 401. A session, a 403 or an outage is final at once. A peer
+notice is read once, because it follows a completed rotation or login. The fake
+backend's `holdNextRefresh()` now models the claim. Tests cover a held
+rotation (one 250 ms wait, no notification), concurrent reloads with a held
+winner, and a revoked session exhausting the exact schedule into one
+signed-out. Through the real AuthProvider on the real clock, another tab's
+provider answers 100 ms into this tab's first wait with no flush and no
+null render. The schedule is a module-private array rather than an exported
+`Object.freeze`. Resolving `Object.freeze`'s lib overloads changed which
+string literal TypeScript created first, which reprinted a pre-existing
+`StaffDirectoryTab.tsx` TS2322 union as `"teacher" | "all" | …` and made the
+portal typecheck ratchet report it as a new identity. A probe that reverted
+only that expression restored the baseline order (`"all" | "teacher" | …`,
+digest `f6450992…` present in the baseline).
 
 ### F4 and F8: intake validates without writing
 
@@ -104,9 +126,12 @@ reaches only `getSession`, `onAuthStateChange` and `signOut` from outside.
 
 ### F7: Vercel rewrite and owner preview checklist
 
-The `/api` rewrite proxies to the backend's own Vercel deployment. Vercel
-documents that it overwrites `X-Forwarded-For` and does not forward external
-client addresses for non-Enterprise proxies. Express trusts one hop
+The `/api` rewrite proxies to the backend's own Vercel deployment. Vercel's
+request-headers documentation (`vercel.com/docs/headers/request-headers`)
+says of `x-forwarded-for`: "Vercel overwrites this header and does not forward
+external IPs to prevent spoofing, unless a trusted proxy is enabled for
+Enterprise customers."
+ Express trusts one hop
 (`app-setup.ts`), so `req.ip` may become the portal proxy's egress address for
 every user. That would collapse every address-keyed budget (login at 5/min,
 the transition routes, anonymous public routes) across the platform. INV-SEC-027
@@ -159,24 +184,32 @@ It is withdrawn. Battery results are now reported only as the receipt's
   identically. A scratch copy that records that section and continues passed
   every later section, BFF store 32/32 and BFF HTTP 15/15 included. The gate
   `[17]` wrapper itself was not re-run this round.
-- Portal: the full suite in gate `[21]`'s exact environment, 2,400 files /
-  22,854 tests in three shards (floor 22,591), all exit 0. The web-session and
+- Portal: the full suite in gate `[21]`'s exact environment on the final code,
+  2,400 files / 22,856 tests in three shards (floor 22,591), all exit 0
+  (shard logs `fae3d2b8…`, `a4d37c34…`, `4dbc8c2d…`). The web-session and
   legacy sign-in suites pass 19 files / 180 tests. ESLint shows zero warnings
   on touched files. The typecheck ratchet is unchanged at 2825 diagnostics;
   its only new identity is the pre-existing `reporter.ts` `Sentry.setLevel`.
+  The first REFRESHING-window revision did add one, a reprint of a
+  pre-existing `StaffDirectoryTab.tsx` union caused by `Object.freeze`, and
+  was corrected by amending that commit before it was pushed (see F3).
 - Gates: [1] [2] [3] [8] (semgrep 0/0) [11] [33] [34] [34b] [36] [41] [42]
   [44] [46] [52] [54] [56], plus the direct-DB, query-drift, cross-surface
   and resolved-error scans, all PASS. Gate [43] fails identically on
   `c52a887a8` and this HEAD (the pending `20260906020000` BFF RPCs).
-- Canonical backend battery: run once on the final HEAD after the documentation
-  commit; its `check` line and the receipt's `logSha256` are reported in the
-  handoff, never a separately computed digest.
+- Canonical backend battery: it passed at `daa2d0356` (1733/1733 suites,
+  25,231/25,231 tests, coverage 99.31/99.00/99.24/85.00; receipt `logSha256`
+  `3a50f80d1bb2daecf8ad4bf950185e6e486621e28f2f81214f196170886fcc43`). That run
+  is superseded because the receipt binds the exact HEAD. It is re-run once on
+  the final HEAD after this documentation commit, and its `check` line and the
+  receipt's `logSha256` are reported in the handoff, never a separately
+  computed digest.
 
 ## Mutation proofs
 
 Each mutant was applied as one exact replacement and run against its test
 (expected failure). The file was then restored and checked byte-identical
-by SHA-256, and the test re-run (expected pass). All 28 were killed:
+by SHA-256, and the test re-run (expected pass). All 32 were killed:
 
 | Mutant | Result |
 | --- | --- |
@@ -192,6 +225,10 @@ by SHA-256, and the test re-run (expected pass). All 28 were killed:
 | F3 refresh publishes the refusal before re-reading | 2 failed / 19 |
 | F3 bootstrap publishes the expired-access 401 | 2 failed / 19 |
 | F3 bootstrap does not re-read after a refused refresh | 1 failed / 19 |
+| F3 (REFRESHING) no bounded re-read loop | 4 failed / 21 |
+| F3 (REFRESHING) schedule shortened to one wait | 1 failed / 21 |
+| F3 (REFRESHING) bootstrap's lost claim read once | 1 failed / 21 |
+| F3 (REFRESHING) in-session refresh read once | 3 failed / 21 |
 | F4 cookie intake records again | 2 failed / 36 |
 | F4 (real PostgreSQL) cookie intake records again | 1 failed / 15 |
 | F4 strategy ignores the flag | 2 failed / 59 |
@@ -225,7 +262,7 @@ redirect, settle-on-refused, `setSession`, `exchangeCodeForSession`.
 | `backend/openapi.json` | `8260fbadc0c941fe108ace4b79e9e58962103be1d4fea8b112c0e564874a3185` |
 | `packages/dart-sdk/lib/src/model/bff_web_principal_dto.dart` | `b62a07e467de2810e2f33304c6b4f6459c3558c564aceba513a0c3d0dc35ebb6` |
 | `apps/portal/src/lib/auth/usernameAuth.ts` | `a931de0fdb69c79a5ee96175c66275736ad3e3abc4e87b4ac2c75edb0ccf9ccf` |
-| `apps/portal/src/lib/auth/web-session/store.ts` | `6da867921692583c5ce15448fc6f96c61385d5063efd20bcb7d7cc0f81d79d4c` |
+| `apps/portal/src/lib/auth/web-session/store.ts` | `61f699adbb2662d81d3fb8536f91c76222afb2152b0712125a6eb0d5290731d4` |
 | `apps/portal/src/lib/auth/web-session/contract.ts` | `4613bec6ec4c008b6299e40a5511283b12f9bb3ba3a93942b8e5591d6db32967` |
 | `apps/portal/src/lib/auth/web-session/user.ts` | `2d387bee0a105cc61ccd5c789898ef2bbd3c7fe33f1ca846b9553962b0b5f4c1` |
 | `apps/portal/src/lib/auth/web-session/supabase-guard.ts` | `147d9a62847764ab8e1654e437572467bc39e5b945a5209da1ebc7203144774f` |

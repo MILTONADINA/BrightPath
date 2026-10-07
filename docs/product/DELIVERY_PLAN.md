@@ -493,12 +493,17 @@ commits as their fixes.
    `webSessionUser` maps it, so production builds no longer stop every
    signed-in user at the gate. OpenAPI and the legacy Dart SDK were
    regenerated through the canonical scripts.
-3. **Final outcomes only** (`a8100cb26`, INV-SEC-028): the store no longer
-   publishes signed-out before re-reading. That transient used to flush the
-   shared offline queue, read stores and query cache and drop the user on a lost
-   cross-tab rotation, and flash signed-out on reload after expiry. Transition
-   fetch init (`same-origin`, `no-store`, `redirect: 'error'`) and 403
-   handling are pinned.
+3. **Final outcomes only** (`a8100cb26`, then `d8bd8dc62`, INV-SEC-028): the
+   store no longer publishes signed-out before re-reading. That transient used
+   to flush the shared offline queue, read stores and query cache and drop the
+   user on a lost cross-tab rotation, and flash signed-out on reload after
+   expiry. Self-review found the first fix incomplete: the real server answers
+   401 for a session's whole REFRESHING window (`bff_read_session` serves
+   ACTIVE rows only), so a single re-read during another tab's provider call
+   still signed out. The store now re-reads on a bounded backoff (about 7.75 s)
+   before a 401 is final, proven against a fake backend that now models the
+   claim. Transition fetch init (`same-origin`, `no-store`,
+   `redirect: 'error'`) and 403 handling are pinned.
 4. **Intake without writes** (`4c07e5b2c`, INV-SEC-027): cookie intake and
    the principal read validate without recording a device session; login and
    refresh record it once each. A refused cookie request now costs reads only
@@ -521,7 +526,7 @@ and a single `Cookie` header) is in the evidence doc. The previous handoff's
 battery digest `1a3801c3…` matched no retained artifact and is withdrawn; that
 run's receipt records `logSha256` `037f6eb5…`, which `backend.log` reproduces.
 
-Evidence: 28 mutants (19 portal, 7 backend unit/HTTP, 2 on real PostgreSQL)
+Evidence: 32 mutants (23 portal, 7 backend unit/HTTP, 2 on real PostgreSQL)
 each fail, restore byte-identical by SHA-256 and pass again. That includes the
 five the reviewer reported surviving. Backend: focused BFF suites; auth,
 common and cache unit suites 127 files / 1937 tests; `tsc` (build and full)
@@ -541,10 +546,10 @@ proofs all PASS. That copy's trailing finance-writer "PASS" line is a stub of
 its unconditional echo, not a pass. Log SHA-256: variant `f9f49c6d…`, HEAD
 retry `3f227fbb…`, base `6dc9d8aa…`.
 Portal: the full suite in gate `[21]`'s exact
-environment passes 2,400 files / 22,854 tests across three shards (floor
-22,591). That is one file and 13 tests more than the previous checkpoint,
-exactly this round's additions; shard logs `e14bfe76…`, `c542d035…`,
-`07c766a4…`. The web-session suites plus the legacy sign-in suites (Auth,
+environment passes 2,400 files / 22,856 tests across three shards on the final
+code (floor 22,591). That is one file and 15 tests more than the previous
+checkpoint, exactly this round's additions; shard logs `fae3d2b8…`, `a4d37c34…`,
+`4dbc8c2d…`. The web-session suites plus the legacy sign-in suites (Auth,
 Auth-extended, usernameAuth, UsernameLoginForm, reauth, useUsernameAuth,
 Profile, route a11y) pass 19 files / 180 tests, and ESLint reports zero
 warnings on every touched file. The portal typecheck ratchet
@@ -554,9 +559,11 @@ pre-existing `reporter.ts` `Sentry.setLevel`. Light gates pass: [1] [2] [3]
 direct-DB, query-drift, cross-surface and resolved-error scans. Gate [43]
 fails identically on `c52a887a8` and this HEAD: the BFF RPCs come from the
 still-pending migration `20260906020000`, which stays unapplied until the
-owner's staging stage. The canonical backend battery runs once on the final
-HEAD after this documentation commit and is reported in the handoff with its
-`check` line and the receipt's `logSha256`.
+owner's staging stage. The canonical backend battery passed at `daa2d0356`
+(1733/1733 suites, 25,231 tests; receipt `logSha256` `3a50f80d…`). Because the
+receipt binds the exact HEAD, it runs once more on the final HEAD after this
+documentation commit and is reported in the handoff with its `check` line and
+that receipt's `logSha256`.
 
 **Current immediate next:** (1) the owner's Sentry repair of `reporter.ts`
 (through Graph Engineering), which unblocks the portal typecheck ratchet and

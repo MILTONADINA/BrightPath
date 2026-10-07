@@ -44,11 +44,24 @@ The owner may override it.
 | 18 | [OWNER-OPS-001](OWNER-OPS-001.md) | Critical journeys, targets, on-call, recovery, abort | Solo on-call in school hours with paper dual-running for four weeks; RTO 4 h, RPO 24 h | LB-32, LB-33, LB-35 | Before staging rehearsal |
 | 19 | [OWNER-ARTIFACT-001](OWNER-ARTIFACT-001.md) | The exact artifact set and rollback | Same-commit backend and portal through Vercel's Git integration | LB-35, any readiness claim | Before the launch candidate |
 
+## Raised by the LB-06 review
+
+The subset review record raised ten further decisions, each written as a packet
+in [`LB-06-REVIEW-DECISIONS.md`](LB-06-REVIEW-DECISIONS.md): K14 (does the
+record count as independent) and F01 to F09 (onboarding, the subset reading,
+case exclusions, payment reversal, the entitlement's end, fee approval, the
+topology shape, MFA, and what the operator may search or write). They amend
+rows 1, 4, 5, 6, 10, 12, 13 and 18 above; once answered, the answer there governs.
+K14 comes first, because no approval receipt can bind the review record before
+it.
+
 ## Not owner decisions here
 
-- **LB-06**, the independent subset review, is done by a different session; see
+- **LB-06**, the independent subset review, is meant to be done by a different
+  session; see
   [`../release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW.md`](../release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW.md).
-  The owner then approves or rejects its result under OWNER-DOC-001.
+  The first record shares its parent session with the preparer (LB-06-K14). The
+  owner then approves or rejects its result under OWNER-DOC-001.
 - The merge-chain approvals (G-06 to G-16) and per-change Graph Engineering
   approvals are prepared by the merge lane.
 - The PRODUCT_SPEC and SHIPPING_SCOPE posture wording lands through the
@@ -60,4 +73,8 @@ If the owner wants every recommended answer at once, one reply settles rows 4
 to 19 except row 12, LB-07, which needs the school: "Accept the recommended
 answers in OWNER_DECISION_QUEUE.md rows 4-19, except 12." Rows 7 and 8 still
 need the purchases and the domain name, LB-04 and LB-08 need their own details,
-and LB-10 has its own packet.
+and LB-10 has its own packet. Do not take rows 4 and 13 through the fast path:
+the LB-06 review found that row 13's recommended operator-run onboarding
+conflicts with the profile's rule that the operator has no routine access to
+school content (LB-06-F01 and F09), and row 4's receipt must wait for LB-06-K14.
+Answer those two in `LB-06-REVIEW-DECISIONS.md`.

@@ -12,6 +12,7 @@ import { join } from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 import http from 'http';
+import { assertNotProductionSupabase } from '../apps/portal/e2e/supabase-target.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -28,6 +29,23 @@ if (existsSync(envLocalPath)) {
   console.log('✓ Loaded .env');
 } else {
   console.warn('⚠️  No .env or .env.local found');
+}
+
+// INV-SEC-029: this checker lists auth users with a service-role key, so it must
+// never be pointed at the live project, whatever .env or the shell supplies.
+try {
+  assertNotProductionSupabase({
+    url: process.env.VITE_SUPABASE_URL,
+    projectId: process.env.VITE_SUPABASE_PROJECT_ID,
+    keys: [
+      process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      process.env.VITE_SUPABASE_ANON_KEY,
+      process.env.SUPABASE_SERVICE_ROLE_KEY,
+    ],
+  });
+} catch (error) {
+  console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
 }
 
 interface CheckResult {

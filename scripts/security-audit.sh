@@ -63,15 +63,20 @@ fi
 # 5. RLS Cross-Tenant Probe
 echo ""
 echo "=== 5. RLS Cross-Tenant Probe ==="
-API_URL="${API_URL:-https://brightpath-backend-delta.vercel.app/api/v1}"
-FAKE_STUDENT_ID="00000000-0000-0000-0000-000000000000"
-STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$API_URL/students/$FAKE_STUDENT_ID" 2>/dev/null || echo "000")
-if echo "$STATUS" | grep -qE "^(401|403|404)$"; then
-  echo "✓ Unauthenticated cross-tenant probe blocked (HTTP $STATUS)"
-  PASS=$((PASS + 1))
+# The target is explicit: there is no default API, so this cannot probe the live
+# system by omission (INV-SEC-029). Set API_URL to a local or staging API.
+if [ -z "${API_URL:-}" ]; then
+  echo "⚠ API_URL not set — probe NOT VERIFIED (name a local or staging API; no default target)"
 else
-  echo "✗ CRITICAL: Unauthenticated student access returned HTTP $STATUS"
-  FAIL=$((FAIL + 1))
+  FAKE_STUDENT_ID="00000000-0000-0000-0000-000000000000"
+  STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$API_URL/students/$FAKE_STUDENT_ID" 2>/dev/null || echo "000")
+  if echo "$STATUS" | grep -qE "^(401|403|404)$"; then
+    echo "✓ Unauthenticated cross-tenant probe blocked (HTTP $STATUS)"
+    PASS=$((PASS + 1))
+  else
+    echo "✗ CRITICAL: Unauthenticated student access returned HTTP $STATUS"
+    FAIL=$((FAIL + 1))
+  fi
 fi
 
 # 6. Inline Style Count

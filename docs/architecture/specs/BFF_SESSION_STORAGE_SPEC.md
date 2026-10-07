@@ -273,7 +273,7 @@ Gate `[17]`'s owned PostgreSQL runner executes
 `backend/src/auth/bff-session-store.integration.spec.ts` with a separate BFF
 database and a floor of 32 cases (31 actual database cases plus one no-network
 admission case), then `backend/src/auth/bff-web-session.postgres.integration.spec.ts`
-with a floor of 14 (13 two-instance HTTP/database cases plus one admission
+with a floor of 15 (14 two-instance HTTP/database cases plus one admission
 case). For the latter the runner replays a hermetic bootstrap, the vendored
 baseline, the applied ledger, the platform service-role grants and then this
 migration into `brightpath_bff_http_template`; every run copies the template

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { sign } from 'jsonwebtoken';
 import { SupabaseStrategy } from './supabase.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -166,6 +167,77 @@ describe('SupabaseStrategy', () => {
       }),
     });
     expect(mockPrisma.user_sessions.upsert).not.toHaveBeenCalled();
+  });
+
+  describe('INV-SEC-027: BFF provider-token validation states whether it records', () => {
+    const providerToken = () => {
+      const now = Math.floor(Date.now() / 1000);
+      return sign(
+        {
+          sub: 'bff-user',
+          role: 'authenticated',
+          session_id: 'bff-provider-session',
+          iat: now - 5,
+          exp: now + 300,
+        },
+        'test-secret',
+        {
+          algorithm: 'HS256',
+          audience: 'authenticated',
+          issuer: 'https://test-project.supabase.co/auth/v1',
+        },
+      );
+    };
+
+    it('validates account, tenant and revocation state without any write for cookie intake', async () => {
+      const principal = await strategy.validateProviderAccessToken(
+        providerToken(),
+        { recordSession: false },
+      );
+      expect(principal).toMatchObject({
+        userId: 'bff-user',
+        tenant_id: 'tenant-1',
+        sessionId: 'bff-provider-session',
+      });
+      expect(mockPrisma.profiles.findUnique).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.tenants.findUnique).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.user_sessions.findMany).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+      expect(mockPrisma.user_sessions.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.user_sessions.create).not.toHaveBeenCalled();
+    });
+
+    it('records the device session once for login and refresh', async () => {
+      await strategy.validateProviderAccessToken(providerToken(), {
+        recordSession: true,
+      });
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.user_sessions.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          user_id: 'bff-user',
+          session_token: 'bff-provider-session',
+        }),
+      });
+    });
+
+    it('still refuses a revoked provider session without recording it', async () => {
+      mockPrisma.user_sessions.findMany.mockResolvedValue([
+        {
+          session_token: 'bff-provider-session',
+          is_active: false,
+          ended_at: new Date(),
+        },
+      ]);
+      for (const recordSession of [false, true]) {
+        await expect(
+          strategy.validateProviderAccessToken(providerToken(), {
+            recordSession,
+          }),
+        ).rejects.toThrow('This session has been signed out');
+      }
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
   });
 
   it('rejects an explicitly revoked Supabase device session', async () => {

@@ -343,6 +343,39 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
     await metered(withCookie(second)).expect(429);
   });
 
+  it('refuses excess cookie traffic after validating it, without any device-session write', async () => {
+    await enabled();
+    const handle = handleFor(users.first);
+    const metered = () =>
+      http().get('/guard-order/metered').set(withCookie(handle));
+    await metered().expect(200);
+    await metered().expect(200);
+    for (const mock of [
+      prisma.profiles.findUnique,
+      prisma.tenants.findUnique,
+      prisma.user_sessions.findMany,
+    ])
+      mock.mockClear();
+    for (let attempt = 0; attempt < 5; attempt += 1)
+      await metered().expect(429);
+    // Each refused request was validated by the intake (account, tenant and
+    // revocation reads) before the principal-keyed throttler refused it...
+    expect(prisma.profiles.findUnique).toHaveBeenCalledTimes(5);
+    expect(prisma.tenants.findUnique).toHaveBeenCalledTimes(5);
+    expect(prisma.user_sessions.findMany).toHaveBeenCalledTimes(5);
+    // ...and no cookie request, admitted or refused, wrote anything.
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    expect(prisma.user_sessions.updateMany).not.toHaveBeenCalled();
+    expect(prisma.user_sessions.create).not.toHaveBeenCalled();
+    // The native Bearer path still records its device session per request.
+    await http()
+      .get('/guard-order/metered')
+      .set({ Authorization: `Bearer ${jwt(users.second)}` })
+      .expect(200);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses a malformed cookie even on a public route while enabled', async () => {
     await enabled();
     const refused = await http()
@@ -375,13 +408,22 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
       .send({})
       .expect(201);
     expect(effect).toHaveBeenCalledWith(users.first);
-    // Cookie-only callers fall back to the shared IP budget when disabled.
-    const metered = () =>
+    // Cookie-only callers fall back to the shared client-address budget while
+    // disabled: they are metered by address (then refused by the controller's
+    // Bearer guard), and an anonymous caller from that address shares it.
+    const cookieOnly = () =>
+      http().get('/guard-order/metered').set(withCookie(handle));
+    await cookieOnly().expect(401);
+    await cookieOnly().expect(401);
+    await cookieOnly().expect(429);
+    await http().get('/guard-order/metered').expect(429);
+    // A verified Bearer principal keeps its own budget at the same address.
+    const bearer = () =>
       http()
         .get('/guard-order/metered')
         .set({ Authorization: `Bearer ${jwt(users.second)}` });
-    await metered().expect(200);
-    await metered().expect(200);
-    await metered().expect(429);
+    await bearer().expect(200);
+    await bearer().expect(200);
+    await bearer().expect(429);
   });
 });

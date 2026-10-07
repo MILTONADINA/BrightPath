@@ -299,7 +299,7 @@ gate `[17]`: `bash scripts/run-r124-finance-postgres-regression.sh`. Its BFF
 store component must pass its declared floor (`BFF_JEST_TEST_FLOOR`: 31
 database cases plus one no-network admission case) and its two-instance web
 session HTTP component `src/auth/bff-web-session.postgres.integration.spec.ts`
-must pass `BFF_HTTP_JEST_TEST_FLOOR` (13 HTTP/database cases plus one admission
+must pass `BFF_HTTP_JEST_TEST_FLOOR` (14 HTTP/database cases plus one admission
 case) against the runner's replayed canonical template. Generic Jest without
 the owned database checks admission only; it is not session-state, concurrency
 or privilege evidence. See `R124_BFF_SESSION_STORE_20260906.md` and

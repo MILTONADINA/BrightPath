@@ -122,6 +122,12 @@ describe('BFF private password/refresh/logout orchestration', () => {
       new Date(now + policy.absoluteMs),
     );
     expect(authenticator.authenticate).toHaveBeenCalledWith('new-handle');
+    // INV-SEC-027: the one device-session record for this sign-in.
+    expect(strategy.validateProviderAccessToken).toHaveBeenCalledTimes(1);
+    expect(strategy.validateProviderAccessToken).toHaveBeenCalledWith(
+      'new-access',
+      { recordSession: true },
+    );
     const confirmation = db.$queryRaw.mock.calls[1][0] as Prisma.Sql;
     expect(confirmation.text).toContain(
       'SELECT email_confirmed_at FROM auth.users',
@@ -293,8 +299,10 @@ describe('BFF private password/refresh/logout orchestration', () => {
     );
     expect(provider.refresh).toHaveBeenCalledWith('old-refresh');
     expect(strategy.validateProviderAccessToken).toHaveBeenCalledTimes(1);
+    // INV-SEC-027: refresh re-records the device session; intake never does.
     expect(strategy.validateProviderAccessToken).toHaveBeenCalledWith(
       'new-access',
+      { recordSession: true },
     );
     expect(authenticator.authenticate).toHaveBeenCalledWith('rotated-handle');
     expect(result.handle).toBe('rotated-handle');

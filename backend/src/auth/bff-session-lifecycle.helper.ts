@@ -123,8 +123,10 @@ export class BffSessionLifecycle {
       new Date(this.now() + this.#policy.loginAttemptMs),
     );
     const credentials = await this.provider.password(email, password);
+    // The one device-session record for this sign-in (INV-SEC-027).
     const principal = await this.strategy.validateProviderAccessToken(
       credentials.accessToken,
+      { recordSession: true },
     );
     if (principal.userId !== userId) throw denied();
     const now = this.now();
@@ -171,8 +173,10 @@ export class BffSessionLifecycle {
       const credentials = await this.provider.refresh(
         claim.credentials.refreshToken,
       );
+      // Refresh re-records the same provider session with its new expiry.
       const principal = await this.strategy.validateProviderAccessToken(
         credentials.accessToken,
+        { recordSession: true },
       );
       if (
         principal.userId !== claim.binding.userId ||

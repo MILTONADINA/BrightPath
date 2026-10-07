@@ -5440,7 +5440,11 @@ private request/principal bridge for that exact request, otherwise a verified
 Bearer subject, and the client address for every other request. It MUST NOT key
 on an unvalidated cookie value, a caller-influenced `request.user` or any other
 caller-chosen identity, and one principal MUST have one budget across portal
-and native credentials.
+and native credentials. Because intake precedes the throttler, cookie intake
+and the principal read MUST NOT write: they validate the provider token and
+the account, tenant and revocation state without recording a device session,
+which login and refresh record exactly once each, so a cookie request the
+throttler refuses costs reads only.
 
 **Falsified by:** an intake registered after any of those guards, so that a
 cookie-only request with an inactive subscription, a forced password change or
@@ -5448,7 +5452,10 @@ missing MFA proof reaches its handler; a disabled runtime that refuses a
 malformed cookie on a public route or authenticates any cookie; or a tracker
 that meters validated cookie principals behind one shared address as one
 budget, keys on a raw cookie or its digest so a forged cookie mints a fresh
-budget, or trusts a `request.user` that the intake did not establish.
+budget, or trusts a `request.user` that the intake did not establish; or a
+cookie request, admitted or refused by the throttler, that opens a transaction
+or writes `user_sessions` (as the per-request device-session record did until
+this clause was amended), or a login or refresh that records nothing.
 
 **Why:** The R124 checkpoints built and proved the intake but left it unmounted.
 The global guards resolve a principal only from `request.user` or a Bearer
@@ -5459,20 +5466,39 @@ teacher behind a school's shared NAT as one caller (finding [4]).
 
 **Enforced by:** `backend/src/auth/bff-global-intake.http.spec.ts` (AppModule's
 own APP_GUARD providers, instantiated in declaration order and exercised over
-HTTP with order-sensitive outcomes), `backend/src/auth/bff-global-intake.guard.spec.ts`,
+HTTP with order-sensitive outcomes, including refused excess cookie traffic
+that reads but never writes), `backend/src/auth/bff-global-intake.guard.spec.ts`,
+`backend/src/auth/bff-session-authenticator.spec.ts`,
+`backend/src/auth/supabase.strategy.spec.ts`,
+`backend/src/auth/bff-session-lifecycle.helper.spec.ts`,
 `backend/src/common/guards/app-throttler.guard.spec.ts` and
 `backend/src/app.module.spec.ts`, collected by the backend Jest suite and the
 canonical backend battery of gate `[28]`; with two instances, the shared
 PostgreSQL `rate_limit` limiter and real tables,
-`backend/src/auth/bff-web-session.postgres.integration.spec.ts`, executed and
-floored by gate `[17]`.
+`backend/src/auth/bff-web-session.postgres.integration.spec.ts` (a row
+untouched by admitted and refused cookie traffic, re-recorded by refresh),
+executed and floored by gate `[17]`.
 
-**Limits:** The five transition routes are not authenticated by the intake and
-remain metered by client address under their per-route budgets, so their
-budgets are still shared behind one NAT; sizing them against measured cohort
-NAT populations is open. A well-formed but unknown handle costs one indexed
-read before its 401 and is not itself metered, the same order of cost as a
-throttle increment on the PostgreSQL limiter.
+**Limits:** Intake still authenticates before the throttler, so a cookie request
+the principal-keyed throttler refuses costs up to five indexed reads (two
+`bff_read_session` loads, the profile, the tenant and the revocation rows, plus
+a lockout-policy read for a locked profile) and no write; dropping that excess
+before any read needs a pre-intake meter (by client address with a budget sized
+for a school's NAT, or by session) that is not built. `user_sessions.last_active_at`
+for portal sessions therefore reflects login and refresh, not every request. A
+well-formed but unknown handle costs one indexed read before its 401 and is not
+itself metered. The five transition routes are not authenticated by the intake
+and remain metered by client address under their per-route budgets, so their
+budgets are shared behind one NAT; sizing them against measured cohort NAT
+populations is open. Every address-keyed budget assumes the backend sees the
+real client address: the portal's `/api` rewrite proxies to the backend's own
+Vercel deployment, Vercel documents that it overwrites `X-Forwarded-For` for
+non-Enterprise proxies, and Express trusts one hop, so `req.ip` may become the
+portal proxy's egress address and collapse every address-keyed budget, login
+at 5/min included, across all users; client-address preservation and the
+forwarding of exactly one `Cookie` header through the rewrite are unproven and
+must be measured on a non-production preview before any address-keyed budget
+is relied on.
 
 ### INV-SEC-028 — The portal web-session transport MUST hold no provider credential and never fall back
 

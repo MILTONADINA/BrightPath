@@ -1042,6 +1042,43 @@ describePg('ADR-005 web session endpoints over HTTP on real PostgreSQL', () => {
     expect(Number(counters.rows[0].count)).toBeGreaterThan(0);
   });
 
+  it('validates cookie traffic without writing: refused excess leaves the device-session row untouched until refresh records it', async () => {
+    const account = await seedAccount();
+    const handle = cookieOf(await login(a, account).expect(200));
+    const deviceSessions = async () =>
+      (
+        await owner.query<{ last_active_at: Date; expires_at: Date }>(
+          `SELECT last_active_at,expires_at FROM public.user_sessions
+            WHERE user_id=$1`,
+          [account.userId],
+        )
+      ).rows;
+    // Login recorded the provider session exactly once (INV-SEC-027).
+    const recorded = await deviceSessions();
+    expect(recorded).toHaveLength(1);
+    const metered = (instance: Instance) =>
+      http(instance).get('/bff-pg-fixture/metered').set(withCookie(handle));
+    await metered(a).expect(200);
+    await metered(b).expect(200);
+    for (let attempt = 0; attempt < 5; attempt += 1)
+      await metered(attempt % 2 ? a : b).expect(429);
+    await current(b, handle).expect(200);
+    await http(a)
+      .post('/bff-pg-fixture/effect')
+      .set(withCsrf(handle))
+      .send({})
+      .expect(201);
+    // Neither admitted nor refused cookie requests wrote the row.
+    expect(await deviceSessions()).toEqual(recorded);
+    // Refresh re-records the same provider session.
+    await refresh(b, handle).expect(200);
+    const refreshed = await deviceSessions();
+    expect(refreshed).toHaveLength(1);
+    expect(refreshed[0].last_active_at.getTime()).toBeGreaterThan(
+      recorded[0].last_active_at.getTime(),
+    );
+  });
+
   it('replaces a presented stale cookie on login and revokes the replaced session durably', async () => {
     const account = await seedAccount();
     const stale = cookieOf(await login(a, account).expect(200));

@@ -335,6 +335,16 @@ evidence.
 | P4 | Coverage ⏱ | `pnpm --filter @brightpath/portal exec vitest run --coverage --reporter=dot && node scripts/check-portal-coverage-surface.mjs apps/portal/coverage/coverage-final.json` | Vitest thresholds pass and the production coverage denominator contains every source admitted by the current coverage-surface checker |
 | P5 | Build | `pnpm --filter @brightpath/portal build` | exit 0; no missing-export or unresolved-import diagnostic |
 
+For the ADR-005 portal web-session transport (INV-SEC-028), run
+`pnpm --filter @brightpath/portal exec vitest run src/tests/lib/auth/web-session src/tests/runtime/vercel-api-routing.test.ts`.
+These jsdom canaries use a fake transition backend and axios adapters: they
+prove the portal contract (no Authorization, CSRF on unsafe methods, no
+provider session in the browser Supabase client, allowlisted state, principal-
+bound identity, no fallback, confirmed sign-out, `/api` before the SPA
+rewrite). They are not real-browser AUTH-WEB-AC-001 evidence and do not prove
+Vercel proxying or Set-Cookie preservation. See
+`R124_BFF_PORTAL_TRANSPORT_20261007.md`.
+
 ## 3. Flutter (native)
 
 Before any local Flutter analyze, test, coverage or build consumer, regenerate

@@ -5470,6 +5470,65 @@ NAT populations is open. A well-formed but unknown handle costs one indexed
 read before its 401 and is not itself metered, the same order of cost as a
 throttle increment on the PostgreSQL limiter.
 
+### INV-SEC-028 — The portal web-session transport MUST hold no provider credential and never fall back
+
+**Applies to:** portal web-session mode (ADR-005): the shared cookie transport
+in `@brightpath/shared/api`, the portal backend client, the in-memory web
+session store, auth state, the browser Supabase client and the same-origin API
+rewrite
+
+**Normative:** When the portal's web-session mode is selected (only the exact
+build value `VITE_ENABLE_BFF_WEB_SESSION=true`), every backend request MUST use
+the same-origin `/api` path with the browser-managed HttpOnly cookie, MUST NOT
+carry an `Authorization` header even when a caller supplies one, and every
+unsafe method MUST carry the in-memory session-bound CSRF value. The browser
+Supabase client MUST NOT acquire, refresh, persist or adopt from the URL any
+provider session: every session-acquiring call MUST be refused locally without
+network I/O. Portal auth state MUST derive only from the allowlisted
+web-session projection, copying no other field, and nothing session-derived
+may be written to Web Storage, cookies, IndexedDB or caches. Identity reads
+(`getUser()`, the authenticated user id) MUST derive from that server-confirmed
+principal without network or credential, and a token-less roles read MUST bind
+to the current in-memory principal before and after the request.
+A disabled or unreachable backend MUST surface as unavailable and MUST NOT fall
+back to a browser-persisted provider session, and sign-out MUST be reported
+complete only after the server confirms revocation. Both deployment configs
+MUST rewrite `/api` to the backend before the SPA fallback. With the mode
+unselected the legacy transport is unchanged.
+
+**Falsified by:** a web-session request carrying `Authorization` or an unsafe
+request without `X-BP-CSRF`; a base URL that is absolute or cross-origin; a
+supabase-js call in web-session mode that persists, refreshes or adopts a
+session or reaches the network; a projection field such as a token copied into
+portal state; a role fetch or cache for a principal other than the current one;
+a 503 that leads to a Supabase sign-in; a local sign-out presented as complete
+while the server session may remain; or an SPA rewrite that precedes `/api`.
+
+**Why:** ADR-005 forbids script-readable provider credentials, yet the portal
+signed in, refreshed and attached Bearer tokens through a persisted browser
+Supabase session. A transport switch alone would leave a stray supabase-js call
+able to place tokens back in memory, a defective projection able to leak a
+token into state, and an offline sign-out able to leave a shared device signed
+in behind an HttpOnly cookie that JavaScript cannot clear.
+
+**Enforced by:** `apps/portal/src/tests/lib/auth/web-session/web-session-transport.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-store.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-supabase-guard.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-backend-client.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-roles.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-identity.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-auth-journey.test.tsx`
+and `apps/portal/src/tests/runtime/vercel-api-routing.test.ts`, executed by the
+portal suites of gate `[21]`. These are jsdom unit canaries against a fake
+transition backend; real-browser canaries, Vercel proxying and Set-Cookie
+preservation remain separate evidence.
+
+**Limits:** Web-session mode covers email/password sign-in, the principal read,
+refresh, cross-tab rotation and sign-out. Signup, OAuth, password recovery,
+invitation acceptance, impersonation, reauthentication, MFA, passkeys,
+onboarding flows, offline replay and the Realtime event stream are refused or
+unavailable in this mode until their own ADR-005 ceremonies exist.
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

@@ -5,6 +5,8 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
+import { isBffWebSessionMode } from "@/lib/auth/web-session/mode";
+import { WebSessionCeremonyUnavailableError } from "@/lib/auth/web-session/supabase-guard";
 import { supabase } from "@/lib/auth/supabase-client";
 import { notifyFinanceAuthorityChanged } from "@/lib/finance-authority-cache";
 
@@ -29,6 +31,9 @@ export async function startImpersonation(
   reason: string,
   metadata?: Record<string, unknown>
 ): Promise<{ session: ImpersonationSession; token: string }> {
+  // The impersonation context rides the legacy Bearer path only; it is an open
+  // ADR-005 ceremony in web-session mode, so never start one there.
+  if (isBffWebSessionMode()) throw new WebSessionCeremonyUnavailableError("impersonation");
   // Get current admin user (auth stays with Supabase)
   const { data: { user: adminUser }, error: authError } = await supabase.auth.getUser();
   if (authError) throw authError;

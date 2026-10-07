@@ -13,8 +13,11 @@ import {
 } from "@/lib/auth/securityAuditLogger";
 import { backendApi } from "@/lib/api/backendApi";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
+import { isBffWebSessionMode } from "@/lib/auth/web-session/mode";
+import { WebSessionCeremonyUnavailableError } from "@/lib/auth/web-session/supabase-guard";
 import type { TenantSetupData } from "./auth-types";
 import { recordSuccessfulLogin } from "./auth-login-recording";
+import { passwordLogin, webSessionSignOut } from "./password-login";
 
 export async function signUpUser(
   email: string,
@@ -22,6 +25,8 @@ export async function signUpUser(
   fullName: string,
   tenantData: TenantSetupData
 ): Promise<{ error: Error | null }> {
+  // Web-session signup is an open ADR-005 ceremony: refuse, never a browser session.
+  if (isBffWebSessionMode()) return { error: new WebSessionCeremonyUnavailableError("signUp") };
   try {
     // Sign up user
     const { data: _authData, error: authError } = await supabase.auth.signUp({
@@ -135,22 +140,11 @@ export async function signInUser(
     return { error: new Error(GENERIC_LOGIN_FAILURE) };
   };
 
-  let providerResult: Awaited<
-    ReturnType<typeof supabase.auth.signInWithPassword>
-  >;
-  try {
-    providerResult = await supabase.auth.signInWithPassword({
-      email: identifier,
-      password,
-    });
-  } catch {
-    // Thrown SDK/transport failures can carry the same identity-sensitive
-    // detail as resolved AuthApiError values, so they follow the same path.
-    return opaqueFailure();
-  }
-
-  // INV-SEC-020: provider detail is diagnostic data, not public copy.
-  if (providerResult.error) return opaqueFailure();
+  // INV-SEC-020: every credential failure stays identity-opaque; INV-SEC-028
+  // web-session mode exchanges on the backend and returns only the cookie.
+  const failure = await passwordLogin(identifier, password);
+  if (failure === "invalid") return opaqueFailure();
+  if (failure) return { error: failure };
 
   await recordSuccessfulLogin();
   try {
@@ -257,6 +251,12 @@ export async function signOutUser(userId: string | null | undefined): Promise<vo
   // Log logout before signing out
   if (userId) {
     await logLogout(userId, "User initiated logout");
+  }
+
+  if (isBffWebSessionMode()) {
+    await webSessionSignOut(); // Throws unless the server confirmed revocation.
+    await flushClientSessionData();
+    return;
   }
 
   // supabase-js resolves auth failures in `{ error }`; it does not throw them.

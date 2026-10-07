@@ -23,6 +23,7 @@ import request = require('supertest');
 import { CacheService } from '../cache/cache.service';
 import { PostgresThrottlerStorage } from '../cache/postgres-throttler.storage';
 import { PrismaService } from '../prisma/prisma.service';
+import { ReleaseEnvelopeService } from '../release-authority/release-envelope.service';
 import { BffGlobalIntakeGuard } from './bff-global-intake.guard';
 import { BFF_COOKIE } from './bff-http-policy.helper';
 import { loadBffRuntimeConfig } from './bff-runtime-config.helper';
@@ -484,6 +485,19 @@ describePg('ADR-005 web session endpoints over HTTP on real PostgreSQL', () => {
       get: () => Promise.resolve(null),
       set: () => Promise.resolve(undefined),
     };
+    // ReleaseAdmissionGuard delegates to the stage-one release envelope
+    // (INV-AUTHZ-032). This HTTP proof runs in an unrestricted runtime, where
+    // the guard admits before it reads the envelope, so the envelope is a double
+    // that fails the case if it is ever consulted.
+    const releaseEnvelope = {
+      precheck: () => {
+        throw new Error('the release envelope must not be consulted here');
+      },
+      admitAtIngress: () =>
+        Promise.reject(
+          new Error('the release envelope must not be consulted here'),
+        ),
+    };
     const moduleRef = await Test.createTestingModule({
       imports: [
         PassportModule,
@@ -505,6 +519,7 @@ describePg('ADR-005 web session endpoints over HTTP on real PostgreSQL', () => {
         { provide: BffWebSessionRuntime, useValue: runtime },
         { provide: PrismaService, useValue: db },
         { provide: CacheService, useValue: cache },
+        { provide: ReleaseEnvelopeService, useValue: releaseEnvelope },
         BffWebSessionService,
       ],
     }).compile();

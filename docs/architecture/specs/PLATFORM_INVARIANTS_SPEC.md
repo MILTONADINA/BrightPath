@@ -2820,6 +2820,85 @@ caller-selector cases in
 deterministic OpenAPI regeneration at gates `[25]` and `[26]`; and generated
 Dart contract parity at gate `[27]`.
 
+### INV-AUTHZ-034 — Portal navigation and route guards MUST project release discovery and fail closed
+
+**Applies to:** apps/portal navigation, route guards and API transport
+
+**Normative:** When a portal build enables profile-driven navigation
+(`VITE_RELEASE_DISCOVERY` set to exactly `true`), a protected route MUST be
+shown or entered only when a reviewed module owns it and EVERY operation that
+module declares is present in the signed-in user's release discovery response
+(INV-AUTHZ-033). An undeclared route, a module that declares no operation, and
+every state in which discovery has produced no operation list (loading, a
+refusal, no selected profile, a failed read) MUST deny. Only the explicit
+operation-free shell routes are exempt. Discovery pages MUST agree on one
+manifest digest and one generation, or the whole read MUST be discarded.
+
+A denied route MUST render a "not available in this release" state in place. It
+MUST NOT redirect, MUST NOT be logged as a role violation, and MUST NOT hide
+sign-in, sign-out or the application shell. A refusal
+(`503 RELEASE_AUTHORITY_UNAVAILABLE`) and the no-profile answer MUST read as
+"nothing available". A failure to find out what is available MUST be a distinct,
+retryable error, and MUST NOT be rendered as an empty or unavailable release.
+A call the release refuses MUST NOT be reported as an incident, and MUST cause
+the projection to be refetched at most once per window.
+
+The projection is a UX hint only; the server decides every call. With the flag
+off the portal MUST behave exactly as it did before discovery existed and MUST
+NOT call it.
+
+**Falsified by:**
+
+- a route shown or entered although a declared operation is absent from
+  discovery, or an undeclared route or an empty declaration admitted;
+- a failed read rendered as "nothing available" or as an empty release, or a
+  refusal rendered as an incident;
+- discovery called, or any navigation or guard result changed, with the flag
+  off;
+- a denial that redirects, logs a role violation, or hides sign-in, sign-out or
+  the shell;
+- discovery pages from different manifests or generations stitched into one
+  projection; or
+- a registry entry that names an unknown, retired or non-HTTP operation, an
+  operation its screen does not call, a route no role owns, or no operation.
+
+**Why:** The 2026-10-07 launch census (LB-12) found the portal had no way to
+hide a module that a release profile does not enable: navigation was derived
+from roles alone, so a deep link to a disabled module opened a page whose every
+call the server then refused. BP-RELEASE-AC-001 and UX-NAV-AC-001 require
+navigation to be a projection of release state. Failing open on an outage would
+advertise modules the server refuses; failing closed without telling the user
+why would read as a role problem. Navigation groups are gated on one route and
+add their children unconditionally, so each item must be filtered on its own.
+
+**Enforced by:** route policy, registry, discovery-client, refusal and flag
+cases in `apps/portal/src/tests/lib/release/release-route-policy.test.ts`,
+`apps/portal/src/tests/lib/release/release-modules.test.ts`,
+`apps/portal/src/tests/lib/release/release-refusal.test.ts`,
+`apps/portal/src/tests/lib/release/release-flag.test.ts`,
+`apps/portal/src/tests/lib/api/release-discovery.test.ts` and
+`apps/portal/src/tests/lib/api/release-refusal-handling.test.ts`; admission
+states, flag-off inertness and refetch behaviour in
+`apps/portal/src/tests/hooks/useReleaseAdmission.test.tsx` and
+`apps/portal/src/tests/hooks/useReleaseAdmission.chunk.test.tsx`; the composed
+navigation in `apps/portal/src/tests/hooks/release-navigation.test.tsx`; the
+guards and their states in
+`apps/portal/src/tests/components/release/ProtectedRoute.release.test.tsx`,
+`apps/portal/src/tests/components/release/RBACRoute.release.test.tsx`,
+`apps/portal/src/tests/components/release/ReleaseRouteState.test.tsx`,
+`apps/portal/src/tests/components/release/RoleBasedLayout.slot.test.tsx`,
+`apps/portal/src/tests/components/release/AppSidebar.release.test.tsx` and
+`apps/portal/src/tests/routes/protected-page-layout.release.test.tsx`; and deep
+links through the real guard in
+`apps/portal/src/tests/components/release/release-guard.integration.test.tsx`,
+all collected by the portal Vitest suite.
+
+**Limits:** Only the screens named in `apps/portal/src/lib/release/release-modules.ts`
+are mapped; every other protected route is denied under this flag until it is
+mapped and a profile enables its operations. Release-stage one admits
+publication-scope operations only, so against the current server every mapped
+module reads as not available until stage two exists.
+
 ---
 
 ## INV-CONTRACT — agreement between two surfaces
@@ -5685,6 +5764,62 @@ own effects. The SDK's independent automatic refresh, cross-engine session
 serialization, crash-atomic custody and account-change/clear fencing remain
 open requirements in the native custody review; this repair is not full native
 session conformance.
+
+### INV-SEC-029 — Optional browser telemetry MUST be explicitly enabled and permitted by the recorded decision
+
+**Applies to:** apps/portal browser telemetry initialisers (Sentry, PostHog and
+any provider registry), the portal CSP and user-facing error notices
+
+**Normative:** A portal browser MUST NOT load or start an optional telemetry
+provider unless the committed decision record
+(`apps/portal/src/lib/telemetry/telemetry-decision.ts`, decision packet
+`docs/product/owner-decisions/LB-26-TELEMETRY.md`) permits that provider AND
+the build explicitly enables it with an exact `true` flag. A pending, malformed
+or partial decision, an unknown provider, a credential (DSN or key) alone, and
+a user's consent alone MUST each permit nothing. Every path that can start a
+provider SDK, including module-load initialisers, consent callbacks and
+provider registries, MUST consult the same gate.
+
+The portal CSP MUST admit a telemetry provider's origins only while the decision
+permits that provider, and MUST carry the origins a permitted provider needs. A
+session-replay initialiser MUST NOT ship outside that gate. A user-facing notice
+MUST NOT claim that a team was notified unless optional diagnostics are
+permitted in that build.
+
+**Falsified by:**
+
+- an initialiser path that starts or loads a provider SDK while the decision is
+  pending, omits the provider, or the build does not set the exact flag;
+- a DSN, key or cookie consent starting a provider by itself;
+- a CSP in either deployed Vercel config, the TypeScript policy or the Netlify
+  config that names a telemetry origin the decision does not permit, or omits
+  one a permitted provider needs;
+- a shipped session-replay initialiser, or a new SDK-referencing source file
+  that is not on the reviewed inventory and does not consult the gate; or
+- an error notice claiming a notification in a build that permits no optional
+  diagnostics.
+
+**Why:** The 2026-10-07 launch census (LB-26) found portal Sentry and PostHog
+starting whenever a deployment key was present, a second Sentry initialiser that
+ran when its module loaded, a registry able to start further providers, and a
+session-replay initialiser in an unreferenced file, all behind a CSP that
+admitted every provider's origins. Staff behaviour and school content must not
+reach a third party before the recorded decision permits it, and a CSP that
+admits an origin no initialiser may use is only an exfiltration path.
+
+**Enforced by:** the gate truth table in
+`apps/portal/src/tests/lib/telemetry/telemetry-gate.test.ts`; every initialiser
+path in `apps/portal/src/tests/lib/telemetry/telemetry-initializers.test.ts`
+and `apps/portal/src/tests/lib/monitoring/sentry.test.ts`; the consent callback
+and both error boundaries in
+`apps/portal/src/tests/components/telemetry-gated-components.test.tsx`; the CSP
+pinned to the decision in
+`apps/portal/src/tests/lib/telemetry/telemetry-csp-sync.test.ts`; the reviewed
+SDK inventory, the gated entry point and the absence of replay in
+`apps/portal/src/tests/lib/telemetry/telemetry-initializer-inventory.test.ts`;
+and the notice wording in
+`apps/portal/src/tests/lib/api/server-error-notice.test.ts`, all collected by
+the portal Vitest suite.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

@@ -4706,7 +4706,11 @@ terminal error and a row still awaiting inspection a typed retryable error.
 The attach MUST bind the record to exactly one business resource through one
 conditional write that also serializes concurrent attaches of that record, so
 replaying the same attach returns the one existing business row and an attach
-to a second resource is refused. No domain path may write uploaded bytes
+to a second resource is refused. That binding is the attach's idempotency: a
+client retry MUST NOT carry one `Idempotency-Key` across attempts, because the
+global interceptor fixes a keyed attempt that answered the retryable
+not-ready error as indeterminate and refuses every later use of the key
+(INV-CONC-002). No domain path may write uploaded bytes
 itself, mint or persist a public object URL, or accept a client-supplied
 storage path or URL as uploaded evidence. A domain read MUST mint a
 short-lived download capability only after the domain's own resource
@@ -4729,7 +4733,8 @@ without a canonical record; a role admitted by a binding route but refused by
 `POST /files/upload-url` or `POST /files/confirm`; a create or attach
 accepting a client path or URL as evidence; an attach lookup missing the uploader, tenant, category,
 non-deleted or `usable` predicate; one record bound to two business
-resources, or a replayed attach creating a second business row; a read minting
+resources, or a replayed attach creating a second business row; a client
+reusing one `Idempotency-Key` across a not-ready retry; a read minting
 for a `quarantined` or `rejected` record, for a record bound to another
 resource, or for a locator outside the legacy writer's exact shape; a read
 returning a provider path; a `getPublicUrl` call on an uploaded-evidence path;
@@ -4766,6 +4771,8 @@ any object in the tenant.
 `apps/portal/src/tests/lib/storage/storageService.test.ts`,
 `apps/portal/src/tests/lib/api/documents.test.ts`,
 `apps/portal/src/tests/lib/api/assignments.test.ts`,
+`apps/portal/src/tests/components/courses/UploadMaterialDialog.test.tsx` (the
+real retry policy against a model of the idempotency interceptor),
 `backend/src/auth/assignable-role-reachability.spec.ts` (binding routes found
 from their body DTOs; each admitted role must reach both lifecycle routes),
 `backend/src/openapi-request-body-contract.spec.ts` (opaque-id JSON bodies;

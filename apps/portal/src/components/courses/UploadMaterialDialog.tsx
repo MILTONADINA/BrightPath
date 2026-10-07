@@ -124,16 +124,20 @@ export function UploadMaterialDialog({
         file_size: selectedFile.size,
         is_published: values.is_published,
       };
-      const config = { headers: { "Idempotency-Key": `course-material:${uploadedFile.id}` } };
+      // No Idempotency-Key: the global interceptor turns ANY handler error —
+      // including the retryable FILE.NOT_READY — into an INDETERMINATE key
+      // that refuses every later attempt (INV-CONC-002). The create is
+      // idempotent by the file binding itself (INV-STORAGE-006): a retry
+      // replays onto the material this file is already bound to, and a
+      // concurrent duplicate loses the bind and rolls back.
       try {
         await attachWhenReady(async () => {
-          // A retry recovers a lost success response without a second row:
-          // the backend replays onto the material this file is bound to.
+          // A retry recovers a lost success response without a second row.
           try {
-            return await backendApi.post("/course-materials", material, config);
+            return await backendApi.post("/course-materials", material);
           } catch (error) {
             if (isFileNotReadyError(error)) throw error;
-            return backendApi.post("/course-materials", material, config);
+            return backendApi.post("/course-materials", material);
           }
         });
       } catch (error) {

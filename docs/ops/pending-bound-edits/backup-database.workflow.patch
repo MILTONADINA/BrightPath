@@ -70,7 +70,7 @@
        - name: Dump database
          env:
            DATABASE_URL: ${{ secrets.DATABASE_URL }}
-@@ -39,24 +84,27 @@
+@@ -39,24 +84,31 @@
          # DATABASE_URL secret was never configured.
          run: |
            set -euo pipefail
@@ -89,8 +89,11 @@
 -            | gzip > "${{ steps.filename.outputs.backup_file }}"
 +          {
 +            # Written INSIDE the stream, so it is encrypted with the dump and
-+            # cannot be detached from it. scripts/ops/restore-rehearsal.mjs reads
-+            # it as the authoritative dump instant for the RPO figure.
++            # cannot be detached from it. The restore-rehearsal tool (see
++            # docs/ops/BACKUP_AND_RESTORE.md, section 6) reads it as the
++            # authoritative dump instant for the RPO figure. No script path may
++            # appear in a run block: the spec traceability gate treats any
++            # scripts/ path mentioned there as a script the workflow executes.
 +            printf -- '-- brightpath-backup-started-at: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 +            # Versioned binary: the runner's pg_wrapper kept resolving v16 even
 +            # with client-17 installed (run 27298238065).
@@ -106,13 +109,14 @@
          # A ~20-byte gzip of empty input passes a bare "-s" check — assert the
          # archive is structurally valid, decompresses to a real pg_dump (header
 -        # present), and is plausibly sized for a ~400-table database.
-+        # present), and is plausibly sized for a ~400-table database. The floors
-+        # are mirrored by DEFAULTS in scripts/ops/restore-rehearsal-core.mjs; a
-+        # test fails if they drift apart.
++        # present), ends with pg_dump's completion line, and is plausibly sized for
++        # a ~400-table database. The floors and the completion line are mirrored
++        # by scripts/ops/restore-rehearsal-core.mjs (DEFAULTS, TRAILER_WINDOW_LINES);
++        # a test fails if they drift apart.
          run: |
            set -euo pipefail
            FILE="${{ steps.filename.outputs.backup_file }}"
-@@ -76,6 +124,10 @@
+@@ -76,6 +128,19 @@
              echo "::error::Decompressed file lacks the pg_dump header — not a valid backup."
              exit 1
            fi
@@ -120,10 +124,19 @@
 +            echo "::error::Decompressed file lacks the started-at marker — the RPO of this backup could not be proven."
 +            exit 1
 +          fi
++          # A dump cut short (a killed pg_dump, a full disk) is still a valid gzip with
++          # a header and every table written so far. pg_dump ends a COMPLETE plain dump
++          # with this line, then at most a few lines (PostgreSQL 17.6+: four); the
++          # rehearsal tool requires it in the last 10 lines (failure code trailer-missing).
++          TAIL=$(gunzip -c "$FILE" | tail -n 10)
++          if ! grep -q '^-- PostgreSQL database dump complete$' <<<"$TAIL"; then
++            echo "::error::Decompressed file lacks the pg_dump completion line — the dump is truncated."
++            exit 1
++          fi
            TABLES=$(gunzip -c "$FILE" | grep -c "^CREATE TABLE" || true)
            echo "CREATE TABLE statements: ${TABLES}"
            if [ "$TABLES" -lt 100 ]; then
-@@ -83,9 +135,79 @@
+@@ -83,9 +148,79 @@
              exit 1
            fi
  

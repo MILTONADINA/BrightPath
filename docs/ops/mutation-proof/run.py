@@ -36,6 +36,7 @@ ROOT = subprocess.run(
 TEST = "scripts/ops/restore-rehearsal.test.mjs"
 SMOKE_TEST = "scripts/ops/staging-smoke-guard.test.mjs"
 SMOKE = "docs/ops/pending-bound-edits/staging-smoke.yml.proposed"
+BACKUP = "docs/ops/pending-bound-edits/backup-database.yml.proposed"
 S = "scripts/ops/"
 RUN = S + "restore-rehearsal-run.mjs"
 RUNNER = S + "restore-rehearsal-runner.mjs"
@@ -141,6 +142,7 @@ SM = [
  ('S03-unset-variable-defaults-to-the-input', SMOKE, '"${STAGING_PORTAL_ORIGIN:-}" 2> /dev/null)"', '"${STAGING_PORTAL_ORIGIN:-$PORTAL_URL_INPUT}" 2> /dev/null)"', 'unset or empty owner variable'),
  ('S04-owner-variable-not-normalized', SMOKE, 'allowed_backend="$(python3 scripts/validate-vercel-deployment-url.py "${STAGING_BACKEND_ORIGIN:-}" 2> /dev/null)"', 'allowed_backend="${STAGING_BACKEND_ORIGIN:-}"', 'malformed owner variable|unset or empty owner variable|same origins pass'),
  ('S05-secret-exposed-to-every-step', SMOKE, "      STAGING_BACKEND_ORIGIN: ${{ vars.STAGING_BACKEND_ORIGIN }}\n    steps:", "      STAGING_BACKEND_ORIGIN: ${{ vars.STAGING_BACKEND_ORIGIN }}\n      PROTECTION_BYPASS: ${{ secrets.STAGING_PROTECTION_BYPASS }}\n    steps:", 'no secret is exposed'),
+ ('S06-script-path-named-in-a-run-block', BACKUP, "The restore-rehearsal tool (see\n            # docs/ops/BACKUP_AND_RESTORE.md, section 6) reads it", "scripts/ops/restore-rehearsal.mjs (see\n            # docs/ops/BACKUP_AND_RESTORE.md, section 6) reads it", 'name no repository script'),
 ]
 ALL = [m + (TEST,) for m in M] + [m + (SMOKE_TEST,) for m in SM]
 

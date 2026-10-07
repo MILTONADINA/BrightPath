@@ -1,7 +1,16 @@
 /**
- * Proof of the target guard of the prepared staging smoke workflow
- * (docs/ops/pending-bound-edits/staging-smoke.yml.proposed, or
- * .github/workflows/staging-smoke.yml once it landed).
+ * Proofs about the prepared workflows of docs/ops/pending-bound-edits/:
+ *
+ * (1) the target guard of the staging smoke workflow
+ * (staging-smoke.yml.proposed, or .github/workflows/staging-smoke.yml once it
+ * landed);
+ * (2) neither prepared workflow names a repository script inside a `run:` block
+ * except the one it really executes. scripts/check-spec-traceability.mjs treats
+ * every scripts/ path that appears in a run block as a script the workflow
+ * executes and demands that a clause cite it; a comment that merely mentioned the
+ * restore tool made the three patches fail that gate when they landed together.
+ *
+ * About (1):
  *
  * Whoever can dispatch that workflow chooses its two URLs, and later steps send
  * the deployment-protection bypass secret and, in the activated phase, the
@@ -50,6 +59,8 @@ function stepScript(text, stepName) {
 }
 
 const GUARD = stepScript(TEXT, 'Validate the targets');
+const BACKUP_LIVE = join(REPO, '.github/workflows/backup-database.yml');
+const BACKUP_PROPOSED = join(REPO, 'docs/ops/pending-bound-edits/backup-database.yml.proposed');
 const OWNER = { portal: 'https://bp-staging-portal.vercel.app', backend: 'https://bp-staging-backend.vercel.app' };
 const COMMIT = 'a'.repeat(40);
 
@@ -193,4 +204,37 @@ test('no secret is exposed to the guard step or to the whole job, and nothing is
     }
   }
   assert.equal([...TEXT.matchAll(/secrets\.STAGING_CANARY_PASSWORD/g)].length, 1, 'the canary password is exposed to exactly one step');
+});
+
+/** The `run: |` script bodies of a workflow text. */
+function runBlocks(text) {
+  const lines = text.split('\n');
+  const blocks = [];
+  for (let at = 0; at < lines.length; at += 1) {
+    if (!/^\s+run: \|\s*$/.test(lines[at])) continue;
+    const indent = lines[at].search(/\S/);
+    const block = [];
+    for (let index = at + 1; index < lines.length; index += 1) {
+      if (lines[index].trim() !== '' && lines[index].search(/\S/) <= indent) break;
+      block.push(lines[index]);
+    }
+    blocks.push(block.join('\n'));
+  }
+  return blocks;
+}
+
+test('the prepared workflows name no repository script in a run block except the one they execute', () => {
+  const allowed = new Set(['scripts/validate-vercel-deployment-url.py']);
+  const files = [WORKFLOW, BACKUP_LIVE, BACKUP_PROPOSED].filter((file, index, all) => existsSync(file) && all.indexOf(file) === index);
+  assert.ok(files.length >= 2, 'both prepared workflows were found');
+  let blocksSeen = 0;
+  for (const file of files) {
+    for (const block of runBlocks(readFileSync(file, 'utf8'))) {
+      blocksSeen += 1;
+      for (const path of block.match(/scripts\/[A-Za-z0-9_@./-]+\.(?:mjs|cjs|js|sh|py)/g) ?? []) {
+        assert.ok(allowed.has(path), `${file} names ${path} in a run block: the spec traceability gate would treat it as executed and demand a clause`);
+      }
+    }
+  }
+  assert.ok(blocksSeen >= 8, `the run-block extraction found only ${blocksSeen} blocks`);
 });

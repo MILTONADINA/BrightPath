@@ -86,8 +86,11 @@ jobs:
           set -euo pipefail
           {
             # Written INSIDE the stream, so it is encrypted with the dump and
-            # cannot be detached from it. scripts/ops/restore-rehearsal.mjs reads
-            # it as the authoritative dump instant for the RPO figure.
+            # cannot be detached from it. The restore-rehearsal tool (see
+            # docs/ops/BACKUP_AND_RESTORE.md, section 6) reads it as the
+            # authoritative dump instant for the RPO figure. No script path may
+            # appear in a run block: the spec traceability gate treats any
+            # scripts/ path mentioned there as a script the workflow executes.
             printf -- '-- brightpath-backup-started-at: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
             # Versioned binary: the runner's pg_wrapper kept resolving v16 even
             # with client-17 installed (run 27298238065).

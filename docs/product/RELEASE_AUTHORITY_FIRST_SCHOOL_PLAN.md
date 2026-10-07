@@ -149,6 +149,31 @@ engineer-days (NEXT rows, excluding byte capabilities), plus LB-06
 classification of the enabled operations. That classification scales with the
 LB-05 operation count, which is unknown today.
 
+### 5.1 Status of the NOW rows (2026-10-07, branch `feature/release-authority`)
+
+| Commit | What landed | Clause |
+| --- | --- | --- |
+| `1f53600c1` | Generator, gate `[59]` and the committed catalogue (1,819 nodes then; 1,820 with discovery). All 1,728 published handlers match OpenAPI exactly | INV-AUTHZ-031 |
+| `1905c3a98` | Identifier taxonomy, error registry (3 emitted codes), empty operation-contract registry | INV-CONTRACT-029 |
+| `c867d495a` | Activation lock, boot-policy and quorum verifier, manifest admission, state machine, selector, production sources, stage-one envelope wired into `ReleaseAdmissionGuard`, readiness-check rules | INV-AUTHZ-032 |
+| `5cc3b6274` | `GET /api/v1/release/discovery` with the generation recheck; OpenAPI regenerated | INV-AUTHZ-033 |
+
+Each clause has mutation proofs: the mutated rule fails its suite, and
+restoring it passes. In a deployed runtime, behavior is unchanged: every
+non-probe operation gets the same synchronous 503.
+
+Known limits:
+
+- **Legacy Dart SDK not regenerated.** The canonical generator resolves
+  `analyzer` 14.5.0, which breaks `build_runner` 2.16.1. The failure is
+  identical at base `e75af030d`, so `release_api.dart` and its four models must
+  be generated once the toolchain is pinned.
+- **Pre-existing readiness failure.** The readiness check fails at base on a
+  `PRODUCT_SPEC.md` phrase. That file belongs to LANE-PROFILE.
+- **Governance-protected paths.** The clauses, gates and readiness rules
+  (`scripts/`, the invariants spec) need the signed maintenance route when they
+  land.
+
 ## 6. What stays disabled, and how the lock works
 
 - **Activation lock.** `RELEASE_ENVELOPE_ACTIVATION` is a reviewed source

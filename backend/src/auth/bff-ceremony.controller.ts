@@ -21,6 +21,7 @@ import { AllowPasswordChange } from './allow-password-change.decorator';
 import { AllowWithoutMfa } from './allow-without-mfa.decorator';
 import { BffCeremonyService } from './bff-ceremony.service';
 import { BffTransition } from './bff-transition.decorator';
+import { ApiCeremonyErrors } from './bff-ceremony-errors.helper';
 import {
   BffAcceptedResponseDto,
   BffCredentialRedemptionDto,
@@ -54,6 +55,7 @@ export class BffCeremonyController {
   @BffTransition()
   @HttpCode(202)
   @Throttle({ long: { ttl: 60000, limit: 5 } })
+  @ApiCeremonyErrors('recoveryRequest')
   @ApiOperation({ summary: 'Request a single-use password-recovery link' })
   @ApiAcceptedResponse({ type: BffAcceptedResponseDto })
   requestRecovery(
@@ -69,6 +71,7 @@ export class BffCeremonyController {
   @BffTransition()
   @HttpCode(204)
   @Throttle({ long: { ttl: 60000, limit: 10 } })
+  @ApiCeremonyErrors('credentialLink')
   @ApiOperation({ summary: 'Redeem a recovery link and choose a new password' })
   @ApiNoContentResponse()
   completeRecovery(
@@ -84,6 +87,7 @@ export class BffCeremonyController {
   @BffTransition()
   @HttpCode(204)
   @Throttle({ long: { ttl: 60000, limit: 10 } })
+  @ApiCeremonyErrors('credentialLink')
   @ApiOperation({
     summary: 'Redeem an account-setup link and set the first password',
   })
@@ -102,6 +106,7 @@ export class BffCeremonyController {
   @AllowWithoutMfa()
   @HttpCode(200)
   @Throttle({ long: { ttl: 60000, limit: 5 } })
+  @ApiCeremonyErrors('reauth')
   @ApiOperation({
     summary: 'Step-up: re-authenticate with the current password',
   })
@@ -120,6 +125,7 @@ export class BffCeremonyController {
   @AllowWithoutMfa()
   @HttpCode(200)
   @Throttle({ long: { ttl: 60000, limit: 5 } })
+  @ApiCeremonyErrors('passwordChange')
   @ApiOperation({
     summary:
       'Change the password (also clears a forced change) and replace the session',

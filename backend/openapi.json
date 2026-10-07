@@ -6380,6 +6380,9 @@
         "summary": "Request a single-use password-recovery link",
         "tags": [
           "Auth"
+        ],
+        "x-ceremony-error-codes": [
+          "CEREMONY_UNAVAILABLE"
         ]
       }
     },
@@ -6405,6 +6408,12 @@
         "summary": "Redeem a recovery link and choose a new password",
         "tags": [
           "Auth"
+        ],
+        "x-ceremony-error-codes": [
+          "CEREMONY_LINK_INVALID",
+          "CEREMONY_UNAVAILABLE",
+          "PASSWORD_UPDATE_REJECTED",
+          "PASSWORD_UPDATE_INDETERMINATE"
         ]
       }
     },
@@ -6430,6 +6439,12 @@
         "summary": "Redeem an account-setup link and set the first password",
         "tags": [
           "Auth"
+        ],
+        "x-ceremony-error-codes": [
+          "CEREMONY_LINK_INVALID",
+          "CEREMONY_UNAVAILABLE",
+          "PASSWORD_UPDATE_REJECTED",
+          "PASSWORD_UPDATE_INDETERMINATE"
         ]
       }
     },
@@ -6484,6 +6499,11 @@
         "summary": "Step-up: re-authenticate with the current password",
         "tags": [
           "Auth"
+        ],
+        "x-ceremony-error-codes": [
+          "CURRENT_PASSWORD_INVALID",
+          "PASSWORD_VERIFICATION_LOCKED",
+          "CEREMONY_UNAVAILABLE"
         ]
       }
     },
@@ -6538,6 +6558,13 @@
         "summary": "Change the password (also clears a forced change) and replace the session",
         "tags": [
           "Auth"
+        ],
+        "x-ceremony-error-codes": [
+          "CURRENT_PASSWORD_INVALID",
+          "PASSWORD_VERIFICATION_LOCKED",
+          "PASSWORD_UPDATE_REJECTED",
+          "PASSWORD_UPDATE_INDETERMINATE",
+          "CEREMONY_UNAVAILABLE"
         ]
       }
     },
@@ -53343,6 +53370,10 @@
         "summary": "Preview a pending invitation by its token",
         "tags": [
           "Onboarding"
+        ],
+        "x-ceremony-error-codes": [
+          "CEREMONY_LINK_INVALID",
+          "CEREMONY_UNAVAILABLE"
         ]
       }
     },
@@ -53368,6 +53399,14 @@
         "summary": "Create the invited account with the chosen password and accept the invitation",
         "tags": [
           "Onboarding"
+        ],
+        "x-ceremony-error-codes": [
+          "CEREMONY_LINK_INVALID",
+          "ACCOUNT_EXISTS",
+          "INVITATION_UNAVAILABLE",
+          "CURRENT_PASSWORD_INVALID",
+          "PASSWORD_UPDATE_REJECTED",
+          "CEREMONY_UNAVAILABLE"
         ]
       }
     },

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
+import { ApiCeremonyErrors } from '../auth/bff-ceremony-errors.helper';
 import { BffTransition } from '../auth/bff-transition.decorator';
 import { Public } from '../auth/public.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -35,6 +36,7 @@ export class InvitationCeremonyController {
   @Post('preview')
   @HttpCode(200)
   @Throttle({ long: { ttl: 60000, limit: 10 } })
+  @ApiCeremonyErrors('invitationPreview')
   @ApiOperation({ summary: 'Preview a pending invitation by its token' })
   @ApiOkResponse({ type: InvitationPreviewResponseDto })
   preview(
@@ -48,6 +50,7 @@ export class InvitationCeremonyController {
   @Post('accept')
   @HttpCode(204)
   @Throttle({ long: { ttl: 60000, limit: 10 } })
+  @ApiCeremonyErrors('invitationAccept')
   @ApiOperation({
     summary:
       'Create the invited account with the chosen password and accept the invitation',

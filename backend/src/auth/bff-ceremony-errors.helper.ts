@@ -7,6 +7,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ApiExtension } from '@nestjs/swagger';
 import { PasswordPolicy } from './password-policy';
 
 /**
@@ -25,6 +26,42 @@ export const CEREMONY_CODES = Object.freeze({
   accountExists: 'ACCOUNT_EXISTS',
   invitationUnavailable: 'INVITATION_UNAVAILABLE',
 });
+
+/**
+ * The stable error codes each ceremony route can answer. They are published in
+ * the OpenAPI document (`x-ceremony-error-codes`), so the portal's mapping is
+ * checked against the published contract instead of against this source file.
+ */
+const C = CEREMONY_CODES;
+export const CEREMONY_ROUTE_ERRORS = Object.freeze({
+  recoveryRequest: [C.unavailable],
+  credentialLink: [
+    C.linkInvalid,
+    C.unavailable,
+    C.passwordRejected,
+    C.passwordIndeterminate,
+  ],
+  reauth: [C.currentPasswordInvalid, C.verificationLocked, C.unavailable],
+  passwordChange: [
+    C.currentPasswordInvalid,
+    C.verificationLocked,
+    C.passwordRejected,
+    C.passwordIndeterminate,
+    C.unavailable,
+  ],
+  invitationPreview: [C.linkInvalid, C.unavailable],
+  invitationAccept: [
+    C.linkInvalid,
+    C.accountExists,
+    C.invitationUnavailable,
+    C.currentPasswordInvalid,
+    C.passwordRejected,
+    C.unavailable,
+  ],
+});
+
+export const ApiCeremonyErrors = (route: keyof typeof CEREMONY_ROUTE_ERRORS) =>
+  ApiExtension('x-ceremony-error-codes', [...CEREMONY_ROUTE_ERRORS[route]]);
 
 export const linkInvalid = () =>
   new UnauthorizedException({

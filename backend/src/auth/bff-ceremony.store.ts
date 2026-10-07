@@ -2,8 +2,8 @@ import { ServiceUnavailableException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import {
-  isMissingSchemaError,
   PendingMigrationException,
+  requireAppliedSchema,
 } from '../common/pending-schema.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -12,6 +12,7 @@ import type {
 } from './bff-session-crypto.helper';
 
 const MIGRATION = '20261007160000_web_ceremony_challenges.sql';
+const FEATURE = 'Web ceremony storage';
 const unavailable = () =>
   new ServiceUnavailableException('Web ceremony storage is unavailable');
 
@@ -61,13 +62,17 @@ export class BffCeremonyStore {
     private readonly origin: string,
   ) {}
 
-  private async query<T>(sql: Prisma.Sql): Promise<T> {
+  /**
+   * A missing migration stays an actionable 503 (requireAppliedSchema, applied
+   * at each call site so the dependency on the pending routines is the canonical
+   * fail-closed boundary). Any other database error may include query
+   * arguments, so its details are never exposed.
+   */
+  private async guard<T>(run: () => Promise<T>): Promise<T> {
     try {
-      return await this.db.$queryRaw<T>(sql);
+      return await run();
     } catch (error) {
-      if (isMissingSchemaError(error))
-        throw new PendingMigrationException('Web ceremony storage', MIGRATION);
-      // Database errors may include query arguments. Never expose their details.
+      if (error instanceof PendingMigrationException) throw error;
       throw unavailable();
     }
   }
@@ -85,11 +90,15 @@ export class BffCeremonyStore {
    */
   async issue(input: BffCeremonyIssue): Promise<string | null> {
     const { token, digest } = this.crypto.createCeremonyToken(input.purpose);
-    const rows = await this.query<Array<{ ok: boolean }>>(Prisma.sql`
-      SELECT public.web_ceremony_issue(${randomUUID()}::uuid, ${input.purpose}::text,
-        ${input.userId}::uuid, ${this.crypto.mailboxDigest(input.email)}::text,
-        ${digest}::text, ${this.origin}::text, ${input.expiresAt}::timestamptz,
-        ${input.windowSeconds}::integer, ${input.limit}::integer) AS ok`);
+    const rows = await this.guard(() =>
+      requireAppliedSchema(FEATURE, MIGRATION, () =>
+        this.db.$queryRaw<Array<{ ok: boolean }>>(Prisma.sql`
+          SELECT public.web_ceremony_issue(${randomUUID()}::uuid, ${input.purpose}::text,
+            ${input.userId}::uuid, ${this.crypto.mailboxDigest(input.email)}::text,
+            ${digest}::text, ${this.origin}::text, ${input.expiresAt}::timestamptz,
+            ${input.windowSeconds}::integer, ${input.limit}::integer) AS ok`),
+      ),
+    );
     const row = this.single(rows);
     if (typeof row.ok !== 'boolean') throw unavailable();
     return row.ok ? token : null;
@@ -107,9 +116,13 @@ export class BffCeremonyStore {
       return null; // Malformed, wrong key version or wrong purpose: no I/O.
     }
     const claimId = randomUUID();
-    const rows = await this.query<ChallengeRow[]>(Prisma.sql`
-      SELECT * FROM public.web_ceremony_claim(${digest}::text, ${purpose}::text,
-        ${this.origin}::text, ${claimId}::uuid)`);
+    const rows = await this.guard(() =>
+      requireAppliedSchema(FEATURE, MIGRATION, () =>
+        this.db.$queryRaw<ChallengeRow[]>(Prisma.sql`
+          SELECT * FROM public.web_ceremony_claim(${digest}::text, ${purpose}::text,
+            ${this.origin}::text, ${claimId}::uuid)`),
+      ),
+    );
     if (!Array.isArray(rows) || rows.length === 0) return null;
     const row = this.single(rows);
     if (
@@ -141,9 +154,13 @@ export class BffCeremonyStore {
     claim: BffCeremonyClaim,
     maxAttempts: number,
   ): Promise<'RELEASED' | 'FAILED' | 'LOST'> {
-    const rows = await this.query<Array<{ outcome: string }>>(Prisma.sql`
-      SELECT public.web_ceremony_release(${claim.id}::uuid, ${claim.claimId}::uuid,
-        ${maxAttempts}::integer) AS outcome`);
+    const rows = await this.guard(() =>
+      requireAppliedSchema(FEATURE, MIGRATION, () =>
+        this.db.$queryRaw<Array<{ outcome: string }>>(Prisma.sql`
+          SELECT public.web_ceremony_release(${claim.id}::uuid, ${claim.claimId}::uuid,
+            ${maxAttempts}::integer) AS outcome`),
+      ),
+    );
     const { outcome } = this.single(rows);
     if (outcome !== 'RELEASED' && outcome !== 'FAILED' && outcome !== 'LOST')
       throw unavailable();
@@ -152,14 +169,22 @@ export class BffCeremonyStore {
 
   /** Terminal success; also voids every other still-unused link of this user. */
   finish(claim: BffCeremonyClaim): Promise<boolean> {
-    return this.acknowledged(Prisma.sql`
-      SELECT public.web_ceremony_finish(${claim.id}::uuid, ${claim.claimId}::uuid) AS ok`);
+    return this.acknowledged(() =>
+      requireAppliedSchema(FEATURE, MIGRATION, () =>
+        this.db.$queryRaw<Array<{ ok: boolean }>>(Prisma.sql`
+          SELECT public.web_ceremony_finish(${claim.id}::uuid, ${claim.claimId}::uuid) AS ok`),
+      ),
+    );
   }
 
   /** Terminal failure after an ambiguous provider outcome; never replayed. */
   fail(claim: BffCeremonyClaim): Promise<boolean> {
-    return this.acknowledged(Prisma.sql`
-      SELECT public.web_ceremony_fail(${claim.id}::uuid, ${claim.claimId}::uuid) AS ok`);
+    return this.acknowledged(() =>
+      requireAppliedSchema(FEATURE, MIGRATION, () =>
+        this.db.$queryRaw<Array<{ ok: boolean }>>(Prisma.sql`
+          SELECT public.web_ceremony_fail(${claim.id}::uuid, ${claim.claimId}::uuid) AS ok`),
+      ),
+    );
   }
 
   /** Count one password-verification attempt before the provider is asked. */
@@ -168,19 +193,29 @@ export class BffCeremonyStore {
     windowSeconds: number,
     limit: number,
   ): Promise<boolean> {
-    return this.acknowledged(Prisma.sql`
-      SELECT public.web_ceremony_verification_begin(${userId}::uuid,
-        ${windowSeconds}::integer, ${limit}::integer) AS ok`);
-  }
-
-  async verificationSucceeded(userId: string): Promise<void> {
-    await this.query(
-      Prisma.sql`SELECT public.web_ceremony_verification_reset(${userId}::uuid)`,
+    return this.acknowledged(() =>
+      requireAppliedSchema(FEATURE, MIGRATION, () =>
+        this.db.$queryRaw<Array<{ ok: boolean }>>(Prisma.sql`
+          SELECT public.web_ceremony_verification_begin(${userId}::uuid,
+            ${windowSeconds}::integer, ${limit}::integer) AS ok`),
+      ),
     );
   }
 
-  private async acknowledged(sql: Prisma.Sql): Promise<boolean> {
-    const row = this.single(await this.query<Array<{ ok: boolean }>>(sql));
+  async verificationSucceeded(userId: string): Promise<void> {
+    await this.guard(() =>
+      requireAppliedSchema(FEATURE, MIGRATION, () =>
+        this.db.$queryRaw(
+          Prisma.sql`SELECT public.web_ceremony_verification_reset(${userId}::uuid)`,
+        ),
+      ),
+    );
+  }
+
+  private async acknowledged(
+    run: () => Promise<Array<{ ok: boolean }>>,
+  ): Promise<boolean> {
+    const row = this.single(await this.guard(run));
     if (typeof row.ok !== 'boolean') throw unavailable();
     return row.ok;
   }

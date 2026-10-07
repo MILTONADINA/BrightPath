@@ -65,17 +65,20 @@ k6 run k6/scenarios/grade-entry.js
 k6 run k6/scenarios/finance-dashboard.js
 ```
 
-### Against production / staging
+### Against a remote, non-production API
+
+Aim load at a local or staging API you control, never at the live API (INV-SEC-029): the
+scenarios send sustained traffic and authenticated requests. `BASE_URL` has no remote default.
 
 ```bash
-k6 run -e BASE_URL=https://brightpath-backend-delta.vercel.app/api/v1 k6/scenarios/health.js
+k6 run -e BASE_URL=https://<non-production-api-host>/api/v1 k6/scenarios/health.js
 ```
 
-### With Supabase Auth (required for authenticated scenarios in production)
+### With Supabase Auth (required for authenticated scenarios on a remote API)
 
 ```bash
 k6 run \
-  -e BASE_URL=https://brightpath-backend-delta.vercel.app/api/v1 \
+  -e BASE_URL=https://<non-production-api-host>/api/v1 \
   -e SUPABASE_URL=https://your-project.supabase.co \
   -e SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIs... \
   -e TEACHER_EMAIL=teacher@test.example.com \
@@ -118,7 +121,7 @@ Outputs are saved to `k6/results/` with timestamps.
 Override the base URL:
 
 ```bash
-BASE_URL=https://brightpath-backend-delta.vercel.app/api/v1 ./scripts/run-load-tests.sh
+BASE_URL=https://<non-production-api-host>/api/v1 ./scripts/run-load-tests.sh
 ```
 
 ## Saving Results to JSON

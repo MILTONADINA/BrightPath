@@ -5714,7 +5714,13 @@ strand the caller. A cookie principal MUST NOT reach any route of the refused
 registry (`web-session-refused.registry.ts`): impersonation, passkey
 registration, MFA enrolment changes and the superseded password-acknowledgement
 route are denied after cookie validation and before any read, native Bearer
-clients are unaffected, and the verification routes are not listed.
+clients are unaffected, and the verification routes are not listed. The ceremony
+store reaches its pending routines only through `requireAppliedSchema`, so an
+unapplied migration is an actionable 503 naming it and any other database error
+stays opaque. Each ceremony route publishes the stable error codes it can answer
+in the OpenAPI document (`x-ceremony-error-codes`), derived from the constants
+its exceptions use, and the published set equals the set of codes the
+ceremonies can answer.
 
 **Falsified by:** a second redemption of one token that also succeeds; a claim
 that tests expiry with the application clock, omits the purpose or origin
@@ -5727,8 +5733,10 @@ mailbox change that leaves the old link valid; a concurrent double acceptance th
 overwrites the winner's password; an invitation that adopts an account it did not
 create; a password change or step-up that skips the current-password proof, adopts
 the throwaway provider session, or records its proof on any session but the
-caller's; a replacement session minted before the old ones are ended; or a
-registry route that a cookie principal reaches.
+caller's; a replacement session minted before the old ones are ended; a registry
+route that a cookie principal reaches; a ceremony error code that is answered
+but not published (or published for no route); or a database error detail in a
+response.
 
 **Why:** ADR-005 requires recovery, invitation and the credential ceremonies to be
 single-use, time-bounded and origin-bound, yet the portal performed them through
@@ -5752,9 +5760,13 @@ persistent credential through the cookie it cannot read.
 `backend/src/auth/bff-provider-exchange.helper.spec.ts`,
 `backend/src/auth/web-session-refused.registry.spec.ts`,
 `backend/src/auth/bff-request-intake.refusal.spec.ts`,
+`backend/src/auth/bff-ceremony-errors.helper.spec.ts`,
 `backend/src/onboarding/invitation-ceremony.service.spec.ts` and
 `backend/src/onboarding/invitation-ceremony.http.spec.ts`, collected by the
-backend Jest suite and the canonical backend battery of gate `[28]`. On real
+backend Jest suite and the canonical backend battery of gate `[28]`. The portal
+checks its routes, bodies, token shapes and error-code mapping against the
+published document in
+`apps/portal/src/tests/lib/auth/web-session/web-session-ceremony-contract.test.ts`. On real
 PostgreSQL 17, `backend/src/auth/bff-ceremony.postgres.integration.spec.ts`
 drives the routes through two independent application instances over the
 canonical applied schema, including concurrent double redemption, an expiry race

@@ -159,6 +159,14 @@ describe('AcceptInvitation in a web session', () => {
     expect(mocks.login).not.toHaveBeenCalled();
   });
 
+  it('does not leave the form stuck when something unexpected throws', async () => {
+    mocks.acceptInvitation.mockRejectedValueOnce(new Error('boom'));
+    render(<AcceptInvitation />);
+    await submit();
+    expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept Invitation & Create Account' })).not.toBeDisabled();
+  });
+
   it('shows the server wording for an invitation that cannot be redeemed online', async () => {
     mocks.acceptInvitation.mockResolvedValueOnce({
       ok: false,

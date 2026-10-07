@@ -149,6 +149,14 @@ describe('PasswordLinkPage in a web session', () => {
     expect(screen.getByPlaceholderText('Enter a new password')).toBeInTheDocument();
   });
 
+  it('recovers from an unexpected throw instead of staying busy', async () => {
+    mocks.completeRecovery.mockRejectedValueOnce(new Error('boom'));
+    render(<PasswordLinkPage kind="recovery" />);
+    fillAndSubmit(PASSWORD);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/temporarily unavailable/i);
+    expect(screen.getByRole('button', { name: /Reset password/ })).not.toBeDisabled();
+  });
+
   it('disables the submit button while the request is in flight', async () => {
     let finish!: (value: unknown) => void;
     mocks.completeRecovery.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));

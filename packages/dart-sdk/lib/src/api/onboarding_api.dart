@@ -11,8 +11,11 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/accept_invitation_dto.dart';
 import 'package:brightpath_api/src/model/accept_invitation_response_dto.dart';
+import 'package:brightpath_api/src/model/bff_invitation_accept_dto.dart';
+import 'package:brightpath_api/src/model/bff_invitation_preview_dto.dart';
 import 'package:brightpath_api/src/model/create_invitation_dto.dart';
 import 'package:brightpath_api/src/model/create_invitation_response_dto.dart';
+import 'package:brightpath_api/src/model/invitation_ceremony_controller_preview200_response.dart';
 import 'package:brightpath_api/src/model/onboarding_invitations_controller_get_invitation_by_token200_response.dart';
 import 'package:brightpath_api/src/model/onboarding_send_otp_dto.dart';
 import 'package:brightpath_api/src/model/verify_otp_dto.dart';
@@ -23,6 +26,161 @@ class OnboardingApi {
   final Serializers _serializers;
 
   const OnboardingApi(this._dio, this._serializers);
+
+  /// Create the invited account with the chosen password and accept the invitation
+  ///
+  ///
+  /// Parameters:
+  /// * [bffInvitationAcceptDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> invitationCeremonyControllerAccept({
+    required BffInvitationAcceptDto bffInvitationAcceptDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/invitation/accept';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(BffInvitationAcceptDto);
+      _bodyData = _serializers.serialize(
+        bffInvitationAcceptDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Preview a pending invitation by its token
+  ///
+  ///
+  /// Parameters:
+  /// * [bffInvitationPreviewDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [InvitationCeremonyControllerPreview200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<InvitationCeremonyControllerPreview200Response>>
+  invitationCeremonyControllerPreview({
+    required BffInvitationPreviewDto bffInvitationPreviewDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/invitation/preview';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(BffInvitationPreviewDto);
+      _bodyData = _serializers.serialize(
+        bffInvitationPreviewDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    InvitationCeremonyControllerPreview200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    InvitationCeremonyControllerPreview200Response,
+                  ),
+                )
+                as InvitationCeremonyControllerPreview200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<InvitationCeremonyControllerPreview200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
 
   /// Cancel an invitation (soft-cancel)
   ///

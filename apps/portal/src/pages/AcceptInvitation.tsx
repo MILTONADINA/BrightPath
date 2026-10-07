@@ -97,27 +97,32 @@ export default function AcceptInvitation() {
     setSubmitting(true);
 
     if (webSession) {
-      const outcome = existingAccount
-        ? await acceptInvitationWithExistingAccount(token!, invitationEmail, password)
-        : await acceptInvitationInWebSession(token!, invitationEmail, password);
-      if (outcome.kind === "existing-account") {
-        setExistingAccount(true);
-        setError(outcome.message);
+      try {
+        const outcome = existingAccount
+          ? await acceptInvitationWithExistingAccount(token!, invitationEmail, password)
+          : await acceptInvitationInWebSession(token!, invitationEmail, password);
+        if (outcome.kind === "existing-account") {
+          setExistingAccount(true);
+          setError(outcome.message);
+          setSubmitting(false);
+          return;
+        }
+        if (outcome.kind === "failed") {
+          if (outcome.linkSpent) spent();
+          setError(outcome.message);
+          setSubmitting(false);
+          return;
+        }
+        spent();
+        toast.success(existingAccount ? "Invitation accepted!" : "Account created successfully!");
+        setTimeout(
+          () => navigate(outcome.kind === "accepted" ? resolveRedirectForRole(invitation.role) : "/auth"),
+          1000,
+        );
+      } catch {
+        setError("Something went wrong. Please try again.");
         setSubmitting(false);
-        return;
       }
-      if (outcome.kind === "failed") {
-        if (outcome.linkSpent) spent();
-        setError(outcome.message);
-        setSubmitting(false);
-        return;
-      }
-      spent();
-      toast.success("Account created successfully!");
-      setTimeout(
-        () => navigate(outcome.kind === "accepted" ? resolveRedirectForRole(invitation.role) : "/auth"),
-        1000,
-      );
       return;
     }
 

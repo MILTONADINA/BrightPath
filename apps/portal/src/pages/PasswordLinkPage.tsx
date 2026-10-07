@@ -94,6 +94,9 @@ export function PasswordLinkPage({ kind }: { kind: PasswordLinkKind }) {
       }
       if (TERMINAL.has(result.failure.kind)) spent();
       setFailure(result.failure);
+    } catch {
+      // Nothing here is expected to throw; if it does, the form must not stay busy.
+      setFailure({ kind: "unavailable" });
     } finally {
       setBusy(false);
     }

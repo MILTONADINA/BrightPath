@@ -1,4 +1,8 @@
-import { ExecutionContext, ServiceUnavailableException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
   ReleaseAdmissionGuard,
@@ -108,7 +112,7 @@ describe('ReleaseAdmissionGuard (INV-AUTHZ-028, INV-AUTHZ-031, INV-AUTHZ-032)', 
 
   it('refuses an uncatalogued handler in a restricted runtime', () => {
     process.env.NODE_ENV = 'production';
-    jest.spyOn(console, 'warn').mockImplementation();
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation();
 
     expect(() => guard.canActivate(contextFor(uncatalogued))).toThrow(
       ServiceUnavailableException,
@@ -121,15 +125,10 @@ describe('ReleaseAdmissionGuard (INV-AUTHZ-028, INV-AUTHZ-031, INV-AUTHZ-032)', 
 
   it('emits exactly the registered release refusal', () => {
     process.env.NODE_ENV = 'production';
-    let thrown: unknown;
-    try {
-      guard.canActivate(context);
-    } catch (error) {
-      thrown = error;
-    }
-    expect(thrown).toBeInstanceOf(ServiceUnavailableException);
-    expect((thrown as ServiceUnavailableException).getStatus()).toBe(
-      ERROR_REGISTRY.RELEASE_AUTHORITY_UNAVAILABLE.status,
+    expect(() => guard.canActivate(context)).toThrow(
+      expect.objectContaining({
+        status: ERROR_REGISTRY.RELEASE_AUTHORITY_UNAVAILABLE.status,
+      }),
     );
   });
 

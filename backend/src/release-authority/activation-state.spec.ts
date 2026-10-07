@@ -20,15 +20,18 @@ describe('activation state machine (INV-AUTHZ-032)', () => {
   };
 
   it('permits exactly the ADR-007 edges across all 49 ordered pairs', () => {
-    for (const from of ACTIVATION_STATES) {
-      for (const to of ACTIVATION_STATES) {
-        expect([from, to, isPermittedTransition(from, to)]).toEqual([
-          from,
-          to,
-          expected[from].includes(to),
-        ]);
-      }
-    }
+    const actual = Object.fromEntries(
+      ACTIVATION_STATES.map((from) => [
+        from,
+        ACTIVATION_STATES.filter((to) =>
+          isPermittedTransition(from, to),
+        ).sort(),
+      ]),
+    );
+    const sortedExpected = Object.fromEntries(
+      Object.entries(expected).map(([from, to]) => [from, [...to].sort()]),
+    );
+    expect(actual).toEqual(sortedExpected);
   });
 
   it('never resurrects a terminal manifest version', () => {

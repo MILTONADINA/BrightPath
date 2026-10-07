@@ -46,15 +46,25 @@ describe('error registry (INV-CONTRACT-029)', () => {
   });
 
   it('names a current emitter for every non-reserved code', () => {
-    for (const [code, definition] of Object.entries(ERROR_REGISTRY)) {
-      if (definition.emittedBy === 'RESERVED') continue;
-      expect(definition.emittedBy.startsWith('backend/')).toBe(true);
-      const source = readFileSync(
-        join(backendRoot, definition.emittedBy.slice('backend/'.length)),
-        'utf8',
-      );
-      expect(source).toContain(`'${code}'`);
-    }
+    const emitted = Object.entries(ERROR_REGISTRY).filter(
+      ([, definition]) => definition.emittedBy !== 'RESERVED',
+    );
+    expect(emitted.length).toBeGreaterThan(0);
+    expect(
+      emitted.every(([, definition]) =>
+        definition.emittedBy.startsWith('backend/'),
+      ),
+    ).toBe(true);
+    const silent = emitted
+      .filter(
+        ([code, definition]) =>
+          !readFileSync(
+            join(backendRoot, definition.emittedBy.slice('backend/'.length)),
+            'utf8',
+          ).includes(`'${code}'`),
+      )
+      .map(([code]) => code);
+    expect(silent).toEqual([]);
   });
 
   it.each([

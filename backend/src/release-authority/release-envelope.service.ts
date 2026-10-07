@@ -16,6 +16,11 @@ import {
   type ReleaseAuthoritySources,
 } from './release-authority-sources';
 import { admitControlPlaneRecords } from './release-envelope-records.helper';
+import type {
+  PublicationProfile,
+  ReleaseDecision,
+  ReleaseDenialReason,
+} from './release-envelope.types';
 
 /**
  * INV-AUTHZ-031 / INV-AUTHZ-032 — the ADR-007 §7 operation gate, stage one
@@ -28,30 +33,10 @@ import { admitControlPlaneRecords } from './release-envelope-records.helper';
  * exists, an operation that needs a principal scope while a staged cohort is
  * live is denied rather than decided from an unscoped context.
  */
-export type ReleaseDenialReason =
-  | 'CATALOGUE_CORRUPT'
-  | 'OPERATION_NOT_CATALOGUED'
-  | 'ACTIVATION_LOCKED'
-  | 'DEPLOYMENT_IDENTITY_UNAVAILABLE'
-  | 'TRUST_ROOT_UNAVAILABLE'
-  | 'TRUST_ROOT_INVALID'
-  | 'CONTROL_PLANE_OPERATION'
-  | 'CONTROL_PLANE_UNAVAILABLE'
-  | 'CONTROL_PLANE_INADMISSIBLE'
-  | 'NO_SELECTABLE_PROFILE'
-  | 'AMBIGUOUS_PROFILE'
-  | 'OPERATION_NOT_ENABLED'
-  | 'REQUIRES_PRINCIPAL_SCOPE'
-  | 'FENCE_STALE';
-
-export type ReleaseDecision =
-  | {
-      readonly admitted: true;
-      readonly operationId: string;
-      readonly manifestDigest: string;
-      readonly generation: number;
-    }
-  | { readonly admitted: false; readonly reason: ReleaseDenialReason };
+export type {
+  ReleaseDecision,
+  ReleaseDenialReason,
+} from './release-envelope.types';
 
 const deny = (reason: ReleaseDenialReason): ReleaseDecision => ({
   admitted: false,
@@ -101,54 +86,88 @@ export class ReleaseEnvelopeService {
     return decision;
   }
 
+  /**
+   * INV-AUTHZ-033: the sorted enabled set of the manifest this request was
+   * admitted under, or null when the lock is closed or that exact manifest and
+   * generation are no longer the current selection (fence recheck).
+   */
+  async admittedOperations(
+    decision: ReleaseDecision,
+  ): Promise<readonly string[] | null> {
+    if (RELEASE_ENVELOPE_ACTIVATION !== 'OPEN_ADR_007_ACCEPTED') return null;
+    if (!decision.admitted) return null;
+    const profile = await this.publicationProfile();
+    if (
+      typeof profile === 'string' ||
+      profile.stagedLive ||
+      profile.record.manifest.digest !== decision.manifestDigest ||
+      profile.generation !== decision.generation
+    ) {
+      return null;
+    }
+    return [...profile.record.manifest.enabledOperations].sort();
+  }
+
   private async decide(
     className: string,
     handlerName: string,
   ): Promise<ReleaseDecision> {
-    const catalogue = operationCatalogue();
     const entry = lookupHttpOperation(
-      catalogue,
+      operationCatalogue(),
       className,
       handlerName,
     ) as CatalogueEntry;
-    const identity = this.sources.deploymentIdentity();
-    if (!identity) return deny('DEPLOYMENT_IDENTITY_UNAVAILABLE');
-    const trust = this.sources.bootPolicy();
-    if (trust.state === 'NO_TRUST_ROOT') return deny('TRUST_ROOT_UNAVAILABLE');
-    if (trust.state === 'INVALID') return deny('TRUST_ROOT_INVALID');
-    if (trust.policy.controlPlaneOperations.has(entry.id)) {
+    const profile = await this.publicationProfile();
+    if (typeof profile === 'string') return deny(profile);
+    if (profile.controlPlane.has(entry.id)) {
       return deny('CONTROL_PLANE_OPERATION');
     }
-    const snapshot = await this.sources
-      .controlPlaneSnapshot()
-      .catch((): null => null);
-    if (!snapshot) return deny('CONTROL_PLANE_UNAVAILABLE');
-    const now = this.sources.now();
-    const records = admitControlPlaneRecords(
-      snapshot,
-      trust.policy,
-      catalogue,
-      identity,
-      now,
-    );
-    if (!records) return deny('CONTROL_PLANE_INADMISSIBLE');
-    const selection = selectManifest(records, { cohort: null, now });
-    if (selection.kind === 'AMBIGUOUS') return deny('AMBIGUOUS_PROFILE');
-    if (selection.kind === 'NONE') return deny('NO_SELECTABLE_PROFILE');
-    const { record } = selection;
+    const { record } = profile;
     if (!record.manifest.enabledOperations.has(entry.id)) {
       return deny('OPERATION_NOT_ENABLED');
     }
     const scope = classificationFor(OPERATION_CLASSIFICATIONS, entry.id)?.scope;
-    if (scope !== 'PUBLICATION' && hasLiveStagedManifest(records, now)) {
+    if (scope !== 'PUBLICATION' && profile.stagedLive) {
       return deny('REQUIRES_PRINCIPAL_SCOPE');
     }
-    if (record.generation > snapshot.generation) return deny('FENCE_STALE');
     return {
       admitted: true,
       operationId: entry.id,
       manifestDigest: record.manifest.digest,
+      generation: profile.generation,
+    };
+  }
+
+  private async publicationProfile(): Promise<
+    PublicationProfile | ReleaseDenialReason
+  > {
+    const identity = this.sources.deploymentIdentity();
+    if (!identity) return 'DEPLOYMENT_IDENTITY_UNAVAILABLE';
+    const trust = this.sources.bootPolicy();
+    if (trust.state === 'NO_TRUST_ROOT') return 'TRUST_ROOT_UNAVAILABLE';
+    if (trust.state === 'INVALID') return 'TRUST_ROOT_INVALID';
+    const snapshot = await this.sources
+      .controlPlaneSnapshot()
+      .catch((): null => null);
+    if (!snapshot) return 'CONTROL_PLANE_UNAVAILABLE';
+    const now = this.sources.now();
+    const records = admitControlPlaneRecords(
+      snapshot,
+      trust.policy,
+      operationCatalogue(),
+      identity,
+      now,
+    );
+    if (!records) return 'CONTROL_PLANE_INADMISSIBLE';
+    const selection = selectManifest(records, { cohort: null, now });
+    if (selection.kind === 'AMBIGUOUS') return 'AMBIGUOUS_PROFILE';
+    if (selection.kind === 'NONE') return 'NO_SELECTABLE_PROFILE';
+    if (selection.record.generation > snapshot.generation) return 'FENCE_STALE';
+    return {
+      record: selection.record,
       generation: snapshot.generation,
+      stagedLive: hasLiveStagedManifest(records, now),
+      controlPlane: trust.policy.controlPlaneOperations,
     };
   }
 }

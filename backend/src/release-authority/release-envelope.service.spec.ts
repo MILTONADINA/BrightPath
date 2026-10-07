@@ -63,6 +63,19 @@ describe('release envelope with the reviewed lock closed (INV-AUTHZ-032)', () =>
       expect(source).not.toHaveBeenCalled();
   });
 
+  it('answers no discovery projection while the lock is closed', async () => {
+    await expect(
+      envelope.admittedOperations({
+        admitted: true,
+        operationId: PUBLIC_OPERATION,
+        manifestDigest: `sha256:${'a'.repeat(64)}`,
+        generation: 1,
+      }),
+    ).resolves.toBeNull();
+    for (const source of Object.values(sources))
+      expect(source).not.toHaveBeenCalled();
+  });
+
   it('refuses an uncatalogued handler before the lock is consulted', () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
     expect(envelope.precheck('GhostController', 'handler')).toEqual({
@@ -343,6 +356,61 @@ describe('release envelope with the lock opened in an isolated registry (INV-AUT
     await expect(decide(PUBLIC_OPERATION, {}, snapshot)).resolves.toEqual(
       expect.objectContaining({ admitted: true }),
     );
+  });
+
+  describe('discovery recheck (INV-AUTHZ-033)', () => {
+    const admitted = async (
+      snapshot: ControlPlaneSnapshot = healthySnapshot,
+    ): Promise<ReleaseDecision> => decide(PUBLIC_OPERATION, {}, snapshot);
+    const operationsFor = (
+      decision: ReleaseDecision,
+      snapshot: ControlPlaneSnapshot = healthySnapshot,
+    ) => new Envelope(sources({}, snapshot)).admittedOperations(decision);
+
+    it('returns the sorted enabled set of the same manifest at the same generation', async () => {
+      await expect(operationsFor(await admitted())).resolves.toEqual(
+        [...enabled].sort(),
+      );
+    });
+
+    it('returns nothing for a denied decision', async () => {
+      await expect(
+        operationsFor({ admitted: false, reason: 'OPERATION_NOT_ENABLED' }),
+      ).resolves.toBeNull();
+    });
+
+    it('returns nothing once the generation advanced or the manifest changed', async () => {
+      const decision = await admitted();
+      await expect(
+        operationsFor(decision, { ...healthySnapshot, generation: 4 }),
+      ).resolves.toBeNull();
+      const successor = signManifest(
+        manifestDocument({ manifest_id: 'successor-baseline' }),
+        [approver],
+      );
+      await expect(
+        operationsFor(decision, {
+          generation: 3,
+          records: [{ signed: successor, state: 'ENABLED', generation: 3 }],
+        }),
+      ).resolves.toBeNull();
+      await expect(
+        operationsFor(decision, { generation: 3, records: [] }),
+      ).resolves.toBeNull();
+    });
+
+    it('returns nothing while a staged cohort is live', async () => {
+      const decision = await admitted();
+      await expect(
+        operationsFor(decision, {
+          generation: 3,
+          records: [
+            ...healthySnapshot.records,
+            { signed: cohortManifest, state: 'STAGED', generation: 3 },
+          ],
+        }),
+      ).resolves.toBeNull();
+    });
   });
 
   it('logs a denial reason without request data', async () => {

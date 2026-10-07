@@ -47,12 +47,13 @@ export class ReleaseAdmissionGuard implements CanActivate {
 
     const className = context.getClass().name;
     const handlerName = context.getHandler().name;
-    if (this.envelope.precheck(className, handlerName)) throw unavailable();
+    if (this.envelope.precheck(className, handlerName))
+      throw releaseAuthorityUnavailable();
 
     return this.envelope
       .admitAtIngress(className, handlerName)
       .then((decision: ReleaseDecision) => {
-        if (!decision.admitted) throw unavailable();
+        if (!decision.admitted) throw releaseAuthorityUnavailable();
         const request = context
           .switchToHttp()
           .getRequest<{ releaseAdmission?: ReleaseDecision }>();
@@ -63,7 +64,8 @@ export class ReleaseAdmissionGuard implements CanActivate {
   }
 }
 
-function unavailable(): ServiceUnavailableException {
+/** The single release refusal (registered as RELEASE_AUTHORITY_UNAVAILABLE). */
+export function releaseAuthorityUnavailable(): ServiceUnavailableException {
   return new ServiceUnavailableException({
     statusCode: 503,
     error: 'Service Unavailable',

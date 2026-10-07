@@ -74,5 +74,6 @@ describe('release authority sources (INV-AUTHZ-032)', () => {
     expect(moduleRef.get(ReleaseEnvelopeService)).toBeInstanceOf(
       ReleaseEnvelopeService,
     );
+    await moduleRef.close();
   });
 });

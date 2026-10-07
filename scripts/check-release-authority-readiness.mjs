@@ -312,12 +312,16 @@ export function releaseEnvelopeProblems(documents) {
     ) {
       problems.push(`${path} contains an environment-style release bypass name.`);
     }
-    const environmentReads = text.match(/process\.env/g) ?? [];
-    const allowed = path === paths.envelopeSources &&
-      environmentReads.length === 1 &&
-      text.includes("deploymentIdentityFromPlatform(process.env)");
-    if (environmentReads.length > 0 && !allowed) {
-      problems.push(`${path} reads process.env; only platform identity may be read, in ${paths.envelopeSources}.`);
+    // Two reads are narrowing-only and therefore allowed: the restricted-
+    // runtime predicate (it can only add a refusal) anywhere, and platform
+    // identity (it must match a signed manifest) in the sources file. Any
+    // other process.env read could become an environment-driven allow path.
+    let residue = text.replaceAll("isReleaseRestrictedRuntime(process.env)", "");
+    if (path === paths.envelopeSources) {
+      residue = residue.replaceAll("deploymentIdentityFromPlatform(process.env)", "");
+    }
+    if (/process\.env/.test(residue)) {
+      problems.push(`${path} reads process.env beyond the narrowing-only restricted-runtime predicate and platform identity.`);
     }
   }
   const identityKeys = [...sources.matchAll(/environment\.([A-Z_]+)/g)].map((m) => m[1]);
@@ -589,6 +593,8 @@ return this.envelope.admitAtIngress(className, handlerName)`;
   valid.releaseAuthorityFiles = {
     [paths.envelopeSources]: valid.envelopeSources,
     [paths.envelope]: valid.envelope,
+    "backend/src/release-authority/release-discovery.service.ts":
+      "if (isReleaseRestrictedRuntime(process.env)) throw refusal();",
   };
   assert.deepEqual(releaseAuthorityProblems(valid), []);
   for (
@@ -703,6 +709,13 @@ if (RELEASE_ENVELOPE_ACTIVATION !== 'OPEN_ADR_007_ACCEPTED') {
         releaseAuthorityFiles: {
           ...valid.releaseAuthorityFiles,
           "backend/src/release-authority/profile-manifest.ts": "const now = process.env.FAKE_NOW;",
+        },
+      },
+      {
+        releaseAuthorityFiles: {
+          ...valid.releaseAuthorityFiles,
+          "backend/src/release-authority/release-discovery.service.ts":
+            "deploymentIdentityFromPlatform(process.env)",
         },
       },
       {

@@ -2715,6 +2715,54 @@ manifest admission in `backend/src/release-authority/profile-manifest.spec.ts`;
 and no-bypass rules, with hostile mutations, in
 `scripts/check-release-authority-readiness.mjs` (gate `[41]`).
 
+### INV-AUTHZ-033 — Operation discovery MUST project only the selected release profile
+
+**Applies to:** the release discovery endpoint, portal navigation and generated
+clients
+
+**Normative:** Release discovery MUST list only `catalogue_operation_id`
+values that are enabled by the single manifest the release envelope selected
+and admitted for the request. It MUST recheck that the same manifest and the
+same profile generation are still current before it answers. It MUST page in
+identifier order with at most 100 entries per page, and it MUST label itself
+`UX_HINT_ONLY`, a projection that confers no authority.
+
+In a release-restricted runtime, discovery MUST NOT answer without an envelope
+admission. It also MUST NOT report a development, unrestricted or
+no-profile state there.
+
+In an unrestricted runtime with no selected profile, discovery MUST return the
+typed state `NO_PROFILE_SELECTED` with no operation list, never an empty or
+full list.
+
+Discovery MUST NOT use any client-supplied identifier to select or widen the
+manifest. Every listed operation remains subject to the authoritative server
+gate.
+
+**Falsified by:**
+
+- discovery listing an operation the admitted manifest does not enable;
+- discovery answering after the selected manifest or generation changed;
+- a page of more than 100 entries;
+- a non-admitted, development or no-profile answer in a restricted runtime;
+- an empty or complete list standing in for `NO_PROFILE_SELECTED`; or
+- a header, query parameter or token claim changing which manifest is listed.
+
+**Why:** The 2026-10-07 launch census (LB-12) found no catalogue or capability
+discovery endpoint; the only one was `GET hod/capabilities`. Without one, the
+portal cannot hide modules a profile does not enable, yet BP-RELEASE-AC-001
+and UX-NAV-AC-001 require navigation to be a projection of release state. A
+discovery response that drifted from the enforced profile would advertise
+operations the server then refuses, or hide ones it allows. A response
+computed from a stale manifest would outlive a revocation.
+
+**Enforced by:** projection, paging, fence-recheck, restricted-runtime and
+caller-selector cases in
+`backend/src/release-authority/release-discovery.service.spec.ts` and
+`backend/src/release-authority/release-discovery.controller.spec.ts`;
+deterministic OpenAPI regeneration at gates `[25]` and `[26]`; and generated
+Dart contract parity at gate `[27]`.
+
 ---
 
 ## INV-CONTRACT — agreement between two surfaces

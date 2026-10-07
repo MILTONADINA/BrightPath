@@ -210,4 +210,40 @@ describe('portal sign-in UI and auth state in web-session mode (AUTH-WEB-AC-001 
     expect(auth?.user?.id).toBe(USER_ID);
     expect(await getWebSessionStore().getCsrfToken()).toBe(csrfFor(backend.jar!));
   });
+
+  it("waits out another tab's in-flight rotation without flushing client data or dropping the user", async () => {
+    await renderPortalAt('/dashboard');
+    await act(async () => {
+      expect((await auth!.signIn(EMAIL, PASSWORD)).error).toBeNull();
+    });
+    await waitFor(() => expect(auth?.profile?.id).toBe(USER_ID));
+    vi.mocked(offlineQueue.clearAll).mockClear();
+    rendered.length = 0;
+
+    // The other tab's provider call is slow, so the shared session stays
+    // REFRESHING: this tab's refresh and first re-read are answered 401, as the
+    // real server does for a held claim. The provider answers within the first
+    // bounded wait (250 ms on the store's real clock).
+    const otherTab = new WebSessionStore(createWebSessionApi(backend.fetch), null);
+    expect(await otherTab.bootstrap()).toBe('signed-in');
+    const held = backend.holdNextRefresh();
+    const rotation = otherTab.refresh();
+    setTimeout(() => void held.release(), 100);
+    await act(async () => {
+      await auth!.refreshToken();
+      await settle();
+    });
+
+    expect(await rotation).toBe(true);
+    expect(backend.calls.slice(-4).map((call) => call.route)).toEqual([
+      'refresh', // the other tab, held
+      'refresh', // this tab: 401, the shared row is REFRESHING
+      'current', // 401 while the other tab is held
+      'current', // after one bounded wait: the rotated session
+    ]);
+    expect(offlineQueue.clearAll).not.toHaveBeenCalled();
+    expect(rendered).not.toContain(null);
+    expect(auth?.user?.id).toBe(USER_ID);
+    expect(await getWebSessionStore().getCsrfToken()).toBe(csrfFor(backend.jar!));
+  });
 });

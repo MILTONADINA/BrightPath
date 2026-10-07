@@ -34,11 +34,20 @@ function expectNoProviderCredential(...state: unknown[]): void {
 
 describe('web-session store (INV-SEC-028, AUTH-WEB-AC-001 unit canaries)', () => {
   let backend: FakeBffBackend;
+  /** Every re-read delay a store asked for; `onSleep` lets a test act during one. */
+  let delays: number[] = [];
+  let onSleep: () => Promise<void> | void = () => undefined;
+  const sleep = async (ms: number) => {
+    delays.push(ms);
+    await onSleep();
+  };
   const store = (channel: ConstructorParameters<typeof WebSessionStore>[1] = null) =>
-    new WebSessionStore(createWebSessionApi(backend.fetch), channel);
+    new WebSessionStore(createWebSessionApi(backend.fetch), channel, sleep);
 
   beforeEach(() => {
     backend = new FakeBffBackend();
+    delays = [];
+    onSleep = () => undefined;
     localStorage.clear();
     sessionStorage.clear();
   });
@@ -234,16 +243,45 @@ describe('web-session store (INV-SEC-028, AUTH-WEB-AC-001 unit canaries)', () =>
   it('lets a reload that loses the refresh claim to another reloaded tab adopt the winner', async () => {
     await store().login(EMAIL, PASSWORD);
     backend.accessExpired = true;
+    // The winner's provider call is slow: its row stays REFRESHING meanwhile.
+    const held = backend.holdNextRefresh();
+    onSleep = () => held.release();
+    // Backstop: a loser that never waits must fail on its outcome, not hang.
+    const backstop = setTimeout(() => void held.release(), 50);
     const [first, second] = [store(), store()];
     const seen = [observe(first), observe(second)];
-    expect(await Promise.all([first.bootstrap(), second.bootstrap()])).toEqual([
-      'signed-in',
-      'signed-in',
-    ]);
+    const outcomes = await Promise.all([first.bootstrap(), second.bootstrap()]);
+    clearTimeout(backstop);
+    expect(outcomes).toEqual(['signed-in', 'signed-in']);
     expect(backend.routeCount('refresh')).toBe(2); // one rotation, one refused claim
+    expect(delays).toEqual([250]); // the loser waited once, the first 250 ms step
     expect(seen).toEqual([['signed-in'], ['signed-in']]);
     expect(await first.getCsrfToken()).toBe(csrfFor(backend.jar!));
     expect(await second.getCsrfToken()).toBe(csrfFor(backend.jar!));
+  });
+
+  it("waits out another tab's in-flight rotation instead of publishing signed-out", async () => {
+    const tabA = store();
+    const tabB = store();
+    await tabA.login(EMAIL, PASSWORD);
+    expect(await tabB.bootstrap()).toBe('signed-in');
+    const seen = observe(tabB);
+    // A claims (row REFRESHING until its slow provider call returns); B's own
+    // refresh and its first re-read are both answered 401 meanwhile.
+    const held = backend.holdNextRefresh();
+    const rotation = tabA.refresh();
+    onSleep = () => held.release();
+    expect(await tabB.refresh()).toBe(true);
+    expect(await rotation).toBe(true);
+    expect(backend.calls.slice(-4).map((call) => call.route)).toEqual([
+      'refresh', // A, held
+      'refresh', // B: 401, the row is REFRESHING
+      'current', // B: 401 while A is held
+      'current', // B, after one bounded wait: A's rotated session
+    ]);
+    expect(delays).toEqual([250]); // one bounded wait, the first 250 ms step
+    expect(seen).toEqual([]); // same principal: no notification, no flush
+    expect(await tabB.getCsrfToken()).toBe(csrfFor(backend.jar!));
   });
 
   it('settles a refused principal read (403, e.g. a retired-key cookie) as signed out', async () => {
@@ -264,6 +302,7 @@ describe('web-session store (INV-SEC-028, AUTH-WEB-AC-001 unit canaries)', () =>
     backend.refused.add('current');
     expect(await tab.refresh()).toBe(false);
     expect(backend.calls.slice(-2).map((call) => call.route)).toEqual(['refresh', 'current']);
+    expect(delays).toEqual([]); // a 403 principal read is final at once
     expect(seen).toEqual(['signed-out']);
   });
 
@@ -295,11 +334,23 @@ describe('web-session store (INV-SEC-028, AUTH-WEB-AC-001 unit canaries)', () =>
     }
   });
 
-  it('treats a revoked session as signed out at the next refresh', async () => {
+  it('treats a revoked session as signed out once the bounded re-read schedule is exhausted', async () => {
     const tab = store();
     await tab.login(EMAIL, PASSWORD);
+    const seen = observe(tab);
     backend.revokeCurrent();
     expect(await tab.refresh()).toBe(false);
+    expect(delays).toEqual([250, 500, 1000, 2000, 4000]);
+    expect(backend.calls.slice(-7).map((call) => call.route)).toEqual([
+      'refresh',
+      'current',
+      'current',
+      'current',
+      'current',
+      'current',
+      'current',
+    ]);
+    expect(seen).toEqual(['signed-out']);
     expect(tab.snapshot()).toEqual({ status: 'signed-out', principal: null });
   });
 });

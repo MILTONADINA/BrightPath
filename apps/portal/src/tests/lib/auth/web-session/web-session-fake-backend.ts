@@ -33,8 +33,16 @@ export const EMAIL_CONFIRMED_AT = '2026-09-01T08:00:00.000Z';
 interface ServerSession {
   userId: string;
   email: string;
-  state: 'ACTIVE' | 'REVOKED';
+  /** REFRESHING models bff_claim_refresh: bff_read_session serves ACTIVE rows only. */
+  state: 'ACTIVE' | 'REFRESHING' | 'REVOKED';
   handle: string;
+}
+
+interface RefreshHold {
+  gate: Promise<void>;
+  open: () => void;
+  rotated: Promise<void>;
+  markRotated: () => void;
 }
 
 export function csrfFor(handle: string): string {
@@ -61,9 +69,30 @@ export class FakeBffBackend {
   private readonly sessions = new Map<string, ServerSession>();
   private readonly history = new Map<string, ServerSession>();
   private sequence = 0;
+  private hold: RefreshHold | null = null;
 
   routeCount(route: string): number {
     return this.calls.filter((call) => call.route === route).length;
+  }
+
+  /**
+   * Hold the next refresh between its durable claim and its finalization, as a
+   * slow identity provider does: meanwhile the row is REFRESHING, so `current`
+   * and any other refresh of it answer 401, exactly like the real server.
+   * `release()` resolves once the held refresh has rotated (or failed).
+   */
+  holdNextRefresh(): { release(): Promise<void> } {
+    let open!: () => void;
+    let markRotated!: () => void;
+    const gate = new Promise<void>((done) => (open = done));
+    const rotated = new Promise<void>((done) => (markRotated = done));
+    this.hold = { gate, open, rotated, markRotated };
+    return {
+      release: () => {
+        open();
+        return rotated;
+      },
+    };
   }
 
   revokeCurrent(): void {
@@ -153,12 +182,25 @@ export class FakeBffBackend {
         if (!this.jar) return this.json(401, {});
         if (csrf !== csrfFor(this.jar)) return this.json(403, { message: 'Web session request refused' });
         if (!active || active.state !== 'ACTIVE') return this.json(401, {});
+        // The durable claim: until finalization the row cannot authenticate.
+        active.state = 'REFRESHING';
+        const hold = this.hold;
+        if (hold) {
+          this.hold = null;
+          await hold.gate;
+        }
+        if (active.state !== 'REFRESHING') {
+          hold?.markRotated();
+          return this.json(401, {}); // revoked while the provider call was in flight
+        }
+        active.state = 'ACTIVE';
         this.sessions.delete(active.handle);
         active.handle = this.handle();
         this.sessions.set(active.handle, active);
         this.history.set(active.handle, active);
         this.jar = active.handle;
         this.accessExpired = false;
+        hold?.markRotated();
         return this.json(200, this.projection(active));
       }
       case 'logout': {

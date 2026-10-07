@@ -15,6 +15,16 @@ export interface PeerChannel {
   addEventListener(type: 'message', listener: (event: MessageEvent) => void): void;
 }
 
+/**
+ * Delays (ms) between re-reads of `current` after a refused or unauthenticated
+ * refresh. The server answers 401 for a session's whole REFRESHING window
+ * (another tab's refresh holds it while the provider responds), so a 401 there
+ * is final only after this bounded schedule (about 7.75 s in total).
+ */
+const ROTATION_REREAD_DELAYS_MS: readonly number[] = [250, 500, 1000, 2000, 4000];
+export type Sleep = (ms: number) => Promise<void>;
+const realSleep: Sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
 function defaultChannel(): PeerChannel | null {
   try {
     return typeof BroadcastChannel === 'function'
@@ -43,6 +53,7 @@ export class WebSessionStore {
   constructor(
     private readonly api: WebSessionApi = createWebSessionApi(),
     private readonly channel: PeerChannel | null = defaultChannel(),
+    private readonly sleep: Sleep = realSleep,
   ) {
     channel?.addEventListener('message', (event) => {
       void this.#onPeer(event.data as PeerNotice | undefined);
@@ -100,6 +111,21 @@ export class WebSessionStore {
     return false;
   }
 
+  /**
+   * The shared cookie's session after this tab's refresh was refused. Another
+   * tab may hold it mid-rotation, when `current` also answers 401, so a 401 is
+   * re-read on the bounded schedule; a session, a 403 or an outage is final.
+   */
+  async #rereadAfterRefusal(): Promise<WebSessionResult> {
+    let result = await this.api.current();
+    for (const delay of ROTATION_REREAD_DELAYS_MS) {
+      if (result.kind !== 'unauthenticated') return result;
+      await this.sleep(delay);
+      result = await this.api.current();
+    }
+    return result;
+  }
+
   async #probe(): Promise<string | null> {
     const result = await this.api.csrf();
     if (result.kind !== 'csrf') return null;
@@ -125,10 +151,10 @@ export class WebSessionStore {
       else {
         outcome = await this.api.refresh(csrf.csrfToken);
         rotated = outcome.kind === 'session';
-        // A concurrent reload in another tab may have won the rotation: the
-        // shared cookie is the answer, not this tab's losing claim.
+        // A concurrent reload in another tab may have won (or still hold) the
+        // rotation: the shared cookie is the answer, not this tab's losing claim.
         if (outcome.kind === 'unauthenticated' || outcome.kind === 'refused')
-          outcome = await this.api.current();
+          outcome = await this.#rereadAfterRefusal();
       }
     }
     if (this.#settle(outcome)) {
@@ -186,10 +212,10 @@ export class WebSessionStore {
       return true;
     }
     if (result.kind === 'unavailable' || result.kind === 'throttled') return false;
-    // 401 (lost a concurrent claim) or 403 (CSRF bound to a handle another tab
-    // already rotated): the shared cookie may already carry a fresh session,
-    // so nothing is published until that re-read settles the outcome.
-    return this.#settle(await this.api.current());
+    // 401 (another tab holds or won the claim) or 403 (CSRF bound to a handle
+    // another tab already rotated): the shared cookie may carry a fresh session,
+    // so nothing is published until the bounded re-read settles the outcome.
+    return this.#settle(await this.#rereadAfterRefusal());
   }
 
   getCsrfToken(): Promise<string | null> {
@@ -205,6 +231,7 @@ export class WebSessionStore {
     this.#set('signed-out', null);
   }
 
+  /** A peer notice follows a completed rotation or login: one read is final. */
   async #onPeer(notice: PeerNotice | undefined): Promise<void> {
     if (notice?.type === 'signed-out') return this.clear();
     if (notice?.type === 'signed-in' || notice?.type === 'rotated')

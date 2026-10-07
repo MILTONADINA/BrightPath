@@ -5493,10 +5493,11 @@ and remain metered by client address under their per-route budgets, so their
 budgets are shared behind one NAT; sizing them against measured cohort NAT
 populations is open. Every address-keyed budget assumes the backend sees the
 real client address: the portal's `/api` rewrite proxies to the backend's own
-Vercel deployment, Vercel documents that it overwrites `X-Forwarded-For` for
-non-Enterprise proxies, and Express trusts one hop, so `req.ip` may become the
-portal proxy's egress address and collapse every address-keyed budget, login
-at 5/min included, across all users; client-address preservation and the
+Vercel deployment, Vercel documents that it overwrites `X-Forwarded-For` and
+does not forward external client addresses unless an Enterprise trusted proxy
+is enabled, and Express trusts one hop, so `req.ip` may become the portal
+proxy's egress address and collapse every address-keyed budget, login at
+5/min included, across all users; client-address preservation and the
 forwarding of exactly one `Cookie` header through the rewrite are unproven and
 must be measured on a non-production preview before any address-keyed budget
 is relied on.
@@ -5539,8 +5540,11 @@ publish only final outcomes: because listeners flush client data shared by
 every tab and redirect on signed-out, a refused or unauthenticated refresh, a
 lost cross-tab rotation or a reload after access expiry MUST NOT publish
 signed-out before the shared cookie's current session is re-read (and, on
-reload, before the CSRF probe and refresh); a refused principal read is final
-and settles signed-out, while an outage keeps the current state. Every
+reload, before the CSRF probe and refresh). Because the server answers 401 for a
+session's whole REFRESHING window while another tab's refresh awaits the
+provider, a 401 on that re-read MUST be re-read on a bounded backoff before it
+is final; a refused principal read is final at once and settles signed-out,
+while an outage keeps the current state. Every
 transition request MUST be same-origin (`credentials: 'same-origin'`),
 uncached (`cache: 'no-store'`) and MUST NOT follow redirects. Both deployment configs
 MUST rewrite `/api` to the backend before the SPA fallback. With the mode
@@ -5562,7 +5566,8 @@ a production-build web-session user whose provider row confirms the email but
 who is stopped at the email-verification gate; a lost cross-tab rotation or a
 reload after access expiry that notifies signed-out while the cookie is live
 (which flushed the shared offline queue and read stores until this clause was
-amended); a transition fetch that may be cached or follows a redirect;
+amended), including while another tab's refresh holds the session
+REFRESHING; a transition fetch that may be cached or follows a redirect;
 a 503 that leads to a Supabase sign-in; a local sign-out presented as complete
 while the server session may remain; or an SPA rewrite that precedes `/api`.
 
@@ -5600,7 +5605,10 @@ none), the email-verification gate's resend, MFA, passkeys, onboarding flows,
 offline replay and the Realtime event stream are refused or unavailable in this
 mode until their own ADR-005 ceremonies exist. The forced-password-change prompt
 posts to the backend over the cookie transport, but its effect on the
-BFF-held provider session is unproven.
+BFF-held provider session is unproven. The REFRESHING re-read backoff is bounded
+at 250, 500, 1000, 2000 and 4000 ms (about 7.75 s): a rotation whose provider
+call outlasts it, or a revoked session, settles signed-out at its end, and a
+peer notice (sent only after a completed rotation or login) is read once.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

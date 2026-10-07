@@ -43,7 +43,8 @@ rule A03 must treat that exact shape as expected.
 Something is wrong when an operation the active profile enables is denied, or
 when the denial begins after a change. In the order the design makes them likely
 (the typed reasons are `ReleaseDenialReason` in
-`backend/src/release-authority/release-envelope.types.ts`; the mapping from
+`backend/src/release-authority/release-envelope.types.ts` on
+`origin/feature/release-authority`; the mapping from
 suspect to reason name below is this lane's reading of those names and of the
 plan, to be confirmed the first time the tooling can print the reason):
 

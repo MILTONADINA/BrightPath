@@ -23,8 +23,8 @@ refused every nightly backup connection since 2026-09-12?
 - Last good dump: 2026-09-11 (run `34553983999`). 20 runs since have failed at
   `pg_dump` with `(ENOTFOUND) tenant/user ... not found`; the credential was never
   edited (`DATABASE_URL` created and last updated 2026-06-10). Paying GitHub
-  does not fix this. A further 63 runs over six episodes never started because of
-  GitHub billing.
+  does not fix this. A further 66 runs over six episodes never started because of
+  GitHub billing or an Actions budget.
 - The cause is a paused or removed project or a moved pooler host. It is not
   knowable from CI. The dashboard shows which, in minutes.
 - A paused Free-plan project can be restored for a limited window. Supabase's

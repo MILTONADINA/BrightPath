@@ -17,7 +17,7 @@ rollback when they cannot act alone?
 ## Facts
 
 - Nothing alerts anyone today. The nightly backup failed on 92 of its 179 runs
-  in 188 days (63 never started, 20 hit the database error, 9 other) and was
+  in 188 days (66 never started, 20 hit the database error, 6 other) and was
   found by reading the run list. Only an outside observer catches a job that does
   not run.
 - The login canary needs a provider that runs a **multi-step HTTP script with a

@@ -32,11 +32,13 @@
    GitHub will not bring the backups back. One look at the Supabase dashboard
    (section 2.2) tells the owner which branch applies.
 3. **The owner mandate's "failing because Actions billing is blocked" is only
-   part of the picture [M].** Billing did stop the job from starting on 63 of the
-   92 failures (spending-limit message, zero steps), in six separate episodes
-   since April, including 2026-09-25 to 09-30. From 2026-10-01 the jobs started
-   again, and then hit the Supabase error above. Fixing billing alone would
-   leave backups failing.
+   part of the picture [M].** GitHub refused to start the job on 66 of the 92
+   failures (no runner, zero steps; 53 carry the "recent account payments have
+   failed or your spending limit needs to be increased" annotation and 13 the
+   "an Actions budget is preventing further use" annotation), in six separate
+   episodes since April, including 2026-09-25 to 09-30. From 2026-10-01 the jobs
+   started again, and then hit the Supabase error above. Fixing billing alone
+   would leave backups failing.
 4. **The "24 hour recovery point" is not supported by the evidence [M].** Over
    188 days (2026-04-03 to 2026-10-07) a successful dump exists for 85
    calendar days. The longest gap between two successful dumps is 25.97 days
@@ -48,9 +50,10 @@
    `db-backup-2026-09-11` before **2026-10-10 21:17 CDT**
    (`expires_at` 2026-10-11T02:17:28Z). Commands are in section 3.
 6. **Built in this lane:** a restore-rehearsal tool with receipts
-   (`scripts/ops/restore-rehearsal.mjs`; 32 hermetic tests, 5 opt-in
+   (`scripts/ops/restore-rehearsal.mjs`; 33 hermetic tests, 5 opt-in
    end-to-end tests against a real container (6 with the production-matching
-   image), 23 recorded mutations, all killed), a repaired nightly
+   image), 24 recorded mutations, all killed, with the harness and its recorded
+   output in `docs/ops/mutation-proof/`), a repaired nightly
    workflow prepared as a pending governance edit, and two owner packets. The
    tool and the workflow edit live under governance-protected paths
    (`scripts/`, `.github/workflows/`) and reach `main` only through the signed
@@ -67,37 +70,44 @@ annotations of the runs cited. Commands are reproduced in Appendix A.
 
 | Class | Runs | Evidence | What it means |
 | --- | ---: | --- | --- |
-| **Supavisor tenant not found** | 20 | Run logs, e.g. `34667201704`, `35946587791`, `36805887146`, `37561902168`: `pg_dump: error: connection to server at "aws-0-us-west-2.pooler.supabase.com" (<ip>), port 5432 failed: FATAL: (ENOTFOUND) tenant/user postgres.goyccjlekcczyyjipcqx not found` | The pooler does not recognise the project. Persistent, 2026-09-12 onward, not transient. The resolved IPs rotate (54.70.143.232, 44.238.118.41, 35.160.209.8), so DNS is fine |
-| **Job never started (billing)** | 63 | Check-run annotation on e.g. job `109710949439` (run `36659516444`): "The job was not started because recent account payments have failed or your spending limit needs to be increased." Zero steps, 3 to 6 seconds | GitHub refused a runner. Episodes: 2026-04-21 to 04-29, 05-25 to 05-28, 06-14, 07-14 to 07-31, 08-07 to 08-31, 09-25 to 09-30 |
+| **Supavisor tenant not found** | 20 | Logs of all 20 runs, read one by one on 2026-10-07 (step `Dump database` failed and the line below appears twice in each), e.g. `34667201704`, `35946587791`, `36805887146`, `37561902168`: `pg_dump: error: connection to server at "aws-0-us-west-2.pooler.supabase.com" (<ip>), port 5432 failed: FATAL: (ENOTFOUND) tenant/user postgres.<project-ref> not found` | The pooler does not recognise the project. Persistent, 2026-09-12 onward, not transient. The resolved IPs rotate (54.70.143.232, 44.238.118.41, 35.160.209.8), so DNS is fine |
+| **Job never started (billing or budget)** | 66 | Check-run annotations, all 66 read: 53 say "The job was not started because recent account payments have failed or your spending limit needs to be increased." (for example job `109710949439` of run `36659516444`); 13 say "The job was not started because an Actions budget is preventing further use." (the episodes of 2026-04-21 to 04-30 and 06-14 to 06-16). No runner, zero steps, 2 to 11 seconds | GitHub refused a runner. Six episodes: 2026-04-21 to 04-30, 05-25 to 05-28, 06-14 to 06-16, 07-14 to 07-31, 08-07 to 08-31, 09-25 to 09-30 |
 | **Artifact storage quota** | 3 | Logs of `29137438966`, `29177758229`, `29220966648` (2026-07-11 to 07-13): "Failed to CreateArtifact: Artifact storage quota has been hit" | 30 days x about 26 MB is about 0.8 GB, over the 500 MB that a GitHub Free account includes (verify the plan), before the other workflows' artifacts |
-| Earlier, logs expired | 6 | `25145349823` (04-30), `27298077745` / `27298161456` / `27298238065` (06-10: the `pg_dump` version and missing-secret incident described in the workflow's own comments), `27521820932` (06-15), `27591574231` (06-16). GitHub returns HTTP 410 for these logs | Not diagnosable now |
+| Failed while running, logs expired | 3 | `27298077745` / `27298161456` / `27298238065` (2026-06-10, manual runs; step `Dump database` failed; the `pg_dump` version and missing-secret incident described in the workflow's own comments). GitHub returns HTTP 410 for these logs | Not diagnosable now |
+
+The four classes sum to the 92 failed runs (20 + 66 + 3 + 3); the other 87 of the
+179 runs succeeded. The artifact-quota logs were still readable on 2026-10-07 but
+are about 88 days old and GitHub drops logs at about 90 days (Appendix A), so copy
+any line you need from them now.
 
 ### 1.2 Timeline by phase [M]
 
 | Dates (UTC) | Runs | State |
 | --- | ---: | --- |
 | 2026-04-03 to 04-20 | 17 | success |
-| 04-21 to 04-29 | 9 | job not started (billing) |
-| 04-30 | 1 | failed while running (log expired) |
+| 04-21 to 04-30 | 10 | job not started (budget annotation) |
 | 05-01 to 05-24 | 24 | success |
-| 05-25 to 05-28 | 4 | job not started |
-| 05-29 to 06-13 | 18 | success, apart from the 06-10 incident (3 failures) |
-| 06-14 | 1 | job not started |
-| 06-15 to 06-16 | 2 | failed while running (logs expired) |
+| 05-25 to 05-28 | 4 | job not started (payments annotation) |
+| 05-29 to 06-13 | 21 | 18 success, and the 3 manual runs of the 06-10 incident, which failed while running |
+| 06-14 to 06-16 | 3 | job not started (budget annotation) |
 | 06-17 to 07-10 | 11 | success; **no scheduled run exists for 06-27 to 07-09** (13 days), consistent with GitHub's best-effort scheduler |
 | 07-11 to 07-13 | 3 | artifact storage quota |
-| 07-14 to 07-31 | 18 | job not started |
+| 07-14 to 07-31 | 18 | job not started (payments annotation) |
 | 08-01 to 08-06 | 6 | success |
-| 08-07 to 08-31 | 25 | job not started |
+| 08-07 to 08-31 | 25 | job not started (payments annotation) |
 | 09-01 to 09-11 | 11 | **success (last: run `34553983999`)** |
 | **09-12 to 09-24** | **13** | **tenant not found** |
-| 09-25 to 09-30 | 6 | job not started |
+| 09-25 to 09-30 | 6 | job not started (payments annotation) |
 | **10-01 to 10-07** | **7** | **tenant not found** |
 
-The first successes of 08-01 and 09-01 are the first of the month, consistent
-with a monthly spending limit that resets; mid-month resumptions (05-29, 06-17)
-suggest ad-hoc payments. Settling the account is still the owner's action, but
-it fixes only one of the three classes.
+The rows sum to 179 and were recomputed on 2026-10-07 from `gh run list` and the
+per-job metadata (Appendix A). The two annotation texts name two different
+mechanisms (a failed payment or spending limit, and an Actions budget); the
+account's billing settings say which applies today. The episodes end on the first
+of a month four times (05-01, 08-01, 09-01 and the job starts of 10-01), which
+fits a monthly limit that resets; the mid-month resumptions (05-29, 06-17) suggest
+ad-hoc payments. Settling the account is still the owner's action, but it fixes
+only the never-started class; the tenant error remains.
 
 ### 1.3 Observed recovery point [M]
 
@@ -137,8 +147,10 @@ metadata says there was none) or a different commit (there was none).
 3. **If Paused:** do not click *Restore* yet. Read
    [`OPS-BACKUP-001`](owner-decisions/OPS-BACKUP-001.md): a resumed project is
    reachable through the Data API until the provider quarantine of
-   `docs/OWNER_ACTIONS.md` section 4 is applied (per `docs/OWNER_ACTIONS.md` section 4, measured 2026-08-20, the April blanket
-   grants stay live until the quarantine and the migration queue are applied), so resume and quarantine are one action, not two.
+   `docs/OWNER_ACTIONS.md` section 4 is applied (that section, measured against
+   the production project on 2026-08-20, records that the April blanket grants
+   stay live until the quarantine and the migration queue are applied). Resume
+   and quarantine are therefore one action, not two.
 4. **Repair the credential** (only after the project is Active and quarantined):
    build the session-pooler string from the Connect dialog, set it as the
    repository secret, and run the workflow once by hand
@@ -168,8 +180,11 @@ production actions. The owner may run it; it returns no tenant data.
 
 ## 3. LB-01: preserve the only off-platform copy (owner-only)
 
-Deadline **2026-10-10 21:17 CDT**. The three older artifacts expire one day
-apart before it (`db-backup-2026-09-08` tonight, 2026-10-07 21:17 CDT); only the newest matters.
+Deadline **2026-10-10 21:17 CDT**. Four `db-backup-*` artifacts exist (read
+2026-10-07). The three older ones expire one day apart before the newest:
+`db-backup-2026-09-08` at 2026-10-07 21:17 CDT, `db-backup-2026-09-09` at
+2026-10-08 21:17 CDT and `db-backup-2026-09-10` at 2026-10-09 21:17 CDT. Only the
+newest matters.
 
 | Fact [M] | Value |
 | --- | --- |
@@ -286,10 +301,10 @@ Supabase Pro keeps seven daily backups; point-in-time recovery is a separate
 paid add-on that also needs a Small compute add-on, and a project is
 inaccessible while it restores (Supabase's backups page, read 2026-10-07;
 `docs/LAUNCH_REQUIREMENTS_AND_BUDGET.md` section 4 gives the June 2026 price
-snapshot). Their backups, like ours, exclude Storage objects. `docs/deployment/DISASTER_RECOVERY.md` currently says Pro
-"includes 7-day point-in-time recovery"; that is wrong in the way that matters
-(see Appendix C). Managed backups complement the logical dump; they do not
-replace the rehearsal.
+snapshot). Their backups, like ours, exclude Storage objects.
+`docs/deployment/DISASTER_RECOVERY.md` currently says Pro "includes 7-day
+point-in-time recovery"; that is wrong in the way that matters (see Appendix C).
+Managed backups complement the logical dump; they do not replace the rehearsal.
 
 ## 6. Restore rehearsal (local Docker and Postgres)
 
@@ -298,11 +313,12 @@ dependencies). It restores one dump into a throwaway container and writes a
 receipt. It **cannot** reach any database but the container it starts: there is
 no connection-string option and it never reads `DATABASE_URL`.
 
-### 6.1 Guarantees (each is a test)
+### 6.1 Guarantees (each has a test and a recorded mutation)
 
 - Target container: `--network none`, no published port, no bind mount, data
   directory on RAM-backed tmpfs, removed in a `finally` block and on SIGINT or
-  SIGTERM.
+  SIGTERM (one shared handler; the test sends SIGINT and expects exit 130, the
+  container removed and a FAIL receipt).
 - Child processes get an allowlisted environment; the caller's database,
   cloud and token variables never reach docker.
 - Passphrases travel over an inherited pipe (fd 3), never argv or a file. The
@@ -416,7 +432,7 @@ repository or CI history (Appendix C).
 
 | Quantity | Claimed or proposed | Demonstrated today [M] |
 | --- | --- | --- |
-| RPO | 24 h `[P]` (OWNER-OPS-001 option A) | **26.41 days** since the last good dump; worst past gap 25.97 days |
+| RPO | 24 h `[P]` (OWNER-OPS-001 option A) | **26.41 days** since the last good dump (at 2026-10-07 12:00Z); worst past gap 25.97 days |
 | RTO | 4 h `[P]` | **No restore has ever been rehearsed.** The tool's `selftest` takes about 3 s on fabricated data; that is a floor for the machine, not an estimate for the real database |
 | Backup freshness monitor | none | none; the failures of 2026-09-12 onward were noticed only by reading the run list |
 
@@ -566,21 +582,31 @@ from `--selftest` proves the tool and the machine, never a backup.
 gh run list --workflow=backup-database.yml --limit 400 \
   --json databaseId,conclusion,createdAt,event,headSha,startedAt,updatedAt
 gh run view <run-id> --log-failed            # steps ran: shows the pg_dump line
-gh api repos/MILTONADINA/BrightPath/check-runs/<job-id>/annotations   # never started: the billing message
+gh api repos/MILTONADINA/BrightPath/check-runs/<job-id>/annotations   # never started: the billing or budget message
 gh api repos/MILTONADINA/BrightPath/actions/secrets \
   --jq '.secrets[] | "\(.name) \(.created_at) \(.updated_at)"'          # names and timestamps only
 gh api 'repos/MILTONADINA/BrightPath/actions/artifacts?name=db-backup-2026-09-11'
 gh api repos/MILTONADINA/BrightPath/actions/variables --jq '.variables[].name'
 ```
 
-A run that "started" has steps; one that did not has an empty `steps` list and a
-duration of 3 to 6 seconds. Logs older than about 90 days return HTTP 410.
+A run that "started" has steps; one that did not has an empty `steps` list, no
+runner and a duration of 2 to 11 seconds (all 66 measured). Logs older than about
+90 days return HTTP 410; check-run annotations outlive them, which is how the
+April and June episodes were classified.
 
 ## Appendix B. Mutation record for the tool
 
 Each row: the guarded behavior was broken in the source, the named test failed,
 the source was restored byte-identical and the same tests passed
-(`INV-VERIFY-001`). Harness and raw output are retained in the lane report.
+(`INV-VERIFY-001`). The harness is `docs/ops/mutation-proof/run.py`; it refuses to
+start when the file it mutates has uncommitted changes and restores each file
+before it reports. The recorded output of the full run of 2026-10-07 (24 of 24
+killed) is `docs/ops/mutation-proof/results-2026-10-07.jsonl`. To repeat it:
+
+```bash
+python3 -B docs/ops/mutation-proof/run.py              # all 24, a few minutes
+python3 -B docs/ops/mutation-proof/run.py M24-sigint-handler-removed
+```
 
 | # | Mutation | Guarded behavior | First failing test in the mutated run | Result |
 | --- | --- | --- | --- | --- |
@@ -607,6 +633,7 @@ the source was restored byte-identical and the same tests passed
 | M21 | psql receives no stdin | every byte is restored | a clean restore passes, delivers every byte, isolates the target and cleans up | killed; restored run green |
 | M22 | Default byte floor lowered to 1024 | parity with the nightly workflow | defaults carry the production floors of the nightly workflow | killed; restored run green |
 | M23 | Default image tag changed | parity with supabase/.temp/postgres-version | the default image is the production Postgres build recorded by the Supabase CLI link | killed; restored run green |
+| M24 | SIGINT and SIGTERM handlers removed | a signal removes the container and exits 130 | SIGINT stops the rehearsal, removes the container and exits 130 | killed; restored run green |
 
 ## Appendix C. Corrections to `docs/deployment/DISASTER_RECOVERY.md`
 

@@ -18,7 +18,7 @@ useless, and a silent stop is noticed within a day?
 - The nightly dump is plaintext in a GitHub artifact (`backup-database.yml`).
   It holds the Supabase `auth` schema (password hashes, refresh tokens) and
   personal data, and after D3-SESSION it holds BFF session ciphertext.
-- 63 runs never started and 20 failed, and nothing alerted anyone; the
+- 66 runs never started and 20 failed at the database, and nothing alerted anyone; the
   failures were found by reading the run list. Only an external dead-man's switch
   catches a job that does not run.
 - 30 days of 26.6 MB artifacts exceeded the artifact quota on 2026-07-11;

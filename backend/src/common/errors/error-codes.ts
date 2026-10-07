@@ -52,6 +52,11 @@ export enum ErrorCode {
   FILE_TYPE_NOT_ALLOWED = 'FILE.TYPE_NOT_ALLOWED',
   FILE_SIZE_EXCEEDED = 'FILE.SIZE_EXCEEDED',
   FILE_NOT_FOUND = 'FILE.NOT_FOUND',
+  // INV-STORAGE-006: a caller-owned upload that inspection has not yet
+  // promoted (retryable), was rejected (terminal), or is bound elsewhere.
+  FILE_NOT_READY = 'FILE.NOT_READY',
+  FILE_REJECTED = 'FILE.REJECTED',
+  FILE_ALREADY_ATTACHED = 'FILE.ALREADY_ATTACHED',
 
   // Sync
   SYNC_CONFLICT = 'SYNC.CONFLICT',
@@ -122,6 +127,9 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.FILE_TYPE_NOT_ALLOWED]: 400,
   [ErrorCode.FILE_SIZE_EXCEEDED]: 400,
   [ErrorCode.FILE_NOT_FOUND]: 404,
+  [ErrorCode.FILE_NOT_READY]: 409,
+  [ErrorCode.FILE_REJECTED]: 422,
+  [ErrorCode.FILE_ALREADY_ATTACHED]: 409,
   [ErrorCode.SYNC_CONFLICT]: 409,
   [ErrorCode.SYNC_DEPENDENCY_MISSING]: 400,
   [ErrorCode.SYNC_QUEUE_FULL]: 429,

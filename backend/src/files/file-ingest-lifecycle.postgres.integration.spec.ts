@@ -25,6 +25,13 @@ import {
 } from './file-scan.helper';
 import { purgeExpiredFileObjects } from './files-storage-gc.helper';
 import { durableMessageAttachments } from '../messages/messages-attachment.helper';
+import {
+  bindFileToEntity,
+  FileBindingType,
+  requireAttachableOwnedFile,
+  retireBoundEvidence,
+} from './file-binding.helper';
+import { resolveEvidenceLinks } from './file-evidence-links.helper';
 
 // PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
 // PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20260929120000_file_ingest_lifecycle.sql
@@ -110,6 +117,20 @@ CREATE TABLE IF NOT EXISTS public.file_upload_intents (
   CONSTRAINT file_upload_intents_tenant_path_uniq UNIQUE (tenant_id, path)
 );`;
 
+/**
+ * INV-STORAGE-006 proof fixture: a minimal business table standing in for
+ * the domain rows that reference a canonical record by its stored key. It is
+ * deliberately unconstrained on (resource, key) — the binding's row lock, not
+ * a uniqueness constraint, must be what prevents a duplicate business row.
+ */
+const PROOF_BUSINESS_DDL = `
+CREATE TABLE public.proof_evidence_rows (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id   uuid NOT NULL,
+  resource_id uuid NOT NULL,
+  file_path   text NOT NULL
+);`;
+
 describePg(
   'INV-STORAGE-004 file ingest lifecycle on PostgreSQL [PENDING MIGRATION — NOT DEPLOYED: file_records.ingest_state]',
   () => {
@@ -126,7 +147,7 @@ describePg(
         adapter: new PrismaPg(pool, { schema: 'public' }),
       });
       await pool.query(
-        'DROP TABLE IF EXISTS public.file_upload_intents, public.file_records, public.tenants CASCADE',
+        'DROP TABLE IF EXISTS public.proof_evidence_rows, public.file_upload_intents, public.file_records, public.tenants CASCADE',
       );
       await pool.query(APPLIED_DDL);
       await pool.query('INSERT INTO public.tenants (id) VALUES ($1), ($2)', [
@@ -147,32 +168,42 @@ describePg(
         'utf8',
       );
       await pool.query(migration);
+      await pool.query(PROOF_BUSINESS_DDL);
     });
 
     afterAll(async () => {
       await pool?.query(
-        'DROP TABLE IF EXISTS public.file_upload_intents, public.file_records, public.tenants CASCADE',
+        'DROP TABLE IF EXISTS public.proof_evidence_rows, public.file_upload_intents, public.file_records, public.tenants CASCADE',
       );
       await prisma?.$disconnect();
       await pool?.end();
     });
 
-    async function issueIntent(path: string, requestedBy = UPLOADER) {
+    async function issueIntent(
+      path: string,
+      requestedBy = UPLOADER,
+      category: FileCategory = FileCategory.CHAT_ATTACHMENT,
+    ) {
       await pool.query(
         `INSERT INTO public.file_upload_intents
          (tenant_id, path, requested_by, category, file_name, mime_type, size_bytes, expires_at)
-       VALUES ($1, $2, $3, 'chat_attachment', 'obj.pdf', 'application/pdf', 20, now() + interval '10 minutes')`,
-        [TENANT, path, requestedBy],
+       VALUES ($1, $2, $3, $4, 'obj.pdf', 'application/pdf', 20, now() + interval '10 minutes')`,
+        [TENANT, path, requestedBy, category],
       );
     }
 
-    async function confirm(path: string, etag = '"etag-1"') {
-      await issueIntent(path);
+    async function confirm(
+      path: string,
+      etag = '"etag-1"',
+      category: FileCategory = FileCategory.CHAT_ATTACHMENT,
+      requestedBy = UPLOADER,
+    ) {
+      await issueIntent(path, requestedBy, category);
       return registerConfirmedFile(prisma as unknown as PrismaService, {
         tenantId: TENANT,
         path,
-        requestedBy: UPLOADER,
-        category: FileCategory.CHAT_ATTACHMENT,
+        requestedBy,
+        category,
         resolvedMime: 'application/pdf',
         resolvedSize: PDF.length,
         resolvedEtag: etag,
@@ -518,6 +549,267 @@ describePg(
         prisma.file_records.findUnique({ where: { id: old.id } }),
       ).resolves.toBeNull();
       expect((await state(fresh.id)).ingest_state).toBe('rejected');
+    });
+
+    // ── INV-STORAGE-006: business evidence binding on a real database ──
+
+    const SUBMISSION_A = '30000000-0000-4000-8000-00000000000a';
+    const SUBMISSION_B = '30000000-0000-4000-8000-00000000000b';
+    const assignmentPath = () =>
+      `${TENANT}/assignment/2026/${String(++n).padStart(4, '0')}.pdf`;
+    const ownedReq = (fileId: string, callerId = UPLOADER) => ({
+      fileId,
+      tenantId: TENANT,
+      callerId,
+      category: FileCategory.ASSIGNMENT,
+    });
+
+    async function usableAssignmentFile(uploader = UPLOADER) {
+      const row = await confirm(
+        assignmentPath(),
+        '"etag-1"',
+        FileCategory.ASSIGNMENT,
+        uploader,
+      );
+      await expect(runFileScan(deps(), row as ScanRecord)).resolves.toBe(
+        FileIngestState.USABLE,
+      );
+      return row;
+    }
+
+    /** The domain attach shape: bind (row lock) then find-or-create, one tx. */
+    function attachInTx(
+      fileId: string,
+      resourceId: string,
+      path: string,
+      beforeCreate?: () => Promise<void>,
+    ): Promise<string> {
+      return prisma.$transaction(
+        async (tx) => {
+          await bindFileToEntity(tx as never, ownedReq(fileId), {
+            entityType: FileBindingType.ASSIGNMENT_SUBMISSION,
+            entityId: resourceId,
+          });
+          const existing = await tx.$queryRaw<{ id: string }[]>`
+            SELECT id FROM public.proof_evidence_rows
+            WHERE tenant_id = ${TENANT}::uuid
+              AND resource_id = ${resourceId}::uuid
+              AND file_path = ${path}`;
+          if (existing.length > 0) return existing[0].id;
+          if (beforeCreate) await beforeCreate();
+          const created = await tx.$queryRaw<{ id: string }[]>`
+            INSERT INTO public.proof_evidence_rows (tenant_id, resource_id, file_path)
+            VALUES (${TENANT}::uuid, ${resourceId}::uuid, ${path})
+            RETURNING id`;
+          return created[0].id;
+        },
+        { timeout: 20_000 },
+      );
+    }
+
+    async function businessRows(resourceId: string): Promise<number> {
+      const r = await pool.query(
+        'SELECT count(*)::int AS c FROM public.proof_evidence_rows WHERE resource_id = $1',
+        [resourceId],
+      );
+      return r.rows[0].c;
+    }
+
+    async function waitForLockWaiter(): Promise<void> {
+      for (let i = 0; i < 400; i++) {
+        const r = await pool.query(
+          `SELECT count(*)::int AS c FROM pg_stat_activity
+           WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+        );
+        if (r.rows[0].c >= 1) return;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      throw new Error('the second attach never waited on the binding row lock');
+    }
+
+    it('INV-STORAGE-006: attach resolution inspects a quarantined upload once and types every non-usable outcome', async () => {
+      const reconciler = (d: ScanDeps) => ({
+        reconcileFile: async (id: string) =>
+          runFileScan(d, (await state(id)) as ScanRecord),
+      });
+      const fresh = await confirm(
+        assignmentPath(),
+        '"etag-1"',
+        FileCategory.ASSIGNMENT,
+      );
+      await expect(
+        requireAttachableOwnedFile(
+          prisma as never,
+          reconciler(deps()),
+          ownedReq(fresh.id),
+        ),
+      ).resolves.toMatchObject({ id: fresh.id, path: fresh.path });
+      expect((await state(fresh.id)).ingest_state).toBe('usable');
+
+      const outage = await confirm(
+        assignmentPath(),
+        '"etag-1"',
+        FileCategory.ASSIGNMENT,
+      );
+      await expect(
+        requireAttachableOwnedFile(
+          prisma as never,
+          reconciler(deps({ fetchFails: true })),
+          ownedReq(outage.id),
+        ),
+      ).rejects.toMatchObject({ code: 'FILE.NOT_READY' });
+      expect(await state(outage.id)).toMatchObject({
+        ingest_state: 'quarantined',
+        scan_attempts: 1,
+      });
+
+      const hostile = await confirm(
+        assignmentPath(),
+        '"etag-1"',
+        FileCategory.ASSIGNMENT,
+      );
+      await expect(
+        requireAttachableOwnedFile(
+          prisma as never,
+          reconciler(deps({ bytes: SVG })),
+          ownedReq(hostile.id),
+        ),
+      ).rejects.toMatchObject({ code: 'FILE.REJECTED' });
+
+      for (const foreign of [
+        ownedReq(fresh.id, OTHER_USER),
+        { ...ownedReq(fresh.id), category: FileCategory.CHAT_ATTACHMENT },
+        { ...ownedReq(fresh.id), tenantId: OTHER_TENANT },
+      ]) {
+        await expect(
+          requireAttachableOwnedFile(
+            prisma as never,
+            reconciler(deps()),
+            foreign,
+          ),
+        ).rejects.toMatchObject({ code: 'FILE.NOT_FOUND' });
+      }
+    });
+
+    it('INV-STORAGE-006: concurrent attaches of one file serialize on the binding row lock and the replay returns the one business row', async () => {
+      const file = await usableAssignmentFile();
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      let markHolding!: () => void;
+      const holding = new Promise<void>((resolve) => (markHolding = resolve));
+      const first = attachInTx(file.id, SUBMISSION_A, file.path, async () => {
+        markHolding();
+        await gate;
+      });
+      await holding; // the first attach holds the bound row, uncommitted
+      const second = attachInTx(file.id, SUBMISSION_A, file.path);
+      await waitForLockWaiter(); // the second is BLOCKED on that row lock
+      release();
+      const [a, b] = await Promise.all([first, second]);
+      expect(b).toBe(a);
+      expect(await businessRows(SUBMISSION_A)).toBe(1);
+      expect(await state(file.id)).toMatchObject({
+        entity_type: FileBindingType.ASSIGNMENT_SUBMISSION,
+        entity_id: SUBMISSION_A,
+      });
+    });
+
+    it('INV-STORAGE-006: a bound file is refused for a second resource; quarantined and foreign files are never bound', async () => {
+      const file = await usableAssignmentFile();
+      const before = await businessRows(SUBMISSION_B);
+      await attachInTx(file.id, SUBMISSION_A, file.path);
+      await expect(
+        attachInTx(file.id, SUBMISSION_B, file.path),
+      ).rejects.toMatchObject({ code: 'FILE.ALREADY_ATTACHED' });
+      const quarantined = await confirm(
+        assignmentPath(),
+        '"etag-1"',
+        FileCategory.ASSIGNMENT,
+      );
+      await expect(
+        attachInTx(quarantined.id, SUBMISSION_B, quarantined.path),
+      ).rejects.toMatchObject({ code: 'FILE.ALREADY_ATTACHED' });
+      const foreign = await usableAssignmentFile(OTHER_USER);
+      await expect(
+        attachInTx(foreign.id, SUBMISSION_B, foreign.path),
+      ).rejects.toMatchObject({ code: 'FILE.ALREADY_ATTACHED' });
+      expect(await businessRows(SUBMISSION_B)).toBe(before);
+      expect(await state(file.id)).toMatchObject({ entity_id: SUBMISSION_A });
+      expect(await state(quarantined.id)).toMatchObject({ entity_id: null });
+      expect(await state(foreign.id)).toMatchObject({ entity_id: null });
+    });
+
+    it('INV-STORAGE-006: reads mint only the usable record bound to the resource; a delete retires exactly that record', async () => {
+      const bound = await usableAssignmentFile();
+      await attachInTx(bound.id, SUBMISSION_A, bound.path);
+      const elsewhere = await usableAssignmentFile();
+      await attachInTx(elsewhere.id, SUBMISSION_B, elsewhere.path);
+      const pending = await confirm(
+        assignmentPath(),
+        '"etag-1"',
+        FileCategory.ASSIGNMENT,
+      );
+      await pool.query(
+        'UPDATE public.file_records SET entity_type = $2, entity_id = $3 WHERE id = $1',
+        [pending.id, FileBindingType.ASSIGNMENT_SUBMISSION, SUBMISSION_A],
+      );
+      const legacyKey = `${TENANT}/submissions/${SUBMISSION_A}/uuid-old.pdf`;
+      const sign = jest.fn(async (key: string) => `https://stub/signed/${key}`);
+      const binding = {
+        entityType: FileBindingType.ASSIGNMENT_SUBMISSION,
+        entityId: SUBMISSION_A,
+      };
+      const ref = (locator: string) => ({
+        locator,
+        binding,
+        category: FileCategory.ASSIGNMENT,
+        legacyPrefix: `${TENANT}/submissions/${SUBMISSION_A}/`,
+      });
+      const links = await resolveEvidenceLinks(prisma as never, sign, TENANT, [
+        ref(bound.path),
+        ref(elsewhere.path),
+        ref(pending.path),
+        ref(legacyKey),
+      ]);
+      expect(links.map((link) => link.ingestState)).toEqual([
+        'usable',
+        'unavailable',
+        'quarantined',
+        LEGACY_UNSCANNED_POLICY_VERSION,
+      ]);
+      expect(links[0].url).toBe(`https://stub/signed/${bound.path}`);
+      expect(links[1].url).toBeNull();
+      expect(links[2].url).toBeNull();
+      expect(sign).toHaveBeenCalledTimes(2);
+
+      await expect(
+        retireBoundEvidence(prisma as never, {
+          tenantId: TENANT,
+          key: elsewhere.path,
+          binding,
+        }),
+      ).resolves.toBe(false);
+      await expect(
+        retireBoundEvidence(prisma as never, {
+          tenantId: TENANT,
+          key: bound.path,
+          binding,
+        }),
+      ).resolves.toBe(true);
+      expect((await state(bound.id)).deleted_at).toBeInstanceOf(Date);
+      expect((await state(elsewhere.id)).deleted_at).toBeNull();
+      // A retired record is no longer served and never falls back to legacy.
+      const [after] = await resolveEvidenceLinks(
+        prisma as never,
+        sign,
+        TENANT,
+        [ref(bound.path)],
+      );
+      expect(after).toEqual({
+        fileId: null,
+        url: null,
+        ingestState: 'unavailable',
+      });
     });
   },
 );

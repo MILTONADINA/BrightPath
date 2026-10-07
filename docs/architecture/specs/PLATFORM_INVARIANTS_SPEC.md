@@ -4678,6 +4678,64 @@ reservation id and never construct, list or persist provider paths).
 `apps/flutter/test/core/services/file_upload_http_coverage_test.dart` and
 `apps/portal/src/tests/lib/storage/storageService.test.ts`.
 
+### INV-STORAGE-006 — Business evidence MUST reference one canonical usable file by opaque id
+
+**Applies to:** backend domain flows that persist uploaded bytes as business
+evidence (assignment and submission attachments, course materials, documents)
+and their reads and deletes; the portal clients of those flows
+
+**Normative:** A domain flow that persists uploaded bytes as business evidence
+MUST obtain them only through the canonical reservation and confirmation
+lifecycle (INV-STORAGE-004, INV-STORAGE-005) and MUST reference them by the
+opaque file id. The attach or create MUST resolve that id against the tenant,
+the caller as uploader, the flow's upload category and the non-deleted and
+`usable` predicates; the uploader MAY trigger at most one bounded inspection
+attempt for a row still awaiting one, a `rejected` row MUST answer a typed
+terminal error and a row still awaiting inspection a typed retryable error.
+The attach MUST bind the record to exactly one business resource through one
+conditional write that also serializes concurrent attaches of that record, so
+replaying the same attach returns the one existing business row and an attach
+to a second resource is refused. No domain path may write uploaded bytes
+itself, mint or persist a public object URL, or accept a client-supplied
+storage path or URL as uploaded evidence. A domain read MUST mint a
+short-lived download capability only after the domain's own resource
+authorization and only from a record that is `usable`, not deleted and bound
+to that resource — or, for a record confirmed before binding existed, unbound
+and uploaded by the business row's own uploader — and MUST NOT return the
+provider path. A stored locator with no canonical record at all MAY be served
+only as legacy, when it is exactly the key shape the retired server writer
+produced for that tenant and resource, tagged with the legacy policy version;
+any other locator MUST be refused, and a byte purge MUST NOT be applied to a
+locator outside that legacy shape. A domain delete MUST retire the bound
+record in the same transaction that removes the business row. External
+hyperlinks (for example `external_url`, a submission's `file_urls`) are
+content: they MUST NOT be resolved into, minted as, or presented as uploaded
+evidence.
+
+**Falsified by:** a domain route that writes bytes and inserts a business row
+without a canonical record; a create or attach accepting a client path or URL
+as evidence; an attach lookup missing the uploader, tenant, category,
+non-deleted or `usable` predicate; one record bound to two business
+resources, or a replayed attach creating a second business row; a read minting
+for a `quarantined` or `rejected` record, for a record bound to another
+resource, or for a locator outside the legacy writer's exact shape; a read
+returning a provider path; a `getPublicUrl` call on an uploaded-evidence path;
+a download route signing a client-supplied `filePath`; or a delete purging the
+bytes behind another resource's or another user's locator.
+
+**Why:** D3-FILE — assignment, submission, LMS-material and document uploads
+were multipart routes that wrote bytes themselves, called `getPublicUrl`, and
+inserted business rows with no `file_records` row and no USABLE gate.
+`POST /course-materials` and `POST /lms/materials` stored a client-supplied
+path or URL that `GET /lms/materials/:id/download` (which also accepted a
+`filePath` query) signed after only a tenant-prefix check, so any material
+author could mint a read capability for, or by deleting the material destroy,
+any object in the tenant.
+
+**Enforced by:** `backend/src/files/file-binding.helper.spec.ts`,
+`backend/src/files/file-evidence-links.helper.spec.ts` and the real-PostgreSQL
+suite `backend/src/files/file-ingest-lifecycle.postgres.integration.spec.ts`.
+
 ---
 
 ## INV-STRUCT — the shape of the codebase itself

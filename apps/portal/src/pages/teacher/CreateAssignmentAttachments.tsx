@@ -141,7 +141,7 @@ export function CreateAssignmentAttachments({
             </Box>
           )}
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
-            PDF, Word, Images (max 10MB each)
+            PDF, Word, Excel, PowerPoint or images (max 10MB each)
           </Box>
         </div>
       </CardContent>

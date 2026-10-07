@@ -2786,7 +2786,11 @@ mutation, including the catalog-owned currency and timezone, as proved by
 organization and school surfaces consume the same catalog and canonical Nest
 mutations as proved by
 `apps/portal/src/tests/pages/onboarding/GroupOrganization.test.tsx` and
-`apps/portal/src/tests/pages/onboarding/GroupSchools.test.tsx`.
+`apps/portal/src/tests/pages/onboarding/GroupSchools.test.tsx`. The assignment
+upload pickers (student and teacher) share one accept list that
+`apps/portal/src/tests/lib/storage/uploadPolicy.test.ts` checks against the
+backend DTO's own `assignment` MIME allow-list and size ceiling; serving that
+policy from the API would remove the copy.
 
 ### INV-CONTRACT-007 — A validation bound MUST match the column it writes
 

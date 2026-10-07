@@ -18,6 +18,7 @@ import {
   useDeleteFile,
 } from "@/hooks/useAssignments";
 import { useDropzone } from "react-dropzone";
+import { assignmentDropzoneAccept } from "@/lib/storage/uploadPolicy";
 
 import type { AssignmentFormData as CreateAssignmentBody } from "@/lib/api/assignments";
 import { assignmentSchema, type AssignmentFormData } from "../createAssignmentSchema";
@@ -188,13 +189,9 @@ export function useCreateAssignmentForm() {
     onDrop: (acceptedFiles) => {
       setUploadedFiles((prev) => [...prev, ...acceptedFiles]);
     },
-    accept: {
-      "application/pdf": [".pdf"],
-      "application/msword": [".doc"],
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-        [".docx"],
-      "image/*": [".jpg", ".jpeg", ".png", ".gif"],
-    },
+    // Exactly what the backend admits for `assignment` uploads (`image/*`
+    // offered HEIC/BMP/TIFF, which the upload then refused).
+    accept: assignmentDropzoneAccept(),
     maxSize: 10 * 1024 * 1024, // 10MB
   });
 

@@ -53,11 +53,16 @@ vi.mock('@/hooks/useAssignments', () => ({
   useDeleteFile: () => ({ mutateAsync: deleteMutateAsync }),
 }));
 
+const dropzoneOptions = vi.hoisted(() => ({ current: undefined as unknown }));
 vi.mock('react-dropzone', () => ({
-  useDropzone: () => ({ getRootProps: () => ({}), getInputProps: () => ({}), isDragActive: false }),
+  useDropzone: (options: unknown) => {
+    dropzoneOptions.current = options;
+    return { getRootProps: () => ({}), getInputProps: () => ({}), isDragActive: false };
+  },
 }));
 
 import { useCreateAssignmentForm } from '@/pages/teacher/hooks/useCreateAssignmentForm';
+import { ASSIGNMENT_UPLOAD_ACCEPT } from '@/lib/storage/uploadPolicy';
 import {
   assignmentDueFormValues,
   assignmentDueInstant,
@@ -218,5 +223,14 @@ describe('useCreateAssignmentForm.onSubmit', () => {
       fileId: 'attachment-7',
       fileType: 'assignment',
     });
+  });
+
+  it('offers exactly the types the backend admits for assignment uploads', () => {
+    renderHook(() => useCreateAssignmentForm(), { wrapper });
+
+    const accept = (dropzoneOptions.current as { accept: Record<string, string[]> }).accept;
+    expect(Object.keys(accept).sort()).toEqual(Object.keys(ASSIGNMENT_UPLOAD_ACCEPT).sort());
+    // `image/*` used to offer HEIC/BMP/TIFF, which the upload then refused.
+    expect(accept).not.toHaveProperty('image/*');
   });
 });

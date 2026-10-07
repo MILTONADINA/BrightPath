@@ -68,6 +68,9 @@ import 'package:brightpath_api/src/model/assign_subject_dto.dart';
 import 'package:brightpath_api/src/model/assign_teacher_dto.dart';
 import 'package:brightpath_api/src/model/assign_tertiary_invigilator_dto.dart';
 import 'package:brightpath_api/src/model/assign_user_role_dto.dart';
+import 'package:brightpath_api/src/model/assignment_file_uploads_controller_attach_assignment_file201_response.dart';
+import 'package:brightpath_api/src/model/attach_uploaded_file_dto.dart';
+import 'package:brightpath_api/src/model/attached_evidence_response_dto.dart';
 import 'package:brightpath_api/src/model/attendance_report_response_dto.dart';
 import 'package:brightpath_api/src/model/attendance_student_stat_dto.dart';
 import 'package:brightpath_api/src/model/auth_controller_get_current_user_roles200_response.dart';
@@ -219,6 +222,7 @@ import 'package:brightpath_api/src/model/create_daily_report_dto.dart';
 import 'package:brightpath_api/src/model/create_delegation_dto.dart';
 import 'package:brightpath_api/src/model/create_department_dto.dart';
 import 'package:brightpath_api/src/model/create_discussion_forum_dto.dart';
+import 'package:brightpath_api/src/model/create_document_dto.dart';
 import 'package:brightpath_api/src/model/create_dormitory_dto.dart';
 import 'package:brightpath_api/src/model/create_draft_dto.dart';
 import 'package:brightpath_api/src/model/create_driver_dto.dart';
@@ -1027,6 +1031,9 @@ part 'serializers.g.dart';
   AssignTeacherDto,
   AssignTertiaryInvigilatorDto,
   AssignUserRoleDto,
+  AssignmentFileUploadsControllerAttachAssignmentFile201Response,
+  AttachUploadedFileDto,
+  AttachedEvidenceResponseDto,
   AttendanceReportResponseDto,
   AttendanceStudentStatDto,
   AuthControllerGetCurrentUserRoles200Response,
@@ -1178,6 +1185,7 @@ part 'serializers.g.dart';
   CreateDelegationDto,
   CreateDepartmentDto,
   CreateDiscussionForumDto,
+  CreateDocumentDto,
   CreateDormitoryDto,
   CreateDraftDto,
   CreateDriverDto,

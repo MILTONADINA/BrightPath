@@ -5610,6 +5610,104 @@ at 250, 500, 1000, 2000 and 4000 ms (about 7.75 s): a rotation whose provider
 call outlasts it, or a revoked session, settles signed-out at its end, and a
 peer notice (sent only after a completed rotation or login) is read once.
 
+### INV-SEC-030 — Identity ceremonies MUST be single-use, time-bounded, origin-bound NestJS transitions
+
+**Applies to:** the portal web-session identity ceremonies beyond the five
+session transitions (ADR-005, AUTH-WEB-AC-006): password recovery, account
+setup, invitation acceptance, password change (forced and voluntary) and
+step-up re-authentication; their server-owned configuration, challenge storage
+and routes; and the cookie-principal refusal of every other route that plants a
+credential or a persistent second factor
+
+**Normative:** Every ceremony is disabled unless `BFF_CEREMONIES_ENABLED` is
+exactly `true`. An enabled configuration is built only from bounded, frozen
+server values with no lifetime, limit or origin default, requires the BFF session
+runtime, and refuses to start on any invalid value; while disabled every
+ceremony route answers 503. A recovery or account-setup credential is a 256-bit
+random token whose only stored form is a keyed digest bound to its purpose; the
+token travels only in the fragment of a link the transactional-mail operation
+builds from the configured portal origin and never appears in an HTTP response,
+log, error, URL path or query. Redemption MUST apply the exact-Origin, Fetch
+Metadata, JSON-only, no-`Authorization` ceremony policy before any storage
+access, and a presented cookie is never authority. A challenge is redeemable
+once: one database compare-and-swap, evaluated against database time when the
+row lock is granted, claims only an ISSUED, unexpired challenge of that exact
+purpose whose recorded issuing origin equals the configured origin; every refusal
+(unknown, malformed, expired, consumed, superseded, wrong purpose, wrong origin)
+answers identically, and a claim is never reclaimed. Newer issuance supersedes
+the user's still-unused challenges of that purpose, a completed credential change
+supersedes all of the user's other unused challenges, and issuance is budgeted
+per account and window. A challenge binds to one user and to the keyed digest of
+the mailbox it was delivered to, so a mailbox change voids it. Redemption MUST
+run the local password policy before the claim, end every portal and native
+session of the user before the provider credential changes, give the claim back
+only when the provider definitively refused the password (up to a configured
+attempt cap) and fail the challenge permanently on any other provider outcome;
+it issues no session and clears a forced-change flag. A recovery request MUST
+answer identically for every mailbox, issue nothing for an unknown, ambiguous,
+disabled or over-budget account, and be unavailable only as a deployment fact
+(no mail provider), never an account fact. Invitation acceptance is single-use
+through the invitation row's own status compare-and-swap and time-bounded by its
+expiry; its capability travels only in the JSON body; the server creates the
+account already confirmed and bound to the invited mailbox with a server-only
+marker, a retry resumes only an account that very invitation created and only
+for the password that account holds, an account that existed beforehand is
+never taken over, and an account created for a failed acceptance is removed.
+Password change and step-up are cookie-authenticated, metered per principal, and
+MUST verify the current password through the provider password grant for the
+session's OWN address, counting the attempt in a per-account budget before the
+provider is asked and validating then ending the throwaway provider session
+without adopting it. Step-up records its proof on the cookie session's own
+provider session id. Password change MUST change the provider credential, then
+end every portal and native session, and only then mint the replacement session
+by a fresh exchange under the new principal epoch, so neither a provider that
+revokes its sessions nor one that does not can leave an old credential alive or
+strand the caller. A cookie principal MUST NOT reach any route of the refused
+registry (`web-session-refused.registry.ts`): impersonation, passkey
+registration, MFA enrolment changes and the superseded password-acknowledgement
+route are denied after cookie validation and before any read, native Bearer
+clients are unaffected, and the verification routes are not listed.
+
+**Falsified by:** a second redemption of one token that also succeeds; a claim
+that tests expiry with the application clock, omits the purpose or origin
+predicate, or reclaims a claimed row; a token, digest-free secret or link in a
+response, log, error or stored column; a recovery request whose status or body
+differs for an unknown mailbox, or that mints a link for a disabled account or
+past the budget; a redemption that changes the credential before ending sessions,
+gives a claim back after an ambiguous provider outcome, or issues a session; a
+mailbox change that leaves the old link valid; a concurrent double acceptance that
+overwrites the winner's password; an invitation that adopts an account it did not
+create; a password change or step-up that skips the current-password proof, adopts
+the throwaway provider session, or records its proof on any session but the
+caller's; a replacement session minted before the old ones are ended; or a
+registry route that a cookie principal reaches.
+
+**Why:** ADR-005 requires recovery, invitation and the credential ceremonies to be
+single-use, time-bounded and origin-bound, yet the portal performed them through
+browser Supabase calls that the web-session mode (rightly) refuses, and the one
+backend route that cleared a forced change set a new password with no proof of the
+old one. Doing them as database-backed NestJS transitions makes the races a
+proved, repeatable property of one compare-and-swap rather than of a provider's
+configuration, and the registry keeps script in the portal origin from planting a
+persistent credential through the cookie it cannot read.
+
+**Enforced by:** `backend/src/auth/bff-ceremony.store.spec.ts`,
+`backend/src/auth/bff-ceremony-config.helper.spec.ts` and
+`backend/src/auth/bff-session-crypto.helper.spec.ts`, collected by the
+backend Jest suite and the canonical backend battery of gate `[28]`. The remaining
+ceremony suites are added with the routes they prove.
+
+**Limits:** Anti-enumeration TIMING of the recovery request, the throttle budgets
+behind a shared school NAT and the `/api` rewrite's client-address forwarding are
+unmeasured and need joined endpoint and provider evidence before activation. The
+lifetimes, budgets and attempt cap are safety rails, not approved values
+(OWNER-INVITE-001 and OWNER-IDENTITY-001 are open). Backend-native MFA
+verification still works over the cookie; its enrolment changes are refused until
+OWNER-IDENTITY-001 decides them. Expired-challenge purging, OAuth, signup,
+impersonation, MFA elevation through the provider and AUTH-WEB-AC-009 detection
+signals are separate work. Invitation tokens are still stored in plaintext by the
+invitation issue path (OWNER-INVITE-001 option A hashes them).
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

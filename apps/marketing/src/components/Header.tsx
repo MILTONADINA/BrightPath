@@ -83,7 +83,7 @@ export default function Header() {
                 '&:hover': { bgcolor: '#222222' },
               }}
             >
-              Get Started
+              Sign in
             </Button>
           </Box>
 
@@ -140,7 +140,7 @@ export default function Header() {
                 }}
               >
                 <ListItemText
-                  primary="Get Started"
+                  primary="Sign in"
                   primaryTypographyProps={{ sx: { color: '#0A0A0A', fontWeight: 600 } }}
                 />
               </ListItemButton>

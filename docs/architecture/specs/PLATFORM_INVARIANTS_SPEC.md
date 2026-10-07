@@ -805,6 +805,64 @@ adjacent PostgreSQL counts beyond `Number.MAX_SAFE_INTEGER`.
 integer flow sweep and an adjacent-beyond-safe-integer mutation before this
 clause may be recorded as conforming.
 
+### INV-TRUTH-027 — A public product claim MUST be supported by the release profile
+
+**Applies to:** marketing site pages: visible and accessible copy, the page
+title and page metadata
+
+**Normative:** Public marketing copy and page metadata MUST NOT present a
+payment or communication provider, a price, plan, free tier or trial, a
+supported country, curriculum or examination body, an institution type, a
+response-time guarantee or a capability as available unless the applicable
+approved release profile enables it. A planned capability MAY be described
+only when it is unmistakably labelled planned and unavailable, without implying
+a date, price, geography or provider (`BP-TRUTH-AC-001`, `BP-PLATFORM-AC-001`).
+While no profile is approved, the draft profile in
+`docs/product/release-profiles/` is the ceiling for every such claim. The
+privacy and terms pages are legal texts that MUST be reconciled by the
+qualified legal owner (`OWNER-LEGAL-001`); until that decision they are a named
+exclusion from the mechanical check, which is not an approval of their content.
+
+**Falsified by:** while no approved profile enables the claim, gate `[21]`
+detects on any checked page or in its metadata: a named payment or
+communication provider (M-Pesa, MTN MoMo, Airtel Money, Orange Money,
+Flutterwave, Paystack, Stripe, Africa's Talking, WhatsApp and the other names
+in the vocabulary); an amount with a listed currency symbol, ISO code, local
+abbreviation or currency word, per-learner or per-period pricing, a price
+lead-in such as "plans start at", or a named plan tier; "free", "no cost", "no
+credit card" or any trial; any of the 54 African states or Western Sahara (the
+portal's country list), or a listed alias or demonym; a listed curriculum or
+examination body (KCSE, WAEC, IGCSE, Cambridge, CBC and others); a response,
+turnaround or uptime promise ("within 24 hours", "24/7", "99.9% uptime", "SLA");
+or a dated teaser ("coming soon", "Q1 2027"). Only review detects a provider,
+examination body or country outside that vocabulary, a non-African country, a
+capability or institution type presented as available, a claim inside an image,
+and wording that avoids the vocabulary; `BP-TRUTH-AC-001` governs those at the
+LB-27 review of the profile.
+
+**Why:** The launch-blocker census (LB-27) found the pricing page advertising
+a free plan, per-student prices, a 30-day trial and mobile-money acceptance, the
+features page naming KCSE, BECE, WASSCE and Africa's Talking, and page keywords
+naming three countries, while no release profile was approved and the draft
+profile enables only manual payments for one school. The first version of this
+check matched a short list of names on four pages and read three meta tags. An
+independent review then rendered four regressions it passed: a 30-day trial on
+the home page, a KES price on the pricing page, two countries on the features
+page and a country in the site-wide title.
+
+**Enforced by:** gate `[21]`, which runs `pnpm --filter marketing test:e2e`.
+Its contract cases (apps/marketing/src/lib/public-claims.test.ts) prove that
+each detected class above is caught, that today's approved copy is not, and
+that the country list mirrors the portal's. Its Playwright case "public pages
+make no claim the draft release profile does not support"
+(apps/marketing/e2e/marketing.spec.ts) applies the closed vocabulary in
+apps/marketing/src/lib/public-claims.ts to every App Router page except the two
+legal pages, and to the not-found page. It reads the title, the visible text,
+every DOM text node, every meta content value, JSON-LD, and the alt,
+aria-label, title and placeholder attributes. The gate's floors (19 contract
+and 19 browser tests) and its exact-title check fail when a case is skipped,
+renamed or deleted. Wording outside the vocabulary passes this gate.
+
 ---
 
 ## INV-MONEY — amounts, currencies, provider units
@@ -9333,7 +9391,9 @@ stable-rendering cases in `scripts/masterpiece/test_loop_learning.py` (gate
 
 **Applies to:** `BLUEPRINT.md`, its reconciliation ledger and machine manifest,
 fresh-sweep anchor readiness, frozen anchor evidence, repeat validation, and
-every `CODE-CONVERGED`, `RELEASE-READY`, or `PRODUCTION-COMPLETE` claim
+every `CODE-CONVERGED`, `RELEASE-READY`, or `PRODUCTION-COMPLETE` claim, except
+the profile-qualified release claim of the single controlled, portal-only
+first-school cohort, which owner direction D6 excludes (scope note below)
 
 **Normative:** The exact `BLUEPRINT.md` bytes MUST be content-addressed and
 partitioned deterministically at top-level chapter boundaries and, where a
@@ -9428,6 +9488,21 @@ integrity. Such a manifest is never anchor-eligible. The exact complete manifest
 and independent-review evidence MUST be copied into frozen anchor evidence and
 revalidated for every repeat. Byte coverage by a general detector is not a
 substitute for requirement extraction and reviewed disposition.
+
+Scope under recorded owner direction D6 of 2026-10-07 (recorded in
+`docs/product/DELIVERY_PLAN.md`): D6 narrows this clause, and the Applies-to
+line above records the exclusion. The complete reconciliation and
+global semantic review required here MUST gate code convergence, general
+availability and every release beyond the single controlled, portal-only
+first-school cohort. This clause does not gate that cohort's release claim,
+which `BP-DONE-AC-001` and the D6 record govern instead: an independently
+reviewed, owner-approved semantic disposition of every requirement row its
+profile enables, with every `PENDING` applicability cell in that subset
+settled (whether the subset includes the control prerequisites those rows
+depend on is open: `OWNER-DOC-001` question 4). This scope note MUST NOT relax
+anchor readiness, freeze, repeat
+validation or any falsifier of this clause; it creates no release state and
+approves no profile.
 
 **Falsified by:** freezing while the human ledger says reconciliation is
 incomplete; accepting a stale blueprint hash; assigning the blueprint to an

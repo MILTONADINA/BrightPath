@@ -1,6 +1,12 @@
 import { Container, Typography, Box, Paper, Divider } from '@mui/material';
 import Link from 'next/link';
 
+// TODO(LB-08): this legal text awaits qualified counsel for the named
+// jurisdiction. It still names payment providers, jurisdictions and retention
+// periods that no approved release profile enables. Do not edit it without that
+// review: docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md. Until then it is
+// the named exclusion in INV-TRUTH-027, not an approved claim.
+
 export const metadata = {
   title: 'Terms of Service — BrightPath',
   description:

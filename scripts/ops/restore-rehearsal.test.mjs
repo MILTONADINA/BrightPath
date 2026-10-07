@@ -375,6 +375,9 @@ describe('arguments', () => {
       [['--dump', 'a.sql.gz', '--min-tables', '-1'], /non-negative integer/],
       [['--dump', 'a.sql.gz', '--', 'cat'], /only valid after --decrypt-with/],
       [['--dump', 'a.sql.gz', '--tmpfs-size', '4x'], /expected e\.g\. 512m or 4g/],
+      [['--dump', 'a.sql.gz', '--timeout-sec', '4'], /between 5 and 86400/],
+      [['--dump', 'a.sql.gz', '--timeout-sec', '86401'], /between 5 and 86400/],
+      [['--dump', 'a.sql.gz', '--dump', 'b.sql.gz'], /--dump: given more than once/],
       [['--dump', 'a.sql.gz', '--operator', 'two\nlines'], /at most 80 printable characters/],
       [['--dump', 'a.sql.gz', '--operator', 'x'.repeat(81)], /at most 80 printable characters/],
       [
@@ -1079,6 +1082,64 @@ describe('orchestration against a stub docker', () => {
     const result = await runCli(args(ctx, ['--min-tables', '5', '--min-bytes', '100']), { env: env(ctx) });
     assert.equal(result.status, EXIT.PASS, result.stdout + result.stderr);
     assert.equal(readReceipt(ctx.receipt).floors.min_tables, 5);
+  });
+
+  test('options reach the run: image parity, tmpfs size, operator label, --json and exact counts from a file', { timeout: 90_000 }, async () => {
+    const ctx = await prepare('options');
+    const counts = track(join(ctx.dir, 'counts.json'));
+    writeFileSync(counts, JSON.stringify({ 'public.tenants': 3 }));
+    const result = await runCli(
+      args(ctx, ['--image', 'postgres:17-alpine', '--tmpfs-size', '512m', '--operator', 'owner-laptop', '--json', '--expect-counts', counts]),
+      { env: env(ctx) },
+    );
+    assert.equal(result.status, EXIT.PASS, result.stdout + result.stderr);
+    const receipt = readReceipt(ctx.receipt);
+    assert.equal(receipt.target.parity, 'non-production-image', 'any image but the production build says so');
+    assert.equal(receipt.target.image, 'postgres:17-alpine');
+    assert.equal(receipt.operator, 'owner-laptop', 'the operator label is recorded exactly as supplied');
+    assert.deepEqual(receipt.verification.expected_counts, [{ table: 'public.tenants', expected: 3, actual: 3, ok: true }]);
+    const run = stubCalls(ctx.bin).find((c) => c.cmd === 'run');
+    assert.ok(run.argv.some((a) => a.includes('size=512m')), 'the requested data directory size reached docker');
+    assert.ok(run.argv.includes('postgres:17-alpine'));
+    // --json prints the receipt itself on stdout and the human summary on stderr
+    assert.deepEqual(JSON.parse(result.stdout), receipt);
+    assert.match(result.stderr, /^PASS {2}restore rehearsal/);
+
+    const wrong = track(join(ctx.dir, 'wrong-counts.json'));
+    writeFileSync(wrong, JSON.stringify({ 'public.tenants': 4 }));
+    const mismatch = track(join(ctx.dir, 'receipt-mismatch.json'));
+    const failed = await runCli(['--dump', ctx.file, '--receipt', mismatch, '--passphrase-env', PASS_ENV_NAME, '--expect-counts', wrong], { env: env(ctx) });
+    assert.equal(failed.status, EXIT.FAIL, failed.stdout + failed.stderr);
+    assert.deepEqual(readReceipt(mismatch).failures.map((f) => f.code), ['counts-mismatch']);
+  });
+
+  test('an --expect-counts file that is not a JSON object of non-negative integers is a usage error', { timeout: 60_000 }, async () => {
+    const ctx = await prepare('badcounts');
+    const bad = [
+      ['{not json', /missing or is not valid JSON/],
+      ['[1, 2]', /expected a JSON object/],
+      ['{"public.tenants": -1}', /non-negative integers/],
+      ['{"public.tenants": 1.5}', /non-negative integers/],
+      ['{"Public.Tenants": 1}', /non-negative integers/],
+    ];
+    for (const [content, pattern] of bad) {
+      const file = track(join(ctx.dir, `bad-${randomBytes(3).toString('hex')}.json`));
+      writeFileSync(file, content);
+      const result = await runCli(['--dump', ctx.file, '--receipt', join(ctx.dir, 'never.json'), '--passphrase-env', PASS_ENV_NAME, '--expect-counts', file], { env: env(ctx) });
+      assert.equal(result.status, EXIT.USAGE, content);
+      assert.match(result.stderr, pattern, content);
+    }
+    assert.equal(existsSync(join(ctx.dir, 'never.json')), false);
+    assert.equal(stubCalls(ctx.bin).length, 0, 'nothing runs for a bad counts file');
+  });
+
+  test('a psql that reports a connection failure fails the run even when it exits 0', { timeout: 60_000 }, async () => {
+    const ctx = await prepare('psqlconn', { mode: { restoreStderr: ['psql: error: connection to server on socket "/tmp/s.PGSQL.5432" failed: No such file or directory'] } });
+    const result = await runCli(args(ctx), { env: env(ctx) });
+    assert.equal(result.status, EXIT.FAIL, result.stdout + result.stderr);
+    const receipt = readReceipt(ctx.receipt);
+    assert.ok(receipt.failures.some((f) => f.code === 'restore-process-failed'), JSON.stringify(receipt.failures));
+    assert.equal(receipt.restore.errors_total, 0, 'a connection failure is not a data diagnostic');
   });
 
   test('--decrypt-with runs the supplied filter; --keep leaves the container', { timeout: 60_000 }, async () => {

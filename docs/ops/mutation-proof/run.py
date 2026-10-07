@@ -123,6 +123,15 @@ M = [
  ('M70-spawns-allowed-after-a-signal', RUNNER, "    if (!cleanup) {\n      try {\n        stopIfStopped(supervisor);", "    if (false) {\n      try {\n        stopIfStopped(supervisor);", 'SIGINT stops the rehearsal'),
  ('M71-psql-output-not-discarded', RUNNER, "        '-o',\n        '/dev/null',", "        '-o',\n        '/tmp/rehearsal-out.txt',", 'clean restore passes'),
  ('M72-psql-context-not-suppressed', RUNNER, "'SHOW_CONTEXT=never',", "'SHOW_CONTEXT=always',", 'clean restore passes'),
+ # ---- options and inputs that only a mutation can prove are wired
+ ('M73-counts-file-not-validated', MAIN, "if (!ref || !Number.isSafeInteger(value) || value < 0) {", "if (false) {", 'expect-counts file that is not'),
+ ('M74-other-image-reported-as-production', RUN, "'matches-production-image' : 'non-production-image';", "'matches-production-image' : 'matches-production-image';", 'options reach the run'),
+ ('M75-operator-label-not-recorded', RUN, "receipt.operator = options.operator;", "receipt.operator = null;", 'options reach the run'),
+ ('M76-json-receipt-not-printed', MAIN, "  if (options.json) {", "  if (false) {", 'options reach the run'),
+ ('M77-tmpfs-size-ignored', RUNNER, "`/var/lib/postgresql/data:rw,size=${tmpfsSize}`,", "`/var/lib/postgresql/data:rw,size=4g`,", 'options reach the run'),
+ ('M78-timeout-lower-bound-dropped', CORE, "parseIntFlag('--timeout-sec', raw.timeoutSec, 5, 86_400, errors)", "parseIntFlag('--timeout-sec', raw.timeoutSec, 0, 86_400, errors)", 'refuses malformed input'),
+ ('M79-duplicate-value-flag-accepted', CORE, "      if (seen.has(key)) errors.push(badValue(name, 'given more than once'));", "      /* duplicates allowed */", 'refuses malformed input'),
+ ('M80-psql-connection-failure-ignored', RUN, "if (restored.connectionFailure || (restored.code !== 0 && !restored.streamError)) {", "if (restored.code !== 0 && !restored.streamError) {", 'connection failure'),
 ]
 
 # The target guard of the prepared staging smoke workflow (its own test file).

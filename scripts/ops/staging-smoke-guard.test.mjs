@@ -109,9 +109,12 @@ test('the owner\'s two origins pass and are the only thing exported to later ste
 });
 
 test('the same origins pass whatever their spelling: case, trailing slash', () => {
-  const result = runGuard({ STAGING_PORTAL_ORIGIN: 'https://BP-Staging-Portal.vercel.app/', PORTAL_URL_INPUT: `${OWNER.portal}/` });
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.exported, `PORTAL=${OWNER.portal}\nBACKEND=${OWNER.backend}\n`);
+  const portal = runGuard({ STAGING_PORTAL_ORIGIN: 'https://BP-Staging-Portal.vercel.app/', PORTAL_URL_INPUT: `${OWNER.portal}/` });
+  assert.equal(portal.status, 0, portal.stderr);
+  assert.equal(portal.exported, `PORTAL=${OWNER.portal}\nBACKEND=${OWNER.backend}\n`);
+  const backend = runGuard({ STAGING_BACKEND_ORIGIN: 'https://BP-Staging-Backend.vercel.app/', BACKEND_URL_INPUT: `${OWNER.backend}/` });
+  assert.equal(backend.status, 0, backend.stderr);
+  assert.equal(backend.exported, `PORTAL=${OWNER.portal}\nBACKEND=${OWNER.backend}\n`);
 });
 
 test('a valid vercel.app origin of someone else is refused for the portal, before anything is exported', () => {
@@ -152,11 +155,14 @@ test('an unset or empty owner variable fails closed, naming the variable', () =>
   assert.equal(unset.exported + empty.exported, '');
 });
 
-test('a malformed owner variable fails closed', () => {
+test('a malformed owner variable fails closed, for each of the two', () => {
   for (const bad of ['http://bp-staging-portal.vercel.app', 'https://bp-staging-portal.vercel.app/path', 'https://bp-staging-portal.example.com', 'not a url']) {
-    const result = runGuard({ STAGING_PORTAL_ORIGIN: bad });
-    assert.equal(result.status, 1, bad);
-    assert.match(result.stderr, /STAGING_PORTAL_ORIGIN is missing or is not an exact/, bad);
+    const portal = runGuard({ STAGING_PORTAL_ORIGIN: bad });
+    assert.equal(portal.status, 1, bad);
+    assert.match(portal.stderr, /STAGING_PORTAL_ORIGIN is missing or is not an exact/, bad);
+    const backend = runGuard({ STAGING_BACKEND_ORIGIN: bad });
+    assert.equal(backend.status, 1, bad);
+    assert.match(backend.stderr, /STAGING_BACKEND_ORIGIN is missing or is not an exact/, bad);
   }
 });
 

@@ -5528,7 +5528,15 @@ email-confirmation instant is a required projection field, so a projection
 without it is rejected rather than read as unconfirmed.
 A disabled or unreachable backend MUST surface as unavailable and MUST NOT fall
 back to a browser-persisted provider session, and sign-out MUST be reported
-complete only after the server confirms revocation. Both deployment configs
+complete only after the server confirms revocation. The in-memory store MUST
+publish only final outcomes: because listeners flush client data shared by
+every tab and redirect on signed-out, a refused or unauthenticated refresh, a
+lost cross-tab rotation or a reload after access expiry MUST NOT publish
+signed-out before the shared cookie's current session is re-read (and, on
+reload, before the CSRF probe and refresh); a refused principal read is final
+and settles signed-out, while an outage keeps the current state. Every
+transition request MUST be same-origin (`credentials: 'same-origin'`),
+uncached (`cache: 'no-store'`) and MUST NOT follow redirects. Both deployment configs
 MUST rewrite `/api` to the backend before the SPA fallback. With the mode
 unselected the legacy transport is unchanged.
 
@@ -5540,7 +5548,10 @@ amended); a supabase-js call in web-session mode that persists, refreshes or
 adopts a session or reaches the network; a projection field such as a token copied into
 portal state; a role fetch or cache for a principal other than the current one;
 a production-build web-session user whose provider row confirms the email but
-who is stopped at the email-verification gate;
+who is stopped at the email-verification gate; a lost cross-tab rotation or a
+reload after access expiry that notifies signed-out while the cookie is live
+(which flushed the shared offline queue and read stores until this clause was
+amended); a transition fetch that may be cached or follows a redirect;
 a 503 that leads to a Supabase sign-in; a local sign-out presented as complete
 while the server session may remain; or an SPA rewrite that precedes `/api`.
 

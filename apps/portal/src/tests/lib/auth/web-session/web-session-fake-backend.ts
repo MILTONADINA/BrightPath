@@ -48,7 +48,16 @@ export class FakeBffBackend {
   leakTokens = false;
   accessExpired = false;
   emailConfirmedAt: string | null = EMAIL_CONFIRMED_AT;
-  readonly calls: Array<{ route: string; method: string; csrf: string | null }> = [];
+  /** Routes answered 403 'Web session request refused' (e.g. a retired-key cookie). */
+  readonly refused = new Set<string>();
+  readonly calls: Array<{
+    route: string;
+    method: string;
+    csrf: string | null;
+    credentials: RequestInit['credentials'];
+    cache: RequestInit['cache'];
+    redirect: RequestInit['redirect'];
+  }> = [];
   private readonly sessions = new Map<string, ServerSession>();
   private readonly history = new Map<string, ServerSession>();
   private sequence = 0;
@@ -113,9 +122,17 @@ export class FakeBffBackend {
     const route = input.replace('/api/v1/auth/web-session/', '');
     const headers = new Headers(init.headers);
     const csrf = headers.get('X-BP-CSRF');
-    this.calls.push({ route, method: String(init.method), csrf });
+    this.calls.push({
+      route,
+      method: String(init.method),
+      csrf,
+      credentials: init.credentials,
+      cache: init.cache,
+      redirect: init.redirect,
+    });
     if (!input.startsWith('/api/v1/auth/web-session/')) throw new Error(`unexpected ${input}`);
-    if (headers.has('Authorization')) return this.json(403, { message: 'Web session request refused' });
+    if (headers.has('Authorization') || this.refused.has(route))
+      return this.json(403, { message: 'Web session request refused' });
     if (!this.available) return this.json(503, { message: 'Web session sign-in is disabled' });
     const active = this.jar ? this.sessions.get(this.jar) : undefined;
     switch (route) {

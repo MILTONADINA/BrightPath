@@ -200,6 +200,101 @@ describe('web-session store (INV-SEC-028, AUTH-WEB-AC-001 unit canaries)', () =>
     expect(await tabA.bootstrap()).toBe('signed-out');
   });
 
+  /** Every notification a listener sees, as the status it reads at that moment. */
+  function observe(tab: WebSessionStore): string[] {
+    const seen: string[] = [];
+    tab.subscribe(() => seen.push(tab.snapshot().status));
+    return seen;
+  }
+
+  it('never publishes signed-out while recovering a cross-tab rotation it lost', async () => {
+    // No channel: B has not heard A's notice when its own refresh is refused.
+    const tabA = store();
+    const tabB = store();
+    await tabA.login(EMAIL, PASSWORD);
+    expect(await tabB.bootstrap()).toBe('signed-in');
+    const seen = observe(tabB);
+    expect(await tabA.refresh()).toBe(true);
+    expect(await tabB.refresh()).toBe(true);
+    expect(backend.calls.slice(-2).map((call) => call.route)).toEqual(['refresh', 'current']);
+    // Same principal throughout: listeners (and their client-data flush) never fire.
+    expect(seen).toEqual([]);
+    expect(await tabB.getCsrfToken()).toBe(csrfFor(backend.jar!));
+  });
+
+  it('never publishes signed-out while a reload recovers an expired access token', async () => {
+    await store().login(EMAIL, PASSWORD);
+    backend.accessExpired = true;
+    const reloaded = store();
+    const seen = observe(reloaded);
+    expect(await reloaded.bootstrap()).toBe('signed-in');
+    expect(seen).toEqual(['signed-in']);
+  });
+
+  it('lets a reload that loses the refresh claim to another reloaded tab adopt the winner', async () => {
+    await store().login(EMAIL, PASSWORD);
+    backend.accessExpired = true;
+    const [first, second] = [store(), store()];
+    const seen = [observe(first), observe(second)];
+    expect(await Promise.all([first.bootstrap(), second.bootstrap()])).toEqual([
+      'signed-in',
+      'signed-in',
+    ]);
+    expect(backend.routeCount('refresh')).toBe(2); // one rotation, one refused claim
+    expect(seen).toEqual([['signed-in'], ['signed-in']]);
+    expect(await first.getCsrfToken()).toBe(csrfFor(backend.jar!));
+    expect(await second.getCsrfToken()).toBe(csrfFor(backend.jar!));
+  });
+
+  it('settles a refused principal read (403, e.g. a retired-key cookie) as signed out', async () => {
+    await store().login(EMAIL, PASSWORD);
+    backend.refused.add('current');
+    const reloaded = store();
+    const seen = observe(reloaded);
+    expect(await reloaded.bootstrap()).toBe('signed-out');
+    expect(seen).toEqual(['signed-out']);
+    expect(backend.routeCount('refresh')).toBe(0);
+  });
+
+  it('publishes signed-out once, only after a refused refresh is confirmed by the principal read', async () => {
+    const tab = store();
+    await tab.login(EMAIL, PASSWORD);
+    const seen = observe(tab);
+    backend.refused.add('refresh');
+    backend.refused.add('current');
+    expect(await tab.refresh()).toBe(false);
+    expect(backend.calls.slice(-2).map((call) => call.route)).toEqual(['refresh', 'current']);
+    expect(seen).toEqual(['signed-out']);
+  });
+
+  it('keeps the session through a refresh outage instead of treating it as sign-out', async () => {
+    const tab = store();
+    await tab.login(EMAIL, PASSWORD);
+    const seen = observe(tab);
+    backend.available = false;
+    expect(await tab.refresh()).toBe(false);
+    expect(seen).toEqual([]);
+    expect(tab.snapshot().status).toBe('signed-in');
+  });
+
+  it('sends every transition request same-origin, uncached and without following redirects', async () => {
+    const tab = store();
+    await tab.bootstrap();
+    await tab.login(EMAIL, PASSWORD);
+    await tab.refresh();
+    await tab.logout();
+    expect(new Set(backend.calls.map((call) => call.route))).toEqual(
+      new Set(['current', 'csrf', 'login', 'refresh', 'logout']),
+    );
+    for (const call of backend.calls) {
+      expect(call).toMatchObject({
+        credentials: 'same-origin',
+        cache: 'no-store',
+        redirect: 'error',
+      });
+    }
+  });
+
   it('treats a revoked session as signed out at the next refresh', async () => {
     const tab = store();
     await tab.login(EMAIL, PASSWORD);

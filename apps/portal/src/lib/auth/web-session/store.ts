@@ -84,7 +84,12 @@ export class WebSessionStore {
     }
   }
 
-  /** Adopt a server-confirmed session, or apply a definitive refusal. */
+  /**
+   * Adopt a server-confirmed session, or apply a definitive refusal; an outage
+   * keeps state. Called only with FINAL outcomes: a refusal that a re-read of
+   * the shared cookie could still overturn is never published, because every
+   * listener treats signed-out as real (client-data flush, redirect).
+   */
   #settle(result: WebSessionResult): boolean {
     if (result.kind === 'session') {
       this.#set('signed-in', result.session);
@@ -110,24 +115,27 @@ export class WebSessionStore {
   }
 
   async #bootstrap(): Promise<WebSessionStatus> {
-    const current = await this.api.current();
-    if (this.#settle(current)) return this.#status;
-    if (current.kind === 'unauthenticated') {
+    let outcome: WebSessionResult = await this.api.current();
+    let rotated = false;
+    if (outcome.kind === 'unauthenticated') {
       // `current` 401s once the provider access token expired; a still-valid
       // cookie refreshes through the explicit transition (ADR-005).
       const csrf = await this.api.csrf();
-      if (csrf.kind === 'csrf') {
-        const refreshed = await this.api.refresh(csrf.csrfToken);
-        if (this.#settle(refreshed)) {
-          this.#post('rotated');
-          return this.#status;
-        }
-        if (refreshed.kind === 'unavailable' || refreshed.kind === 'throttled')
-          this.#set('unavailable', null);
+      if (csrf.kind !== 'csrf') outcome = csrf;
+      else {
+        outcome = await this.api.refresh(csrf.csrfToken);
+        rotated = outcome.kind === 'session';
+        // A concurrent reload in another tab may have won the rotation: the
+        // shared cookie is the answer, not this tab's losing claim.
+        if (outcome.kind === 'unauthenticated' || outcome.kind === 'refused')
+          outcome = await this.api.current();
       }
-      return this.#status;
     }
-    this.#set('unavailable', null);
+    if (this.#settle(outcome)) {
+      if (rotated) this.#post('rotated');
+    } else if (outcome.kind === 'unavailable' || outcome.kind === 'throttled') {
+      this.#set('unavailable', null);
+    }
     return this.#status;
   }
 
@@ -172,13 +180,15 @@ export class WebSessionStore {
     const csrf = this.#session?.csrfToken ?? (await this.#probe());
     if (!csrf) return this.#settle(await this.api.current());
     const result = await this.api.refresh(csrf);
-    if (this.#settle(result)) {
+    if (result.kind === 'session') {
+      this.#set('signed-in', result.session);
       this.#post('rotated');
       return true;
     }
     if (result.kind === 'unavailable' || result.kind === 'throttled') return false;
     // 401 (lost a concurrent claim) or 403 (CSRF bound to a handle another tab
-    // already rotated): the shared cookie may already carry a fresh session.
+    // already rotated): the shared cookie may already carry a fresh session,
+    // so nothing is published until that re-read settles the outcome.
     return this.#settle(await this.api.current());
   }
 

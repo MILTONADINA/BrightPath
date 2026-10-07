@@ -32,7 +32,12 @@ backend cannot sign in; a legacy build is unchanged.
   'same-origin'`, `cache: 'no-store'`, `redirect: 'error'`); an in-memory store
   (bootstrap = `current`, then CSRF probe + refresh after access expiry;
   single-flight refresh; a tab that lost a cross-tab rotation re-reads the
-  shared cookie's session; `logout` clears local state only after the server
+  shared cookie's session (**correction, independent review 2026-10-07:** it
+  first published signed-out, which through AuthProvider flushed the shared
+  offline queue and read stores and dropped the user, and a reload after access
+  expiry did the same with a redirect flash; the store test checked only the
+  final snapshot. Fixed in the review-fix round, see `DELIVERY_PLAN.md`);
+  `logout` clears local state only after the server
   confirms; BroadcastChannel notices carry no credential, CSRF or identity);
   the browser Supabase guard; the token-free `User` shape.
 - `supabase-client.ts` in web-session mode: no persistence (no-op storage),

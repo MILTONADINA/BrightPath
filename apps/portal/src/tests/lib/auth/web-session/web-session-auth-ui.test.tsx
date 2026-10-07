@@ -6,16 +6,18 @@
  * a mocked backendApi. Not browser evidence.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Route, Routes } from 'react-router-dom';
 import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import type { AuthContextType } from '@/contexts/auth-types';
 import { supabase } from '@/lib/auth/supabase-client';
-import { getWebSessionStore } from '@/lib/auth/web-session/store';
+import { createWebSessionApi } from '@/lib/auth/web-session/api';
+import { getWebSessionStore, WebSessionStore } from '@/lib/auth/web-session/store';
 import { offlineQueue } from '@/lib/offline/offlineQueue';
 import {
   CANARIES,
+  csrfFor,
   EMAIL,
   FakeBffBackend,
   JWT_SHAPE,
@@ -79,6 +81,8 @@ vi.mock('@/lib/offline/offlineStorage', () => ({
   offlineStorage: { clearAll: vi.fn().mockResolvedValue(undefined) },
   STORES: {},
 }));
+
+const settle = () => new Promise((done) => setTimeout(done, 20));
 
 describe('portal sign-in UI and auth state in web-session mode (AUTH-WEB-AC-001 unit canaries)', () => {
   let backend = new FakeBffBackend();
@@ -177,5 +181,33 @@ describe('portal sign-in UI and auth state in web-session mode (AUTH-WEB-AC-001 
     expect(getWebSessionStore().snapshot().status).toBe('signed-out');
     expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     expect(businessCalls).not.toContainEqual({ method: 'POST', url: '/auth/session/login' });
+  });
+
+  it('recovers a cross-tab rotation it lost without flushing client data or dropping the user', async () => {
+    await renderPortalAt('/dashboard');
+    await act(async () => {
+      expect((await auth!.signIn(EMAIL, PASSWORD)).error).toBeNull();
+    });
+    await waitFor(() => expect(auth?.profile?.id).toBe(USER_ID));
+    vi.mocked(offlineQueue.clearAll).mockClear();
+    rendered.length = 0;
+
+    // Another tab (its own store over the shared cookie jar, no channel notice
+    // yet) rotates first, so this tab's refresh carries a stale CSRF value.
+    const otherTab = new WebSessionStore(createWebSessionApi(backend.fetch), null);
+    expect(await otherTab.bootstrap()).toBe('signed-in');
+    expect(await otherTab.refresh()).toBe(true);
+    await act(async () => {
+      await auth!.refreshToken();
+      await settle();
+    });
+
+    expect(backend.calls.slice(-2).map((call) => call.route)).toEqual(['refresh', 'current']);
+    // A transient signed-out would have flushed the shared IndexedDB queue,
+    // read stores and query cache, and rendered the user as signed out.
+    expect(offlineQueue.clearAll).not.toHaveBeenCalled();
+    expect(rendered).not.toContain(null);
+    expect(auth?.user?.id).toBe(USER_ID);
+    expect(await getWebSessionStore().getCsrfToken()).toBe(csrfFor(backend.jar!));
   });
 });

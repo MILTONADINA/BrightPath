@@ -14,8 +14,9 @@ Usage (from anywhere inside the repository; needs node and gpg, no Docker):
                                                          # target text still occurs once
 
 It refuses to start when a file it mutates has uncommitted changes, so the
-restore can never overwrite work. If a run is killed half way, `git diff
-scripts/ops` shows the mutation; discard it with `git restore <file>`. Never
+restore can never overwrite work. SIGINT, SIGTERM and SIGHUP restore the file
+before exiting; only SIGKILL (or a power cut) can leave a mutation applied, and
+then `git diff scripts/ops` shows it: discard it with `git restore <file>`. Never
 commit while it runs (run it in a scratch worktree if you keep working). Output
 is one JSON object per line; the committed record of the full run is
 results-2026-10-07.jsonl. Use `python3 -B` so no bytecode directory appears.
@@ -23,6 +24,7 @@ results-2026-10-07.jsonl. Use `python3 -B` so no bytecode directory appears.
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 
@@ -162,6 +164,12 @@ def run_tests(pattern, test):
     return p.returncode, num("tests"), num("pass"), num("fail"), failing[:4]
 
 
+def _terminate(signum, _frame):
+    """SIGTERM and SIGHUP end the process without unwinding by default, which would leave
+    the mutation applied; turn them into an exit that runs the `finally` that restores."""
+    raise SystemExit(128 + signum)
+
+
 def check():
     """Every target text must occur exactly once; ids must be unique and numbered 1..N."""
     problems = 0
@@ -214,6 +222,8 @@ def main(selected):
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, _terminate)
+    signal.signal(signal.SIGHUP, _terminate)
     args = sys.argv[1:]
     if args == ["--check"]:
         sys.exit(check())

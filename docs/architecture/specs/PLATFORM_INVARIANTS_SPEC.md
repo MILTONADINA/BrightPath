@@ -4773,6 +4773,9 @@ any object in the tenant.
 `apps/portal/src/tests/lib/api/assignments.test.ts`,
 `apps/portal/src/tests/components/courses/UploadMaterialDialog.test.tsx` (the
 real retry policy against a model of the idempotency interceptor),
+`apps/portal/src/tests/pages/teacher/CreateAssignmentAttachments.test.tsx`
+(the teacher edit form renders the read view and opens only a minted
+capability),
 `backend/src/auth/assignable-role-reachability.spec.ts` (binding routes found
 from their body DTOs; each admitted role must reach both lifecycle routes),
 `backend/src/openapi-request-body-contract.spec.ts` (opaque-id JSON bodies;

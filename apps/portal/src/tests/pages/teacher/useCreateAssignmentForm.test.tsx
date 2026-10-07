@@ -205,4 +205,18 @@ describe('useCreateAssignmentForm.onSubmit', () => {
       'class-section-10',
     ]);
   });
+
+  // INV-STORAGE-006: an existing attachment is deleted by its row id; no
+  // storage path exists on the read view and none is sent.
+  it('deletes an existing attachment by its row id only', async () => {
+    deleteMutateAsync.mockClear();
+    const { result } = renderHook(() => useCreateAssignmentForm(), { wrapper });
+
+    await result.current.handleDeleteExistingFile('attachment-7');
+
+    expect(deleteMutateAsync).toHaveBeenCalledWith({
+      fileId: 'attachment-7',
+      fileType: 'assignment',
+    });
+  });
 });

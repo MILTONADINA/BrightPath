@@ -3,11 +3,10 @@
  *
  * These mirror the runtime payload returned by `useAssignment`
  * (`assignmentsApi.fetchAssignmentWithFiles`) and `useStudentSubmission`
- * (`assignmentsApi.fetchStudentSubmission`). The canonical aliases in
- * `@/types/database` (e.g. `AssignmentFile = { name; url; type; size }`)
- * do not match the actual API shape that the components render against —
- * the API returns `file_name`, `file_url`, `file_size`, `storage_path`,
- * etc. So we describe the real shape here.
+ * (`assignmentsApi.fetchStudentSubmission`). Attachments are the backend's
+ * INV-STORAGE-006 read views — `{ id, fileId, name, url, type, size,
+ * ingestState }`, the same shape as `@/types/evidence-file` — never
+ * `file_name`, `file_url` or `storage_path`.
  *
  * Use these in `StudentAssignmentInfo`, `StudentAssignmentSubmission`, and
  * `StudentAssignmentFeedback` to replace `any` props.

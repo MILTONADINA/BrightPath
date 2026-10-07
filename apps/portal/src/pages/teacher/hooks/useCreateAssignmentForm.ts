@@ -202,15 +202,10 @@ export function useCreateAssignmentForm() {
     setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleDeleteExistingFile = async (
-    fileId: string,
-    storagePath: string
-  ) => {
-    await deleteFile.mutateAsync({
-      fileId,
-      fileType: "assignment",
-      storagePath,
-    });
+  // INV-STORAGE-006: the attachment row id is the only handle; the backend
+  // decides what happens to the bytes.
+  const handleDeleteExistingFile = async (attachmentId: string) => {
+    await deleteFile.mutateAsync({ fileId: attachmentId, fileType: "assignment" });
   };
 
   const onSubmit = async (data: AssignmentFormData) => {

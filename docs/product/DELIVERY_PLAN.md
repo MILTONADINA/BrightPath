@@ -435,3 +435,164 @@ ingestion through canonical `file_records` with the USABLE gate; drop
 `FileResponseDto.path` once the course-material flow keys on the file id; then
 a scanner policy version under `OWNER-FILE-001`. No production action,
 qualifying sweep or completion claim follows from this checkpoint.
+
+### D3-FILE checkpoint — 2026-10-07
+
+Branch `feature/d3-file-lifecycle`, on top of `5504e3d78`. State:
+**`FIXED-NOT-LIVE`**. Six commits deliver the code items of the previous
+"Current immediate next" in repository code, with unit, mutation, real-database
+and portal/native proof. Nothing is deployed. Item order followed owner
+decision D3.6 (portal-only first cohort): backend and portal first, Flutter
+after. The first item of that list (verify `list()` eTag on the production
+bucket, apply the file migrations, deploy) needs production authority and
+remains open below.
+
+Commits: `da07c68cf` (shared binding primitive + new clause INV-STORAGE-006),
+`7397087e1` (assignment/submission evidence), `8ab9b08b5` (course materials +
+download IDOR), `ef2491976` (documents + the getPublicUrl writer retired),
+`ec63612c9` (`FileResponseDto.path` removed), `59dd2746c` (Flutter
+`attachmentFileId` + retryable not-ready).
+
+**Closed, with the clause each change satisfies.** INV-STORAGE-006 (new,
+written before the fix): business evidence is the caller's own USABLE
+canonical upload, named by opaque id. `requireAttachableOwnedFile` checks
+tenant + uploader + category + not deleted, allows one bounded inspection,
+then answers USABLE, `FILE.REJECTED` (422) or the retryable `FILE.NOT_READY`
+(409). `bindFileToEntity` is one conditional UPDATE whose row lock serializes
+concurrent attaches: a replay returns the one business row, and an attach to a
+second resource gets `FILE.ALREADY_ATTACHED` (409). `createWithBoundFile`
+does the same for create-with-file rows: it inserts and binds in one
+transaction, and a lost-response replay returns the bound row.
+`resolveEvidenceLinks` runs only after the domain has authorized its own
+resource. It mints only for a usable record bound to that resource (or the
+uploader's unbound record for pre-binding material rows), or for a key with no
+record that has the retired writer's exact legacy shape (tagged
+`legacy-preinspection-unscanned`). It never returns a provider path.
+Domain deletes retire the bound record in the same transaction. They purge a
+legacy object fail-closed. They never purge bytes behind another record's
+key.
+
+- **Assignments.** `POST /assignments/:id/files` and
+  `/assignments/submissions/:id/files` take JSON `{fileId}`. Resource
+  authorization runs first: grading, student ownership and the graded lock are
+  unchanged. Reads stop returning `url: file_path`. The multipart writer and its
+  `getPublicUrl` are gone.
+- **Course materials.** Security fix: `GET /lms/materials/:id/download` signed
+  `material.file_url || filePath` after only a tenant-prefix check. Both create
+  routes also stored a client-supplied path or URL. Any material author could
+  therefore mint a read capability for any object in the tenant, or destroy it
+  by deleting the material. Now both create routes take `file_id`. The
+  download route drops `filePath` and resolves through the evidence links.
+  Learners to whom a material is published can now download it through
+  `authorizeLmsMaterialRead`; the student page used to `window.open` the raw
+  stored path. Every material read returns `file_url: null` plus `has_file`.
+  `POST /lms/materials/upload` is retired.
+- **Documents.** `POST /documents` takes JSON `{file_id, …}`.
+  `POST /documents/upload-file` is retired. Download mints only for the bound
+  record or a legacy `uploads/{tenant}/documents/` object; the old parser
+  would sign any bucket named in the stored URL. Soft delete retires the bound
+  record.
+- `putStorageObject` is deleted. A Semgrep invariant,
+  `brightpath-no-public-url-for-uploaded-evidence`, forbids `getPublicUrl` in
+  the evidence modules.
+- **INV-STORAGE-005 (strengthened).** No reservation, confirmation or read
+  response carries the provider path; `FileResponseDto.path` and the portal
+  `FileRecord.path` are removed. On the client: a confirmed upload that is not
+  yet usable stays queued and retryable, and a rejected one dead-letters.
+- **INV-AUTHZ-030.** The Flutter chat reconcile sends `attachmentFileId`.
+  `GET /files/:id` readiness is read from `ingestState`. Foreground not-ready
+  now calls `touchAttempt`, so no retry is spent and the user is told the
+  upload is queued; before, it fell into the catch-all and was marked failed.
+- **Portal.** Uploads confirm without entity binding. `attachWhenReady`
+  retries only `FILE.NOT_READY`, on a 1/2/4/8 s backoff.
+
+Evidence (commands run in this clone at `59dd2746c`; Node 26, Flutter 3.47.4
+against the pinned 3.44.2):
+- **Backend jest.** `npx jest src/files src/assignments src/lms src/academic
+  src/teacher src/content src/messages src/common`: 218 suites, 3183 passed.
+- **Real database.** `postgres:17-alpine`, the lifecycle suite: 18/18 (runner
+  floor 12 → 18). It covers a `pg_stat_activity`-observed lock wait for two
+  concurrent attaches on a proof table, the real `attachSubmissionEvidence` on
+  the verbatim baseline `submission_files` table, and two concurrent material
+  creates on the verbatim `course_materials` table (one row; the loser rolled
+  back with `FILE.ALREADY_ATTACHED`; a later replay returns the winner).
+- **Mutation proofs**, each restored byte-identical and green: about 30
+  across backend, PG, portal, Flutter and Semgrep. They include bind without
+  USABLE, uploader or binding condition; reads without the USABLE gate,
+  binding check or legacy prefix; replay without the existing-row lookup;
+  bind outside the create transaction (PG); reads returning the stored key or
+  `file_path`; download signing a raw locator; DTOs accepting `file_path` or
+  `file_url`; learner read without the audience predicate; delete purging a
+  foreign key or not retiring; `path` reprojected; portal retrying every
+  error or sending a path; Flutter `attachmentUrl`, not-ready branch, state
+  parsing and dead-letter branch; and an injected `getPublicUrl`.
+- **Static gates.** `npx tsc --noEmit -p tsconfig.build.json` → 0; eslint
+  clean on every touched file; `check-openapi-freshness` PASS; response-schema
+  ratchet sealed with three closed omissions; semgrep invariants 0/0;
+  `check-spec-traceability` PASS (243 clauses); god-files and
+  unbounded-query subgates PASS.
+- **Portal.** Vitest over the touched suites: 132 files / 730 tests, plus the
+  teacher pages: 45 / 211. `tsc -p tsconfig.app.json`: 2824 errors (base 2825).
+- **Flutter.** `test/core/services`, `core/offline`, `features/messaging` and
+  `shared`: 849 passed. `flutter analyze` on the changed files: no issues.
+- **Canonical backend battery.** Run once at this checkpoint's HEAD; its
+  receipt is reported with the lane result.
+
+Pre-existing at base `5504e3d78`, identical here, not attributed to this work:
+- `npm run lint:ci` has 2 prettier errors in
+  `src/auth/bff-session-lifecycle.helper.spec.ts` (same bytes and same
+  prettier 3.9.6 at base).
+- The portal diagnostic-identity ratchet fails at base too. It shows the
+  Sentry `reporter.ts` `setLevel` identity, plus one identity whose
+  message truncation flips between runs (`MarkAttendance.tsx` /
+  `indexedDB.test.ts`); the diagnostics themselves are byte-identical to base.
+- The legacy Dart SDK check (`regenerate_contract_apis.sh --check`) is red at
+  base in this environment: the generated package resolves analyzer 14.5.0
+  against build_runner 2.16.1. The SDK was therefore not regenerated. Its
+  models are stale for the assignment attach DTOs, the material/document
+  `file_id` fields, the retired upload routes and the removed
+  `FileResponseDto.path`. Flutter calls none of these through the SDK.
+
+Also carried over from the previous checkpoint: gate 43's pending-schema list
+and gate 17's stop in the BFF PostgreSQL suite (the file suite was proven
+standalone).
+
+Product-visible consequence that needs a decision: the canonical `document`
+category admits only pdf/jpeg/png. The Document Manager used to accept any
+type through multipart; it now declares that list in its file input. Course
+materials already had this limit through the presigned flow. Office formats are
+signature-verifiable by `sig-v1`, but widening the category is a policy choice
+(`OWNER-FILE-001` / release profile), not made here.
+
+Not closed:
+- Production preconditions are unchanged. The two pending file migrations
+  (`20260817011000`, `20260929120000`) must be applied before this backend
+  deploys, and the production bucket's `list()` must be shown to carry `eTag`.
+  Deploy portal and backend from one HEAD: older portals' multipart and
+  `file_path` calls now 400.
+- The legacy Dart SDK is not regenerated.
+- The shared-resources library (client-chosen path, `shared-resources` bucket
+  served by `getPublicUrl`) and student photos (`@/lib/api/storage`) are
+  outside this lane's list and still violate INV-STORAGE-003's
+  client-chosen-path rule.
+- The avatar reconcile still stores a 1-hour signed URL.
+- Legacy `lms-materials` objects carry no material id in their key, so a
+  legacy key can only be bound to its tenant.
+- The `verification-gatekeeper` review is open (no agent runner in this lane).
+- No `state.json` round entry or graph receipt was written (the live
+  repository is locked by a registered check).
+
+**Current immediate next:**
+1. Production (owner authority): verify `eTag` on the production bucket's
+   `list()`; apply the two pending file migrations; deploy backend and portal
+   from one HEAD.
+2. Pin the legacy Dart SDK generator toolchain, then regenerate through
+   `regenerate_contract_apis.sh --write`.
+3. Decide the `document` category formats under `OWNER-FILE-001` / the release
+   profile.
+4. Sweep shared resources, student photos and the avatar reconcile under
+   INV-STORAGE-003/006.
+5. Introduce a scanner policy version under `OWNER-FILE-001`.
+
+No production action, qualifying sweep or completion claim follows from this
+checkpoint.

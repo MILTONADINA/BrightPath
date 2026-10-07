@@ -17,6 +17,7 @@ part 'bff_web_principal_dto.g.dart';
 /// * [tenantId]
 /// * [scope]
 /// * [mustChangePassword] - Forced password change is pending
+/// * [emailConfirmedAt] - Instant the identity provider confirmed the account's email, read from its account row; null while unconfirmed
 @BuiltValue()
 abstract class BffWebPrincipalDto
     implements Built<BffWebPrincipalDto, BffWebPrincipalDtoBuilder> {
@@ -36,6 +37,10 @@ abstract class BffWebPrincipalDto
   /// Forced password change is pending
   @BuiltValueField(wireName: r'mustChangePassword')
   bool get mustChangePassword;
+
+  /// Instant the identity provider confirmed the account's email, read from its account row; null while unconfirmed
+  @BuiltValueField(wireName: r'emailConfirmedAt')
+  DateTime? get emailConfirmedAt;
 
   BffWebPrincipalDto._();
 
@@ -92,6 +97,13 @@ class _$BffWebPrincipalDtoSerializer
       object.mustChangePassword,
       specifiedType: const FullType(bool),
     );
+    yield r'emailConfirmedAt';
+    yield object.emailConfirmedAt == null
+        ? null
+        : serializers.serialize(
+            object.emailConfirmedAt,
+            specifiedType: const FullType.nullable(DateTime),
+          );
   }
 
   @override
@@ -165,6 +177,16 @@ class _$BffWebPrincipalDtoSerializer
                   )
                   as bool;
           result.mustChangePassword = valueDes;
+          break;
+        case r'emailConfirmedAt':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
+          if (valueDes == null) continue;
+          result.emailConfirmedAt = valueDes;
           break;
         default:
           unhandled.add(key);

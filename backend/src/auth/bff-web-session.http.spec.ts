@@ -44,6 +44,7 @@ const secret = 'isolated-http-jwt-test-key-not-production';
 const userId = '20000000-0000-4000-8000-000000000001';
 const tenantId = '30000000-0000-4000-8000-000000000001';
 const email = 'teacher@school.example';
+const confirmedAt = new Date('2026-09-01T08:00:00.000Z');
 const effect = jest.fn();
 type Row = {
   id: string;
@@ -301,8 +302,19 @@ describe('BFF web session endpoints over HTTP', () => {
       require_mfa: false,
     });
     prisma.user_mfa.findFirst.mockResolvedValue(null);
-    prisma.$queryRaw.mockImplementation((query: { values?: unknown[] }) =>
-      Promise.resolve(query.values?.[0] === email ? [{ id: userId }] : []),
+    // auth.users serves the private login lookup and the provider-authoritative
+    // email confirmation read; each answers only its own statement.
+    prisma.$queryRaw.mockImplementation(
+      (query: { text?: string; values?: unknown[] }) =>
+        Promise.resolve(
+          query.text?.includes('email_confirmed_at')
+            ? query.values?.[0] === userId
+              ? [{ email_confirmed_at: confirmedAt }]
+              : []
+            : query.values?.[0] === email
+              ? [{ id: userId }]
+              : [],
+        ),
     );
     transport.mockImplementation((url) => {
       seq += 1;
@@ -398,6 +410,7 @@ describe('BFF web session endpoints over HTTP', () => {
       tenantId,
       scope: 'tenant',
       mustChangePassword: false,
+      emailConfirmedAt: confirmedAt.toISOString(),
     });
     expect(res.body.csrfToken).toBe(policy.csrfToken(handle));
     expect(Object.keys(res.body).sort()).toEqual(
@@ -492,6 +505,9 @@ describe('BFF web session endpoints over HTTP', () => {
       .set({ ...browser, Cookie: `${BFF_COOKIE}=${handle}` })
       .expect(200);
     expect(current.body.principal.userId).toBe(userId);
+    expect(current.body.principal.emailConfirmedAt).toBe(
+      confirmedAt.toISOString(),
+    );
     expect(current.body.csrfToken).toBe(policy.csrfToken(handle));
     expect(current.headers['set-cookie']).toBeUndefined();
     const ordinary = await request(baseUrl)

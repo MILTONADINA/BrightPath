@@ -281,6 +281,8 @@ interface Account {
   userId: string;
   tenantId: string;
   email: string;
+  /** auth.users.email_confirmed_at as seeded (the provider's own row). */
+  confirmedAt: Date;
 }
 
 describePg('ADR-005 web session endpoints over HTTP on real PostgreSQL', () => {
@@ -416,10 +418,12 @@ describePg('ADR-005 web session endpoints over HTTP on real PostgreSQL', () => {
       userId: randomUUID(),
       tenantId: randomUUID(),
       email: `teacher-${randomUUID().slice(0, 8)}@school.example`,
+      confirmedAt: new Date('2026-09-01T08:00:00.000Z'),
     };
     await owner.query(
-      `INSERT INTO auth.users(id,email,is_anonymous,is_sso_user) VALUES($1,$2,false,false)`,
-      [account.userId, account.email],
+      `INSERT INTO auth.users(id,email,is_anonymous,is_sso_user,email_confirmed_at)
+         VALUES($1,$2,false,false,$3)`,
+      [account.userId, account.email, account.confirmedAt],
     );
     await owner.query(
       `INSERT INTO public.tenants(id,name,type,slug,country_code,status,is_active)
@@ -622,10 +626,23 @@ describePg('ADR-005 web session endpoints over HTTP on real PostgreSQL', () => {
       tenantId: account.tenantId,
       scope: 'tenant',
       mustChangePassword: false,
+      emailConfirmedAt: account.confirmedAt.toISOString(),
     });
     const read = await current(b, handle).expect(200);
     expect(read.body.principal.userId).toBe(account.userId);
+    expect(read.body.principal.emailConfirmedAt).toBe(
+      account.confirmedAt.toISOString(),
+    );
     expect(read.body.csrfToken).toBe(signedIn.body.csrfToken);
+    // INV-SEC-028: the provider's own row is read live, never cached; an
+    // unconfirmed account projects null so the portal gate still applies.
+    await owner.query(
+      'UPDATE auth.users SET email_confirmed_at=NULL WHERE id=$1',
+      [account.userId],
+    );
+    expect(
+      (await current(a, handle).expect(200)).body.principal.emailConfirmedAt,
+    ).toBeNull();
     const principal = await http(b)
       .get('/bff-pg-fixture/principal')
       .set(withCookie(handle))

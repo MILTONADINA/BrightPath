@@ -10,6 +10,8 @@ export interface WebSessionPrincipal {
   tenantId: string | null;
   scope: 'identity' | 'tenant';
   mustChangePassword: boolean;
+  /** Provider-confirmed email instant read by the backend; null while unconfirmed. */
+  emailConfirmedAt: string | null;
 }
 
 export interface WebSession {
@@ -52,7 +54,7 @@ export function parseCsrfToken(body: unknown): string | null {
 
 function parsePrincipal(value: unknown): WebSessionPrincipal | null {
   if (!isRecord(value)) return null;
-  const { userId, email, tenantId, scope, mustChangePassword } = value;
+  const { userId, email, tenantId, scope, mustChangePassword, emailConfirmedAt } = value;
   if (
     typeof userId !== 'string' ||
     !UUID.test(userId) ||
@@ -60,10 +62,19 @@ function parsePrincipal(value: unknown): WebSessionPrincipal | null {
     (tenantId !== null && (typeof tenantId !== 'string' || !UUID.test(tenantId))) ||
     (scope !== 'identity' && scope !== 'tenant') ||
     (scope === 'tenant') !== (tenantId !== null) ||
-    typeof mustChangePassword !== 'boolean'
+    typeof mustChangePassword !== 'boolean' ||
+    // Required: a projection without it must not read as "unconfirmed".
+    (emailConfirmedAt !== null && instant(emailConfirmedAt) === null)
   )
     return null;
-  return { userId, email, tenantId, scope, mustChangePassword };
+  return {
+    userId,
+    email,
+    tenantId,
+    scope,
+    mustChangePassword,
+    emailConfirmedAt: emailConfirmedAt as string | null,
+  };
 }
 
 export function parseWebSession(body: unknown): WebSession | null {

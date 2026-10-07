@@ -66895,6 +66895,12 @@
           "mustChangePassword": {
             "type": "boolean",
             "description": "Forced password change is pending"
+          },
+          "emailConfirmedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Instant the identity provider confirmed the account's email, read from its account row; null while unconfirmed"
           }
         },
         "required": [
@@ -66902,7 +66908,8 @@
           "email",
           "tenantId",
           "scope",
-          "mustChangePassword"
+          "mustChangePassword",
+          "emailConfirmedAt"
         ]
       },
       "BffWebSessionResponseDto": {

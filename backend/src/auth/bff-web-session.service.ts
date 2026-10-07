@@ -23,7 +23,11 @@ type HttpRequest = Pick<Request, 'headers' | 'rawHeaders' | 'method'>;
 type HttpResponse = Pick<Response, 'set' | 'append'>;
 type Issued = Pick<
   Awaited<ReturnType<BffWebSessionComponents['lifecycle']['refresh']>>,
-  'handle' | 'principal' | 'idleExpiresAt' | 'absoluteExpiresAt'
+  | 'handle'
+  | 'principal'
+  | 'emailConfirmedAt'
+  | 'idleExpiresAt'
+  | 'absoluteExpiresAt'
 > & { binding: Pick<BffCredentialBinding, 'scope' | 'tenantId'> };
 
 /**
@@ -71,6 +75,7 @@ export class BffWebSessionService {
     const body = projectWebSession({
       principal: session.principal,
       binding: session.binding,
+      emailConfirmedAt: session.emailConfirmedAt,
       idleExpiresAt: session.idleExpiresAt,
       absoluteExpiresAt: session.absoluteExpiresAt,
       csrfToken: components.policy.csrfToken(session.handle),
@@ -110,7 +115,7 @@ export class BffWebSessionService {
     request: HttpRequest,
     response: HttpResponse,
   ): Promise<BffWebSessionResponseDto> {
-    const { policy, authenticator } = this.components(response);
+    const { policy, authenticator, lifecycle } = this.components(response);
     const handle = policy.sessionHandle(request);
     if (handle === null)
       throw new UnauthorizedException('Web session cookie required');
@@ -120,6 +125,7 @@ export class BffWebSessionService {
     return projectWebSession({
       principal,
       binding: material.binding,
+      emailConfirmedAt: await lifecycle.emailConfirmedAt(principal.userId),
       idleExpiresAt: material.idleExpiresAt,
       absoluteExpiresAt: material.absoluteExpiresAt,
       csrfToken: policy.csrfToken(handle),

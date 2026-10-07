@@ -5389,14 +5389,18 @@ and an enabled configuration with any invalid value MUST refuse to start.
 Browser responses MUST carry only the allowlisted principal projection, the
 CSRF value and lifetimes; provider tokens, handles, raw claims and provider
 metadata MUST NOT appear in any body or header other than the opaque handle in
-`Set-Cookie`. A denied refresh MUST NOT clear the cookie, so a losing
+`Set-Cookie`. The projection's email-confirmation instant MUST be read from the
+identity provider's own account row (`auth.users.email_confirmed_at`) at login,
+refresh and the principal read, never inferred from a token or the profile
+mirror, and anything but a valid instant MUST project as null. A denied refresh MUST NOT clear the cookie, so a losing
 concurrent refresh cannot evict the winner's rotated cookie.
 
 **Falsified by:** a global intake guard that authenticates the refresh route
 and 401s an expired stored access token; a login that accepts a Bearer
 header; a logout or refresh that succeeds without the session-bound CSRF
 value; a projection that spreads the principal or emits a session id or
-token; a runtime that starts with a default origin or lifetime; or a losing
+token, or that reports an email confirmed without a valid provider instant;
+a runtime that starts with a default origin or lifetime; or a losing
 concurrent refresh whose response sets `Max-Age=0`.
 
 **Why:** The R124 HTTP boundary checkpoint proved ordinary cookie intake but
@@ -5489,7 +5493,10 @@ web-session projection, copying no other field, and nothing session-derived
 may be written to Web Storage, cookies, IndexedDB or caches. Identity reads
 (`getUser()`, the authenticated user id) MUST derive from that server-confirmed
 principal without network or credential, and a token-less roles read MUST bind
-to the current in-memory principal before and after the request.
+to the current in-memory principal before and after the request. Every identity
+attribute a portal route guard evaluates MUST come from that projection: the
+email-confirmation instant is a required projection field, so a projection
+without it is rejected rather than read as unconfirmed.
 A disabled or unreachable backend MUST surface as unavailable and MUST NOT fall
 back to a browser-persisted provider session, and sign-out MUST be reported
 complete only after the server confirms revocation. Both deployment configs
@@ -5501,6 +5508,8 @@ request without `X-BP-CSRF`; a base URL that is absolute or cross-origin; a
 supabase-js call in web-session mode that persists, refreshes or adopts a
 session or reaches the network; a projection field such as a token copied into
 portal state; a role fetch or cache for a principal other than the current one;
+a production-build web-session user whose provider row confirms the email but
+who is stopped at the email-verification gate;
 a 503 that leads to a Supabase sign-in; a local sign-out presented as complete
 while the server session may remain; or an SPA rewrite that precedes `/api`.
 
@@ -5517,7 +5526,9 @@ in behind an HttpOnly cookie that JavaScript cannot clear.
 `apps/portal/src/tests/lib/auth/web-session/web-session-backend-client.test.ts`,
 `apps/portal/src/tests/lib/auth/web-session/web-session-roles.test.ts`,
 `apps/portal/src/tests/lib/auth/web-session/web-session-identity.test.ts`,
-`apps/portal/src/tests/lib/auth/web-session/web-session-auth-journey.test.tsx`
+`apps/portal/src/tests/lib/auth/web-session/web-session-auth-journey.test.tsx`,
+`apps/portal/src/tests/components/ProtectedRoute.test.tsx` (production-build
+verification gate over a parsed web-session projection)
 and `apps/portal/src/tests/runtime/vercel-api-routing.test.ts`, executed by the
 portal suites of gate `[21]`. These are jsdom unit canaries against a fake
 transition backend; real-browser canaries, Vercel proxying and Set-Cookie

@@ -34,6 +34,15 @@ export class BffWebPrincipalDto {
 
   @ApiProperty({ description: 'Forced password change is pending' })
   mustChangePassword!: boolean;
+
+  @ApiProperty({
+    format: 'date-time',
+    nullable: true,
+    type: String,
+    description:
+      "Instant the identity provider confirmed the account's email, read from its account row; null while unconfirmed",
+  })
+  emailConfirmedAt!: string | null;
 }
 
 export class BffWebSessionResponseDto {

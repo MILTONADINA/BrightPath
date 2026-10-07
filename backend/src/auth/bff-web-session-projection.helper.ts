@@ -8,6 +8,8 @@ type Principal = Awaited<ReturnType<BffSessionAuthenticator['authenticate']>>;
 export interface BffWebSessionProjectionInput {
   principal: Principal;
   binding: Pick<BffCredentialBinding, 'scope' | 'tenantId'>;
+  /** Provider-authoritative confirmation instant (auth.users), or null. */
+  emailConfirmedAt: Date | null;
   idleExpiresAt: Date;
   absoluteExpiresAt: Date;
   csrfToken: string;
@@ -41,6 +43,10 @@ export function projectWebSession(
       tenantId: binding.tenantId,
       scope: binding.scope,
       mustChangePassword: principal.mustChangePassword === true,
+      emailConfirmedAt:
+        input.emailConfirmedAt === null
+          ? null
+          : isoInstant(input.emailConfirmedAt),
     },
     csrfToken: input.csrfToken,
     accessExpiresAt: isoInstant(input.idleExpiresAt, principal.exp),

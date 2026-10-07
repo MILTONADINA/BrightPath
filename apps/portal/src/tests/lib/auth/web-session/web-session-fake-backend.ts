@@ -27,6 +27,8 @@ export const TENANT_ID = '30000000-0000-4000-8000-0000000000c1';
 export const EMAIL = 'teacher@school.example';
 export const OTHER_EMAIL = 'principal@school.example';
 export const PASSWORD = 'correct horse battery staple';
+/** The backend's read of the provider's own account row (auth.users). */
+export const EMAIL_CONFIRMED_AT = '2026-09-01T08:00:00.000Z';
 
 interface ServerSession {
   userId: string;
@@ -45,6 +47,7 @@ export class FakeBffBackend {
   available = true;
   leakTokens = false;
   accessExpired = false;
+  emailConfirmedAt: string | null = EMAIL_CONFIRMED_AT;
   readonly calls: Array<{ route: string; method: string; csrf: string | null }> = [];
   private readonly sessions = new Map<string, ServerSession>();
   private readonly history = new Map<string, ServerSession>();
@@ -82,6 +85,7 @@ export class FakeBffBackend {
         tenantId: TENANT_ID,
         scope: 'tenant',
         mustChangePassword: false,
+        emailConfirmedAt: this.emailConfirmedAt,
       },
       csrfToken: csrfFor(session.handle),
       accessExpiresAt: new Date(now + 300_000).toISOString(),

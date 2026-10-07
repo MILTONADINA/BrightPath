@@ -19,9 +19,11 @@ const principal = {
   actorSub: undefined,
   impersonationSessionId: undefined,
 };
+const confirmedAt = new Date('2026-09-01T08:00:00.000Z');
 const input = () => ({
   principal,
   binding: { scope: 'tenant' as const, tenantId },
+  emailConfirmedAt: confirmedAt as Date | null,
   idleExpiresAt: new Date('2027-01-15T10:15:00.000Z'),
   absoluteExpiresAt: new Date('2027-01-15T22:00:00.000Z'),
   csrfToken: 'c'.repeat(43),
@@ -37,6 +39,7 @@ describe('BFF safe web session projection', () => {
         tenantId,
         scope: 'tenant',
         mustChangePassword: false,
+        emailConfirmedAt: '2026-09-01T08:00:00.000Z',
       },
       csrfToken: 'c'.repeat(43),
       accessExpiresAt: new Date(1_800_003_600 * 1000).toISOString(),
@@ -65,6 +68,7 @@ describe('BFF safe web session projection', () => {
         mustChangePassword: undefined as unknown as boolean,
       },
       binding: { scope: 'identity', tenantId: null },
+      emailConfirmedAt: null,
     });
     expect(body.principal).toEqual({
       userId,
@@ -72,6 +76,7 @@ describe('BFF safe web session projection', () => {
       tenantId: null,
       scope: 'identity',
       mustChangePassword: false,
+      emailConfirmedAt: null,
     });
   });
 
@@ -88,9 +93,12 @@ describe('BFF safe web session projection', () => {
     ).toThrow(UnauthorizedException);
   });
 
-  it('refuses non-finite lifetimes rather than serializing Invalid Date', () => {
+  it('refuses non-finite instants rather than serializing Invalid Date', () => {
     expect(() =>
       projectWebSession({ ...input(), idleExpiresAt: new Date(NaN) }),
+    ).toThrow(UnauthorizedException);
+    expect(() =>
+      projectWebSession({ ...input(), emailConfirmedAt: new Date(NaN) }),
     ).toThrow(UnauthorizedException);
   });
 });

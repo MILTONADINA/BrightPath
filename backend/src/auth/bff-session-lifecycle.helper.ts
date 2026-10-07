@@ -81,6 +81,29 @@ export class BffSessionLifecycle {
     }
   }
 
+  /**
+   * INV-SEC-028: the provider's own confirmation instant for the browser
+   * projection, so the portal's verification gate never evaluates a missing
+   * value as "unconfirmed". Read at login, refresh and the principal read only,
+   * never by ordinary cookie intake. Anything but a valid instant is null.
+   */
+  async emailConfirmedAt(userId: string): Promise<Date | null> {
+    let rows: Array<{ email_confirmed_at: unknown }>;
+    try {
+      rows = await this.db.$queryRaw<Array<{ email_confirmed_at: unknown }>>(
+        Prisma.sql`SELECT email_confirmed_at FROM auth.users
+          WHERE id = ${userId}::uuid AND deleted_at IS NULL LIMIT 2`,
+      );
+    } catch {
+      throw new ServiceUnavailableException('Authentication is unavailable');
+    }
+    if (!Array.isArray(rows) || rows.length !== 1) throw denied();
+    const value = rows[0].email_confirmed_at;
+    return value instanceof Date && Number.isFinite(value.getTime())
+      ? value
+      : null;
+  }
+
   async passwordLogin(email: string, password: string) {
     try {
       return await this.completePasswordLogin(email, password);
@@ -122,6 +145,7 @@ export class BffSessionLifecycle {
       return {
         ...session,
         principal: await this.authenticator.authenticate(session.handle),
+        emailConfirmedAt: await this.emailConfirmedAt(userId),
         idleExpiresAt,
         absoluteExpiresAt,
       };
@@ -169,6 +193,7 @@ export class BffSessionLifecycle {
       return {
         ...session,
         principal: await this.authenticator.authenticate(session.handle),
+        emailConfirmedAt: await this.emailConfirmedAt(claim.binding.userId),
         idleExpiresAt: idleExpiry,
         absoluteExpiresAt: claim.absoluteExpiresAt,
       };

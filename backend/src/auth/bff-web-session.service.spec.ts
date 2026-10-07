@@ -42,6 +42,7 @@ const lifetimes = {
   idleExpiresAt: new Date(now + 600000),
   absoluteExpiresAt: new Date(now + 3600000),
 };
+const confirmedAt = new Date('2026-09-01T08:00:00.000Z');
 
 function requestWith(
   method: string,
@@ -68,6 +69,7 @@ describe('BFF web session service transitions', () => {
     passwordLogin: jest.fn(),
     refresh: jest.fn(),
     logout: jest.fn(),
+    emailConfirmedAt: jest.fn(),
   };
   const store = { revoke: jest.fn() };
   const authenticator = { authenticateWithMaterial: jest.fn() };
@@ -89,15 +91,18 @@ describe('BFF web session service transitions', () => {
       handle,
       binding,
       principal,
+      emailConfirmedAt: confirmedAt,
       ...lifetimes,
     });
     lifecycle.refresh.mockResolvedValue({
       handle,
       binding: { ...binding, generation: 1 },
       principal,
+      emailConfirmedAt: null,
       ...lifetimes,
     });
     lifecycle.logout.mockResolvedValue(undefined);
+    lifecycle.emailConfirmedAt.mockResolvedValue(confirmedAt);
     store.revoke.mockResolvedValue(true);
     authenticator.authenticateWithMaterial.mockResolvedValue({
       principal,
@@ -151,6 +156,7 @@ describe('BFF web session service transitions', () => {
       tenantId,
       scope: 'tenant',
       mustChangePassword: false,
+      emailConfirmedAt: confirmedAt.toISOString(),
     });
     expect(body.csrfToken).toBe(policy.csrfToken(handle));
     expect(res.append).toHaveBeenCalledTimes(1);
@@ -240,6 +246,11 @@ describe('BFF web session service transitions', () => {
     });
     const body = await service.current(req, res);
     expect(authenticator.authenticateWithMaterial).toHaveBeenCalledWith(handle);
+    expect(lifecycle.emailConfirmedAt).toHaveBeenCalledWith(userId);
+    expect(body.principal.emailConfirmedAt).toBe(confirmedAt.toISOString());
+    lifecycle.emailConfirmedAt.mockResolvedValue(null);
+    const unconfirmed = await service.current(req, response());
+    expect(unconfirmed.principal.emailConfirmedAt).toBeNull();
     expect(body.csrfToken).toBe(policy.csrfToken(handle));
     expect(body.expiresAt).toBe(lifetimes.absoluteExpiresAt.toISOString());
     expect(res.append).not.toHaveBeenCalled();
@@ -300,6 +311,8 @@ describe('BFF web session service transitions', () => {
     );
     expect(lifecycle.refresh).toHaveBeenCalledWith(handle);
     expect(authenticator.authenticateWithMaterial).not.toHaveBeenCalled();
+    expect(lifecycle.emailConfirmedAt).not.toHaveBeenCalled();
+    expect(body.principal.emailConfirmedAt).toBeNull();
     expect(body.csrfToken).toBe(policy.csrfToken(handle));
     expect(res.append).toHaveBeenCalledWith(
       'Set-Cookie',

@@ -13,6 +13,7 @@ import {
   channelPair,
   csrfFor,
   EMAIL,
+  EMAIL_CONFIRMED_AT,
   FakeBffBackend,
   JWT_SHAPE,
   OTHER_EMAIL,
@@ -55,6 +56,7 @@ describe('web-session store (INV-SEC-028, AUTH-WEB-AC-001 unit canaries)', () =>
         tenantId: expect.any(String),
         scope: 'tenant',
         mustChangePassword: false,
+        emailConfirmedAt: EMAIL_CONFIRMED_AT,
       },
     });
     expect(await tab.getCsrfToken()).toBe(csrfFor(backend.jar!));
@@ -72,6 +74,7 @@ describe('web-session store (INV-SEC-028, AUTH-WEB-AC-001 unit canaries)', () =>
           tenantId: null,
           scope: 'identity',
           mustChangePassword: false,
+          emailConfirmedAt: null,
           app_metadata: { role: 'admin' },
         },
         csrfToken: 'A'.repeat(43),
@@ -86,11 +89,33 @@ describe('web-session store (INV-SEC-028, AUTH-WEB-AC-001 unit canaries)', () =>
     );
     expect(JSON.stringify(parsed)).not.toContain(PROVIDER_ACCESS_CANARY);
     expect(JSON.stringify(parsed)).not.toContain('app_metadata');
+    // Each case is a complete session that differs from a valid one only in
+    // its principal, so a rejection can only come from the principal check.
+    const valid = { userId: USER_ID, email: EMAIL, tenantId: null, scope: 'identity', mustChangePassword: false };
+    const session = (principal: unknown) => ({
+      principal,
+      csrfToken: 'A'.repeat(43),
+      accessExpiresAt: '2026-10-07T00:05:00.000Z',
+      idleExpiresAt: '2026-10-07T00:10:00.000Z',
+      expiresAt: '2026-10-07T01:00:00.000Z',
+    });
+    expect(parseWebSession(session({ ...valid, emailConfirmedAt: null }))?.principal).toEqual({
+      ...valid,
+      emailConfirmedAt: null,
+    });
+    expect(
+      parseWebSession(session({ ...valid, emailConfirmedAt: EMAIL_CONFIRMED_AT }))?.principal
+        .emailConfirmedAt,
+    ).toBe(EMAIL_CONFIRMED_AT);
     for (const bad of [
-      { principal: { userId: 'not-a-uuid' } },
-      { principal: { userId: USER_ID, email: EMAIL, tenantId: null, scope: 'tenant', mustChangePassword: false } },
+      { userId: 'not-a-uuid' },
+      { ...valid, scope: 'tenant', emailConfirmedAt: null },
+      // The confirmation instant is required: absence must never read as "unconfirmed".
+      valid,
+      { ...valid, emailConfirmedAt: 'yesterday' },
+      { ...valid, emailConfirmedAt: 0 },
     ]) {
-      expect(parseWebSession({ ...bad, csrfToken: 'A'.repeat(43) })).toBeNull();
+      expect(parseWebSession(session(bad))).toBeNull();
     }
   });
 

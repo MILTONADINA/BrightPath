@@ -359,6 +359,13 @@ backend with them, and set `E2E_REQUIRE_API: 'true'` on the test step so an
 unreachable API fails instead of skipping. Both halves go back together — the
 flag without a served API just blocks every merge.
 
+**Target rule (INV-SEC-029):** those six secrets must belong to a throwaway test
+project or a local stack, never to the production project. The probes send
+hostile requests (auth bypass, IDOR, injection) and the journeys sign test
+accounts in. `playwright.config.ts` already refuses the live Supabase project
+for the portal; the backend step added here must be held to the same rule, so
+do not reuse the production `DATABASE_URL`, `SUPABASE_URL` or service-role key.
+
 ---
 
 ## 6. Still open by decision, not by oversight

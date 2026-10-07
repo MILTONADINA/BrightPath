@@ -105,7 +105,7 @@ describe('repository scan against the reviewed register (INV-SEC-029)', () => {
     assert.deepEqual(problems, [], 'Remove or correct stale REGISTER entries.');
   });
 
-  it('lets the count of bad defaults only fall', () => {
+  it('holds the count of bad defaults at the reviewed ceiling, so it can only fall', () => {
     const debt = REGISTER.filter((entry) => entry.classification === 'debt').length;
     assert.equal(
       debt,

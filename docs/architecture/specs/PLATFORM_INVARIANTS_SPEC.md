@@ -5511,7 +5511,10 @@ rewrite
 build value `VITE_ENABLE_BFF_WEB_SESSION=true`), every backend request MUST use
 the same-origin `/api` path with the browser-managed HttpOnly cookie, MUST NOT
 carry an `Authorization` header even when a caller supplies one, and every
-unsafe method MUST carry the in-memory session-bound CSRF value. The browser
+unsafe method MUST carry the in-memory session-bound CSRF value. Every
+email/password sign-in the portal ships (the `/auth` screen's
+`loginWithUsernameOrEmail` and `AuthContext.signIn`) MUST exchange the
+credential only through the web-session login route. The browser
 Supabase client MUST NOT acquire, refresh, persist or adopt from the URL any
 provider session: every session-acquiring call MUST be refused locally without
 network I/O. Portal auth state MUST derive only from the allowlisted
@@ -5531,8 +5534,10 @@ unselected the legacy transport is unchanged.
 
 **Falsified by:** a web-session request carrying `Authorization` or an unsafe
 request without `X-BP-CSRF`; a base URL that is absolute or cross-origin; a
-supabase-js call in web-session mode that persists, refreshes or adopts a
-session or reaches the network; a projection field such as a token copied into
+sign-in from the `/auth` screen that calls the browser provider client or never
+reaches the login route (as `loginWithUsernameOrEmail` did until this clause was
+amended); a supabase-js call in web-session mode that persists, refreshes or
+adopts a session or reaches the network; a projection field such as a token copied into
 portal state; a role fetch or cache for a principal other than the current one;
 a production-build web-session user whose provider row confirms the email but
 who is stopped at the email-verification gate;
@@ -5553,6 +5558,8 @@ in behind an HttpOnly cookie that JavaScript cannot clear.
 `apps/portal/src/tests/lib/auth/web-session/web-session-roles.test.ts`,
 `apps/portal/src/tests/lib/auth/web-session/web-session-identity.test.ts`,
 `apps/portal/src/tests/lib/auth/web-session/web-session-auth-journey.test.tsx`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-auth-ui.test.tsx` (the
+real `/auth` screen inside the real AuthProvider),
 `apps/portal/src/tests/components/ProtectedRoute.test.tsx` (production-build
 verification gate over a parsed web-session projection)
 and `apps/portal/src/tests/runtime/vercel-api-routing.test.ts`, executed by the
@@ -5560,11 +5567,18 @@ portal suites of gate `[21]`. These are jsdom unit canaries against a fake
 transition backend; real-browser canaries, Vercel proxying and Set-Cookie
 preservation remain separate evidence.
 
-**Limits:** Web-session mode covers email/password sign-in, the principal read,
-refresh, cross-tab rotation and sign-out. Signup, OAuth, password recovery,
-invitation acceptance, impersonation, reauthentication, MFA, passkeys,
-onboarding flows, offline replay and the Realtime event stream are refused or
-unavailable in this mode until their own ADR-005 ceremonies exist.
+**Limits:** Web-session mode covers email/password sign-in from the `/auth`
+screen and `AuthContext.signIn` (the `/signin` path redirects to `/auth`), the
+principal read, refresh, cross-tab rotation and sign-out. Signup, OAuth,
+password recovery (including the `/auth` screen's reset form), invitation
+acceptance, impersonation, reauthentication (including the settings password
+change, which re-verifies the current password through the provider client, and
+operations gated on a recent reauthentication, since a web-session login records
+none), the email-verification gate's resend, MFA, passkeys, onboarding flows,
+offline replay and the Realtime event stream are refused or unavailable in this
+mode until their own ADR-005 ceremonies exist. The forced-password-change prompt
+posts to the backend over the cookie transport, but its effect on the
+BFF-held provider session is unproven.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

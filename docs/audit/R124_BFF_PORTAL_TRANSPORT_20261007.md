@@ -45,9 +45,15 @@ backend cannot sign in; a legacy build is unchanged.
   web-session mode (ignoring `VITE_API_URL`) and never attaches the
   impersonation header there. AuthContext uses `useWebSessionManager` (identity
   from the store, same authority transition and client-data flush on a
-  principal change); sign-in goes through `password-login.ts` (invalid
-  credentials stay INV-SEC-020 opaque; throttled/unavailable get explicit
-  copy); sign-out throws unless revocation was confirmed; signup and
+  principal change); `AuthContext.signIn` goes through `password-login.ts`
+  (invalid credentials stay INV-SEC-020 opaque; throttled/unavailable get
+  explicit copy). **Correction (independent review, 2026-10-07):** the screen
+  users actually see, `/auth` (`pages/Auth.tsx`), calls
+  `loginWithUsernameOrEmail`, which still called the browser provider client;
+  the guard refused it and every valid credential showed "Invalid email or
+  password". Only tests called `AuthContext.signIn`. Fixed and proven through
+  the real `/auth` screen in the 2026-10-07 review-fix round (see
+  `DELIVERY_PLAN.md`); sign-out throws unless revocation was confirmed; signup and
   impersonation are refused; the roles loader binds to the current principal
   before and after the request; the terminal-401 handler clears the store;
   `getAuthenticatedUserId` reads the principal.

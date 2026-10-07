@@ -5,10 +5,12 @@
 // Run: node scripts/crawl-deep.mjs   →  .crawl-deep-report.json
 import { chromium } from '@playwright/test';
 import fs from 'fs';
+import { resolveCrawlConfig } from './crawl-config.mjs';
 
-const BASE = 'http://localhost:8080';
-const EMAIL = 'admin@brightpathdemo.school';
-const PASSWORD = 'BrowserQA!2026';
+// Target and account come from the environment (crawl-config.mjs): BRIGHTPATH_CRAWL_EMAIL and
+// BRIGHTPATH_CRAWL_PASSWORD are required and the target defaults to the loopback portal.
+// A credential never lives in this file (INV-SEC-029).
+const { baseUrl: BASE, email: EMAIL, password: PASSWORD } = resolveCrawlConfig();
 const IDS = {
   student: '74231011-be41-49ba-b58d-4c8cf33378a2',
   class: '4f114e32-0b7a-48c3-baef-b812379914ee',

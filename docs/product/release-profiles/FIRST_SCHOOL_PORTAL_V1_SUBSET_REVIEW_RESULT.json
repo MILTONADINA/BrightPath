@@ -8,32 +8,58 @@
  "statement": "This record proposes dispositions. It settles no applicability cell, edits neither PRODUCT_SPEC.md nor the register, approves nothing, enables nothing and creates no decision receipt. The profile stays an unapproved draft; the owner approves or rejects it under OWNER-DOC-001.",
  "date": "2026-10-07",
  "reviewer": {
-  "role": "independent semantic reviewer (LB-06)",
+  "role": "semantic reviewer (LB-06); independence is limited, see independence",
   "kind": "Claude Code workflow subagent, fresh context",
   "model": "claude-sonnet-5-5 (Sonnet 5.5)",
   "lane": "LANE-SUBSET-REVIEW",
   "workspace": "BrightPath-runtime/work/lane-subset-review",
   "branch": "feature/release-profile-review",
   "session_trailer": "https://claude.ai/code/session_017XCGtKz4w83Z85s6ZKKV7D",
-  "received": "the brief, the draft profile, PRODUCT_SPEC.md, the register, BLUEPRINT_RECONCILIATION.json and its bp-trace chapters, the ADRs and owner packets at the base commit"
+  "received": "the brief, the draft profile, PRODUCT_SPEC.md, the register, BLUEPRINT_RECONCILIATION.json and its bp-trace chapters, the ADRs and owner packets at the base commit",
+  "first_record_commit": "11651214eadefa8c01e2de493345bbd5d9a40c26",
+  "co_authored_by": "Claude Sonnet 5.5"
  },
  "preparer": {
-  "lane": "LANE-PROFILE (documentation)",
+  "lane": "LANE-PROFILE (documentation): the ten commits of origin/feature/release-profile above the carrier e75af030d",
+  "carrier_commit": "e75af030d",
   "commits": [
-   "b4e2060f3",
-   "ee2c8dcec",
-   "3b342eb0c",
-   "91176a963"
+   "1741a818d58d9ca6e63c9da0170744c94af57e24",
+   "b4e2060f31cd75d528cdb698f32268c6fece20f6",
+   "ee2c8dcec650e3125f1f02d60742aa0def9807cf",
+   "9cce7e55107d083010386a279dc2d6a1d04d386d",
+   "9650b1fab42f6064491a2bd5b388ae5bd8d52dd7",
+   "f3eecaa17834f6871a8235612f9585d754572f48",
+   "94e36d226afe198a587022676f92a2a4e8401000",
+   "3b342eb0ced41bc2cd45659e851bf012cf58967a",
+   "10ed681ba7477b0563a44735f33d59a8e6483a75",
+   "91176a9637c9c1a24c9429ef6d8fcf441db8af48"
   ],
-  "note": "the preparer's reasoning and context were not available to the reviewer"
+  "commit_subjects": [
+   "docs(product): record the D3/D6 controlled first-school release posture (LB-03)",
+   "docs(product): draft the first-school portal-only release profile (LB-05)",
+   "docs(product): prepare the independent subset review brief (LB-06 prep)",
+   "docs(product): owner decision packets and queue for the first-school release",
+   "fix(marketing): reconcile public claims to the draft release profile (LB-27)",
+   "docs(spec): keep the INV-VERIFY-056 D6 note descriptive",
+   "test(marketing): make the INV-TRUTH-027 check match its clause",
+   "docs(product): put the control prerequisites in the LB-06 scope question",
+   "docs(spec): record the D6 narrowing of INV-VERIFY-056 in its Applies-to line",
+   "docs(product): resolve the review's minor findings on the release docs"
+  ],
+  "co_authored_by": "Claude Opus 5.5",
+  "session_trailer": "https://claude.ai/code/session_017XCGtKz4w83Z85s6ZKKV7D",
+  "note": "the preparer's reasoning and context were not available to the reviewer; the reviewer's inputs (Markdown section 7, 'What I did') were the documentation outputs, not the marketing code or tests of 9650b1fab and 94e36d226"
  },
  "independence": {
-  "claim": "fresh context and a different lane from the preparer",
+  "claim": "a different lane and a fresh subagent context, under the same parent Claude Code session as the preparer",
+  "status": "LIMITED",
   "limits": [
-   "the parent session id in the commit trailer may be shared with the preparer lane; unknown to the reviewer",
-   "not a different organisation, model family or human",
-   "the owner may commission a second reviewer (checklist K-14)"
-  ]
+   "verified in git: all ten commits e75af030d..91176a963 and this record's first commit 11651214e carry the identical trailer 'Claude-Session: https://claude.ai/code/session_017XCGtKz4w83Z85s6ZKKV7D'; the ten preparer commits carry 'Co-Authored-By: Claude Opus 5.5' and this record 'Claude Sonnet 5.5'; the trailer names the orchestrating session that every lane shares, so it does not prove one conversation context, but preparer and reviewer have one parent session",
+   "not a different session (brief lines 6 and 36-37; OWNER_DECISION_QUEUE.md says LB-06 'is done by a different session'), organisation, model family or human",
+   "PRODUCT_SPEC.md lines 1773-1776: the implementer cannot certify their own independent review; owner mandate D6 asks for an 'independently reviewed' disposition",
+   "the owner will bind a receipt to this file's digest (OWNER-DOC-001 q2): before that, a second reviewer in a separate session, or the owner's explicit written acceptance of the shared parent session (checklist K-14)"
+  ],
+  "recheck": "git log --format='%H %(trailers:key=Claude-Session,valueonly)' e75af030d..11651214e"
  },
  "inputs": {
   "review_base_commit": "91176a9637c9c1a24c9429ef6d8fcf441db8af48",
@@ -76,7 +102,10 @@
    "path": "docs/architecture/bp-trace/*.md",
    "files": 26,
    "sha256_of_concatenation": "cc1c038ab7a346522926b97b777192529e21ec4d0f0782eeb1df5d754549a588",
-   "scenarios_parsed": 827
+   "scenarios": 405,
+   "trace_collections": 405,
+   "acceptance_headings": 857,
+   "distinct_acceptance_ids_parsed": 827
   },
   "adrs_read": [
    "ADR-005-WEB-SESSION-BFF.md",
@@ -188,12 +217,38 @@
   ],
   "narrow_reading": "list_a",
   "wide_reading": "list_a + C1 + C2 + C3 + C4",
-  "wide_with_files_or_exports": "wide + C5"
+  "wide_with_files_or_exports": "wide + C5",
+  "not_in_subject_full_scope_controls": [
+   {
+    "requirement_id": "BP-BLUEPRINT-0381-BFF-001",
+    "register_profile": "FULL_SCOPE_PROPOSAL_UNAPPROVED",
+    "spec_line": 2436,
+    "named_by_rows": [
+     "BP-SESSION-CREATE-001",
+     "BP-SESSION-REFRESH-001",
+     "BP-SESSION-REVOKE-001"
+    ],
+    "cells": "13 (12 PENDING)",
+    "disposition": "outside the 216-cell wide subject (the subject is the 27 PILOT_TEMPLATE_UNAPPROVED controls the brief names); the owner accepts the dependent rows' coverage or brings it in (K-02); the profile should cite it"
+   },
+   {
+    "requirement_id": "BP-LEGACY-CREDENTIAL-RETIREMENT-001",
+    "register_profile": "FULL_SCOPE_PROPOSAL_UNAPPROVED",
+    "spec_line": 6924,
+    "named_by_rows": [
+     "BP-IDENTITY-PASSWORD-001"
+    ],
+    "cells": "13 (12 PENDING)",
+    "disposition": "outside the 216-cell wide subject; the owner accepts the dependent row's coverage or brings it in (K-02); cutover hygiene evidence belongs to LB-31"
+   }
+  ]
  },
  "vocabulary": {
   "APPLICABLE": "register value APPLIES on approval",
-  "NOT_APPLICABLE": "register value N/A:<receipt> once a receipt exists, otherwise PENDING; counted separately",
-  "BLOCKED": "applicability turns on an open decision; stays PENDING; branches pre-written"
+  "NOT_APPLICABLE": "register value PENDING until the receipt of its receipt group exists (proposed_value); then N/A:<decision-receipt-ref> (value_after_receipt names the group); a bare N/A is never emitted",
+  "BLOCKED": "applicability turns on an open decision; stays PENDING; branches pre-written",
+  "field_proposed_value": "the register value to write on approval today: APPLIES or PENDING, never a bare N/A",
+  "field_value_after_receipt": "N/A:<decision-receipt-ref of RG-x>, a template to complete when the receipt of that group has been issued"
  },
  "regenerated_counts": {
   "list_a_rows": 46,
@@ -314,8 +369,8 @@
   },
   "acceptance_id_fit_list_a": {
    "FIT": 137,
-   "PARTIAL": 90,
-   "MISFIT": 35,
+   "PARTIAL": 94,
+   "MISFIT": 31,
    "META": 1,
    "total": 263
   },
@@ -383,7 +438,7 @@
    "ROW_TEXT_AMENDMENT": 7,
    "CASE_EXCLUSION_RECEIPTS": 35,
    "SIBLING_DECISION": 7,
-   "AC_REMOVE_OR_REHOME": 21,
+   "AC_REMOVE_OR_REHOME": 19,
    "NEW_ROW": 1,
    "PREREQUISITE_DEFINITION": 1
   }
@@ -395,16 +450,18 @@
    "blocks": "approval",
    "kind": "GAP",
    "title": "Onboarding the first school's existing learners has no prerequisite or row",
-   "summary": "No atomic row creates a learner record outside the admissions chain (profile section 9). I searched all 173 pilot-template rows and all 614 full-scope rows: none creates, imports or reconciles a learner roster. 'Authorized prerequisite' (PRODUCT_SPEC.md:988) is defined nowhere, and the ACs attached to BP-ENROLMENT-CREATE-001 (0051-R01 'from an accepted offer', 0204-R01 'changed offer', 0470-R04 'require the separate human decision, offer and capacity/acceptance transitions') define it as the disabled admissions chain. An existing roster record is therefore not an authorized prerequisite under the current text. The Blueprint span behind 0204 (BP-SPAN-0334, BLUEPRINT.md lines 1725-1731) does say 'an accepted offer or other approved enrolment authority', and that the transaction 'creates or reconciles the learner': the extension point exists, but no such authority has been named, approved or specified, and bulk import (hundreds of records, per-item effects) is a different actor and outcome. The nearest existing row, BP-TRANSFER-EXTERNAL-IN-001 (list C), admits a record from an external school and does not fit a school's own roster.",
+   "summary": "No atomic row creates a learner record outside the admissions chain (profile section 9). I searched all 173 pilot-template rows and all 614 full-scope rows: none creates, imports or reconciles a learner roster. 'Authorized prerequisite' is defined nowhere: PRODUCT_SPEC.md:988 uses it in the row text, and the ACs attached to BP-ENROLMENT-CREATE-001 (0051-R01 'from an accepted offer', 0204-R01 'changed offer', 0470-R04 'require the separate human decision, offer and capacity/acceptance transitions') presuppose the disabled admissions chain. An existing roster record is therefore not an authorized prerequisite under the current text. The Blueprint span behind 0204 (BP-SPAN-0334, BLUEPRINT.md lines 1725-1730) does say 'an accepted offer or other approved enrolment authority', and that the transaction 'creates or reconciles the learner': the extension point exists, but no such authority has been named, approved or specified, and bulk import (hundreds of records, per-item effects) is a different outcome (and, under OWNER-FILE-001 option A as drafted, a different actor). The nearest existing row, BP-TRANSFER-EXTERNAL-IN-001 (list C), admits a record from an external school and does not fit a school's own roster.",
    "evidence": [
     "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md section 9",
-    "PRODUCT_SPEC.md:988",
+    "PRODUCT_SPEC.md:988 (singular, in the row text)",
+    "PRODUCT_SPEC.md:12424 and PRODUCT_DEVELOPMENT_PLAN.md:1836 (plural, BP-CAND-0204 scenario copies, neither defines it)",
     "register AC ids BP-BLUEPRINT-0051-R01-AC-001, -0204-R01-AC-001, -0470-R04-AC-001",
-    "BLUEPRINT.md lines 1725-1731 (BP-SPAN-0334)",
-    "OWNER-FILE-001 options A/B/C"
+    "BLUEPRINT.md lines 1725-1730 (BP-SPAN-0334)",
+    "OWNER-FILE-001 options A/B/C",
+    "PRODUCT_SPEC.md:227 and profile section 2 (the operator has no routine access to tenant content)"
    ],
-   "decision": "Approve a new atomic onboarding requirement and a prerequisite definition for BP-ENROLMENT-CREATE-001, or choose the minimal path (name one approved enrolment authority inside ENROLMENT-CREATE and map a batch operation to it).",
-   "recommended": "Two new atomic rows, drafted below, plus a one-line prerequisite definition on BP-ENROLMENT-CREATE-001 and a qualification of AC 0470-R04. Single-record entry by a school administrator and an operator-run, bounded batch are different actors and outcomes (spec section 7: one independently deniable actor/outcome per row), and keeping them out of ENROLMENT-CREATE preserves its admissions invariant for every later profile.",
+   "decision": "Approve a new atomic onboarding requirement and a prerequisite definition for BP-ENROLMENT-CREATE-001, or choose the minimal path (name one approved enrolment authority inside ENROLMENT-CREATE and map a batch operation to it). Also name the batch actor: a school administrator (recommended) or the platform operator, which needs BP-SUPPORT-EXCEPTIONAL-ACCESS-001 from F-09.",
+   "recommended": "Two new atomic rows, drafted below, plus a one-line prerequisite definition on BP-ENROLMENT-CREATE-001 and a qualification of AC 0470-R04. Single-record entry and the bounded batch are different outcomes (the batch has per-item effects and partial and restart semantics; spec section 7: one independently deniable actor/outcome per row), and keeping them out of ENROLMENT-CREATE preserves its admissions invariant for every later profile. Make a school administrator the actor of both: an operator-run batch (OWNER-FILE-001 option A as drafted) writes tenant content that the platform operator has no routine access to (PRODUCT_SPEC.md:227, profile section 2), which conflicts with F-09's recommendation to leave BP-SUPPORT-EXCEPTIONAL-ACCESS-001 disabled.",
    "draft_rows": [
     {
      "proposed_id": "BP-LEARNER-ONBOARD-001 (name is the owner's)",
@@ -416,11 +473,11 @@
      "proposed_id": "BP-LEARNER-ONBOARD-BATCH-001 (name is the owner's)",
      "outcome": "Run one bounded, catalogued, resumable batch of the single-record outcome from a validated roster, with a declared maximum item count (profile limit 1,500) and one effect node per learner.",
      "acceptance": "a partial batch, a restart, a duplicate entry inside the batch and a lost response yield exactly one record per item, a visible per-item outcome list and no item outside the declared set; file handling follows OWNER-FILE-001 (none under option A).",
-     "expect": "AC-001..007, 010..013 APPLIES; AC-008/009 depend on whether the batch has a screen; actor: platform operator under the exceptional-access rule (F-09) or school administrator"
+     "expect": "AC-001..007, 010..013 APPLIES; AC-008/009 APPLIES when the batch has a screen (a school-administrator batch does) and N/A with a receipt when it has none; actor: school administrator (recommended) or the platform operator under BP-SUPPORT-EXCEPTIONAL-ACCESS-001 (conflict with F-09)"
     }
    ],
    "also": "three siblings of the same gap: mid-term class change or a mistaken enrolment inside one school and period (no supported path unless the prerequisite is 'an existing learner record whose status permits a membership in the period'); opening balances and prior-period arrears (no row; state 'out of scope, paper' or add one); prior-period grades and attendance (same).",
-   "cost": "2 new rows to review (13 cells each, 26 in all), LB-08 data-minimization input, LB-22 evidence; blocks every downstream journey (rosters, grades, invoices).",
+   "cost": "2 new rows to review (13 cells each, 26 in all), LB-08 data-minimization input, LB-22 evidence; blocks every downstream journey (rosters, grades, invoices). This review's recommendations conflict if both are taken as written: OWNER-FILE-001 option A has the operator run the onboarding batch, which writes learner records into the tenant, while F-09 scopes the operator to control-plane facts and leaves BP-SUPPORT-EXCEPTIONAL-ACCESS-001 disabled. Path 1 (recommended): a school administrator runs the batch through a portal screen (typed or pasted entry needs no file; a CSV upload is OWNER-FILE-001 option C), a variant of options A and B that the packet does not list: 2 rows, 26 cells, the batch row's AC-008 and AC-009 apply, F-09 stays at 0 rows. Path 2: keep option A with the operator as actor and also enable BP-SUPPORT-EXCEPTIONAL-ACCESS-001: 3 rows, 39 cells (that row has 13 cells, 12 PENDING in the full-scope register), plus extending its wording, which covers cross-tenant reads and export, to an elevated write.",
    "until_decided": "no learner can enter the system, so attendance, grades and invoices have no subjects; the profile cannot be approved."
   },
   {
@@ -429,15 +486,19 @@
    "blocks": "approval",
    "kind": "DECISION",
    "title": "The subset reading (OWNER-DOC-001 q4) and the N/A receipt form (q2) gate every proposal in this record",
-   "summary": "Q8: the narrow reading is not defensible on the current text. PRODUCT_SPEC.md line 721 says a control prerequisite 'must be satisfied by dependent rows'; line 1768 says any PENDING cell 'blocks the affected requirement'; BP-DONE-AC-001 (lines 1857-1859) keeps out of the release claim any requirement with a 'PENDING ... owner-gated' link; the register gives each control the same 13 cells as a row and leaves them PENDING; and DELIVERY_PLAN.md's R0 exit evidence already names the controls 'unless the owner adopts the narrow subset reading'. Under narrow, every list A chain carries PENDING control cells (216), so the conflict returns at activation. The strongest narrow argument is that section 10 has a dependent row reference only a control's 'approved evidence digests', so a control's applicability cells are not 'links'. That reading needs a governed clarification of lines 721/1857, which the text does not contain today. Separately, the receipt form matters: cell values must be APPLIES, PENDING or N/A:<decision-receipt-ref> (lines 711-715, BP-GLOBAL-AC-013). No approved receipt exists, and the owner cannot issue one under OWNER-DOC-001 q2 until the form is decided and the profile approved, so every NOT_APPLICABLE below is a proposal that stays PENDING in the register until its receipt exists.",
+   "summary": "Q8: wide is the plan's default, follows PRODUCT_SPEC.md as written and avoids rework at activation; narrow needs a governed clarification of PRODUCT_SPEC.md lines 721 and 1857. The case for narrow starts with D6 itself: the controlled release requires an owner-approved disposition of 'every requirement row its release profile enables' and 'rows the profile does not enable stay disabled and unclaimed', and the draft profile (section 3) calls the controls 'referenced, never enabled', so read literally the subject is the enabled rows and the controls are outside it. It is reinforced by PRODUCT_SPEC.md section 10 (lines 1692-1698): a manifest 'references their approved evidence digests from each dependent atomic requirement', so a control's applicability cells are arguably not 'links' of the dependent chain. The case for wide: line 721 says a control prerequisite 'must be satisfied by dependent rows'; line 1768 says any PENDING cell 'blocks the affected requirement'; BP-DONE-AC-001 (lines 1857-1859) keeps out of the release claim any requirement with a 'PENDING ... owner-gated' link; the register gives each control the same 13 cells as a row and leaves them PENDING; DELIVERY_PLAN.md's R0 exit evidence already names the controls 'unless the owner adopts the narrow subset reading'; and under narrow every list A chain carries 216 PENDING control cells, so the conflict returns at activation. Narrow therefore needs a governed clarification of lines 721 and 1857 that the text does not contain today. Two full-scope control prerequisites that list A acceptance IDs name are outside the 216-cell wide subject, because the subject is the 27 PILOT_TEMPLATE_UNAPPROVED controls the brief names: BP-BLUEPRINT-0381-BFF-001 (same-origin BFF routing, PRODUCT_SPEC.md:2436, named by SESSION-CREATE, SESSION-REFRESH and SESSION-REVOKE) and BP-LEGACY-CREDENTIAL-RETIREMENT-001 (PRODUCT_SPEC.md:6924, named by IDENTITY-PASSWORD). Each has 13 cells, 12 PENDING, in the full-scope register. By the wide reading's own rationale (line 721) they would also have to be satisfied by their dependent rows, so the owner either accepts the disposition in section 4.8 (their obligations are carried by the dependent rows' own ACs and ADR-005, and the profile should cite the BFF control) or brings both into the subject. Separately, the receipt form matters: cell values must be APPLIES, PENDING or N/A:<decision-receipt-ref> (lines 711-715, BP-GLOBAL-AC-013). No approved receipt exists, and the owner cannot issue one under OWNER-DOC-001 q2 until the receipt form is decided and the profile approved, so every NOT_APPLICABLE below is a proposal that stays PENDING in the register until its receipt exists.",
    "evidence": [
     "PRODUCT_SPEC.md:711-715, 721, 1768-1769, 1857-1859",
+    "owner mandate D6 (OWNER_MANDATE_DECISIONS_2026-10-07.md)",
+    "FIRST_SCHOOL_PORTAL_V1.md section 3 (controls 'referenced, never enabled')",
+    "PRODUCT_SPEC.md:1692-1698 (section 10)",
     "DELIVERY_PLAN.md R0 row",
-    "OWNER-DOC-001 q2, q4"
+    "OWNER-DOC-001 q2, q4",
+    "PRODUCT_SPEC.md:2436 and 6924 (the two full-scope controls)"
    ],
    "decision": "Answer q4 (reading) and q2 (receipt form).",
    "recommended": "q4: Option W (wide). q2: an owner-signed commit or PR approval recording the exact digests, one receipt per RG-* group in section 4.7 (reason, approver, evidence, re-open condition).",
-   "cost": "Wide adds 216 control cells to the subject (23 more only if list B enables files or exports); this review proposes values for all of them.",
+   "cost": "Wide adds 216 control cells to the subject (23 more only if list B enables files or exports); this review proposes values for all of them. Bringing the two full-scope controls in would add 24 PENDING cells (12 each), for which no values are proposed here.",
    "until_decided": "N/A cells stay PENDING; the profile stays unapproved."
   },
   {
@@ -446,15 +507,20 @@
    "blocks": "approval",
    "kind": "FIT",
    "title": "Many acceptance IDs attached to list A rows cannot be satisfied or do not belong in this profile",
-   "summary": "Counts are in section 4.3 (computed from the JSON). The pattern is systematic: the register fans each Blueprint scenario out to every requirement it names, and the scenarios were written for the full platform (offline native capture, guardians, payment providers, tertiary courses, HR). Under BP-DONE-AC-001, a 'partial' or 'contradicted' link keeps the requirement out of the release claim, and the spec has a mechanism for the fix: BP-PLATFORM-AC-003 ('an inapplicable case has a specific reviewed N/A decision receipt containing its reason, approver and evidence') and BP-RELEASE-AC-002 ('an inapplicable case has a reviewed reason and approver'). The case exclusions are therefore receipts, not spec edits, except for the MISFIT ACs, which belong to no row of this profile and should leave it in the governed edit. The row outcome texts that need amendment are listed per row (section 4.3).",
+   "summary": "Counts are in section 4.3 (computed from the JSON). The pattern is systematic: the register fans each Blueprint scenario out to every requirement it names, and the scenarios were written for the full platform (offline native capture, guardians, payment providers, tertiary courses, HR). The spec has a mechanism for the exclusions: BP-PLATFORM-AC-003 ('an inapplicable case has a specific reviewed N/A decision receipt containing its reason, approver and evidence') and BP-RELEASE-AC-002 ('an inapplicable case has a reviewed reason and approver'); the case exclusions are therefore receipts, not spec edits, except for the MISFIT acceptance IDs, which belong to no row of this profile and should leave it in the governed edit. How much of this blocks approval depends on one reading of BP-DONE-AC-001 (PRODUCT_SPEC.md lines 1857-1859), which keeps out of the release claim any requirement with a 'missing, duplicate, PENDING, stale, partial, contradicted, owner-gated or non-replayable link'. Strict reading: an acceptance ID with a clause that has no subject in this profile is a 'partial' link until that exclusion has a receipt, so all 125 non-fits (94 PARTIAL and 31 MISFIT) of the 263 list A acceptance IDs block approval. Looser reading: 'partial' describes a link in the evidence chain whose proof of a clause that applies is incomplete, not an acceptance clause that has no subject in this profile; then only the 31 MISFIT IDs must change in a governed edit before approval, and the 94 PARTIAL exclusions become evidence-stage receipts, needed before journey evidence is accepted. The blocker is therefore 31 to 125 list A acceptance IDs (10 to 40 of the 141 control attachments, F-18), and the owner chooses the reading with the subset reading (OWNER-DOC-001 q4). The offline and native exclusions are conditional, not unconditional: the portal still ships a generic offline mutation queue and a stale service worker that must be disabled and purged before activation (profile section 6, census LB-18). At the base commit useGradeEntry.handleSaveDraft and MarkAttendance queue saves through useOfflineSync, queue-manager.ts stores request headers for replay, and background-sync.ts (queueGradeSync, no non-test caller found) saves grades locally and registers 'grades-sync'. Clauses such as 0185-R01 ('no queued draft may publish a grade'), 0317-R01/R02/R03 ('offline controls cannot moderate, publish, correct or withdraw') and 0123-R01 ('never replay a possibly consumed token through raw fallback HTTP') therefore have a live subject until LB-18 is evidenced. Each such exclusion carries exclusion_conditional_on and reopen_if in the JSON, and the safety-relevant ones (0185-R01, 0317-R01, 0317-R02, 0317-R03, 0154-R01, 0104-R01, 0104-R02, 0123-R01) stay in their rows as explicit absence tests (absence_test) instead of being removed.",
    "evidence": [
     "PRODUCT_SPEC.md:106-108 (BP-PLATFORM-AC-003), 640-644 (BP-RELEASE-AC-002), 1857-1859",
-    "docs/architecture/bp-trace/*.md (trace collections state 'all must hold for their part')"
+    "docs/architecture/bp-trace/*.md (trace collections state 'all must hold for their part')",
+    "apps/portal/src/hooks/useGradeEntry/useGradeEntry.ts (handleSaveDraft queues through useOfflineSync)",
+    "apps/portal/src/pages/MarkAttendance.tsx (queues through useOfflineSync)",
+    "apps/portal/src/lib/offline/queue-manager.ts (addRequest stores request headers)",
+    "apps/portal/src/lib/offline/background-sync.ts (queueGradeSync registers 'grades-sync')",
+    "FIRST_SCHOOL_PORTAL_V1.md section 6; launch census LB-18"
    ],
-   "decision": "Authorize the case-exclusion list (JSON `ac_fit`) as the profile's N/A receipts and the MISFIT removals as governed spec edits.",
-   "recommended": "Authorize; the owner reads the per-row notes in the JSON, not 263 ACs.",
-   "cost": "one receipt batch plus one governed edit; no new rows.",
-   "until_decided": "every row with a PARTIAL or MISFIT AC stays outside the release claim."
+   "decision": "Authorize the case-exclusion list (JSON `ac_fit`) as the profile's N/A receipts, make the offline and native exclusions conditional on LB-18 evidence and the RG-C6 conditions, and authorize the MISFIT removals as governed spec edits; state the reading of 'partial' in BP-DONE-AC-001.",
+   "recommended": "Authorize; the owner reads the per-row notes in the JSON, not 263 ACs. Record the reading with q4: under the strict reading the 125 IDs block approval, under the looser one the 31 MISFIT removals do.",
+   "cost": "one receipt batch plus one governed edit; no new rows. The conditions add no work beyond LB-18, which the profile already requires.",
+   "until_decided": "under the strict reading every row with a PARTIAL or MISFIT AC stays outside the release claim; under the looser reading every row with a MISFIT AC does; offline and native exclusions are void until their conditions are evidenced."
   },
   {
    "id": "F-04",
@@ -550,16 +616,16 @@
    "blocks": "approval",
    "kind": "CONTRADICTION",
    "title": "The platform operator's incident search of a tenant's audit facts is the disabled exceptional-support operation",
-   "summary": "Profile section 2 gives the operator 'search audit facts for incidents' and 'no routine access to school content'; PRODUCT_SPEC section 3 allows operator access to tenant content only as an explicit, time-bound, least-privilege, audited exception; AC 0079-R01 (attached to BP-AUDIT-SEARCH-001) requires 'exact purpose, approved target scope and unexpired elevation' to read across tenants, and that mechanism is BP-SUPPORT-EXCEPTIONAL-ACCESS-001 (full scope, disabled). The Blueprint source (BLUEPRINT.md lines 683-688) says it 'is never an ordinary repository query with no tenant filter'.",
+   "summary": "Profile section 2 gives the operator 'search audit facts for incidents' and 'no routine access to school content'; PRODUCT_SPEC section 3 allows operator access to tenant content only as an explicit, time-bound, least-privilege, audited exception; AC 0079-R01 (attached to BP-AUDIT-SEARCH-001) requires 'exact purpose, approved target scope and unexpired elevation' to read across tenants, and that mechanism is BP-SUPPORT-EXCEPTIONAL-ACCESS-001 (full scope, disabled). The Blueprint source (BLUEPRINT.md lines 683-687) says it 'is never an ordinary repository query with no tenant filter'. An operator-run onboarding batch (F-01, OWNER-FILE-001 option A as drafted) would need the same elevation, because the operator would be writing tenant content, not only searching it.",
    "evidence": [
     "FIRST_SCHOOL_PORTAL_V1.md section 2",
     "PRODUCT_SPEC.md:227, 1351",
     "register AC BP-BLUEPRINT-0079-R01-AC-001",
-    "BLUEPRINT.md lines 683-688"
+    "BLUEPRINT.md lines 683-687"
    ],
-   "decision": "Scope the operator's audit search to platform control-plane facts, or enable BP-SUPPORT-EXCEPTIONAL-ACCESS-001.",
-   "recommended": "Scope to control-plane facts for V1 (provisioning, restriction, activation, session operations); school administrators search their own school's facts.",
-   "cost": "0 rows, or 1 full-scope row (1 acceptance ID; 12 PENDING cells in the full-scope profile, new cells in this one).",
+   "decision": "Scope the operator's audit search to platform control-plane facts, or enable BP-SUPPORT-EXCEPTIONAL-ACCESS-001. Decide together with the batch actor in F-01: control-plane scoping and an operator-run onboarding batch cannot both stand.",
+   "recommended": "Scope to control-plane facts for V1 (provisioning, restriction, activation, session operations); school administrators search their own school's facts. With it, a school administrator runs the onboarding batch (F-01).",
+   "cost": "0 rows, or 1 full-scope row (1 acceptance ID; 13 cells, 12 PENDING in the full-scope register, new cells in this one). If the operator also runs the onboarding batch (F-01 as drafted) this row is needed for both, and F-01's two rows plus this one cost 3 rows, 39 cells.",
    "until_decided": "the operator has no governed way to investigate a tenant incident."
   },
   {
@@ -568,10 +634,10 @@
    "blocks": "clarity",
    "kind": "CLARITY",
    "title": "BP-TENANT-RESTRICT-001 names only entering restriction",
-   "summary": "AC 0092-R01 ('each allowed/forbidden edge') implies the way back is in scope, and the Blueprint states each lifecycle transition names 'recovery' (BP-SPAN-0141, BLUEPRINT.md lines 773-778), but the outcome text does not say 'lift'. A containment lever with no stated way back can strand a school.",
+   "summary": "AC 0092-R01 ('each allowed/forbidden edge') implies the way back is in scope, and the Blueprint states each lifecycle transition names 'recovery' (BP-SPAN-0141, BLUEPRINT.md lines 773-777), but the outcome text does not say 'lift'. A containment lever with no stated way back can strand a school.",
    "evidence": [
     "PRODUCT_SPEC.md:840",
-    "BLUEPRINT.md lines 773-778"
+    "BLUEPRINT.md lines 773-777"
    ],
    "decision": "State 'restrict and lift' in the row outcome.",
    "recommended": "Amend the outcome.",
@@ -634,14 +700,14 @@
    "blocks": "activation",
    "kind": "EVIDENCE",
    "title": "Release-control evidence cannot exist until ADR-007 is accepted",
-   "summary": "All 8 BP-RELEASE-* controls apply to this profile and are APPLICABLE below, but their evidence needs the ADR-007 runtime envelope (LB-09) and the owner's trust decisions (LB-10). ADR-007 is Proposed; the 2026-11-15 checkpoint is the decision point. RELEASE-AUTH-AC-012 forbids an ENABLED profile or trusted keys without immutable receipts.",
+   "summary": "All 8 BP-RELEASE-* controls apply to this profile (40 of their 64 cells are APPLICABLE below, the other 24 NOT_APPLICABLE), but the evidence for the 40 needs the ADR-007 runtime envelope (LB-09) and the owner's trust decisions (LB-10). ADR-007 is Proposed; the 2026-11-15 checkpoint is the decision point. RELEASE-AUTH-AC-012 forbids an ENABLED profile or trusted keys without immutable receipts.",
    "evidence": [
     "ADR-007 header and RELEASE-AUTH-AC-012",
     "DELIVERY_PLAN.md D3.5"
    ],
    "decision": "LB-10.",
    "recommended": "n/a (owner packet by the release-authority lane).",
-   "cost": "64 cells with evidence blocked.",
+   "cost": "40 evidence-blocked cells (the APPLICABLE cells of the 8 release controls); the other 24 are NOT_APPLICABLE and need receipts (RG-C2, RG-C4), not evidence.",
    "until_decided": "no profile can be ENABLED."
   },
   {
@@ -702,7 +768,7 @@
    "blocks": "activation",
    "kind": "FIT",
    "title": "Control prerequisites carry acceptance IDs that do not fit this profile",
-   "summary": "Counts are in section 4.4. BP-LEGAL-001 carries seven HR, admissions, transfer and specialist ACs; BP-AUDIT-INTEGRITY-001's only attached AC is the audit-EXPORT criterion although audit export is disabled (BP-AUDIT-AC-001 holds the tamper and restore tests); BP-ERROR-CONTRACT-001, BP-REVOCATION-001 and BP-INT-PROVIDER-001 carry payment-provider and native clauses. Same remedy as F-03.",
+   "summary": "Counts are in section 4.4: of the 141 control attachments 101 fit, 30 fit in part and 10 do not fit, so the blocker is 10 to 40 attachments under the two readings in F-03. BP-LEGAL-001 carries seven HR, admissions, transfer and specialist ACs; BP-AUDIT-INTEGRITY-001 carries three attached ACs, two of which fit, and its only own (non-Blueprint-derived) AC is the audit-EXPORT criterion although audit export is disabled (BP-AUDIT-AC-001 holds the tamper and restore tests); BP-ERROR-CONTRACT-001, BP-REVOCATION-001 and BP-INT-PROVIDER-001 carry payment-provider and native clauses. Same remedy as F-03, including the LB-18 and RG-C6 conditions on the offline and native exclusions.",
    "evidence": [
     "JSON `ac_fit` entries with group C"
    ],
@@ -925,16 +991,16 @@
      "BP-SPAN-0736"
     ],
     "line_ranges": [
-     "386-391",
-     "397-402",
-     "648-654",
-     "720-726",
-     "726-732",
-     "881-889",
-     "898-902",
-     "902-908",
-     "912-916",
-     "3782-3789"
+     "386-390",
+     "397-401",
+     "648-653",
+     "720-725",
+     "726-731",
+     "881-888",
+     "898-901",
+     "902-907",
+     "912-915",
+     "3782-3788"
     ],
     "verified": true,
     "notes": []
@@ -1044,8 +1110,8 @@
      "BP-SPAN-0141"
     ],
     "line_ranges": [
-     "766-771",
-     "773-778"
+     "766-770",
+     "773-777"
     ],
     "verified": true,
     "notes": []
@@ -1154,9 +1220,9 @@
      "BP-SPAN-0737"
     ],
     "line_ranges": [
-     "732-736",
-     "908-912",
-     "3789-3796"
+     "732-735",
+     "908-911",
+     "3789-3795"
     ],
     "verified": true,
     "notes": []
@@ -1286,17 +1352,17 @@
      "BP-SPAN-0736"
     ],
     "line_ranges": [
-     "404-408",
-     "410-412",
-     "881-889",
-     "891-898",
-     "945-948",
-     "953-957",
-     "995-998",
-     "1700-1705",
-     "1830-1836",
-     "2837-2842",
-     "3782-3789"
+     "404-407",
+     "410-411",
+     "881-888",
+     "891-897",
+     "945-947",
+     "953-956",
+     "995-997",
+     "1700-1704",
+     "1830-1835",
+     "2837-2841",
+     "3782-3788"
     ],
     "verified": true,
     "notes": []
@@ -1419,14 +1485,14 @@
      "BP-SPAN-0252"
     ],
     "line_ranges": [
-     "408-410",
-     "863-877",
-     "891-898",
-     "984-987",
-     "1247-1255",
-     "1255-1272",
-     "1272-1280",
-     "1383-1387"
+     "408-409",
+     "863-876",
+     "891-897",
+     "984-986",
+     "1247-1254",
+     "1255-1271",
+     "1272-1279",
+     "1383-1386"
     ],
     "verified": true,
     "notes": []
@@ -1550,14 +1616,14 @@
      "BP-SPAN-0715"
     ],
     "line_ranges": [
-     "863-877",
-     "984-987",
-     "1007-1011",
-     "1247-1255",
-     "1280-1288",
-     "1288-1295",
-     "1383-1387",
-     "3670-3674"
+     "863-876",
+     "984-986",
+     "1007-1010",
+     "1247-1254",
+     "1280-1287",
+     "1288-1294",
+     "1383-1386",
+     "3670-3673"
     ],
     "verified": true,
     "notes": []
@@ -1669,12 +1735,12 @@
      "BP-SPAN-0600"
     ],
     "line_ranges": [
-     "916-920",
-     "1013-1019",
-     "1055-1061",
-     "1065-1068",
-     "1198-1200",
-     "3027-3032"
+     "916-919",
+     "1013-1018",
+     "1055-1060",
+     "1065-1067",
+     "1198-1199",
+     "3027-3031"
     ],
     "verified": true,
     "notes": []
@@ -1790,13 +1856,13 @@
      "BP-SPAN-0657"
     ],
     "line_ranges": [
-     "1045-1053",
-     "1061-1065",
-     "1089-1092",
-     "1098-1102",
-     "1353-1359",
-     "3027-3032",
-     "3343-3349"
+     "1045-1052",
+     "1061-1064",
+     "1089-1091",
+     "1098-1101",
+     "1353-1358",
+     "3027-3031",
+     "3343-3348"
     ],
     "verified": true,
     "notes": []
@@ -1925,16 +1991,16 @@
      "BP-SPAN-0600"
     ],
     "line_ranges": [
-     "1045-1053",
-     "1092-1095",
-     "1095-1098",
-     "1098-1102",
-     "1288-1295",
-     "1353-1359",
-     "1359-1368",
-     "1368-1374",
-     "1971-1982",
-     "3027-3032"
+     "1045-1052",
+     "1092-1094",
+     "1095-1097",
+     "1098-1101",
+     "1288-1294",
+     "1353-1358",
+     "1359-1367",
+     "1368-1373",
+     "1971-1981",
+     "3027-3031"
     ],
     "verified": true,
     "notes": []
@@ -2041,10 +2107,10 @@
      "BP-SPAN-0738"
     ],
     "line_ranges": [
-     "420-424",
-     "922-926",
-     "926-939",
-     "3796-3802"
+     "420-423",
+     "922-925",
+     "926-938",
+     "3796-3801"
     ],
     "verified": true,
     "notes": []
@@ -2148,9 +2214,9 @@
      "BP-SPAN-0738"
     ],
     "line_ranges": [
-     "420-424",
-     "926-939",
-     "3796-3802"
+     "420-423",
+     "926-938",
+     "3796-3801"
     ],
     "verified": true,
     "notes": []
@@ -2246,7 +2312,7 @@
      "BP-SPAN-0738"
     ],
     "line_ranges": [
-     "3796-3802"
+     "3796-3801"
     ],
     "verified": true,
     "notes": []
@@ -2362,11 +2428,11 @@
      "BP-SPAN-0356"
     ],
     "line_ranges": [
-     "414-417",
-     "1164-1170",
-     "1170-1173",
-     "1173-1175",
-     "1838-1843"
+     "414-416",
+     "1164-1169",
+     "1170-1172",
+     "1173-1174",
+     "1838-1842"
     ],
     "verified": true,
     "notes": []
@@ -2480,10 +2546,10 @@
      "BP-SPAN-0569"
     ],
     "line_ranges": [
-     "414-417",
-     "1838-1843",
-     "1971-1982",
-     "2830-2837"
+     "414-416",
+     "1838-1842",
+     "1971-1981",
+     "2830-2836"
     ],
     "verified": true,
     "notes": []
@@ -2591,10 +2657,10 @@
      "BP-SPAN-0550"
     ],
     "line_ranges": [
-     "435-442",
-     "1509-1516",
-     "1516-1522",
-     "2732-2739"
+     "435-441",
+     "1509-1515",
+     "1516-1521",
+     "2732-2738"
     ],
     "verified": true,
     "notes": []
@@ -2692,7 +2758,7 @@
      "BP-SPAN-0550"
     ],
     "line_ranges": [
-     "2732-2739"
+     "2732-2738"
     ],
     "verified": true,
     "notes": []
@@ -2790,7 +2856,7 @@
      "BP-SPAN-0550"
     ],
     "line_ranges": [
-     "2732-2739"
+     "2732-2738"
     ],
     "verified": true,
     "notes": []
@@ -2891,8 +2957,8 @@
      "BP-SPAN-0287"
     ],
     "line_ranges": [
-     "435-442",
-     "1509-1516"
+     "435-441",
+     "1509-1515"
     ],
     "verified": true,
     "notes": []
@@ -3006,11 +3072,11 @@
      "BP-SPAN-0295"
     ],
     "line_ranges": [
-     "435-442",
-     "738-744",
-     "1155-1162",
-     "1509-1516",
-     "1557-1558"
+     "435-441",
+     "738-743",
+     "1155-1161",
+     "1509-1515",
+     "1557-1557"
     ],
     "verified": true,
     "notes": []
@@ -3114,9 +3180,9 @@
      "BP-SPAN-0292"
     ],
     "line_ranges": [
-     "1524-1530",
-     "1530-1544",
-     "1544-1548"
+     "1524-1529",
+     "1530-1543",
+     "1544-1547"
     ],
     "verified": true,
     "notes": []
@@ -3131,10 +3197,10 @@
     "wide"
    ],
    "verdict": "REJECT",
-   "verdict_reason": "As submitted the row cannot enrol anyone in this profile: its prerequisite is undefined and its attached ACs define it as the disabled admissions chain. It becomes ACCEPT_WITH_CHANGES once finding F-01 is resolved.",
+   "verdict_reason": "As submitted the row cannot enrol anyone in this profile: its prerequisite is undefined and its attached ACs presuppose the disabled admissions chain. It becomes ACCEPT_WITH_CHANGES once finding F-01 is resolved.",
    "short": "no prerequisite exists for an existing roster (F-01)",
    "objections": [
-    "Prerequisite (F-01): 'authorized prerequisite' is defined nowhere in PRODUCT_SPEC.md; ACs 0051-R01 ('from an accepted offer'), 0204-R01 ('changed offer') and 0470-R04 (no direct submitted-to-enrolled path without a human decision, offer and acceptance) define it as the admissions chain, which is disabled. The Blueprint span behind 0204 (BP-SPAN-0334, BLUEPRINT.md lines 1725-1731) allows 'an accepted offer or other approved enrolment authority' and says the transaction 'creates or reconciles the learner and membership', but no such authority has been approved or specified.",
+    "Prerequisite (F-01): 'authorized prerequisite' is defined nowhere in PRODUCT_SPEC.md; ACs 0051-R01 ('from an accepted offer'), 0204-R01 ('changed offer') and 0470-R04 (no direct submitted-to-enrolled path without a human decision, offer and acceptance) presuppose the admissions chain, which is disabled. The Blueprint span behind 0204 (BP-SPAN-0334, BLUEPRINT.md lines 1725-1730) allows 'an accepted offer or other approved enrolment authority' and says the transaction 'creates or reconciles the learner and membership', but no such authority has been approved or specified.",
     "ACs 0471-R01 (transfer, repeat, withdrawal, re-entry with debt/conduct records) and 0545-R04 (tertiary admissions gap statement) have no subject.",
     "Class change or a mistaken enrolment inside one school and period has no supported path unless the prerequisite is defined as 'an existing learner record of this school whose status permits a membership in the period'."
    ],
@@ -3244,13 +3310,13 @@
      "BP-SPAN-0901"
     ],
     "line_ranges": [
-     "442-447",
-     "1725-1731",
-     "1731-1737",
-     "1803-1812",
-     "3804-3809",
-     "3809-3816",
-     "4762-4771"
+     "442-446",
+     "1725-1730",
+     "1731-1736",
+     "1803-1811",
+     "3804-3808",
+     "3809-3815",
+     "4762-4770"
     ],
     "verified": true,
     "notes": []
@@ -3368,12 +3434,12 @@
      "BP-SPAN-0931"
     ],
     "line_ranges": [
-     "370-374",
-     "1764-1771",
-     "1787-1793",
-     "2049-2052",
-     "4816-4825",
-     "4926-4936"
+     "370-373",
+     "1764-1770",
+     "1787-1792",
+     "2049-2051",
+     "4816-4824",
+     "4926-4935"
     ],
     "verified": true,
     "notes": []
@@ -3480,9 +3546,9 @@
      "BP-SPAN-0869"
     ],
     "line_ranges": [
-     "453-459",
-     "4489-4501",
-     "4622-4627"
+     "453-458",
+     "4489-4500",
+     "4622-4626"
     ],
     "verified": true,
     "notes": []
@@ -3591,9 +3657,9 @@
      "BP-SPAN-0848"
     ],
     "line_ranges": [
-     "453-459",
-     "3822-3834",
-     "4489-4501"
+     "453-458",
+     "3822-3833",
+     "4489-4500"
     ],
     "verified": true,
     "notes": []
@@ -3715,13 +3781,13 @@
      "BP-SPAN-0860"
     ],
     "line_ranges": [
-     "1586-1592",
-     "2467-2472",
-     "2494-2495",
-     "2880-2902",
-     "3822-3834",
-     "4489-4501",
-     "4576-4587"
+     "1586-1591",
+     "2467-2471",
+     "2494-2494",
+     "2880-2901",
+     "3822-3833",
+     "4489-4500",
+     "4576-4586"
     ],
     "verified": true,
     "notes": []
@@ -3843,13 +3909,13 @@
      "BP-SPAN-0860"
     ],
     "line_ranges": [
-     "459-466",
-     "2467-2472",
-     "2494-2495",
-     "2880-2902",
-     "3822-3834",
-     "4489-4501",
-     "4576-4587"
+     "459-465",
+     "2467-2471",
+     "2494-2494",
+     "2880-2901",
+     "3822-3833",
+     "4489-4500",
+     "4576-4586"
     ],
     "verified": true,
     "notes": []
@@ -3959,10 +4025,10 @@
      "BP-SPAN-0848"
     ],
     "line_ranges": [
-     "459-466",
-     "2880-2902",
-     "3822-3834",
-     "4489-4501"
+     "459-465",
+     "2880-2901",
+     "3822-3833",
+     "4489-4500"
     ],
     "verified": true,
     "notes": []
@@ -4086,14 +4152,14 @@
      "BP-SPAN-0885"
     ],
     "line_ranges": [
-     "459-466",
-     "1586-1592",
-     "4489-4501",
-     "4622-4627",
-     "4667-4674",
-     "4676-4681",
-     "4683-4689",
-     "4691-4696"
+     "459-465",
+     "1586-1591",
+     "4489-4500",
+     "4622-4626",
+     "4667-4673",
+     "4676-4680",
+     "4683-4688",
+     "4691-4695"
     ],
     "verified": true,
     "notes": []
@@ -4194,8 +4260,8 @@
      "BP-SPAN-0297"
     ],
     "line_ranges": [
-     "1524-1530",
-     "1559-1560"
+     "1524-1529",
+     "1559-1559"
     ],
     "verified": true,
     "notes": []
@@ -4210,14 +4276,13 @@
     "wide"
    ],
    "verdict": "ACCEPT_WITH_CHANGES",
-   "verdict_reason": "Right outcome (a server-side draft); the own AC and four attached ACs describe offline drafts.",
+   "verdict_reason": "Right outcome (a server-side draft); the own AC, 0185-R01 and 0317-R01 describe offline drafts and 0184-R01 a bulk change.",
    "short": "offline drafts; bulk",
    "objections": [
-    "Own AC 'offline replay' and ACs 0185-R01, 0317-R01 (offline/device drafts, MISFIT) and 0184-R01 (bulk change) need case exclusions or removal. Online-only means 'draft' is a server-side record saved when acknowledged; unsaved page edits are lost on reload and the UI says so."
+    "Own AC 'offline replay', ACs 0185-R01 and 0317-R01 (offline/device drafts) and 0184-R01 (bulk change) need case exclusions. The offline ones are conditional on LB-18 and keep their prohibition clauses ('no queued draft may publish a grade'; 'offline controls cannot moderate, publish, correct or withdraw') as explicit absence tests. Online-only means 'draft' is a server-side record saved when acknowledged; unsaved page edits are lost on reload and the UI says so."
    ],
    "notes": [],
    "changes": [
-    "AC_REMOVE_OR_REHOME",
     "CASE_EXCLUSION_RECEIPTS"
    ],
    "evidence_blocked_on": [
@@ -4241,8 +4306,8 @@
    ],
    "ac_fit": {
     "FIT": 4,
-    "PARTIAL": 2,
-    "MISFIT": 2,
+    "PARTIAL": 4,
+    "MISFIT": 0,
     "META": 0,
     "total": 8
    },
@@ -4320,14 +4385,14 @@
      "BP-SPAN-0746"
     ],
     "line_ranges": [
-     "468-474",
-     "1544-1548",
-     "1557-1558",
-     "1569-1577",
-     "1577-1584",
-     "2472-2476",
-     "2495-2496",
-     "3836-3842"
+     "468-473",
+     "1544-1547",
+     "1557-1557",
+     "1569-1576",
+     "1577-1583",
+     "2472-2475",
+     "2495-2495",
+     "3836-3841"
     ],
     "verified": true,
     "notes": []
@@ -4342,14 +4407,13 @@
     "wide"
    ],
    "verdict": "ACCEPT_WITH_CHANGES",
-   "verdict_reason": "Right outcome; offline/device AC and a bulk AC do not fit; the next review state depends on LB-07.",
+   "verdict_reason": "Right outcome; an offline/device AC and a bulk AC fit only in part; the next review state depends on LB-07.",
    "short": "offline drafts; bulk",
    "objections": [
-    "ACs 0317-R02 (offline/device drafts, MISFIT) and 0184-R02 (bulk change) need removal or case exclusion. Whether the 'next review state' is moderation (list B) or approval (row 32) is an LB-07 policy value."
+    "ACs 0317-R02 (offline/device drafts; conditional on LB-18 and kept as an absence test) and 0184-R02 (bulk change) need case exclusions. Whether the 'next review state' is moderation (list B) or approval (row 32) is an LB-07 policy value."
    ],
    "notes": [],
    "changes": [
-    "AC_REMOVE_OR_REHOME",
     "CASE_EXCLUSION_RECEIPTS"
    ],
    "evidence_blocked_on": [
@@ -4371,8 +4435,8 @@
    ],
    "ac_fit": {
     "FIT": 5,
-    "PARTIAL": 1,
-    "MISFIT": 1,
+    "PARTIAL": 2,
+    "MISFIT": 0,
     "META": 0,
     "total": 7
    },
@@ -4447,13 +4511,13 @@
      "BP-SPAN-0746"
     ],
     "line_ranges": [
-     "468-474",
-     "1550-1557",
-     "1559-1560",
-     "1569-1577",
-     "2472-2476",
-     "2495-2496",
-     "3836-3842"
+     "468-473",
+     "1550-1556",
+     "1559-1559",
+     "1569-1576",
+     "2472-2475",
+     "2495-2495",
+     "3836-3841"
     ],
     "verified": true,
     "notes": []
@@ -4564,10 +4628,10 @@
      "BP-SPAN-0746"
     ],
     "line_ranges": [
-     "468-474",
-     "1550-1557",
-     "1558-1559",
-     "3836-3842"
+     "468-473",
+     "1550-1556",
+     "1558-1558",
+     "3836-3841"
     ],
     "verified": true,
     "notes": []
@@ -4585,8 +4649,8 @@
    "verdict_reason": "Q4: a staff-only audience satisfies the AC except its learner/guardian and notification cases, which have no subject.",
    "short": "staff-only audience (Q4); LMS and offline ACs",
    "objections": [
-    "Own AC cases 'learner/guardian relationship change' and 'notification failure' (and ACs 0181-R01/R02 'while a guardian caches it') have no subject in a staff-only cohort. The remaining cases (draft/rejected/withdrawn/stale grade, partial cohort) apply to the staff audience, which the profile must define by capability and assignment, not by role label.",
-    "ACs 0317-R03 (offline/device drafts) and 0659-R02 (auto-graded LMS questions) have no subject."
+    "Own AC cases 'learner/guardian relationship change' and 'notification failure' have no subject in a staff-only cohort. The remaining cases (draft/rejected/withdrawn/stale grade, partial cohort) apply to the staff audience, which the profile must define by capability and assignment, not by role label.",
+    "AC 0659-R02 (auto-graded LMS questions) has no subject. AC 0317-R03 (offline/device drafts) fits in part: its device-draft clause has no subject once LB-18 is evidenced, and 'offline controls cannot ... publish' stays as an absence test."
    ],
    "notes": [],
    "changes": [
@@ -4614,8 +4678,8 @@
    ],
    "ac_fit": {
     "FIT": 4,
-    "PARTIAL": 1,
-    "MISFIT": 2,
+    "PARTIAL": 2,
+    "MISFIT": 1,
     "META": 0,
     "total": 7
    },
@@ -4690,13 +4754,13 @@
      "BP-SPAN-1129"
     ],
     "line_ranges": [
-     "468-474",
-     "1550-1557",
-     "1562-1564",
-     "2472-2476",
-     "2495-2496",
-     "3836-3842",
-     "6449-6456"
+     "468-473",
+     "1550-1556",
+     "1562-1563",
+     "2472-2475",
+     "2495-2495",
+     "3836-3841",
+     "6449-6455"
     ],
     "verified": true,
     "notes": []
@@ -4815,12 +4879,12 @@
      "BP-SPAN-1004"
     ],
     "line_ranges": [
-     "468-474",
-     "1550-1557",
-     "1560-1562",
-     "3836-3842",
-     "5452-5470",
-     "5472-5476"
+     "468-473",
+     "1550-1556",
+     "1560-1561",
+     "3836-3841",
+     "5452-5469",
+     "5472-5475"
     ],
     "verified": true,
     "notes": []
@@ -4935,11 +4999,11 @@
      "BP-SPAN-0746"
     ],
     "line_ranges": [
-     "468-474",
-     "1550-1557",
-     "1560-1562",
-     "1562-1564",
-     "3836-3842"
+     "468-473",
+     "1550-1556",
+     "1560-1561",
+     "1562-1563",
+     "3836-3841"
     ],
     "verified": true,
     "notes": []
@@ -5045,8 +5109,8 @@
      "BP-SPAN-0401"
     ],
     "line_ranges": [
-     "2054-2062",
-     "2062-2065"
+     "2054-2061",
+     "2062-2064"
     ],
     "verified": true,
     "notes": []
@@ -5170,13 +5234,13 @@
      "BP-SPAN-0749"
     ],
     "line_ranges": [
-     "1693-1698",
-     "2062-2065",
-     "2065-2066",
-     "2066-2069",
-     "2069-2071",
-     "2071-2074",
-     "3851-3857"
+     "1693-1697",
+     "2062-2064",
+     "2065-2065",
+     "2066-2068",
+     "2069-2070",
+     "2071-2073",
+     "3851-3856"
     ],
     "verified": true,
     "notes": []
@@ -5297,12 +5361,12 @@
      "BP-SPAN-1215"
     ],
     "line_ranges": [
-     "482-486",
-     "2014-2025",
-     "2085-2091",
-     "2091-2097",
-     "2682-2689",
-     "7089-7103"
+     "482-485",
+     "2014-2024",
+     "2085-2090",
+     "2091-2096",
+     "2682-2688",
+     "7089-7102"
     ],
     "verified": true,
     "notes": []
@@ -5419,12 +5483,12 @@
      "BP-SPAN-0749"
     ],
     "line_ranges": [
-     "486-494",
-     "2091-2097",
-     "2106-2108",
-     "2116-2118",
-     "2132-2137",
-     "3851-3857"
+     "486-493",
+     "2091-2096",
+     "2106-2107",
+     "2116-2117",
+     "2132-2136",
+     "3851-3856"
     ],
     "verified": true,
     "notes": []
@@ -5539,12 +5603,12 @@
      "BP-SPAN-0769"
     ],
     "line_ranges": [
-     "370-374",
-     "2031-2035",
-     "2049-2052",
-     "2074-2077",
-     "2137-2151",
-     "3956-3962"
+     "370-373",
+     "2031-2034",
+     "2049-2051",
+     "2074-2076",
+     "2137-2150",
+     "3956-3961"
     ],
     "verified": true,
     "notes": []
@@ -5657,10 +5721,10 @@
      "BP-SPAN-0430"
     ],
     "line_ranges": [
-     "2031-2035",
-     "2042-2045",
-     "2121-2124",
-     "2177-2184"
+     "2031-2034",
+     "2042-2044",
+     "2121-2123",
+     "2177-2183"
     ],
     "verified": true,
     "notes": []
@@ -5771,10 +5835,10 @@
      "BP-SPAN-0749"
     ],
     "line_ranges": [
-     "2042-2045",
-     "2177-2184",
-     "2184-2191",
-     "3851-3857"
+     "2042-2044",
+     "2177-2183",
+     "2184-2190",
+     "3851-3856"
     ],
     "verified": true,
     "notes": []
@@ -5890,11 +5954,11 @@
      "BP-SPAN-0832"
     ],
     "line_ranges": [
-     "708-713",
-     "744-749",
-     "1216-1219",
-     "4242-4255",
-     "4411-4421"
+     "708-712",
+     "744-748",
+     "1216-1218",
+     "4242-4254",
+     "4411-4420"
     ],
     "verified": true,
     "notes": []
@@ -6013,11 +6077,11 @@
      "BP-SPAN-1004"
     ],
     "line_ranges": [
-     "569-575",
-     "1224-1228",
-     "1401-1406",
-     "3441-3448",
-     "5472-5476"
+     "569-574",
+     "1224-1227",
+     "1401-1405",
+     "3441-3447",
+     "5472-5475"
     ],
     "verified": true,
     "notes": []
@@ -6126,8 +6190,8 @@
      "BP-SPAN-0676"
     ],
     "line_ranges": [
-     "683-688",
-     "3448-3455"
+     "683-687",
+     "3448-3454"
     ],
     "verified": true,
     "notes": []
@@ -6267,17 +6331,17 @@
      "BP-SPAN-0773"
     ],
     "line_ranges": [
-     "324-330",
-     "829-833",
-     "1390-1395",
-     "1401-1406",
-     "1610-1620",
-     "1988-2000",
-     "2223-2229",
-     "3455-3464",
-     "3676-3684",
-     "3739-3745",
-     "3976-3982"
+     "324-329",
+     "829-832",
+     "1390-1394",
+     "1401-1405",
+     "1610-1619",
+     "1988-1999",
+     "2223-2228",
+     "3455-3463",
+     "3676-3683",
+     "3739-3744",
+     "3976-3981"
     ],
     "verified": true,
     "notes": []
@@ -6355,11 +6419,11 @@
      "BP-SPAN-0397"
     ],
     "line_ranges": [
-     "227-232",
-     "271-280",
-     "556-562",
-     "562-569",
-     "2045-2049"
+     "227-231",
+     "271-279",
+     "556-561",
+     "562-568",
+     "2045-2048"
     ],
     "verified": true,
     "notes": []
@@ -6439,12 +6503,12 @@
      "BP-SPAN-0615"
     ],
     "line_ranges": [
-     "2455-2461",
-     "2866-2871",
-     "2929-2934",
-     "3111-3117",
-     "3117-3122",
-     "3122-3129"
+     "2455-2460",
+     "2866-2870",
+     "2929-2933",
+     "3111-3116",
+     "3117-3121",
+     "3122-3128"
     ],
     "verified": true,
     "notes": []
@@ -6527,15 +6591,15 @@
      "BP-SPAN-0418"
     ],
     "line_ranges": [
-     "766-771",
-     "802-809",
-     "809-815",
-     "939-943",
-     "1068-1072",
-     "1175-1179",
-     "1219-1224",
-     "1368-1374",
-     "2118-2121"
+     "766-770",
+     "802-808",
+     "809-814",
+     "939-942",
+     "1068-1071",
+     "1175-1178",
+     "1219-1223",
+     "1368-1373",
+     "2118-2120"
     ],
     "verified": true,
     "notes": []
@@ -6610,11 +6674,11 @@
      "BP-SPAN-0621"
     ],
     "line_ranges": [
-     "708-713",
-     "1216-1219",
-     "2042-2045",
-     "2177-2184",
-     "3165-3171"
+     "708-712",
+     "1216-1218",
+     "2042-2044",
+     "2177-2183",
+     "3165-3170"
     ],
     "verified": true,
     "notes": []
@@ -6694,12 +6758,12 @@
      "BP-SPAN-0468"
     ],
     "line_ranges": [
-     "227-232",
-     "562-569",
-     "569-575",
-     "1678-1684",
-     "1712-1717",
-     "2363-2368"
+     "227-231",
+     "562-568",
+     "569-574",
+     "1678-1683",
+     "1712-1716",
+     "2363-2367"
     ],
     "verified": true,
     "notes": []
@@ -6711,7 +6775,7 @@
    "readings": [
     "wide"
    ],
-   "short": "applies; its only AC is the disabled audit-export AC",
+   "short": "applies; its only own AC is the disabled audit-export AC",
    "interface": "the audit store, its backup and restore, and the row 45 search output",
    "source_class": "BLUEPRINT_RISK_DERIVED_PENDING_RECONCILIATION",
    "acceptance_ids": [
@@ -6767,8 +6831,8 @@
      "BP-SPAN-0229"
     ],
     "line_ranges": [
-     "569-575",
-     "1224-1228"
+     "569-574",
+     "1224-1227"
     ],
     "verified": true,
     "notes": []
@@ -6834,7 +6898,7 @@
      "BP-SPAN-0677"
     ],
     "line_ranges": [
-     "3455-3464"
+     "3455-3463"
     ],
     "verified": true,
     "notes": []
@@ -7028,14 +7092,14 @@
      "BP-SPAN-0707"
     ],
     "line_ranges": [
-     "257-262",
-     "2099-2106",
-     "2299-2306",
-     "2674-2682",
-     "3526-3534",
-     "3536-3551",
-     "3551-3558",
-     "3628-3633"
+     "257-261",
+     "2099-2105",
+     "2299-2305",
+     "2674-2681",
+     "3526-3533",
+     "3536-3550",
+     "3551-3557",
+     "3628-3632"
     ],
     "verified": true,
     "notes": []
@@ -7134,19 +7198,19 @@
      "BP-SPAN-0679"
     ],
     "line_ranges": [
-     "219-225",
-     "787-795",
-     "795-800",
-     "1390-1395",
-     "1429-1446",
-     "1684-1693",
-     "1744-1752",
-     "1795-1803",
-     "1823-1828",
-     "1863-1868",
-     "1920-1926",
-     "2709-2717",
-     "3466-3472"
+     "219-224",
+     "787-794",
+     "795-799",
+     "1390-1394",
+     "1429-1445",
+     "1684-1692",
+     "1744-1751",
+     "1795-1802",
+     "1823-1827",
+     "1863-1867",
+     "1920-1925",
+     "2709-2716",
+     "3466-3471"
     ],
     "verified": true,
     "notes": []
@@ -7240,16 +7304,16 @@
      "BP-SPAN-0595"
     ],
     "line_ranges": [
-     "201-206",
-     "212-219",
-     "219-225",
-     "324-330",
-     "330-335",
-     "627-634",
-     "787-795",
-     "1395-1401",
-     "2223-2229",
-     "3004-3012"
+     "201-205",
+     "212-218",
+     "219-224",
+     "324-329",
+     "330-334",
+     "627-633",
+     "787-794",
+     "1395-1400",
+     "2223-2228",
+     "3004-3011"
     ],
     "verified": true,
     "notes": []
@@ -7336,13 +7400,13 @@
      "BP-SPAN-0695"
     ],
     "line_ranges": [
-     "591-605",
-     "751-760",
-     "1203-1207",
-     "1446-1451",
-     "2598-2606",
-     "3065-3083",
-     "3551-3558"
+     "591-604",
+     "751-759",
+     "1203-1206",
+     "1446-1450",
+     "2598-2605",
+     "3065-3082",
+     "3551-3557"
     ],
     "verified": true,
     "notes": []
@@ -7413,8 +7477,8 @@
      "BP-SPAN-0520"
     ],
     "line_ranges": [
-     "262-271",
-     "2574-2590"
+     "262-270",
+     "2574-2589"
     ],
     "verified": true,
     "notes": []
@@ -7491,10 +7555,10 @@
      "BP-SPAN-0043"
     ],
     "line_ranges": [
-     "118-126",
-     "144-148",
-     "212-219",
-     "316-322"
+     "118-125",
+     "144-147",
+     "212-218",
+     "316-321"
     ],
     "verified": true,
     "notes": []
@@ -7592,17 +7656,17 @@
      "BP-SPAN-0608"
     ],
     "line_ranges": [
-     "262-271",
-     "1145-1155",
-     "1203-1207",
-     "1228-1233",
-     "2014-2025",
-     "2489-2492",
-     "2598-2606",
-     "2774-2778",
-     "2830-2837",
-     "3065-3083",
-     "3083-3090"
+     "262-270",
+     "1145-1154",
+     "1203-1206",
+     "1228-1232",
+     "2014-2024",
+     "2489-2491",
+     "2598-2605",
+     "2774-2777",
+     "2830-2836",
+     "3065-3082",
+     "3083-3089"
     ],
     "verified": true,
     "notes": []
@@ -7676,9 +7740,9 @@
      "BP-SPAN-0606"
     ],
     "line_ranges": [
-     "311-316",
-     "2574-2590",
-     "3054-3065"
+     "311-315",
+     "2574-2589",
+     "3054-3064"
     ],
     "verified": true,
     "notes": []
@@ -7749,8 +7813,8 @@
      "BP-SPAN-0606"
     ],
     "line_ranges": [
-     "262-271",
-     "3054-3065"
+     "262-270",
+     "3054-3064"
     ],
     "verified": true,
     "notes": []
@@ -7827,12 +7891,12 @@
      "BP-SPAN-0611"
     ],
     "line_ranges": [
-     "49-68",
-     "163-169",
-     "302-311",
-     "607-613",
-     "613-619",
-     "3102-3109"
+     "49-67",
+     "163-168",
+     "302-310",
+     "607-612",
+     "613-618",
+     "3102-3108"
     ],
     "verified": true,
     "notes": []
@@ -7903,8 +7967,8 @@
      "BP-SPAN-0608"
     ],
     "line_ranges": [
-     "2598-2606",
-     "3083-3090"
+     "2598-2605",
+     "3083-3089"
     ],
     "verified": true,
     "notes": []
@@ -8076,7 +8140,7 @@
      "BP-SPAN-0315"
     ],
     "line_ranges": [
-     "1635-1649"
+     "1635-1648"
     ],
     "verified": true,
     "notes": []
@@ -8196,7 +8260,7 @@
      "BP-SPAN-0668"
     ],
     "line_ranges": [
-     "3404-3412"
+     "3404-3411"
     ],
     "verified": true,
     "notes": []
@@ -8321,7 +8385,7 @@
      "BP-SPAN-0046"
     ],
     "line_ranges": [
-     "330-335"
+     "330-334"
     ],
     "verified": true,
     "notes": []
@@ -8437,7 +8501,7 @@
      "BP-SPAN-0681"
     ],
     "line_ranges": [
-     "3478-3484"
+     "3478-3483"
     ],
     "verified": true,
     "notes": []
@@ -8507,9 +8571,9 @@
      "BP-SPAN-0509"
     ],
     "line_ranges": [
-     "533-549",
-     "2508-2519",
-     "2519-2528"
+     "533-548",
+     "2508-2518",
+     "2519-2527"
     ],
     "verified": true,
     "notes": []
@@ -8585,15 +8649,15 @@
      "BP-SPAN-0703"
     ],
     "line_ranges": [
-     "182-190",
-     "696-700",
-     "809-815",
-     "939-943",
-     "1175-1179",
-     "2124-2130",
-     "3040-3048",
-     "3412-3420",
-     "3602-3607"
+     "182-189",
+     "696-699",
+     "809-814",
+     "939-942",
+     "1175-1178",
+     "2124-2129",
+     "3040-3047",
+     "3412-3419",
+     "3602-3606"
     ],
     "verified": true,
     "notes": []
@@ -9499,7 +9563,8 @@
    "conditional": null,
    "inherited_status": null,
    "cell_id": "BP-PRINCIPAL-BIND-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-A1>"
   },
   {
    "requirement_id": "BP-IDENTITY-PASSWORD-001",
@@ -9547,7 +9612,8 @@
    "conditional": null,
    "inherited_status": null,
    "cell_id": "BP-IDENTITY-PASSWORD-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-A1>"
   },
   {
    "requirement_id": "BP-IDENTITY-RECOVERY-001",
@@ -11032,7 +11098,8 @@
    "conditional": null,
    "inherited_status": null,
    "cell_id": "BP-AUDIT-WRITE-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-A1>"
   },
   {
    "requirement_id": "BP-AUDIT-WRITE-001",
@@ -11053,7 +11120,8 @@
    "conditional": null,
    "inherited_status": null,
    "cell_id": "BP-AUDIT-WRITE-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-A2>"
   },
   {
    "requirement_id": "BP-AUDIT-WRITE-001",
@@ -11074,7 +11142,8 @@
    "conditional": null,
    "inherited_status": null,
    "cell_id": "BP-AUDIT-WRITE-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-A2>"
   },
   {
    "requirement_id": "BP-AUDIT-SEARCH-001",
@@ -11199,7 +11268,8 @@
    "conditional": null,
    "inherited_status": null,
    "cell_id": "BP-OPS-SIGNAL-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-A2>"
   },
   {
    "requirement_id": "BP-OPS-SIGNAL-001",
@@ -11220,7 +11290,8 @@
    "conditional": null,
    "inherited_status": null,
    "cell_id": "BP-OPS-SIGNAL-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-A2>"
   },
   {
    "requirement_id": "BP-IDENTIFIER-CONTRACT-001",
@@ -11369,7 +11440,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-IDENTIFIER-CONTRACT-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C1>"
   },
   {
    "requirement_id": "BP-IDENTIFIER-CONTRACT-001",
@@ -11393,7 +11465,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-IDENTIFIER-CONTRACT-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-IDENTIFIER-CONTRACT-001",
@@ -11417,7 +11490,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-IDENTIFIER-CONTRACT-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-ERROR-CONTRACT-001",
@@ -11560,7 +11634,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-ERROR-CONTRACT-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C1>"
   },
   {
    "requirement_id": "BP-ERROR-CONTRACT-001",
@@ -12135,7 +12210,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-AUDIT-ATOMICITY-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C1>"
   },
   {
    "requirement_id": "BP-AUDIT-ATOMICITY-001",
@@ -12158,7 +12234,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-AUDIT-ATOMICITY-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-AUDIT-ATOMICITY-001",
@@ -12181,7 +12258,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-AUDIT-ATOMICITY-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-AUDIT-INTEGRITY-001",
@@ -12324,7 +12402,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-AUDIT-INTEGRITY-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C1>"
   },
   {
    "requirement_id": "BP-AUDIT-INTEGRITY-001",
@@ -12347,7 +12426,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-AUDIT-INTEGRITY-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-AUDIT-INTEGRITY-001",
@@ -12370,7 +12450,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-AUDIT-INTEGRITY-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-OPS-TELEMETRY-001",
@@ -12544,7 +12625,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-OPS-TELEMETRY-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-OPS-TELEMETRY-001",
@@ -12568,7 +12650,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-OPS-TELEMETRY-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-PRIVACY-RIGHTS-001",
@@ -12736,9 +12819,10 @@
     {
      "condition": "requests are handled manually through the school",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no BrightPath screen",
-     "receipt_group": "RG-C3"
+     "receipt_group": "RG-C3",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
     }
    ],
    "receipt_required": null,
@@ -12775,9 +12859,10 @@
     {
      "condition": "requests are handled manually through the school",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no BrightPath screen",
-     "receipt_group": "RG-C3"
+     "receipt_group": "RG-C3",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
     }
    ],
    "receipt_required": null,
@@ -12951,7 +13036,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-PRIVACY-INCIDENT-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-PRIVACY-INCIDENT-001",
@@ -12974,7 +13060,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-PRIVACY-INCIDENT-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-INT-PROVIDER-001",
@@ -13123,7 +13210,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-INT-PROVIDER-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C1>"
   },
   {
    "requirement_id": "BP-INT-PROVIDER-001",
@@ -13147,7 +13235,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-INT-PROVIDER-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-INT-PROVIDER-001",
@@ -13171,7 +13260,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-INT-PROVIDER-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-LEGAL-001",
@@ -13338,7 +13428,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-LEGAL-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-LEGAL-001",
@@ -13361,7 +13452,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-LEGAL-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-OPS-READINESS-001",
@@ -13542,7 +13634,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-OPS-READINESS-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-OPS-READINESS-001",
@@ -13567,7 +13660,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-OPS-READINESS-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C3>"
   },
   {
    "requirement_id": "BP-RELEASE-ACTIVATION-001",
@@ -13728,7 +13822,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-ACTIVATION-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C2>"
   },
   {
    "requirement_id": "BP-RELEASE-ACTIVATION-001",
@@ -13754,7 +13849,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-ACTIVATION-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-ACTIVATION-001",
@@ -13780,7 +13876,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-ACTIVATION-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-MANIFEST-001",
@@ -13941,7 +14038,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-MANIFEST-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C2>"
   },
   {
    "requirement_id": "BP-RELEASE-MANIFEST-001",
@@ -13967,7 +14065,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-MANIFEST-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-MANIFEST-001",
@@ -13993,7 +14092,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-MANIFEST-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-ARTIFACT-001",
@@ -14154,7 +14254,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-ARTIFACT-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C2>"
   },
   {
    "requirement_id": "BP-RELEASE-ARTIFACT-001",
@@ -14180,7 +14281,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-ARTIFACT-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-ARTIFACT-001",
@@ -14206,7 +14308,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-ARTIFACT-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-OPERATIONS-001",
@@ -14367,7 +14470,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-OPERATIONS-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C2>"
   },
   {
    "requirement_id": "BP-RELEASE-OPERATIONS-001",
@@ -14393,7 +14497,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-OPERATIONS-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-OPERATIONS-001",
@@ -14419,7 +14524,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-OPERATIONS-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-TRUST-001",
@@ -14580,7 +14686,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-TRUST-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C2>"
   },
   {
    "requirement_id": "BP-RELEASE-TRUST-001",
@@ -14606,7 +14713,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-TRUST-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-TRUST-001",
@@ -14632,7 +14740,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-TRUST-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-TCB-001",
@@ -14793,7 +14902,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-TCB-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C2>"
   },
   {
    "requirement_id": "BP-RELEASE-TCB-001",
@@ -14819,7 +14929,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-TCB-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-TCB-001",
@@ -14845,7 +14956,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-TCB-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-COEXISTENCE-001",
@@ -15006,7 +15118,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-COEXISTENCE-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C2>"
   },
   {
    "requirement_id": "BP-RELEASE-COEXISTENCE-001",
@@ -15032,7 +15145,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-COEXISTENCE-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-COEXISTENCE-001",
@@ -15058,7 +15172,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-COEXISTENCE-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-RECOVERY-001",
@@ -15219,7 +15334,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-RECOVERY-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C2>"
   },
   {
    "requirement_id": "BP-RELEASE-RECOVERY-001",
@@ -15245,7 +15361,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-RECOVERY-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-RELEASE-RECOVERY-001",
@@ -15271,7 +15388,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-RELEASE-RECOVERY-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C4>"
   },
   {
    "requirement_id": "BP-CRASH-DIAGNOSTICS-001",
@@ -15304,9 +15422,10 @@
     {
      "condition": "no third-party diagnostics at all",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no third-party diagnostics transmit in this profile; the off state is proven under BP-SESSION-REPLAY-001 / BP-PRODUCT-ANALYTICS-001 style checks (keys unset, hosts out of the CSP)",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     }
    ],
    "evidence_blocked_on": [
@@ -15350,9 +15469,10 @@
     {
      "condition": "no third-party diagnostics at all",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no third-party diagnostics transmit in this profile; the off state is proven under BP-SESSION-REPLAY-001 / BP-PRODUCT-ANALYTICS-001 style checks (keys unset, hosts out of the CSP)",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     }
    ],
    "evidence_blocked_on": [
@@ -15396,9 +15516,10 @@
     {
      "condition": "no third-party diagnostics at all",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no third-party diagnostics transmit in this profile; the off state is proven under BP-SESSION-REPLAY-001 / BP-PRODUCT-ANALYTICS-001 style checks (keys unset, hosts out of the CSP)",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     }
    ],
    "evidence_blocked_on": [
@@ -15442,9 +15563,10 @@
     {
      "condition": "no third-party diagnostics at all",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no third-party diagnostics transmit in this profile; the off state is proven under BP-SESSION-REPLAY-001 / BP-PRODUCT-ANALYTICS-001 style checks (keys unset, hosts out of the CSP)",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     }
    ],
    "evidence_blocked_on": [
@@ -15488,9 +15610,10 @@
     {
      "condition": "no third-party diagnostics at all",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no third-party diagnostics transmit in this profile; the off state is proven under BP-SESSION-REPLAY-001 / BP-PRODUCT-ANALYTICS-001 style checks (keys unset, hosts out of the CSP)",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     }
    ],
    "evidence_blocked_on": [
@@ -15520,23 +15643,26 @@
     {
      "condition": "LB-26 option A (backend only, scrubbed; BP-CRASH-EVENT-001 enabled, browser diagnostics off)",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no school-local date or money in a scrubbed error event",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     },
     {
      "condition": "LB-26 option B (adds portal Sentry)",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no school-local date or money in a scrubbed error event",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     },
     {
      "condition": "no third-party diagnostics at all",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no third-party diagnostics transmit in this profile; the off state is proven under BP-SESSION-REPLAY-001 / BP-PRODUCT-ANALYTICS-001 style checks (keys unset, hosts out of the CSP)",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     }
    ],
    "evidence_blocked_on": [
@@ -15566,23 +15692,26 @@
     {
      "condition": "LB-26 option A (backend only, scrubbed; BP-CRASH-EVENT-001 enabled, browser diagnostics off)",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no BrightPath screen for backend diagnostics",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     },
     {
      "condition": "LB-26 option B (adds portal Sentry)",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no diagnostics screen",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     },
     {
      "condition": "no third-party diagnostics at all",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no third-party diagnostics transmit in this profile; the off state is proven under BP-SESSION-REPLAY-001 / BP-PRODUCT-ANALYTICS-001 style checks (keys unset, hosts out of the CSP)",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     }
    ],
    "evidence_blocked_on": [
@@ -15612,23 +15741,26 @@
     {
      "condition": "LB-26 option A (backend only, scrubbed; BP-CRASH-EVENT-001 enabled, browser diagnostics off)",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no BrightPath screen for backend diagnostics",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     },
     {
      "condition": "LB-26 option B (adds portal Sentry)",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no diagnostics screen",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     },
     {
      "condition": "no third-party diagnostics at all",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no third-party diagnostics transmit in this profile; the off state is proven under BP-SESSION-REPLAY-001 / BP-PRODUCT-ANALYTICS-001 style checks (keys unset, hosts out of the CSP)",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     }
    ],
    "evidence_blocked_on": [
@@ -15818,9 +15950,10 @@
     {
      "condition": "LB-08 interim option A (form paused; calls to action open the listed mailbox)",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no capture path exists to degrade; the mailbox is outside the product",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     },
     {
      "condition": "LB-08 interim option B or C (lead capture enabled)",
@@ -15858,16 +15991,18 @@
     {
      "condition": "LB-08 interim option A (form paused; calls to action open the listed mailbox)",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no capture path",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     },
     {
      "condition": "LB-08 interim option B or C (lead capture enabled)",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "retention windows are UTC calendar durations set by counsel; no school-local date or money",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     }
    ],
    "evidence_blocked_on": [
@@ -15898,9 +16033,10 @@
     {
      "condition": "LB-08 interim option A (form paused; calls to action open the listed mailbox)",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no form to make accessible",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     },
     {
      "condition": "LB-08 interim option B or C (lead capture enabled)",
@@ -15938,9 +16074,10 @@
     {
      "condition": "LB-08 interim option A (form paused; calls to action open the listed mailbox)",
      "disposition": "NOT_APPLICABLE",
-     "proposed_value": "N/A",
+     "proposed_value": "PENDING",
      "text": "no form",
-     "receipt_group": "RG-C7"
+     "receipt_group": "RG-C7",
+     "value_after_receipt": "N/A:<decision-receipt-ref of RG-C7>"
     },
     {
      "condition": "LB-08 interim option B or C (lead capture enabled)",
@@ -16078,7 +16215,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-PRODUCT-ANALYTICS-001/AC-005",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C5>"
   },
   {
    "requirement_id": "BP-PRODUCT-ANALYTICS-001",
@@ -16101,7 +16239,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-PRODUCT-ANALYTICS-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C5>"
   },
   {
    "requirement_id": "BP-PRODUCT-ANALYTICS-001",
@@ -16124,7 +16263,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-PRODUCT-ANALYTICS-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C5>"
   },
   {
    "requirement_id": "BP-PRODUCT-ANALYTICS-001",
@@ -16147,7 +16287,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-PRODUCT-ANALYTICS-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C5>"
   },
   {
    "requirement_id": "BP-SESSION-REPLAY-001",
@@ -16266,7 +16407,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-SESSION-REPLAY-001/AC-005",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C5>"
   },
   {
    "requirement_id": "BP-SESSION-REPLAY-001",
@@ -16289,7 +16431,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-SESSION-REPLAY-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C5>"
   },
   {
    "requirement_id": "BP-SESSION-REPLAY-001",
@@ -16312,7 +16455,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-SESSION-REPLAY-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C5>"
   },
   {
    "requirement_id": "BP-SESSION-REPLAY-001",
@@ -16335,7 +16479,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-SESSION-REPLAY-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C5>"
   },
   {
    "requirement_id": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -16357,7 +16502,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-TRANSPORT-TRUST-001/AC-001",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -16379,7 +16525,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-TRANSPORT-TRUST-001/AC-002",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -16401,7 +16548,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-TRANSPORT-TRUST-001/AC-003",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -16423,7 +16571,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-TRANSPORT-TRUST-001/AC-004",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -16445,7 +16594,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-TRANSPORT-TRUST-001/AC-005",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -16467,7 +16617,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-TRANSPORT-TRUST-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -16489,7 +16640,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-TRANSPORT-TRUST-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -16511,7 +16663,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-TRANSPORT-TRUST-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -16533,7 +16686,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-TRANSPORT-TRUST-001/AC-007",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -16555,7 +16709,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-TRANSPORT-TRUST-001/AC-010",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -16577,7 +16732,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-TRANSPORT-TRUST-001/AC-011",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -16599,7 +16755,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-TRANSPORT-TRUST-001/AC-012",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -16621,7 +16778,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-TRANSPORT-TRUST-001/AC-013",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-LOCAL-AUTH-001",
@@ -16643,7 +16801,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-LOCAL-AUTH-001/AC-001",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-LOCAL-AUTH-001",
@@ -16665,7 +16824,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-LOCAL-AUTH-001/AC-002",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-LOCAL-AUTH-001",
@@ -16687,7 +16847,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-LOCAL-AUTH-001/AC-003",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-LOCAL-AUTH-001",
@@ -16709,7 +16870,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-LOCAL-AUTH-001/AC-004",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-LOCAL-AUTH-001",
@@ -16731,7 +16893,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-LOCAL-AUTH-001/AC-005",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-LOCAL-AUTH-001",
@@ -16753,7 +16916,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-LOCAL-AUTH-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-LOCAL-AUTH-001",
@@ -16775,7 +16939,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-LOCAL-AUTH-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-LOCAL-AUTH-001",
@@ -16797,7 +16962,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-LOCAL-AUTH-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-LOCAL-AUTH-001",
@@ -16819,7 +16985,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-LOCAL-AUTH-001/AC-007",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-LOCAL-AUTH-001",
@@ -16841,7 +17008,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-LOCAL-AUTH-001/AC-010",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-LOCAL-AUTH-001",
@@ -16863,7 +17031,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-LOCAL-AUTH-001/AC-011",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-LOCAL-AUTH-001",
@@ -16885,7 +17054,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-LOCAL-AUTH-001/AC-012",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-LOCAL-AUTH-001",
@@ -16907,7 +17077,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-LOCAL-AUTH-001/AC-013",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-DISTRIBUTION-001",
@@ -16929,7 +17100,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-DISTRIBUTION-001/AC-001",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-DISTRIBUTION-001",
@@ -16951,7 +17123,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-DISTRIBUTION-001/AC-002",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-DISTRIBUTION-001",
@@ -16973,7 +17146,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-DISTRIBUTION-001/AC-003",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-DISTRIBUTION-001",
@@ -16995,7 +17169,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-DISTRIBUTION-001/AC-004",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-DISTRIBUTION-001",
@@ -17017,7 +17192,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-DISTRIBUTION-001/AC-005",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-DISTRIBUTION-001",
@@ -17039,7 +17215,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-DISTRIBUTION-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-DISTRIBUTION-001",
@@ -17061,7 +17238,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-DISTRIBUTION-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-DISTRIBUTION-001",
@@ -17083,7 +17261,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-NATIVE-DISTRIBUTION-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-DISTRIBUTION-001",
@@ -17105,7 +17284,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-DISTRIBUTION-001/AC-007",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-DISTRIBUTION-001",
@@ -17127,7 +17307,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-DISTRIBUTION-001/AC-010",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-DISTRIBUTION-001",
@@ -17149,7 +17330,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-DISTRIBUTION-001/AC-011",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-DISTRIBUTION-001",
@@ -17171,7 +17353,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-DISTRIBUTION-001/AC-012",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-NATIVE-DISTRIBUTION-001",
@@ -17193,7 +17376,8 @@
    "branches": null,
    "conditional": null,
    "cell_id": "BP-NATIVE-DISTRIBUTION-001/AC-013",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C6>"
   },
   {
    "requirement_id": "BP-EXPORT-001",
@@ -17514,7 +17698,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-EXPORT-DOWNLOAD-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C8>"
   },
   {
    "requirement_id": "BP-EXPORT-DOWNLOAD-001",
@@ -17559,7 +17744,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-EXPORT-DOWNLOAD-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C8>"
   },
   {
    "requirement_id": "BP-FILE-CAPABILITY-CUSTODY-001",
@@ -17581,7 +17767,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-FILE-CAPABILITY-CUSTODY-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C8>"
   },
   {
    "requirement_id": "BP-FILE-CAPABILITY-CUSTODY-001",
@@ -17603,7 +17790,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-FILE-CAPABILITY-CUSTODY-001/AC-008",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C8>"
   },
   {
    "requirement_id": "BP-FILE-CAPABILITY-CUSTODY-001",
@@ -17625,7 +17813,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-FILE-CAPABILITY-CUSTODY-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C8>"
   },
   {
    "requirement_id": "BP-FILE-REVOCATION-BOUNDARY-001",
@@ -17670,7 +17859,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-FILE-REVOCATION-BOUNDARY-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C8>"
   },
   {
    "requirement_id": "BP-FILE-REVOCATION-BOUNDARY-001",
@@ -17715,7 +17905,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-FILE-REVOCATION-BOUNDARY-001/AC-009",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-C8>"
   },
   {
    "requirement_id": "BP-IDENTITY-MFA-001",
@@ -17954,7 +18145,8 @@
    "branches": null,
    "inherited_status": null,
    "cell_id": "BP-CRASH-EVENT-001/AC-006",
-   "proposed_value": "N/A"
+   "proposed_value": "PENDING",
+   "value_after_receipt": "N/A:<decision-receipt-ref of RG-B1>"
   }
  ],
  "ac_fit_list_a": [
@@ -18212,10 +18404,13 @@
    "tags": [
     "NATIVE"
    ],
-   "note": "the native-ceremony clause has no subject in a portal-only profile",
+   "note": "the native-ceremony clause has no subject in a portal-only profile; 'not falsely listed as a generated NestJS HTTP operation' remains as an absence test (the catalogue lists no native ceremony)",
    "source_candidate": "BP-CAND-0104",
    "scenario": "Approved credential ceremonies bind identity without exposing secrets.",
-   "text": "BP-BLUEPRINT-0104-R02-AC-001 (owner BP-PRINCIPAL-BIND-001): Unknown subject and rejected credential return identity-opaque outcomes; a native provider ceremony is not falsely listed as a generated NestJS HTTP operation."
+   "text": "BP-BLUEPRINT-0104-R02-AC-001 (owner BP-PRINCIPAL-BIND-001): Unknown subject and rejected credential return identity-opaque outcomes; a native provider ceremony is not falsely listed as a generated NestJS HTTP operation.",
+   "exclusion_conditional_on": "no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "a Flutter artifact or a native-Bearer operation is admitted to the profile",
+   "absence_test": "the operation catalogue and OpenAPI publish no native provider ceremony as a generated NestJS HTTP operation, and no operation carries a native-Bearer authentication class; the portal ceremony runs through the BFF only (ADR-005)"
   },
   {
    "ac_id": "BP-BLUEPRINT-0109-R02-AC-001",
@@ -18331,10 +18526,13 @@
    "tags": [
     "NATIVE"
    ],
-   "note": "the native-ceremony clause has no subject",
+   "note": "the native-ceremony clause has no subject; 'not falsely listed as a generated NestJS HTTP operation' remains as an absence test (the catalogue lists no native ceremony)",
    "source_candidate": "BP-CAND-0104",
    "scenario": "Approved credential ceremonies bind identity without exposing secrets.",
-   "text": "BP-BLUEPRINT-0104-R01-AC-001 (owner BP-IDENTITY-PASSWORD-001): Unknown subject and rejected credential return identity-opaque outcomes; a native provider ceremony is not falsely listed as a generated NestJS HTTP operation."
+   "text": "BP-BLUEPRINT-0104-R01-AC-001 (owner BP-IDENTITY-PASSWORD-001): Unknown subject and rejected credential return identity-opaque outcomes; a native provider ceremony is not falsely listed as a generated NestJS HTTP operation.",
+   "exclusion_conditional_on": "no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "a Flutter artifact or a native-Bearer operation is admitted to the profile",
+   "absence_test": "the operation catalogue and OpenAPI publish no native provider ceremony as a generated NestJS HTTP operation, and no operation carries a native-Bearer authentication class; the portal ceremony runs through the BFF only (ADR-005)"
   },
   {
    "ac_id": "BP-BLUEPRINT-0113-R02-AC-001",
@@ -18601,10 +18799,13 @@
    "tags": [
     "NATIVE"
    ],
-   "note": "the native SDK refresh half has no subject; the BFF compare-and-swap half applies",
+   "note": "the native SDK refresh half has no subject; the BFF compare-and-swap half applies; 'never replay a possibly consumed token through raw fallback HTTP' has a live subject until LB-18 is evidenced (offline-replay.ts replays stored requests with a provider Bearer token) and afterwards remains as an absence test",
    "source_candidate": "BP-CAND-0123",
    "scenario": "Refresh uses each surface's single authority and explicit replay semantics.",
-   "text": "BP-BLUEPRINT-0123-R01-AC-001 (owner BP-SESSION-REFRESH-001): Race native SDK refresh or BFF CAS refresh and lose provider response: retain unavailable/reauth state, never replay a possibly consumed token through raw fallback HTTP."
+   "text": "BP-BLUEPRINT-0123-R01-AC-001 (owner BP-SESSION-REFRESH-001): Race native SDK refresh or BFF CAS refresh and lose provider response: retain unavailable/reauth state, never replay a possibly consumed token through raw fallback HTTP.",
+   "exclusion_conditional_on": "no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "a Flutter artifact or a native-Bearer operation is admitted to the profile",
+   "absence_test": "after LB-18: no code path replays a possibly consumed provider token through a raw fallback HTTP request (the legacy offline-replay.ts replays stored requests with a provider Bearer token and is removed); BFF compare-and-swap refresh is the only refresh path. Until LB-18 is evidenced the clause applies to the legacy replay"
   },
   {
    "ac_id": "BP-BLUEPRINT-0126-R01-AC-001",
@@ -18642,7 +18843,9 @@
    "note": "the biometric / server-elevation clause is native-only (and elevation is the list B MFA row)",
    "source_candidate": "BP-CAND-0419",
    "scenario": "Verify credential ceremony, session rotation and recovery without treating biometrics as server MFA.",
-   "text": "BP-BLUEPRINT-0419-FRESH006-AC-002 (owner BP-SESSION-REFRESH-001): Race refreshes on two instances, lose the provider response, revoke on another device and replay old material. One current chain or explicit revocation/reconciliation remains; identity-opaque recovery does not reveal existence. Local biometric success never creates server elevation."
+   "text": "BP-BLUEPRINT-0419-FRESH006-AC-002 (owner BP-SESSION-REFRESH-001): Race refreshes on two instances, lose the provider response, revoke on another device and replay old material. One current chain or explicit revocation/reconciliation remains; identity-opaque recovery does not reveal existence. Local biometric success never creates server elevation.",
+   "exclusion_conditional_on": "no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "a Flutter artifact or a native-Bearer operation is admitted to the profile"
   },
   {
    "ac_id": "BP-SESSION-REVOKE-AC-001",
@@ -18657,7 +18860,9 @@
    "note": "event polls, push registration and offline replay are disabled in V1",
    "source_candidate": null,
    "scenario": null,
-   "text": "two disposable instances, refresh races, event polls, push registration and offline replay observe revocation without deleting unsynced intent contrary to policy"
+   "text": "two disposable instances, refresh races, event polls, push registration and offline replay observe revocation without deleting unsynced intent contrary to policy",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0119-R02-AC-001",
@@ -18684,7 +18889,9 @@
    "note": "account suspension (BP-ACCOUNT-STATUS-001) is disabled; the password-reset and web halves apply",
    "source_candidate": "BP-CAND-0124",
    "scenario": "Security and account changes invalidate applicable sessions.",
-   "text": "BP-BLUEPRINT-0124-R01-AC-001 (owner BP-SESSION-REVOKE-001): Reset password or suspend account while sessions exist on web/native: subsequent protected actions observe the configured revocation scope without deleting unrelated principal history."
+   "text": "BP-BLUEPRINT-0124-R01-AC-001 (owner BP-SESSION-REVOKE-001): Reset password or suspend account while sessions exist on web/native: subsequent protected actions observe the configured revocation scope without deleting unrelated principal history.",
+   "exclusion_conditional_on": "no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "a Flutter artifact or a native-Bearer operation is admitted to the profile"
   },
   {
    "ac_id": "BP-BLUEPRINT-0125-R01-AC-001",
@@ -18732,10 +18939,13 @@
     "OFFLINE",
     "SIBLING_DISABLED"
    ],
-   "note": "session listing is disabled BP-SESSION-LIST-001; offline reconciliation has no subject",
+   "note": "session listing is disabled BP-SESSION-LIST-001; offline reconciliation has no subject; the 'next principal cannot access unsynced work' clause has a live subject until LB-18 is evidenced (stored queue entries) and afterwards remains as an absence test",
    "source_candidate": "BP-CAND-0154",
    "scenario": "Users can revoke sessions without exposing credentials or losing intent.",
-   "text": "BP-BLUEPRINT-0154-R01-AC-001 (owner BP-SESSION-REVOKE-001): List only privacy-safe session facts; revoke one/all during refresh and offline work, preserving policy-required unsynced reconciliation while next principal cannot access it."
+   "text": "BP-BLUEPRINT-0154-R01-AC-001 (owner BP-SESSION-REVOKE-001): List only privacy-safe session facts; revoke one/all during refresh and offline work, preserving policy-required unsynced reconciliation while next principal cannot access it.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write",
+   "absence_test": "after LB-18: logout or revoke leaves no unsynced local entry that the next principal can read (nothing is stored locally and legacy entries are purged); session listing is not published while BP-SESSION-LIST-001 is disabled. Until LB-18 is evidenced the clause applies to the legacy queue"
   },
   {
    "ac_id": "BP-BLUEPRINT-0155-R01-AC-001",
@@ -18749,7 +18959,9 @@
    "note": "the offline-replay clause has no subject",
    "source_candidate": "BP-CAND-0155",
    "scenario": "Suspension and role changes invalidate stale sessions at protected boundaries.",
-   "text": "BP-BLUEPRINT-0155-R01-AC-001 (owner BP-SESSION-REVOKE-001): Exercise stolen handle, fixation, clock expiry, stale instance, offline replay and relationship narrowing: deny newly unauthorized action while preserving required recovery identity."
+   "text": "BP-BLUEPRINT-0155-R01-AC-001 (owner BP-SESSION-REVOKE-001): Exercise stolen handle, fixation, clock expiry, stale instance, offline replay and relationship narrowing: deny newly unauthorized action while preserving required recovery identity.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0243-R01-AC-001",
@@ -18975,7 +19187,9 @@
    "note": "offline replay, event and file paths are disabled in V1",
    "source_candidate": null,
    "scenario": null,
-   "text": "direct invocation, stale token, offline replay, job/event/file paths and reinstatement races satisfy `BP-REVOCATION-001`"
+   "text": "direct invocation, stale token, offline replay, job/event/file paths and reinstatement races satisfy `BP-REVOCATION-001`",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0045-R03-AC-001",
@@ -19029,7 +19243,9 @@
    "note": "the offline-replay clause has no subject; the deep-link / server-read denial applies",
    "source_candidate": "BP-CAND-0360",
    "scenario": "Navigation reflects current operation and principal capability intersection.",
-   "text": "BP-BLUEPRINT-0360-R02-AC-001 (owner BP-GRANT-REVOKE-001): A revoked entitlement or relationship removes the action and direct URL/deep-link/server read/offline replay all deny it; hidden navigation alone cannot satisfy the case."
+   "text": "BP-BLUEPRINT-0360-R02-AC-001 (owner BP-GRANT-REVOKE-001): A revoked entitlement or relationship removes the action and direct URL/deep-link/server read/offline replay all deny it; hidden navigation alone cannot satisfy the case.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-ACADEMIC-CALENDAR-AC-001",
@@ -19555,7 +19771,9 @@
    "note": "offline replay has no subject; the stale-roster typed conflict applies online",
    "source_candidate": "BP-CAND-0473",
    "scenario": "Commit attendance from deliberately marked versioned rosters with explicit correction and offline conflict.",
-   "text": "BP-BLUEPRINT-0473-R01-AC-001 (owner BP-ATTENDANCE-SESSION-001): Load a roster, change enrollment elsewhere, then replay offline marks; return a typed roster conflict without overwriting another teacher correction or defaulting missing learners to present."
+   "text": "BP-BLUEPRINT-0473-R01-AC-001 (owner BP-ATTENDANCE-SESSION-001): Load a roster, change enrollment elsewhere, then replay offline marks; return a typed roster conflict without overwriting another teacher correction or defaulting missing learners to present.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0518-R02-AC-001",
@@ -19610,7 +19828,9 @@
    "note": "scenario is \"offline attendance preserves a complete unmarked roster intent\"; the stale-roster half applies",
    "source_candidate": "BP-CAND-0316",
    "scenario": "Offline attendance preserves a complete unmarked roster intent.",
-   "text": "BP-BLUEPRINT-0316-R01-AC-001 (owner BP-ATTENDANCE-CAPTURE-001): A stale roster submission cannot overwrite another teacher's commit; default learners stay unmarked and bulk present requires deliberate confirmation while both versions remain recoverable."
+   "text": "BP-BLUEPRINT-0316-R01-AC-001 (owner BP-ATTENDANCE-CAPTURE-001): A stale roster submission cannot overwrite another teacher's commit; default learners stay unmarked and bulk present requires deliberate confirmation while both versions remain recoverable.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0366-R01-AC-001",
@@ -19626,7 +19846,9 @@
    "note": "device-only save, confirmed bulk mark and guardian message have no subject",
    "source_candidate": "BP-CAND-0366",
    "scenario": "Attendance interaction preserves deliberate marks, scope and aggregate commitment.",
-   "text": "BP-BLUEPRINT-0366-R01-AC-001 (owner BP-ATTENDANCE-CAPTURE-001): Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark, device-only save, conflict and reasoned correction; selecting absent creates no unapproved guardian message."
+   "text": "BP-BLUEPRINT-0366-R01-AC-001 (owner BP-ATTENDANCE-CAPTURE-001): Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark, device-only save, conflict and reasoned correction; selecting absent creates no unapproved guardian message.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0473-R02-AC-001",
@@ -19640,7 +19862,9 @@
    "note": "offline replay has no subject; the stale-roster typed conflict applies online",
    "source_candidate": "BP-CAND-0473",
    "scenario": "Commit attendance from deliberately marked versioned rosters with explicit correction and offline conflict.",
-   "text": "BP-BLUEPRINT-0473-R02-AC-001 (owner BP-ATTENDANCE-CAPTURE-001): Load a roster, change enrollment elsewhere, then replay offline marks; return a typed roster conflict without overwriting another teacher correction or defaulting missing learners to present."
+   "text": "BP-BLUEPRINT-0473-R02-AC-001 (owner BP-ATTENDANCE-CAPTURE-001): Load a roster, change enrollment elsewhere, then replay offline marks; return a typed roster conflict without overwriting another teacher correction or defaulting missing learners to present.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0518-R03-AC-001",
@@ -19670,7 +19894,9 @@
    "note": "native offline custody for course rosters",
    "source_candidate": "BP-CAND-0524",
    "scenario": "Commit complete authorized course rosters with bounded native offline custody and replay.",
-   "text": "BP-BLUEPRINT-0524-R01-AC-001 (owner BP-ATTENDANCE-CAPTURE-001): Lose acknowledgement after offline aggregate attendance commit; reconcile one complete roster intent with current assignment and preserve conflicts instead of replaying arbitrary HTTP. For native course capture, a missing preload/queue bound or custody rule refuses before saved/available UI. Exhaust storage, interrupt schema/key migration, revoke the relationship, switch principal/tenant and lose the device before sync: retain permitted intent or an explicit lock/repair/loss state, never another principal's data or an invented server commit."
+   "text": "BP-BLUEPRINT-0524-R01-AC-001 (owner BP-ATTENDANCE-CAPTURE-001): Lose acknowledgement after offline aggregate attendance commit; reconcile one complete roster intent with current assignment and preserve conflicts instead of replaying arbitrary HTTP. For native course capture, a missing preload/queue bound or custody rule refuses before saved/available UI. Exhaust storage, interrupt schema/key migration, revoke the relationship, switch principal/tenant and lose the device before sync: retain permitted intent or an explicit lock/repair/loss state, never another principal's data or an invented server commit.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged; and no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write; or a Flutter artifact or a native-Bearer operation is admitted to the profile"
   },
   {
    "ac_id": "BP-ATTENDANCE-COMMIT-AC-001",
@@ -19684,7 +19910,9 @@
    "note": "process-restart and offline-replay clauses have no subject online-only; lost-response, stale-base and ZERO_OR_ONE clauses apply",
    "source_candidate": null,
    "scenario": null,
-   "text": "unmarked/added/removed learner, concurrent edit, stale policy/assignment, duplicate transport attempts with distinct `request_id` values, lost response, process restart and offline replay target the same aggregate and atomically commit the same sole server-issued `effect_id`, conflict, reject or remain reconcilably indeterminate with no missing/fabricated mark or extra effect"
+   "text": "unmarked/added/removed learner, concurrent edit, stale policy/assignment, duplicate transport attempts with distinct `request_id` values, lost response, process restart and offline replay target the same aggregate and atomically commit the same sole server-issued `effect_id`, conflict, reject or remain reconcilably indeterminate with no missing/fabricated mark or extra effect",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0054-R01-AC-001",
@@ -19698,7 +19926,9 @@
    "note": "replaying an offline aggregate has no subject; correction-appends-history and denominator apply",
    "source_candidate": "BP-CAND-0054",
    "scenario": "Attendance commits cannot overwrite stale work or infer high-impact decisions.",
-   "text": "BP-BLUEPRINT-0054-R01-AC-001 (owner BP-ATTENDANCE-COMMIT-001): Replay an offline aggregate after roster change: preserve intent as conflict; correction appends history and percentage exposes denominator without creating risk/conduct output."
+   "text": "BP-BLUEPRINT-0054-R01-AC-001 (owner BP-ATTENDANCE-COMMIT-001): Replay an offline aggregate after roster change: preserve intent as conflict; correction appends history and percentage exposes denominator without creating risk/conduct output.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0316-R03-AC-001",
@@ -19713,7 +19943,9 @@
    "note": "scenario is offline attendance; the stale-roster half applies",
    "source_candidate": "BP-CAND-0316",
    "scenario": "Offline attendance preserves a complete unmarked roster intent.",
-   "text": "BP-BLUEPRINT-0316-R03-AC-001 (owner BP-ATTENDANCE-COMMIT-001): A stale roster submission cannot overwrite another teacher's commit; default learners stay unmarked and bulk present requires deliberate confirmation while both versions remain recoverable."
+   "text": "BP-BLUEPRINT-0316-R03-AC-001 (owner BP-ATTENDANCE-COMMIT-001): A stale roster submission cannot overwrite another teacher's commit; default learners stay unmarked and bulk present requires deliberate confirmation while both versions remain recoverable.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0366-R03-AC-001",
@@ -19729,7 +19961,9 @@
    "note": "device-only save, confirmed bulk mark and guardian message have no subject",
    "source_candidate": "BP-CAND-0366",
    "scenario": "Attendance interaction preserves deliberate marks, scope and aggregate commitment.",
-   "text": "BP-BLUEPRINT-0366-R03-AC-001 (owner BP-ATTENDANCE-COMMIT-001): Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark, device-only save, conflict and reasoned correction; selecting absent creates no unapproved guardian message."
+   "text": "BP-BLUEPRINT-0366-R03-AC-001 (owner BP-ATTENDANCE-COMMIT-001): Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark, device-only save, conflict and reasoned correction; selecting absent creates no unapproved guardian message.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0473-R04-AC-001",
@@ -19743,7 +19977,9 @@
    "note": "offline replay has no subject; the stale-roster typed conflict applies online",
    "source_candidate": "BP-CAND-0473",
    "scenario": "Commit attendance from deliberately marked versioned rosters with explicit correction and offline conflict.",
-   "text": "BP-BLUEPRINT-0473-R04-AC-001 (owner BP-ATTENDANCE-COMMIT-001): Load a roster, change enrollment elsewhere, then replay offline marks; return a typed roster conflict without overwriting another teacher correction or defaulting missing learners to present."
+   "text": "BP-BLUEPRINT-0473-R04-AC-001 (owner BP-ATTENDANCE-COMMIT-001): Load a roster, change enrollment elsewhere, then replay offline marks; return a typed roster conflict without overwriting another teacher correction or defaulting missing learners to present.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0518-R05-AC-001",
@@ -19773,7 +20009,9 @@
    "note": "native offline custody for course rosters",
    "source_candidate": "BP-CAND-0524",
    "scenario": "Commit complete authorized course rosters with bounded native offline custody and replay.",
-   "text": "BP-BLUEPRINT-0524-R02-AC-001 (owner BP-ATTENDANCE-COMMIT-001): Lose acknowledgement after offline aggregate attendance commit; reconcile one complete roster intent with current assignment and preserve conflicts instead of replaying arbitrary HTTP. For native course capture, a missing preload/queue bound or custody rule refuses before saved/available UI. Exhaust storage, interrupt schema/key migration, revoke the relationship, switch principal/tenant and lose the device before sync: retain permitted intent or an explicit lock/repair/loss state, never another principal's data or an invented server commit."
+   "text": "BP-BLUEPRINT-0524-R02-AC-001 (owner BP-ATTENDANCE-COMMIT-001): Lose acknowledgement after offline aggregate attendance commit; reconcile one complete roster intent with current assignment and preserve conflicts instead of replaying arbitrary HTTP. For native course capture, a missing preload/queue bound or custody rule refuses before saved/available UI. Exhaust storage, interrupt schema/key migration, revoke the relationship, switch principal/tenant and lose the device before sync: retain permitted intent or an explicit lock/repair/loss state, never another principal's data or an invented server commit.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged; and no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write; or a Flutter artifact or a native-Bearer operation is admitted to the profile"
   },
   {
    "ac_id": "BP-ATTENDANCE-CORRECT-AC-001",
@@ -19801,7 +20039,9 @@
    "note": "replaying an offline aggregate has no subject; correction-appends-history applies",
    "source_candidate": "BP-CAND-0054",
    "scenario": "Attendance commits cannot overwrite stale work or infer high-impact decisions.",
-   "text": "BP-BLUEPRINT-0054-R02-AC-001 (owner BP-ATTENDANCE-CORRECT-001): Replay an offline aggregate after roster change: preserve intent as conflict; correction appends history and percentage exposes denominator without creating risk/conduct output."
+   "text": "BP-BLUEPRINT-0054-R02-AC-001 (owner BP-ATTENDANCE-CORRECT-001): Replay an offline aggregate after roster change: preserve intent as conflict; correction appends history and percentage exposes denominator without creating risk/conduct output.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0366-R04-AC-001",
@@ -19817,7 +20057,9 @@
    "note": "device-only save, confirmed bulk mark and guardian message have no subject",
    "source_candidate": "BP-CAND-0366",
    "scenario": "Attendance interaction preserves deliberate marks, scope and aggregate commitment.",
-   "text": "BP-BLUEPRINT-0366-R04-AC-001 (owner BP-ATTENDANCE-CORRECT-001): Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark, device-only save, conflict and reasoned correction; selecting absent creates no unapproved guardian message."
+   "text": "BP-BLUEPRINT-0366-R04-AC-001 (owner BP-ATTENDANCE-CORRECT-001): Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark, device-only save, conflict and reasoned correction; selecting absent creates no unapproved guardian message.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0473-R05-AC-001",
@@ -19831,7 +20073,9 @@
    "note": "offline replay has no subject; the stale-roster typed conflict applies online",
    "source_candidate": "BP-CAND-0473",
    "scenario": "Commit attendance from deliberately marked versioned rosters with explicit correction and offline conflict.",
-   "text": "BP-BLUEPRINT-0473-R05-AC-001 (owner BP-ATTENDANCE-CORRECT-001): Load a roster, change enrollment elsewhere, then replay offline marks; return a typed roster conflict without overwriting another teacher correction or defaulting missing learners to present."
+   "text": "BP-BLUEPRINT-0473-R05-AC-001 (owner BP-ATTENDANCE-CORRECT-001): Load a roster, change enrollment elsewhere, then replay offline marks; return a typed roster conflict without overwriting another teacher correction or defaulting missing learners to present.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0518-R06-AC-001",
@@ -19871,7 +20115,9 @@
    "note": "replaying an offline aggregate has no subject; the explicit denominator applies",
    "source_candidate": "BP-CAND-0054",
    "scenario": "Attendance commits cannot overwrite stale work or infer high-impact decisions.",
-   "text": "BP-BLUEPRINT-0054-R03-AC-001 (owner BP-ATTENDANCE-PROJECTION-001): Replay an offline aggregate after roster change: preserve intent as conflict; correction appends history and percentage exposes denominator without creating risk/conduct output."
+   "text": "BP-BLUEPRINT-0054-R03-AC-001 (owner BP-ATTENDANCE-PROJECTION-001): Replay an offline aggregate after roster change: preserve intent as conflict; correction appends history and percentage exposes denominator without creating risk/conduct output.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0186-R03-AC-001",
@@ -20021,7 +20267,9 @@
    "note": "the \"offline replay\" clause has no subject; range/type, concurrent edit and lost-response clauses apply",
    "source_candidate": null,
    "scenario": null,
-   "text": "range/type, wrong learner/cohort/subject, concurrent edit, offline replay and lost response retain authored intent without publishing it"
+   "text": "range/type, wrong learner/cohort/subject, concurrent edit, offline replay and lost response retain authored intent without publishing it",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0055-R01-AC-001",
@@ -20078,29 +20326,35 @@
    "requirement_id": "BP-GRADE-DRAFT-001",
    "kind": "list-A",
    "own": false,
-   "fit": "MISFIT",
+   "fit": "PARTIAL",
    "tags": [
     "OFFLINE"
    ],
-   "note": "offline grade drafts",
+   "note": "the retain-both-versions conflict clause has no subject once the portal keeps no local drafts (LB-18); 'no queued draft may publish a grade' keeps its subject until LB-18 is evidenced (useGradeEntry.handleSaveDraft queues drafts through useOfflineSync) and afterwards remains as an absence test",
    "source_candidate": "BP-CAND-0185",
    "scenario": "Offline grade drafts survive conflict while publication remains authoritative online.",
-   "text": "BP-BLUEPRINT-0185-R01-AC-001 (owner BP-GRADE-DRAFT-001): Restart offline after drafting, change server assignment/policy and reconnect: retain both versions with explicit conflict; no queued draft may publish a grade."
+   "text": "BP-BLUEPRINT-0185-R01-AC-001 (owner BP-GRADE-DRAFT-001): Restart offline after drafting, change server assignment/policy and reconnect: retain both versions with explicit conflict; no queued draft may publish a grade.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write",
+   "absence_test": "after LB-18: with no network a grade save fails visibly and writes nothing to IndexedDB, localStorage or a service-worker queue; no queued or locally stored entry can submit, publish, moderate, correct or withdraw a grade, and legacy stored entries are purged. Until LB-18 is evidenced the clause applies in full to the legacy queue"
   },
   {
    "ac_id": "BP-BLUEPRINT-0317-R01-AC-001",
    "requirement_id": "BP-GRADE-DRAFT-001",
    "kind": "list-A",
    "own": false,
-   "fit": "MISFIT",
+   "fit": "PARTIAL",
    "tags": [
     "OFFLINE",
     "NATIVE"
    ],
-   "note": "device drafts and offline controls",
+   "note": "the device-draft scale-conflict clause has no subject once the portal keeps no local drafts (LB-18); 'offline controls cannot moderate, publish, correct or withdraw authoritative grades' keeps its subject until LB-18 is evidenced and afterwards remains as an absence test",
    "source_candidate": "BP-CAND-0317",
    "scenario": "Offline grade drafts retain exact score and assessment versions.",
-   "text": "BP-BLUEPRINT-0317-R01-AC-001 (owner BP-GRADE-DRAFT-001): Changing assessment scale after a device draft causes conflict without rounding/default scores; offline controls cannot moderate, publish, correct or withdraw authoritative grades."
+   "text": "BP-BLUEPRINT-0317-R01-AC-001 (owner BP-GRADE-DRAFT-001): Changing assessment scale after a device draft causes conflict without rounding/default scores; offline controls cannot moderate, publish, correct or withdraw authoritative grades.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged; and no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write; or a Flutter artifact or a native-Bearer operation is admitted to the profile",
+   "absence_test": "after LB-18: with no network a grade save fails visibly and writes nothing to IndexedDB, localStorage or a service-worker queue; no queued or locally stored entry can submit, publish, moderate, correct or withdraw a grade, and legacy stored entries are purged. Until LB-18 is evidenced the clause applies in full to the legacy queue"
   },
   {
    "ac_id": "BP-BLUEPRINT-0474-R01-AC-001",
@@ -20181,15 +20435,18 @@
    "requirement_id": "BP-GRADE-SUBMIT-001",
    "kind": "list-A",
    "own": false,
-   "fit": "MISFIT",
+   "fit": "PARTIAL",
    "tags": [
     "OFFLINE",
     "NATIVE"
    ],
-   "note": "device drafts and offline controls",
+   "note": "the device-draft scale-conflict clause has no subject once the portal keeps no local drafts (LB-18); 'offline controls cannot moderate, publish, correct or withdraw authoritative grades' keeps its subject until LB-18 is evidenced and afterwards remains as an absence test",
    "source_candidate": "BP-CAND-0317",
    "scenario": "Offline grade drafts retain exact score and assessment versions.",
-   "text": "BP-BLUEPRINT-0317-R02-AC-001 (owner BP-GRADE-SUBMIT-001): Changing assessment scale after a device draft causes conflict without rounding/default scores; offline controls cannot moderate, publish, correct or withdraw authoritative grades."
+   "text": "BP-BLUEPRINT-0317-R02-AC-001 (owner BP-GRADE-SUBMIT-001): Changing assessment scale after a device draft causes conflict without rounding/default scores; offline controls cannot moderate, publish, correct or withdraw authoritative grades.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged; and no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write; or a Flutter artifact or a native-Bearer operation is admitted to the profile",
+   "absence_test": "after LB-18: with no network a grade save fails visibly and writes nothing to IndexedDB, localStorage or a service-worker queue; no queued or locally stored entry can submit, publish, moderate, correct or withdraw a grade, and legacy stored entries are purged. Until LB-18 is evidenced the clause applies in full to the legacy queue"
   },
   {
    "ac_id": "BP-BLUEPRINT-0474-R02-AC-001",
@@ -20319,15 +20576,18 @@
    "requirement_id": "BP-GRADE-PUBLISH-001",
    "kind": "list-A",
    "own": false,
-   "fit": "MISFIT",
+   "fit": "PARTIAL",
    "tags": [
     "OFFLINE",
     "NATIVE"
    ],
-   "note": "device drafts and offline controls",
+   "note": "the device-draft scale-conflict clause has no subject once the portal keeps no local drafts (LB-18); 'offline controls cannot moderate, publish, correct or withdraw authoritative grades' keeps its subject until LB-18 is evidenced and afterwards remains as an absence test",
    "source_candidate": "BP-CAND-0317",
    "scenario": "Offline grade drafts retain exact score and assessment versions.",
-   "text": "BP-BLUEPRINT-0317-R03-AC-001 (owner BP-GRADE-PUBLISH-001): Changing assessment scale after a device draft causes conflict without rounding/default scores; offline controls cannot moderate, publish, correct or withdraw authoritative grades."
+   "text": "BP-BLUEPRINT-0317-R03-AC-001 (owner BP-GRADE-PUBLISH-001): Changing assessment scale after a device draft causes conflict without rounding/default scores; offline controls cannot moderate, publish, correct or withdraw authoritative grades.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged; and no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write; or a Flutter artifact or a native-Bearer operation is admitted to the profile",
+   "absence_test": "after LB-18: with no network a grade save fails visibly and writes nothing to IndexedDB, localStorage or a service-worker queue; no queued or locally stored entry can submit, publish, moderate, correct or withdraw a grade, and legacy stored entries are purged. Until LB-18 is evidenced the clause applies in full to the legacy queue"
   },
   {
    "ac_id": "BP-BLUEPRINT-0474-R05-AC-001",
@@ -20457,7 +20717,9 @@
    "note": "notice/appeal and cached/offline projection presume a learner audience and offline use",
    "source_candidate": null,
    "scenario": null,
-   "text": "authorization, reason, notice/appeal, cached/offline projection and reissue cases expose one current state and preserve evidence"
+   "text": "authorization, reason, notice/appeal, cached/offline projection and reissue cases expose one current state and preserve evidence",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0055-R07-AC-001",
@@ -21488,7 +21750,9 @@
    "note": "\"generated TypeScript/Dart compatibility\" and \"payment/provider messages\" have no native or provider subject; the TS client, proxy-HTML, timeout and lost-response cases apply",
    "source_candidate": null,
    "scenario": null,
-   "text": "Generated TypeScript/Dart compatibility and end-to-end tests exercise every registered response/error class plus unknown, malformed, oversized, stale-version, proxy HTML, timeout and lost-response cases. They prove that authorization/not-found policy does not enumerate, validation identifies safe actionable fields, retry advice cannot repeat a possibly completed effect, and payment/provider messages remain indeterminate until authenticated reconciliation proves a conclusive outcome."
+   "text": "Generated TypeScript/Dart compatibility and end-to-end tests exercise every registered response/error class plus unknown, malformed, oversized, stale-version, proxy HTML, timeout and lost-response cases. They prove that authorization/not-found policy does not enumerate, validation identifies safe actionable fields, retry advice cannot repeat a possibly completed effect, and payment/provider messages remain indeterminate until authenticated reconciliation proves a conclusive outcome.",
+   "exclusion_conditional_on": "no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "a Flutter artifact or a native-Bearer operation is admitted to the profile"
   },
   {
    "ac_id": "BP-BLUEPRINT-0314-R02-AC-001",
@@ -21502,7 +21766,9 @@
    "note": "\"preserved work\" means in-page state only (nothing is saved locally); the \"never delete an unresolved intent\" rule becomes \"keep the form and its data on screen\"",
    "source_candidate": "BP-CAND-0314",
    "scenario": "Retry and age limits surface attention instead of discarding intent.",
-   "text": "BP-BLUEPRINT-0314-R02-AC-001 (owner BP-ERROR-CONTRACT-001): A 409, 401, timeout or exhausted retry budget cannot delete an unresolved intent; it becomes visible attention with preserved work and a safe typed next action."
+   "text": "BP-BLUEPRINT-0314-R02-AC-001 (owner BP-ERROR-CONTRACT-001): A 409, 401, timeout or exhausted retry budget cannot delete an unresolved intent; it becomes visible attention with preserved work and a safe typed next action.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0364-R01-AC-001",
@@ -21570,7 +21836,9 @@
    "note": "the provider-succeeds-response-lost case and \"both generated clients\" have no V1 subject; the same-intent/same-effect identity rule applies to manual settlement and attendance commit",
    "source_candidate": "BP-CAND-0390",
    "scenario": "Preserve intent/effect/reconciliation identities and operation-specific retry policy across both clients.",
-   "text": "BP-BLUEPRINT-0390-AC-001 (owner BP-ERROR-CONTRACT-001): Make the provider succeed while the response is lost; both generated clients must retain the same intent/effect/reconciliation identity and prohibit a new request key."
+   "text": "BP-BLUEPRINT-0390-AC-001 (owner BP-ERROR-CONTRACT-001): Make the provider succeed while the response is lost; both generated clients must retain the same intent/effect/reconciliation identity and prohibit a new request key.",
+   "exclusion_conditional_on": "no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "a Flutter artifact or a native-Bearer operation is admitted to the profile"
   },
   {
    "ac_id": "BP-AUTHORITY-AC-001",
@@ -21651,7 +21919,9 @@
    "note": "the offline-replay clause has no subject",
    "source_candidate": "BP-CAND-0155",
    "scenario": "Suspension and role changes invalidate stale sessions at protected boundaries.",
-   "text": "BP-BLUEPRINT-0155-R02-AC-001 (owner BP-REVOCATION-001): Exercise stolen handle, fixation, clock expiry, stale instance, offline replay and relationship narrowing: deny newly unauthorized action while preserving required recovery identity."
+   "text": "BP-BLUEPRINT-0155-R02-AC-001 (owner BP-REVOCATION-001): Exercise stolen handle, fixation, clock expiry, stale instance, offline replay and relationship narrowing: deny newly unauthorized action while preserving required recovery identity.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0266-R01-AC-001",
@@ -21829,7 +22099,7 @@
    "tags": [
     "EXPORT"
    ],
-   "note": "the control's only attached AC is the audit-EXPORT criterion; audit export is disabled, so the integrity-under-backup/restore and tamper-detection cases need re-homing (BP-AUDIT-AC-001 holds the mutation tests)",
+   "note": "the control's only own (non-Blueprint-derived) AC is the audit-EXPORT criterion; audit export is disabled, so the integrity-under-backup/restore and tamper-detection cases need re-homing (BP-AUDIT-AC-001 holds the mutation tests)",
    "source_candidate": null,
    "scenario": null,
    "text": "integrity verification, stable cohort, redaction, scope, chain/checkpoint evidence and `BP-EXPORT-001` lifecycle survive backup/restore and detect alteration/truncation"
@@ -22538,7 +22808,9 @@
    "note": "\"native versions\" and Android/iOS members have no subject; the artifact set records an explicit N/A for an absent surface",
    "source_candidate": null,
    "scenario": null,
-   "text": "Artifact substitution tests independently replace every member/digest, omit a required member, add an unlisted binary/configuration, serve a mutable tag under the same name and mismatch OpenAPI/SDK/schema/native versions. Admission fails before exposure, while the previous admitted set and its recovery evidence remain intact."
+   "text": "Artifact substitution tests independently replace every member/digest, omit a required member, add an unlisted binary/configuration, serve a mutable tag under the same name and mismatch OpenAPI/SDK/schema/native versions. Admission fails before exposure, while the previous admitted set and its recovery evidence remain intact.",
+   "exclusion_conditional_on": "no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "a Flutter artifact or a native-Bearer operation is admitted to the profile"
   },
   {
    "ac_id": "BP-BLUEPRINT-0005-R01-AC-001",
@@ -22674,7 +22946,9 @@
    "note": "documentation row for an offline timetable must not appear as an SDK/app operation; applies as a catalogue-negative test",
    "source_candidate": "BP-CAND-0321",
    "scenario": "Offline journey examples are design proposals without activation authority.",
-   "text": "BP-BLUEPRINT-0321-R01-AC-001 (owner BP-RELEASE-OPERATIONS-001): A documentation row describing an offline timetable does not appear as a supported SDK/app operation until exact profile admission exists."
+   "text": "BP-BLUEPRINT-0321-R01-AC-001 (owner BP-RELEASE-OPERATIONS-001): A documentation row describing an offline timetable does not appear as a supported SDK/app operation until exact profile admission exists.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0336-R02-AC-001",
@@ -22712,7 +22986,9 @@
    "note": "offline-replay clause has no subject; direct-URL / deep-link / server-read denial applies",
    "source_candidate": "BP-CAND-0360",
    "scenario": "Navigation reflects current operation and principal capability intersection.",
-   "text": "BP-BLUEPRINT-0360-R01-AC-001 (owner BP-RELEASE-OPERATIONS-001): A revoked entitlement or relationship removes the action and direct URL/deep-link/server read/offline replay all deny it; hidden navigation alone cannot satisfy the case."
+   "text": "BP-BLUEPRINT-0360-R01-AC-001 (owner BP-RELEASE-OPERATIONS-001): A revoked entitlement or relationship removes the action and direct URL/deep-link/server read/offline replay all deny it; hidden navigation alone cannot satisfy the case.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write"
   },
   {
    "ac_id": "BP-BLUEPRINT-0385-R01-AC-001",
@@ -22837,7 +23113,9 @@
    "note": "native clients, store rollout and a device returning offline have no subject; old/new web client against old/new server and schema applies",
    "source_candidate": null,
    "scenario": null,
-   "text": "Compatibility evidence runs the exact old/new web and native clients against every supported server/API/schema/profile combination, including a device returning offline after the window and staged store rollout. Rollback and forward recovery are rehearsed at both sides of the declared migration point of no return."
+   "text": "Compatibility evidence runs the exact old/new web and native clients against every supported server/API/schema/profile combination, including a device returning offline after the window and staged store rollout. Rollback and forward recovery are rehearsed at both sides of the declared migration point of no return.",
+   "exclusion_conditional_on": "LB-18 evidenced (profile section 6): the generic offline mutation queue (queue-manager.ts, useOffline.ts, offline-replay.ts, background-sync.ts) and the stale service-worker file are removed or disabled and stored entries purged; and no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "LB-18 evidence is missing, withdrawn or stale, or any enabled operation can queue, store locally or replay a write; or a Flutter artifact or a native-Bearer operation is admitted to the profile"
   },
   {
    "ac_id": "BP-BLUEPRINT-0004-R01-AC-001",
@@ -22851,7 +23129,9 @@
    "note": "the Dart projection half has no subject; the pinned TypeScript derivation applies",
    "source_candidate": "BP-CAND-0004",
    "scenario": "Both client languages observe one versioned NestJS wire contract.",
-   "text": "BP-BLUEPRINT-0004-R01-AC-001 (owner BP-RELEASE-COEXISTENCE-001): A pinned TypeScript derivation must reproduce checked-in operations/types; alter a DTO without refreshing TypeScript and require failure, then regenerate both projections and prove old/new clients preserve semantics."
+   "text": "BP-BLUEPRINT-0004-R01-AC-001 (owner BP-RELEASE-COEXISTENCE-001): A pinned TypeScript derivation must reproduce checked-in operations/types; alter a DTO without refreshing TypeScript and require failure, then regenerate both projections and prove old/new clients preserve semantics.",
+   "exclusion_conditional_on": "no Flutter artifact in the artifact set and no native-Bearer operation in the operation catalogue (receipt group RG-C6 conditions)",
+   "reopen_if": "a Flutter artifact or a native-Bearer operation is admitted to the profile"
   },
   {
    "ac_id": "BP-BLUEPRINT-0072-R01-AC-001",
@@ -23324,7 +23604,7 @@
    ],
    "referenced_by_acs": 3,
    "disposition": "FULL_SCOPE_CONTROL_COVERED",
-   "note": "full-scope control for same-origin BFF routing; its obligations are carried by the rows' own 0381 ACs and ADR-005; the profile should cite it"
+   "note": "full-scope control for same-origin BFF routing; its obligations are carried by the rows' own 0381 ACs and ADR-005; the profile should cite it; outside the 216-cell wide subject (F-02): the owner accepts this disposition or brings it into the subject (12 PENDING cells)"
   },
   {
    "requirement_id": "BP-BLUEPRINT-0419-001",
@@ -23718,7 +23998,7 @@
    ],
    "referenced_by_acs": 1,
    "disposition": "FULL_SCOPE_CONTROL_COVERED",
-   "note": "cutover hygiene rehearsal; evidence belongs to LB-31"
+   "note": "cutover hygiene rehearsal; evidence belongs to LB-31; outside the 216-cell wide subject (F-02): the owner accepts this disposition or brings it into the subject (12 PENDING cells)"
   },
   {
    "requirement_id": "BP-LEGAL-001",
@@ -24704,19 +24984,19 @@
   {
    "id": "K-01",
    "ref": "OWNER-DOC-001",
-   "action": "Name the accountable owner (q1) and the receipt form (q2): an owner-signed commit or PR approval recording the exact digests of the profile, the spec, the register and this record. Until q2 is answered no N/A cell can be settled: they stay PENDING.",
+   "action": "Name the accountable owner (q1) and the receipt form (q2): an owner-signed commit or PR approval recording the exact digests of the profile, the spec, the register and this record, issued only after K-14 is resolved. Until q2 is answered no N/A cell can be settled: they stay PENDING.",
    "kind": "decide"
   },
   {
    "id": "K-02",
    "ref": "OWNER-DOC-001 q4",
-   "action": "Choose the subset reading. Recommended: wide (Option W). This record covers it; if the owner picks narrow, the 72 list A cells (65 APPLICABLE, 7 NOT_APPLICABLE) are the complete set and the governed edit must also clarify lines 721 and 1857 of PRODUCT_SPEC.md (finding F-02).",
+   "action": "Choose the subset reading. Recommended: wide (Option W). This record covers it; if the owner picks narrow, the 72 list A cells (65 APPLICABLE, 7 NOT_APPLICABLE) are the complete set and the governed edit must also clarify lines 721 and 1857 of PRODUCT_SPEC.md (finding F-02). Say also whether the two full-scope controls that list A acceptance IDs name (BP-BLUEPRINT-0381-BFF-001, BP-LEGACY-CREDENTIAL-RETIREMENT-001; 24 PENDING cells, no values proposed here) join the subject or stay covered by their dependent rows.",
    "kind": "decide"
   },
   {
    "id": "K-03",
    "ref": "F-01",
-   "action": "Approve drafting the onboarding rows (or choose the minimal path) and the prerequisite definition for BP-ENROLMENT-CREATE-001; pick OWNER-FILE-001 option A, B or C. Until then the one REJECT stands and no learner can enter.",
+   "action": "Approve drafting the onboarding rows (or choose the minimal path) and the prerequisite definition for BP-ENROLMENT-CREATE-001; pick OWNER-FILE-001 option A, B or C and name the batch actor together with K-09: a school administrator (recommended) or the operator, which also needs BP-SUPPORT-EXCEPTIONAL-ACCESS-001. Until then the one REJECT stands and no learner can enter.",
    "kind": "decide"
   },
   {
@@ -24752,13 +25032,13 @@
   {
    "id": "K-09",
    "ref": "F-09",
-   "action": "Scope the operator's audit search to platform control-plane facts (recommended) or enable BP-SUPPORT-EXCEPTIONAL-ACCESS-001.",
+   "action": "Scope the operator's audit search to platform control-plane facts (recommended) or enable BP-SUPPORT-EXCEPTIONAL-ACCESS-001; decide together with the batch actor in K-03, because control-plane scoping and an operator-run onboarding batch cannot both stand.",
    "kind": "decide"
   },
   {
    "id": "K-10",
    "ref": "F-03, F-18",
-   "action": "Authorize the case-exclusion list (JSON `ac_fit`, every PARTIAL entry) as the profile's case-level N/A receipts, and the removal of the MISFIT acceptance IDs from the enabled rows, as one governed edit.",
+   "action": "Authorize the case-exclusion list (JSON `ac_fit`, every PARTIAL entry) as the profile's case-level N/A receipts, conditional on LB-18 evidence for the offline entries and on the RG-C6 conditions for the native ones, and the removal of the MISFIT acceptance IDs from the enabled rows, as one governed edit; state the reading of 'partial' in BP-DONE-AC-001 (strict: 125 IDs block approval; looser: the 31 MISFIT ones).",
    "kind": "decide"
   },
   {
@@ -24782,7 +25062,7 @@
   {
    "id": "K-14",
    "ref": "this record",
-   "action": "Accept this record as the LB-06 independent review, or commission a second reviewer: independence here rests on a fresh subagent context, not on a different organisation or human (section 7).",
+   "action": "Resolve the independence limit (section 7) before K-01 and before any receipt binds this file's digest. Recommended: commission a second reviewer in a separate session (the review is repeatable from the brief and the script in section 8), or record the owner's explicit written acceptance of the shared parent session. Accepting this record as the LB-06 independent review without either would contradict the brief (lines 6 and 36-37) and PRODUCT_SPEC.md lines 1773-1776.",
    "kind": "decide"
   },
   {

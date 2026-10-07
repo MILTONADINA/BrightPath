@@ -8461,6 +8461,17 @@ and independent-review evidence MUST be copied into frozen anchor evidence and
 revalidated for every repeat. Byte coverage by a general detector is not a
 substitute for requirement extraction and reviewed disposition.
 
+Scope under recorded owner direction D6 of 2026-10-07 (recorded in
+`docs/product/DELIVERY_PLAN.md`): the complete reconciliation and
+global semantic review required here MUST gate code convergence, general
+availability and every release beyond the single controlled, portal-only
+first-school cohort. That cohort's release claim MUST instead carry an
+independently reviewed, owner-approved semantic disposition of every
+requirement row its profile enables, with every `PENDING` applicability cell in
+that subset settled. This scope note MUST NOT relax anchor readiness, freeze,
+repeat validation or any falsifier of this clause; it creates no release state
+and approves no profile.
+
 **Falsified by:** freezing while the human ledger says reconciliation is
 incomplete; accepting a stale blueprint hash; assigning the blueprint to an
 unrelated catch-all audit lens and treating `findings: []` as disposition proof;

@@ -1472,10 +1472,13 @@ node scripts/check-flutter-transport-trust.mjs --selftest \
 hr; echo "[59] Every executable entry point has exactly one fresh catalogue entry."
 echo "     INV-AUTHZ-031: Nest handlers, Edge entrypoints, Vercel crons, queue"
 echo "     jobs and startup provider effects are inventoried from source and"
-echo "     cross-checked against OpenAPI; a missing, duplicate, orphan, hidden,"
-echo "     unretired or stale entry fails closed. Membership is never availability."
+echo "     cross-checked against OpenAPI; a missing, duplicate, orphan, hidden"
+echo "     or stale entry fails closed. --check reconciles the append-only"
+echo "     issued-ID ledger: an identifier that disappears without retirement,"
+echo "     or a ledger/retired entry dropped since HEAD or any committed version,"
+echo "     fails. Membership is never availability."
 node_test_floor 'operation catalogue mutation proofs' \
-  scripts/release-authority/operation-catalogue.test.mjs 25
+  scripts/release-authority/operation-catalogue.test.mjs 36
 [ $? -ne 0 ] && fail=1
 node scripts/release-authority/operation-catalogue.mjs --selftest \
   && node scripts/release-authority/operation-catalogue.mjs --check

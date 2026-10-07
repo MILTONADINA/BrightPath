@@ -18,6 +18,12 @@
  * availability: the default availability class is DISABLED, and only a
  * verified, signed, owner-approved profile can enable a classified operation.
  *
+ * Identifiers are immutable (ADR-007 §1). Every identifier ever issued stays in
+ * the append-only ledger `issued-operation-ids.json`. Both --check and --write
+ * reconcile it against the fresh catalogue and the retired list, and against
+ * the ledger and retired list at HEAD and at every committed version reachable
+ * from HEAD (read from git, never from the working tree).
+ *
  * Usage:
  *   node scripts/release-authority/operation-catalogue.mjs --check     (default)
  *   node scripts/release-authority/operation-catalogue.mjs --write
@@ -25,7 +31,8 @@
  *   node scripts/release-authority/operation-catalogue.mjs --selftest
  */
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -44,6 +51,7 @@ export const PATHS = Object.freeze({
   queueProcessors: 'backend/src/queues/processors',
   output: 'backend/src/release-authority/operation-catalogue.generated.ts',
   retired: 'backend/src/release-authority/retired-operation-ids.ts',
+  ledger: 'backend/src/release-authority/issued-operation-ids.json',
 });
 
 export const SCHEMA = 'brightpath.operation-catalogue/v1';
@@ -751,13 +759,219 @@ export function openApiProblems(catalogue, openapi) {
   return problems;
 }
 
-export function retirementProblems(previousIds, freshIds, retired) {
-  const fresh = new Set(freshIds);
+// ---------------------------------------------------------------------------
+// Issued-identifier ledger (append-only) and its git anchors
+// ---------------------------------------------------------------------------
+
+export const LEDGER_SCHEMA = 'brightpath.issued-operation-ids/v1';
+export const LEDGER_POLICY =
+  'Append-only. Every catalogue_operation_id ever issued stays here forever. Retire a removed operation in retired-operation-ids.ts; never delete or rename an entry.';
+const OPERATION_ID = /^(?:http|edge|cron|queue|startup)\.[A-Za-z0-9._-]+$/;
+
+export function renderLedger(ids) {
+  const document = { schema: LEDGER_SCHEMA, policy: LEDGER_POLICY, ids: sortedUnique(ids) };
+  return `${JSON.stringify(document, null, 2)}\n`;
+}
+
+/** Strict parse; `canonical` is false when the text is not exactly the rendered form. */
+export function parseLedger(text) {
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return { ids: [], problems: [`${PATHS.ledger} is not valid JSON.`], canonical: false };
+  }
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    Array.isArray(value) ||
+    JSON.stringify(Object.keys(value).sort()) !== '["ids","policy","schema"]'
+  ) {
+    return { ids: [], problems: [`${PATHS.ledger} must have exactly the keys schema, policy and ids.`], canonical: false };
+  }
+  const problems = [];
+  if (value.schema !== LEDGER_SCHEMA) problems.push(`${PATHS.ledger} has an unknown schema.`);
+  if (value.policy !== LEDGER_POLICY) problems.push(`${PATHS.ledger} policy text was changed.`);
+  const ids = value.ids;
+  if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string' || !OPERATION_ID.test(id))) {
+    problems.push(`${PATHS.ledger} ids must all be catalogue_operation_id strings.`);
+    return { ids: [], problems, canonical: false };
+  }
+  return { ids, problems, canonical: problems.length === 0 && text === renderLedger(ids) };
+}
+
+/**
+ * Per-tree reconciliation. Every issued identifier is live or retired; every
+ * live identifier was issued; only an issued identifier can be retired.
+ */
+export function ledgerProblems({ ledger, fresh, retired }) {
+  const issued = new Set(ledger);
+  const live = new Set(fresh);
   const retiredSet = new Set(retired);
-  return previousIds
-    .filter((id) => !fresh.has(id) && !retiredSet.has(id))
-    .sort()
-    .map((id) => `${id} disappeared without retirement; add it to RETIRED_OPERATION_IDS in ${PATHS.retired}.`);
+  return [
+    ...ledger
+      .filter((id) => !live.has(id) && !retiredSet.has(id))
+      .map((id) => `${id} disappeared without retirement; add it to RETIRED_OPERATION_IDS in ${PATHS.retired}.`),
+    ...fresh
+      .filter((id) => !issued.has(id))
+      .map((id) => `${id} is not recorded in ${PATHS.ledger}; run --write to append it.`),
+    ...retired
+      .filter((id) => !issued.has(id))
+      .map((id) => `retired ${id} was never issued; it is absent from ${PATHS.ledger}.`),
+  ].sort();
+}
+
+/**
+ * Nothing committed may leave the ledger or the retired list. `anchors` are
+ * read from git (HEAD first, then committed versions newest first); each
+ * identifier is reported once, naming the newest anchor that still has it.
+ */
+export function anchorProblems({ ledger, retired, anchors }) {
+  const issued = new Set(ledger);
+  const retiredSet = new Set(retired);
+  const problems = new Map();
+  const report = (key, message) => {
+    if (!problems.has(key)) problems.set(key, message);
+  };
+  for (const anchor of anchors) {
+    for (const id of anchor.ledger ?? []) {
+      if (!issued.has(id)) {
+        report(`ledger:${id}`, `${id} was removed from ${PATHS.ledger} (present at ${anchor.label}); the ledger is append-only.`);
+      }
+    }
+    for (const id of anchor.retired ?? []) {
+      if (!retiredSet.has(id)) {
+        report(`retired:${id}`, `${id} was removed from RETIRED_OPERATION_IDS (present at ${anchor.label}); retirement is permanent.`);
+      }
+    }
+    for (const id of anchor.catalogue ?? []) {
+      if (!issued.has(id)) {
+        report(`catalogue:${id}`, `${id} is in the catalogue committed at ${anchor.label} but missing from ${PATHS.ledger}.`);
+      }
+    }
+  }
+  return [...problems.values()].sort();
+}
+
+/**
+ * git with the caller's GIT_* variables removed, so `-C root` alone selects the
+ * repository. Output is latin1 (one char per byte) so batch sizes slice exactly.
+ */
+function runGit(root, args, input) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+  const result = spawnSync('git', ['-C', root, ...args], {
+    encoding: 'latin1',
+    env,
+    input,
+    maxBuffer: 1024 * 1024 * 1024,
+  });
+  return { status: result.status ?? 1, stdout: typeof result.stdout === 'string' ? result.stdout : '' };
+}
+
+/** Read many `<revision>:<path>` blobs in one `git cat-file --batch`; null if git fails. */
+function readBlobs(root, specs, git) {
+  const blobs = new Map();
+  if (specs.length === 0) return blobs;
+  const result = git(root, ['cat-file', '--batch'], `${specs.join('\n')}\n`);
+  if (result.status !== 0) return null;
+  const out = result.stdout;
+  let at = 0;
+  for (const spec of specs) {
+    const end = out.indexOf('\n', at);
+    if (end < 0) return null;
+    const header = out.slice(at, end);
+    at = end + 1;
+    if (header === `${spec} missing`) {
+      blobs.set(spec, null);
+      continue;
+    }
+    const match = header.match(/^[0-9a-f]{40,64} ([a-z]+) (\d+)$/);
+    if (!match) return null;
+    const size = Number(match[2]);
+    blobs.set(spec, match[1] === 'blob' ? Buffer.from(out.slice(at, at + size), 'latin1').toString('utf8') : null);
+    at += size + 1;
+  }
+  return blobs;
+}
+
+function sameDirectory(a, b) {
+  try {
+    return realpathSync(a) === realpathSync(b);
+  } catch {
+    return false;
+  }
+}
+
+function anchorIds(text, parseIds, label, what, notices) {
+  if (text === null || text === undefined) return null;
+  try {
+    const ids = parseIds(text);
+    if (Array.isArray(ids) && ids.every((id) => typeof id === 'string')) return ids;
+  } catch {
+    // fall through to the notice below
+  }
+  notices.push(`${what} at ${label} is unparseable and cannot serve as an anchor.`);
+  return null;
+}
+
+/**
+ * The ledger's anchors come from git, never from the working tree: HEAD, plus
+ * every committed version of the ledger and the retired list reachable from
+ * HEAD. Without a git repository at `root` the check fails closed. A shallow
+ * clone sees only the commits it fetched; that limit is reported, never silent.
+ */
+export function readGitAnchors(root, git = runGit) {
+  const problems = [];
+  const notices = [];
+  const unavailable = (reason) => {
+    problems.push(`${reason}: the issued-ID ledger cannot be anchored, so the check fails closed.`);
+    return { problems, notices, committed: true, anchors: [] };
+  };
+  const top = git(root, ['rev-parse', '--show-toplevel']);
+  if (top.status !== 0 || !sameDirectory(top.stdout.trim(), root)) {
+    return unavailable('no git repository at the repository root');
+  }
+  if (git(root, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']).status !== 0) {
+    notices.push('no commit exists yet; nothing anchors the issued-ID ledger.');
+    return { problems, notices, committed: false, anchors: [] };
+  }
+  const shallow = git(root, ['rev-parse', '--is-shallow-repository']);
+  if (shallow.status !== 0 || shallow.stdout.trim() !== 'false') {
+    notices.push('shallow clone: only fetched commits anchor the issued-ID ledger; fetch full history for the complete check.');
+  }
+  // Every commit that touched the ledger or the retired list is an anchor.
+  const log = git(root, ['log', '--full-history', '--format=%H', 'HEAD', '--', PATHS.ledger, PATHS.retired]);
+  // Any commit that ever held the catalogue or the ledger forbids --bootstrap.
+  const ever = git(root, ['log', '-1', '--full-history', '--format=%H', 'HEAD', '--', PATHS.output, PATHS.ledger]);
+  if (log.status !== 0 || ever.status !== 0) return unavailable('git log failed');
+  const commits = log.stdout.split('\n').filter((line) => /^[0-9a-f]{40,64}$/.test(line));
+  const revisions = [['HEAD', 'HEAD'], ...commits.map((sha) => [sha.slice(0, 12), sha])];
+  const specs = revisions.flatMap(([, revision]) => [
+    `${revision}:${PATHS.ledger}`,
+    `${revision}:${PATHS.retired}`,
+  ]);
+  specs.push(`HEAD:${PATHS.output}`);
+  const blobs = readBlobs(root, specs, git);
+  if (blobs === null) return unavailable('git cat-file failed');
+  const ledgerIds = (text) => JSON.parse(text).ids;
+  const retiredIds = (text) => {
+    const parsed = parseRetiredIds(text);
+    if (parsed.problems.length > 0) throw new Error('unparseable retired list');
+    return parsed.ids;
+  };
+  const anchors = revisions.map(([label, revision]) => ({
+    label,
+    ledger: anchorIds(blobs.get(`${revision}:${PATHS.ledger}`), ledgerIds, label, PATHS.ledger, notices),
+    retired: anchorIds(blobs.get(`${revision}:${PATHS.retired}`), retiredIds, label, PATHS.retired, notices),
+    catalogue:
+      revision === 'HEAD'
+        ? anchorIds(blobs.get(`HEAD:${PATHS.output}`), catalogueIdsFromModule, label, PATHS.output, notices)
+        : null,
+  }));
+  if (blobs.get(`HEAD:${PATHS.output}`) !== null && blobs.get(`HEAD:${PATHS.ledger}`) === null) {
+    problems.push(`HEAD commits ${PATHS.output} without ${PATHS.ledger}; the issued-ID ledger may never be removed.`);
+  }
+  return { problems, notices, committed: ever.stdout.trim().length > 0, anchors };
 }
 
 export function parseRetiredIds(text) {
@@ -833,36 +1047,36 @@ export function catalogueIdsFromModule(moduleText) {
 // Repository I/O
 // ---------------------------------------------------------------------------
 
-function read(path) {
-  return readFileSync(join(REPO_ROOT, path), 'utf8');
+function read(root, path) {
+  return readFileSync(join(root, path), 'utf8');
 }
 
-/** Walk one root. Callers check each root against its own floor. */
-function walkTypeScript(root) {
+/** Walk one directory under `root`. Callers check each walk against its own floor. */
+function walkTypeScript(root, directoryPath) {
   const files = [];
-  const pending = [join(REPO_ROOT, root)];
+  const pending = [join(root, directoryPath)];
   while (pending.length > 0) {
     const directory = pending.pop();
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const absolute = join(directory, entry.name);
       if (entry.isDirectory()) pending.push(absolute);
       else if (entry.isFile() && entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts') && !entry.name.endsWith('.d.ts')) {
-        files.push(relative(REPO_ROOT, absolute));
+        files.push(relative(root, absolute));
       }
     }
   }
   return files.sort();
 }
 
-export function buildFromRepository() {
+export function buildFromRepository(root = REPO_ROOT) {
   const problems = [];
-  const backendFiles = walkTypeScript(PATHS.backendSrc);
+  const backendFiles = walkTypeScript(root, PATHS.backendSrc);
   if (backendFiles.length === 0) problems.push(`${PATHS.backendSrc}: no TypeScript sources were found.`);
   const controllerSources = {};
   const hookSources = {};
   const compositeSources = {};
   for (const path of backendFiles) {
-    const text = read(path);
+    const text = read(root, path);
     if (text.includes('@Controller(') || text.includes('Controller as ')) controllerSources[path] = text;
     if (text.includes('onModuleInit') || text.includes('onApplicationBootstrap')) hookSources[path] = text;
     if (text.includes('applyDecorators')) compositeSources[path] = text;
@@ -870,28 +1084,28 @@ export function buildFromRepository() {
   const http = httpOperationsFromSources(controllerSources);
 
   const edgeNames = [];
-  for (const entry of readdirSync(join(REPO_ROOT, PATHS.edgeRoot), { withFileTypes: true })) {
+  for (const entry of readdirSync(join(root, PATHS.edgeRoot), { withFileTypes: true })) {
     if (!entry.isDirectory() || entry.name === '_shared') continue;
-    if (existsSync(join(REPO_ROOT, PATHS.edgeRoot, entry.name, 'index.ts'))) edgeNames.push(entry.name);
+    if (existsSync(join(root, PATHS.edgeRoot, entry.name, 'index.ts'))) edgeNames.push(entry.name);
     else problems.push(`${PATHS.edgeRoot}/${entry.name} has no index.ts entrypoint to catalogue.`);
   }
   const edge = edgeOperations(edgeNames);
 
-  const schedules = scheduleOperations(JSON.parse(read(PATHS.vercel)));
+  const schedules = scheduleOperations(JSON.parse(read(root, PATHS.vercel)));
   const processorSources = {};
-  for (const entry of readdirSync(join(REPO_ROOT, PATHS.queueProcessors), { withFileTypes: true })) {
+  for (const entry of readdirSync(join(root, PATHS.queueProcessors), { withFileTypes: true })) {
     if (entry.isFile() && entry.name.endsWith('.processor.ts')) {
       const path = `${PATHS.queueProcessors}/${entry.name}`;
-      processorSources[path] = read(path);
+      processorSources[path] = read(root, path);
     }
   }
   const queue = queueOperations({
-    constants: read(PATHS.queueConstants),
-    drain: read(PATHS.queueDrain),
+    constants: read(root, PATHS.queueConstants),
+    drain: read(root, PATHS.queueDrain),
     processors: processorSources,
   });
   const startup = startupOperations(hookSources);
-  const retired = parseRetiredIds(read(PATHS.retired));
+  const retired = parseRetiredIds(read(root, PATHS.retired));
   const assembled = assembleCatalogue({ http, edge, schedules, queue, startup, retired: retired.ids });
 
   problems.push(
@@ -903,8 +1117,8 @@ export function buildFromRepository() {
     ...retired.problems,
     ...assembled.problems,
     ...compositeDecoratorProblems(compositeSources),
-    ...globalPrefixProblems(read(PATHS.appSetup)),
-    ...openApiProblems(assembled.catalogue, JSON.parse(read(PATHS.openapi))),
+    ...globalPrefixProblems(read(root, PATHS.appSetup)),
+    ...openApiProblems(assembled.catalogue, JSON.parse(read(root, PATHS.openapi))),
     ...floorProblems({
       controllers: http.controllers,
       http: assembled.catalogue.counts.http,
@@ -937,13 +1151,22 @@ function selftest() {
   const healthy = httpOperationsFromSources(sources);
   assert.deepEqual(healthy.problems, []);
   assert.equal(healthy.operations[0].id, 'http.AController.list');
+  const anchorAt = (patch) => [{ label: 'HEAD', ledger: null, retired: null, catalogue: null, ...patch }];
+  const noGit = () => ({ status: 128, stdout: '' });
   const mutations = [
     () => httpOperationsFromSources({ 'x.ts': "import { Controller, Get } from '@nestjs/common';\n@Controller(P) export class X { @Get() a() {} }" }).problems,
     () => httpOperationsFromSources({ 'x.ts': "import { Controller, Sse } from '@nestjs/common';\n@Controller('x') export class X { @Sse() a() {} }" }).problems,
     () => assembleCatalogue({ http: { operations: [...healthy.operations, ...healthy.operations] }, edge: { operations: [] }, schedules: { operations: [] }, queue: { operations: [] }, startup: { operations: [] }, retired: [], queueDispatchRoute: 'http.AController.list' }).problems,
     () => assembleCatalogue({ http: healthy, edge: { operations: [] }, schedules: scheduleOperations({ crons: [{ path: '/api/v1/a', schedule: '* * * * *' }] }), queue: { operations: [] }, startup: { operations: [] }, retired: [], queueDispatchRoute: 'http.AController.list' }).problems,
     () => assembleCatalogue({ http: healthy, edge: { operations: [] }, schedules: { operations: [] }, queue: { operations: [] }, startup: { operations: [] }, retired: ['http.AController.list'], queueDispatchRoute: 'http.AController.list' }).problems,
-    () => retirementProblems(['http.Gone.x'], [], []),
+    () => ledgerProblems({ ledger: ['http.Gone.x'], fresh: [], retired: [] }),
+    () => ledgerProblems({ ledger: [], fresh: ['http.New.x'], retired: [] }),
+    () => ledgerProblems({ ledger: [], fresh: [], retired: ['http.Never.x'] }),
+    () => anchorProblems({ ledger: [], retired: [], anchors: anchorAt({ ledger: ['http.Gone.x'] }) }),
+    () => anchorProblems({ ledger: ['http.A.b'], retired: [], anchors: anchorAt({ retired: ['http.A.b'] }) }),
+    () => anchorProblems({ ledger: [], retired: [], anchors: anchorAt({ catalogue: ['http.A.b'] }) }),
+    () => parseLedger('{"schema":"x","ids":[]}').problems,
+    () => readGitAnchors(REPO_ROOT, noGit).problems,
     () => startupOperations({ 'n.ts': 'export class N { onModuleInit() {} }' }, {}).problems,
     () => globalPrefixProblems(''),
     () => floorProblems({ controllers: 0, http: 0, edge: 0, schedules: 0, queue: 0, startupFiles: 0, processors: 0 }),
@@ -954,22 +1177,53 @@ function selftest() {
   console.log(`PASS: operation catalogue selftest (${mutations.length} hostile mutations detected)`);
 }
 
-function main(argv) {
+/**
+ * The gate. --check and --write both reconcile the append-only ledger with
+ * the fresh catalogue, the retired list and the git anchors; --write appends
+ * newly issued identifiers and rewrites the generated module. --bootstrap
+ * (with --write) creates the first catalogue and ledger, and only when neither
+ * exists in the working tree or in any commit reachable from HEAD.
+ */
+export function main(argv, { root = REPO_ROOT, git = runGit } = {}) {
   if (argv.includes('--selftest')) {
     selftest();
     return 0;
   }
   const write = argv.includes('--write');
-  const { catalogue, problems } = buildFromRepository();
-  const outputPath = join(REPO_ROOT, PATHS.output);
+  const bootstrap = argv.includes('--bootstrap');
+  const { catalogue, problems } = buildFromRepository(root);
+  const outputPath = join(root, PATHS.output);
+  const ledgerPath = join(root, PATHS.ledger);
   const previous = existsSync(outputPath) ? readFileSync(outputPath, 'utf8') : null;
-  if (write) {
-    if (previous === null && !argv.includes('--bootstrap')) {
-      problems.push(`${PATHS.output} is missing; pass --bootstrap only when creating the first catalogue.`);
-    } else if (previous !== null) {
-      problems.push(...retirementProblems(catalogueIdsFromModule(previous), catalogue.entries.map((entry) => entry.id), catalogue.retired));
+  const ledgerText = existsSync(ledgerPath) ? readFileSync(ledgerPath, 'utf8') : null;
+  const anchored = readGitAnchors(root, git);
+  problems.push(...anchored.problems);
+  const fresh = catalogue.entries.map((entry) => entry.id);
+  let ledger = null;
+  if (bootstrap) {
+    if (!write) problems.push('--bootstrap is valid only with --write.');
+    if (previous !== null || ledgerText !== null || anchored.committed) {
+      problems.push(`--bootstrap is refused: ${PATHS.output} or ${PATHS.ledger} already exists in the working tree or in a commit reachable from HEAD. Identifiers are immutable, so the ledger is never regenerated.`);
+    } else {
+      ledger = fresh;
+    }
+  } else if (ledgerText === null) {
+    problems.push(`${PATHS.ledger} is missing. It is append-only and is never regenerated; restore it from history.`);
+  } else {
+    const parsed = parseLedger(ledgerText);
+    problems.push(...parsed.problems);
+    if (parsed.problems.length === 0) {
+      if (!write && !parsed.canonical) {
+        problems.push(`${PATHS.ledger} is not sorted, unique and canonically formatted; run --write.`);
+      }
+      ledger = write ? sortedUnique([...parsed.ids, ...fresh]) : parsed.ids;
     }
   }
+  if (ledger !== null) {
+    problems.push(...ledgerProblems({ ledger, fresh, retired: catalogue.retired }));
+    problems.push(...anchorProblems({ ledger, retired: catalogue.retired, anchors: anchored.anchors }));
+  }
+  for (const notice of anchored.notices) console.log(`NOTICE: ${notice}`);
   if (problems.length > 0) {
     for (const problem of problems) console.error(`FAIL: ${problem}`);
     return 1;
@@ -977,7 +1231,8 @@ function main(argv) {
   const rendered = renderCatalogueModule(catalogue);
   if (write) {
     writeFileSync(outputPath, rendered);
-    console.log(`WROTE ${PATHS.output}: ${JSON.stringify(catalogue.counts)}`);
+    writeFileSync(ledgerPath, renderLedger(ledger));
+    console.log(`WROTE ${PATHS.output} and ${PATHS.ledger}: ${JSON.stringify(catalogue.counts)}; ${ledger.length} issued identifiers.`);
     return 0;
   }
   if (previous !== rendered) {
@@ -985,7 +1240,11 @@ function main(argv) {
     console.error(`FAIL: ${PATHS.output} is stale (${stale}). Run: node scripts/release-authority/operation-catalogue.mjs --write`);
     return 1;
   }
-  console.log(`PASS: operation catalogue is total and fresh ${JSON.stringify(catalogue.counts)}; every entry defaults to DISABLED.`);
+  console.log(
+    `PASS: operation catalogue is total and fresh ${JSON.stringify(catalogue.counts)}; every entry defaults to DISABLED. ` +
+      `${ledger.length} issued identifiers reconcile with the catalogue, ${catalogue.retired.length} retired, ` +
+      `and ${anchored.anchors.length} git anchor(s).`,
+  );
   return 0;
 }
 

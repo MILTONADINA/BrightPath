@@ -1,24 +1,50 @@
 // INV-AUTHZ-031 mutation proofs for the operation-catalogue generator.
 //
-// Every test drives the generator's pure functions with small, explicit
+// Most tests drive the generator's pure functions with small, explicit
 // fixtures. Each hostile mutation must produce at least one problem; the
-// healthy fixture must produce none. The live --check run (gate [59]) proves
-// the committed catalogue is fresh; these tests prove the detector can fail.
+// healthy fixture must produce none. The "gate path" tests at the end run the
+// gate itself, main(['--check']), on a committed scratch copy of the real
+// inputs, so the retirement and ledger rules are proven where gate [59] runs
+// them, not only as functions.
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { spawnSync } from 'node:child_process';
 import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, sep } from 'node:path';
+import test, { after } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  LEDGER_POLICY,
+  LEDGER_SCHEMA,
+  PATHS,
+  anchorProblems,
   assembleCatalogue,
+  buildFromRepository,
   catalogueIdsFromModule,
   compositeDecoratorProblems,
   edgeOperations,
   floorProblems,
   globalPrefixProblems,
   httpOperationsFromSources,
+  ledgerProblems,
+  main,
   openApiProblems,
+  parseLedger,
   parseRetiredIds,
   queueOperations,
+  readGitAnchors,
   renderCatalogueModule,
-  retirementProblems,
+  renderLedger,
   scheduleOperations,
   startupOperations,
 } from './operation-catalogue.mjs';
@@ -373,14 +399,83 @@ test('a reused retired identifier fails', () => {
   assert.ok(problemsOf(parts).some((problem) => /retired/i.test(problem)));
 });
 
-test('removing an identifier without retiring it fails, retiring it passes', () => {
+test('an issued identifier missing from the catalogue fails unless it is retired', () => {
   assert.ok(
-    retirementProblems(['http.A.gone', 'http.A.kept'], ['http.A.kept'], []).length > 0,
+    ledgerProblems({ ledger: ['http.A.gone', 'http.A.kept'], fresh: ['http.A.kept'], retired: [] })
+      .some((problem) => problem.includes('http.A.gone disappeared without retirement')),
   );
   assert.deepEqual(
-    retirementProblems(['http.A.gone', 'http.A.kept'], ['http.A.kept'], ['http.A.gone']),
+    ledgerProblems({
+      ledger: ['http.A.gone', 'http.A.kept'],
+      fresh: ['http.A.kept'],
+      retired: ['http.A.gone'],
+    }),
     [],
   );
+});
+
+test('a catalogued identifier must be issued, and only an issued one can be retired', () => {
+  assert.ok(
+    ledgerProblems({ ledger: [], fresh: ['http.A.new'], retired: [] })
+      .some((problem) => problem.includes('http.A.new is not recorded')),
+  );
+  assert.ok(
+    ledgerProblems({ ledger: ['http.A.kept'], fresh: ['http.A.kept'], retired: ['http.A.never'] })
+      .some((problem) => problem.includes('http.A.never was never issued')),
+  );
+});
+
+test('nothing committed may leave the ledger, the retired list or the HEAD catalogue', () => {
+  const anchors = [
+    { label: 'HEAD', ledger: ['http.A.kept'], retired: [], catalogue: ['http.A.kept'] },
+    { label: 'abc123', ledger: ['http.A.kept', 'http.A.old'], retired: ['http.A.old'], catalogue: null },
+  ];
+  assert.deepEqual(
+    anchorProblems({ ledger: ['http.A.kept', 'http.A.old'], retired: ['http.A.old'], anchors }),
+    [],
+  );
+  const shrunk = anchorProblems({ ledger: ['http.A.kept'], retired: [], anchors });
+  assert.ok(shrunk.some((problem) => problem.includes('http.A.old was removed from') && problem.includes('abc123')));
+  assert.ok(shrunk.some((problem) => problem.includes('http.A.old was removed from RETIRED_OPERATION_IDS')));
+  assert.ok(
+    anchorProblems({ ledger: [], retired: [], anchors: [anchors[0]] })
+      .some((problem) => problem.includes('catalogue committed at HEAD')),
+  );
+  // Reported once, naming the newest anchor that still has the identifier.
+  const twice = [
+    { label: 'HEAD', ledger: ['http.A.x'], retired: null, catalogue: null },
+    { label: 'old', ledger: ['http.A.x'], retired: null, catalogue: null },
+  ];
+  assert.deepEqual(
+    anchorProblems({ ledger: [], retired: [], anchors: twice }),
+    [`http.A.x was removed from ${PATHS.ledger} (present at HEAD); the ledger is append-only.`],
+  );
+});
+
+test('the ledger parses strictly and round-trips through its canonical form', () => {
+  const text = renderLedger(['http.B.b', 'http.A.a', 'http.A.a']);
+  assert.deepEqual(parseLedger(text), { ids: ['http.A.a', 'http.B.b'], problems: [], canonical: true });
+  const unsorted = JSON.stringify({ schema: LEDGER_SCHEMA, policy: LEDGER_POLICY, ids: ['http.B.b', 'http.A.a'] }, null, 2);
+  assert.equal(parseLedger(`${unsorted}\n`).canonical, false);
+  for (const hostile of [
+    'not json',
+    '[]',
+    JSON.stringify({ schema: LEDGER_SCHEMA, ids: [] }),
+    JSON.stringify({ schema: 'other/v1', policy: LEDGER_POLICY, ids: [] }),
+    JSON.stringify({ schema: LEDGER_SCHEMA, policy: 'Deletions allowed.', ids: [] }),
+    JSON.stringify({ schema: LEDGER_SCHEMA, policy: LEDGER_POLICY, ids: ['not-an-operation'] }),
+    JSON.stringify({ schema: LEDGER_SCHEMA, policy: LEDGER_POLICY, ids: [7] }),
+    JSON.stringify({ schema: LEDGER_SCHEMA, policy: LEDGER_POLICY, ids: [], extra: 1 }),
+  ]) {
+    assert.ok(parseLedger(hostile).problems.length > 0, hostile);
+  }
+});
+
+test('git anchors fail closed without a repository', () => {
+  const noGit = () => ({ status: 128, stdout: '' });
+  const missing = readGitAnchors(tmpdir(), noGit);
+  assert.ok(missing.problems.some((problem) => problem.includes('fails closed')));
+  assert.deepEqual(missing.anchors, []);
 });
 
 test('OpenAPI drift in either direction fails', () => {
@@ -516,4 +611,231 @@ test('edge entrypoints are catalogued as contained functions', () => {
   const { operations } = edgeOperations(['health']);
   assert.deepEqual(operations[0].bindings, [['EDGE', 'supabase/functions/health/index.ts']]);
   assert.equal(operations[0].auth, 'EDGE_CONTAINED');
+});
+
+// ---------------------------------------------------------------------------
+// Gate path: main() on a committed scratch copy of the real inputs
+// ---------------------------------------------------------------------------
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const SETTLE = 'http.MobileMoneySettlementController.settle';
+const RENAMED = 'http.MobileMoneySettlementController.settleRenamed';
+const SETTLEMENT_SOURCE = 'backend/src/finance/mobile-money-settlement.controller.ts';
+const scratch = [];
+
+after(() => {
+  for (const directory of scratch) {
+    // Only remove what this file created under the OS temp directory.
+    if (directory.startsWith(`${tmpdir()}${sep}catalogue-ledger-`)) {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }
+});
+
+function git(root, ...args) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+  const result = spawnSync(
+    'git',
+    [
+      '-C', root,
+      '-c', 'user.name=Catalogue Fixture',
+      '-c', 'user.email=fixture@example.invalid',
+      '-c', 'commit.gpgsign=false',
+      '-c', 'core.hooksPath=/dev/null',
+      ...args,
+    ],
+    { encoding: 'utf8', env },
+  );
+  assert.equal(result.status, 0, `git ${args.join(' ')} failed: ${result.stderr}`);
+  return result.stdout;
+}
+
+const PREDICATES = ['@Controller(', 'Controller as ', 'onModuleInit', 'onApplicationBootstrap', 'applyDecorators'];
+
+/** Every input buildFromRepository reads, copied from the working tree. */
+function inputPaths() {
+  const paths = new Set([
+    PATHS.appSetup,
+    PATHS.queueConstants,
+    PATHS.queueDrain,
+    PATHS.output,
+    PATHS.retired,
+    PATHS.ledger,
+    PATHS.vercel,
+    PATHS.openapi,
+  ]);
+  const pending = [join(REPO, PATHS.backendSrc)];
+  while (pending.length > 0) {
+    const directory = pending.pop();
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const absolute = join(directory, entry.name);
+      if (entry.isDirectory()) pending.push(absolute);
+      else if (entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts') && !entry.name.endsWith('.d.ts')) {
+        const text = readFileSync(absolute, 'utf8');
+        if (PREDICATES.some((marker) => text.includes(marker))) paths.add(relative(REPO, absolute));
+      }
+    }
+  }
+  for (const entry of readdirSync(join(REPO, PATHS.queueProcessors))) {
+    if (entry.endsWith('.processor.ts')) paths.add(`${PATHS.queueProcessors}/${entry}`);
+  }
+  for (const entry of readdirSync(join(REPO, PATHS.edgeRoot), { withFileTypes: true })) {
+    const index = `${PATHS.edgeRoot}/${entry.name}/index.ts`;
+    if (entry.isDirectory() && entry.name !== '_shared' && existsSync(join(REPO, index))) paths.add(index);
+  }
+  return [...paths].sort();
+}
+
+let base;
+function baseFixture() {
+  if (base) return base;
+  base = mkdtempSync(join(tmpdir(), 'catalogue-ledger-'));
+  scratch.push(base);
+  for (const path of inputPaths()) {
+    mkdirSync(dirname(join(base, path)), { recursive: true });
+    cpSync(join(REPO, path), join(base, path));
+  }
+  git(base, 'init', '-q', '-b', 'fixture');
+  git(base, 'add', '-A');
+  git(base, 'commit', '-q', '-m', 'fixture: committed catalogue, ledger and retired list');
+  return base;
+}
+
+/** A private copy of the committed fixture (with or without its .git). */
+function fixture({ withGit = true } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'catalogue-ledger-'));
+  scratch.push(root);
+  cpSync(baseFixture(), root, {
+    recursive: true,
+    filter: (source) => withGit || !source.split(sep).includes('.git'),
+  });
+  return root;
+}
+
+function runMain(argv, root) {
+  const errors = [];
+  const logs = [];
+  const { log, error } = console;
+  console.log = (...parts) => logs.push(parts.join(' '));
+  console.error = (...parts) => errors.push(parts.join(' '));
+  try {
+    return { code: main(argv, { root }), errors, logs };
+  } finally {
+    console.log = log;
+    console.error = error;
+  }
+}
+
+const readAt = (root, path) => readFileSync(join(root, path), 'utf8');
+const writeAt = (root, path, text) => writeFileSync(join(root, path), text);
+
+/** Rename the handler in source: its old identifier disappears. */
+function renameSettle(root) {
+  const source = readAt(root, SETTLEMENT_SOURCE);
+  assert.ok(source.includes('  settle(@Body()'), 'fixture handler moved; update the test');
+  writeAt(root, SETTLEMENT_SOURCE, source.replace('  settle(@Body()', '  settleRenamed(@Body()'));
+}
+
+/** What a bypass does: rewrite the generated module to match, without the gate. */
+function regenerateModuleByHand(root) {
+  const { catalogue } = buildFromRepository(root);
+  writeAt(root, PATHS.output, renderCatalogueModule(catalogue));
+}
+
+function editLedger(root, edit) {
+  writeAt(root, PATHS.ledger, renderLedger(edit(parseLedger(readAt(root, PATHS.ledger)).ids)));
+}
+
+function retire(root, ids) {
+  const text = readAt(root, PATHS.retired);
+  const list = ids.map((id) => `'${id}'`).join(', ');
+  writeAt(root, PATHS.retired, text.replace(/= \[[^\]]*\];/, `= [${list}];`));
+}
+
+function commitAll(root, message) {
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', message);
+}
+
+test('gate path: --check passes on a faithful committed copy of the inputs', () => {
+  const result = runMain(['--check'], fixture());
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.code, 0);
+});
+
+test('gate path: --check fails when an identifier disappears without retirement, even with the module edited to match', () => {
+  const root = fixture();
+  renameSettle(root);
+  regenerateModuleByHand(root);
+  editLedger(root, (ids) => [...ids, RENAMED]);
+  commitAll(root, 'rename a handler without retiring its identifier');
+  const result = runMain(['--check'], root);
+  assert.equal(result.code, 1);
+  assert.deepEqual(result.errors, [
+    `FAIL: ${SETTLE} disappeared without retirement; add it to RETIRED_OPERATION_IDS in ${PATHS.retired}.`,
+  ]);
+});
+
+test('gate path: retiring the removed identifier lets --write record the rename', () => {
+  const root = fixture();
+  renameSettle(root);
+  assert.equal(runMain(['--write'], root).code, 1, '--write must refuse an unretired removal');
+  assert.equal(readAt(root, PATHS.output), readAt(baseFixture(), PATHS.output), 'a refused --write writes nothing');
+  retire(root, [SETTLE]);
+  assert.equal(runMain(['--write'], root).code, 0);
+  const ledger = parseLedger(readAt(root, PATHS.ledger)).ids;
+  assert.ok(ledger.includes(SETTLE) && ledger.includes(RENAMED), 'the ledger keeps the old and adds the new');
+  assert.equal(runMain(['--check'], root).code, 0);
+});
+
+test('gate path: deleting the identifier from the ledger too fails against HEAD, then against history', () => {
+  const root = fixture();
+  renameSettle(root);
+  regenerateModuleByHand(root);
+  editLedger(root, (ids) => [...ids.filter((id) => id !== SETTLE), RENAMED]);
+  const uncommitted = runMain(['--check'], root);
+  assert.equal(uncommitted.code, 1);
+  assert.ok(uncommitted.errors.some((line) => line.includes(`${SETTLE} was removed from ${PATHS.ledger} (present at HEAD)`)));
+  commitAll(root, 'hide the removal by shrinking the ledger');
+  const committed = runMain(['--check'], root);
+  assert.equal(committed.code, 1);
+  assert.ok(committed.errors.some((line) => line.includes(`${SETTLE} was removed from ${PATHS.ledger}`) && !line.includes('(present at HEAD)')));
+});
+
+test('gate path: un-retiring an identifier fails against HEAD', () => {
+  const root = fixture();
+  renameSettle(root);
+  retire(root, [SETTLE]);
+  assert.equal(runMain(['--write'], root).code, 0);
+  commitAll(root, 'retire the renamed identifier');
+  retire(root, []);
+  regenerateModuleByHand(root);
+  const result = runMain(['--check'], root);
+  assert.equal(result.code, 1);
+  assert.ok(result.errors.some((line) => line.includes(`${SETTLE} was removed from RETIRED_OPERATION_IDS (present at HEAD)`)));
+});
+
+test('gate path: --write --bootstrap is refused once a catalogue was ever committed', () => {
+  const root = fixture();
+  unlinkSync(join(root, PATHS.output));
+  unlinkSync(join(root, PATHS.ledger));
+  const result = runMain(['--write', '--bootstrap'], root);
+  assert.equal(result.code, 1);
+  assert.ok(result.errors.some((line) => line.includes('--bootstrap is refused')));
+  assert.equal(existsSync(join(root, PATHS.output)), false);
+  assert.equal(existsSync(join(root, PATHS.ledger)), false);
+  commitAll(root, 'delete the catalogue and the ledger');
+  assert.equal(runMain(['--write', '--bootstrap'], root).code, 1, 'history still forbids a bootstrap');
+});
+
+test('gate path: a missing ledger fails, and the check fails closed without git', () => {
+  const missing = fixture();
+  unlinkSync(join(missing, PATHS.ledger));
+  const result = runMain(['--check'], missing);
+  assert.equal(result.code, 1);
+  assert.ok(result.errors.some((line) => line.includes(`${PATHS.ledger} is missing`)));
+  const detached = fixture({ withGit: false });
+  const noGit = runMain(['--check'], detached);
+  assert.equal(noGit.code, 1);
+  assert.ok(noGit.errors.some((line) => line.includes('no git repository')));
 });

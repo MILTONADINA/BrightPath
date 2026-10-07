@@ -2584,14 +2584,30 @@ executable entry point here means:
 - each queue job type that a processor dispatches; and
 - each startup hook that mutates an external provider.
 
-The committed catalogue MUST byte-match a fresh generation from source. The
-following MUST fail the catalogue gate:
+The committed catalogue MUST byte-match a fresh generation from source. Every
+identifier ever issued MUST stay in the append-only, hand-maintained ledger
+`backend/src/release-authority/issued-operation-ids.json`. The gate's `--check`
+and `--write` modes MUST both reconcile that ledger with the fresh catalogue and
+with `RETIRED_OPERATION_IDS`. They MUST also compare it, and the retired list,
+against the versions read from git: HEAD, and every commit reachable from HEAD
+that changed either file. A shallow clone sees only the commits it fetched, and
+the gate reports that limit. The following MUST fail the catalogue gate:
 
 - a missing, duplicate, orphan, unparseable or unsupported binding;
 - a cron that does not resolve to exactly one catalogued cron-secret route;
 - a published OpenAPI operation that does not correspond to exactly one
   catalogued handler with the same method and path, or the reverse;
-- a removed identifier that is not recorded as retired; and
+- a ledger identifier that is neither in the fresh catalogue nor recorded as
+  retired (a removed identifier that is not recorded as retired);
+- a catalogued identifier missing from the ledger, or a retired identifier
+  that was never issued;
+- a ledger or retired-list entry that HEAD or a committed version has and the
+  working tree lacks, or an identifier in the catalogue committed at HEAD that
+  is missing from the ledger;
+- a missing ledger, or a HEAD that commits the catalogue without the ledger;
+- `--bootstrap` when the catalogue or the ledger exists in the working tree or
+  in any commit reachable from HEAD;
+- a root that is not a readable git repository (fail closed); and
 - a reused retired identifier.
 
 Catalogue membership MUST NOT confer availability. The catalogue's default
@@ -2610,6 +2626,11 @@ handler with no catalogue entry MUST be refused with the unchanged
   handler absent from OpenAPI;
 - a cron path with zero or two route bindings;
 - an identifier deleted without retirement, or a retired identifier re-added;
+- a handler renamed, the generated module edited to match and the retired list
+  left unchanged, and `--check` still passing;
+- an identifier deleted from the ledger, or un-retired, relative to HEAD or a
+  committed version, and the gate still passing;
+- `--bootstrap` regenerating over a catalogue that was ever committed;
 - a composite decorator hiding a route or guard from the inventory; or
 - an uncatalogued handler reaching its controller in a restricted runtime.
 
@@ -2620,12 +2641,22 @@ controllers (crons, the auth hook and provider settlement) are excluded from
 it. Edge functions, crons, queue jobs and startup effects never appear in it at
 all. Without a generated, freshness-checked catalogue, a new route would be
 invisible to release authority. That is the exact gap a release envelope exists
-to close.
+to close. A first implementation enforced retirement only under `--write`, so a
+renamed handler with a hand-edited module passed `--check`. An identifier
+reused under a new meaning would let a signed profile enable a different
+operation than the one its signers reviewed.
+
+**Known limit:** CI's default `actions/checkout` is shallow (depth 1), so in CI
+only HEAD anchors the ledger. Comparing against the pull request's base needs a
+full-history fetch or a protected-path status check; that is an owner and
+LANE-MERGE item, not a property this gate claims today.
 
 **Enforced by:** `scripts/release-authority/operation-catalogue.mjs`
-(`--selftest` hostile mutations and `--check` freshness and totality), with
-mutation proofs in `scripts/release-authority/operation-catalogue.test.mjs`
-(gate `[59]`); strict runtime parsing and lookup in
+(`--selftest` hostile mutations, and `--check` freshness, totality and ledger
+reconciliation), with mutation proofs in
+`scripts/release-authority/operation-catalogue.test.mjs`, whose gate-path tests
+run `main(['--check'])` and `--write --bootstrap` on a committed scratch copy of
+the real inputs (gate `[59]`); strict runtime parsing and lookup in
 `backend/src/release-authority/operation-catalogue.spec.ts`; and restricted
 refusal of an uncatalogued handler in
 `backend/src/release-authority/release-envelope.service.spec.ts` and

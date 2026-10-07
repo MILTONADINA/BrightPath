@@ -645,8 +645,10 @@ describe('RPO', () => {
 describe('integrity floors', () => {
   test('the nightly workflow (the prepared one until it lands) checks the same completion line in the same window', () => {
     const live = readFileSync(join(REPO, '.github/workflows/backup-database.yml'), 'utf8');
-    const prepared = readFileSync(join(REPO, 'docs/ops/pending-bound-edits/backup-database.yml.proposed'), 'utf8');
-    const text = live.includes('database dump complete') ? live : prepared;
+    // the prepared file is read only until the workflow patch landed
+    const text = live.includes('database dump complete')
+      ? live
+      : readFileSync(join(REPO, 'docs/ops/pending-bound-edits/backup-database.yml.proposed'), 'utf8');
     assert.ok(text.includes(`tail -n ${TRAILER_WINDOW_LINES}`), 'the workflow reads a different window than the tool');
     assert.ok(text.includes("'^-- PostgreSQL database dump complete$'"), 'the workflow does not check the completion line');
   });
@@ -706,8 +708,10 @@ describe('child process environment', () => {
 
   test('the INV-VERIFY-060 clause names the same variables (in the spec once it landed, in the proposal until then)', () => {
     const spec = readFileSync(join(REPO, 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md'), 'utf8');
-    const proposal = readFileSync(join(REPO, 'docs/ops/pending-bound-edits/INV-VERIFY-060.proposed.md'), 'utf8');
-    const text = spec.includes('### INV-VERIFY-060') ? spec : proposal;
+    // the proposal is read only until the clause landed, so tidying the pending-edits directory later cannot break the gate
+    const text = spec.includes('### INV-VERIFY-060')
+      ? spec
+      : readFileSync(join(REPO, 'docs/ops/pending-bound-edits/INV-VERIFY-060.proposed.md'), 'utf8');
     const clause = text.slice(text.indexOf('### INV-VERIFY-060'));
     const start = clause.indexOf('**Normative:**');
     const end = clause.indexOf('**Falsified by:**');

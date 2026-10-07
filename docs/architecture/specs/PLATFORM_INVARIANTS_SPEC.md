@@ -3526,6 +3526,69 @@ message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
 
+### INV-CONTRACT-029 — Identifier and error declarations MUST be keyed by the operation catalogue
+
+**Applies to:** backend release-authority registry, idempotency and
+reconciliation contracts, release profile admission, and generated clients
+
+**Normative:** The five identifier namespaces (`catalogue_operation_id`,
+`intent_id`, `request_id`, `idempotency_key` and `effect_id`) MUST be distinct
+typed values. None of them may stand in for another. A client-supplied
+`effect_id` MUST be refused. Every per-operation identifier and effect
+declaration MUST be keyed by an existing `catalogue_operation_id`; an orphan
+key is invalid.
+
+Each declaration MUST state:
+
+- its effect cardinality: `NONE`, `ZERO_OR_ONE`, or a bounded graph with
+  unique stable node identities and a finite maximum;
+- whether `intent_id`, `idempotency_key` and a server-issued `effect_id`
+  apply; a `NONE` declaration MUST NOT require them, and an effectful one MUST
+  require all three; and
+- the registered error codes it may return. An effectful declaration MUST
+  include an indeterminate-outcome code.
+
+Each registered error code MUST bind:
+
+- its HTTP status and outcome class;
+- one retry policy: `NEVER`, `AFTER_REFRESH`, `AFTER_DELAY` or
+  `RECONCILE_BEFORE_RETRY`;
+- its reconciliation requirement;
+- its existence-disclosure policy; and
+- its allowlisted safe-detail keys.
+
+An `INDETERMINATE` outcome MUST require reconciliation and use
+`RECONCILE_BEFORE_RETRY`, never plain retry. Profile admission MUST refuse an
+enabled operation whose declaration is missing, invalid or unreviewed.
+
+**Falsified by:**
+
+- a declaration keyed by an operation absent from the catalogue;
+- a `NONE` declaration that requires an intent, key or effect identity;
+- an effectful declaration without all three, or without an indeterminate code;
+- a bounded graph with no nodes, duplicate nodes or a non-finite maximum;
+- an error code without a status or retry policy, or one whose registered
+  emitter no longer emits it;
+- an `INDETERMINATE` code that permits retry without reconciliation;
+- an identifier validator that accepts a caller `effect_id`, a catalogue
+  identifier in another slot, or one value in two slots; or
+- admission accepting an enabled operation with no reviewed declaration.
+
+**Why:** The 2026-10-07 launch census (LB-11) found `intent_id` in 7 backend
+files and `effect_id` in 5, with no typed envelope and no
+`RECONCILE_BEFORE_RETRY` anywhere. PRODUCT_SPEC `BP-IDENTIFIER-CONTRACT-001`
+and `BP-ERROR-CONTRACT-001`, and SECURITY_SPEC §4, require one registry per
+catalogued operation. Without it, retry and reconciliation semantics for money
+and idempotent writes remain prose that a client can contradict. A
+possibly-completed payment or grant could then be repeated on a timeout.
+
+**Enforced by:** namespace, binding-digest and caller-`effect_id` refusal cases
+in `backend/src/release-authority/registry/identifiers.spec.ts`; status, retry,
+reconciliation and emitter agreement in
+`backend/src/release-authority/registry/error-registry.spec.ts`; and
+catalogue-keyed declaration validation, with hostile fixtures, in
+`backend/src/release-authority/registry/operation-contracts.spec.ts`.
+
 ---
 
 ## INV-CONC — two writers, one truth

@@ -1,8 +1,67 @@
-import { test, expect } from '@playwright/test';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { test, expect, type Page } from '@playwright/test';
 import {
   normalizeApiBaseUrl,
   normalizePortalUrl,
 } from '../src/lib/constants';
+import { findUnsupportedClaims } from '../src/lib/public-claims';
+
+/** INV-TRUTH-027 named exclusion: legal texts that counsel reconciles (LB-08). */
+const LEGAL_EXCLUSIONS = new Set(['/privacy', '/terms']);
+
+/** Every App Router page route under `dir`; route groups add no segment. */
+function appRoutes(dir: string, base = ''): string[] {
+  const routes: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (/^[_@]/.test(entry.name)) continue;
+      const grouped = /^\(.*\)$/.test(entry.name);
+      routes.push(...appRoutes(join(dir, entry.name), grouped ? base : `${base}/${entry.name}`));
+    } else if (/^page\.(?:tsx|ts|jsx|js|mdx)$/.test(entry.name)) {
+      routes.push(base || '/');
+    }
+  }
+  return routes;
+}
+
+/** Every public-copy surface of the current page: text, title and metadata. */
+async function publicCopy(page: Page): Promise<Array<[string, string]>> {
+  const dom = await page.evaluate(() => {
+    const skipped = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const textNodes: string[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!skipped.has(node.parentElement?.tagName ?? '')) textNodes.push(node.nodeValue ?? '');
+    }
+    const meta = [...document.querySelectorAll('meta[content]')].map((element) => [
+      `meta[${['name', 'property', 'itemprop', 'http-equiv']
+        .map((name) => element.getAttribute(name))
+        .find(Boolean) ?? 'unnamed'}]`,
+      element.getAttribute('content') ?? '',
+    ]);
+    const structured = [...document.querySelectorAll('script[type="application/ld+json"]')]
+      .map((element) => element.textContent ?? '');
+    const names = [...document.querySelectorAll('[alt], [aria-label], [title], [placeholder]')]
+      .flatMap((element) =>
+        ['alt', 'aria-label', 'title', 'placeholder'].map((name) => element.getAttribute(name) ?? ''),
+      );
+    return {
+      textNodes: textNodes.join('\n'),
+      meta,
+      structured: structured.join('\n'),
+      names: names.join('\n'),
+    };
+  });
+  return [
+    ['title', await page.title()],
+    ['visible text', await page.locator('body').innerText()],
+    ['text nodes', dom.textNodes],
+    ...dom.meta.map(([surface, content]): [string, string] => [surface, content]),
+    ['JSON-LD', dom.structured],
+    ['accessible names', dom.names],
+  ];
+}
 
 test.describe('Marketing Site — E2E', () => {
 
@@ -338,28 +397,30 @@ test.describe('Marketing Site — E2E', () => {
 
   // INV-TRUTH-027: public copy and metadata claim nothing the draft release
   // profile (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) does not
-  // enable. /privacy and /terms are the named exclusion: their legal text waits
-  // on counsel (docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md).
+  // enable. The closed vocabulary and its per-class controls live in
+  // src/lib/public-claims.ts and public-claims.test.ts. Every app route is read
+  // except /privacy and /terms, the named exclusion whose legal text waits on
+  // counsel (docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md). Gate [21]
+  // requires this exact title to pass; rename it there too.
   test('public pages make no claim the draft release profile does not support', async ({ page }) => {
-    const unsupported =
-      /M-?Pesa|\bMTN\b|Airtel|Stripe|WhatsApp|Africa['’]s Talking|KCSE|BECE|WASSCE|free trial|free plan|Get Started Free|\$\s?\d|within 24 hours|coming soon/i;
-    const countries = /Kenya|Nigeria|South Africa|Ghana|Uganda|Tanzania|Rwanda|Egypt/i;
-    for (const path of ['/', '/features', '/pricing', '/contact']) {
-      await page.goto(path);
+    const routes = appRoutes(join(__dirname, '..', 'src', 'app'));
+    expect(routes.filter((route) => route.includes('[')), 'dynamic routes need sample paths').toEqual([]);
+    expect(routes, 'route discovery').toEqual(
+      expect.arrayContaining(['/', '/features', '/pricing', '/contact', '/privacy', '/terms']),
+    );
+    const checked = [
+      ...routes.filter((route) => !LEGAL_EXCLUSIONS.has(route)).map((route) => ({ route, status: 200 })),
+      { route: '/public-claims-not-found', status: 404 },
+    ];
+    for (const { route, status } of checked) {
+      const response = await page.goto(route);
       await page.waitForLoadState('networkidle');
-      const visible = await page.locator('body').innerText();
-      expect(visible, `${path} visible copy`).not.toMatch(unsupported);
-      expect(visible, `${path} visible copy`).not.toMatch(countries);
-      for (const selector of [
-        'meta[name="description"]',
-        'meta[name="keywords"]',
-        'meta[property="og:description"]',
-      ]) {
-        const meta = page.locator(selector);
-        if ((await meta.count()) === 0) continue;
-        const content = (await meta.first().getAttribute('content')) ?? '';
-        expect(content, `${path} ${selector}`).not.toMatch(unsupported);
-        expect(content, `${path} ${selector}`).not.toMatch(countries);
+      expect(response?.status(), `${route} status`).toBe(status);
+      for (const [surface, text] of await publicCopy(page)) {
+        const claims = findUnsupportedClaims(text).map(
+          ({ claimClass, match }) => `${claimClass}: ${match}`,
+        );
+        expect.soft(claims, `${route} ${surface}`).toEqual([]);
       }
     }
   });

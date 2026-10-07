@@ -807,7 +807,8 @@ clause may be recorded as conforming.
 
 ### INV-TRUTH-027 — A public product claim MUST be supported by the release profile
 
-**Applies to:** marketing page copy and page metadata
+**Applies to:** marketing site pages: visible and accessible copy, the page
+title and page metadata
 
 **Normative:** Public marketing copy and page metadata MUST NOT present a
 payment or communication provider, a price, plan, free tier or trial, a
@@ -822,21 +823,45 @@ privacy and terms pages are legal texts that MUST be reconciled by the
 qualified legal owner (`OWNER-LEGAL-001`); until that decision they are a named
 exclusion from the mechanical check, which is not an approval of their content.
 
-**Falsified by:** a marketing page or its metadata naming M-Pesa, MTN MoMo,
-Airtel Money, Stripe, Africa's Talking or WhatsApp as accepted or integrated;
-publishing a price, free plan or trial; presenting a named country, curriculum
-or examination body as supported; or promising a response time, while no
-approved profile enables it.
+**Falsified by:** while no approved profile enables the claim, gate `[21]`
+detects on any checked page or in its metadata: a named payment or
+communication provider (M-Pesa, MTN MoMo, Airtel Money, Orange Money,
+Flutterwave, Paystack, Stripe, Africa's Talking, WhatsApp and the other names
+in the vocabulary); an amount with a listed currency symbol, ISO code, local
+abbreviation or currency word, per-learner or per-period pricing, a price
+lead-in such as "plans start at", or a named plan tier; "free", "no cost", "no
+credit card" or any trial; any of the 54 African states or Western Sahara (the
+portal's country list), or a listed alias or demonym; a listed curriculum or
+examination body (KCSE, WAEC, IGCSE, Cambridge, CBC and others); a response,
+turnaround or uptime promise ("within 24 hours", "24/7", "99.9% uptime", "SLA");
+or a dated teaser ("coming soon", "Q1 2027"). Only review detects a provider,
+examination body or country outside that vocabulary, a non-African country, a
+capability or institution type presented as available, a claim inside an image,
+and wording that avoids the vocabulary; `BP-TRUTH-AC-001` governs those at the
+LB-27 review of the profile.
 
 **Why:** The launch-blocker census (LB-27) found the pricing page advertising
 a free plan, per-student prices, a 30-day trial and mobile-money acceptance, the
 features page naming KCSE, BECE, WASSCE and Africa's Talking, and page keywords
 naming three countries, while no release profile was approved and the draft
-profile enables only manual payments for one school.
+profile enables only manual payments for one school. The first version of this
+check matched a short list of names on four pages and read three meta tags. An
+independent review then rendered four regressions it passed: a 30-day trial on
+the home page, a KES price on the pricing page, two countries on the features
+page and a country in the site-wide title.
 
-**Enforced by:** the public-claims regression case in the marketing Playwright
-suite (apps/marketing/e2e/marketing.spec.ts), run by
-`pnpm --filter marketing test:e2e` in gate `[21]`.
+**Enforced by:** gate `[21]`, which runs `pnpm --filter marketing test:e2e`.
+Its contract cases (apps/marketing/src/lib/public-claims.test.ts) prove that
+each detected class above is caught, that today's approved copy is not, and
+that the country list mirrors the portal's. Its Playwright case "public pages
+make no claim the draft release profile does not support"
+(apps/marketing/e2e/marketing.spec.ts) applies the closed vocabulary in
+apps/marketing/src/lib/public-claims.ts to every App Router page except the two
+legal pages, and to the not-found page. It reads the title, the visible text,
+every DOM text node, every meta content value, JSON-LD, and the alt,
+aria-label, title and placeholder attributes. The gate's floors (19 contract
+and 19 browser tests) and its exact-title check fail when a case is skipped,
+renamed or deleted. Wording outside the vocabulary passes this gate.
 
 ---
 

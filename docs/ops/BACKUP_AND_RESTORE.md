@@ -122,7 +122,7 @@ successful dump exists for **85 of 188 calendar days (45 percent)**.
 
 | Statement | Basis |
 | --- | --- |
-| The failure is not the credential | Supavisor rejects before password authentication when it does not know the tenant; Supabase's troubleshooting page for this error names the host and the username, not the password. `DATABASE_URL` has `created_at` = `updated_at` = 2026-06-10T18:40:32Z (`gh api repos/MILTONADINA/BrightPath/actions/secrets`, names and timestamps only), and the same secret produced backups whenever a job started in the 93 days from 2026-06-10 to 2026-09-11 |
+| The failure is not the credential | Supavisor rejects before password authentication when it does not know the tenant; Supabase's troubleshooting page for this error names the host and the username, not the password. `DATABASE_URL` has `created_at` = `updated_at` = 2026-06-10T18:40:32Z (`gh api repos/MILTONADINA/BrightPath/actions/secrets`, names and timestamps only), and with that same secret the dump step succeeded in every scheduled job that started from 2026-06-11 to 2026-09-11 (31 green runs, and three more that dumped and verified but could not upload). The three manual runs of 2026-06-10, minutes after the secret was created, failed at the dump (the `pg_dump` version and missing-secret incident described in the workflow's own comments) |
 | The failure is not a repository change | Last success `34553983999` and first failure `34667201704` both ran commit `0c3ec357ec60f109d2cd0e24dbbc86d66ac3c6f0` |
 | The project or its pooler tenant changed on or about 2026-09-11/12 | Everything else is excluded; the exact event is **not knowable from CI logs** |
 | It is probably a paused or removed project, or a moved pooler host | Supabase documents that the shared pooler host "can't be composed from your region" and must be copied from the Connect dialog (`aws-0` is not a safe default); an independent report (2026-09-15) observed this exact `(ENOTFOUND) tenant/user ... not found` text for a paused Free-plan project. Both are **hypotheses until the dashboard is read** |
@@ -235,7 +235,7 @@ download. The verification steps are the same.
 | Item | In the nightly dump | Where it really lives | Recovery source |
 | --- | --- | --- | --- |
 | Application tables (`public`) | yes | Postgres | the dump |
-| `auth` schema (users, identities, password hashes, MFA factors, refresh tokens) | yes, if the dump role can read it (the 93 days of dumps imply it could) | Postgres | the dump (**secret-bearing**) |
+| `auth` schema (users, identities, password hashes, MFA factors, refresh tokens) | yes, if the dump role can read it (the 31 green scheduled dumps of 2026-06-11 to 2026-09-11 imply it could) | Postgres | the dump (**secret-bearing**) |
 | `storage` schema rows | yes | Postgres | the dump |
 | Storage **object bytes** | **no** | Supabase Storage | none today. The first-school profile enables no uploads (`FIRST_SCHOOL_PORTAL_V1` list B), so nothing is lost for V1; any later file operation needs its own backup |
 | BFF session tables (`bff_*`) | yes, once the migration is applied | Postgres | the dump holds ciphertext only; the keys are not in the database. After any restore every session must be revoked (section 6.5) |

@@ -56,4 +56,7 @@ specific corrections are listed in `BACKUP_AND_RESTORE.md` Appendix C and
 `scripts/ops/` and the two workflow files are governance-protected paths
 (`scripts/check-pr-spec-contract.mjs`, `governanceProtectedPath`); they and the
 spec clause reach `main` only through the signed maintenance route. Until then the
-tool is usable from this branch (plain Node, no install).
+tool is usable from this branch (plain Node, no install). For the same reason this
+branch cannot merge as one ordinary pull request: `docs/ops/` goes by an ordinary
+pull request and the protected files by the transaction
+(`pending-bound-edits/README.md`, "How this branch reaches `main`").

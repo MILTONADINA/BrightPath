@@ -1,12 +1,15 @@
 # Pending governance-bound edits (prepared, not applied)
 
-Several changes this lane needs touch paths that an ordinary pull request may
-not change: `.github/workflows/`, anything under `scripts/`, and
-`docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` (`scripts/check-pr-spec-contract.mjs`,
-`governanceProtectedPath` and `PROTECTED_GOVERNANCE_PATHS`; `docs/ops/BRANCHING_STRATEGY.md`,
-"Pull-request contract"). They land only through the signed, content-addressed
-maintenance transaction (`scripts/branch-governance-maintenance.mjs`), which the
-owner executes. This directory holds each edit as a patch against the lane's
+Several changes this lane needs touch governance-protected paths:
+`.github/workflows/`, anything under `scripts/`, and
+`docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`. The list the maintenance
+tool enforces is `protected_paths` in `.github/branch-governance-root.json`; the
+PR specification contract (`scripts/check-pr-spec-contract.mjs`,
+`governanceProtectedPath`) rejects an ordinary pull request that changes a
+workflow or anything under `scripts/` (`docs/ops/BRANCHING_STRATEGY.md`,
+"Pull-request contract"). Such changes land only through the signed,
+content-addressed maintenance transaction (`scripts/branch-governance-maintenance.mjs`),
+which the owner executes. This directory holds each edit as a patch against the lane's
 base commit `e75af030d` so that a reviewer can read it, `git apply --check` it
 and carry it into that transaction unchanged. **Nothing here is active.**
 
@@ -71,6 +74,23 @@ diff -u --label a/.github/workflows/backup-database.yml --label b/.github/workfl
 git worktree add --detach "$SCRATCH" <base> && (cd "$SCRATCH" && ...edit... \
   && node scripts/check-spec-traceability.mjs --update && git diff)
 ```
+
+## How this branch reaches `main`
+
+`feature/ops-readiness` holds both kinds of file, so it **cannot be merged as one
+ordinary pull request**: commits `d8cf0f283` and `1d7290784` change
+`scripts/ops/`, which the PR specification contract rejects. The documentation,
+the mutation harness and the patches in this directory are ordinary content; a
+maintenance transaction may carry only protected paths (`changed_paths` must each
+match `protected_paths`). So the route has two parts:
+
+1. An ordinary pull request to `dev` carrying only `docs/ops/`: branch from
+   `dev`, then `git restore --source=origin/feature/ops-readiness --staged --worktree -- docs/ops`,
+   and promote `dev` to `main` in the normal way. No gate reads these files, but
+   the link to the tool in `docs/ops/README.md` points at `scripts/ops/` and
+   resolves only after step 2.
+2. The maintenance transaction (below), which needs step 1 on `main` first
+   because the suite's documentation drift test reads `BACKUP_AND_RESTORE.md`.
 
 ## Order
 

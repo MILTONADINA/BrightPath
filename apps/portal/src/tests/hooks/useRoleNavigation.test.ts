@@ -14,10 +14,16 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 vi.mock('@/hooks/useCapabilities', () => ({
-  useCapabilities: vi.fn(() => ({
-    canAccessRoute: vi.fn((route: string) => accessibleRoutes.some(r => route.startsWith(r))),
-    getHomeRoute: vi.fn(() => mockHomeRoute),
-  })),
+  useCapabilities: vi.fn(() => {
+    const canAccessRoute = vi.fn((route: string) => accessibleRoutes.some(r => route.startsWith(r)));
+    return {
+      canAccessRoute,
+      // INV-AUTHZ-034: navigation groups are gated on the role-only predicate;
+      // with no release in play it is the same check.
+      canAccessRouteByRole: canAccessRoute,
+      getHomeRoute: vi.fn(() => mockHomeRoute),
+    };
+  }),
 }));
 
 vi.mock('@/hooks/useEntitlements', () => ({

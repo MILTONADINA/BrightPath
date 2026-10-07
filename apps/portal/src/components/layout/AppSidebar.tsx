@@ -12,6 +12,8 @@ import MenuIcon from "@mui/icons-material/Menu";
 import SchoolIcon from "@mui/icons-material/School";
 import SecurityIcon from "@mui/icons-material/Security";
 import { useRoleNavigation } from "@/hooks/useRoleNavigation";
+import { useReleaseAdmission } from "@/hooks/useReleaseAdmission";
+import { RELEASE_EMPTY_NAVIGATION } from "@/lib/release/release-copy";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 // Tooltips temporarily disabled - using title attribute for accessibility
@@ -22,6 +24,10 @@ import { useIsMobile } from "@/hooks/useMobile";
 export function AppSidebar() {
   const location = useLocation();
   const { navigationItems, primaryRole } = useRoleNavigation();
+  // INV-AUTHZ-034: when the release (not role assignment) empties the
+  // navigation, say so; `undefined` when profile-driven navigation is off.
+  const release = useReleaseAdmission();
+  const releaseNote = release.active ? RELEASE_EMPTY_NAVIGATION[release.status] : undefined;
   const [open, setOpen] = useState(false);
 
   const isMobile = useIsMobile();
@@ -31,10 +37,13 @@ export function AppSidebar() {
     import("@/lib/production-logger")
       .then(({ prodConsole }) => {
         prodConsole.warn(
-          "[AppSidebar] No navigation items available. User may not have roles assigned.",
+          release.active
+            ? "[AppSidebar] No navigation items available under the active release."
+            : "[AppSidebar] No navigation items available. User may not have roles assigned.",
           {
             primaryRole,
             pathname: location.pathname,
+            ...(release.active ? { releaseStatus: release.status } : {}),
           }
         );
       })
@@ -61,10 +70,10 @@ export function AppSidebar() {
         <Box component="nav" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           {navigationItems.length === 0 ? (
             <Box sx={{ px: 1.5, py: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
-              <Box component="p" sx={{ mb: 1 }}>Navigation not available.</Box>
+              <Box component="p" sx={{ mb: 1 }}>{releaseNote?.title ?? 'Navigation not available.'}</Box>
               <Box component="p" sx={{ fontSize: '0.75rem' }}>
-                Please contact your administrator to assign roles and
-                permissions.
+                {releaseNote?.body ??
+                  'Please contact your administrator to assign roles and permissions.'}
               </Box>
             </Box>
           ) : (
@@ -118,7 +127,7 @@ export function AppSidebar() {
             <Box sx={{ px: 1, py: 2, textAlign: 'center' }}>
               <SecurityIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1, color: 'text.secondary' }} />
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                Contact your administrator
+                {releaseNote?.short ?? 'Contact your administrator'}
               </Box>
             </Box>
           ) : (

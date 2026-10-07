@@ -10,6 +10,12 @@ import { supabase } from '@/lib/auth/supabase-client';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
 import { isTelemetryPermitted } from '@/lib/telemetry/telemetry-gate';
+import { isReleaseDiscoveryEnabled } from '@/lib/release/release-flag';
+import {
+    dispatchReleaseRefusal,
+    isReleaseAuthorityRefusal,
+    isReleaseDiscoveryRequest,
+} from '@/lib/release/release-refusal';
 
 const config = getConfig();
 
@@ -94,6 +100,18 @@ export const backendApi = createAuthenticatedApiClient({
         },
         serverError: (error) => {
             const { method, url } = error.config || {};
+            // INV-AUTHZ-034: under profile-driven navigation a release refusal
+            // is "not available in this release", not an incident, so it gets
+            // neither the generic error toast nor an error-level log. It also
+            // means our projection of the release may be stale: ask for a
+            // refresh, except when the refused call is discovery itself.
+            if (isReleaseDiscoveryEnabled() && isReleaseAuthorityRefusal(error)) {
+                prodConsole.warn(
+                    `[BackendAPI] Refused by the active release: ${method?.toUpperCase()} ${url}`,
+                );
+                if (!isReleaseDiscoveryRequest(url)) dispatchReleaseRefusal();
+                return;
+            }
             prodConsole.error(
                 `[BackendAPI] Server error: ${method?.toUpperCase()} ${url} → ${error.response?.status}`,
                 error.response?.data,

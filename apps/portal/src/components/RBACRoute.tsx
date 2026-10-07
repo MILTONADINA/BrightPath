@@ -1,11 +1,15 @@
-import { ReactNode, useEffect, useRef } from "react";
+import { lazy, ReactNode, Suspense, useEffect, useRef } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { useRouteRelease } from "@/hooks/useReleaseAdmission";
 import { LoadingSpinner } from "./shared/LoadingSpinner";
 import { toast } from "sonner";
 import { logUnauthorizedAccess } from "@/lib/auth/securityAuditLogger";
+
+// INV-AUTHZ-034: loaded only when a release guard has something to render.
+const ReleaseRouteState = lazy(() => import("@/components/release/ReleaseRouteState"));
 
 interface RBACRouteProps {
   children: ReactNode;
@@ -27,8 +31,14 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const hasCheckedPath = useRef<string>("");
+  // INV-AUTHZ-034: `inactive` (no hooks, no request) unless this build enables
+  // profile-driven navigation.
+  const release = useRouteRelease(path);
+  const releaseBlocked = release.kind === 'denied' || release.kind === 'error';
 
   useEffect(() => {
+    // A release denial is shown in place; it is never a role redirect or toast.
+    if (releaseBlocked) return;
     // Only check once per path after loading complete
     if (!isLoading && !isCapabilityLoading && user && hasCheckedPath.current !== path) {
       hasCheckedPath.current = path;
@@ -83,7 +93,7 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
         }
       }
     }
-  }, [isLoading, isCapabilityLoading, user, path, canAccessRoute, getHomeRoute, navigate]);
+  }, [isLoading, isCapabilityLoading, user, path, canAccessRoute, getHomeRoute, navigate, releaseBlocked]);
 
   if (isLoading || isCapabilityLoading) {
     return (
@@ -97,6 +107,14 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
 
   if (!user) {
     return <Navigate to="/auth" state={{ from: location }} replace />;
+  }
+
+  if (release.kind === 'denied' || release.kind === 'error') {
+    return (
+      <Suspense fallback={null}>
+        <ReleaseRouteState release={release} withLayout={false} />
+      </Suspense>
+    );
   }
 
   // Block render if no access (prevent network calls)

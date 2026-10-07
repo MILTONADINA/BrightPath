@@ -320,7 +320,7 @@ export async function rehearse(options, ctx = {}) {
       );
     }
     if (timedOut) failOnce('timeout', `the run exceeded --timeout-sec ${options.timeoutSec}`);
-    if (interrupted) receipt.failures.unshift({ code: 'interrupted', message: 'the run was interrupted by a signal; the target container was removed' });
+    if (interrupted) receipt.failures.unshift({ code: 'interrupted', message: 'the run was interrupted by a signal (whether the container is gone: cleanup.container_removed)' });
   }
 
   receipt.measured.total_seconds = since(clockStart);

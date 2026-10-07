@@ -50,7 +50,7 @@ deletion. Revisit when a second operator exists.
 
 ## Until decided
 
-The carrier may still merge (production is already down), but the owner performs
+The carrier may still merge (no live school exists yet), but the owner performs
 section 4.5 of the cutover runbook by hand and no rollback is performed without
 a recorded floor.
 

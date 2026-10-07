@@ -18,11 +18,15 @@ Marks used throughout: **[M]** measured from a cited file or read-only API,
 | Before the carrier merges to `main` | The pre-merge inventory, the `/contact` interim and the rollback-floor procedure | `FIRST_SCHOOL_CUTOVER.md` section 4 |
 | When convenient | Carry the prepared governance edits into one signed maintenance transaction | `pending-bound-edits/README.md` |
 
-Two corrections to the mandate record, both from CI logs: the nightly backup has
-**not** been failing only because of Actions billing (billing or an Actions
-budget stopped 66 of 92 failed runs; **20 runs failed at the database** with a Supabase pooler error
-since 2026-09-12, and fixing billing does not repair them), and the recovery
-point actually demonstrated over six months is **26 days, not 24 hours**.
+Two findings from the CI logs bear on the owner mandate and the proposed targets.
+The mandate's "failing because Actions billing is blocked" is only part of the
+picture: billing or an Actions budget stopped 66 of 92 failed runs, **20 runs
+failed at the database** with a Supabase pooler error since 2026-09-12, and
+fixing billing does not repair them. And the "24 hour" recovery point proposed in
+`OWNER-OPS-001` (option A) is not supported: **no usable backup exists before
+2026-06-10** (the 54 "successful" runs before the `DATABASE_URL` secret existed
+archived an empty file), and since the first real dump a usable dump exists for
+32 of 120 days, with a worst gap of **26 days**.
 
 ## Contents
 

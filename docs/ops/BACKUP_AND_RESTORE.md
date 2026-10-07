@@ -39,13 +39,17 @@
    episodes since April, including 2026-09-25 to 09-30. From 2026-10-01 the jobs
    started again, and then hit the Supabase error above. Fixing billing alone
    would leave backups failing.
-4. **The "24 hour recovery point" is not supported by the evidence [M].** Over
-   188 days (2026-04-03 to 2026-10-07) a successful dump exists for 85
-   calendar days. The longest gap between two successful dumps is 25.97 days
-   (2026-08-06 to 2026-09-01); the current gap is 26.4 days and growing. No
-   restore has ever been rehearsed (section 7.1). A 24-hour RPO may be claimed
-   only after the controls in section 5 exist and the heartbeat in section
-   5.2 has been green.
+4. **The "24 hour recovery point" proposed in `OWNER-OPS-001` (option A) is not
+   supported by the evidence [M].** No usable dump exists before 2026-06-10: the 54 runs that ended "success" from
+   2026-04-03 to 2026-06-10 ran before the `DATABASE_URL` secret existed and
+   archived an empty file (section 1.3). From the first real dump (manual run
+   `27298448143`, 2026-06-10T18:47Z) to 2026-10-07 a usable dump exists for 32
+   of 120 calendar days (27 percent), and for 32 of the 188 days since the
+   workflow began (17 percent). The longest gap between two usable dumps is
+   25.97 days (2026-08-06 to 2026-09-01); the gap since the last one is 26.4
+   days and growing. No restore has ever been rehearsed (section 7.1). A
+   24-hour RPO may be claimed only after the controls in section 5 exist and
+   the heartbeat in section 5.2 has been green.
 5. **Time-critical, owner-only (LB-01):** preserve and encrypt
    `db-backup-2026-09-11` before **2026-10-10 21:17 CDT**
    (`expires_at` 2026-10-11T02:17:28Z). Commands are in section 3.
@@ -76,7 +80,9 @@ annotations of the runs cited. Commands are reproduced in Appendix A.
 | Failed while running, logs expired | 3 | `27298077745` / `27298161456` / `27298238065` (2026-06-10, manual runs; step `Dump database` failed; the `pg_dump` version and missing-secret incident described in the workflow's own comments). GitHub returns HTTP 410 for these logs | Not diagnosable now |
 
 The four classes sum to the 92 failed runs (20 + 66 + 3 + 3); the other 87 of the
-179 runs succeeded. The artifact-quota logs were still readable on 2026-10-07 but
+179 runs ended "success", but 54 of those ran before the `DATABASE_URL` secret
+existed and archived an empty file, so only 33 produced a usable dump (1.3). The
+artifact-quota logs were still readable on 2026-10-07 but
 are about 88 days old and GitHub drops logs at about 90 days (Appendix A), so copy
 any line you need from them now.
 
@@ -84,11 +90,13 @@ any line you need from them now.
 
 | Dates (UTC) | Runs | State |
 | --- | ---: | --- |
-| 2026-04-03 to 04-20 | 17 | success |
+| 2026-04-03 to 04-20 | 17 | "success", **empty archive** (no secret yet; 1.3) |
 | 04-21 to 04-30 | 10 | job not started (budget annotation) |
-| 05-01 to 05-24 | 24 | success |
+| 05-01 to 05-24 | 24 | "success", **empty archive** |
 | 05-25 to 05-28 | 4 | job not started (payments annotation) |
-| 05-29 to 06-13 | 21 | 18 success, and the 3 manual runs of the 06-10 incident, which failed while running |
+| 05-29 to 06-10 03:12Z | 13 | "success", **empty archive**; the last, run `27250555810`, is the one audit finding SG-4 measured at 20 bytes |
+| 06-10 18:40Z to 19:42Z | 5 | manual runs of the 06-10 incident: 3 failed while running (logs expired), then **the first real dumps** (`27298448143` at 18:47Z, `27301515444` at 19:41Z) |
+| 06-11 to 06-13 | 3 | success (usable) |
 | 06-14 to 06-16 | 3 | job not started (budget annotation) |
 | 06-17 to 07-10 | 11 | success; **no scheduled run exists for 06-27 to 07-09** (13 days), consistent with GitHub's best-effort scheduler |
 | 07-11 to 07-13 | 3 | artifact storage quota |
@@ -101,7 +109,8 @@ any line you need from them now.
 | **10-01 to 10-07** | **7** | **tenant not found** |
 
 The rows sum to 179 and were recomputed on 2026-10-07 from `gh run list` and the
-per-job metadata (Appendix A). The two annotation texts name two different
+per-job metadata (Appendix A); the first four "success" rows plus the 05-29 row
+are the 54 runs before the secret existed (17 + 24 + 13). The two annotation texts name two different
 mechanisms (a failed payment or spending limit, and an Actions budget); the
 account's billing settings say which applies today. The episodes end on the first
 of a month four times (05-01, 08-01, 09-01 and the job starts of 10-01), which
@@ -111,10 +120,34 @@ only the never-started class; the tenant error remains.
 
 ### 1.3 Observed recovery point [M]
 
-The worst data-loss window an unlucky incident would have faced is the longest
-gap between two successful dumps: **25.97 days** (2026-08-06 to 2026-09-01).
-At 2026-10-07 12:00Z the gap since the last good dump is **26.41 days**. A
-successful dump exists for **85 of 188 calendar days (45 percent)**.
+**Which "successful" runs hold a dump.** A run counts only if it archived a real
+dump. The `DATABASE_URL` secret was created on 2026-06-10T18:40:32Z and never
+edited since (`gh api repos/MILTONADINA/BrightPath/actions/secrets`, names and
+timestamps only). Before it existed the workflow ran `pg_dump | gzip` without
+`pipefail`, so a failed dump ended "success" with a 20-byte empty gzip: audit
+finding SG-4 (`docs/audit/findings/observability-gaps.md`) measured exactly that
+for the six scheduled runs of 2026-06-05 to 06-10 (`Backup size: 20 bytes`,
+artifact `db-backup-2026-06-10` = 196 bytes) and states it for every successful
+run since the workflow was created; the hardened workflow's own comment says the
+secret "was never configured". The logs and artifacts of those runs have expired
+(HTTP 410; the oldest artifact still listed is of 2026-09-08), so for 2026-04-03
+to 06-04 the "empty" label rests on SG-4's statement and that mechanism, not on
+a fresh measurement; a secret that was deleted and re-created would also show
+only the later date. **No usable backup before 2026-06-10 is demonstrated**, and
+none is claimed.
+
+**Usable dumps.** The first is the manual run `27298448143` of 2026-06-10T18:47Z,
+minutes after the secret was created. From then to 2026-10-07 there are 33
+successful runs (31 scheduled, 2 manual) on **32 distinct calendar days**: 27
+percent of the 120 days from 2026-06-10 to 2026-10-07 inclusive, and 17 percent
+of the 188 days since 2026-04-03. (The earlier figure, "85 of 188 days, 45
+percent", counted the 54 empty-archive runs and is withdrawn.)
+
+**Recovery point since the first real dump.** The worst data-loss window an
+unlucky incident would have faced is the longest gap between two usable dumps:
+**25.97 days** (2026-08-06 to 2026-09-01). At 2026-10-07 12:00Z the gap since
+the last good dump is **26.41 days**. Both ends of both figures are after the
+first real dump, so the recount does not change them.
 
 ## 2. Cause and the owner or infrastructure fix
 
@@ -496,7 +529,7 @@ repository or CI history (Appendix C).
 
 | Quantity | Claimed or proposed | Demonstrated today [M] |
 | --- | --- | --- |
-| RPO | 24 h `[P]` (OWNER-OPS-001 option A) | **26.41 days** since the last good dump (at 2026-10-07 12:00Z); worst past gap 25.97 days |
+| RPO | 24 h `[P]` (OWNER-OPS-001 option A; the owner mandate did not state a figure) | **26.41 days** since the last good dump (at 2026-10-07 12:00Z); worst gap since the first real dump (2026-06-10) 25.97 days; **no usable backup at all before that date** |
 | RTO | 4 h `[P]` | **No restore has ever been rehearsed.** The tool's `selftest` takes about 3 s on fabricated data; that is a floor for the machine, not an estimate for the real database |
 | Backup freshness monitor | none | none; the failures of 2026-09-12 onward were noticed only by reading the run list |
 

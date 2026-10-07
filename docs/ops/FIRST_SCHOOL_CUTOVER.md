@@ -20,10 +20,13 @@
 
 - **Two dates, three events.** (A) The carrier branch lands on `main` and the
   backend auto-deploys with the release guard: from that merge production answers
-  `503 RELEASE_AUTHORITY_UNAVAILABLE` on every product route. Production is
-  already unusable (its database pooler has refused connections since
-  2026-09-12), so this is a **planned containment window**, not a new outage,
-  and it lasts until activation. (B) Staging rehearsal, target 2026-11-28.
+  `503 RELEASE_AUTHORITY_UNAVAILABLE` on every product route. No live school uses
+  the system yet (4.3), so this is a **planned containment window**; it lasts
+  until activation. Whether production's database is reachable today is **not
+  established [P]**: the nightly backup job's pooler connection has been refused
+  since 2026-09-12 [M], which suggests it is not, but the backend's runtime may
+  hold a different connection string; 4.2 adds two read-only checks, and nothing
+  in this runbook depends on the answer. (B) Staging rehearsal, target 2026-11-28.
   (C) Production cutover, target 2026-12-12, followed by a 28-day observation.
   Both dates are conditional on the ADR-007 checkpoint of 2026-11-15
   (`RELEASE_AUTHORITY_FIRST_SCHOOL_PLAN.md`, section 7).
@@ -120,7 +123,7 @@ satisfied; an unmet row is written into the receipt, not waived.
 | Marketing | Unaffected except the contact form | `apps/marketing` |
 | Supabase Edge | No deploy happens; the deployed functions are stale and are contained by their own separate redeploy (owner receipt) | `docs/OWNER_ACTIONS.md` section 4 |
 | GitHub | Scans, DAST and coverage run on the push to `main` (owner policy of 2026-09-29); DAST against a 503 production will report noise, not a defect | `docs/ops/BRANCHING_STRATEGY.md` |
-| Users | Nobody is signed in to a working system today: the portal needs the database, which is unreachable | `DATABASE_DOWN.md` |
+| Users | No live school uses the system yet (4.3). **[P]** The portal needs the database; the backup job's pooler connection has been refused since 2026-09-12 [M], so sign-in may already be failing, which the 4.2 checks confirm or refute | `DATABASE_DOWN.md` |
 
 So the window is **from the merge until activation**: about nine weeks at the
 target dates. During it production answers 503 on product routes and the portal
@@ -140,6 +143,10 @@ Record in the receipt, before the merge:
 [ ] Cron list (Settings, Cron Jobs): paths, schedules, enabled
 [ ] The marketing /contact interim (A-2) done
 [ ] GitHub: vars.PORTAL_AUTODEPLOY unset/false (measured); the ruleset state
+[ ] Read-only, unauthenticated: GET <current production backend>/api/v1/health/detailed (it returns no
+    tenant data) and note `checks.database` and `version`; and in the Vercel runtime log of the last day,
+    the database error text if any (DATABASE_DOWN.md). This settles whether the backup job's refused
+    connection is also production's state. It is recorded, not assumed; nothing below depends on it.
 ```
 
 ### 4.3 The merge (OWNER)
@@ -201,9 +208,10 @@ to.
 
 A merge to `main` cannot be undone. If the carrier breaks something else (the
 marketing build, the portal build), fix forward with a `feature/*` PR. **There is
-no rollback to a pre-guard deployment and none is needed:** the pre-guard
-production cannot reach its database, so nothing is lost by removing it from the
-rollback list.
+no rollback to a pre-guard deployment and none is wanted:** every pre-guard
+production deployment serves the whole unreviewed API (4.5), so a rollback to one
+reopens everything instead of containing it. Removing them from the rollback list
+loses nothing a rollback is for, whatever state the database is in.
 
 ## 5. The release receipt
 

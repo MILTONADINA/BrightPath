@@ -14,10 +14,15 @@
 | Governing text | `../BACKUP_AND_RESTORE.md`, `OPS-BACKUP-001`, `docs/OWNER_ACTIONS.md` section 4 (provider quarantine), ADR-006 |
 | Last proven | not yet; tabletop in `../INCIDENT_TABLETOP.md` |
 
-**Current production state [M, 2026-10-07]:** this is the state production is
-already in. Since 2026-09-12 the pooler answers
-`(ENOTFOUND) tenant/user postgres.goyccjlekcczyyjipcqx not found` to every
-nightly backup connection. Treat this runbook as live.
+**What is known [M, 2026-10-07].** Since 2026-09-12 the pooler has answered
+`(ENOTFOUND) tenant/user postgres.<project-ref> not found` to every connection of
+the nightly backup job, which uses its own `DATABASE_URL` secret (created
+2026-06-10, never edited). **What is not known [P].** Whether production's
+backend is in the same state: its runtime may hold a different connection
+string, and the production health endpoint was deliberately not probed. Settle
+it with the two read-only checks in `../FIRST_SCHOOL_CUTOVER.md` 4.2
+(`GET /api/v1/health/detailed`, and the Vercel runtime log for the error text
+below); until then treat this runbook as possibly live.
 
 ## Confirm
 

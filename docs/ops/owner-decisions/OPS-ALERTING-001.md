@@ -17,9 +17,10 @@ rollback when they cannot act alone?
 ## Facts
 
 - Nothing alerts anyone today. The nightly backup failed on 92 of its 179 runs
-  in 188 days (66 never started, 20 hit the database error, 6 other) and was
-  found by reading the run list. Only an outside observer catches a job that does
-  not run.
+  in 188 days (66 never started, 20 hit the database error, 6 other), 54 of its
+  87 "successes" archived an empty file (they ran before the `DATABASE_URL` secret
+  existed), and all of it was found by reading the run list. A green job is not
+  a signal; only an outside observer catches a job that does not run.
 - The login canary needs a provider that runs a **multi-step HTTP script with a
   cookie jar and custom headers** (`Origin`, `Sec-Fetch-Site`, `Sec-Fetch-Mode`,
   `Sec-Fetch-Dest`, later `X-BP-CSRF`): the BFF refuses cookie requests without

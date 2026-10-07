@@ -1480,6 +1480,21 @@ node scripts/check-flutter-transport-trust.mjs --selftest \
   && node scripts/check-flutter-transport-trust.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[59] Every executable entry point has exactly one fresh catalogue entry."
+echo "     INV-AUTHZ-031: Nest handlers, Edge entrypoints, Vercel crons, queue"
+echo "     jobs and startup provider effects are inventoried from source and"
+echo "     cross-checked against OpenAPI; a missing, duplicate, orphan, hidden"
+echo "     or stale entry fails closed. --check reconciles the append-only"
+echo "     issued-ID ledger: an identifier that disappears without retirement,"
+echo "     or a ledger/retired entry dropped since HEAD or any committed version,"
+echo "     fails. Membership is never availability."
+node_test_floor 'operation catalogue mutation proofs' \
+  scripts/release-authority/operation-catalogue.test.mjs 36
+[ $? -ne 0 ] && fail=1
+node scripts/release-authority/operation-catalogue.mjs --selftest \
+  && node scripts/release-authority/operation-catalogue.mjs --check
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[41] Spec-driven development: every rule is a clause, every gate"
 echo "     is traceable to one. docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
 echo "     is the loop's source of truth. Forty-two gates had accumulated with"

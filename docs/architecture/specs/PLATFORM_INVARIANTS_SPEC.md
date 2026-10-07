@@ -2634,6 +2634,259 @@ unverified link from any host was delivered to recipients as an attachment.
 `apps/flutter/test/core/services/file_upload_reconciler_test.dart` (the native
 client attaches by opaque `attachmentFileId`).
 
+### INV-AUTHZ-031 — Every executable entry point MUST have exactly one catalogue operation entry
+
+**Applies to:** backend controllers, Supabase Edge entrypoints, Vercel crons,
+queue job processors, startup provider effects, the generated operation
+catalogue and release admission
+
+**Normative:** Every executable entry point MUST have exactly one entry, under
+one immutable `catalogue_operation_id`, in the committed generated operation
+catalogue `backend/src/release-authority/operation-catalogue.generated.ts`. An
+executable entry point here means:
+
+- each Nest route handler;
+- each `supabase/functions/*/index.ts` entrypoint;
+- each Vercel cron;
+- each queue job type that a processor dispatches; and
+- each startup hook that mutates an external provider.
+
+The committed catalogue MUST byte-match a fresh generation from source. Every
+identifier ever issued MUST stay in the append-only, hand-maintained ledger
+`backend/src/release-authority/issued-operation-ids.json`. The gate's `--check`
+and `--write` modes MUST both reconcile that ledger with the fresh catalogue and
+with `RETIRED_OPERATION_IDS`. They MUST also compare it, and the retired list,
+against the versions read from git: HEAD, and every commit reachable from HEAD
+that changed either file. A shallow clone sees only the commits it fetched, and
+the gate reports that limit. The following MUST fail the catalogue gate:
+
+- a missing, duplicate, orphan, unparseable or unsupported binding;
+- a cron that does not resolve to exactly one catalogued cron-secret route;
+- a published OpenAPI operation that does not correspond to exactly one
+  catalogued handler with the same method and path, or the reverse;
+- a ledger identifier that is neither in the fresh catalogue nor recorded as
+  retired (a removed identifier that is not recorded as retired);
+- a catalogued identifier missing from the ledger, or a retired identifier
+  that was never issued;
+- a ledger or retired-list entry that HEAD or a committed version has and the
+  working tree lacks, or an identifier in the catalogue committed at HEAD that
+  is missing from the ledger;
+- a missing ledger, or a HEAD that commits the catalogue without the ledger;
+- `--bootstrap` when the catalogue or the ledger exists in the working tree or
+  in any commit reachable from HEAD;
+- a root that is not a readable git repository (fail closed); and
+- a reused retired identifier.
+
+Catalogue membership MUST NOT confer availability. The catalogue's default
+availability is `DISABLED`, and an operation without reviewed classification
+MUST NOT be enableable by any profile. In a release-restricted runtime, a
+handler with no catalogue entry MUST be refused with the unchanged
+`503 RELEASE_AUTHORITY_UNAVAILABLE`.
+
+**Falsified by:**
+
+- adding a controller handler, Edge directory, cron, queue `case` or
+  provider-mutating startup hook without regenerating, and the gate still
+  passes;
+- two entries sharing an identifier;
+- an OpenAPI operation absent from the catalogue, or a catalogued published
+  handler absent from OpenAPI;
+- a cron path with zero or two route bindings;
+- an identifier deleted without retirement, or a retired identifier re-added;
+- a handler renamed, the generated module edited to match and the retired list
+  left unchanged, and `--check` still passing;
+- an identifier deleted from the ledger, or un-retired, relative to HEAD or a
+  committed version, and the gate still passing;
+- `--bootstrap` regenerating over a catalogue that was ever committed;
+- a composite decorator hiding a route or guard from the inventory; or
+- an uncatalogued handler reaching its controller in a restricted runtime.
+
+**Why:** ADR-007 §3 and RELEASE-AUTH-AC-001 require a total operation graph.
+The 2026-10-07 launch census (LB-09) found no `catalogue_operation_id` anywhere
+in `backend/src`. OpenAPI alone is not a total inventory: ten handlers on eight
+controllers (crons, the auth hook and provider settlement) are excluded from
+it. Edge functions, crons, queue jobs and startup effects never appear in it at
+all. Without a generated, freshness-checked catalogue, a new route would be
+invisible to release authority. That is the exact gap a release envelope exists
+to close. A first implementation enforced retirement only under `--write`, so a
+renamed handler with a hand-edited module passed `--check`. An identifier
+reused under a new meaning would let a signed profile enable a different
+operation than the one its signers reviewed.
+
+**Known limit:** CI's default `actions/checkout` is shallow (depth 1), so in CI
+only HEAD anchors the ledger. Comparing against the pull request's base needs a
+full-history fetch or a protected-path status check; that is an owner and
+LANE-MERGE item, not a property this gate claims today.
+
+**Enforced by:** `scripts/release-authority/operation-catalogue.mjs`
+(`--selftest` hostile mutations, and `--check` freshness, totality and ledger
+reconciliation), with mutation proofs in
+`scripts/release-authority/operation-catalogue.test.mjs`, whose gate-path tests
+run `main(['--check'])` and `--write --bootstrap` on a committed scratch copy of
+the real inputs (gate `[59]`); strict runtime parsing and lookup in
+`backend/src/release-authority/operation-catalogue.spec.ts`; and restricted
+refusal of an uncatalogued handler in
+`backend/src/release-authority/release-envelope.service.spec.ts` and
+`backend/src/common/guards/release-admission.guard.spec.ts`.
+
+### INV-AUTHZ-032 — The release envelope MUST admit only operations a verified signed profile enables
+
+**Applies to:** the release admission guard, the release envelope, boot
+policy, profile manifests, activation state, operation classifications and the
+activation lock
+
+**Normative:** A release-restricted runtime is one with `NODE_ENV=production`,
+`VERCEL=1` or any `VERCEL_ENV`. In such a runtime, a non-probe operation MUST be
+admitted only when every one of these holds:
+
+1. it has a catalogue entry;
+2. the reviewed source activation lock is open;
+3. the deployment identity is complete;
+4. a boot policy that carries trusted public verification material verifies;
+5. the control-plane snapshot is readable and uncorrupted;
+6. exactly one manifest is selected from trusted server context by the
+   ADR-007 §6 algorithm, and ambiguity denies;
+7. that manifest's exact bytes are canonical and bound to the deployed
+   environment, project, commit and catalogue digest, and the boot policy's
+   role quorum of unrevoked keys valid at the time signed the fixed-size
+   statement `brightpath.release.profile-manifest-digest.v1\n` followed by
+   `sha256:` and the hex digest of those exact bytes;
+8. the manifest enables the operation;
+9. the durable profile generation is current; and
+10. while the post-authentication stage two does not exist, the operation's
+    reviewed scope kind is `PUBLICATION`. Stage one MUST NOT admit a `TENANT`
+    or `SCHOOL` operation under any manifest, staged cohort or not.
+
+Every other state MUST yield the unchanged `503 RELEASE_AUTHORITY_UNAVAILABLE`.
+That includes a failing or throwing trust-root, clock, identity or
+control-plane source, a malformed control-plane row, and a rejected envelope
+promise; none may surface as a 500. While the lock is closed, that refusal
+MUST be raised before any asynchronous or control-plane work. An open lock
+also requires the stage-two boundary: `ReleaseStageTwoInterceptor` in
+`backend/src/release-authority/release-stage-two.interceptor.ts`, registered as
+`APP_INTERCEPTOR`, with `recheckFenceBeforeFirstByte`.
+
+The activation lock MUST remain `LOCKED_PENDING_ADR_007_ACCEPTANCE` while
+ADR-007 is `Proposed`. Until their accepted implementations exist, the
+production boot-policy source MUST be `NO_TRUST_ROOT` and the production
+control-plane source MUST be unavailable. No environment variable, header,
+query parameter, token claim or payload may open the lock, select a manifest or
+widen authority.
+
+Admission MUST refuse a manifest that enables an operation that is:
+
+- uncatalogued, retired or a control-plane probe;
+- an Edge, queue or startup node;
+- authenticated by any class outside the closed allowlist: `PUBLIC`,
+  `USER_SESSION` or `CRON_SECRET` for an `HTTP_ROUTE`, and `SCHEDULER` for a
+  `SCHEDULE`. This refuses `UNRESOLVED`, `SERVICE_ROLE_BEARER`,
+  `AUTH_HOOK_SECRET` (provider callbacks) and any class added later;
+- unclassified, or carrying an unreviewed classification or operation
+  contract; or
+- missing any dependency, child or parent schedule.
+
+Unrestricted development and test runtimes MUST keep their prior admission
+behavior.
+
+**Falsified by:**
+
+- any change to the restricted-runtime refusal of a non-probe operation while
+  the lock is closed;
+- an admitted manifest with an unknown field, non-canonical or duplicate-key
+  bytes, a self-declared key, an unknown, revoked, expired or role-less
+  signer, a short quorum, a wrong environment, project, commit or catalogue
+  digest, a bad window or sequence, or any refused operation class above;
+- an admitted manifest enabling `http.AuthHookController.recordLoginAttempt`
+  or any operation whose (kind, authentication) pair is outside the allowlist;
+- a signature over the raw manifest bytes, or over a domain prefix and the
+  bytes, verifying;
+- the selector returning a manifest for an ambiguous context, or honoring a
+  caller-supplied selector;
+- an unavailable or corrupt control plane admitting;
+- a `TENANT` or `SCHOOL` operation admitted at stage one, with or without a
+  staged cohort;
+- a throwing source, a malformed row or a rejected envelope producing
+  anything but the registered 503; or
+- the readiness check passing with the lock opened, an environment-driven
+  bypass, or a non-`NO_TRUST_ROOT` production source while ADR-007 is
+  `Proposed`, or with an open lock and no stage-two boundary.
+
+**Why:** The 2026-10-07 launch census (LB-09) found the fail-closed guard to be
+the only release control, and found that it also denies the 2026-11-28 staging
+candidate. That makes the ADR-007 envelope the launch long pole. Building the
+envelope without a source-level lock tied to ADR acceptance would let a
+partially implemented envelope open a deployed runtime through configuration.
+Such an envelope has no durable fence, no post-authentication tenant selection
+and no response-time recheck. INV-AUTHZ-028 forbids exactly that. Review
+of the first implementation found three gaps. A denylist let the provider
+auth hook be enabled. A cohort-free `ENABLED` baseline admitted `TENANT`
+operations with no stage two. A rejected envelope promise became a 500.
+
+**Enforced by:** lock, ordering, selection, corruption, fence, staged-cohort and
+caller-selector cases in
+`backend/src/release-authority/release-envelope.service.spec.ts`; boot-policy and
+quorum verification in `backend/src/release-authority/release-trust.spec.ts`;
+manifest admission in `backend/src/release-authority/profile-manifest.spec.ts`;
+`backend/src/release-authority/profile-selection.spec.ts`;
+`backend/src/release-authority/activation-state.spec.ts`;
+`backend/src/release-authority/canonical-json.spec.ts`;
+`backend/src/release-authority/operation-classifications.spec.ts`;
+`backend/src/release-authority/release-authority-sources.spec.ts`;
+`backend/src/common/guards/release-admission.guard.spec.ts`; and the source-lock
+and no-bypass rules, with hostile mutations, in
+`scripts/check-release-authority-readiness.mjs` (gate `[41]`).
+
+### INV-AUTHZ-033 — Operation discovery MUST project only the selected release profile
+
+**Applies to:** the release discovery endpoint, portal navigation and generated
+clients
+
+**Normative:** Release discovery MUST list only `catalogue_operation_id`
+values that are enabled by the single manifest the release envelope selected
+and admitted for the request, and that the envelope would admit at its current
+enforcement stage. While stage two does not exist, that means `PUBLICATION`
+scope only. It MUST recheck that the same manifest and the
+same profile generation are still current before it answers. It MUST page in
+identifier order with at most 100 entries per page, and it MUST label itself
+`UX_HINT_ONLY`, a projection that confers no authority.
+
+In a release-restricted runtime, discovery MUST NOT answer without an envelope
+admission. It also MUST NOT report a development, unrestricted or
+no-profile state there.
+
+In an unrestricted runtime with no selected profile, discovery MUST return the
+typed state `NO_PROFILE_SELECTED` with no operation list, never an empty or
+full list.
+
+Discovery MUST NOT use any client-supplied identifier to select or widen the
+manifest. Every listed operation remains subject to the authoritative server
+gate.
+
+**Falsified by:**
+
+- discovery listing an operation the admitted manifest does not enable, or
+  one the envelope would refuse at its current stage;
+- discovery answering after the selected manifest or generation changed;
+- a page of more than 100 entries;
+- a non-admitted, development or no-profile answer in a restricted runtime;
+- an empty or complete list standing in for `NO_PROFILE_SELECTED`; or
+- a header, query parameter or token claim changing which manifest is listed.
+
+**Why:** The 2026-10-07 launch census (LB-12) found no catalogue or capability
+discovery endpoint; the only one was `GET hod/capabilities`. Without one, the
+portal cannot hide modules a profile does not enable, yet BP-RELEASE-AC-001
+and UX-NAV-AC-001 require navigation to be a projection of release state. A
+discovery response that drifted from the enforced profile would advertise
+operations the server then refuses, or hide ones it allows. A response
+computed from a stale manifest would outlive a revocation.
+
+**Enforced by:** projection, paging, fence-recheck, restricted-runtime and
+caller-selector cases in
+`backend/src/release-authority/release-discovery.service.spec.ts` and
+`backend/src/release-authority/release-discovery.controller.spec.ts`;
+deterministic OpenAPI regeneration at gates `[25]` and `[26]`; and generated
+Dart contract parity at gate `[27]`.
+
 ---
 
 ## INV-CONTRACT — agreement between two surfaces
@@ -3535,6 +3788,72 @@ acknowledgement, bootstrap, failure, pause/wake, and single-loop cases in
 message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
+
+### INV-CONTRACT-029 — Identifier and error declarations MUST be keyed by the operation catalogue
+
+**Applies to:** backend release-authority registry, idempotency and
+reconciliation contracts, release profile admission, and generated clients
+
+**Normative:** The five identifier namespaces (`catalogue_operation_id`,
+`intent_id`, `request_id`, `idempotency_key` and `effect_id`) MUST be distinct
+typed values. None of them may stand in for another. A client-supplied
+`effect_id` MUST be refused. Every per-operation identifier and effect
+declaration MUST be keyed by an existing `catalogue_operation_id`; an orphan
+key is invalid.
+
+Each declaration MUST state:
+
+- its effect cardinality: `NONE`, `ZERO_OR_ONE`, or a bounded graph with
+  unique stable node identities and a finite maximum;
+- whether `intent_id`, `idempotency_key` and a server-issued `effect_id`
+  apply; a `NONE` declaration MUST NOT require them, and an effectful one MUST
+  require all three; and
+- the registered error codes it may return. An effectful declaration MUST
+  include an indeterminate-outcome code.
+
+Each registered error code MUST bind:
+
+- its HTTP status and outcome class;
+- one retry policy: `NEVER`, `AFTER_REFRESH`, `AFTER_DELAY` or
+  `RECONCILE_BEFORE_RETRY`;
+- its reconciliation requirement;
+- its existence-disclosure policy; and
+- its allowlisted safe-detail keys.
+
+An `INDETERMINATE` outcome MUST require reconciliation and use
+`RECONCILE_BEFORE_RETRY`, never plain retry. Profile admission MUST refuse an
+enabled operation whose declaration is missing, invalid or unreviewed.
+
+**Falsified by:**
+
+- a declaration keyed by an operation absent from the catalogue;
+- a `NONE` declaration that requires an intent, key or effect identity;
+- an effectful declaration without all three, or without an indeterminate code;
+- a bounded graph with no nodes, duplicate nodes or a non-finite maximum;
+- an error code without a status or retry policy, or one whose registered
+  emitter no longer emits it;
+- a `code:` literal in a registered emitter that is not registered;
+- an `INDETERMINATE` code that permits retry without reconciliation;
+- an identifier validator that accepts a caller `effect_id`, a catalogue
+  identifier in another slot, or one value in two slots; or
+- admission accepting an enabled operation with no reviewed declaration.
+
+**Why:** The 2026-10-07 launch census (LB-11) found `intent_id` in 7 backend
+files and `effect_id` in 5, with no typed envelope and no
+`RECONCILE_BEFORE_RETRY` anywhere. PRODUCT_SPEC `BP-IDENTIFIER-CONTRACT-001`
+and `BP-ERROR-CONTRACT-001`, and SECURITY_SPEC §4, require one registry per
+catalogued operation. Without it, retry and reconciliation semantics for money
+and idempotent writes remain prose that a client can contradict. A
+possibly-completed payment or grant could then be repeated on a timeout.
+
+**Enforced by:** namespace, binding-digest and caller-`effect_id` refusal cases
+in `backend/src/release-authority/registry/identifiers.spec.ts`; status, retry,
+reconciliation and emitter agreement in
+`backend/src/release-authority/registry/error-registry.spec.ts`; and
+catalogue-keyed declaration validation, with hostile fixtures, in
+`backend/src/release-authority/registry/operation-contracts.spec.ts`; and
+admission refusal of an undeclared or unreviewed enabled operation in
+`backend/src/release-authority/profile-manifest.spec.ts`.
 
 ---
 

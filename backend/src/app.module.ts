@@ -94,6 +94,7 @@ import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
 import { BffGlobalIntakeGuard } from './auth/bff-global-intake.guard';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
+import { ReleaseAuthorityModule } from './release-authority/release-authority.module';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -160,6 +161,8 @@ import { ImportModule } from './import/import.module';
       }),
     }),
     CommonModule,
+    // INV-AUTHZ-032: the release envelope consulted by the first global guard.
+    ReleaseAuthorityModule,
     SupabaseModule,
     PrismaModule,
     // In-process cache + Postgres-native rate limiter (Render→Vercel Phase 3)

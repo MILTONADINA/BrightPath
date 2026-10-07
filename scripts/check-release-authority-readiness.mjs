@@ -23,7 +23,25 @@ const paths = {
   loopFindings: "docs/LOOP_FINDINGS.md",
   findingsRegister: "docs/audit/FINDINGS_REGISTER.md",
   searchService: "backend/src/search/search.service.ts",
+  activationLock: "backend/src/release-authority/release-activation-lock.ts",
+  envelope: "backend/src/release-authority/release-envelope.service.ts",
+  envelopeSources: "backend/src/release-authority/release-authority-sources.ts",
+  envelopeModule: "backend/src/release-authority/release-authority.module.ts",
 };
+
+const RELEASE_AUTHORITY_ROOT = "backend/src/release-authority";
+
+/**
+ * INV-AUTHZ-032: the post-authentication stage two that an open lock needs.
+ * The names are the contract a future implementation must meet (or edit this
+ * rule together with its clause); none of them exists yet.
+ */
+export const STAGE_TWO = Object.freeze({
+  path: `${RELEASE_AUTHORITY_ROOT}/release-stage-two.interceptor.ts`,
+  classDeclaration: "export class ReleaseStageTwoInterceptor",
+  fenceRecheck: "recheckFenceBeforeFirstByte(",
+  registration: "{ provide: APP_INTERCEPTOR, useClass: ReleaseStageTwoInterceptor }",
+});
 
 export function releaseAuthorityProblems(documents) {
   const problems = [];
@@ -234,7 +252,116 @@ export function releaseAuthorityProblems(documents) {
     );
   }
   problems.push(...edgeEntrypointContainmentProblems(edgeEntrypoints));
+  problems.push(...releaseEnvelopeProblems(documents));
 
+  return problems;
+}
+
+/**
+ * INV-AUTHZ-032: the stage-one release envelope may exist only behind its
+ * reviewed source lock while ADR-007 is Proposed (checked above). No
+ * environment variable may open it, the production trust root and control
+ * plane stay absent, and the guard refuses synchronously before any
+ * envelope I/O.
+ */
+export function releaseEnvelopeProblems(documents) {
+  const problems = [];
+  const lock = documents.activationLock ?? "";
+  const envelope = documents.envelope ?? "";
+  const sources = documents.envelopeSources ?? "";
+  const moduleSource = documents.envelopeModule ?? "";
+  const guard = documents.releaseGuard ?? "";
+  const files = documents.releaseAuthorityFiles ?? {};
+
+  if (
+    !/export const RELEASE_ENVELOPE_ACTIVATION:\s*ReleaseActivationLock\s*=\s*'LOCKED_PENDING_ADR_007_ACCEPTANCE';/
+      .test(lock) ||
+    /=\s*'OPEN_ADR_007_ACCEPTED'/.test(lock)
+  ) {
+    problems.push(
+      "The release envelope activation lock must stay LOCKED_PENDING_ADR_007_ACCEPTANCE while ADR-007 is Proposed.",
+    );
+  }
+  // Even after ADR-007 acceptance relaxes the rule above, an open lock needs
+  // stage two: without it a TENANT/SCHOOL operation would have no
+  // post-authentication selection and no fence recheck before the first byte.
+  const stageTwo = files[STAGE_TWO.path] ?? "";
+  if (
+    /=\s*'OPEN_ADR_007_ACCEPTED'/.test(lock) &&
+    !(
+      stageTwo.includes(STAGE_TWO.classDeclaration) &&
+      stageTwo.includes(STAGE_TWO.fenceRecheck) &&
+      (documents.appModule ?? "").includes(STAGE_TWO.registration)
+    )
+  ) {
+    problems.push(
+      `An open release lock needs the stage-two boundary: ${STAGE_TWO.path} exporting ReleaseStageTwoInterceptor with recheckFenceBeforeFirstByte, registered as APP_INTERCEPTOR in app.module.ts.`,
+    );
+  }
+  const lockCheck = envelope.indexOf(
+    "RELEASE_ENVELOPE_ACTIVATION !== 'OPEN_ADR_007_ACCEPTED'",
+  );
+  const firstSourceRead = envelope.indexOf("this.sources.");
+  if (
+    lockCheck < 0 ||
+    !envelope.includes("return deny('ACTIVATION_LOCKED');") ||
+    firstSourceRead < 0 ||
+    lockCheck > firstSourceRead
+  ) {
+    problems.push(
+      "The release envelope must refuse on the closed lock before reading any trust-root or control-plane source.",
+    );
+  }
+  if (
+    !sources.includes("bootPolicy: () => NO_TRUST_ROOT,") ||
+    !sources.includes("controlPlaneSnapshot: () => Promise.resolve(null),") ||
+    !moduleSource.includes("useValue: PRODUCTION_RELEASE_AUTHORITY_SOURCES")
+  ) {
+    problems.push(
+      "Production release-authority sources must keep NO_TRUST_ROOT and an unavailable control plane.",
+    );
+  }
+  const probe = guard.indexOf("RELEASE_AUTHORITY_PROBE_KEY,");
+  const precheck = guard.indexOf("this.envelope.precheck(className, handlerName)");
+  const admit = guard.indexOf(".admitAtIngress(className, handlerName)");
+  if (probe < 0 || precheck < 0 || admit < 0 || !(probe < precheck && precheck < admit)) {
+    problems.push(
+      "ReleaseAdmissionGuard must check the probe, then the synchronous envelope precheck, before any asynchronous admission.",
+    );
+  }
+  const fileEntries = Object.entries(files);
+  if (fileEntries.length === 0) {
+    problems.push(`No ${RELEASE_AUTHORITY_ROOT} sources were inventoried.`);
+  }
+  for (const [path, text] of fileEntries) {
+    if (
+      /ALLOW_UNRELEASED|RELEASE_AUTHORITY_ENABLED|RELEASE_PROFILE_ENABLED|RELEASE_ENVELOPE_ENABLED/
+        .test(text)
+    ) {
+      problems.push(`${path} contains an environment-style release bypass name.`);
+    }
+    // Two reads are narrowing-only and therefore allowed: the restricted-
+    // runtime predicate (it can only add a refusal) anywhere, and platform
+    // identity (it must match a signed manifest) in the sources file. Any
+    // other process.env read could become an environment-driven allow path.
+    let residue = text.replaceAll("isReleaseRestrictedRuntime(process.env)", "");
+    if (path === paths.envelopeSources) {
+      residue = residue.replaceAll("deploymentIdentityFromPlatform(process.env)", "");
+    }
+    if (/process\.env/.test(residue)) {
+      problems.push(`${path} reads process.env beyond the narrowing-only restricted-runtime predicate and platform identity.`);
+    }
+  }
+  const identityKeys = [...sources.matchAll(/environment\.([A-Z_]+)/g)].map((m) => m[1]);
+  if (
+    identityKeys.some(
+      (key) => !["VERCEL_ENV", "VERCEL_PROJECT_ID", "VERCEL_GIT_COMMIT_SHA"].includes(key),
+    )
+  ) {
+    problems.push(
+      "Release platform identity may read only VERCEL_ENV, VERCEL_PROJECT_ID and VERCEL_GIT_COMMIT_SHA.",
+    );
+  }
   return problems;
 }
 
@@ -403,6 +530,27 @@ function readEdgeEntrypoints(root) {
   return entrypoints;
 }
 
+function readReleaseAuthorityFiles(root) {
+  const files = {};
+  const pending = [root];
+  while (pending.length > 0) {
+    const directory = pending.pop();
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const fullPath = join(directory, entry.name);
+      if (entry.isDirectory()) pending.push(fullPath);
+      else if (
+        entry.isFile() &&
+        entry.name.endsWith(".ts") &&
+        !entry.name.endsWith(".spec.ts") &&
+        !entry.name.endsWith(".generated.ts")
+      ) {
+        files[relative(".", fullPath)] = readFileSync(fullPath, "utf8");
+      }
+    }
+  }
+  return files;
+}
+
 function selftest() {
   const valid = {
     product:
@@ -452,6 +600,29 @@ export const serve = createReleaseContainedServe(stdServe);`,
     searchService: `if (isReleaseRestrictedRuntime(process.env)) return;
 await this.initializeIndexes()
 Meilisearch index bootstrap withheld: release authority is unavailable`,
+    activationLock:
+      "export const RELEASE_ENVELOPE_ACTIVATION: ReleaseActivationLock =\n  'LOCKED_PENDING_ADR_007_ACCEPTANCE';",
+    envelope: `if (RELEASE_ENVELOPE_ACTIVATION !== 'OPEN_ADR_007_ACCEPTED') {
+  return deny('ACTIVATION_LOCKED');
+}
+const identity = this.sources.deploymentIdentity();`,
+    envelopeSources: `deploymentIdentity: () => deploymentIdentityFromPlatform(process.env),
+bootPolicy: () => NO_TRUST_ROOT,
+controlPlaneSnapshot: () => Promise.resolve(null),
+const vercelEnv = environment.VERCEL_ENV;
+const projectId = environment.VERCEL_PROJECT_ID;
+const commitSha = environment.VERCEL_GIT_COMMIT_SHA;`,
+    envelopeModule: "useValue: PRODUCTION_RELEASE_AUTHORITY_SOURCES",
+  };
+  valid.releaseGuard = `${valid.releaseGuard}
+RELEASE_AUTHORITY_PROBE_KEY,
+if (this.envelope.precheck(className, handlerName)) throw unavailable();
+return this.envelope.admitAtIngress(className, handlerName)`;
+  valid.releaseAuthorityFiles = {
+    [paths.envelopeSources]: valid.envelopeSources,
+    [paths.envelope]: valid.envelope,
+    "backend/src/release-authority/release-discovery.service.ts":
+      "if (isReleaseRestrictedRuntime(process.env)) throw refusal();",
   };
   assert.deepEqual(releaseAuthorityProblems(valid), []);
   for (
@@ -525,10 +696,100 @@ Meilisearch index bootstrap withheld: release authority is unavailable`,
           "if (false) return;",
         ),
       },
+      {
+        activationLock: valid.activationLock.replace(
+          "'LOCKED_PENDING_ADR_007_ACCEPTANCE'",
+          "'OPEN_ADR_007_ACCEPTED'",
+        ),
+      },
+      {
+        envelope: `const identity = this.sources.deploymentIdentity();
+if (RELEASE_ENVELOPE_ACTIVATION !== 'OPEN_ADR_007_ACCEPTED') {
+  return deny('ACTIVATION_LOCKED');
+}`,
+      },
+      {
+        envelopeSources: valid.envelopeSources.replace(
+          "bootPolicy: () => NO_TRUST_ROOT,",
+          "bootPolicy: () => readBootPolicy(),",
+        ),
+      },
+      {
+        envelopeSources: valid.envelopeSources.replace(
+          "controlPlaneSnapshot: () => Promise.resolve(null),",
+          "controlPlaneSnapshot: () => store.read(),",
+        ),
+      },
+      { envelopeModule: "useValue: TEST_SOURCES" },
+      {
+        releaseGuard: valid.releaseGuard.replace(
+          "if (this.envelope.precheck(className, handlerName)) throw unavailable();",
+          "",
+        ),
+      },
+      {
+        releaseAuthorityFiles: {
+          ...valid.releaseAuthorityFiles,
+          [paths.envelope]: `${valid.envelope}\nif (process.env.RELEASE_ENVELOPE_ENABLED) return admit();`,
+        },
+      },
+      {
+        releaseAuthorityFiles: {
+          ...valid.releaseAuthorityFiles,
+          "backend/src/release-authority/profile-manifest.ts": "const now = process.env.FAKE_NOW;",
+        },
+      },
+      {
+        releaseAuthorityFiles: {
+          ...valid.releaseAuthorityFiles,
+          "backend/src/release-authority/release-discovery.service.ts":
+            "deploymentIdentityFromPlatform(process.env)",
+        },
+      },
+      {
+        envelopeSources: `${valid.envelopeSources}\nconst override = environment.RELEASE_PROFILE;`,
+      },
+      { releaseAuthorityFiles: {} },
     ]
   ) {
     const candidate = { ...valid, ...mutation };
     assert(releaseAuthorityProblems(candidate).length > 0);
+  }
+  // The stage-two rule fires on its own for an open lock without stage two,
+  // and is satisfied (leaving only the Proposed-ADR lock rule) when it exists.
+  const openLock = valid.activationLock.replace(
+    "'LOCKED_PENDING_ADR_007_ACCEPTANCE'",
+    "'OPEN_ADR_007_ACCEPTED'",
+  );
+  const stageTwoProblem = (candidate) =>
+    releaseAuthorityProblems(candidate).some((problem) =>
+      problem.startsWith("An open release lock needs the stage-two boundary")
+    );
+  assert(stageTwoProblem({ ...valid, activationLock: openLock }));
+  assert(!stageTwoProblem(valid));
+  const withStageTwo = {
+    ...valid,
+    activationLock: openLock,
+    appModule: `${valid.appModule}\n${STAGE_TWO.registration}`,
+    releaseAuthorityFiles: {
+      ...valid.releaseAuthorityFiles,
+      [STAGE_TWO.path]: `${STAGE_TWO.classDeclaration} { recheckFenceBeforeFirstByte() {} }`,
+    },
+  };
+  assert(!stageTwoProblem(withStageTwo));
+  for (
+    const missing of [
+      { appModule: valid.appModule },
+      { releaseAuthorityFiles: valid.releaseAuthorityFiles },
+      {
+        releaseAuthorityFiles: {
+          ...valid.releaseAuthorityFiles,
+          [STAGE_TWO.path]: STAGE_TWO.classDeclaration,
+        },
+      },
+    ]
+  ) {
+    assert(stageTwoProblem({ ...withStageTwo, ...missing }));
   }
   console.log("PASS: release-authority fail-closed selftest");
 }
@@ -545,6 +806,9 @@ function main() {
   );
   documents.probeUseFiles = filesContainingDecorator("backend/src");
   documents.edgeEntrypoints = readEdgeEntrypoints("supabase/functions");
+  documents.releaseAuthorityFiles = readReleaseAuthorityFiles(
+    RELEASE_AUTHORITY_ROOT,
+  );
   const problems = releaseAuthorityProblems(documents);
   if (problems.length > 0) {
     for (const problem of problems) console.error(`FAIL: ${problem}`);

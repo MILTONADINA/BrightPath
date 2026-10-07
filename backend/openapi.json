@@ -219,6 +219,59 @@
         ]
       }
     },
+    "/api/v1/release/discovery": {
+      "get": {
+        "operationId": "ReleaseDiscoveryController_discover",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as meta.nextCursor",
+            "schema": {
+              "maxLength": 256,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseDiscoveryResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No release authority admits this request (RELEASE_AUTHORITY_UNAVAILABLE)"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the operations the selected release profile enables (navigation hint only)",
+        "tags": [
+          "Release"
+        ]
+      }
+    },
     "/api/v1/queues/status": {
       "get": {
         "operationId": "QueueStatusController_getStatus",
@@ -63118,6 +63171,112 @@
           "name",
           "email",
           "message"
+        ]
+      },
+      "ReleaseDiscoveryOperationDto": {
+        "type": "object",
+        "properties": {
+          "catalogueOperationId": {
+            "type": "string",
+            "example": "http.AttendanceController.markAttendance"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "HTTP_ROUTE",
+              "SCHEDULE"
+            ]
+          }
+        },
+        "required": [
+          "catalogueOperationId",
+          "kind"
+        ]
+      },
+      "ReleaseDiscoveryDataDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "PROFILE_SELECTED",
+              "NO_PROFILE_SELECTED"
+            ]
+          },
+          "authority": {
+            "type": "string",
+            "enum": [
+              "UX_HINT_ONLY"
+            ],
+            "description": "A projection for navigation only; the server gate still decides every call."
+          },
+          "manifestDigest": {
+            "type": "string",
+            "nullable": true,
+            "example": "sha256:0f3c..."
+          },
+          "generation": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "operations": {
+            "nullable": true,
+            "description": "Null when no profile is selected; never an empty stand-in.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseDiscoveryOperationDto"
+            }
+          }
+        },
+        "required": [
+          "state",
+          "authority",
+          "manifestDigest",
+          "generation",
+          "operations"
+        ]
+      },
+      "ReleaseDiscoveryMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "ReleaseDiscoveryResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ReleaseDiscoveryDataDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ReleaseDiscoveryMetaDto"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "meta"
         ]
       },
       "SmsRecipientDto": {

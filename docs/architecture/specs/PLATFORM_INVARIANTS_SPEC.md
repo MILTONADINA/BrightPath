@@ -2625,8 +2625,95 @@ to close.
 **Enforced by:** `scripts/release-authority/operation-catalogue.mjs`
 (`--selftest` hostile mutations and `--check` freshness and totality), with
 mutation proofs in `scripts/release-authority/operation-catalogue.test.mjs`
-(gate `[59]`); and strict runtime parsing and lookup in
-`backend/src/release-authority/operation-catalogue.spec.ts`.
+(gate `[59]`); strict runtime parsing and lookup in
+`backend/src/release-authority/operation-catalogue.spec.ts`; and restricted
+refusal of an uncatalogued handler in
+`backend/src/release-authority/release-envelope.service.spec.ts` and
+`backend/src/common/guards/release-admission.guard.spec.ts`.
+
+### INV-AUTHZ-032 — The release envelope MUST admit only operations a verified signed profile enables
+
+**Applies to:** the release admission guard, the release envelope, boot
+policy, profile manifests, activation state, operation classifications and the
+activation lock
+
+**Normative:** A release-restricted runtime is one with `NODE_ENV=production`,
+`VERCEL=1` or any `VERCEL_ENV`. In such a runtime, a non-probe operation MUST be
+admitted only when every one of these holds:
+
+1. it has a catalogue entry;
+2. the reviewed source activation lock is open;
+3. the deployment identity is complete;
+4. a boot policy that carries trusted public verification material verifies;
+5. the control-plane snapshot is readable and uncorrupted;
+6. exactly one manifest is selected from trusted server context by the
+   ADR-007 §6 algorithm, and ambiguity denies;
+7. that manifest's exact bytes are canonical, bound to the deployed
+   environment, project, commit and catalogue digest, and signed to the boot
+   policy's role quorum by unrevoked keys valid at the time;
+8. the manifest enables the operation; and
+9. the durable profile generation is current.
+
+Every other state MUST yield the unchanged `503 RELEASE_AUTHORITY_UNAVAILABLE`.
+While the lock is closed, that refusal MUST be raised before any asynchronous
+or control-plane work.
+
+The activation lock MUST remain `LOCKED_PENDING_ADR_007_ACCEPTANCE` while
+ADR-007 is `Proposed`. Until their accepted implementations exist, the
+production boot-policy source MUST be `NO_TRUST_ROOT` and the production
+control-plane source MUST be unavailable. No environment variable, header,
+query parameter, token claim or payload may open the lock, select a manifest or
+widen authority.
+
+Admission MUST refuse a manifest that enables an operation that is:
+
+- uncatalogued, retired or a control-plane probe;
+- an Edge, queue or startup node;
+- unresolved or provider-callback authenticated;
+- unclassified, or carrying an unreviewed classification or operation
+  contract; or
+- missing any dependency, child or parent schedule.
+
+Unrestricted development and test runtimes MUST keep their prior admission
+behavior.
+
+**Falsified by:**
+
+- any change to the restricted-runtime refusal of a non-probe operation while
+  the lock is closed;
+- an admitted manifest with an unknown field, non-canonical or duplicate-key
+  bytes, a self-declared key, an unknown, revoked, expired or role-less
+  signer, a short quorum, a wrong environment, project, commit or catalogue
+  digest, a bad window or sequence, or any refused operation class above;
+- the selector returning a manifest for an ambiguous context, or honoring a
+  caller-supplied selector;
+- an unavailable or corrupt control plane admitting;
+- a staged cohort leaking to an unscoped tenant operation; or
+- the readiness check passing with the lock opened, an environment-driven
+  bypass, or a non-`NO_TRUST_ROOT` production source while ADR-007 is
+  `Proposed`.
+
+**Why:** The 2026-10-07 launch census (LB-09) found the fail-closed guard to be
+the only release control, and found that it also denies the 2026-11-28 staging
+candidate. That makes the ADR-007 envelope the launch long pole. Building the
+envelope without a source-level lock tied to ADR acceptance would let a
+partially implemented envelope open a deployed runtime through configuration.
+Such an envelope has no durable fence, no post-authentication tenant selection
+and no response-time recheck. INV-AUTHZ-028 forbids exactly that.
+
+**Enforced by:** lock, ordering, selection, corruption, fence, staged-cohort and
+caller-selector cases in
+`backend/src/release-authority/release-envelope.service.spec.ts`; boot-policy and
+quorum verification in `backend/src/release-authority/release-trust.spec.ts`;
+manifest admission in `backend/src/release-authority/profile-manifest.spec.ts`;
+`backend/src/release-authority/profile-selection.spec.ts`;
+`backend/src/release-authority/activation-state.spec.ts`;
+`backend/src/release-authority/canonical-json.spec.ts`;
+`backend/src/release-authority/operation-classifications.spec.ts`;
+`backend/src/release-authority/release-authority-sources.spec.ts`;
+`backend/src/common/guards/release-admission.guard.spec.ts`; and the source-lock
+and no-bypass rules, with hostile mutations, in
+`scripts/check-release-authority-readiness.mjs` (gate `[41]`).
 
 ---
 
@@ -3587,7 +3674,9 @@ in `backend/src/release-authority/registry/identifiers.spec.ts`; status, retry,
 reconciliation and emitter agreement in
 `backend/src/release-authority/registry/error-registry.spec.ts`; and
 catalogue-keyed declaration validation, with hostile fixtures, in
-`backend/src/release-authority/registry/operation-contracts.spec.ts`.
+`backend/src/release-authority/registry/operation-contracts.spec.ts`; and
+admission refusal of an undeclared or unreviewed enabled operation in
+`backend/src/release-authority/profile-manifest.spec.ts`.
 
 ---
 

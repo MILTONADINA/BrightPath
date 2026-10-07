@@ -1,0 +1,357 @@
+import { Logger } from '@nestjs/common';
+import {
+  FIXTURE_DEPLOYMENT,
+  FIXTURE_NOW,
+  PROBE_OPERATION,
+  PUBLIC_OPERATION,
+  SECOND_TENANT_OPERATION,
+  TENANT_OPERATION,
+  fixtureClassifications,
+  fixtureContracts,
+  fixtureKey,
+  manifestDocument,
+  signManifest,
+  verifiedPolicy,
+} from '../../test/support/release-authority-fixture';
+import * as catalogueModule from './operation-catalogue';
+import type {
+  ControlPlaneSnapshot,
+  ReleaseAuthoritySources,
+} from './release-authority-sources';
+import {
+  type ReleaseDecision,
+  ReleaseEnvelopeService,
+} from './release-envelope.service';
+import { NO_TRUST_ROOT } from './release-trust';
+
+const split = (id: string): [string, string] => {
+  const [, className, handlerName] = id.split('.');
+  return [className, handlerName];
+};
+
+/** INV-AUTHZ-031 / INV-AUTHZ-032: stage-one release admission. */
+describe('release envelope with the reviewed lock closed (INV-AUTHZ-032)', () => {
+  const sources = {
+    deploymentIdentity: jest.fn(),
+    bootPolicy: jest.fn(),
+    controlPlaneSnapshot: jest.fn(),
+    now: jest.fn(),
+  };
+  const envelope = new ReleaseEnvelopeService(sources);
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('refuses every catalogued handler synchronously without reading any source', async () => {
+    const http = [
+      ...catalogueModule.operationCatalogue().entries.values(),
+    ].filter((entry) => entry.kind === 'HTTP_ROUTE');
+    expect(http.length).toBeGreaterThanOrEqual(1500);
+    for (const entry of http) {
+      const [className, handlerName] = split(entry.id);
+      expect(envelope.precheck(className, handlerName)).toEqual({
+        admitted: false,
+        reason: 'ACTIVATION_LOCKED',
+      });
+    }
+    await expect(
+      envelope.admitAtIngress(...split(PUBLIC_OPERATION)),
+    ).resolves.toEqual({
+      admitted: false,
+      reason: 'ACTIVATION_LOCKED',
+    });
+    for (const source of Object.values(sources))
+      expect(source).not.toHaveBeenCalled();
+  });
+
+  it('refuses an uncatalogued handler before the lock is consulted', () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    expect(envelope.precheck('GhostController', 'handler')).toEqual({
+      admitted: false,
+      reason: 'OPERATION_NOT_CATALOGUED',
+    });
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('refuses everything when the deployed catalogue is corrupt', () => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    jest.spyOn(catalogueModule, 'operationCatalogue').mockImplementation(() => {
+      throw new catalogueModule.OperationCatalogueError('corrupt');
+    });
+    expect(envelope.precheck(...split(PUBLIC_OPERATION))).toEqual({
+      admitted: false,
+      reason: 'CATALOGUE_CORRUPT',
+    });
+  });
+});
+
+describe('release envelope with the lock opened in an isolated registry (INV-AUTHZ-032)', () => {
+  const approver = fixtureKey('approver-one');
+  const policy = verifiedPolicy([approver]);
+  const enabled = [PUBLIC_OPERATION, TENANT_OPERATION];
+  const classifications = {
+    ...fixtureClassifications(
+      [TENANT_OPERATION, SECOND_TENANT_OPERATION],
+      'TENANT',
+    ),
+    ...fixtureClassifications([PUBLIC_OPERATION], 'PUBLICATION'),
+  };
+  const contracts = fixtureContracts([...enabled, SECOND_TENANT_OPERATION]);
+  const baseline = signManifest(manifestDocument(), [approver]);
+  const cohortManifest = signManifest(
+    manifestDocument({
+      manifest_id: 'first-school-cohort',
+      selector: { kind: 'COHORT', cohort_id: 'first-school', revision: 1 },
+    }),
+    [approver],
+  );
+  const healthySnapshot: ControlPlaneSnapshot = {
+    generation: 3,
+    records: [{ signed: baseline, state: 'ENABLED', generation: 3 }],
+  };
+
+  let Envelope: typeof ReleaseEnvelopeService;
+  // The isolated registry loads its own @nestjs/common, so spy on that Logger.
+  let IsolatedLogger: typeof Logger;
+  beforeAll(() => {
+    jest.isolateModules(() => {
+      jest.doMock('./release-activation-lock', () => ({
+        RELEASE_ENVELOPE_ACTIVATION: 'OPEN_ADR_007_ACCEPTED',
+      }));
+      jest.doMock('./operation-classifications', () => ({
+        ...jest.requireActual('./operation-classifications'),
+        OPERATION_CLASSIFICATIONS: classifications,
+      }));
+      jest.doMock('./registry/operation-contracts', () => ({
+        ...jest.requireActual('./registry/operation-contracts'),
+        OPERATION_CONTRACTS: contracts,
+      }));
+      ({
+        ReleaseEnvelopeService: Envelope,
+      } = require('./release-envelope.service'));
+      ({ Logger: IsolatedLogger } = require('@nestjs/common'));
+    });
+  });
+  beforeEach(() =>
+    jest.spyOn(IsolatedLogger.prototype, 'warn').mockImplementation(),
+  );
+  afterEach(() => jest.restoreAllMocks());
+
+  const sources = (
+    patch: Partial<ReleaseAuthoritySources> = {},
+    snapshot: ControlPlaneSnapshot | null = healthySnapshot,
+  ): ReleaseAuthoritySources => ({
+    deploymentIdentity: () => FIXTURE_DEPLOYMENT,
+    bootPolicy: () => ({ state: 'VERIFIED', policy }),
+    controlPlaneSnapshot: () => Promise.resolve(snapshot),
+    now: () => FIXTURE_NOW,
+    ...patch,
+  });
+  const decide = (
+    id: string,
+    patch: Partial<ReleaseAuthoritySources> = {},
+    snapshot: ControlPlaneSnapshot | null = healthySnapshot,
+  ): Promise<ReleaseDecision> =>
+    new Envelope(sources(patch, snapshot)).admitAtIngress(...split(id));
+  const denied = (reason: string) => ({ admitted: false, reason });
+
+  it('admits an operation the single verified ENABLED baseline enables', async () => {
+    await expect(decide(PUBLIC_OPERATION)).resolves.toEqual({
+      admitted: true,
+      operationId: PUBLIC_OPERATION,
+      manifestDigest: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
+      generation: 3,
+    });
+    await expect(decide(TENANT_OPERATION)).resolves.toEqual(
+      expect.objectContaining({
+        admitted: true,
+        operationId: TENANT_OPERATION,
+      }),
+    );
+  });
+
+  it('denies a catalogued operation the manifest does not enable', async () => {
+    await expect(decide(SECOND_TENANT_OPERATION)).resolves.toEqual(
+      denied('OPERATION_NOT_ENABLED'),
+    );
+  });
+
+  it('denies a control-plane probe on the profile path', async () => {
+    await expect(decide(PROBE_OPERATION)).resolves.toEqual(
+      denied('CONTROL_PLANE_OPERATION'),
+    );
+  });
+
+  it.each([
+    [
+      'no deployment identity',
+      { deploymentIdentity: () => null },
+      'DEPLOYMENT_IDENTITY_UNAVAILABLE',
+    ],
+    [
+      'no trust root',
+      { bootPolicy: () => NO_TRUST_ROOT },
+      'TRUST_ROOT_UNAVAILABLE',
+    ],
+    [
+      'an invalid trust root',
+      { bootPolicy: () => ({ state: 'INVALID' as const, reason: 'x' }) },
+      'TRUST_ROOT_INVALID',
+    ],
+    [
+      'a failing control-plane read',
+      { controlPlaneSnapshot: () => Promise.reject(new Error('down')) },
+      'CONTROL_PLANE_UNAVAILABLE',
+    ],
+    [
+      'a manifest bound to another commit',
+      {
+        deploymentIdentity: () => ({
+          ...FIXTURE_DEPLOYMENT,
+          commitSha: 'b'.repeat(40),
+        }),
+      },
+      'CONTROL_PLANE_INADMISSIBLE',
+    ],
+    [
+      'a clock past the manifest window',
+      { now: () => new Date('2027-06-01T00:00:00.000Z') },
+      'CONTROL_PLANE_INADMISSIBLE',
+    ],
+  ])('denies with %s', async (_label, patch, reason) => {
+    await expect(decide(PUBLIC_OPERATION, patch)).resolves.toEqual(
+      denied(reason),
+    );
+  });
+
+  it.each([
+    ['an unavailable control plane', null, 'CONTROL_PLANE_UNAVAILABLE'],
+    [
+      'a forged selectable row',
+      {
+        generation: 3,
+        records: [
+          {
+            signed: signManifest(manifestDocument(), [fixtureKey('stranger')]),
+            state: 'ENABLED' as const,
+            generation: 3,
+          },
+        ],
+      },
+      'CONTROL_PLANE_INADMISSIBLE',
+    ],
+    [
+      'an unknown activation state',
+      {
+        generation: 3,
+        records: [{ signed: baseline, state: 'LIVE' as never, generation: 3 }],
+      },
+      'CONTROL_PLANE_INADMISSIBLE',
+    ],
+    [
+      'a fractional row generation',
+      {
+        generation: 3,
+        records: [
+          { signed: baseline, state: 'ENABLED' as const, generation: 1.5 },
+        ],
+      },
+      'CONTROL_PLANE_INADMISSIBLE',
+    ],
+    [
+      'a negative fence generation',
+      { generation: -1, records: healthySnapshot.records },
+      'CONTROL_PLANE_INADMISSIBLE',
+    ],
+    [
+      'two overlapping baselines',
+      {
+        generation: 3,
+        records: [
+          ...healthySnapshot.records,
+          {
+            signed: signManifest(
+              manifestDocument({ manifest_id: 'other-baseline' }),
+              [approver],
+            ),
+            state: 'ENABLED' as const,
+            generation: 2,
+          },
+        ],
+      },
+      'AMBIGUOUS_PROFILE',
+    ],
+    [
+      'only a disabled manifest',
+      {
+        generation: 3,
+        records: [
+          { signed: baseline, state: 'DISABLED' as const, generation: 3 },
+        ],
+      },
+      'NO_SELECTABLE_PROFILE',
+    ],
+    [
+      'a staged cohort manifest without a server cohort assignment',
+      {
+        generation: 3,
+        records: [
+          { signed: cohortManifest, state: 'STAGED' as const, generation: 3 },
+        ],
+      },
+      'NO_SELECTABLE_PROFILE',
+    ],
+    [
+      'a row generation ahead of the fence',
+      {
+        generation: 3,
+        records: [
+          { signed: baseline, state: 'ENABLED' as const, generation: 4 },
+        ],
+      },
+      'FENCE_STALE',
+    ],
+  ])('denies with %s', async (_label, snapshot, reason) => {
+    await expect(
+      decide(PUBLIC_OPERATION, {}, snapshot as ControlPlaneSnapshot | null),
+    ).resolves.toEqual(denied(reason));
+  });
+
+  it('ignores a garbage terminal row, which can authorize nothing', async () => {
+    const snapshot: ControlPlaneSnapshot = {
+      generation: 3,
+      records: [
+        ...healthySnapshot.records,
+        { signed: 'garbage', state: 'REVOKED', generation: 1 },
+      ],
+    };
+    await expect(decide(PUBLIC_OPERATION, {}, snapshot)).resolves.toEqual(
+      expect.objectContaining({ admitted: true }),
+    );
+  });
+
+  it('does not decide a tenant operation from unscoped context while a cohort is staged', async () => {
+    const snapshot: ControlPlaneSnapshot = {
+      generation: 3,
+      records: [
+        ...healthySnapshot.records,
+        { signed: cohortManifest, state: 'STAGED', generation: 3 },
+      ],
+    };
+    await expect(decide(TENANT_OPERATION, {}, snapshot)).resolves.toEqual(
+      denied('REQUIRES_PRINCIPAL_SCOPE'),
+    );
+    await expect(decide(PUBLIC_OPERATION, {}, snapshot)).resolves.toEqual(
+      expect.objectContaining({ admitted: true }),
+    );
+  });
+
+  it('logs a denial reason without request data', async () => {
+    const warn = jest
+      .spyOn(IsolatedLogger.prototype, 'warn')
+      .mockImplementation();
+    await decide(SECOND_TENANT_OPERATION);
+    expect(warn).toHaveBeenCalledWith(
+      'Release envelope denied an operation: OPERATION_NOT_ENABLED',
+    );
+  });
+});

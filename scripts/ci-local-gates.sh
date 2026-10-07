@@ -1187,6 +1187,16 @@ hr; echo "[32] Portal full Chromium E2E executes against a fresh production buil
 node_test_floor 'portal security E2E assertion contract' \
   apps/portal/e2e/security-spec-assertions.check.ts 9
 [ $? -ne 0 ] && fail=1
+# INV-SEC-029: the E2E run may never target the live system. The resolver proof
+# (loopback default, explicit loopback, approval for remotes, production refused
+# by host / project id / key digest / JWT ref claim, and the config wiring) and the
+# repository scan against the reviewed register of live identifiers.
+node_test_floor 'portal E2E Supabase target resolver (INV-SEC-029)' \
+  apps/portal/e2e/supabase-target.check.ts 17
+[ $? -ne 0 ] && fail=1
+node_test_floor 'live identifiers in test and tooling configuration (INV-SEC-029)' \
+  apps/portal/e2e/production-identifier-scan.check.ts 10
+[ $? -ne 0 ] && fail=1
 node_test_floor 'portal full E2E JSON report contract' \
   scripts/verify-portal-security-report.test.mjs 14
 [ $? -ne 0 ] && fail=1

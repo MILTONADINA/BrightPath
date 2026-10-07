@@ -181,7 +181,7 @@ They are estimates with stated confidence, not commitments.
 | §5 durable CAS engine | Control-plane tables via migration (manifests, activations, append-only transitions and outbox, cohort assignments); SERIALIZABLE compare-and-swap with exclusion constraints; lost-response lookup by intent; terminal states never resurrected | AC-003, AC-004, AC-012 | NEXT | 4–6 (medium) |
 | §6 deterministic selection | Pure selector (staged cohort exact match, else exactly one cohort-free enabled manifest, else deny) | AC-004 | NOW (pure); concurrency proofs NEXT | 1 (high) + 1–2 (medium) |
 | §7 enforcement, stage one | Global guard consults the envelope: catalogue lookup, lock, boot policy, selection, enabled set and dependency closure, fence | AC-006 (HTTP) | NOW, locked | 1 (high) |
-| §7 enforcement, stage two and fence | `ReleaseStageTwoInterceptor` (`APP_INTERCEPTOR`): tenant and school selection, and `recheckFenceBeforeFirstByte` before the handler and before the first byte (the names the readiness rule requires); queue worker gate in `JobDrainService`; cron as child operations; streaming denied until bounds are declared | AC-006, AC-007 | NEXT | 5–7 (medium), plus 2–3 if the owner picks A7 option (i) |
+| §7 enforcement, stage two and fence | `ReleaseStageTwoInterceptor` (`APP_INTERCEPTOR`): tenant and school selection, and `recheckFenceBeforeFirstByte` before the handler and before the first byte (the names the readiness rule requires); the per-principal discovery projection during a staged window (§6); queue worker gate in `JobDrainService`; cron as child operations; streaming denied until bounds are declared | AC-006, AC-007 | NEXT | 5–7 (medium), plus 2–3 if the owner picks A7 option (i) |
 | §7 cross-instance proof | Two backend processes against one local Postgres: revoke between admission, read, serialization and first byte; the effect and revocation race has exactly one recorded winner | AC-007 | NEXT | 2–3 (medium) |
 | §8 byte capabilities | Only for file operations the profile enables (D3-FILE owns the custody model) | AC-008 | OWNER (LB-05 decides whether files are in) | 0 if none enabled; else 3–5 (low) |
 | §9 uncertainty | `INDETERMINATE` and `RECONCILE_BEFORE_RETRY` for transitions and enabled effectful operations | AC-010 | NOW (registry); per-operation NEXT | follows LB-11 |
@@ -243,6 +243,15 @@ Known limits:
 - **Queue effects.** Admission refuses queue jobs, so the drain route cannot
   be enabled and enqueued email, SMS, report or import jobs do not run in a
   restricted runtime (§5, effect-graph row).
+- **Discovery during a staged window.** Discovery answers the 503 while any
+  `STAGED` manifest is live, and before stage two only a `PUBLICATION`
+  classification lets stage one admit it (§6).
+- **Ledger merge rule.** Once commit `b19bfe8a7` lands, any branch that adds or
+  renames a handler fails gate `[59]` until it runs `--write`, which appends
+  the new identifiers, and retires the removed ones. Two branches that add
+  identifiers conflict in `issued-operation-ids.json`. Resolve that conflict by
+  union, never by dropping an entry. A full-history check flags a dropped
+  entry; a shallow CI checkout may not (LANE-MERGE).
 
 ## 6. What stays disabled, and how the lock works
 
@@ -265,7 +274,19 @@ Known limits:
 - **Discovery.** In a deployed runtime without an admitted profile, the
   discovery operation is itself denied by the guard. In development it answers
   with the typed `NO_PROFILE_SELECTED`, never an empty list that could be read as
-  "nothing is available."
+  "nothing is available." Two further limits apply in deployed runtimes:
+  - Before stage two exists, stage one admits discovery only if LB-06
+    classifies it `PUBLICATION`. It sits behind the user-session,
+    subscription, MFA and must-change-password guards.
+  - While any `STAGED` manifest is live, discovery answers the 503
+    (`admittedOperations` returns nothing). Under §7's route that covers the
+    whole staging rehearsal and the production first-school window until
+    promotion.
+
+  The LB-12 client must treat that 503 as "nothing available" and degrade
+  without hiding the sign-in path. Discovery can drive navigation during a
+  staged window only after stage two recomputes the projection per principal:
+  the staged manifest for cohort members, and the baseline for everyone else.
 
 Unlocking is a reviewed source change. It requires all of these:
 

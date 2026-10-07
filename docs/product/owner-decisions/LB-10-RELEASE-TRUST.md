@@ -189,8 +189,9 @@ Options, ordered from narrow to total:
   (LANE-OPS) must record the floor's deployment ID and the commit that opens
   the lock. The owner should then delete, or block promotion of, every earlier
   production deployment, so that a hurried rollback cannot select one.
-- Until the floor exists, use (1). No profile can be enabled before the
-  carrier lands anyway, because the envelope and its lock ship with it.
+- Until the floor exists, use (1). No profile can be enabled until the
+  envelope's lock opens, and that reviewed change cannot land on `main` before
+  the guard does.
 - The owner holds the `emergency-disable` token. A second person can be
   authorized for (1) only, without any promotion right, if the owner wants
   cover while unavailable.

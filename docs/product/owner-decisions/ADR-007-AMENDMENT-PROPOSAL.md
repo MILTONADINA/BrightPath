@@ -81,7 +81,9 @@ returns `REQUIRES_PRINCIPAL_SCOPE`. The readiness check also refuses an open
 lock unless `ReleaseStageTwoInterceptor` exists, is registered as
 `APP_INTERCEPTOR` and defines `recheckFenceBeforeFirstByte`. Before that commit
 the code denied `TENANT` and `SCHOOL` operations only while a `STAGED` manifest
-was live; review found and closed that gap.
+was live; review found and closed that gap. Stage two must also recompute the
+discovery projection per principal. Until it does, discovery answers the 503
+while any cohort is staged (plan §6).
 
 **Why it is not a weakening:** every term of the conjunction is still required.
 Only the evaluation order is made explicit.

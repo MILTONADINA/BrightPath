@@ -12,8 +12,14 @@
  * recognised by its SHA-256 or by the `ref` claim of a JWT-shaped key.
  *
  * Maintenance: when a production project, custom domain or application host is
- * created, add it here in the same change. Removing an entry weakens every
- * guard and the repository scan that consume it, so it needs a reviewed reason.
+ * created, add it here in the same change. When a live publishable key is issued
+ * or rotated, add the new key's SHA-256 and keep the old digests: a key is only
+ * refused by digest (or by a JWT `ref` claim), so until the new digest is here a
+ * custom domain in front of the live project plus the new key passes the key
+ * check, and an older checkout still holding the old key stops being recognised.
+ * The project reference and host refusals do not depend on it. Removing an entry
+ * weakens every guard and the repository scan that consume it, so it needs a
+ * reviewed reason.
  */
 import { createHash } from 'node:crypto';
 

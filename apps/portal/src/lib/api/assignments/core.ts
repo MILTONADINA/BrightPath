@@ -74,8 +74,18 @@ export interface SubmissionWithDetails extends AssignmentSubmission {
   files?: SubmissionFile[];
 }
 
-/** Literal response from the assignment/submission multipart upload routes. */
-export type UploadedFileRecord = AssignmentFile & { id: string };
+/**
+ * Response of the assignment/submission attach routes (INV-STORAGE-006):
+ * identity and metadata of the bound upload — never a path or a URL.
+ */
+export interface AttachedFileRecord {
+  id: string;
+  fileId: string;
+  name: string;
+  type: string;
+  size: number;
+  ingestState: 'usable';
+}
 
 export interface AssignmentFormData {
   title: string;
@@ -227,30 +237,30 @@ export async function returnSubmission(
 // FILES
 // ============================================================================
 
-export async function uploadAssignmentFile(
+/**
+ * Attach the caller's confirmed upload (opaque id from POST /files/confirm)
+ * to an assignment. The backend binds it only once inspection made it
+ * usable; FILE.NOT_READY (409) is retryable — see attachWhenReady.
+ */
+export async function attachAssignmentFile(
   assignmentId: string,
-  file: File
-): Promise<UploadedFileRecord> {
-  const formData = new FormData();
-  formData.append('file', file);
-  const { data } = await backendApi.post<UploadedFileRecord>(
+  fileId: string
+): Promise<AttachedFileRecord> {
+  const { data } = await backendApi.post<AttachedFileRecord>(
     `/assignments/${assignmentId}/files`,
-    formData,
-    { headers: { 'Content-Type': 'multipart/form-data' } }
+    { fileId }
   );
   return data;
 }
 
-export async function uploadSubmissionFile(
+/** As attachAssignmentFile, for a submission the caller may modify. */
+export async function attachSubmissionFile(
   submissionId: string,
-  file: File
-): Promise<UploadedFileRecord> {
-  const formData = new FormData();
-  formData.append('file', file);
-  const { data } = await backendApi.post<UploadedFileRecord>(
+  fileId: string
+): Promise<AttachedFileRecord> {
+  const { data } = await backendApi.post<AttachedFileRecord>(
     `/assignments/submissions/${submissionId}/files`,
-    formData,
-    { headers: { 'Content-Type': 'multipart/form-data' } }
+    { fileId }
   );
   return data;
 }

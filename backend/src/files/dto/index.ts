@@ -8,3 +8,8 @@ export {
 } from './upload-url.dto';
 export { ConfirmUploadDto } from './confirm-upload.dto';
 export { FileResponseDto } from './file-response.dto';
+export {
+  AttachUploadedFileDto,
+  AttachedEvidenceResponseDto,
+  EvidenceFileResponseDto,
+} from './attach-uploaded-file.dto';

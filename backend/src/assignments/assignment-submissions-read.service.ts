@@ -8,10 +8,14 @@ import {
 } from './assignment-submission-access.helper';
 import {
   exhaustAssignmentCursorPages,
-  type FileRow,
   type SubmissionRow,
   submissionInclude,
 } from './assignment-complete-read.helper';
+import { FilesStorageService } from '../files/files-storage.service';
+import {
+  submissionEvidenceByParent,
+  type EvidenceFileView,
+} from './assignment-evidence.helper';
 
 /**
  * AssignmentSubmissionsReadService — detail reads of assignment_submissions that
@@ -23,14 +27,19 @@ import {
  */
 @Injectable()
 export class AssignmentSubmissionsReadService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly files: FilesStorageService,
+  ) {}
 
-  /** submission_files has no Prisma relation — batch-load + group by submission. */
+  /**
+   * submission_files has no Prisma relation — batch-load, resolve each row's
+   * INV-STORAGE-006 view against its own submission, then group.
+   */
   private async loadFiles(
     submissionIds: string[],
     tenantId: string,
-  ): Promise<Map<string, FileRow[]>> {
-    const map = new Map<string, FileRow[]>();
+  ): Promise<Map<string, EvidenceFileView[]>> {
     const rows = await exhaustAssignmentCursorPages((page) =>
       this.prisma.submission_files.findMany({
         // prisma-scan-allow-unbounded: page supplies take:1000 + an id cursor.
@@ -40,12 +49,8 @@ export class AssignmentSubmissionsReadService {
         ...page,
       }),
     );
-    for (const r of rows) {
-      const arr = map.get(r.submission_id) ?? [];
-      arr.push(r);
-      map.set(r.submission_id, arr);
-    }
-    return map;
+    const sign = this.files.getSignedDownloadUrl.bind(this.files);
+    return submissionEvidenceByParent(this.prisma, sign, tenantId, rows);
   }
 
   /** full_name of each grader (graded_by is a user id; names live on profiles). */
@@ -68,7 +73,7 @@ export class AssignmentSubmissionsReadService {
 
   private mapRow(
     row: SubmissionRow,
-    files: FileRow[],
+    files: EvidenceFileView[],
     graders: Map<string, string>,
   ) {
     const { students, lms_assignments, score, ...rest } = row;
@@ -102,12 +107,7 @@ export class AssignmentSubmissionsReadService {
         row.graded_by && graderName !== undefined
           ? { id: row.graded_by, full_name: graderName }
           : null,
-      files: files.map((f) => ({
-        name: f.file_name,
-        url: f.file_path,
-        type: f.mime_type ?? '',
-        size: f.file_size ?? 0,
-      })),
+      files,
     };
   }
 

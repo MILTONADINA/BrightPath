@@ -28,6 +28,10 @@ import {
   uploadFile,
   getFile,
   deleteFile,
+  attachWhenReady,
+  isFileNotReadyError,
+  FileNotReadyError,
+  ATTACH_READY_DELAYS_MS,
   type FileRecord,
   type UploadUrlResponse,
 } from '@/lib/storage/storageService';
@@ -194,5 +198,73 @@ describe('deleteFile', () => {
   it('propagates errors', async () => {
     mockDelete.mockRejectedValue(new Error('Forbidden'));
     await expect(deleteFile('file-1')).rejects.toThrow('Forbidden');
+  });
+});
+
+describe('attachWhenReady (INV-STORAGE-006 inspection wait)', () => {
+  const apiError = (status: number, code: string) =>
+    Object.assign(new Error(code), {
+      response: { status, data: { error: { code } } },
+    });
+
+  it('recognises only the typed FILE.NOT_READY 409', () => {
+    expect(isFileNotReadyError(apiError(409, 'FILE.NOT_READY'))).toBe(true);
+    expect(isFileNotReadyError(apiError(409, 'FILE.ALREADY_ATTACHED'))).toBe(false);
+    expect(isFileNotReadyError(apiError(422, 'FILE.NOT_READY'))).toBe(false);
+    expect(isFileNotReadyError(new Error('network'))).toBe(false);
+    expect(isFileNotReadyError(null)).toBe(false);
+  });
+
+  it('returns the first success without waiting', async () => {
+    const wait = vi.fn(async () => undefined);
+    await expect(attachWhenReady(async () => 'ok', [5], wait)).resolves.toBe('ok');
+    expect(wait).not.toHaveBeenCalled();
+  });
+
+  it('retries FILE.NOT_READY on the given backoff, then resolves', async () => {
+    const wait = vi.fn(async (_ms: number) => undefined);
+    let calls = 0;
+    const result = await attachWhenReady(
+      async () => {
+        calls += 1;
+        if (calls < 3) throw apiError(409, 'FILE.NOT_READY');
+        return 'attached';
+      },
+      [10, 20, 30],
+      wait,
+    );
+    expect(result).toBe('attached');
+    expect(wait.mock.calls.map(([ms]) => ms)).toEqual([10, 20]);
+  });
+
+  it('gives up with FileNotReadyError after the bounded wait', async () => {
+    const wait = vi.fn(async () => undefined);
+    const attach = vi.fn(async () => {
+      throw apiError(409, 'FILE.NOT_READY');
+    });
+    await expect(attachWhenReady(attach, [1, 1], wait)).rejects.toBeInstanceOf(
+      FileNotReadyError,
+    );
+    expect(attach).toHaveBeenCalledTimes(3);
+  });
+
+  it('surfaces every other failure immediately', async () => {
+    for (const failure of [
+      apiError(422, 'FILE.REJECTED'),
+      apiError(409, 'FILE.ALREADY_ATTACHED'),
+      apiError(404, 'FILE.NOT_FOUND'),
+      new Error('network down'),
+    ]) {
+      const attach = vi.fn(async () => {
+        throw failure;
+      });
+      await expect(attachWhenReady(attach, [1], vi.fn())).rejects.toBe(failure);
+      expect(attach).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('bounds the default wait to a short, finite schedule', () => {
+    expect(ATTACH_READY_DELAYS_MS.length).toBeGreaterThan(0);
+    expect(ATTACH_READY_DELAYS_MS.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(30_000);
   });
 });

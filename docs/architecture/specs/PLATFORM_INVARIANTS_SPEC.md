@@ -4733,7 +4733,14 @@ author could mint a read capability for, or by deleting the material destroy,
 any object in the tenant.
 
 **Enforced by:** `backend/src/files/file-binding.helper.spec.ts`,
-`backend/src/files/file-evidence-links.helper.spec.ts` and the real-PostgreSQL
+`backend/src/files/file-evidence-links.helper.spec.ts`,
+`backend/src/assignments/assignment-evidence.helper.spec.ts`,
+`backend/src/assignments/assignment-file-uploads.service.spec.ts`,
+`backend/src/assignments/assignment-file-uploads.controller.spec.ts`,
+`backend/src/assignments/assignment-files.service.spec.ts`,
+`backend/src/assignments/assignment-submissions-read.service.spec.ts`,
+`apps/portal/src/tests/lib/storage/storageService.test.ts`,
+`apps/portal/src/tests/lib/api/assignments.test.ts` and the real-PostgreSQL
 suite `backend/src/files/file-ingest-lifecycle.postgres.integration.spec.ts`.
 
 ---

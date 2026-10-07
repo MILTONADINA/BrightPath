@@ -2,33 +2,42 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
   ForbiddenException,
-  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  AssignmentFileUploadsService,
-  UploadedFileLike,
-} from './assignment-file-uploads.service';
+import { AssignmentFileUploadsService } from './assignment-file-uploads.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseService } from '../supabase/supabase.service';
+import { FilesScanService } from '../files/files-scan.service';
+import { FileIngestState } from '../files/file-ingest-state';
+import { FileBindingType } from '../files/file-binding.helper';
 
-function makeFile(overrides: Partial<UploadedFileLike> = {}): UploadedFileLike {
-  const buffer = overrides.buffer ?? Buffer.from('hello world');
+const FILE_ID = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
+const CANONICAL_PATH = 't1/assignment/2026/0f0e.pdf';
+
+function usableRecord(over: Record<string, unknown> = {}) {
   return {
-    originalname: 'my report!.pdf',
-    mimetype: 'application/pdf',
-    buffer,
-    size: buffer.length,
-    ...overrides,
+    id: FILE_ID,
+    tenant_id: 't1',
+    path: CANONICAL_PATH,
+    file_name: 'my report.pdf',
+    mime_type: 'application/pdf',
+    size_bytes: BigInt(11),
+    object_etag: '"etag"',
+    ingest_state: FileIngestState.USABLE,
+    scan_attempts: 1,
+    scan_started_at: null,
+    ...over,
   };
 }
 
+/**
+ * INV-STORAGE-006: assignment/submission evidence is attached by the opaque
+ * id of the caller's own USABLE canonical upload. Resource authorization
+ * always runs first and a denied caller never reaches the file lookup.
+ */
 describe('AssignmentFileUploadsService', () => {
   let service: AssignmentFileUploadsService;
   let prisma: any;
-  let upload: jest.Mock;
-  let getPublicUrl: jest.Mock;
-  let remove: jest.Mock;
+  let scan: { reconcileFile: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -74,24 +83,26 @@ describe('AssignmentFileUploadsService', () => {
           .fn()
           .mockResolvedValue({ department_id: 'dept-science' }),
       },
-      assignment_files: { create: jest.fn() },
-      submission_files: { create: jest.fn() },
+      file_records: {
+        findFirst: jest.fn().mockResolvedValue(usableRecord()),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      assignment_files: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+      submission_files: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
     };
-    upload = jest.fn().mockResolvedValue({ error: null });
-    getPublicUrl = jest
-      .fn()
-      .mockReturnValue({ data: { publicUrl: 'http://cdn/obj' } });
-    remove = jest.fn().mockResolvedValue({ error: null });
-    const supabase = {
-      getClient: () => ({
-        storage: { from: () => ({ upload, getPublicUrl, remove }) },
-      }),
-    };
+    prisma.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));
+    scan = { reconcileFile: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AssignmentFileUploadsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: SupabaseService, useValue: supabase },
+        { provide: FilesScanService, useValue: scan },
       ],
     }).compile();
     service = module.get(AssignmentFileUploadsService);
@@ -99,313 +110,260 @@ describe('AssignmentFileUploadsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  describe('uploadAssignmentFile', () => {
-    it('stores the file under a tenant-scoped path and returns the DTO', async () => {
+  function expectNoFileWork() {
+    expect(prisma.file_records.findFirst).not.toHaveBeenCalled();
+    expect(prisma.file_records.updateMany).not.toHaveBeenCalled();
+    expect(prisma.assignment_files.create).not.toHaveBeenCalled();
+    expect(prisma.submission_files.create).not.toHaveBeenCalled();
+  }
+
+  describe('attachAssignmentFile', () => {
+    beforeEach(() => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.assignment_files.create.mockImplementation(
+        ({ data }: { data: Record<string, unknown> }) => ({
+          id: 'f1',
+          file_name: data.file_name,
+          file_size: data.file_size,
+          mime_type: data.mime_type,
+        }),
+      );
+    });
+
+    it('binds the caller-owned usable upload and records its canonical key, returning no path or URL', async () => {
       prisma.lms_assignments.findFirst.mockResolvedValue({
         id: 'a1',
         created_by: 'u1',
       });
-      prisma.assignment_files.create.mockResolvedValue({
-        id: 'f1',
-        file_name: 'my_report_.pdf',
-        file_size: 11,
-        mime_type: 'application/pdf',
-      });
 
-      const result = await service.uploadAssignmentFile('u1', 'a1', makeFile());
+      const result = await service.attachAssignmentFile('u1', 'a1', FILE_ID);
 
-      expect(prisma.lms_assignments.findFirst).toHaveBeenCalledWith({
-        where: { id: 'a1', tenant_id: 't1' },
-        select: {
-          id: true,
-          created_by: true,
-          class_id: true,
-          subject_id: true,
-        },
-      });
-      const path = upload.mock.calls[0][0] as string;
-      expect(path.startsWith('t1/assignments/a1/')).toBe(true);
-      expect(path.endsWith('-my_report_.pdf')).toBe(true);
+      expect(prisma.file_records.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: FILE_ID,
+            tenant_id: 't1',
+            uploaded_by: 'u1',
+            category: 'assignment',
+            deleted_at: null,
+          },
+        }),
+      );
+      expect(prisma.file_records.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            entity_type: FileBindingType.ASSIGNMENT,
+            entity_id: 'a1',
+          },
+        }),
+      );
       expect(prisma.assignment_files.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
+        data: {
           tenant_id: 't1',
           assignment_id: 'a1',
-          file_name: 'my_report_.pdf',
+          file_name: 'my report.pdf',
+          file_path: CANONICAL_PATH,
           file_size: 11,
           mime_type: 'application/pdf',
           uploaded_by: 'u1',
-        }),
+        },
         select: { id: true, file_name: true, file_size: true, mime_type: true },
       });
       expect(result).toEqual({
         id: 'f1',
-        name: 'my_report_.pdf',
-        url: 'http://cdn/obj',
+        fileId: FILE_ID,
+        name: 'my report.pdf',
         type: 'application/pdf',
         size: 11,
+        ingestState: FileIngestState.USABLE,
       });
+      expect(JSON.stringify(result)).not.toContain(CANONICAL_PATH);
     });
 
-    it('rejects a plain teacher attaching content to another teacher assignment', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    it('replays an attach onto the existing row instead of creating a second', async () => {
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
+      prisma.assignment_files.findFirst.mockResolvedValue({
+        id: 'existing',
+        file_name: 'my report.pdf',
+        file_size: 11,
+        mime_type: 'application/pdf',
+      });
+
+      const result = await service.attachAssignmentFile('u1', 'a1', FILE_ID);
+
+      expect(result.id).toBe('existing');
+      expect(prisma.assignment_files.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          assignment_id: 'a1',
+          file_path: CANONICAL_PATH,
+        },
+        select: { id: true, file_name: true, file_size: true, mime_type: true },
+      });
+      expect(prisma.assignment_files.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a plain teacher attaching to another teacher assignment before any file work', async () => {
       prisma.lms_assignments.findFirst.mockResolvedValue({
         id: 'assignment-owned-by-b',
         created_by: 'teacher-b',
       });
-      prisma.assignment_files.create.mockResolvedValue({
-        id: 'attacker-file',
-        file_name: 'my_report_.pdf',
-        file_size: 11,
-        mime_type: 'application/pdf',
-      });
-
       await expect(
-        service.uploadAssignmentFile(
+        service.attachAssignmentFile(
           'teacher-a',
           'assignment-owned-by-b',
-          makeFile(),
+          FILE_ID,
           ['teacher'],
         ),
       ).rejects.toBeInstanceOf(ForbiddenException);
-
-      expect(upload).toHaveBeenCalledTimes(0);
-      expect(prisma.assignment_files.create).toHaveBeenCalledTimes(0);
+      expectNoFileWork();
     });
 
-    it('preserves a plain teacher upload to their own assignment', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    it('preserves a plain teacher attach to their own assignment', async () => {
       prisma.lms_assignments.findFirst.mockResolvedValue({
         id: 'assignment-owned-by-a',
         created_by: 'teacher-a',
       });
-      prisma.assignment_files.create.mockResolvedValue({
-        id: 'owner-file',
-        file_name: 'my_report_.pdf',
-        file_size: 11,
-        mime_type: 'application/pdf',
-      });
-
-      const result = await service.uploadAssignmentFile(
+      const result = await service.attachAssignmentFile(
         'teacher-a',
         'assignment-owned-by-a',
-        makeFile(),
+        FILE_ID,
         ['teacher'],
       );
-
-      expect(result).toEqual({
-        id: 'owner-file',
-        name: 'my_report_.pdf',
-        url: 'http://cdn/obj',
-        type: 'application/pdf',
-        size: 11,
-      });
-      expect(prisma.assignment_files.create).toHaveBeenCalledTimes(1);
+      expect(result.fileId).toBe(FILE_ID);
       expect(
         prisma.assignment_files.create.mock.calls[0][0].data.assignment_id,
       ).toBe('assignment-owned-by-a');
     });
 
     it.each(['admin', 'principal'])(
-      'preserves %s upload to a foreign-owned assignment',
+      'preserves %s attach to a foreign-owned assignment',
       async (role) => {
-        prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
         prisma.lms_assignments.findFirst.mockResolvedValue({
           id: `assignment-for-${role}`,
           created_by: 'teacher-b',
         });
-        prisma.assignment_files.create.mockResolvedValue({
-          id: `${role}-file`,
-          file_name: 'my_report_.pdf',
-          file_size: 11,
-          mime_type: 'application/pdf',
-        });
-
-        const result = await service.uploadAssignmentFile(
+        await service.attachAssignmentFile(
           `${role}-user`,
           `assignment-for-${role}`,
-          makeFile(),
+          FILE_ID,
           [role],
         );
-
-        expect(result.id).toBe(`${role}-file`);
         expect(prisma.assignment_files.create).toHaveBeenCalledTimes(1);
-        expect(
-          prisma.assignment_files.create.mock.calls[0][0].data.assignment_id,
-        ).toBe(`assignment-for-${role}`);
       },
     );
 
-    it('preserves HOD upload inside the department they head', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    it('preserves HOD attach inside the department they head', async () => {
       prisma.lms_assignments.findFirst.mockResolvedValue({
         id: 'assignment-for-hod',
         created_by: 'teacher-b',
         class_id: 'class-science',
         subject_id: 'subject-science',
       });
-      prisma.assignment_files.create.mockResolvedValue({
-        id: 'hod-file',
-        file_name: 'my_report_.pdf',
-        file_size: 11,
-        mime_type: 'application/pdf',
-      });
-
-      const result = await service.uploadAssignmentFile(
+      await service.attachAssignmentFile(
         'hod-user',
         'assignment-for-hod',
-        makeFile(),
+        FILE_ID,
         ['hod'],
       );
-
-      expect(result.id).toBe('hod-file');
       expect(prisma.subjects.findFirst).toHaveBeenCalledWith({
         where: { id: 'subject-science', tenant_id: 't1' },
         select: { department_id: true },
       });
-    });
-
-    it('falls back to the request mime/size when the row lacks them', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.lms_assignments.findFirst.mockResolvedValue({
-        id: 'a1',
-        created_by: 'u1',
-      });
-      prisma.assignment_files.create.mockResolvedValue({
-        id: 'f1',
-        file_name: 'f.bin',
-        file_size: null,
-        mime_type: null,
-      });
-
-      const result = await service.uploadAssignmentFile(
-        'u1',
-        'a1',
-        makeFile({ mimetype: '', buffer: Buffer.from('abc') }),
-      );
-
-      expect(upload.mock.calls[0][2]).toEqual({
-        contentType: 'application/octet-stream',
-        upsert: false,
-      });
-      expect(result.type).toBe('application/octet-stream');
-      expect(result.size).toBe(3);
-    });
-
-    it('sanitises a script-capable stored Content-Type (stored-XSS guard)', async () => {
-      // `uploads` is a public bucket; a text/html (or svg) object would execute
-      // inline on the storage origin. It must be stored + recorded as a
-      // non-rendering octet-stream.
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.lms_assignments.findFirst.mockResolvedValue({
-        id: 'a1',
-        created_by: 'u1',
-      });
-      prisma.assignment_files.create.mockResolvedValue({
-        id: 'f1',
-        file_name: 'evil.html',
-        file_size: 5,
-        mime_type: 'application/octet-stream',
-      });
-      await service.uploadAssignmentFile(
-        'u1',
-        'a1',
-        makeFile({ mimetype: 'text/html', originalname: 'evil.html' }),
-      );
-      expect(upload.mock.calls[0][2].contentType).toBe(
-        'application/octet-stream',
-      );
-      // the persisted mime_type is the sanitised type, not the raw text/html
-      expect(
-        prisma.assignment_files.create.mock.calls[0][0].data.mime_type,
-      ).toBe('application/octet-stream');
-    });
-
-    it('throws BadRequest when no file is provided', async () => {
-      await expect(
-        service.uploadAssignmentFile('u1', 'a1', undefined),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
-    });
-
-    it('throws BadRequest when the file exceeds the size limit', async () => {
-      const big = { ...makeFile(), size: 60 * 1024 * 1024 };
-      await expect(
-        service.uploadAssignmentFile('u1', 'a1', big),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.assignment_files.create).toHaveBeenCalledTimes(1);
     });
 
     it('throws BadRequest when the user has no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
       await expect(
-        service.uploadAssignmentFile('u1', 'a1', makeFile()),
+        service.attachAssignmentFile('u1', 'a1', FILE_ID),
       ).rejects.toBeInstanceOf(BadRequestException);
+      expectNoFileWork();
     });
 
     it('throws NotFound when the assignment is not in the tenant', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.lms_assignments.findFirst.mockResolvedValue(null);
       await expect(
-        service.uploadAssignmentFile('u1', 'a1', makeFile()),
+        service.attachAssignmentFile('u1', 'a1', FILE_ID),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(upload).not.toHaveBeenCalled();
+      expectNoFileWork();
     });
 
-    it('throws InternalServerError when storage upload fails', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    it.each([
+      ["someone else's or a missing upload", null, 'FILE.NOT_FOUND'],
+      [
+        'an upload still awaiting inspection',
+        usableRecord({
+          ingest_state: FileIngestState.SCAN_PENDING,
+          scan_started_at: new Date(),
+        }),
+        'FILE.NOT_READY',
+      ],
+      [
+        'a rejected upload',
+        usableRecord({ ingest_state: FileIngestState.REJECTED }),
+        'FILE.REJECTED',
+      ],
+    ])('never attaches %s', async (_label, record, code) => {
       prisma.lms_assignments.findFirst.mockResolvedValue({
         id: 'a1',
         created_by: 'u1',
       });
-      upload.mockResolvedValue({ error: { message: 'boom' } });
+      prisma.file_records.findFirst.mockResolvedValue(record);
       await expect(
-        service.uploadAssignmentFile('u1', 'a1', makeFile()),
-      ).rejects.toBeInstanceOf(InternalServerErrorException);
+        service.attachAssignmentFile('u1', 'a1', FILE_ID),
+      ).rejects.toMatchObject({ code });
+      expect(prisma.file_records.updateMany).not.toHaveBeenCalled();
       expect(prisma.assignment_files.create).not.toHaveBeenCalled();
     });
 
-    it('removes the just-uploaded blob when the file insert fails (no orphan)', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    it('runs one bounded inspection for a quarantined upload before attaching', async () => {
       prisma.lms_assignments.findFirst.mockResolvedValue({
         id: 'a1',
         created_by: 'u1',
       });
-      prisma.assignment_files.create.mockRejectedValue(new Error('db down'));
-      await expect(
-        service.uploadAssignmentFile('u1', 'a1', makeFile()),
-      ).rejects.toThrow('db down');
-      const uploadedPath = upload.mock.calls[0][0] as string;
-      expect(remove).toHaveBeenCalledWith([uploadedPath]);
-    });
-
-    it('sanitises an all-illegal filename to "file"', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.lms_assignments.findFirst.mockResolvedValue({
-        id: 'a1',
-        created_by: 'u1',
-      });
-      prisma.assignment_files.create.mockResolvedValue({
-        id: 'f1',
-        file_name: 'file',
-        file_size: 1,
-        mime_type: 'text/plain',
-      });
-      await service.uploadAssignmentFile(
-        'u1',
-        'a1',
-        makeFile({ originalname: '***', mimetype: 'text/plain' }),
-      );
-      expect(prisma.assignment_files.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ file_name: 'file' }),
+      prisma.file_records.findFirst.mockResolvedValue(
+        usableRecord({
+          ingest_state: FileIngestState.QUARANTINED,
+          scan_attempts: 0,
         }),
       );
+      scan.reconcileFile.mockResolvedValue(FileIngestState.USABLE);
+      await service.attachAssignmentFile('u1', 'a1', FILE_ID);
+      expect(scan.reconcileFile).toHaveBeenCalledTimes(1);
+      expect(prisma.assignment_files.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses a file already bound to another resource without writing a row', async () => {
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
+      prisma.file_records.updateMany.mockResolvedValue({ count: 0 });
+      await expect(
+        service.attachAssignmentFile('u1', 'a1', FILE_ID),
+      ).rejects.toMatchObject({ code: 'FILE.ALREADY_ATTACHED' });
+      expect(prisma.assignment_files.create).not.toHaveBeenCalled();
     });
   });
 
-  describe('uploadSubmissionFile', () => {
-    it('attaches a file for a staff caller (no student row)', async () => {
+  describe('attachSubmissionFile', () => {
+    beforeEach(() => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.submission_files.create.mockImplementation(
+        ({ data }: { data: Record<string, unknown> }) => ({
+          id: 'sf1',
+          file_name: data.file_name,
+          file_size: data.file_size,
+          mime_type: data.mime_type,
+        }),
+      );
+    });
+
+    it('attaches for a staff caller and binds to the submission', async () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue({
         student_id: 's9',
         lms_assignments: {
@@ -415,114 +373,80 @@ describe('AssignmentFileUploadsService', () => {
         },
       });
       prisma.students.findFirst.mockResolvedValue(null);
-      prisma.submission_files.create.mockResolvedValue({
-        id: 'sf1',
-        file_name: 'my_report_.pdf',
-        file_size: 11,
-        mime_type: 'application/pdf',
-      });
 
-      const result = await service.uploadSubmissionFile(
-        'u1',
-        'sub1',
-        makeFile(),
-        ['admin'],
+      const result = await service.attachSubmissionFile('u1', 'sub1', FILE_ID, [
+        'admin',
+      ]);
+
+      expect(prisma.file_records.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            entity_type: FileBindingType.ASSIGNMENT_SUBMISSION,
+            entity_id: 'sub1',
+          },
+        }),
       );
-
-      const path = upload.mock.calls[0][0] as string;
-      expect(path.startsWith('t1/submissions/sub1/')).toBe(true);
       expect(prisma.submission_files.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
+        data: {
           tenant_id: 't1',
           submission_id: 'sub1',
-          file_name: 'my_report_.pdf',
-        }),
+          file_name: 'my report.pdf',
+          file_path: CANONICAL_PATH,
+          file_size: 11,
+          mime_type: 'application/pdf',
+        },
         select: { id: true, file_name: true, file_size: true, mime_type: true },
       });
-      expect(result.id).toBe('sf1');
+      expect(result).toMatchObject({ id: 'sf1', fileId: FILE_ID });
     });
 
     it('allows a student to attach to their own submission', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
         student_id: 's1',
         status: 'submitted',
       });
       prisma.students.findFirst.mockResolvedValue({ id: 's1' });
-      prisma.submission_files.create.mockResolvedValue({
-        id: 'sf1',
-        file_name: 'f.pdf',
-        file_size: 11,
-        mime_type: 'application/pdf',
-      });
-      const result = await service.uploadSubmissionFile(
-        'u1',
-        'sub1',
-        makeFile(),
-      );
+      const result = await service.attachSubmissionFile('u1', 'sub1', FILE_ID);
       expect(result.id).toBe('sf1');
     });
 
-    it('rejects a student upload after the submission is graded', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    it('rejects a student attach after the submission is graded, before any file work', async () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue({
         student_id: 'student-graded',
         status: 'graded',
       });
       prisma.students.findFirst.mockResolvedValue({ id: 'student-graded' });
-      prisma.submission_files.create.mockResolvedValue({
-        id: 'replacement-evidence',
-        file_name: 'replacement.pdf',
-        file_size: 11,
-        mime_type: 'application/pdf',
-      });
-
       await expect(
-        service.uploadSubmissionFile(
+        service.attachSubmissionFile(
           'graded-student-user',
           'graded-submission',
-          makeFile(),
+          FILE_ID,
           ['student'],
         ),
       ).rejects.toThrow(
         'Graded submission attachments can no longer be changed',
       );
-
-      expect(upload).toHaveBeenCalledTimes(0);
-      expect(prisma.submission_files.create).toHaveBeenCalledTimes(0);
+      expectNoFileWork();
     });
 
-    it('preserves a student upload after staff returns work for revision', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    it('preserves a student attach after staff returns work for revision', async () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue({
         student_id: 'student-revising',
         status: 'returned',
       });
       prisma.students.findFirst.mockResolvedValue({ id: 'student-revising' });
-      prisma.submission_files.create.mockResolvedValue({
-        id: 'revision-evidence',
-        file_name: 'my_report_.pdf',
-        file_size: 11,
-        mime_type: 'application/pdf',
-      });
-
-      const result = await service.uploadSubmissionFile(
+      await service.attachSubmissionFile(
         'revising-student-user',
         'returned-submission',
-        makeFile(),
+        FILE_ID,
         ['student'],
       );
-
-      expect(result.id).toBe('revision-evidence');
-      expect(upload).toHaveBeenCalledTimes(1);
-      expect(prisma.submission_files.create).toHaveBeenCalledTimes(1);
       expect(
         prisma.submission_files.create.mock.calls[0][0].data.submission_id,
       ).toBe('returned-submission');
     });
 
-    it('preserves an authorized teacher upload to a graded submission', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    it('preserves an authorized teacher attach to a graded submission', async () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue({
         student_id: 'student-graded',
         status: 'graded',
@@ -533,40 +457,27 @@ describe('AssignmentFileUploadsService', () => {
         },
       });
       prisma.students.findFirst.mockResolvedValue(null);
-      prisma.submission_files.create.mockResolvedValue({
-        id: 'staff-feedback-evidence',
-        file_name: 'my_report_.pdf',
-        file_size: 11,
-        mime_type: 'application/pdf',
-      });
-
-      const result = await service.uploadSubmissionFile(
+      await service.attachSubmissionFile(
         'owner-teacher',
         'graded-submission',
-        makeFile(),
+        FILE_ID,
         ['teacher'],
       );
-
-      expect(result.id).toBe('staff-feedback-evidence');
-      expect(upload).toHaveBeenCalledTimes(1);
       expect(prisma.submission_files.create).toHaveBeenCalledTimes(1);
     });
 
-    it('blocks a student attaching to another student submission (IDOR)', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    it('blocks a student attaching to another student submission (IDOR) before any file work', async () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue({
         student_id: 's2',
       });
       prisma.students.findFirst.mockResolvedValue({ id: 's1' });
       await expect(
-        service.uploadSubmissionFile('u1', 'sub1', makeFile()),
+        service.attachSubmissionFile('u1', 'sub1', FILE_ID),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(upload).not.toHaveBeenCalled();
-      expect(prisma.submission_files.create).not.toHaveBeenCalled();
+      expectNoFileWork();
     });
 
-    it('blocks an unrelated plain teacher before uploading a submission file', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    it('blocks an unrelated plain teacher before any file work', async () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue({
         student_id: 's9',
         lms_assignments: {
@@ -577,53 +488,37 @@ describe('AssignmentFileUploadsService', () => {
       });
       prisma.students.findFirst.mockResolvedValue(null);
       prisma.class_subjects.findFirst.mockResolvedValue(null);
-      prisma.submission_files.create.mockResolvedValue({
-        id: 'sf1',
-        file_name: 'my_report_.pdf',
-        file_size: 11,
-        mime_type: 'application/pdf',
-      });
-
       await expect(
-        service.uploadSubmissionFile('plain-teacher', 'sub1', makeFile(), [
+        service.attachSubmissionFile('plain-teacher', 'sub1', FILE_ID, [
           'teacher',
         ]),
       ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(upload).not.toHaveBeenCalled();
+      expectNoFileWork();
+    });
+
+    it('replays a submission attach onto the existing row', async () => {
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 's1',
+        status: 'submitted',
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.submission_files.findFirst.mockResolvedValue({
+        id: 'existing-sf',
+        file_name: 'my report.pdf',
+        file_size: 11,
+        mime_type: 'application/pdf',
+      });
+      const result = await service.attachSubmissionFile('u1', 'sub1', FILE_ID);
+      expect(result.id).toBe('existing-sf');
       expect(prisma.submission_files.create).not.toHaveBeenCalled();
     });
 
-    it('removes the just-uploaded blob when the file insert fails (no orphan)', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.assignment_submissions.findFirst.mockResolvedValue({
-        student_id: 's9',
-        lms_assignments: {
-          created_by: 'another-teacher',
-          class_id: 'c1',
-          subject_id: 'subject-1',
-        },
-      });
-      prisma.students.findFirst.mockResolvedValue(null);
-      prisma.submission_files.create.mockRejectedValue(new Error('db down'));
-      await expect(
-        service.uploadSubmissionFile('u1', 'sub1', makeFile(), ['admin']),
-      ).rejects.toThrow('db down');
-      const uploadedPath = upload.mock.calls[0][0] as string;
-      expect(remove).toHaveBeenCalledWith([uploadedPath]);
-    });
-
     it('throws NotFound when the submission is not in the tenant', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue(null);
       await expect(
-        service.uploadSubmissionFile('u1', 'sub1', makeFile()),
+        service.attachSubmissionFile('u1', 'sub1', FILE_ID),
       ).rejects.toBeInstanceOf(NotFoundException);
-    });
-
-    it('throws BadRequest when no file is provided', async () => {
-      await expect(
-        service.uploadSubmissionFile('u1', 'sub1', undefined),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      expectNoFileWork();
     });
   });
 });

@@ -31,8 +31,8 @@ import {
   submitAssignment,
   gradeSubmission,
   returnSubmission,
-  uploadAssignmentFile,
-  uploadSubmissionFile,
+  attachAssignmentFile,
+  attachSubmissionFile,
   deleteAssignmentFile,
   deleteSubmissionFile,
   fetchTeacherAssignmentsWithTenant,
@@ -271,28 +271,24 @@ describe('assignments API', () => {
   // FILES
   // ============================
 
-  describe('uploadAssignmentFile', () => {
-    it('should POST FormData to /assignments/:id/files', async () => {
-      const file = new File(['content'], 'test.pdf');
-      mockPost.mockResolvedValue({ data: { id: 'f1', file_name: 'test.pdf' } });
-      const result = await uploadAssignmentFile('a1', file);
-      expect(mockPost).toHaveBeenCalledWith('/assignments/a1/files', expect.any(FormData), {
-        headers: { 'Content-Type': 'multipart/form-data' },
+  describe('attachAssignmentFile (INV-STORAGE-006)', () => {
+    it('POSTs only the opaque file id as JSON — no bytes, no path', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'f1', fileId: 'file-1' } });
+      const result = await attachAssignmentFile('a1', 'file-1');
+      expect(mockPost).toHaveBeenCalledWith('/assignments/a1/files', {
+        fileId: 'file-1',
       });
-      expect(result.file_name).toBe('test.pdf');
+      expect(result.fileId).toBe('file-1');
     });
   });
 
-  describe('uploadSubmissionFile', () => {
-    it('should POST FormData to /assignments/submissions/:id/files', async () => {
-      const file = new File(['content'], 'answer.pdf');
-      mockPost.mockResolvedValue({ data: { id: 'f1' } });
-      await uploadSubmissionFile('sub1', file);
-      expect(mockPost).toHaveBeenCalledWith(
-        '/assignments/submissions/sub1/files',
-        expect.any(FormData),
-        { headers: { 'Content-Type': 'multipart/form-data' } }
-      );
+  describe('attachSubmissionFile (INV-STORAGE-006)', () => {
+    it('POSTs only the opaque file id as JSON to the submission route', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'sf1', fileId: 'file-2' } });
+      await attachSubmissionFile('sub1', 'file-2');
+      expect(mockPost).toHaveBeenCalledWith('/assignments/submissions/sub1/files', {
+        fileId: 'file-2',
+      });
     });
   });
 
@@ -489,8 +485,29 @@ describe('assignments API', () => {
     });
   });
 
-  describe('uploadFileToStorage (domain multipart persistence)', () => {
+  describe('uploadFileToStorage (canonical lifecycle + attach, INV-STORAGE-006)', () => {
     let fetchSpy: ReturnType<typeof vi.spyOn>;
+    const notReady = Object.assign(new Error('409'), {
+      response: { status: 409, data: { error: { code: 'FILE.NOT_READY' } } },
+    });
+
+    function armUpload(attach: (path: string, body: unknown) => unknown) {
+      mockPost.mockImplementation(async (path: string, body: unknown) => {
+        if (path === '/files/upload-url') {
+          return {
+            data: {
+              reservationId: 'res-1',
+              uploadUrl: 'https://storage.example/upload?token=t',
+              expiresIn: 600,
+            },
+          };
+        }
+        if (path === '/files/confirm') {
+          return { data: { id: 'file-1', ingestState: 'quarantined' } };
+        }
+        return attach(path, body);
+      });
+    }
 
     beforeEach(() => {
       fetchSpy = vi
@@ -500,70 +517,81 @@ describe('assignments API', () => {
 
     afterEach(() => {
       fetchSpy.mockRestore();
+      vi.useRealTimers();
     });
 
-    it('routes assignment attachments through the assignment multipart endpoint', async () => {
+    it('reserves, PUTs, confirms without an entity binding, then attaches the opaque id to the assignment', async () => {
       const file = new File(['data'], 'doc.pdf', { type: 'application/pdf' });
-      mockPost.mockResolvedValue({
-        data: {
-          id: 'f1',
-          name: 'doc.pdf',
-          url: 'https://cdn.example.com/doc.pdf',
-          type: 'application/pdf',
-          size: 4,
-        },
-      });
+      armUpload(async () => ({
+        data: { id: 'af1', fileId: 'file-1', name: 'doc.pdf', type: 'application/pdf', size: 4, ingestState: 'usable' },
+      }));
 
       const result = await uploadFileToStorage(file, 'assignment', 'a1');
 
-      expect(mockPost).toHaveBeenCalledTimes(1);
-      expect(mockPost).toHaveBeenCalledWith('/assignments/a1/files', expect.any(FormData), {
-        headers: { 'Content-Type': 'multipart/form-data' },
+      expect(mockPost.mock.calls.map(([path]) => path)).toEqual([
+        '/files/upload-url',
+        '/files/confirm',
+        '/assignments/a1/files',
+      ]);
+      expect(mockPost.mock.calls[0][1]).toMatchObject({ category: 'assignment' });
+      expect(mockPost.mock.calls[1][1]).toEqual({
+        reservationId: 'res-1',
+        category: 'assignment',
+        entityType: undefined,
+        entityId: undefined,
       });
-      const formData = mockPost.mock.calls[0][1] as FormData;
-      expect((formData.get('file') as File).name).toBe('doc.pdf');
-      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/files/upload-url');
-      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/files/confirm');
-      expect(fetchSpy).not.toHaveBeenCalled();
-      expect(result).toEqual({
-        id: 'f1',
-        url: 'https://cdn.example.com/doc.pdf',
-        fileName: 'doc.pdf',
-        fileSize: 4,
-      });
+      expect(mockPost.mock.calls[2][1]).toEqual({ fileId: 'file-1' });
+      expect(fetchSpy).toHaveBeenCalledWith('https://storage.example/upload?token=t', expect.objectContaining({ method: 'PUT' }));
+      expect(result).toEqual({ id: 'af1', fileId: 'file-1', fileName: 'doc.pdf', fileSize: 4 });
+      expect(mockPost.mock.calls.some(([, body]) => body instanceof FormData)).toBe(false);
     });
 
-    it('routes submission attachments through the submission multipart endpoint', async () => {
+    it('attaches to the submission route for submission evidence', async () => {
       const file = new File(['x'], 'ans.pdf', { type: 'application/pdf' });
-      mockPost.mockResolvedValue({
-        data: {
-          id: 'f2',
-          name: 'ans.pdf',
-          url: 'https://cdn.example.com/ans.pdf',
-          type: 'application/pdf',
-          size: 1,
-        },
-      });
+      armUpload(async () => ({
+        data: { id: 'sf1', fileId: 'file-1', name: 'ans.pdf', type: 'application/pdf', size: 1, ingestState: 'usable' },
+      }));
 
-      const result = await uploadFileToStorage(file, 'submission', 'sub1');
+      await uploadFileToStorage(file, 'submission', 'sub1');
 
-      expect(mockPost).toHaveBeenCalledTimes(1);
-      expect(mockPost).toHaveBeenCalledWith(
+      expect(mockPost.mock.calls[mockPost.mock.calls.length - 1]).toEqual([
         '/assignments/submissions/sub1/files',
-        expect.any(FormData),
-        { headers: { 'Content-Type': 'multipart/form-data' } }
-      );
-      const formData = mockPost.mock.calls[0][1] as FormData;
-      expect((formData.get('file') as File).name).toBe('ans.pdf');
-      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/files/upload-url');
-      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/files/confirm');
-      expect(fetchSpy).not.toHaveBeenCalled();
-      expect(result).toEqual({
-        id: 'f2',
-        url: 'https://cdn.example.com/ans.pdf',
-        fileName: 'ans.pdf',
-        fileSize: 1,
+        { fileId: 'file-1' },
+      ]);
+    });
+
+    it('waits out FILE.NOT_READY on a bounded backoff, then attaches once inspection finished', async () => {
+      vi.useFakeTimers();
+      const file = new File(['x'], 'ans.pdf', { type: 'application/pdf' });
+      let attempts = 0;
+      armUpload(async () => {
+        attempts += 1;
+        if (attempts < 3) throw notReady;
+        return { data: { id: 'sf1', fileId: 'file-1', name: 'ans.pdf', type: 'application/pdf', size: 1, ingestState: 'usable' } };
       });
+
+      const pending = uploadFileToStorage(file, 'submission', 'sub1');
+      await vi.advanceTimersByTimeAsync(1000 + 2000);
+      await expect(pending).resolves.toMatchObject({ id: 'sf1' });
+      expect(attempts).toBe(3);
+      // One reservation, one PUT, one confirm — only the attach was retried.
+      expect(mockPost.mock.calls.filter(([path]) => path === '/files/upload-url')).toHaveLength(1);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('never retries a rejected upload', async () => {
+      const file = new File(['x'], 'ans.pdf', { type: 'application/pdf' });
+      const rejected = Object.assign(new Error('422'), {
+        response: { status: 422, data: { error: { code: 'FILE.REJECTED' } } },
+      });
+      let attempts = 0;
+      armUpload(async () => {
+        attempts += 1;
+        throw rejected;
+      });
+
+      await expect(uploadFileToStorage(file, 'submission', 'sub1')).rejects.toBe(rejected);
+      expect(attempts).toBe(1);
     });
   });
 

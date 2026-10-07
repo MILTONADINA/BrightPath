@@ -45452,7 +45452,7 @@
     },
     "/api/v1/assignments/{assignmentId}/files": {
       "post": {
-        "operationId": "AssignmentFileUploadsController_uploadAssignmentFile",
+        "operationId": "AssignmentFileUploadsController_attachAssignmentFile",
         "parameters": [
           {
             "name": "assignmentId",
@@ -45467,25 +45467,54 @@
         "requestBody": {
           "required": true,
           "content": {
-            "multipart/form-data": {
+            "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "file"
-                ],
-                "properties": {
-                  "file": {
-                    "type": "string",
-                    "format": "binary"
-                  }
-                }
+                "$ref": "#/components/schemas/AttachUploadedFileDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AttachedEvidenceResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource, or the caller's upload, not found"
+          },
+          "409": {
+            "description": "FILE.NOT_READY (retry after inspection) or FILE.ALREADY_ATTACHED"
+          },
+          "422": {
+            "description": "FILE.REJECTED — the upload failed inspection"
           }
         },
         "security": [
@@ -45493,7 +45522,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Upload an attachment for an assignment",
+        "summary": "Attach an uploaded file to an assignment",
         "tags": [
           "Assignments"
         ]
@@ -45501,7 +45530,7 @@
     },
     "/api/v1/assignments/submissions/{submissionId}/files": {
       "post": {
-        "operationId": "AssignmentFileUploadsController_uploadSubmissionFile",
+        "operationId": "AssignmentFileUploadsController_attachSubmissionFile",
         "parameters": [
           {
             "name": "submissionId",
@@ -45516,25 +45545,54 @@
         "requestBody": {
           "required": true,
           "content": {
-            "multipart/form-data": {
+            "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "file"
-                ],
-                "properties": {
-                  "file": {
-                    "type": "string",
-                    "format": "binary"
-                  }
-                }
+                "$ref": "#/components/schemas/AttachUploadedFileDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AttachedEvidenceResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource, or the caller's upload, not found"
+          },
+          "409": {
+            "description": "FILE.NOT_READY (retry after inspection) or FILE.ALREADY_ATTACHED"
+          },
+          "422": {
+            "description": "FILE.REJECTED — the upload failed inspection"
           }
         },
         "security": [
@@ -45542,7 +45600,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Upload an attachment for a submission",
+        "summary": "Attach an uploaded file to a submission",
         "tags": [
           "Assignments"
         ]
@@ -45932,6 +45990,301 @@
         "summary": "Create reminder rules for an assignment",
         "tags": [
           "Assignments"
+        ]
+      }
+    },
+    "/api/v1/files/upload-url": {
+      "post": {
+        "description": "Validates file constraints (size, MIME type) for the given category and returns a presigned URL the client should PUT the file to.",
+        "operationId": "FilesController_requestUploadUrl",
+        "parameters": [
+          {
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestUploadUrlDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Presigned upload URL generated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UploadUrlResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "File size or type not allowed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
+          },
+          "500": {
+            "description": "Storage service error"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Request a presigned upload URL",
+        "tags": [
+          "Files"
+        ]
+      }
+    },
+    "/api/v1/files/confirm": {
+      "post": {
+        "description": "After the client has uploaded the file to the presigned URL, call this endpoint to verify the file exists in storage and register its metadata.",
+        "operationId": "FilesController_confirmUpload",
+        "parameters": [
+          {
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "File upload confirmed and metadata stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FileResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "403": {
+            "description": "Path does not belong to tenant\n\nSync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
+          },
+          "404": {
+            "description": "File not found in storage — upload may not have completed"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Confirm a completed file upload",
+        "tags": [
+          "Files"
+        ]
+      }
+    },
+    "/api/v1/files/{id}": {
+      "get": {
+        "description": "Returns metadata for a file record. The file must belong to the requesting tenant.",
+        "operationId": "FilesManagementController_getFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "File UUID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File metadata returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FileResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
+          },
+          "404": {
+            "description": "File not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get file metadata by ID",
+        "tags": [
+          "Files"
+        ]
+      },
+      "delete": {
+        "description": "Marks a file as deleted and hides it from every read path. The stored object is destroyed by the scheduled purge job 30 days later, so a file deleted by mistake is recoverable until then. After the purge the bytes and the metadata row are both gone permanently.",
+        "operationId": "FilesManagementController_deleteFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "File UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "File soft-deleted successfully"
+          },
+          "404": {
+            "description": "File not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Soft-delete a file",
+        "tags": [
+          "Files"
         ]
       }
     },
@@ -58889,301 +59242,6 @@
         "summary": "Get data-health check counts for the tenant",
         "tags": [
           "Admin"
-        ]
-      }
-    },
-    "/api/v1/files/upload-url": {
-      "post": {
-        "description": "Validates file constraints (size, MIME type) for the given category and returns a presigned URL the client should PUT the file to.",
-        "operationId": "FilesController_requestUploadUrl",
-        "parameters": [
-          {
-            "name": "X-Sync-User-ID",
-            "in": "header",
-            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Tenant-ID",
-            "in": "header",
-            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RequestUploadUrlDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Presigned upload URL generated successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/UploadUrlResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "File size or type not allowed"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
-          },
-          "500": {
-            "description": "Storage service error"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Request a presigned upload URL",
-        "tags": [
-          "Files"
-        ]
-      }
-    },
-    "/api/v1/files/confirm": {
-      "post": {
-        "description": "After the client has uploaded the file to the presigned URL, call this endpoint to verify the file exists in storage and register its metadata.",
-        "operationId": "FilesController_confirmUpload",
-        "parameters": [
-          {
-            "name": "X-Sync-User-ID",
-            "in": "header",
-            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Tenant-ID",
-            "in": "header",
-            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ConfirmUploadDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "File upload confirmed and metadata stored",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FileResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed"
-          },
-          "403": {
-            "description": "Path does not belong to tenant\n\nSync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
-          },
-          "404": {
-            "description": "File not found in storage — upload may not have completed"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Confirm a completed file upload",
-        "tags": [
-          "Files"
-        ]
-      }
-    },
-    "/api/v1/files/{id}": {
-      "get": {
-        "description": "Returns metadata for a file record. The file must belong to the requesting tenant.",
-        "operationId": "FilesManagementController_getFile",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "File UUID",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Sync-User-ID",
-            "in": "header",
-            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Tenant-ID",
-            "in": "header",
-            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "File metadata returned",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FileResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
-          },
-          "404": {
-            "description": "File not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get file metadata by ID",
-        "tags": [
-          "Files"
-        ]
-      },
-      "delete": {
-        "description": "Marks a file as deleted and hides it from every read path. The stored object is destroyed by the scheduled purge job 30 days later, so a file deleted by mistake is recoverable until then. After the purge the bytes and the metadata row are both gone permanently.",
-        "operationId": "FilesManagementController_deleteFile",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "File UUID",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "File soft-deleted successfully"
-          },
-          "404": {
-            "description": "File not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Soft-delete a file",
-        "tags": [
-          "Files"
         ]
       }
     },
@@ -84229,6 +84287,65 @@
           }
         }
       },
+      "AttachUploadedFileDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "description": "Opaque id of the caller's own confirmed upload (POST /files/confirm). It must be usable; FILE.NOT_READY (409) is retryable, FILE.REJECTED (422) is final, FILE.ALREADY_ATTACHED (409) means it is bound elsewhere.",
+            "format": "uuid",
+            "example": "a1b2c3d4-e5f6-4890-abcd-ef1234567890"
+          }
+        },
+        "required": [
+          "fileId"
+        ]
+      },
+      "AttachedEvidenceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Business attachment row id",
+            "format": "uuid"
+          },
+          "fileId": {
+            "type": "string",
+            "description": "Bound canonical file id",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Original file name",
+            "example": "essay.pdf"
+          },
+          "type": {
+            "type": "string",
+            "description": "MIME type",
+            "example": "application/pdf"
+          },
+          "size": {
+            "type": "number",
+            "description": "Size in bytes",
+            "example": 20480
+          },
+          "ingestState": {
+            "type": "string",
+            "description": "Always usable: only an inspected file can be attached",
+            "enum": [
+              "usable"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "fileId",
+          "name",
+          "type",
+          "size",
+          "ingestState"
+        ]
+      },
       "CreateSubmissionDto": {
         "type": "object",
         "properties": {
@@ -84360,6 +84477,237 @@
             "description": "Whether the rule fires."
           }
         }
+      },
+      "RequestUploadUrlDto": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string",
+            "description": "Original filename including extension",
+            "example": "profile-photo.jpg",
+            "maxLength": 255
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "MIME type of the file",
+            "example": "image/jpeg",
+            "maxLength": 127
+          },
+          "fileSize": {
+            "type": "number",
+            "description": "File size in bytes",
+            "example": 204800,
+            "minimum": 1,
+            "maximum": 52428800
+          },
+          "category": {
+            "type": "string",
+            "description": "Upload category determining size/type constraints",
+            "enum": [
+              "avatar",
+              "document",
+              "assignment",
+              "chat_attachment"
+            ],
+            "example": "avatar"
+          }
+        },
+        "required": [
+          "filename",
+          "mimeType",
+          "fileSize",
+          "category"
+        ]
+      },
+      "UploadUrlResponseDto": {
+        "type": "object",
+        "properties": {
+          "reservationId": {
+            "type": "string",
+            "description": "Opaque reservation id. Persist this (never the URL or path) and send it as reservationId to POST /files/confirm.",
+            "example": "a1b2c3d4-e5f6-4890-abcd-ef1234567890"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "description": "Presigned URL the client should PUT the file to",
+            "example": "https://xyz.supabase.co/storage/v1/object/upload/sign/..."
+          },
+          "expiresIn": {
+            "type": "number",
+            "description": "Seconds until the presigned URL expires",
+            "example": 600
+          }
+        },
+        "required": [
+          "reservationId",
+          "uploadUrl",
+          "expiresIn"
+        ]
+      },
+      "ConfirmUploadDto": {
+        "type": "object",
+        "properties": {
+          "reservationId": {
+            "type": "string",
+            "description": "Opaque reservation id returned by POST /files/upload-url. Preferred; the server resolves the storage path it chose at reservation time.",
+            "example": "a1b2c3d4-e5f6-4890-abcd-ef1234567890"
+          },
+          "path": {
+            "type": "string",
+            "description": "Transitional: storage path returned from the upload-url endpoint. Only for clients that checkpointed a path before reservation ids existed.",
+            "example": "tenant-123/avatar/2026/abc-def.jpg",
+            "maxLength": 512
+          },
+          "category": {
+            "type": "string",
+            "description": "File category (must match the original upload request)",
+            "enum": [
+              "avatar",
+              "document",
+              "assignment",
+              "chat_attachment"
+            ],
+            "example": "avatar"
+          },
+          "entityType": {
+            "type": "string",
+            "description": "Entity type this file is associated with (e.g. student, assignment, course)",
+            "example": "student",
+            "maxLength": 64
+          },
+          "entityId": {
+            "type": "string",
+            "description": "UUID of the entity this file is associated with",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Original file name (as uploaded by the client)",
+            "example": "transcript.pdf",
+            "maxLength": 255
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "MIME type of the uploaded file",
+            "example": "application/pdf",
+            "maxLength": 255
+          },
+          "sizeBytes": {
+            "type": "number",
+            "description": "Size of the uploaded file in bytes",
+            "example": 102400,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "category"
+        ]
+      },
+      "FileResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique file record ID",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "Tenant that owns this file",
+            "example": "tenant-abc-123"
+          },
+          "path": {
+            "type": "string",
+            "description": "Storage path within Supabase Storage",
+            "example": "tenant-123/avatar/2026/abc-def.jpg"
+          },
+          "filename": {
+            "type": "string",
+            "description": "Original filename as provided by the uploader",
+            "example": "profile-photo.jpg"
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "MIME type of the file",
+            "example": "image/jpeg"
+          },
+          "fileSize": {
+            "type": "number",
+            "description": "File size in bytes",
+            "example": 204800
+          },
+          "category": {
+            "type": "string",
+            "description": "Upload category",
+            "enum": [
+              "avatar",
+              "document",
+              "assignment",
+              "chat_attachment"
+            ],
+            "example": "avatar"
+          },
+          "url": {
+            "type": "string",
+            "description": "Storage URL for the file. Empty for new uploads — the private bucket is not world-readable; use signedUrl from GET /files/:id to download.",
+            "example": ""
+          },
+          "ingestState": {
+            "type": "string",
+            "description": "Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.",
+            "enum": [
+              "quarantined",
+              "scan_pending",
+              "usable",
+              "rejected"
+            ],
+            "example": "quarantined"
+          },
+          "signedUrl": {
+            "type": "string",
+            "description": "Short-lived signed download URL (≈1h TTL), generated per-request only after the relationship guard passes AND ingestState is usable. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.",
+            "example": "https://xyz.supabase.co/storage/v1/object/sign/uploads/...?token=..."
+          },
+          "entityType": {
+            "type": "string",
+            "description": "Entity type this file is associated with",
+            "example": "student"
+          },
+          "entityId": {
+            "type": "string",
+            "description": "UUID of the associated entity",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+          },
+          "uploadedBy": {
+            "type": "string",
+            "description": "User who uploaded the file",
+            "example": "user-uuid-123"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO 8601 timestamp of when the file was created",
+            "example": "2026-03-23T10:30:00.000Z"
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 8601 timestamp of soft-deletion (null if not deleted)",
+            "example": null
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "path",
+          "filename",
+          "mimeType",
+          "fileSize",
+          "category",
+          "url",
+          "ingestState",
+          "uploadedBy",
+          "createdAt"
+        ]
       },
       "CreateExamTimetableEntryDto": {
         "type": "object",
@@ -90826,237 +91174,6 @@
           "weekend_days",
           "work_week_start",
           "academic_year_start_month"
-        ]
-      },
-      "RequestUploadUrlDto": {
-        "type": "object",
-        "properties": {
-          "filename": {
-            "type": "string",
-            "description": "Original filename including extension",
-            "example": "profile-photo.jpg",
-            "maxLength": 255
-          },
-          "mimeType": {
-            "type": "string",
-            "description": "MIME type of the file",
-            "example": "image/jpeg",
-            "maxLength": 127
-          },
-          "fileSize": {
-            "type": "number",
-            "description": "File size in bytes",
-            "example": 204800,
-            "minimum": 1,
-            "maximum": 52428800
-          },
-          "category": {
-            "type": "string",
-            "description": "Upload category determining size/type constraints",
-            "enum": [
-              "avatar",
-              "document",
-              "assignment",
-              "chat_attachment"
-            ],
-            "example": "avatar"
-          }
-        },
-        "required": [
-          "filename",
-          "mimeType",
-          "fileSize",
-          "category"
-        ]
-      },
-      "UploadUrlResponseDto": {
-        "type": "object",
-        "properties": {
-          "reservationId": {
-            "type": "string",
-            "description": "Opaque reservation id. Persist this (never the URL or path) and send it as reservationId to POST /files/confirm.",
-            "example": "a1b2c3d4-e5f6-4890-abcd-ef1234567890"
-          },
-          "uploadUrl": {
-            "type": "string",
-            "description": "Presigned URL the client should PUT the file to",
-            "example": "https://xyz.supabase.co/storage/v1/object/upload/sign/..."
-          },
-          "expiresIn": {
-            "type": "number",
-            "description": "Seconds until the presigned URL expires",
-            "example": 600
-          }
-        },
-        "required": [
-          "reservationId",
-          "uploadUrl",
-          "expiresIn"
-        ]
-      },
-      "ConfirmUploadDto": {
-        "type": "object",
-        "properties": {
-          "reservationId": {
-            "type": "string",
-            "description": "Opaque reservation id returned by POST /files/upload-url. Preferred; the server resolves the storage path it chose at reservation time.",
-            "example": "a1b2c3d4-e5f6-4890-abcd-ef1234567890"
-          },
-          "path": {
-            "type": "string",
-            "description": "Transitional: storage path returned from the upload-url endpoint. Only for clients that checkpointed a path before reservation ids existed.",
-            "example": "tenant-123/avatar/2026/abc-def.jpg",
-            "maxLength": 512
-          },
-          "category": {
-            "type": "string",
-            "description": "File category (must match the original upload request)",
-            "enum": [
-              "avatar",
-              "document",
-              "assignment",
-              "chat_attachment"
-            ],
-            "example": "avatar"
-          },
-          "entityType": {
-            "type": "string",
-            "description": "Entity type this file is associated with (e.g. student, assignment, course)",
-            "example": "student",
-            "maxLength": 64
-          },
-          "entityId": {
-            "type": "string",
-            "description": "UUID of the entity this file is associated with",
-            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-          },
-          "fileName": {
-            "type": "string",
-            "description": "Original file name (as uploaded by the client)",
-            "example": "transcript.pdf",
-            "maxLength": 255
-          },
-          "mimeType": {
-            "type": "string",
-            "description": "MIME type of the uploaded file",
-            "example": "application/pdf",
-            "maxLength": 255
-          },
-          "sizeBytes": {
-            "type": "number",
-            "description": "Size of the uploaded file in bytes",
-            "example": 102400,
-            "minimum": 0
-          }
-        },
-        "required": [
-          "category"
-        ]
-      },
-      "FileResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Unique file record ID",
-            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-          },
-          "tenantId": {
-            "type": "string",
-            "description": "Tenant that owns this file",
-            "example": "tenant-abc-123"
-          },
-          "path": {
-            "type": "string",
-            "description": "Storage path within Supabase Storage",
-            "example": "tenant-123/avatar/2026/abc-def.jpg"
-          },
-          "filename": {
-            "type": "string",
-            "description": "Original filename as provided by the uploader",
-            "example": "profile-photo.jpg"
-          },
-          "mimeType": {
-            "type": "string",
-            "description": "MIME type of the file",
-            "example": "image/jpeg"
-          },
-          "fileSize": {
-            "type": "number",
-            "description": "File size in bytes",
-            "example": 204800
-          },
-          "category": {
-            "type": "string",
-            "description": "Upload category",
-            "enum": [
-              "avatar",
-              "document",
-              "assignment",
-              "chat_attachment"
-            ],
-            "example": "avatar"
-          },
-          "url": {
-            "type": "string",
-            "description": "Storage URL for the file. Empty for new uploads — the private bucket is not world-readable; use signedUrl from GET /files/:id to download.",
-            "example": ""
-          },
-          "ingestState": {
-            "type": "string",
-            "description": "Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.",
-            "enum": [
-              "quarantined",
-              "scan_pending",
-              "usable",
-              "rejected"
-            ],
-            "example": "quarantined"
-          },
-          "signedUrl": {
-            "type": "string",
-            "description": "Short-lived signed download URL (≈1h TTL), generated per-request only after the relationship guard passes AND ingestState is usable. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.",
-            "example": "https://xyz.supabase.co/storage/v1/object/sign/uploads/...?token=..."
-          },
-          "entityType": {
-            "type": "string",
-            "description": "Entity type this file is associated with",
-            "example": "student"
-          },
-          "entityId": {
-            "type": "string",
-            "description": "UUID of the associated entity",
-            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-          },
-          "uploadedBy": {
-            "type": "string",
-            "description": "User who uploaded the file",
-            "example": "user-uuid-123"
-          },
-          "createdAt": {
-            "type": "string",
-            "description": "ISO 8601 timestamp of when the file was created",
-            "example": "2026-03-23T10:30:00.000Z"
-          },
-          "deletedAt": {
-            "type": "string",
-            "nullable": true,
-            "description": "ISO 8601 timestamp of soft-deletion (null if not deleted)",
-            "example": null
-          }
-        },
-        "required": [
-          "id",
-          "tenantId",
-          "path",
-          "filename",
-          "mimeType",
-          "fileSize",
-          "category",
-          "url",
-          "ingestState",
-          "uploadedBy",
-          "createdAt"
         ]
       },
       "UploadBodyDto": {

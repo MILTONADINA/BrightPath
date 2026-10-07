@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { FilesStorageService } from '../files/files-storage.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
 import {
@@ -30,6 +31,7 @@ export class AssignmentsService {
   constructor(
     private prisma: PrismaService,
     private readonly supabase: SupabaseService,
+    private readonly files: FilesStorageService,
   ) {}
 
   async create(
@@ -106,7 +108,8 @@ export class AssignmentsService {
   ) {
     // Object-level auth on the embedded submissions + the same draft-hide as
     // findAll — see assignment-read.helper.ts.
-    return findAssignmentById(this.prisma, id, tenantId, userId, roles);
+    const sign = this.files.getSignedDownloadUrl.bind(this.files);
+    return findAssignmentById(this.prisma, sign, id, tenantId, userId, roles);
   }
 
   findForChild(tenantId: string, studentId: string) {

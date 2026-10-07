@@ -21,6 +21,8 @@ import {
   LMS_ASSIGNMENT_METADATA_SELECT,
   requireAssignmentMetadataSchema,
 } from './assignment-pending-schema.helper';
+import type { SignEvidenceDownload } from '../files/file-evidence-links.helper';
+import { evidenceFileViews } from './assignment-evidence.helper';
 
 export interface AssignmentListPage {
   limit?: number;
@@ -97,6 +99,7 @@ export async function listAssignments(
 
 export async function findAssignmentById(
   prisma: PrismaService,
+  sign: SignEvidenceDownload,
   id: string,
   tenantId: string,
   userId?: string,
@@ -170,12 +173,15 @@ export async function findAssignmentById(
           full_name: `${assignment.users.first_name} ${assignment.users.last_name}`,
         }
       : null,
-    files: files.map((file) => ({
-      id: file.id,
-      name: file.file_name,
-      url: file.file_path,
-      type: file.mime_type ?? '',
-      size: file.file_size ?? 0,
-    })),
+    // INV-STORAGE-006: the parent assignment is authorized above; each file
+    // gets a capability only when its canonical record is usable and bound
+    // here (or it is a legacy object) — never the stored provider path.
+    files: await evidenceFileViews(
+      prisma,
+      sign,
+      tenantId,
+      'assignment',
+      files.map((file) => ({ ...file, parentId: assignment.id })),
+    ),
   };
 }

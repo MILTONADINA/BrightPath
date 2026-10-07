@@ -32,6 +32,7 @@ import {
   retireBoundEvidence,
 } from './file-binding.helper';
 import { resolveEvidenceLinks } from './file-evidence-links.helper';
+import { attachSubmissionEvidence } from '../assignments/assignment-evidence.helper';
 
 // PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
 // PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20260929120000_file_ingest_lifecycle.sql
@@ -129,6 +130,20 @@ CREATE TABLE public.proof_evidence_rows (
   tenant_id   uuid NOT NULL,
   resource_id uuid NOT NULL,
   file_path   text NOT NULL
+);
+-- Verbatim from backend/prisma/migrations/0_baseline/migration.sql: the real
+-- submission attachment table, with NO uniqueness on (submission, key).
+CREATE TABLE "public"."submission_files" (
+    "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "tenant_id" UUID NOT NULL,
+    "submission_id" UUID NOT NULL,
+    "file_name" TEXT NOT NULL,
+    "file_path" TEXT NOT NULL,
+    "file_size" INTEGER,
+    "mime_type" TEXT,
+    "uploaded_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "submission_files_pkey" PRIMARY KEY ("id")
 );`;
 
 describePg(
@@ -147,7 +162,7 @@ describePg(
         adapter: new PrismaPg(pool, { schema: 'public' }),
       });
       await pool.query(
-        'DROP TABLE IF EXISTS public.proof_evidence_rows, public.file_upload_intents, public.file_records, public.tenants CASCADE',
+        'DROP TABLE IF EXISTS public.submission_files, public.proof_evidence_rows, public.file_upload_intents, public.file_records, public.tenants CASCADE',
       );
       await pool.query(APPLIED_DDL);
       await pool.query('INSERT INTO public.tenants (id) VALUES ($1), ($2)', [
@@ -173,7 +188,7 @@ describePg(
 
     afterAll(async () => {
       await pool?.query(
-        'DROP TABLE IF EXISTS public.proof_evidence_rows, public.file_upload_intents, public.file_records, public.tenants CASCADE',
+        'DROP TABLE IF EXISTS public.submission_files, public.proof_evidence_rows, public.file_upload_intents, public.file_records, public.tenants CASCADE',
       );
       await prisma?.$disconnect();
       await pool?.end();
@@ -809,6 +824,81 @@ describePg(
         fileId: null,
         url: null,
         ingestState: 'unavailable',
+      });
+    });
+
+    it('INV-STORAGE-006: the real submission attach serializes on the binding lock and replays onto one real submission_files row', async () => {
+      const SUBMISSION_C = '30000000-0000-4000-8000-00000000000c';
+      const file = await usableAssignmentFile();
+      const noScan = { reconcileFile: jest.fn() };
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      let markHolding!: () => void;
+      const holding = new Promise<void>((resolve) => (markHolding = resolve));
+      // The first attach is paused INSIDE its transaction, after the bind and
+      // before its business-row lookup — the widest race window there is.
+      const gated = new Proxy(prisma, {
+        get(target, prop, receiver) {
+          if (prop !== '$transaction')
+            return Reflect.get(target, prop, receiver);
+          return (fn: (tx: unknown) => unknown, opts?: unknown) =>
+            target.$transaction(
+              async (tx) =>
+                fn(
+                  new Proxy(tx, {
+                    get(t, p, r) {
+                      if (p !== 'submission_files') return Reflect.get(t, p, r);
+                      return {
+                        findFirst: async (args: never) => {
+                          markHolding();
+                          await gate;
+                          return t.submission_files.findFirst(args);
+                        },
+                        create: (args: never) =>
+                          t.submission_files.create(args),
+                      };
+                    },
+                  }),
+                ),
+              opts as never,
+            );
+        },
+      });
+      const input = {
+        tenantId: TENANT,
+        userId: UPLOADER,
+        submissionId: SUBMISSION_C,
+        fileId: file.id,
+      };
+      const first = attachSubmissionEvidence(gated as never, noScan, input);
+      await holding;
+      const second = attachSubmissionEvidence(prisma as never, noScan, input);
+      await waitForLockWaiter();
+      release();
+      const [a, b] = await Promise.all([first, second]);
+      expect(b.id).toBe(a.id);
+      const replay = await attachSubmissionEvidence(
+        prisma as never,
+        noScan,
+        input,
+      );
+      expect(replay.id).toBe(a.id);
+      const rows = await pool.query(
+        'SELECT file_path, file_name, file_size, mime_type FROM public.submission_files WHERE submission_id = $1',
+        [SUBMISSION_C],
+      );
+      expect(rows.rows).toEqual([
+        {
+          file_path: file.path,
+          file_name: 'obj.pdf',
+          file_size: PDF.length,
+          mime_type: 'application/pdf',
+        },
+      ]);
+      expect(noScan.reconcileFile).not.toHaveBeenCalled();
+      expect(await state(file.id)).toMatchObject({
+        entity_type: FileBindingType.ASSIGNMENT_SUBMISSION,
+        entity_id: SUBMISSION_C,
       });
     });
   },

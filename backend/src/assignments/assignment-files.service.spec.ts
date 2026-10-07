@@ -46,7 +46,16 @@ describe('AssignmentFilesService', () => {
       },
       assignment_reminders: { findFirst: jest.fn(), updateMany: jest.fn() },
       lms_assignments: { findFirst: jest.fn() },
+      // INV-STORAGE-006: by default no canonical record claims the key, so
+      // the legacy-shape objects below take the fail-closed purge branch.
+      file_records: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
     };
+    prisma.$transaction = jest.fn(
+      (fn: (tx: unknown) => unknown, _opts?: unknown) => fn(prisma),
+    );
     remove = jest.fn().mockResolvedValue({ error: null });
     storageFrom = jest.fn().mockReturnValue({ remove });
     const supabase = {
@@ -201,21 +210,85 @@ describe('AssignmentFilesService', () => {
       expect(prisma.assignment_files.deleteMany).not.toHaveBeenCalled();
     });
 
-    it('F0619-regression: refuses to remove a stored key outside the caller tenant', async () => {
-      // remove() now takes a DB-sourced path; a legacy/foreign key must never
-      // become a cross-tenant destruction primitive.
+    it('F0619/INV-STORAGE-006: never purges a stored key outside the caller tenant', async () => {
+      // remove() takes a DB-sourced path; a foreign key must never become a
+      // cross-tenant destruction primitive. The legacy writer never produced
+      // such a key, so its bytes are not this attachment's: they are KEPT and
+      // logged, while the authorized business row is still removed.
       prisma.assignment_files.findFirst.mockResolvedValue({
         id: 'f1',
         assignment_id: 'a1',
         file_path: 'other-tenant/assignments/a1/victim.pdf',
       });
       prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
+      const warn = jest.spyOn((service as any).logger, 'warn');
 
-      await expect(
-        service.removeAssignmentFile('f1', 'u1'),
-      ).rejects.toBeInstanceOf(InternalServerErrorException);
+      await service.removeAssignmentFile('f1', 'u1');
+
       expect(remove).not.toHaveBeenCalled();
-      expect(prisma.assignment_files.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.assignment_files.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'f1', tenant_id: 't1' },
+      });
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('ATTACHMENT_BYTES_KEPT'),
+      );
+    });
+
+    it('INV-STORAGE-006: retires the bound canonical record with the row and never purges its bytes directly', async () => {
+      const canonical = 't1/assignment/2026/0f0e.pdf';
+      prisma.assignment_files.findFirst.mockResolvedValue({
+        id: 'f1',
+        assignment_id: 'a1',
+        file_path: canonical,
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
+      prisma.file_records.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.removeAssignmentFile('f1', 'u1');
+
+      expect(prisma.file_records.updateMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          path: canonical,
+          deleted_at: null,
+          OR: [{ entity_type: 'assignment', entity_id: 'a1' }],
+        },
+        data: { deleted_at: expect.any(Date) },
+      });
+      expect(remove).not.toHaveBeenCalled();
+      expect(prisma.assignment_files.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'f1', tenant_id: 't1' },
+      });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('INV-STORAGE-006: keeps bytes owned by another canonical record (no purge from a foreign row)', async () => {
+      prisma.assignment_files.findFirst.mockResolvedValue({
+        id: 'f1',
+        assignment_id: 'a1',
+        file_path: 't1/assignments/a1/uuid-shape-but-owned.pdf',
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
+      prisma.file_records.findFirst.mockResolvedValue({ id: 'someone-else' });
+
+      await service.removeAssignmentFile('f1', 'u1');
+
+      expect(remove).not.toHaveBeenCalled();
+      expect(prisma.assignment_files.deleteMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('INV-STORAGE-006: never purges a legacy-shaped key of a DIFFERENT assignment', async () => {
+      prisma.assignment_files.findFirst.mockResolvedValue({
+        id: 'f1',
+        assignment_id: 'a1',
+        file_path: 't1/assignments/a2/uuid-victim.pdf',
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
+
+      await service.removeAssignmentFile('f1', 'u1');
+
+      expect(remove).not.toHaveBeenCalled();
+      expect(prisma.assignment_files.deleteMany).toHaveBeenCalledTimes(1);
     });
 
     it('preserves deletion of a legacy row that never recorded a storage key', async () => {

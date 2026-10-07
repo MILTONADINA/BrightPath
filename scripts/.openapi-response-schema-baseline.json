@@ -1128,8 +1128,6 @@
     "POST /api/v1/assets/{id}/unassign 200 AssetsAssignmentsController_unassignAsset",
     "POST /api/v1/assignments 201 AssignmentsAdminController_create",
     "POST /api/v1/assignments/submissions/{id}/grade 201 AssignmentSubmissionsController_grade",
-    "POST /api/v1/assignments/submissions/{submissionId}/files 201 AssignmentFileUploadsController_uploadSubmissionFile",
-    "POST /api/v1/assignments/{assignmentId}/files 201 AssignmentFileUploadsController_uploadAssignmentFile",
     "POST /api/v1/assignments/{id}/reminders 201 AssignmentRemindersController_createReminders",
     "POST /api/v1/assignments/{id}/submit 201 AssignmentSubmissionsController_submit",
     "POST /api/v1/attendance/entries 201 AttendanceWriteController_upsertEntry",

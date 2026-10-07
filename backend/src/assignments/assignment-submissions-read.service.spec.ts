@@ -12,6 +12,7 @@ interface PrismaMock {
   user_roles: { findMany: Mock };
   submission_files: { findMany: Mock };
   assignment_submissions: { findFirst: Mock; findMany: Mock };
+  file_records: { findMany: Mock };
 }
 
 function buildPrisma(): PrismaMock {
@@ -33,8 +34,12 @@ function buildPrisma(): PrismaMock {
     },
     submission_files: { findMany: jest.fn() },
     assignment_submissions: { findFirst: jest.fn(), findMany: jest.fn() },
+    file_records: { findMany: jest.fn().mockResolvedValue([]) },
   };
 }
+
+const LEGACY = 'legacy-preinspection-unscanned';
+const signed = (key: string) => `https://signed.example/${key}?token=t`;
 
 const fullRow = () => ({
   id: 'sub1',
@@ -74,11 +79,16 @@ const fullRow = () => ({
 describe('AssignmentSubmissionsReadService', () => {
   let prisma: PrismaMock;
   let service: AssignmentSubmissionsReadService;
+  let files: { getSignedDownloadUrl: Mock };
 
   beforeEach(() => {
     prisma = buildPrisma();
+    files = {
+      getSignedDownloadUrl: jest.fn(async (key: string) => signed(key)),
+    };
     service = new AssignmentSubmissionsReadService(
       prisma as unknown as PrismaService,
+      files as never,
     );
   });
 
@@ -92,9 +102,10 @@ describe('AssignmentSubmissionsReadService', () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue(fullRow());
       prisma.submission_files.findMany.mockResolvedValue([
         {
+          id: 'sf-1',
           submission_id: 'sub1',
           file_name: 'essay.pdf',
-          file_path: '/t1/essay.pdf',
+          file_path: 't1/submissions/sub1/uuid-essay.pdf',
           mime_type: 'application/pdf',
           file_size: 10,
         },
@@ -119,14 +130,78 @@ describe('AssignmentSubmissionsReadService', () => {
         id: 'grader1',
         full_name: 'Bob',
       });
+      // A pre-lifecycle object of the retired writer's exact shape is served
+      // as legacy through a fresh capability — never its stored path.
       expect(result.files).toEqual([
         {
+          id: 'sf-1',
+          fileId: null,
           name: 'essay.pdf',
-          url: '/t1/essay.pdf',
+          url: signed('t1/submissions/sub1/uuid-essay.pdf'),
           type: 'application/pdf',
           size: 10,
+          ingestState: LEGACY,
         },
       ]);
+    });
+
+    it('INV-STORAGE-006: mints only for a usable record bound to this submission and never returns a path', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.assignment_submissions.findFirst.mockResolvedValue(fullRow());
+      const bound = 't1/assignment/2026/bound.pdf';
+      const foreign = 't1/assignment/2026/foreign.pdf';
+      const pending = 't1/assignment/2026/pending.pdf';
+      const strayLegacy = 't1/submissions/OTHER/uuid-x.pdf';
+      prisma.submission_files.findMany.mockResolvedValue(
+        [bound, foreign, pending, strayLegacy].map((file_path, i) => ({
+          id: `sf-${i}`,
+          submission_id: 'sub1',
+          file_name: `f${i}.pdf`,
+          file_path,
+          mime_type: 'application/pdf',
+          file_size: 1,
+        })),
+      );
+      const record = (path: string, over: Record<string, unknown>) => ({
+        id: `rec-${path}`,
+        path,
+        file_name: 'n.pdf',
+        category: 'assignment',
+        ingest_state: 'usable',
+        entity_type: 'assignment_submission',
+        entity_id: 'sub1',
+        uploaded_by: 'u-student',
+        deleted_at: null,
+        ...over,
+      });
+      prisma.file_records.findMany.mockResolvedValue([
+        record(bound, {}),
+        record(foreign, { entity_id: 'sub-OTHER' }),
+        record(pending, { ingest_state: 'quarantined' }),
+      ]);
+      prisma.profiles.findMany.mockResolvedValue([]);
+
+      const result = await service.getOne('u1', 'sub1', ['admin']);
+
+      expect(result.files.map((f) => [f.ingestState, f.url])).toEqual([
+        ['usable', signed(bound)],
+        ['unavailable', null],
+        ['quarantined', null],
+        ['unavailable', null],
+      ]);
+      expect(prisma.file_records.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: 't1',
+            path: { in: [bound, foreign, pending, strayLegacy] },
+          },
+        }),
+      );
+      expect(files.getSignedDownloadUrl).toHaveBeenCalledTimes(1);
+      for (const path of [bound, foreign, pending, strayLegacy]) {
+        expect(JSON.stringify(result.files)).not.toContain(`"${path}"`);
+      }
     });
 
     it('throws NotFound when the caller has no tenant', async () => {
@@ -209,7 +284,7 @@ describe('AssignmentSubmissionsReadService', () => {
         id: 'file-late',
         submission_id: 'sub1',
         file_name: 'late.pdf',
-        file_path: '/t1/late.pdf',
+        file_path: 't1/submissions/sub1/uuid-late.pdf',
         mime_type: 'application/pdf',
         file_size: 42,
       };
@@ -224,10 +299,13 @@ describe('AssignmentSubmissionsReadService', () => {
 
       expect(result.files).toHaveLength(1001);
       expect(result.files.at(-1)).toEqual({
+        id: 'file-late',
+        fileId: null,
         name: 'late.pdf',
-        url: '/t1/late.pdf',
+        url: signed('t1/submissions/sub1/uuid-late.pdf'),
         type: 'application/pdf',
         size: 42,
+        ingestState: LEGACY,
       });
       expect(prisma.submission_files.findMany).toHaveBeenNthCalledWith(
         2,
@@ -312,6 +390,7 @@ describe('AssignmentSubmissionsReadService', () => {
       ]);
       prisma.submission_files.findMany.mockResolvedValue([
         {
+          id: 'sf-2',
           submission_id: 'sub2',
           file_name: 'f2',
           file_path: '/p2',
@@ -332,8 +411,18 @@ describe('AssignmentSubmissionsReadService', () => {
       expect(row.student?.profile).toBeNull();
       expect(row.assignment?.max_score).toBeNull();
       expect(row.graded_by_profile).toEqual({ id: 'g1', full_name: '' });
+      // A stored locator that is neither a canonical record nor the legacy
+      // writer's shape is never echoed back and never minted.
       expect(row.files).toEqual([
-        { name: 'f2', url: '/p2', type: '', size: 0 },
+        {
+          id: 'sf-2',
+          fileId: null,
+          name: 'f2',
+          url: null,
+          type: '',
+          size: 0,
+          ingestState: 'unavailable',
+        },
       ]);
     });
 

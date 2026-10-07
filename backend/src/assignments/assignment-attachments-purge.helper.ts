@@ -1,12 +1,17 @@
 import { ConflictException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AttachmentStorageClient } from './assignment-file-object-delete.helper';
 import {
-  AttachmentStorageClient,
-  removeAttachmentStorageObject,
-} from './assignment-file-object-delete.helper';
+  applyEvidenceRemoval,
+  assignmentBinding,
+  assignmentLegacyPrefix,
+} from './assignment-evidence.helper';
 
 /** Delegate surface this purge needs — satisfied by PrismaService and a tx. */
-type AssignmentAttachmentClient = Pick<PrismaService, 'assignment_files'>;
+type AssignmentAttachmentClient = Pick<
+  PrismaService,
+  'assignment_files' | 'file_records'
+>;
 
 export interface PurgeAssignmentAttachmentsArgs {
   /** Prisma client OR an open transaction client — pass the tx to fail closed. */
@@ -85,14 +90,21 @@ export async function purgeAssignmentAttachments(
     );
   }
 
+  // INV-STORAGE-006: a bound canonical record is retired in this same
+  // transaction (the retention reaper owns its bytes); a legacy object is
+  // purged fail-closed; bytes behind any other key are never destroyed here.
   for (const file of files) {
-    await removeAttachmentStorageObject({
-      client,
-      logger,
-      path: file.file_path,
-      tenantId,
-      fileId: file.id,
-    });
+    await applyEvidenceRemoval(
+      prisma,
+      { client, logger },
+      {
+        rowId: file.id,
+        tenantId,
+        key: file.file_path,
+        binding: assignmentBinding(assignmentId),
+        legacyPrefix: assignmentLegacyPrefix(tenantId, assignmentId),
+      },
+    );
   }
 
   const { count } = await prisma.assignment_files.deleteMany({

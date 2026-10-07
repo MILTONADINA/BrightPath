@@ -40,23 +40,25 @@
    started again, and then hit the Supabase error above. Fixing billing alone
    would leave backups failing.
 4. **The "24 hour recovery point" proposed in `OWNER-OPS-001` (option A) is not
-   supported by the evidence [M].** No usable dump exists before 2026-06-10: the 54 runs that ended "success" from
-   2026-04-03 to 2026-06-10 ran before the `DATABASE_URL` secret existed and
-   archived an empty file (section 1.3). From the first real dump (manual run
-   `27298448143`, 2026-06-10T18:47Z) to 2026-10-07 a usable dump exists for 32
-   of 120 calendar days (27 percent), and for 32 of the 188 days since the
-   workflow began (17 percent). The longest gap between two usable dumps is
-   25.97 days (2026-08-06 to 2026-09-01); the gap since the last one is 26.4
-   days and growing. No restore has ever been rehearsed (section 7.1). A
-   24-hour RPO may be claimed only after the controls in section 5 exist and
-   the heartbeat in section 5.2 has been green.
+   supported by the evidence [M].** No usable dump is demonstrated before
+   2026-06-10: the 54 runs that ended "success" from 2026-04-03 to 2026-06-10 ran
+   a workflow that could not fail on an empty archive, before the `DATABASE_URL`
+   secret existed, and archived an empty file by the audit's measurement
+   (section 1.3). From the first real dump (manual run `27298448143`,
+   2026-06-10T18:47Z) to 2026-10-07 a usable dump exists for 32 of 120 calendar
+   days (27 percent), and for 32 of the 188 days since the workflow began (17
+   percent). The longest gap between two usable dumps is 25.97 days (2026-08-06 to
+   2026-09-01); the gap since the last one is 26.4 days and growing. No restore
+   has ever been rehearsed (section 7.1). A 24-hour RPO may be claimed only after
+   the controls in section 5 exist and the heartbeat in section 5.2 has been
+   green.
 5. **Time-critical, owner-only (LB-01):** preserve and encrypt
    `db-backup-2026-09-11` before **2026-10-10 21:17 CDT**
    (`expires_at` 2026-10-11T02:17:28Z). Commands are in section 3.
 6. **Built in this lane:** a restore-rehearsal tool with receipts
-   (`scripts/ops/restore-rehearsal.mjs`; 33 hermetic tests, 5 opt-in
-   end-to-end tests against a real container (6 with the production-matching
-   image), 24 recorded mutations, all killed, with the harness and its recorded
+   (`scripts/ops/restore-rehearsal.mjs`; 57 hermetic tests, 7 opt-in
+   end-to-end tests against a real container (8 with the production-matching
+   image), 80 recorded mutations, all killed, with the harness and its recorded
    output in `docs/ops/mutation-proof/`), a repaired nightly
    workflow prepared as a pending governance edit, and two owner packets. The
    tool and the workflow edit live under governance-protected paths
@@ -109,10 +111,10 @@ any line you need from them now.
 | **10-01 to 10-07** | **7** | **tenant not found** |
 
 The rows sum to 179 and were recomputed on 2026-10-07 from `gh run list` and the
-per-job metadata (Appendix A); the first four "success" rows plus the 05-29 row
-are the 54 runs before the secret existed (17 + 24 + 13). The two annotation texts name two different
-mechanisms (a failed payment or spending limit, and an Actions budget); the
-account's billing settings say which applies today. The episodes end on the first
+per-job metadata (Appendix A); the three rows marked **empty archive** are the 54
+runs before the secret existed (17 + 24 + 13). The two annotation texts name two
+different mechanisms (a failed payment or spending limit, and an Actions
+budget); the account's billing settings say which applies today. The episodes end on the first
 of a month four times (05-01, 08-01, 09-01 and the job starts of 10-01), which
 fits a monthly limit that resets; the mid-month resumptions (05-29, 06-17) suggest
 ad-hoc payments. Settling the account is still the owner's action, but it fixes
@@ -121,20 +123,30 @@ only the never-started class; the tenant error remains.
 ### 1.3 Observed recovery point [M]
 
 **Which "successful" runs hold a dump.** A run counts only if it archived a real
-dump. The `DATABASE_URL` secret was created on 2026-06-10T18:40:32Z and never
-edited since (`gh api repos/MILTONADINA/BrightPath/actions/secrets`, names and
-timestamps only). Before it existed the workflow ran `pg_dump | gzip` without
-`pipefail`, so a failed dump ended "success" with a 20-byte empty gzip: audit
-finding SG-4 (`docs/audit/findings/observability-gaps.md`) measured exactly that
-for the six scheduled runs of 2026-06-05 to 06-10 (`Backup size: 20 bytes`,
-artifact `db-backup-2026-06-10` = 196 bytes) and states it for every successful
-run since the workflow was created; the hardened workflow's own comment says the
-secret "was never configured". The logs and artifacts of those runs have expired
-(HTTP 410; the oldest artifact still listed is of 2026-09-08), so for 2026-04-03
-to 06-04 the "empty" label rests on SG-4's statement and that mechanism, not on
-a fresh measurement; a secret that was deleted and re-created would also show
-only the later date. **No usable backup before 2026-06-10 is demonstrated**, and
-none is claimed.
+dump, and a "success" before 2026-06-10 proves nothing. For every one of the 54
+runs the workflow at the run's own head commit (15 distinct commits, read with
+`gh api "repos/MILTONADINA/BrightPath/contents/.github/workflows/backup-database.yml?ref=<sha>"`)
+has no `pipefail` and no size floor: `pg_dump | gzip` could fail and the job still
+ended "success", and its verify step was `[ ! -s "$FILE" ]`, which a 20-byte empty
+gzip passes. [M] Whether the dump itself failed rests on the `DATABASE_URL`
+secret: the current one was created on 2026-06-10T18:40:32Z and never edited
+(`gh api repos/MILTONADINA/BrightPath/actions/secrets`, names and timestamps
+only); audit finding SG-4 (`docs/audit/findings/observability-gaps.md`) recorded
+that the repository had no such secret on the morning of 06-10, measured
+`Backup size: 20 bytes` (artifact `db-backup-2026-06-10` = 196 bytes) for the six
+scheduled runs of 2026-06-05 to 06-10, and states it for every successful run
+since the workflow was created; the hardened workflow's own comment says the
+secret "was never configured". The logs and artifacts of the 54 runs have
+expired (HTTP 410; the oldest artifact still listed is of 2026-09-08), so for
+2026-04-03 to 06-04 "the dump failed" rests on SG-4 and on the secret's creation
+time (a secret that was deleted and re-created would also show only the later
+date), while "the job could not have noticed" is measured. **No usable backup
+before 2026-06-10 is demonstrated, and none is claimed.** From the manual runs of
+2026-06-10 on, every head commit carries `pipefail`, the 100 KiB floor and the
+header check (read the same way): the three manual runs at 18:40Z to 18:43Z failed
+loudly under it, and the first one that succeeded, `27298448143` (commit
+`45e419a97`), therefore certifies a valid gzip of at least 100 KiB with a pg_dump
+header.
 
 **Usable dumps.** The first is the manual run `27298448143` of 2026-06-10T18:47Z,
 minutes after the secret was created. From then to 2026-10-07 there are 33
@@ -291,6 +303,7 @@ download. The verification steps are the same.
 | Artifact quota exhausted | Retention as a parameter with the arithmetic in 5.3, and an off-GitHub copy in `OPS-BACKUP-002` |
 | Runner image change (`ubuntu-latest` migrates to Ubuntu 26 from 2026-10-19, per the annotation on the 10-01 runs) | `runs-on: ubuntu-24.04` pinned |
 | Plaintext dump in a repository-readable artifact | gpg public-key encryption before upload; CI holds no decryption capability |
+| A dump cut short (a killed `pg_dump`, a full disk) that is still a valid gzip with a header and every table so far | The verify step requires pg_dump's own completion line (`-- PostgreSQL database dump complete`) in the last 10 lines; the rehearsal tool requires the same (`trailer-missing`), and a test pins the mirror |
 | Nobody knows the dump time | A `-- brightpath-backup-started-at:` line written inside the (encrypted) stream, read by the rehearsal tool |
 | No proof anything restores | Receipts from the rehearsal tool (section 6) |
 
@@ -298,8 +311,8 @@ download. The verification steps are the same.
 
 `docs/ops/pending-bound-edits/` carries the full proposed workflow and a patch
 that `git apply --check` accepts against `e75af030d`. It changes the schedule and
-secret names not at all; it adds the preflight, the timestamp marker, encryption,
-the heartbeat and the pinned runner. It needs the owner variables
+secret names not at all; it adds the preflight, the timestamp marker, the
+completion-line check, encryption, the heartbeat and the pinned runner. It needs the owner variables
 `BACKUP_GPG_PUBLIC_KEY` (a public key, not a secret) and optionally the secret
 `BACKUP_HEARTBEAT_URL`. It **cannot land through an ordinary pull request**
 (`scripts/check-pr-spec-contract.mjs`, `governanceProtectedPath`); it rides in the
@@ -467,6 +480,16 @@ Use the default image for the real artifact so the receipt says
 file on stdin and must write gzip to stdout). **The age path is not exercised by
 this lane's tests** (age is not installed here); the gpg paths (symmetric and
 public-key) are.
+
+The rehearsal is stricter than the nightly job in two ways, on purpose. It
+requires pg_dump's completion line in the last 10 lines (`trailer-missing`, exit
+4): the job's own checks (valid gzip, header, 100 KiB, 100 tables) cannot tell a
+whole dump from one cut short at a statement boundary, and the prepared workflow
+adds the same check. If `db-backup-2026-09-11` reports `trailer-missing`, that
+artifact is incomplete and it is the only off-platform copy: keep it, do not rely
+on it, and say so before anything else is deleted. And it refuses a Docker daemon
+that is not local (6.1); Docker Desktop, Colima and OrbStack use a local socket
+and pass.
 
 **Expect the first real run to fail with unexpected diagnostic classes.** The
 fabricated dumps restore with zero diagnostics on the production-matching image,

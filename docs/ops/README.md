@@ -23,26 +23,27 @@ The mandate's "failing because Actions billing is blocked" is only part of the
 picture: billing or an Actions budget stopped 66 of 92 failed runs, **20 runs
 failed at the database** with a Supabase pooler error since 2026-09-12, and
 fixing billing does not repair them. And the "24 hour" recovery point proposed in
-`OWNER-OPS-001` (option A) is not supported: **no usable backup exists before
-2026-06-10** (the 54 "successful" runs before the `DATABASE_URL` secret existed
-archived an empty file), and since the first real dump a usable dump exists for
-32 of 120 days, with a worst gap of **26 days**.
+`OWNER-OPS-001` (option A) is not supported: **no usable backup is demonstrated
+before 2026-06-10** (the 54 "successful" runs before the `DATABASE_URL` secret
+existed ran a workflow that could not fail on an empty archive, and the audit
+measured one), and since the first real dump a usable dump exists for 32 of 120
+days, with a worst gap of **26 days**.
 
 ## Contents
 
 | Document | Item | What it holds | State |
 | --- | --- | --- | --- |
 | [`BACKUP_AND_RESTORE.md`](BACKUP_AND_RESTORE.md) | LB-32, LB-01 | CI evidence, cause and the owner's discriminating check, preserve-the-artifact commands, backup scope gaps, repaired-backup design, restore-rehearsal procedure, RTO/RPO receipt contract and drill record, corrections to `DISASTER_RECOVERY.md` | Written; tool tested; workflow repair prepared |
-| [`../../scripts/ops/restore-rehearsal.mjs`](../../scripts/ops/restore-rehearsal.mjs) | LB-32 | The rehearsal tool and its tests | 33 hermetic tests pass; 5 opt-in end-to-end tests pass (6 on the production-matching image); 24 mutations killed. Under protected `scripts/` |
+| [`../../scripts/ops/restore-rehearsal.mjs`](../../scripts/ops/restore-rehearsal.mjs) | LB-32 | The rehearsal tool and its tests | 57 hermetic tests pass; 7 opt-in end-to-end tests pass (8 on the production-matching image); 80 mutations killed. Under protected `scripts/` |
 | [`OPERATIONAL_READINESS.md`](OPERATIONAL_READINESS.md) | LB-33 | Journeys, SLIs and targets, signal inventory and redaction rules, 17 alert rules, solo on-call plan, canary and abort criteria, observation window, capacity, gaps G1 to G7, Gate 7 mapping | Proposed; needs `OWNER-OPS-001` and `OPS-ALERTING-001` |
 | [`RUNBOOKS/`](RUNBOOKS/README.md) | LB-33 | Login outage, backend 5xx and rollback, database down, cron failure, release-envelope 503 | Written from the code and vendor documentation; **none proven yet** |
 | [`INCIDENT_TABLETOP.md`](INCIDENT_TABLETOP.md) | LB-33 | One 90-minute exercise chaining the runbooks, with scoring and templates | Ready to run |
 | [`FIRST_SCHOOL_CUTOVER.md`](FIRST_SCHOOL_CUTOVER.md) | LB-35 | Eight rules, go/no-go preconditions, the planned 503 window when the carrier lands, release receipt, migration order, same-tree deploys, abort and rollback including crons, the rehearsals, the cutover-day table, secrets by name, BFF key hand-off, the ETag check | Designed; several steps wait on the envelope tooling **[D]** |
-| [`STAGING_ENVIRONMENT.md`](STAGING_ENVIRONMENT.md) | LB-30 | Staging topology, host-conditional `/api` rewrite, secrets by name, the staging profile, smoke checks, order of work | Designed; prepared items disabled |
+| [`STAGING_ENVIRONMENT.md`](STAGING_ENVIRONMENT.md) | LB-30 | Staging topology, host-conditional `/api` rewrite, secrets and origin variables by name, the staging profile, smoke checks, order of work | Designed; prepared items disabled |
 | [`staging/portal-rewrites.fragment.json`](staging/portal-rewrites.fragment.json) | LB-30 | The disabled rewrite fragment | Inert |
 | [`owner-decisions/`](owner-decisions/) | all | `OPS-BACKUP-001`, `OPS-BACKUP-002`, `OPS-ALERTING-001`, `OPS-STAGING-001`, `OPS-KEYS-001`, `OPS-ROLLBACK-001` | Open |
-| [`pending-bound-edits/`](pending-bound-edits/README.md) | LB-30, LB-32 | Patches for the protected paths: backup workflow, staging smoke workflow, clause `INV-VERIFY-060` with gate `[61]` | Verified to apply; not applied |
-| [`mutation-proof/`](mutation-proof/run.py) | LB-32 | The harness that breaks the restore tool one guarded behavior at a time and the recorded output of the full run (24 of 24 killed, 2026-10-07) | Run; repeatable with `python3 -B docs/ops/mutation-proof/run.py` |
+| [`pending-bound-edits/`](pending-bound-edits/README.md) | LB-30, LB-32 | Patches for the protected paths: backup workflow, staging smoke workflow, clause `INV-VERIFY-060` with gate `[61]`; the script that re-captures the governance patch; the loopback proof of the smoke steps | Verified to apply; not applied |
+| [`mutation-proof/`](mutation-proof/run.py) | LB-32 | The harness that breaks the restore tool (80 mutations) and the staging smoke target guard (5) one guarded behavior at a time, and the recorded output of the full run (85 of 85 killed, 2026-10-07) | Run; repeatable with `python3 -B docs/ops/mutation-proof/run.py` |
 | [`CLAUSE_CHECK.md`](CLAUSE_CHECK.md) | all | Which existing clause governs each new rule, and the one clause proposed | Written |
 
 ## Older documents in this directory and elsewhere

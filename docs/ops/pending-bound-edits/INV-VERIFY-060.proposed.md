@@ -61,8 +61,8 @@ against.
 (gate `[61]`): fail-closed integrity, isolation arguments, environment
 allowlist, endpoint refusal, interruption and cleanup, redaction, content
 verification, receipt contract and the documentation drift checks, each
-mutation-proven (the record of 72 mutations, with its harness, is kept beside
-the operator documentation). The opt-in end-to-end suite in the same file
+mutation-proven (the record of 80 single-edit mutations, all killed, with its
+harness, is kept beside the operator documentation). The opt-in end-to-end suite in the same file
 (`BP_RESTORE_REHEARSAL_E2E=1`) exercises a real container and a real pg_dump of
 a synthetic database.
 

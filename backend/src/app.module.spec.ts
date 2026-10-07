@@ -4,6 +4,11 @@ import { CommonModule } from './common/common.module';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { HealthModule } from './health/health.module';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
+import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
+import { SubscriptionGuard } from './common/guards/subscription.guard';
+import { BffGlobalIntakeGuard } from './auth/bff-global-intake.guard';
+import { MustChangePasswordGuard } from './auth/must-change-password.guard';
+import { MfaPolicyGuard } from './auth/mfa-policy.guard';
 
 // AppModule validates production configuration as soon as it is imported.
 // This suite inspects Nest decorator metadata only, so replace the ConfigModule
@@ -88,6 +93,25 @@ describe('AppModule', () => {
       provide: APP_GUARD,
       useClass: ReleaseAdmissionGuard,
     });
+  });
+
+  it('pins the complete global guard order with portal cookie intake before metering and policy (INV-SEC-027)', () => {
+    const providers = Reflect.getMetadata('providers', AppModule) as Array<{
+      provide?: unknown;
+      useClass?: unknown;
+    }>;
+    expect(
+      providers
+        .filter((provider) => provider.provide === APP_GUARD)
+        .map((provider) => provider.useClass),
+    ).toEqual([
+      ReleaseAdmissionGuard,
+      BffGlobalIntakeGuard,
+      AppThrottlerGuard,
+      SubscriptionGuard,
+      MustChangePasswordGuard,
+      MfaPolicyGuard,
+    ]);
   });
 
   it('should include ResponseInterceptor as APP_INTERCEPTOR', () => {

@@ -5412,9 +5412,57 @@ started with unreviewed defaults.
 `backend/src/auth/bff-request-intake.http.spec.ts`, collected by the backend
 Jest suite and the canonical backend battery of gate `[28]`. The endpoint
 suite composes the real controller, intake guard, global policy guards, JWT
-verification and provider exchange over HTTP with in-memory storage doubles;
-PostgreSQL, browser, Vercel routing and AppModule activation remain separate
-evidence.
+verification and provider exchange over HTTP with in-memory storage doubles.
+AppModule activation is governed by INV-SEC-027; PostgreSQL, browser and Vercel
+routing remain separate evidence.
+
+### INV-SEC-027 — Portal cookie intake MUST precede every global policy guard and principal metering
+
+**Applies to:** backend AppModule global guards, the application-wide BFF
+cookie intake (ADR-005) and the global throttle tracker
+
+**Normative:** The application MUST register the BFF cookie intake as a global
+guard immediately after release admission and before the throttler and the
+subscription, forced-password and MFA guards, so each of them evaluates the
+validated cookie principal of a cookie-only request exactly as it evaluates a
+Bearer principal. While the runtime is disabled the intake MUST be inert: a
+presented cookie is neither authenticated nor refused, and native Bearer and
+anonymous public behaviour are unchanged. The throttler MUST key a request on
+its authenticated principal: a cookie principal only through the intake's
+private request/principal bridge for that exact request, otherwise a verified
+Bearer subject, and the client address for every other request. It MUST NOT key
+on an unvalidated cookie value, a caller-influenced `request.user` or any other
+caller-chosen identity, and one principal MUST have one budget across portal
+and native credentials.
+
+**Falsified by:** an intake registered after any of those guards, so that a
+cookie-only request with an inactive subscription, a forced password change or
+missing MFA proof reaches its handler; a disabled runtime that refuses a
+malformed cookie on a public route or authenticates any cookie; or a tracker
+that meters validated cookie principals behind one shared address as one
+budget, keys on a raw cookie or its digest so a forged cookie mints a fresh
+budget, or trusts a `request.user` that the intake did not establish.
+
+**Why:** The R124 checkpoints built and proved the intake but left it unmounted.
+The global guards resolve a principal only from `request.user` or a Bearer
+header and otherwise fall through as "unauthenticated, not mine", so a mounted
+but misordered intake would silently bypass subscription, password and MFA
+enforcement for every portal request, while the tracker would meter every
+teacher behind a school's shared NAT as one caller (finding [4]).
+
+**Enforced by:** `backend/src/auth/bff-global-intake.http.spec.ts` (AppModule's
+own APP_GUARD providers, instantiated in declaration order and exercised over
+HTTP with order-sensitive outcomes), `backend/src/auth/bff-global-intake.guard.spec.ts`,
+`backend/src/common/guards/app-throttler.guard.spec.ts` and
+`backend/src/app.module.spec.ts`, collected by the backend Jest suite and the
+canonical backend battery of gate `[28]`.
+
+**Limits:** The five transition routes are not authenticated by the intake and
+remain metered by client address under their per-route budgets, so their
+budgets are still shared behind one NAT; sizing them against measured cohort
+NAT populations is open. A well-formed but unknown handle costs one indexed
+read before its 401 and is not itself metered, the same order of cost as a
+throttle increment on the PostgreSQL limiter.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

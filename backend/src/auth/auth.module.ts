@@ -86,6 +86,8 @@ import { BffWebSessionRuntime } from './bff-web-session.runtime';
     PassportModule,
     RecentReauthGuard,
     'SUPABASE_CLIENT',
+    // AppModule's global BffGlobalIntakeGuard binds to the same runtime.
+    BffWebSessionRuntime,
   ],
 })
 export class AuthModule {}

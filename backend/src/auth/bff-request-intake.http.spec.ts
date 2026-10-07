@@ -12,6 +12,7 @@ import { PassportModule } from '@nestjs/passport';
 import type { Request } from 'express';
 import { sign } from 'jsonwebtoken';
 import request = require('supertest');
+import type { AddressInfo } from 'node:net';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { CacheService } from '../cache/cache.service';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
@@ -64,6 +65,9 @@ class BoundaryController {
  */
 describe('BFF request intake composed before global policy guards over HTTP', () => {
   let app: INestApplication;
+  // Listen on loopback explicitly: an ephemeral listen on `::` lets another
+  // worker bind 127.0.0.1 on the same port on macOS, misrouting requests.
+  let baseUrl = '';
   let bearer: string;
   const previous = {
     secret: process.env.SUPABASE_JWT_SECRET,
@@ -184,7 +188,8 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
       new MustChangePasswordGuard(reflector, db),
       new MfaPolicyGuard(reflector, db),
     );
-    await app.init();
+    await app.listen(0, '127.0.0.1');
+    baseUrl = `http://127.0.0.1:${(app.getHttpServer() as { address: () => AddressInfo }).address().port}`;
   });
   afterEach(async () => {
     await app?.close();
@@ -197,7 +202,7 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
   });
 
   it('authenticates a real HTTP cookie request before all global policy checks', async () => {
-    const result = await request(app.getHttpServer())
+    const result = await request(baseUrl)
       .get('/bff-fixture/principal')
       .set(headers())
       .expect(200);
@@ -215,7 +220,7 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
   });
 
   it('admits a valid mutation through controller authentication', async () => {
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/bff-fixture/effect')
       .set(headers())
       .send({})
@@ -236,7 +241,7 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
     'rejects %s before store lookup or effects, including public routes',
     async (_name, invalid) => {
       for (const path of ['effect', 'public']) {
-        await request(app.getHttpServer())
+        await request(baseUrl)
           .post(`/bff-fixture/${path}`)
           .set(headers(invalid))
           .send({})
@@ -249,7 +254,7 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
   );
 
   it('enforces live subscription revocation on the next request', async () => {
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/bff-fixture/effect')
       .set(headers())
       .send({})
@@ -258,7 +263,7 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
       status: 'suspended',
       current_period_end: null,
     });
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/bff-fixture/effect')
       .set(headers())
       .send({})
@@ -271,7 +276,7 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
       ...profile,
       must_change_password: true,
     });
-    const result = await request(app.getHttpServer())
+    const result = await request(baseUrl)
       .post('/bff-fixture/effect')
       .set(headers())
       .send({})
@@ -284,7 +289,7 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
     prisma.tenant_security_settings.findUnique.mockResolvedValue({
       require_mfa: true,
     });
-    const result = await request(app.getHttpServer())
+    const result = await request(baseUrl)
       .post('/bff-fixture/effect')
       .set(headers())
       .send({})
@@ -297,7 +302,7 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
     prisma.tenant_security_settings.findUnique.mockRejectedValue(
       new Error('fixture outage'),
     );
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/bff-fixture/effect')
       .set(headers())
       .send({})
@@ -309,7 +314,7 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
     { 'x-sync-user-id': 'wrong-user' },
     { 'x-tenant-id': 'wrong-tenant' },
   ])('preserves the controller sync identity binding %#', async (mismatch) => {
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/bff-fixture/effect')
       .set(headers(mismatch))
       .send({})
@@ -322,7 +327,7 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
       ...profile,
       status: 'suspended',
     });
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/bff-fixture/effect')
       .set(headers())
       .send({})
@@ -332,14 +337,14 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
   });
 
   it('preserves actual native Passport Bearer validation without browser headers', async () => {
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/bff-fixture/effect')
       .set('Authorization', `Bearer ${bearer}`)
       .send({})
       .expect(201);
     expect(store.load).not.toHaveBeenCalled();
     expect(effect).toHaveBeenCalledTimes(1);
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/bff-fixture/effect')
       .set('Authorization', 'Bearer invalid')
       .send({})
@@ -357,7 +362,7 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
   });
 
   it('does not let an unregistered upstream user object bypass Passport', async () => {
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/bff-fixture/effect')
       .set('x-fixture-spoof-user', 'yes')
       .send({})

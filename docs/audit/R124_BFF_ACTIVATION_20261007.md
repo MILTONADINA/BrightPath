@@ -102,6 +102,23 @@ runs 13/13. SQL mutants were applied by rebuilding the template from scratch
 copies outside the repository; the repository migration was never edited and
 the template was rebuilt from it (`bbacc298…`) before the restored runs.
 
+### Loopback binding for the HTTP specs
+
+Under parallel load on this macOS host, supertest specs that let supertest
+listen ephemerally (`request(app.getHttpServer())`) intermittently received
+another test's response: a 503 from a disabled-runtime app instead of the
+expected 403, or a 404 from an app without the route. Root cause, reproduced
+with two plain Node processes: Node binds the ephemeral listener on `::`,
+supertest connects to `127.0.0.1:<port>`, and macOS lets a second process bind
+`127.0.0.1` on the same port, so the connection reaches that process. The
+composed ordering spec and this lane's two existing BFF HTTP specs now listen
+on `127.0.0.1` explicitly; 20 concurrent full-directory runs then showed no
+failure, and the five unit-level mutants were re-run against the hardened
+spec with identical results. Linux (the canonical Docker battery) refuses the
+second bind, so this affected local runs only. Other repository supertest
+specs keep the latent hazard (observed once in the response-format contract
+spec) and are outside this lane.
+
 ### Pre-existing defects found by running gate [17]
 
 Gate `[17]` had not been run since the `fa097efd1` snapshot. Its first run
@@ -120,7 +137,13 @@ host. The helper documents this transaction as a multi-second cold-schema graph
 proof; run 1 passed it with identical finance code. It is not attributable to
 this lane. A scratch copy of the runner with only that block removed passes
 every other section, including both BFF floors (see the log table). A clean
-full-runner pass remains open until the host is quieter.
+full-runner pass remains open until the host is quieter. Update: the fifth
+run, at load ~13, passed every section (store 32/32, HTTP 14/14,
+finance-writer 21/21; log `d45ad034598044b65e2462db9b0b1d45520a3287064ce0130265400f949d9f53`).
+Gate `[17]`'s wrapper still fails one portable case,
+`r122_postgrest_privilege_boundaries` (five post-boundary browser grants in
+the existing migration corpus), reproduced identically on a worktree of
+`08ef4d273`; this lane adds no migration.
 
 ## Logs (session-private scratchpad, not repository files)
 
@@ -148,7 +171,9 @@ full-runner pass remains open until the host is quieter.
 | --- | --- |
 | `backend/src/auth/bff-global-intake.guard.ts` | `458874c43f282ad382d6f6e86758651930a647a1244dd48cb704cae055535a9f` |
 | `backend/src/auth/bff-global-intake.guard.spec.ts` | `6f9703ba3e66d7df1785936af0348d222da5d2875a25e990252809985d071edb` |
-| `backend/src/auth/bff-global-intake.http.spec.ts` | `99a96e1bd69245966c82e5583af9d30245cfc725d752ba85d64b2825e27df9ab` |
+| `backend/src/auth/bff-global-intake.http.spec.ts` | `49107e45b4b029300c6b73aec2527365f38c12e1e650592ba088b7a76cb3f845` |
+| `backend/src/auth/bff-web-session.http.spec.ts` | `e356779f2b6ef436ea626f65f11206aa787f1836417a9e1534f578e18d7edf63` |
+| `backend/src/auth/bff-request-intake.http.spec.ts` | `689a83388484095477875d3b4b61dcd5b97d8aa2b5e13159df9b01b1ea563bcf` |
 | `backend/src/auth/bff-request-intake.guard.ts` | `b041b18b26e744f3685bb6a153f1b42f5c9d033df82c0d947b0c7f3af69eddcc` |
 | `backend/src/auth/auth.module.ts` | `994e7affec620770d6567fc7243a01643593f0db9d4471a7f642e00e43401842` |
 | `backend/src/app.module.ts` | `5e56cd0caac7ba934d74e5219af261548791581f9f5f8aa650901a2d3a085d68` |

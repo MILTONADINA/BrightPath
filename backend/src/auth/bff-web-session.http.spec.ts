@@ -15,6 +15,7 @@ import type { Request } from 'express';
 import { sign } from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
 import request = require('supertest');
+import type { AddressInfo } from 'node:net';
 import type { CacheService } from '../cache/cache.service';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -186,6 +187,9 @@ class BoundaryController {
  * composition, not AppModule activation, PostgreSQL or a browser. */
 describe('BFF web session endpoints over HTTP', () => {
   let app: INestApplication;
+  // Listen on loopback explicitly: an ephemeral listen on `::` lets another
+  // worker bind 127.0.0.1 on the same port on macOS, misrouting requests.
+  let baseUrl = '';
   let store: MemoryStore;
   let seq = 0;
   const previous = {
@@ -263,7 +267,7 @@ describe('BFF web session endpoints over HTTP', () => {
     return (line as string).split(';')[0].slice(BFF_COOKIE.length + 1);
   };
   const login = () =>
-    request(app.getHttpServer())
+    request(baseUrl)
       .post('/auth/web-session/login')
       .set(browser)
       .send({ email, password: 'correct horse battery' });
@@ -363,7 +367,8 @@ describe('BFF web session endpoints over HTTP', () => {
       new MustChangePasswordGuard(reflector, db),
       new MfaPolicyGuard(reflector, db),
     );
-    await app.init();
+    await app.listen(0, '127.0.0.1');
+    baseUrl = `http://127.0.0.1:${(app.getHttpServer() as { address: () => AddressInfo }).address().port}`;
   });
   afterEach(async () => {
     await app?.close();
@@ -422,7 +427,7 @@ describe('BFF web session endpoints over HTTP', () => {
   });
 
   it('keeps unknown-identity and wrong-password failures identical and cookie-free', async () => {
-    const unknown = await request(app.getHttpServer())
+    const unknown = await request(baseUrl)
       .post('/auth/web-session/login')
       .set(browser)
       .send({ email: 'nobody@school.example', password: 'whatever' })
@@ -452,7 +457,7 @@ describe('BFF web session endpoints over HTTP', () => {
       { email },
       { email, password: 'x', extra: 1 },
     ]) {
-      await request(app.getHttpServer())
+      await request(baseUrl)
         .post('/auth/web-session/login')
         .set(browser)
         .send(body)
@@ -470,7 +475,7 @@ describe('BFF web session endpoints over HTTP', () => {
   ] as Array<[string, Record<string, string>]>)(
     'refuses login with %s before identity lookup or provider exchange',
     async (_name, override) => {
-      await request(app.getHttpServer())
+      await request(baseUrl)
         .post('/auth/web-session/login')
         .set({ ...browser, ...override })
         .send({ email, password: 'pw' })
@@ -482,19 +487,19 @@ describe('BFF web session endpoints over HTTP', () => {
 
   it('reads the live principal with the cookie and admits the same cookie on ordinary routes', async () => {
     const handle = cookieOf(await login().expect(200));
-    const current = await request(app.getHttpServer())
+    const current = await request(baseUrl)
       .get('/auth/web-session/current')
       .set({ ...browser, Cookie: `${BFF_COOKIE}=${handle}` })
       .expect(200);
     expect(current.body.principal.userId).toBe(userId);
     expect(current.body.csrfToken).toBe(policy.csrfToken(handle));
     expect(current.headers['set-cookie']).toBeUndefined();
-    const ordinary = await request(app.getHttpServer())
+    const ordinary = await request(baseUrl)
       .get('/bff-fixture/principal')
       .set({ ...browser, Cookie: `${BFF_COOKIE}=${handle}` })
       .expect(200);
     expect(ordinary.body).toEqual({ userId, tenantId });
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/bff-fixture/effect')
       .set(withSession(handle))
       .send({})
@@ -504,16 +509,16 @@ describe('BFF web session endpoints over HTTP', () => {
 
   it('serves the CSRF probe from the cookie alone and refuses it without one', async () => {
     const handle = cookieOf(await login().expect(200));
-    const probe = await request(app.getHttpServer())
+    const probe = await request(baseUrl)
       .get('/auth/web-session/csrf')
       .set({ ...browser, Cookie: `${BFF_COOKIE}=${handle}` })
       .expect(200);
     expect(probe.body).toEqual({ csrfToken: policy.csrfToken(handle) });
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .get('/auth/web-session/csrf')
       .set(browser)
       .expect(401);
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .get('/auth/web-session/csrf')
       .set({
         ...browser,
@@ -528,11 +533,11 @@ describe('BFF web session endpoints over HTTP', () => {
     const row = store.sessions.values().next().value as Row;
     row.credentials = { ...row.credentials!, accessToken: jwt(-60) };
     const storedRefreshToken = row.credentials.refreshToken;
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .get('/auth/web-session/current')
       .set({ ...browser, Cookie: `${BFF_COOKIE}=${handle}` })
       .expect(401);
-    const refreshed = await request(app.getHttpServer())
+    const refreshed = await request(baseUrl)
       .post('/auth/web-session/refresh')
       .set(withSession(handle))
       .expect(200);
@@ -546,15 +551,15 @@ describe('BFF web session endpoints over HTTP', () => {
     expect(JSON.parse(String(transport.mock.calls[1][1]?.body))).toEqual({
       refresh_token: storedRefreshToken,
     });
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .get('/auth/web-session/current')
       .set({ ...browser, Cookie: `${BFF_COOKIE}=${rotated}` })
       .expect(200);
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .get('/auth/web-session/current')
       .set({ ...browser, Cookie: `${BFF_COOKIE}=${handle}` })
       .expect(401);
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/auth/web-session/refresh')
       .set(withSession(handle))
       .expect(401);
@@ -583,11 +588,11 @@ describe('BFF web session endpoints over HTTP', () => {
     async (_name, headers) => {
       const handle = cookieOf(await login().expect(200));
       transport.mockClear();
-      await request(app.getHttpServer())
+      await request(baseUrl)
         .post('/auth/web-session/refresh')
         .set(headers(handle))
         .expect(403);
-      await request(app.getHttpServer())
+      await request(baseUrl)
         .post('/auth/web-session/logout')
         .set(headers(handle))
         .expect(403);
@@ -602,10 +607,10 @@ describe('BFF web session endpoints over HTTP', () => {
     const handle = cookieOf(await login().expect(200));
     transport.mockClear();
     const results = await Promise.all([
-      request(app.getHttpServer())
+      request(baseUrl)
         .post('/auth/web-session/refresh')
         .set(withSession(handle)),
-      request(app.getHttpServer())
+      request(baseUrl)
         .post('/auth/web-session/refresh')
         .set(withSession(handle)),
     ]);
@@ -614,7 +619,7 @@ describe('BFF web session endpoints over HTTP', () => {
     const loser = results.find((r) => r.status === 401)!;
     expect(loser.headers['set-cookie']).toBeUndefined();
     const winner = results.find((r) => r.status === 200)!;
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .get('/auth/web-session/current')
       .set({ ...browser, Cookie: `${BFF_COOKIE}=${cookieOf(winner)}` })
       .expect(200);
@@ -623,7 +628,7 @@ describe('BFF web session endpoints over HTTP', () => {
   it('fences a lost provider refresh: no retry, no resurrection', async () => {
     const handle = cookieOf(await login().expect(200));
     transport.mockRejectedValue(new Error('connection reset'));
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/auth/web-session/refresh')
       .set(withSession(handle))
       .expect(503);
@@ -631,7 +636,7 @@ describe('BFF web session endpoints over HTTP', () => {
     const row = store.sessions.values().next().value as Row;
     expect(row.state).toBe('REAUTH_REQUIRED');
     expect(row.credentials).toBeNull();
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/auth/web-session/refresh')
       .set(withSession(handle))
       .expect(401);
@@ -641,12 +646,12 @@ describe('BFF web session endpoints over HTTP', () => {
   it('logs out through the revocation locator, including a rotated historical handle', async () => {
     const first = cookieOf(await login().expect(200));
     const rotated = cookieOf(
-      await request(app.getHttpServer())
+      await request(baseUrl)
         .post('/auth/web-session/refresh')
         .set(withSession(first))
         .expect(200),
     );
-    const logout = await request(app.getHttpServer())
+    const logout = await request(baseUrl)
       .post('/auth/web-session/logout')
       .set(withSession(first))
       .expect(204);
@@ -656,15 +661,15 @@ describe('BFF web session endpoints over HTTP', () => {
       ),
     );
     for (const handle of [first, rotated]) {
-      await request(app.getHttpServer())
+      await request(baseUrl)
         .get('/auth/web-session/current')
         .set({ ...browser, Cookie: `${BFF_COOKIE}=${handle}` })
         .expect(401);
-      await request(app.getHttpServer())
+      await request(baseUrl)
         .post('/auth/web-session/refresh')
         .set(withSession(handle))
         .expect(401);
-      await request(app.getHttpServer())
+      await request(baseUrl)
         .post('/bff-fixture/effect')
         .set(withSession(handle))
         .send({})
@@ -672,11 +677,11 @@ describe('BFF web session endpoints over HTTP', () => {
     }
     expect(effect).not.toHaveBeenCalled();
     expect(transport).toHaveBeenCalledTimes(2);
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/auth/web-session/logout')
       .set(withSession(rotated))
       .expect(204);
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/auth/web-session/logout')
       .set(browser)
       .expect(204);
@@ -684,18 +689,18 @@ describe('BFF web session endpoints over HTTP', () => {
 
   it('replaces a presented stale cookie on a new login', async () => {
     const stale = cookieOf(await login().expect(200));
-    const again = await request(app.getHttpServer())
+    const again = await request(baseUrl)
       .post('/auth/web-session/login')
       .set({ ...browser, Cookie: `${BFF_COOKIE}=${stale}` })
       .send({ email, password: 'correct horse battery' })
       .expect(200);
     const fresh = cookieOf(again);
     expect(fresh).not.toBe(stale);
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .get('/auth/web-session/current')
       .set({ ...browser, Cookie: `${BFF_COOKIE}=${stale}` })
       .expect(401);
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .get('/auth/web-session/current')
       .set({ ...browser, Cookie: `${BFF_COOKIE}=${fresh}` })
       .expect(200);
@@ -707,12 +712,12 @@ describe('BFF web session endpoints over HTTP', () => {
       ...profile,
       must_change_password: true,
     });
-    const current = await request(app.getHttpServer())
+    const current = await request(baseUrl)
       .get('/auth/web-session/current')
       .set({ ...browser, Cookie: `${BFF_COOKIE}=${handle}` })
       .expect(200);
     expect(current.body.principal.mustChangePassword).toBe(true);
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/bff-fixture/effect')
       .set(withSession(handle))
       .send({})
@@ -721,7 +726,7 @@ describe('BFF web session endpoints over HTTP', () => {
       ...profile,
       status: 'suspended',
     });
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .get('/auth/web-session/current')
       .set({ ...browser, Cookie: `${BFF_COOKIE}=${handle}` })
       .expect(401);
@@ -730,19 +735,19 @@ describe('BFF web session endpoints over HTTP', () => {
 
   it('preserves native Bearer intake on ordinary routes and refuses it on web-session routes', async () => {
     const bearer = jwt(300);
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/bff-fixture/effect')
       .set('Authorization', `Bearer ${bearer}`)
       .send({})
       .expect(201);
     expect(effect).toHaveBeenCalledTimes(1);
     for (const path of ['current', 'csrf']) {
-      await request(app.getHttpServer())
+      await request(baseUrl)
         .get(`/auth/web-session/${path}`)
         .set({ ...browser, Authorization: `Bearer ${bearer}` })
         .expect(path === 'current' ? 401 : 403);
     }
-    await request(app.getHttpServer())
+    await request(baseUrl)
       .post('/auth/web-session/logout')
       .set({ ...browser, Authorization: `Bearer ${bearer}` })
       .expect(403);

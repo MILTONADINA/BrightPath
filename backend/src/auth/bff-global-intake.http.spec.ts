@@ -14,6 +14,7 @@ import { Throttle, ThrottlerModule } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { sign } from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
 import request = require('supertest');
 import { CacheService } from '../cache/cache.service';
 import { AppThrottlerGuard } from '../common/guards/app-throttler.guard';
@@ -179,6 +180,10 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
     'X-BP-CSRF': policy.csrfToken(handle),
   });
   let app: INestApplication;
+  // Listen on loopback explicitly: an ephemeral listen on `::` lets another
+  // worker bind 127.0.0.1 on the same port on macOS, misrouting requests.
+  let baseUrl = '';
+  const http = () => request(baseUrl);
 
   async function compose(runtime: BffWebSessionRuntime) {
     const strategy = new SupabaseStrategy(prisma as unknown as PrismaService);
@@ -203,7 +208,11 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
       ],
     }).compile();
     app = moduleRef.createNestApplication({ logger: false });
-    await app.init();
+    await app.listen(0, '127.0.0.1');
+    const address = (
+      app.getHttpServer() as { address: () => AddressInfo }
+    ).address();
+    baseUrl = `http://127.0.0.1:${address.port}`;
     return strategy;
   }
   async function enabled() {
@@ -286,7 +295,7 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
   it('admits a valid cookie-only request through every global guard', async () => {
     await enabled();
     const handle = handleFor(users.first);
-    await request(app.getHttpServer())
+    await http()
       .post('/guard-order/effect')
       .set(withCsrf(handle))
       .send({})
@@ -305,7 +314,7 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
       if (marker === 'subscription') state.subscription = 'expired';
       if (marker === 'FORCE_PASSWORD_CHANGE') state.mustChangePassword = true;
       if (marker === 'MFA_REQUIRED') state.requireMfa = true;
-      const res = await request(app.getHttpServer())
+      const res = await http()
         .post('/guard-order/effect')
         .set(withCsrf(handleFor(users.first)))
         .send({})
@@ -321,7 +330,7 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
     const first = handleFor(users.first);
     const second = handleFor(users.second);
     const metered = (headers: Record<string, string>) =>
-      request(app.getHttpServer()).get('/guard-order/metered').set(headers);
+      http().get('/guard-order/metered').set(headers);
     await metered(withCookie(first)).expect(200);
     await metered(withCookie(first)).expect(200);
     await metered(withCookie(first)).expect(429);
@@ -336,33 +345,31 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
 
   it('refuses a malformed cookie even on a public route while enabled', async () => {
     await enabled();
-    const refused = await request(app.getHttpServer())
+    const refused = await http()
       .get('/guard-order/public')
       .set(withCookie('not-a-handle'))
       .expect(403);
     expect(refused.body.message).toBe('Web session request refused');
     expect(JSON.stringify(refused.body)).not.toContain('not-a-handle');
-    const anonymous = await request(app.getHttpServer())
-      .get('/guard-order/public')
-      .expect(200);
+    const anonymous = await http().get('/guard-order/public').expect(200);
     expect(anonymous.body).toEqual({ ok: true });
   });
 
   it('is inert while the runtime is disabled: native Bearer and anonymous public behaviour are unchanged', async () => {
     await compose(BffWebSessionRuntime.disabled());
     const handle = handleFor(users.first);
-    await request(app.getHttpServer())
+    await http()
       .get('/guard-order/public')
       .set(withCookie('not-a-handle'))
       .expect(200);
-    await request(app.getHttpServer()).get('/guard-order/public').expect(200);
-    await request(app.getHttpServer())
+    await http().get('/guard-order/public').expect(200);
+    await http()
       .post('/guard-order/effect')
       .set(withCsrf(handle))
       .send({})
       .expect(401);
     expect(effect).not.toHaveBeenCalled();
-    await request(app.getHttpServer())
+    await http()
       .post('/guard-order/effect')
       .set('Authorization', `Bearer ${jwt(users.first)}`)
       .send({})
@@ -370,7 +377,7 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
     expect(effect).toHaveBeenCalledWith(users.first);
     // Cookie-only callers fall back to the shared IP budget when disabled.
     const metered = () =>
-      request(app.getHttpServer())
+      http()
         .get('/guard-order/metered')
         .set({ Authorization: `Bearer ${jwt(users.second)}` });
     await metered().expect(200);

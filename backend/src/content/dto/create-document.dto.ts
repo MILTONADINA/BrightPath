@@ -3,15 +3,26 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { DOCUMENT_ACCESS_LEVELS } from '../documents-access';
 
 /**
- * CreateDocumentDto — POST /documents (multipart/form-data) text fields.
+ * CreateDocumentDto — POST /documents (JSON).
  *
- * The binary is handled by FileInterceptor('file'); these are the accompanying
- * form fields. Multipart values arrive as strings, so `is_public` (a string
- * 'true'/'false') and `tags` (a JSON string) are parsed in the service.
- * `folder`, `tags` and `organization_id` have no backing column and are
- * accepted for contract parity but not persisted.
+ * INV-STORAGE-006: the bytes go through the canonical upload lifecycle first
+ * (POST /files/upload-url → PUT → POST /files/confirm, category `document`);
+ * this body names the caller's own usable upload by opaque `file_id`. A
+ * storage path or URL is never accepted. `is_public` stays a 'true'/'false'
+ * string and `tags` a JSON string for wire compatibility. `folder`, `tags`
+ * and `organization_id` have no backing column and are accepted for
+ * contract parity but not persisted.
  */
 export class CreateDocumentDto {
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      "Opaque id of the caller's own confirmed `document` upload. It must be " +
+      'usable; FILE.NOT_READY (409) is retryable, FILE.REJECTED (422) final.',
+  })
+  @IsUUID('4')
+  file_id!: string;
+
   @ApiProperty({ maxLength: 500 })
   @IsString()
   @MaxLength(500)

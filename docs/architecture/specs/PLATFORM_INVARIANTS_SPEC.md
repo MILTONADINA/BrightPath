@@ -4747,9 +4747,16 @@ any object in the tenant.
 `backend/src/lms/lms-materials.controller.spec.ts`,
 `backend/src/academic/course-materials.service.spec.ts`,
 `backend/src/academic/course-materials-write.controller.spec.ts`,
+`backend/src/content/documents-upload.service.spec.ts`,
+`backend/src/content/documents-upload.controller.spec.ts`,
+`backend/src/content/documents-manager.service.spec.ts`,
+`backend/src/content/content-documents.service.spec.ts`,
 `apps/portal/src/tests/lib/storage/storageService.test.ts`,
-`apps/portal/src/tests/lib/api/assignments.test.ts` and the real-PostgreSQL
-suite `backend/src/files/file-ingest-lifecycle.postgres.integration.spec.ts`.
+`apps/portal/src/tests/lib/api/documents.test.ts`,
+`apps/portal/src/tests/lib/api/assignments.test.ts`, the real-PostgreSQL
+suite `backend/src/files/file-ingest-lifecycle.postgres.integration.spec.ts`,
+and the `brightpath-no-public-url-for-uploaded-evidence` Semgrep invariant
+executed by `scripts/semgrep-invariants-ratchet.sh`.
 
 ---
 

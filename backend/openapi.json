@@ -61268,25 +61268,9 @@
         "requestBody": {
           "required": true,
           "content": {
-            "multipart/form-data": {
+            "application/json": {
               "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/CreateDocumentDto"
-                  },
-                  {
-                    "type": "object",
-                    "required": [
-                      "file"
-                    ],
-                    "properties": {
-                      "file": {
-                        "type": "string",
-                        "format": "binary"
-                      }
-                    }
-                  }
-                ]
+                "$ref": "#/components/schemas/CreateDocumentDto"
               }
             }
           }
@@ -61323,6 +61307,12 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "FILE.NOT_READY (retry) or FILE.ALREADY_ATTACHED"
+          },
+          "422": {
+            "description": "FILE.REJECTED"
           }
         },
         "security": [
@@ -61330,7 +61320,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Create a document (multipart upload + metadata)",
+        "summary": "Create a document from an uploaded file",
         "tags": [
           "Documents"
         ]
@@ -61452,74 +61442,6 @@
           }
         ],
         "summary": "List access-log entries for a document",
-        "tags": [
-          "Documents"
-        ]
-      }
-    },
-    "/api/v1/documents/upload-file": {
-      "post": {
-        "operationId": "DocumentsUploadController_uploadFile",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "file"
-                ],
-                "properties": {
-                  "file": {
-                    "type": "string",
-                    "format": "binary"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/DocumentDownloadResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Upload a file to storage and return its URL",
         "tags": [
           "Documents"
         ]
@@ -92140,6 +92062,11 @@
       "CreateDocumentDto": {
         "type": "object",
         "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Opaque id of the caller's own confirmed `document` upload. It must be usable; FILE.NOT_READY (409) is retryable, FILE.REJECTED (422) final."
+          },
           "title": {
             "type": "string",
             "maxLength": 500
@@ -92190,6 +92117,7 @@
           }
         },
         "required": [
+          "file_id",
           "title",
           "document_type"
         ]

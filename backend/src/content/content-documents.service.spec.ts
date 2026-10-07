@@ -12,6 +12,8 @@ describe('ContentDocumentsService', () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
       documents: { findFirst: jest.fn(), updateMany: jest.fn() },
+      // INV-STORAGE-006: the bound canonical record is retired with the row.
+      file_records: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn((operation: (tx: unknown) => unknown) =>
         operation(prisma),
@@ -49,6 +51,7 @@ describe('ContentDocumentsService', () => {
         access_level: true,
         uploaded_by: true,
         updated_at: true,
+        file_url: true,
       },
     });
     expect(prisma.documents.updateMany).toHaveBeenCalledWith({
@@ -146,5 +149,51 @@ describe('ContentDocumentsService', () => {
       'Document changed; retry the request',
     );
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  describe('INV-STORAGE-006 evidence retirement', () => {
+    it('retires the canonical record bound to the deleted document in the same transaction', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue({
+        id: 'd1',
+        access_level: 'staff',
+        uploaded_by: 'u1',
+        updated_at: new Date(),
+        file_url: 't1/document/2026/0f0e.pdf',
+      });
+      prisma.documents.updateMany.mockResolvedValue({ count: 1 });
+      prisma.file_records.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.remove('d1', 'u1');
+
+      expect(prisma.file_records.updateMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          path: 't1/document/2026/0f0e.pdf',
+          deleted_at: null,
+          OR: [{ entity_type: 'document', entity_id: 'd1' }],
+        },
+        data: { deleted_at: expect.any(Date) },
+      });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('derives the key from a legacy public URL and never retires on a failed CAS', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue({
+        id: 'd1',
+        access_level: 'staff',
+        uploaded_by: 'u1',
+        updated_at: new Date(),
+        file_url:
+          'https://p.supabase.co/storage/v1/object/public/uploads/t1/documents/uuid-p.pdf',
+      });
+      prisma.documents.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.remove('d1', 'u1')).rejects.toThrow(
+        'Document changed; retry the request',
+      );
+      expect(prisma.file_records.updateMany).not.toHaveBeenCalled();
+    });
   });
 });

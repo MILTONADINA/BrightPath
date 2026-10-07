@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import type { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { FileCategory } from './dto';
@@ -214,4 +215,58 @@ export async function keyHasCanonicalRecord(
     select: { id: true },
   });
   return row !== null;
+}
+
+/** How a create-with-file finds and builds its one business row. */
+export interface CreateWithBoundFileInput<T extends { id: string }> {
+  req: OwnedFileRequest;
+  entityType: FileBindingType;
+  /** The caller's row this upload is already bound to (replay), if live. */
+  findReplay: (entityId: string) => Promise<T | null>;
+  /** Insert the business row inside the bind transaction. */
+  create: (tx: Prisma.TransactionClient, file: AttachableFile) => Promise<T>;
+}
+
+/**
+ * Create ONE business row that carries the caller's USABLE upload
+ * (INV-STORAGE-006). A create whose response was lost replays onto the row
+ * the upload is already bound to; otherwise the row is inserted and the
+ * record bound in the same transaction, so a file bound to another row
+ * (including a concurrent create) rolls this insert back.
+ */
+export async function createWithBoundFile<T extends { id: string }>(
+  prisma: PrismaService,
+  scan: FileReconciler,
+  input: CreateWithBoundFileInput<T>,
+): Promise<T> {
+  const { req } = input;
+  const bound = await prisma.file_records.findFirst({
+    where: {
+      id: req.fileId,
+      tenant_id: req.tenantId,
+      uploaded_by: req.callerId,
+      category: req.category,
+      deleted_at: null,
+      entity_type: input.entityType,
+    },
+    select: { entity_id: true },
+  });
+  if (bound?.entity_id) {
+    const existing = await input.findReplay(bound.entity_id);
+    if (existing) return existing;
+    throw new DomainException(
+      ErrorCode.FILE_ALREADY_ATTACHED,
+      'This file is attached elsewhere or is no longer attachable',
+      { fileId: req.fileId },
+    );
+  }
+  const file = await requireAttachableOwnedFile(prisma, scan, req);
+  return prisma.$transaction(async (tx) => {
+    const row = await input.create(tx, file);
+    await bindFileToEntity(tx, req, {
+      entityType: input.entityType,
+      entityId: row.id,
+    });
+    return row;
+  });
 }

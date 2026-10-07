@@ -6,6 +6,7 @@ import { DocumentsManagerService } from './documents-manager.service';
 import { DocumentsUploadController } from './documents-upload.controller';
 import { DocumentsUploadService } from './documents-upload.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { FilesModule } from '../files/files.module';
 
 /**
  * ContentModule — document-management endpoints (@Controller('documents')).
@@ -15,7 +16,9 @@ import { PrismaModule } from '../prisma/prisma.module';
  * SupabaseModule.
  */
 @Module({
-  imports: [PrismaModule],
+  // FilesModule: INV-STORAGE-006 document attach (FilesScanService) and the
+  // guarded download capability (FilesStorageService).
+  imports: [PrismaModule, FilesModule],
   controllers: [
     ContentDocumentsController,
     DocumentsManagerController,

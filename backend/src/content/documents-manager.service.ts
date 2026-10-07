@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseService } from '../supabase/supabase.service';
+import { FilesStorageService } from '../files/files-storage.service';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import { assertDocumentAccess } from './documents-access';
 import type { AppRole } from '../auth/app-roles';
@@ -10,7 +10,7 @@ import {
   type DocumentDto,
   type DocumentRow,
 } from './documents.mapper';
-import { signedDocumentUrl } from './document-download.helper';
+import { documentDownloadUrl } from './document-download.helper';
 import {
   listDocumentAccess,
   recordDocumentAccess,
@@ -32,7 +32,7 @@ export type { DocumentAccessLogDto } from './document-access-log.helper';
 export class DocumentsManagerService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly supabase: SupabaseService,
+    private readonly files: FilesStorageService,
   ) {}
 
   private async tenant(userId: string): Promise<string | null> {
@@ -90,11 +90,12 @@ export class DocumentsManagerService {
   /**
    * GET /documents/:id/download — a URL the client can fetch the bytes from.
    *
-   * SEC (PII): the persisted `file_url` is a PERMANENT world-readable getPublicUrl
-   * link (medical/ID/HR attachments). After the tenant+access check, derive the
-   * object path and mint a SHORT-LIVED signed URL (mirrors files.service.ts).
-   * NOTE (owner infra): the `uploads` bucket must be PRIVATE for signing to
-   * actually restrict the bytes — while public, getPublicUrl paths still resolve.
+   * SEC (PII): after the tenant+access check, INV-STORAGE-006 mints a
+   * SHORT-LIVED signed URL only for the usable canonical record bound to this
+   * document, or for a pre-lifecycle object of the retired writer's exact
+   * shape. NOTE (owner infra): the `uploads` bucket must be PRIVATE for
+   * signing to actually restrict the bytes — while public, old public URLs
+   * still resolve.
    */
   async downloadUrl(
     userId: string,
@@ -103,7 +104,8 @@ export class DocumentsManagerService {
   ): Promise<{ url: string }> {
     const row = await this.ownedDoc(userId, id, roles);
     if (!row) throw new NotFoundException('Document not found');
-    const signed = await signedDocumentUrl(this.supabase, row.file_url);
+    const sign = this.files.getSignedDownloadUrl.bind(this.files);
+    const signed = await documentDownloadUrl(this.prisma, sign, row);
     await recordDocumentAccess(
       this.prisma,
       row.tenant_id,

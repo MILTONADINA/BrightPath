@@ -687,6 +687,10 @@ import 'package:brightpath_api/src/model/register_for_event_dto.dart';
 import 'package:brightpath_api/src/model/register_subject_combination_dto.dart';
 import 'package:brightpath_api/src/model/reject_exeat_dto.dart';
 import 'package:brightpath_api/src/model/reject_leave_request_dto.dart';
+import 'package:brightpath_api/src/model/release_discovery_data_dto.dart';
+import 'package:brightpath_api/src/model/release_discovery_meta_dto.dart';
+import 'package:brightpath_api/src/model/release_discovery_operation_dto.dart';
+import 'package:brightpath_api/src/model/release_discovery_response_dto.dart';
 import 'package:brightpath_api/src/model/reorder_stops_dto.dart';
 import 'package:brightpath_api/src/model/repeat_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/replace_timetable_entries_dto.dart';
@@ -1656,6 +1660,10 @@ part 'serializers.g.dart';
   RegisterSubjectCombinationDto,
   RejectExeatDto,
   RejectLeaveRequestDto,
+  ReleaseDiscoveryDataDto,
+  ReleaseDiscoveryMetaDto,
+  ReleaseDiscoveryOperationDto,
+  ReleaseDiscoveryResponseDto,
   ReorderStopsDto,
   RepeatEnrollmentDto,
   ReplaceTimetableEntriesDto,

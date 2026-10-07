@@ -748,7 +748,11 @@ function editLedger(root, edit) {
 
 function retire(root, ids) {
   const text = readAt(root, PATHS.retired);
-  const list = ids.map((id) => `'${id}'`).join(', ');
+  // The committed fixture may already retire identifiers (the D3-FILE handlers
+  // retired when the lanes were integrated). A test retires only what it renames,
+  // on top of those, so un-retiring means returning to the committed list.
+  const inherited = parseRetiredIds(readAt(baseFixture(), PATHS.retired)).ids;
+  const list = [...inherited, ...ids].map((id) => `'${id}'`).join(', ');
   writeAt(root, PATHS.retired, text.replace(/= \[[^\]]*\];/, `= [${list}];`));
 }
 

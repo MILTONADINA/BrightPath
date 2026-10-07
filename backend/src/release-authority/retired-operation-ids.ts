@@ -10,4 +10,16 @@
  * recorded identifier is reused. A profile can therefore never enable a
  * different operation under an old name.
  */
-export const RETIRED_OPERATION_IDS: readonly string[] = [];
+export const RETIRED_OPERATION_IDS: readonly string[] = [
+  // Multipart and upload-file writers retired by the D3-FILE lane (INV-STORAGE-006,
+  // INV-STORAGE-007): business evidence is now attached by an opaque usable file
+  // id through the capability lifecycle. Retired when the lanes were integrated,
+  // because the release-authority ledger was issued before those handlers left.
+  // 7397087e1 — assignment and submission multipart public-URL writers
+  'http.AssignmentFileUploadsController.uploadAssignmentFile',
+  'http.AssignmentFileUploadsController.uploadSubmissionFile',
+  // ef2491976 — documents upload-file writer
+  'http.DocumentsUploadController.uploadFile',
+  // 8ab9b08b5 — course-material upload writer
+  'http.LmsMaterialsCreateController.uploadFile',
+];

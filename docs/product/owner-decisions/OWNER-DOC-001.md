@@ -34,7 +34,7 @@
 
 | Option | Consequence | Date effect |
 | --- | --- | --- |
-| **A. Profile-qualified readiness** | `RELEASE-READY (controlled profile FIRST_SCHOOL_PORTAL_V1)` is defined as: every enabled row `VERIFIED` on the exact tree, plus the profile's own artifact, migration, configuration, security, recovery and operational evidence, the approved subset disposition and the owner's activation. Amend `PRODUCT_SPEC.md` sections 2 and 5 and the `INV-VERIFY-056` scope in the next governed batched edit | No added engineering |
+| **A. Profile-qualified readiness** | `RELEASE-READY (controlled profile FIRST_SCHOOL_PORTAL_V1)` is defined as: every enabled row `VERIFIED` on the exact tree, plus the profile's own artifact, migration, configuration, security, recovery and operational evidence, the approved subset disposition and the owner's activation. Amend `PRODUCT_SPEC.md` sections 2 and 5 in the next governed batched edit; the `INV-VERIFY-056` Applies-to line already excludes this profile-qualified claim | No added engineering |
 | B. Profile-scoped convergence | A zero anchor plus two qualifying repeats over the enabled operation set and artifact before `ENABLED` | New anchor and repeat machinery scoped to a subset; weeks, and close to re-adding C1 for a subset |
 | C. A new canonical state | Add a distinct state to `MASTERPIECE_WORKFLOW.md` and the lifecycle checks | Changes the cross-tool contract for one cohort |
 

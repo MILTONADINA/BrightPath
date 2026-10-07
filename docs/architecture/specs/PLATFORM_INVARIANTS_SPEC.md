@@ -8423,7 +8423,9 @@ stable-rendering cases in `scripts/masterpiece/test_loop_learning.py` (gate
 
 **Applies to:** `BLUEPRINT.md`, its reconciliation ledger and machine manifest,
 fresh-sweep anchor readiness, frozen anchor evidence, repeat validation, and
-every `CODE-CONVERGED`, `RELEASE-READY`, or `PRODUCTION-COMPLETE` claim
+every `CODE-CONVERGED`, `RELEASE-READY`, or `PRODUCTION-COMPLETE` claim, except
+the profile-qualified release claim of the single controlled, portal-only
+first-school cohort, which owner direction D6 excludes (scope note below)
 
 **Normative:** The exact `BLUEPRINT.md` bytes MUST be content-addressed and
 partitioned deterministically at top-level chapter boundaries and, where a
@@ -8520,14 +8522,17 @@ revalidated for every repeat. Byte coverage by a general detector is not a
 substitute for requirement extraction and reviewed disposition.
 
 Scope under recorded owner direction D6 of 2026-10-07 (recorded in
-`docs/product/DELIVERY_PLAN.md`): the complete reconciliation and
+`docs/product/DELIVERY_PLAN.md`): D6 narrows this clause, and the Applies-to
+line above records the exclusion. The complete reconciliation and
 global semantic review required here MUST gate code convergence, general
 availability and every release beyond the single controlled, portal-only
 first-school cohort. This clause does not gate that cohort's release claim,
 which `BP-DONE-AC-001` and the D6 record govern instead: an independently
 reviewed, owner-approved semantic disposition of every requirement row its
 profile enables, with every `PENDING` applicability cell in that subset
-settled. This scope note MUST NOT relax anchor readiness, freeze, repeat
+settled (whether the subset includes the control prerequisites those rows
+depend on is open: `OWNER-DOC-001` question 4). This scope note MUST NOT relax
+anchor readiness, freeze, repeat
 validation or any falsifier of this clause; it creates no release state and
 approves no profile.
 

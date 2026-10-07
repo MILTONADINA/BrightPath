@@ -57,9 +57,11 @@ it.
 
 ## Not owner decisions here
 
-- **LB-06**, the independent subset review, is done by a different session; see
+- **LB-06**, the independent subset review, is meant to be done by a different
+  session; see
   [`../release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW.md`](../release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW.md).
-  The owner then approves or rejects its result under OWNER-DOC-001.
+  The first record shares its parent session with the preparer (LB-06-K14). The
+  owner then approves or rejects its result under OWNER-DOC-001.
 - The merge-chain approvals (G-06 to G-16) and per-change Graph Engineering
   approvals are prepared by the merge lane.
 - The PRODUCT_SPEC and SHIPPING_SCOPE posture wording lands through the

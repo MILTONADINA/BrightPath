@@ -48,7 +48,7 @@
   ],
   "co_authored_by": "Claude Opus 5.5",
   "session_trailer": "https://claude.ai/code/session_017XCGtKz4w83Z85s6ZKKV7D",
-  "note": "the preparer's reasoning and context were not available to the reviewer; the reviewer's inputs (Markdown section 7, 'What I did') were the documentation outputs, not the marketing code or tests of 9650b1fab and 94e36d226"
+  "note": "the preparer's reasoning and context were not available to the reviewer; of the inputs listed in Markdown section 7 ('What I did'), the profile, brief, owner packets and queue, DELIVERY_PLAN record and pending bound-edit patches are preparer outputs, and the marketing code and tests of 9650b1fab and 94e36d226 are not among the inputs"
  },
  "independence": {
   "claim": "a different lane and a fresh subagent context, under the same parent Claude Code session as the preparer",

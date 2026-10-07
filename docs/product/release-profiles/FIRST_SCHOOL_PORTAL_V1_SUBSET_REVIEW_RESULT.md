@@ -626,6 +626,8 @@ Not contradictions, but consistent with the owner direction and worth keeping st
 
 ## 6. Owner approval checklist
 
+Each decision below is also written as a one-page packet (question, options with consequences and cost, recommendation, what stays disabled) in [`../owner-decisions/LB-06-REVIEW-DECISIONS.md`](../owner-decisions/LB-06-REVIEW-DECISIONS.md): K-14 as K14 and F-01 to F-09 as F01 to F09. The packets are the place to answer; this list is the index.
+
 - [ ] **K-01** (OWNER-DOC-001): Name the accountable owner (q1) and the receipt form (q2): an owner-signed commit or PR approval recording the exact digests of the profile, the spec, the register and this record, issued only after K-14 is resolved. Until q2 is answered no N/A cell can be settled: they stay PENDING.
 - [ ] **K-02** (OWNER-DOC-001 q4): Choose the subset reading. Recommended: wide (Option W). This record covers it; if the owner picks narrow, the 72 list A cells (65 APPLICABLE, 7 NOT_APPLICABLE) are the complete set and the governed edit must also clarify lines 721 and 1857 of PRODUCT_SPEC.md (finding F-02). Say also whether the two full-scope controls that list A acceptance IDs name (BP-BLUEPRINT-0381-BFF-001, BP-LEGACY-CREDENTIAL-RETIREMENT-001; 24 PENDING cells, no values proposed here) join the subject or stay covered by their dependent rows.
 - [ ] **K-03** (F-01): Approve drafting the onboarding rows (or choose the minimal path) and the prerequisite definition for BP-ENROLMENT-CREATE-001; pick OWNER-FILE-001 option A, B or C and name the batch actor together with K-09: a school administrator (recommended) or the operator, which also needs BP-SUPPORT-EXCEPTIONAL-ACCESS-001. Until then the one REJECT stands and no learner can enter.

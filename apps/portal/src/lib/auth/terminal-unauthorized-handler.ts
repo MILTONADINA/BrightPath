@@ -1,5 +1,7 @@
 import { backendApi } from "@/lib/api/backendApi";
 import { supabase } from "@/lib/auth/supabase-client";
+import { isBffWebSessionMode } from "@/lib/auth/web-session/mode";
+import { getWebSessionStore } from "@/lib/auth/web-session/store";
 import { prodConsole } from "@/lib/production-logger";
 
 type RetriedUnauthorizedError = {
@@ -38,15 +40,21 @@ async function purgeRevokedSession(): Promise<void> {
     );
   }
 
-  try {
-    // A server-side device-session revocation applies to this browser session,
-    // not every device on the account. Supabase resolves with { error }.
-    const { error } = await supabase.auth.signOut({ scope: "local" });
-    if (error) {
+  if (isBffWebSessionMode()) {
+    // The server already refused this cookie; forget the in-memory principal.
+    // The next login replaces the stale cookie (INV-SEC-028).
+    getWebSessionStore().clear();
+  } else {
+    try {
+      // A server-side device-session revocation applies to this browser
+      // session, not every device on the account. Supabase resolves { error }.
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) {
+        prodConsole.error("[BackendAPI] Local revoked-session sign-out failed:", error);
+      }
+    } catch (error) {
       prodConsole.error("[BackendAPI] Local revoked-session sign-out failed:", error);
     }
-  } catch (error) {
-    prodConsole.error("[BackendAPI] Local revoked-session sign-out failed:", error);
   }
 
   resetOnNextSignIn = true;
@@ -61,13 +69,22 @@ async function purgeRevokedSession(): Promise<void> {
 
 // A hard redirect normally reloads this module. Reset explicitly after a later
 // real sign-in as well, so SPA/test environments can handle another revocation.
-supabase.auth.onAuthStateChange((event) => {
-  if (event === "SIGNED_IN" && resetOnNextSignIn) {
-    handledErrors = new WeakSet<object>();
-    terminalCleanup = null;
-    resetOnNextSignIn = false;
-  }
-});
+function resetAfterSignIn(): void {
+  if (!resetOnNextSignIn) return;
+  handledErrors = new WeakSet<object>();
+  terminalCleanup = null;
+  resetOnNextSignIn = false;
+}
+if (isBffWebSessionMode()) {
+  const store = getWebSessionStore();
+  store.subscribe(() => {
+    if (store.snapshot().status === "signed-in") resetAfterSignIn();
+  });
+} else {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_IN") resetAfterSignIn();
+  });
+}
 
 // Register after the transport's refresh interceptor. A retried 401 therefore
 // means refresh/recovery was exhausted, while an ordinary expired token still

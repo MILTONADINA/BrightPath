@@ -6,6 +6,9 @@
 import { supabase } from "@/lib/auth/supabase-client"; // Only for auth operations
 import { backendApi } from "@/lib/api/backendApi";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
+import { isBffWebSessionMode } from "@/lib/auth/web-session/mode";
+import { passwordLogin } from "@/contexts/password-login";
+import { recordSuccessfulLogin } from "@/contexts/auth-login-recording";
 
 export { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 
@@ -170,6 +173,23 @@ export async function isReauthRequired(userId: string): Promise<boolean> {
 }
 
 /**
+ * Web-session sign-in (INV-SEC-028), the same exchange AuthContext.signIn
+ * uses: credential failures stay identity-opaque (INV-SEC-020), throttled and
+ * unavailable outcomes keep their own user-safe copy, and the canonical
+ * login record goes through the cookie-authenticated backend route.
+ */
+async function webSessionLogin(
+  email: string,
+  password: string,
+): Promise<{ success: boolean; error?: string }> {
+  const failure = await passwordLogin(email, password);
+  if (failure === "invalid") return { success: false, error: GENERIC_LOGIN_FAILURE };
+  if (failure) return { success: false, error: failure.message };
+  await recordSuccessfulLogin();
+  return { success: true };
+}
+
+/**
  * Login with username or email
  * Supports dual login: username OR email
  */
@@ -194,6 +214,12 @@ export async function loginWithUsernameOrEmail(
       void tenantId;
       return { success: false, error: "Please sign in with your email address" };
     }
+
+    // INV-SEC-028: the /auth screen's sign-in. In web-session mode the backend
+    // exchanges the credential and only the HttpOnly cookie plus the
+    // allowlisted principal come back; the browser provider client is never
+    // asked (it would refuse) and no provider user is looked up here.
+    if (isBffWebSessionMode()) return webSessionLogin(email, password);
 
     // Attempt login with email (Supabase Auth - appropriate use)
     const { data, error } = await supabase.auth.signInWithPassword({

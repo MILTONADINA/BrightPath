@@ -1,5 +1,9 @@
 import * as jwt from 'jsonwebtoken';
+import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { BFF_COOKIE, BffHttpPolicy } from '../../auth/bff-http-policy.helper';
+import { BffRequestIntakeGuard } from '../../auth/bff-request-intake.guard';
+import { BffSessionCrypto } from '../../auth/bff-session-crypto.helper';
 import { AppThrottlerGuard } from './app-throttler.guard';
 
 /**
@@ -77,5 +81,85 @@ describe('AppThrottlerGuard.getTracker (finding [4])', () => {
         query: { token },
       }),
     ).resolves.toBe('203.0.113.10');
+  });
+
+  describe('INV-SEC-027 cookie principal metering', () => {
+    const origin = 'https://portal.brightpath.example';
+    const crypto = new BffSessionCrypto('v1', [
+      {
+        id: 'v1',
+        handleKey: Buffer.alloc(32, 41),
+        encryptionKey: Buffer.alloc(32, 43),
+      },
+    ]);
+    const policy = new BffHttpPolicy(origin, 3600, crypto);
+
+    /** A request the real intake guard can validate: only it can register the
+     * private request/principal bridge the tracker trusts. */
+    function cookieRequest(handle: string): Record<string, unknown> {
+      const headers: Record<string, string> = {
+        cookie: `${BFF_COOKIE}=${handle}`,
+        origin,
+        'sec-fetch-site': 'same-origin',
+        'sec-fetch-mode': 'cors',
+        'sec-fetch-dest': 'empty',
+      };
+      return {
+        ip: '10.0.0.7',
+        method: 'GET',
+        headers,
+        rawHeaders: Object.entries(headers).flat(),
+      };
+    }
+    async function validate(
+      req: Record<string, unknown>,
+      principal: Record<string, unknown>,
+    ): Promise<void> {
+      const intake = new BffRequestIntakeGuard(policy, {
+        authenticate: jest.fn().mockResolvedValue(principal),
+      } as never);
+      const context = {
+        switchToHttp: () => ({
+          getRequest: () => req,
+          getResponse: () => ({ set: jest.fn() }),
+        }),
+        getHandler: () => undefined,
+        getClass: () => undefined,
+      } as unknown as ExecutionContext;
+      await expect(intake.canActivate(context)).resolves.toBe(true);
+    }
+
+    it('keys on the principal the BFF intake validated for this request', async () => {
+      const req = cookieRequest(crypto.createHandle().handle);
+      await validate(req, { sub: 'cookie-user', tenant_id: 'tenant-a' });
+      await expect(getTracker(req)).resolves.toBe('cookie-user');
+    });
+
+    it('meters two validated cookie principals behind one shared IP separately', async () => {
+      const first = cookieRequest(crypto.createHandle().handle);
+      const second = cookieRequest(crypto.createHandle().handle);
+      await validate(first, { sub: 'teacher-1' });
+      await validate(second, { sub: 'teacher-2' });
+      await expect(getTracker(first)).resolves.toBe('teacher-1');
+      await expect(getTracker(second)).resolves.toBe('teacher-2');
+    });
+
+    it('never trusts a caller-influenced req.user or an unvalidated cookie', async () => {
+      const spoofed = {
+        ...cookieRequest(crypto.createHandle().handle),
+        user: { sub: 'spoofed-user' },
+      };
+      await expect(getTracker(spoofed)).resolves.toBe('10.0.0.7');
+      const replaced = cookieRequest(crypto.createHandle().handle);
+      await validate(replaced, { sub: 'cookie-user' });
+      replaced.user = { sub: 'swapped-user' };
+      await expect(getTracker(replaced)).resolves.toBe('10.0.0.7');
+    });
+
+    it('falls back to the IP when a validated principal carries no usable subject', async () => {
+      const req = cookieRequest(crypto.createHandle().handle);
+      await validate(req, { sub: '' });
+      await expect(getTracker(req)).resolves.toBe('10.0.0.7');
+    });
   });
 });

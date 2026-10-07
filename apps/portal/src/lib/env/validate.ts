@@ -71,6 +71,7 @@ export function validateEnv(failFast = true): ValidationResult {
       VITE_APP_VERSION: normalizeOptional(import.meta.env.VITE_APP_VERSION),
       VITE_ENABLE_AXE_AUTO: normalizeOptional(import.meta.env.VITE_ENABLE_AXE_AUTO),
       VITE_ENABLE_PWA: normalizeOptional(import.meta.env.VITE_ENABLE_PWA),
+      VITE_ENABLE_BFF_WEB_SESSION: normalizeOptional(import.meta.env.VITE_ENABLE_BFF_WEB_SESSION),
       VITE_SANDBOX: normalizeOptional(import.meta.env.VITE_SANDBOX),
       VITE_RECAPTCHA_SITE_KEY: normalizeOptional(import.meta.env.VITE_RECAPTCHA_SITE_KEY),
       VITE_ENABLE_WEB_VITALS: normalizeOptional(import.meta.env.VITE_ENABLE_WEB_VITALS),

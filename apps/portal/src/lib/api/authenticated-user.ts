@@ -13,8 +13,13 @@
  * a URL with `undefined` in it.
  */
 import { supabase } from '@/lib/auth/supabase-client';
+import { isBffWebSessionMode } from '@/lib/auth/web-session/mode';
+import { getWebSessionStore } from '@/lib/auth/web-session/store';
 
 export async function getAuthenticatedUserId(): Promise<string | null> {
+  // INV-SEC-028: web-session mode has no provider session; its identity is
+  // the server-confirmed in-memory principal.
+  if (isBffWebSessionMode()) return getWebSessionStore().currentUserId();
   const { data, error } = await supabase.auth.getSession();
   if (error) return null;
   return data.session?.user?.id ?? null;

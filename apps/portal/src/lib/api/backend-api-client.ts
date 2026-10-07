@@ -1,23 +1,36 @@
 /**
  * Backend API Client
  *
- * Uses Supabase JWT tokens for authentication with the NestJS backend.
- * All requests automatically include the current user's session token.
+ * Legacy mode (default): Supabase JWT Bearer tokens, the documented ADR-005
+ * non-conformance. Web-session mode (INV-SEC-028, VITE_ENABLE_BFF_WEB_SESSION
+ * exactly `true`): the same-origin `/api/v1` path, the HttpOnly session cookie
+ * and the in-memory session-bound CSRF header; no Authorization header and no
+ * provider token ever exist in the browser.
  */
-import { createAuthenticatedApiClient } from '@brightpath/shared/api';
+import {
+  createAuthenticatedApiClient,
+  createWebSessionApiClient,
+  type AuthenticatedApiClientEvents,
+} from '@brightpath/shared/api';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/auth/supabase-client';
+import { isBffWebSessionMode, WEB_SESSION_API_BASE } from '@/lib/auth/web-session/mode';
+import { getWebSessionStore } from '@/lib/auth/web-session/store';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
 
 const config = getConfig();
+const webSessionMode = isBffWebSessionMode();
 
 // Backend API URL - use Vite proxy path to avoid CORS issues during development
-// In production, this should be configured via VITE_API_URL
+// In production, this should be configured via VITE_API_URL. Web-session mode
+// is always same-origin: Vercel rewrites /api to the backend before the SPA.
 const isProd = import.meta.env.PROD;
-const baseURL = isProd
-  ? (import.meta.env.VITE_API_URL || '/api/v1')
-  : '/api/v1'; // Versioned API via Vite proxy (Batch 6.4)
+const baseURL = webSessionMode
+  ? WEB_SESSION_API_BASE
+  : isProd
+    ? (import.meta.env.VITE_API_URL || '/api/v1')
+    : '/api/v1'; // Versioned API via Vite proxy (Batch 6.4)
 
 if (!baseURL && isProd) {
   prodConsole.warn('VITE_API_URL not set, defaulting to relative path /api');
@@ -73,40 +86,51 @@ function hasCanonicalMfaError(error: unknown): boolean {
         (envelopeError as { code?: unknown }).code === 'MFA_REQUIRED';
 }
 
-export const backendApi = createAuthenticatedApiClient({
-    baseURL: finalBaseURL,
-    timeout: config.api.timeout,
-    getAccessToken: getSupabaseAccessToken,
-    refreshAccessToken: refreshSupabaseAccessToken,
-    events: {
-        accessTokenError: (error) => {
-            prodConsole.warn('[BackendAPI] Failed to get session:', error);
-        },
-        unauthorized: () => {
-            prodConsole.warn('[BackendAPI] Unauthorized request - session may have expired');
-        },
-        refreshError: (error) => {
-            prodConsole.error('[BackendAPI] Failed to refresh session:', error);
-        },
-        mfaRequired: () => {
-            redirectToMfa();
-        },
-        serverError: (error) => {
-            const { method, url } = error.config || {};
-            prodConsole.error(
-                `[BackendAPI] Server error: ${method?.toUpperCase()} ${url} → ${error.response?.status}`,
-                error.response?.data,
-            );
-            toast.error('Something went wrong. Our team has been notified.');
-        },
-        coldStartRetry: () => {
-            prodConsole.warn('[BackendAPI] Server unreachable — retrying in 5s (cold start?)');
-        },
-        networkError: () => {
-            toast.error('Connection lost. Check your internet and retry.');
-        },
+const events: AuthenticatedApiClientEvents = {
+    accessTokenError: (error) => {
+        prodConsole.warn('[BackendAPI] Failed to get session:', error);
     },
-});
+    unauthorized: () => {
+        prodConsole.warn('[BackendAPI] Unauthorized request - session may have expired');
+    },
+    refreshError: (error) => {
+        prodConsole.error('[BackendAPI] Failed to refresh session:', error);
+    },
+    mfaRequired: () => {
+        redirectToMfa();
+    },
+    serverError: (error) => {
+        const { method, url } = error.config || {};
+        prodConsole.error(
+            `[BackendAPI] Server error: ${method?.toUpperCase()} ${url} → ${error.response?.status}`,
+            error.response?.data,
+        );
+        toast.error('Something went wrong. Our team has been notified.');
+    },
+    coldStartRetry: () => {
+        prodConsole.warn('[BackendAPI] Server unreachable — retrying in 5s (cold start?)');
+    },
+    networkError: () => {
+        toast.error('Connection lost. Check your internet and retry.');
+    },
+};
+
+export const backendApi = webSessionMode
+    ? createWebSessionApiClient({
+        baseURL: finalBaseURL,
+        timeout: config.api.timeout,
+        getCsrfToken: () => getWebSessionStore().getCsrfToken(),
+        reloadCsrfToken: () => getWebSessionStore().reloadCsrfToken(),
+        refreshSession: () => getWebSessionStore().refresh(),
+        events,
+    })
+    : createAuthenticatedApiClient({
+        baseURL: finalBaseURL,
+        timeout: config.api.timeout,
+        getAccessToken: getSupabaseAccessToken,
+        refreshAccessToken: refreshSupabaseAccessToken,
+        events,
+    });
 
 const NETWORK_RETRYABLE_READ_METHODS = new Set(['get', 'head', 'options']);
 
@@ -118,7 +142,9 @@ backendApi.interceptors.request.use((requestConfig) => {
     if (!NETWORK_RETRYABLE_READ_METHODS.has(method)) {
         requestConfig.__coldStartRetry = true;
     }
-    const impersonationToken = typeof sessionStorage === 'undefined'
+    // Impersonation rides the legacy Bearer path only; in web-session mode it
+    // is an open ADR-005 ceremony and the header is never attached.
+    const impersonationToken = webSessionMode || typeof sessionStorage === 'undefined'
         ? null
         : sessionStorage.getItem('impersonation_token');
     if (impersonationToken) {

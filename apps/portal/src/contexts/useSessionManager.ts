@@ -9,7 +9,7 @@ import type {
   UserDataLoadResult,
 } from "./useProfileManager";
 
-interface SessionManagerCallbacks {
+export interface SessionManagerCallbacks {
   setUser: (user: User | null) => void;
   setSession: (session: Session | null) => void;
   setProfile: (profile: Profile | null) => void;

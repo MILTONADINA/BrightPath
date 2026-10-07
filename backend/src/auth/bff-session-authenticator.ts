@@ -13,9 +13,17 @@ export class BffSessionAuthenticator {
   ) {}
 
   async authenticate(handle: string) {
+    return (await this.authenticateWithMaterial(handle)).principal;
+  }
+
+  /** Same boundary; also returns the durable lifetimes for the safe session DTO. */
+  async authenticateWithMaterial(handle: string) {
     const material = await this.store.load(handle);
+    // INV-SEC-027: intake runs before the throttler, so it must never write;
+    // login and refresh already recorded this provider session.
     const principal = await this.strategy.validateProviderAccessToken(
       material.credentials.accessToken,
+      { recordSession: false },
     );
     if (
       principal.userId !== material.binding.userId ||
@@ -39,6 +47,7 @@ export class BffSessionAuthenticator {
     }
     // This is a backend principal, not a browser response projection.
     // Subsequent role/subscription/MFA/resource guards are not bypassed here.
-    return principal;
+    // The rechecked durable row is the lifetime source; never the first read.
+    return { principal, material: current };
   }
 }

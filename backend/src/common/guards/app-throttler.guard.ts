@@ -7,17 +7,26 @@ import {
   InjectThrottlerOptions,
   InjectThrottlerStorage,
 } from '@nestjs/throttler';
+import { hasValidatedBffPrincipal } from '../../auth/bff-request-intake.guard';
 import { resolveAuthenticatedUserId } from './subscription-tenant-resolver';
 
 /**
  * Finding [4]: the stock ThrottlerGuard.getTracker keys on `req.ip`. Many
  * devices behind ONE shared-NAT school router present the same public IP, so
  * they share a single per-IP rate-limit budget and starve each other on
- * high-frequency sync writes. This guard instead meters per authenticated user
- * (the verified JWT `sub`) whenever a valid Authorization bearer is present.
- * Every absent/invalid header falls back to `req.ip`, preserving public
- * endpoint IP throttles (e.g. the anonymous /contact form). Query strings are
- * never authentication sources.
+ * high-frequency sync writes. This guard instead meters per authenticated
+ * principal:
+ *
+ * 1. INV-SEC-027: a portal cookie principal that the global BFF intake
+ *    validated for THIS request (the private request/principal bridge, never a
+ *    caller-influenced `req.user` or an unvalidated cookie value, which would
+ *    let a forged cookie mint a fresh budget per request);
+ * 2. otherwise the verified JWT `sub` of a valid Authorization bearer.
+ *
+ * Both are the same user id, so one principal has one budget across portal
+ * and native clients. Every absent/invalid credential falls back to `req.ip`,
+ * preserving public endpoint IP throttles (e.g. the anonymous /contact form
+ * and the BFF login ceremony). Query strings are never authentication sources.
  */
 @Injectable()
 export class AppThrottlerGuard extends ThrottlerGuard {
@@ -30,6 +39,11 @@ export class AppThrottlerGuard extends ThrottlerGuard {
   }
 
   protected getTracker(req: Record<string, unknown>): Promise<string> {
+    if (hasValidatedBffPrincipal(req)) {
+      const sub = (req.user as { sub?: unknown }).sub;
+      if (typeof sub === 'string' && sub.length > 0)
+        return Promise.resolve(sub);
+    }
     const headers = (req.headers ?? {}) as Record<string, unknown>;
     const authorization =
       typeof headers.authorization === 'string'

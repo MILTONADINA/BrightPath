@@ -145,9 +145,10 @@ tenant must match the stored binding. After asynchronous account validation,
 reload durable authority and require the same session/user/scope/tenant/generation;
 logout or rotation during validation cannot preserve the earlier grant.
 
-The result is a backend principal only, not a browser projection. These classes
-remain unregistered until HTTP cookie/CSRF, policy configuration, provider
-exchange and resource/role/subscription/MFA guard integration are proved.
+The result is a backend principal only, not a browser projection. The runtime
+registers these classes only when it is enabled; the application-wide intake
+that consumes them is mounted under INV-SEC-027 (see the HTTP request boundary
+section) and is inert while the runtime is disabled.
 Impersonation/context-switch, onboarding elevation and all other ceremonies
 need their own joined adapter integration; the base identity intake does not
 implicitly enable them or bypass their authorization.
@@ -199,8 +200,67 @@ Credential intake must run before subscription, forced-password and MFA global
 guards. Its principal remains subject to all existing resource/role guards and
 sync replay identity checks. A helper/component test never proves this ordering
 in the composed application; the joined HTTP integration must do so explicitly.
+AppModule mounts it as `BffGlobalIntakeGuard` immediately after release
+admission and before the throttler and those policy guards (INV-SEC-027); with
+the runtime disabled it is inert. `bff-global-intake.http.spec.ts` instantiates
+AppModule's own APP_GUARD providers in declaration order and proves the order
+through outcomes that only that order can produce, and the two-instance
+PostgreSQL proof below runs the same provider list against real tables.
 
 Design reference: [OWASP CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
+
+### Transition endpoints and runtime configuration (AUTH-WEB-AC-001/002/003/004/007)
+
+`POST auth/web-session/login`, `GET auth/web-session/current`,
+`GET auth/web-session/csrf`, `POST auth/web-session/refresh` and
+`POST auth/web-session/logout` are the explicit transition routes
+(`@BffTransition()`). The ordinary intake guard skips exactly those routes and
+no others; each applies its own contract through the reviewed policy:
+
+- Ceremony intake (login, logout, CSRF probe): single sensitive headers, no
+  `Authorization` header at all, `Sec-Fetch-Site: same-origin`, `cors`/
+  `same-origin` mode, `empty` destination, exact Origin on writes (and when
+  present on reads), and `application/json` whenever a Content-Type is
+  declared. A presented cookie is never authority; one that no longer parses
+  (for example a retired key version) counts as absent so login can replace it
+  and logout can clear it. Login revokes a presented, replaced handle only after
+  the new session exists, best effort.
+- Ordinary session intake (current, refresh): canonical cookie, mixed
+  credentials denied, CSRF mandatory on refresh. Refresh does not authenticate
+  the expired access token; `current` does, so a browser that reloads after
+  access expiry obtains the CSRF value from the probe and then refreshes.
+- Logout with a usable cookie requires the CSRF value and revokes through the
+  historical locator; with no usable cookie it only clears the cookie.
+- The CSRF probe computes the handle-bound value with no storage or provider
+  I/O; it is useless without the HttpOnly cookie the caller already holds.
+- The browser DTO is an explicit allowlist: user id, email, tenant id, scope,
+  forced-password flag, CSRF value and access/idle/absolute expiries. No token,
+  handle, raw claim or provider metadata is ever projected.
+- A denied refresh keeps the cookie: a losing concurrent claim is
+  indistinguishable from revocation and must not evict the winner's cookie.
+  Login replaces the cookie; logout clears it.
+
+Runtime configuration is server-owned and read once from the environment:
+`BFF_WEB_SESSION_ENABLED` (exactly `true`), `BFF_PORTAL_ORIGIN`,
+`SUPABASE_URL` (provider origin), `BFF_PROVIDER_API_KEY` (publishable key,
+never the service role), `BFF_PROVIDER_TIMEOUT_MS`, `BFF_SESSION_ACTIVE_KEY_ID`,
+`BFF_SESSION_KEYS` (`id:handleKey:encryptionKey` base64url 32-byte pairs, at
+most eight), `BFF_SESSION_IDLE_SECONDS`, `BFF_SESSION_ABSOLUTE_SECONDS`,
+`BFF_LOGIN_ATTEMPT_SECONDS` and `BFF_REFRESH_ATTEMPT_SECONDS`. No default
+exists for any of them; bounds are safety rails, not approved lifetimes. An
+unset flag yields a disabled runtime whose routes answer 503; an enabled but
+invalid configuration refuses to start. Refusals name the variable, never the
+value. The cookie maximum age equals the absolute lifetime. Approved production
+values, key custody and rotation rehearsal remain release evidence.
+
+Rate limits are declared per route. The global throttler keys an ordinary
+request on its validated cookie principal (only through the intake's private
+request/principal bridge), otherwise on a verified Bearer subject, otherwise on
+the client address (INV-SEC-027); one principal has one budget across portal
+and native credentials. The five transition routes are not authenticated by
+the intake, so login, CSRF probe, current, refresh and logout remain metered by
+client address and their budgets are still shared behind one school NAT; their
+sizing against measured cohort NAT populations is open.
 
 Custody tests exercise real Node cryptography: independent instances, key
 overlap/removal, fresh nonces, tampering, row/scope/generation substitution,
@@ -209,15 +269,22 @@ need a real isolated PostgreSQL test with independent clients and refresh vs
 revocation/expiry races. Browser/provider/routing evidence belongs to the joined
 journey and remains open until implemented.
 
-Gate `[17]`'s existing owned PostgreSQL runner executes
+Gate `[17]`'s owned PostgreSQL runner executes
 `backend/src/auth/bff-session-store.integration.spec.ts` with a separate BFF
-database and a minimum of 29 cases (28 actual database cases plus one
-no-network admission case). An unprovisioned generic
-Jest run checks admission only and cannot meet this floor or prove SQL behavior.
-The owning runner is shared by the local CI mirror and code-quality CI.
+database and a floor of 32 cases (31 actual database cases plus one no-network
+admission case), then `backend/src/auth/bff-web-session.postgres.integration.spec.ts`
+with a floor of 15 (14 two-instance HTTP/database cases plus one admission
+case). For the latter the runner replays a hermetic bootstrap, the vendored
+baseline, the applied ledger, the platform service-role grants and then this
+migration into `brightpath_bff_http_template`; every run copies the template
+into a generated database, never connecting to the template itself. An
+unprovisioned generic Jest run checks admission only and cannot meet either
+floor or prove SQL behavior. The owning runner is shared by the local CI mirror
+and code-quality CI.
 
-Do not activate cookie authentication from this helper alone. Until integration
-is proved, no new routes or runtime key requirements are installed. Recovery
+Cookie authentication stays off until a release profile sets
+`BFF_WEB_SESSION_ENABLED=true` with approved origin, lifetimes and keys; the
+installed routes answer 503 and the global intake is inert until then. Recovery
 from compromised/unavailable custody is session revocation and re-login, never
 restoring browser-persisted provider tokens. Redacted creation/rotation/denial/
 revocation metrics and production key/backup runbooks remain open ADR-005 work.

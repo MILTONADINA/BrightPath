@@ -5367,6 +5367,249 @@ serialization, crash-atomic custody and account-change/clear fencing remain
 open requirements in the native custody review; this repair is not full native
 session conformance.
 
+### INV-SEC-026 — Web session transitions MUST use explicit ceremony paths under server-owned configuration
+
+**Applies to:** backend BFF web session endpoints (ADR-005), their runtime
+configuration, the ordinary cookie intake guard and the browser session DTO
+
+**Normative:** Login, current-principal, CSRF probe, refresh and logout are
+explicitly marked transition routes. Ordinary cookie intake MUST NOT
+authenticate a transition route, so refresh never requires an unexpired
+provider access token and logout uses only the revocation-only historical
+locator; every other route, including `@Public()` routes, keeps ordinary
+intake. Each transition MUST still enforce exact configured Origin, Fetch
+Metadata and, for unsafe requests with a usable cookie, the session-bound
+CSRF header, and MUST refuse any `Authorization` header. Login MUST resolve the
+identity privately before capturing its durable attempt epoch, perform provider
+I/O outside database transactions, match the verified subject to that attempt,
+and never replay ambiguous refresh material. The runtime MUST be built only
+from server-owned, bounded, frozen configuration with no lifetime, origin or
+key default: an unset enable flag yields a disabled runtime that answers 503,
+and an enabled configuration with any invalid value MUST refuse to start.
+Browser responses MUST carry only the allowlisted principal projection, the
+CSRF value and lifetimes; provider tokens, handles, raw claims and provider
+metadata MUST NOT appear in any body or header other than the opaque handle in
+`Set-Cookie`. The projection's email-confirmation instant MUST be read from the
+identity provider's own account row (`auth.users.email_confirmed_at`) at login,
+refresh and the principal read, never inferred from a token or the profile
+mirror, and anything but a valid instant MUST project as null. A denied
+refresh MUST NOT clear the cookie, so a losing
+concurrent refresh cannot evict the winner's rotated cookie.
+
+**Falsified by:** a global intake guard that authenticates the refresh route
+and 401s an expired stored access token; a login that accepts a Bearer
+header; a logout or refresh that succeeds without the session-bound CSRF
+value; a projection that spreads the principal or emits a session id or
+token, or that reports an email confirmed without a valid provider instant;
+a runtime that starts with a default origin or lifetime; or a losing
+concurrent refresh whose response sets `Max-Age=0`.
+
+**Why:** The R124 HTTP boundary checkpoint proved ordinary cookie intake but
+left the transitions unbuilt; mounting that intake globally would have made
+refresh impossible after access-token expiry and logout impossible after
+rotation, while an ad-hoc controller could have forwarded the raw principal or
+started with unreviewed defaults.
+
+**Enforced by:** `backend/src/auth/bff-web-session.http.spec.ts`,
+`backend/src/auth/bff-web-session.service.spec.ts`,
+`backend/src/auth/bff-runtime-config.helper.spec.ts`,
+`backend/src/auth/bff-web-session-projection.helper.spec.ts` and
+`backend/src/auth/bff-request-intake.http.spec.ts`, collected by the backend
+Jest suite and the canonical backend battery of gate `[28]`. The endpoint
+suite composes the real controller, intake guard, global policy guards, JWT
+verification and provider exchange over HTTP with in-memory storage doubles.
+On real PostgreSQL 17, `backend/src/auth/bff-web-session.postgres.integration.spec.ts`
+drives the same endpoints through two independent application instances over
+the canonical applied schema, including both refresh/revocation commit orders,
+and is executed and floored by gate `[17]`. AppModule activation is governed by
+INV-SEC-027; browser and Vercel routing remain separate evidence.
+
+### INV-SEC-027 — Portal cookie intake MUST precede every global policy guard and principal metering
+
+**Applies to:** backend AppModule global guards, the application-wide BFF
+cookie intake (ADR-005) and the global throttle tracker
+
+**Normative:** The application MUST register the BFF cookie intake as a global
+guard immediately after release admission and before the throttler and the
+subscription, forced-password and MFA guards, so each of them evaluates the
+validated cookie principal of a cookie-only request exactly as it evaluates a
+Bearer principal. While the runtime is disabled the intake MUST be inert: a
+presented cookie is neither authenticated nor refused, and native Bearer and
+anonymous public behaviour are unchanged. The throttler MUST key a request on
+its authenticated principal: a cookie principal only through the intake's
+private request/principal bridge for that exact request, otherwise a verified
+Bearer subject, and the client address for every other request. It MUST NOT key
+on an unvalidated cookie value, a caller-influenced `request.user` or any other
+caller-chosen identity, and one principal MUST have one budget across portal
+and native credentials. Because intake precedes the throttler, cookie intake
+and the principal read MUST NOT write: they validate the provider token and
+the account, tenant and revocation state without recording a device session,
+which login and refresh record exactly once each, so a cookie request the
+throttler refuses costs reads only.
+
+**Falsified by:** an intake registered after any of those guards, so that a
+cookie-only request with an inactive subscription, a forced password change or
+missing MFA proof reaches its handler; a disabled runtime that refuses a
+malformed cookie on a public route or authenticates any cookie; or a tracker
+that meters validated cookie principals behind one shared address as one
+budget, keys on a raw cookie or its digest so a forged cookie mints a fresh
+budget, or trusts a `request.user` that the intake did not establish; or a
+cookie request, admitted or refused by the throttler, that opens a transaction
+or writes `user_sessions` (as the per-request device-session record did until
+this clause was amended), or a login or refresh that records nothing.
+
+**Why:** The R124 checkpoints built and proved the intake but left it unmounted.
+The global guards resolve a principal only from `request.user` or a Bearer
+header and otherwise fall through as "unauthenticated, not mine", so a mounted
+but misordered intake would silently bypass subscription, password and MFA
+enforcement for every portal request, while the tracker would meter every
+teacher behind a school's shared NAT as one caller (finding [4]).
+
+**Enforced by:** `backend/src/auth/bff-global-intake.http.spec.ts` (AppModule's
+own APP_GUARD providers, instantiated in declaration order and exercised over
+HTTP with order-sensitive outcomes, including refused excess cookie traffic
+that reads but never writes), `backend/src/auth/bff-global-intake.guard.spec.ts`,
+`backend/src/auth/bff-session-authenticator.spec.ts`,
+`backend/src/auth/supabase.strategy.spec.ts`,
+`backend/src/auth/bff-session-lifecycle.helper.spec.ts`,
+`backend/src/common/guards/app-throttler.guard.spec.ts` and
+`backend/src/app.module.spec.ts`, collected by the backend Jest suite and the
+canonical backend battery of gate `[28]`; with two instances, the shared
+PostgreSQL `rate_limit` limiter and real tables,
+`backend/src/auth/bff-web-session.postgres.integration.spec.ts` (a row
+untouched by admitted and refused cookie traffic, re-recorded by refresh),
+executed and floored by gate `[17]`.
+
+**Limits:** Intake still authenticates before the throttler, so a cookie request
+the principal-keyed throttler refuses costs up to five indexed reads (two
+`bff_read_session` loads, the profile, the tenant and the revocation rows, plus
+a lockout-policy read for a locked profile) and no write; dropping that excess
+before any read needs a pre-intake meter (by client address with a budget sized
+for a school's NAT, or by session) that is not built. `user_sessions.last_active_at`
+for portal sessions therefore reflects login and refresh, not every request. A
+well-formed but unknown handle costs one indexed read before its 401 and is not
+itself metered. The five transition routes are not authenticated by the intake
+and remain metered by client address under their per-route budgets, so their
+budgets are shared behind one NAT; sizing them against measured cohort NAT
+populations is open. Every address-keyed budget assumes the backend sees the
+real client address: the portal's `/api` rewrite proxies to the backend's own
+Vercel deployment, Vercel documents that it overwrites `X-Forwarded-For` and
+does not forward external client addresses unless an Enterprise trusted proxy
+is enabled, and Express trusts one hop, so `req.ip` may become the portal
+proxy's egress address and collapse every address-keyed budget, login at
+5/min included, across all users; client-address preservation and the
+forwarding of exactly one `Cookie` header through the rewrite are unproven and
+must be measured on a non-production preview before any address-keyed budget
+is relied on.
+
+### INV-SEC-028 — The portal web-session transport MUST hold no provider credential and never fall back
+
+**Applies to:** portal web-session mode (ADR-005): the shared cookie transport
+in `@brightpath/shared/api`, the portal backend client, the in-memory web
+session store, auth state, the browser Supabase client and the same-origin API
+rewrite
+
+**Normative:** When the portal's web-session mode is selected (only the exact
+build value `VITE_ENABLE_BFF_WEB_SESSION=true`), every backend request MUST use
+the same-origin `/api` path with the browser-managed HttpOnly cookie, MUST NOT
+carry an `Authorization` header even when a caller supplies one, and every
+unsafe method MUST carry the in-memory session-bound CSRF value. Every
+email/password sign-in the portal ships (the `/auth` screen's
+`loginWithUsernameOrEmail` and `AuthContext.signIn`) MUST exchange the
+credential only through the web-session login route. The browser
+Supabase client MUST NOT acquire, refresh, persist or adopt from the URL any
+provider session: every session-acquiring call MUST be refused locally without
+network I/O, including every member at any depth of the session-bearing
+namespaces (`mfa`, `admin`, `oauth`, `passkey`) and the client's
+TypeScript-private session machinery, and every public method and namespace
+of the installed supabase-js client MUST be classified as refused or as
+reviewed harmless, so an upgrade cannot add an unrefused one silently. Portal
+auth state MUST derive only from the allowlisted
+web-session projection, copying no other field, and nothing session-derived
+may be written to Web Storage, cookies, IndexedDB or caches. Identity reads
+(`getUser()`, the authenticated user id) MUST derive from that server-confirmed
+principal without network or credential, and a token-less roles read MUST bind
+to the current in-memory principal before and after the request. Every identity
+attribute a portal route guard evaluates MUST come from that projection: the
+email-confirmation instant is a required projection field, so a projection
+without it is rejected rather than read as unconfirmed.
+A disabled or unreachable backend MUST surface as unavailable and MUST NOT fall
+back to a browser-persisted provider session, and sign-out MUST be reported
+complete only after the server confirms revocation. The in-memory store MUST
+publish only final outcomes: because listeners flush client data shared by
+every tab and redirect on signed-out, a refused or unauthenticated refresh, a
+lost cross-tab rotation or a reload after access expiry MUST NOT publish
+signed-out before the shared cookie's current session is re-read (and, on
+reload, before the CSRF probe and refresh). Because the server answers 401 for a
+session's whole REFRESHING window while another tab's refresh awaits the
+provider, a 401 on that re-read MUST be re-read on a bounded backoff before it
+is final; a refused principal read is final at once and settles signed-out,
+while an outage keeps the current state. Every
+transition request MUST be same-origin (`credentials: 'same-origin'`),
+uncached (`cache: 'no-store'`) and MUST NOT follow redirects. Both deployment configs
+MUST rewrite `/api` to the backend before the SPA fallback. With the mode
+unselected the legacy transport is unchanged.
+
+**Falsified by:** a web-session request carrying `Authorization` or an unsafe
+request without `X-BP-CSRF`; a base URL that is absolute or cross-origin; a
+sign-in from the `/auth` screen that calls the browser provider client or never
+reaches the login route (as `loginWithUsernameOrEmail` did until this clause was
+amended); a supabase-js call in web-session mode that persists, refreshes or
+adopts a session or reaches the network, or an installed client method that is
+neither refused nor reviewed (as `signInWithPasskey`, `signInWithEthereum`,
+`signInWithSolana`, `registerPasskey`, `linkIdentityIdToken`,
+`linkIdentityOAuth`, the `passkey` namespace and the private `_`-prefixed
+methods were until this clause was amended); a projection field such as a
+token copied into
+portal state; a role fetch or cache for a principal other than the current one;
+a production-build web-session user whose provider row confirms the email but
+who is stopped at the email-verification gate; a lost cross-tab rotation or a
+reload after access expiry that notifies signed-out while the cookie is live
+(which flushed the shared offline queue and read stores until this clause was
+amended), including while another tab's refresh holds the session
+REFRESHING; a transition fetch that may be cached or follows a redirect;
+a 503 that leads to a Supabase sign-in; a local sign-out presented as complete
+while the server session may remain; or an SPA rewrite that precedes `/api`.
+
+**Why:** ADR-005 forbids script-readable provider credentials, yet the portal
+signed in, refreshed and attached Bearer tokens through a persisted browser
+Supabase session. A transport switch alone would leave a stray supabase-js call
+able to place tokens back in memory, a defective projection able to leak a
+token into state, and an offline sign-out able to leave a shared device signed
+in behind an HttpOnly cookie that JavaScript cannot clear.
+
+**Enforced by:** `apps/portal/src/tests/lib/auth/web-session/web-session-transport.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-store.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-supabase-guard.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-backend-client.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-roles.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-identity.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-auth-journey.test.tsx`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-auth-ui.test.tsx` (the
+real `/auth` screen inside the real AuthProvider),
+`apps/portal/src/tests/components/ProtectedRoute.test.tsx` (production-build
+verification gate over a parsed web-session projection)
+and `apps/portal/src/tests/runtime/vercel-api-routing.test.ts`, executed by the
+portal suites of gate `[21]`. These are jsdom unit canaries against a fake
+transition backend; real-browser canaries, Vercel proxying and Set-Cookie
+preservation remain separate evidence.
+
+**Limits:** Web-session mode covers email/password sign-in from the `/auth`
+screen and `AuthContext.signIn` (the `/signin` path redirects to `/auth`), the
+principal read, refresh, cross-tab rotation and sign-out. Signup, OAuth,
+password recovery (including the `/auth` screen's reset form), invitation
+acceptance, impersonation, reauthentication (including the settings password
+change, which re-verifies the current password through the provider client, and
+operations gated on a recent reauthentication, since a web-session login records
+none), the email-verification gate's resend, MFA, passkeys, onboarding flows,
+offline replay and the Realtime event stream are refused or unavailable in this
+mode until their own ADR-005 ceremonies exist. The forced-password-change prompt
+posts to the backend over the cookie transport, but its effect on the
+BFF-held provider session is unproven. The REFRESHING re-read backoff is bounded
+at 250, 500, 1000, 2000 and 4000 ms (about 7.75 s): a rotation whose provider
+call outlasts it, or a revoked session, settles signed-out at its end, and a
+peer notice (sent only after a completed rotation or login) is read once.
+
 ### INV-SEC-029 — Test and tooling targets MUST NOT default to, or be redirectable to, a live system
 
 **Applies to:** E2E, load, crawl, seed and operator-tool configuration:

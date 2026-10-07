@@ -26,6 +26,16 @@ const binding = {
   generation: 0,
 };
 const tokens = { accessToken: 'new-access', refreshToken: 'new-refresh' };
+const confirmedAt = new Date('2026-09-01T08:00:00.000Z');
+/** Identity lookup and the provider-authoritative confirmation read differ. */
+const accountRows =
+  (confirmation: unknown[] = [{ email_confirmed_at: confirmedAt }]) =>
+  (statement: Prisma.Sql) =>
+    Promise.resolve(
+      statement.text.includes('email_confirmed_at')
+        ? confirmation
+        : [{ id: userId }],
+    );
 
 describe('BFF private password/refresh/logout orchestration', () => {
   const db = { $queryRaw: jest.fn() };
@@ -54,7 +64,7 @@ describe('BFF private password/refresh/logout orchestration', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    db.$queryRaw.mockResolvedValue([{ id: userId }]);
+    db.$queryRaw.mockImplementation(accountRows());
     store.beginLogin.mockResolvedValue('login-attempt');
     store.create.mockResolvedValue({ handle: 'new-handle', binding });
     store.load.mockResolvedValue(material());
@@ -112,13 +122,76 @@ describe('BFF private password/refresh/logout orchestration', () => {
       new Date(now + policy.absoluteMs),
     );
     expect(authenticator.authenticate).toHaveBeenCalledWith('new-handle');
+    // INV-SEC-027: the one device-session record for this sign-in.
+    expect(strategy.validateProviderAccessToken).toHaveBeenCalledTimes(1);
+    expect(strategy.validateProviderAccessToken).toHaveBeenCalledWith(
+      'new-access',
+      { recordSession: true },
+    );
+    const confirmation = db.$queryRaw.mock.calls[1][0] as Prisma.Sql;
+    expect(confirmation.text).toContain(
+      'SELECT email_confirmed_at FROM auth.users',
+    );
+    expect(confirmation.text).toContain(
+      'WHERE id = $1::uuid AND deleted_at IS NULL',
+    );
+    expect(confirmation.values).toEqual([userId]);
     expect(result).toEqual({
       handle: 'new-handle',
       binding,
       principal,
+      emailConfirmedAt: confirmedAt,
+      idleExpiresAt: new Date(now + policy.idleMs),
       absoluteExpiresAt: new Date(now + policy.absoluteMs),
     });
     expect(JSON.stringify(result)).not.toContain('new-refresh');
+  });
+
+  it.each([
+    ['a NULL column', [{ email_confirmed_at: null }]],
+    ['a non-instant value', [{ email_confirmed_at: '2026-09-01' }]],
+    ['an Invalid Date', [{ email_confirmed_at: new Date(NaN) }]],
+  ])(
+    'reads %s as unconfirmed, never as confirmed (INV-SEC-028)',
+    async (_name, rows) => {
+      db.$queryRaw.mockImplementation(accountRows(rows));
+      await expect(lifecycle.emailConfirmedAt(userId)).resolves.toBeNull();
+    },
+  );
+
+  it.each([{ rows: [] }, { rows: [{}, {}] }, { rows: null }])(
+    'refuses a missing, deleted or ambiguous account row on the confirmation read %#',
+    async ({ rows }) => {
+      db.$queryRaw.mockResolvedValue(rows);
+      await expect(lifecycle.emailConfirmedAt(userId)).rejects.toMatchObject({
+        status: 401,
+        message: 'Authentication failed',
+      });
+    },
+  );
+
+  it('redacts a confirmation-read DB failure as unavailable', async () => {
+    db.$queryRaw.mockRejectedValue(new Error('private-db-detail'));
+    await expect(lifecycle.emailConfirmedAt(userId)).rejects.toMatchObject({
+      status: 503,
+      message: 'Authentication is unavailable',
+    });
+  });
+
+  it('revokes the new handle when the confirmation read fails after creation', async () => {
+    db.$queryRaw.mockImplementation((statement: Prisma.Sql) =>
+      statement.text.includes('email_confirmed_at')
+        ? Promise.reject(new Error('private-db-detail'))
+        : Promise.resolve([{ id: userId }]),
+    );
+    await expect(
+      lifecycle.passwordLogin('user@example.test', 'password'),
+    ).rejects.toMatchObject({
+      status: 503,
+      message: 'Authentication is unavailable',
+    });
+    expect(store.create).toHaveBeenCalledTimes(1);
+    expect(store.revoke).toHaveBeenCalledWith('new-handle');
   });
 
   it.each([{ rows: [] }, { rows: [{ id: userId }, { id: 'other-id' }] }])(
@@ -196,7 +269,7 @@ describe('BFF private password/refresh/logout orchestration', () => {
     store.create.mockRejectedValue(new UnauthorizedException('fenced'));
     await expect(
       lifecycle.passwordLogin('user@example.test', 'password'),
-      ).rejects.toThrow('Authentication failed');
+    ).rejects.toThrow('Authentication failed');
     expect(store.beginLogin).toHaveBeenCalledTimes(1);
     expect(provider.password).toHaveBeenCalledTimes(1);
     expect(authenticator.authenticate).not.toHaveBeenCalled();
@@ -211,7 +284,7 @@ describe('BFF private password/refresh/logout orchestration', () => {
     );
     await expect(
       lifecycle.passwordLogin('user@example.test', 'password'),
-      ).rejects.toThrow('Authentication failed');
+    ).rejects.toThrow('Authentication failed');
     expect(store.revoke).toHaveBeenCalledWith('new-handle');
   });
 
@@ -226,12 +299,27 @@ describe('BFF private password/refresh/logout orchestration', () => {
     );
     expect(provider.refresh).toHaveBeenCalledWith('old-refresh');
     expect(strategy.validateProviderAccessToken).toHaveBeenCalledTimes(1);
+    // INV-SEC-027: refresh re-records the device session; intake never does.
     expect(strategy.validateProviderAccessToken).toHaveBeenCalledWith(
       'new-access',
+      { recordSession: true },
     );
     expect(authenticator.authenticate).toHaveBeenCalledWith('rotated-handle');
     expect(result.handle).toBe('rotated-handle');
+    expect(result.emailConfirmedAt).toEqual(confirmedAt);
+    expect((db.$queryRaw.mock.calls[0][0] as Prisma.Sql).values).toEqual([
+      userId,
+    ]);
     expect(store.revoke).not.toHaveBeenCalled();
+  });
+
+  it('revokes through the historical handle when the confirmation read fails after rotation', async () => {
+    db.$queryRaw.mockResolvedValue([]);
+    await expect(lifecycle.refresh('old-handle')).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(store.finishRefresh).toHaveBeenCalledTimes(1);
+    expect(store.revoke).toHaveBeenCalledWith('old-handle');
   });
 
   it('bounds refresh deadline and new idle lifetime by stored absolute expiry', async () => {

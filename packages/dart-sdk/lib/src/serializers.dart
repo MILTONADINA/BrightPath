@@ -81,6 +81,12 @@ import 'package:brightpath_api/src/model/bank_transfer_dto.dart';
 import 'package:brightpath_api/src/model/batch_check_consents_dto.dart';
 import 'package:brightpath_api/src/model/batch_promote_dto.dart';
 import 'package:brightpath_api/src/model/batch_withdraw_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/bff_csrf_response_dto.dart';
+import 'package:brightpath_api/src/model/bff_password_login_dto.dart';
+import 'package:brightpath_api/src/model/bff_web_principal_dto.dart';
+import 'package:brightpath_api/src/model/bff_web_session_controller_csrf200_response.dart';
+import 'package:brightpath_api/src/model/bff_web_session_controller_login200_response.dart';
+import 'package:brightpath_api/src/model/bff_web_session_response_dto.dart';
 import 'package:brightpath_api/src/model/billing_contact_dto.dart';
 import 'package:brightpath_api/src/model/borrow_book_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
@@ -1040,6 +1046,12 @@ part 'serializers.g.dart';
   BatchCheckConsentsDto,
   BatchPromoteDto,
   BatchWithdrawEnrollmentDto,
+  BffCsrfResponseDto,
+  BffPasswordLoginDto,
+  BffWebPrincipalDto,
+  BffWebSessionControllerCsrf200Response,
+  BffWebSessionControllerLogin200Response,
+  BffWebSessionResponseDto,
   BillingContactDto,
   BorrowBookDto,
   BrightPathResponseMeta,

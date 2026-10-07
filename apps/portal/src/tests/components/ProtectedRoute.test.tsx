@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -84,6 +84,14 @@ vi.mock('@/components/shared/ErrorState', () => ({
 }));
 
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { parseWebSession } from '@/lib/auth/web-session/contract';
+import { webSessionUser } from '@/lib/auth/web-session/user';
+import {
+  EMAIL,
+  EMAIL_CONFIRMED_AT,
+  TENANT_ID,
+  USER_ID,
+} from '@/tests/lib/auth/web-session/web-session-fake-backend';
 
 function renderRoute(path: string) {
   return render(
@@ -208,5 +216,63 @@ describe('ProtectedRoute', () => {
     fireEvent(window, new Event('brightpath:force-password-change'));
 
     expect(await screen.findByTestId('change-password')).toBeTruthy();
+  });
+});
+
+/**
+ * INV-SEC-028: production builds (VITE_ENV=production, as every deployment
+ * config sets) gate on `user.email_confirmed_at`. A web-session identity must
+ * carry the backend's read of the provider row, or every signed-in user would
+ * be stopped at a gate whose resend ceremony is itself refused in this mode.
+ */
+describe('ProtectedRoute with a web-session identity in a production build', () => {
+  const signedInAs = (emailConfirmedAt: string | null) => {
+    const session = parseWebSession({
+      principal: {
+        userId: USER_ID,
+        email: EMAIL,
+        tenantId: TENANT_ID,
+        scope: 'tenant',
+        mustChangePassword: false,
+        emailConfirmedAt,
+      },
+      csrfToken: 'A'.repeat(43),
+      accessExpiresAt: '2026-10-07T00:05:00.000Z',
+      idleExpiresAt: '2026-10-07T00:10:00.000Z',
+      expiresAt: '2026-10-07T01:00:00.000Z',
+    });
+    expect(session).not.toBeNull();
+    state.auth.user = webSessionUser(session!.principal);
+  };
+  const legacyUser = state.auth.user;
+
+  beforeEach(() => {
+    vi.stubEnv('VITE_ENV', 'production');
+    fetchPasswordChangeStatus.mockReset().mockResolvedValue({
+      must_change_password: false,
+    });
+    state.onboarding.error = null;
+    state.onboarding.shouldRedirect = false;
+    state.auth.canAccessRoute.mockReturnValue(true);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    state.auth.user = legacyUser;
+  });
+
+  it('admits a server-confirmed web-session user past the email verification gate', async () => {
+    signedInAs(EMAIL_CONFIRMED_AT);
+    renderRoute('/dashboard');
+
+    expect(await screen.findByTestId('protected-content')).toBeTruthy();
+    expect(screen.queryByTestId('email-verification')).toBeNull();
+  });
+
+  it('still gates a web-session user whose provider account row is unconfirmed', async () => {
+    signedInAs(null);
+    renderRoute('/dashboard');
+
+    expect(await screen.findByTestId('email-verification')).toBeTruthy();
+    expect(screen.queryByTestId('protected-content')).toBeNull();
   });
 });

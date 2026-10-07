@@ -300,7 +300,7 @@ jobs:
           retention-days: 30
 
   # Job 9: production-PWA offline proof — BLOCKING on pull requests and pushes.
-  # This is deliberately separate from the live-service E2E job below. Keeping
+  # This is deliberately separate from the full E2E job below. Keeping
   # it inside a main-push-only job made the PR gate look wired while never
   # exercising the service worker before merge.
   pwa-offline:

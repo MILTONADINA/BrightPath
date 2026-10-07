@@ -5,6 +5,9 @@ REPORT_DIR="reports"
 mkdir -p "$REPORT_DIR"
 PASS=0
 FAIL=0
+# A check that could not run is neither a pass nor a failure; counting it keeps a
+# skipped probe visible in the summary instead of reading as a clean audit.
+NOT_VERIFIED=0
 
 echo "==========================================="
 echo "  BrightPath Security Audit"
@@ -31,6 +34,7 @@ if command -v gitleaks &> /dev/null; then
   PASS=$((PASS + 1))
 else
   echo "⚠ gitleaks not installed — skipping (install: brew install gitleaks)"
+  NOT_VERIFIED=$((NOT_VERIFIED + 1))
 fi
 
 # 3. SAST (Semgrep)
@@ -45,6 +49,7 @@ if command -v semgrep &> /dev/null; then
   PASS=$((PASS + 1))
 else
   echo "⚠ semgrep not installed — skipping (install: pip install semgrep)"
+  NOT_VERIFIED=$((NOT_VERIFIED + 1))
 fi
 
 # 4. TypeScript Strict Check
@@ -67,6 +72,7 @@ echo "=== 5. RLS Cross-Tenant Probe ==="
 # system by omission (INV-SEC-029). Set API_URL to a local or staging API.
 if [ -z "${API_URL:-}" ]; then
   echo "⚠ API_URL not set — probe NOT VERIFIED (name a local or staging API; no default target)"
+  NOT_VERIFIED=$((NOT_VERIFIED + 1))
 else
   FAKE_STUDENT_ID="00000000-0000-0000-0000-000000000000"
   STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$API_URL/students/$FAKE_STUDENT_ID" 2>/dev/null || echo "000")
@@ -91,7 +97,7 @@ echo "as any casts remaining: $AS_ANY"
 echo ""
 echo "==========================================="
 echo "  AUDIT SUMMARY"
-echo "  Passed: $PASS | Failed: $FAIL"
+echo "  Passed: $PASS | Failed: $FAIL | Not verified: $NOT_VERIFIED"
 echo "  Reports saved to: $REPORT_DIR/"
 echo "==========================================="
 

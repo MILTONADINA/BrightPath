@@ -5376,25 +5376,30 @@ Playwright, k6, Bruno, scripts, workflows and the tracked developer environment
 configuration MUST NOT embed a live Supabase project reference, project URL,
 publishable key or live application host as the default or fallback for an unset
 target. An unset target MUST resolve to a loopback stack or stop with a message
-that names the missing variable, and a blank value MUST count as unset. A test or
-end-to-end target MUST refuse a live identifier even when it is supplied
-explicitly, judging the URL host, the project identifier and the key (by digest,
-or by the `ref` claim of a JWT-shaped key) so that a custom domain in front of
-the live project is still caught; it MUST have no override, and it MUST require
-HTTPS and an explicit approval variable before it contacts any non-loopback host.
-A tool that mutates remote state MUST take its target only from explicit input. A
-file that names a live host for a read-only probe or a deployment check MUST be
-listed, with its reason, in the reviewed register that the repository scan
+that names the missing variable, and a blank value MUST count as unset. A crawl
+script MUST take its account credentials from the environment and MUST NOT hold a
+password literal. A Playwright end-to-end run MUST refuse a live identifier even
+when it is supplied explicitly, and it MUST have no override: for the Supabase
+project it judges the URL host, the project identifier and the key (by digest, or
+by the `ref` claim of a JWT-shaped key) so that a custom domain in front of the
+live project is still caught, and for the application and API origins (`APP_URL`
+and `API_URL`) it judges the host. The Supabase project target MUST also require
+HTTPS and an explicit approval variable before the run contacts any non-loopback
+host. A tool that mutates remote state MUST take its target only from explicit
+input. A file that names a live host for a read-only probe or a deployment check
+MUST be listed, with its reason, in the reviewed register that the repository scan
 enforces, and the number of known bad defaults in that register MAY only fall.
 
 **Falsified by:** `process.env.X || 'https://<live-ref>.supabase.co'` in a test
 configuration; a run with no environment that authenticates against the live
 project; a guard that judges only the URL host while the project identifier or key
-reaches the live project through a custom domain; a CI job that hard-codes the
-live project for a suite that needs no live service; a script with a live API as
-its default base URL; a tracked Supabase CLI link file that pre-links every clone
-to the live project; a new file naming a live identifier that is neither fixed nor
-registered; or a register whose debt count rises without a reviewed reason.
+reaches the live project through a custom domain; an `APP_URL` or `API_URL` naming
+a live application host that a Playwright run loads without refusing it; a CI job
+that hard-codes the live project for a suite that needs no live service; a script
+with a live API as its default base URL; a crawl script holding a password
+literal; a tracked Supabase CLI link file that pre-links every clone to the live
+project; a new file naming a live identifier that is neither fixed nor registered;
+or a register whose debt count rises without a reviewed reason.
 
 **Why:** `apps/portal/playwright.config.ts` defaulted the webServer's Supabase
 URL, publishable key and project id to the live project, and the main-push CI e2e
@@ -5403,18 +5408,46 @@ credentials signed into production and drove its flows. Operator scripts carried
 the live project URL beside service-role code paths and one carried a committed
 login; `supabase/.temp/project-ref` was tracked, so every clone was pre-linked to
 the live project for `supabase db push` and `functions deploy`; and a Bruno
-environment named `staging` resolved to the live API.
+environment named `staging` resolved to the live API. Four crawl scripts held the
+password of the demonstration administrator account that the 2026-07-27
+test-account remediation deliberately left usable in production, although the
+crawler that shares their configuration module already took it from the
+environment. The first version of this clause stated the explicit-refusal rule for
+every target while only the Supabase project target enforced it: `APP_URL` and
+`API_URL`, which the security and tenant-isolation specs probe with auth-bypass
+and cross-tenant requests, accepted a live host.
 
-**Enforced by:** `apps/portal/e2e/supabase-target.check.ts` (resolver, refusals and
-the Playwright wiring) and `apps/portal/e2e/production-identifier-scan.check.ts`
-(detector and reviewed register), both run by gate `[32]`.
+**Enforced by:** `apps/portal/e2e/supabase-target.check.ts` (resolver, refusals,
+the application and API origin guard, and the Playwright wiring) and
+`apps/portal/e2e/production-identifier-scan.check.ts` (detector, scope and
+reviewed register), both run by gate `[32]`, and
+`apps/portal/scripts/crawl-config.test.mjs` (crawler configuration and the proof
+that no crawl script holds a password literal), run by gate `[9]`.
 
-**Limits:** The register records read-only probes and deployment checks that name
-the live hosts on purpose, and six known bad defaults awaiting a decision: the
-native build defaults and CI compile fallbacks, the tracked root `.env`, and two
-historical sprint scripts. This clause does not decide the native no-default
-policy, and it does not rotate the shared test-account password that tooling
-scripts still commit.
+**Limits:** Explicit refusal is enforced for the targets a Playwright run reads:
+the Supabase project (host, project identifier, key) and `APP_URL` and `API_URL`
+(host). HTTPS and the approval variable are required for the Supabase project
+only; requiring them for `APP_URL` and `API_URL` also needs the CI workflows to
+forward the approval variable, and is a follow-up. A host is refused only when the
+registry names it, so a custom domain in front of a live application host is not
+recognised until it is added; the Supabase project has no such gap because its key
+identifies it. The k6 scenarios (`BASE_URL`, `SUPABASE_URL`), the Bruno
+environments and `scripts/check-e2e-prerequisites.ts` default to loopback or a
+placeholder, or stop, but they do not refuse an explicit live host, and the
+prerequisites check does not require HTTPS or approval for other remote hosts;
+extending the refusal to them is a follow-up for the tooling-target lane. That an
+operator tool stops and names a missing variable was proven by hand when each was
+changed and no gate runs it; the scan proves only that none of them holds a live
+literal. The scan sees a live application host in the tooling trees it lists (the
+E2E tree, workflows, scripts, backend operator scripts, load and API-collection
+folders and the tracked environment) and not in application source, so the Flutter
+app's API and portal base-URL defaults, which are live, are not scanned. The
+register records read-only probes and deployment checks that name the live hosts
+on purpose, and six known bad defaults awaiting a decision: the native build
+defaults and CI compile fallbacks, the tracked root `.env`, and two historical
+sprint scripts. This clause does not decide the native no-default policy, it does
+not rotate any account credential, and it does not remove the shared test-account
+password that fourteen backend and root tooling scripts still commit.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

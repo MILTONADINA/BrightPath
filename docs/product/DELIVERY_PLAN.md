@@ -464,3 +464,121 @@ offline replay). The independent verification-gatekeeper review was not
 available in this session, so no clause, finding or ADR criterion is CLOSED.
 No production configuration, key, lifetime, qualifying sweep or completion
 claim follows from this checkpoint.
+
+### D3-SESSION review-fix checkpoint — 2026-10-07
+
+Isolated lane clone `lane-d3-session-bff` on `feature/d3-session-bff` from
+`c52a887a8`; the live repository, managed Supabase, Vercel and production were
+not touched, and every PostgreSQL proof used disposable local PostgreSQL 17
+with isolated test data. An independent reviewer found four major and five
+minor defects in the activation and portal-transport commits above. All nine
+are fixed or recorded, with tests and mutation proofs; details, the
+finding-to-clause map and exact source digests are in
+`../audit/R124_BFF_REVIEW_FIXES_20261007.md`. Every finding matched an existing
+clause; INV-SEC-026, INV-SEC-027 and INV-SEC-028 were amended in the same
+commits as their fixes.
+
+1. **The shipped sign-in screen** (`c7ea4f899`, INV-SEC-028): `/auth` signs
+   in through `loginWithUsernameOrEmail`, which still called the browser
+   provider client, so in web-session mode every valid credential showed
+   "Invalid email or password". Only `AuthContext.signIn`, which only tests
+   call, had been wired. It now runs the same BFF exchange. A test drives the
+   real `pages/Auth.tsx` inside the real AuthProvider. The previous Limits
+   sentence, the `b1c433c37` message and the transport evidence doc's
+   "sign-in goes through `password-login.ts`" were false for the shipped UI
+   and are corrected.
+2. **Production verification gate** (`8f6100e67`, INV-SEC-026/028): the
+   projection gains a required, nullable `emailConfirmedAt`, read from the
+   provider's own `auth.users` row at login, refresh and the principal read.
+   `webSessionUser` maps it, so production builds no longer stop every
+   signed-in user at the gate. OpenAPI and the legacy Dart SDK were
+   regenerated through the canonical scripts.
+3. **Final outcomes only** (`a8100cb26`, INV-SEC-028): the store no longer
+   publishes signed-out before re-reading. That transient used to flush the
+   shared offline queue, read stores and query cache and drop the user on a lost
+   cross-tab rotation, and flash signed-out on reload after expiry. Transition
+   fetch init (`same-origin`, `no-store`, `redirect: 'error'`) and 403
+   handling are pinned.
+4. **Intake without writes** (`4c07e5b2c`, INV-SEC-027): cookie intake and
+   the principal read validate without recording a device session; login and
+   refresh record it once each. A refused cookie request now costs reads only
+   (up to five indexed reads), measured over HTTP in AppModule's guard chain
+   and on real PostgreSQL across two instances. Gate `[17]`'s BFF HTTP floor
+   rose from 14 to 15. The disabled-runtime case now actually meters cookie-only
+   requests by address.
+5. **Exhaustive guard** (`6d2eb7fb8`, INV-SEC-028): the guard test now uses an
+   independent list and classifies every public method and namespace of the
+   installed supabase-js 2.111.0 client. That found real gaps:
+   `signInWithPasskey`, `signInWithEthereum`, `signInWithSolana`,
+   `registerPasskey`, the `linkIdentity*` variants, the `passkey` namespace,
+   nested namespace members and the private `_`-prefixed machinery. All are now
+   refused (no portal code called them).
+
+Minor findings: INV-SEC-027 Limits now state that the `/api` rewrite may
+collapse every address-keyed budget onto the portal proxy's address. The owner
+preview checklist (non-production target, Sentry repair first, client address
+and a single `Cookie` header) is in the evidence doc. The previous handoff's
+battery digest `1a3801c3…` matched no retained artifact and is withdrawn; that
+run's receipt records `logSha256` `037f6eb5…`, which `backend.log` reproduces.
+
+Evidence: 28 mutants (19 portal, 7 backend unit/HTTP, 2 on real PostgreSQL)
+each fail, restore byte-identical by SHA-256 and pass again. That includes the
+five the reviewer reported surviving. Backend: focused BFF suites; auth,
+common and cache unit suites 127 files / 1937 tests; `tsc` (build and full)
+exit 0; zero-warning `lint:ci`; `prisma validate`; OpenAPI freshness
+(out-of-tree `nest build`); `regenerate_contract_apis.sh --check` and
+`mobile-dart-sdk.sh --check`. PostgreSQL 17 (gate `[17]`'s template replay in a
+session-owned container): BFF HTTP 15/15, BFF store 32/32.
+Gate `[17]`'s canonical runner, run twice on this HEAD at a host load of
+about 21-23 from parallel sessions, stopped both times at the untouched
+finance-writer call-graph suite: the same two installment settle and replay
+cases failed because Prisma interactive transactions expired after 10 s. One
+run on a worktree of `c52a887a8` fails identically, same two cases. A scratch
+copy of the runner that records that section and continues ran every later
+section: BFF store 32/32, BFF HTTP 15/15 (the new floor), and the lock,
+school-scope, bulk-import, import-recovery, passkey and production-helper
+proofs all PASS. That copy's trailing finance-writer "PASS" line is a stub of
+its unconditional echo, not a pass. Log SHA-256: variant `f9f49c6d…`, HEAD
+retry `3f227fbb…`, base `6dc9d8aa…`.
+Portal: the full suite in gate `[21]`'s exact
+environment passes 2,400 files / 22,854 tests across three shards (floor
+22,591). That is one file and 13 tests more than the previous checkpoint,
+exactly this round's additions; shard logs `e14bfe76…`, `c542d035…`,
+`07c766a4…`. The web-session suites plus the legacy sign-in suites (Auth,
+Auth-extended, usernameAuth, UsernameLoginForm, reauth, useUsernameAuth,
+Profile, route a11y) pass 19 files / 180 tests, and ESLint reports zero
+warnings on every touched file. The portal typecheck ratchet
+is unchanged at 2825 diagnostics, and its only new identity is the
+pre-existing `reporter.ts` `Sentry.setLevel`. Light gates pass: [1] [2] [3]
+[8] [11] [33] [34] [34b] [36] [41] [42] [44] [46] [52] [54] [56], plus the
+direct-DB, query-drift, cross-surface and resolved-error scans. Gate [43]
+fails identically on `c52a887a8` and this HEAD: the BFF RPCs come from the
+still-pending migration `20260906020000`, which stays unapplied until the
+owner's staging stage. The canonical backend battery runs once on the final
+HEAD after this documentation commit and is reported in the handoff with its
+`check` line and the receipt's `logSha256`.
+
+**Current immediate next:** (1) the owner's Sentry repair of `reporter.ts`
+(through Graph Engineering), which unblocks the portal typecheck ratchet and
+every Vercel build; (2) before any address-keyed budget is relied on, measure
+client-address and `Cookie`-header forwarding through the `/api` rewrite
+against a non-production target. The cheapest way is an owner-deployed
+header-echo function on a non-production Vercel project; the full
+Set-Cookie/API-before-SPA preview waits for the staging backend at the
+launch-candidate stage. If the address collapses, change the rewrite or the
+trust-proxy model first; (3) a pre-intake meter (NAT-sized address budget or
+session-keyed) so refused cookie traffic costs no reads, sized together with
+the transition-route budgets against measured cohort NAT populations;
+(4) a real-browser AUTH-WEB-AC-001 canary (local Nest and Docker PostgreSQL
+behind an HTTPS portal origin with a provider double) covering login from
+`/auth`, refresh, reload, cross-tab, offline and logout; (5) on a quiet host,
+re-run gate `[17]` end to end, both its wrapper (not re-run this round) and
+the owned runner (this round's canonical runs stopped at the load-dependent
+finance-writer timeouts reproduced on base), and repair or record the
+wrapper's `r122_postgrest_privilege_boundaries` grant regression; (6) AUTH-WEB-AC-009 detection and
+containment signals and the Realtime/SSE stream consuming the cookie
+principal; then the open ceremonies, now listed explicitly in INV-SEC-028
+Limits (password recovery, settings password change and reauthentication,
+verification resend, OAuth, invitation, MFA, impersonation, onboarding,
+offline replay). The independent verification-gatekeeper review was not
+available in this session, so no clause, finding or ADR criterion is CLOSED.

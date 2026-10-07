@@ -302,9 +302,9 @@ session HTTP component `src/auth/bff-web-session.postgres.integration.spec.ts`
 must pass `BFF_HTTP_JEST_TEST_FLOOR` (14 HTTP/database cases plus one admission
 case) against the runner's replayed canonical template. Generic Jest without
 the owned database checks admission only; it is not session-state, concurrency
-or privilege evidence. See `R124_BFF_SESSION_STORE_20260906.md` and
-`R124_BFF_ACTIVATION_20261007.md` for component results and still-open browser,
-provider and routing requirements.
+or privilege evidence. See `R124_BFF_SESSION_STORE_20260906.md`,
+`R124_BFF_ACTIVATION_20261007.md` and `R124_BFF_REVIEW_FIXES_20261007.md` for
+component results and still-open browser, provider and routing requirements.
 
 For the ordinary BFF HTTP request boundary, run the focused
 `src/auth/bff-http-policy.helper.spec.ts` and

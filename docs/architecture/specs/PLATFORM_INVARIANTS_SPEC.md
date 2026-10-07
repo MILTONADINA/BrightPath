@@ -5392,7 +5392,8 @@ metadata MUST NOT appear in any body or header other than the opaque handle in
 `Set-Cookie`. The projection's email-confirmation instant MUST be read from the
 identity provider's own account row (`auth.users.email_confirmed_at`) at login,
 refresh and the principal read, never inferred from a token or the profile
-mirror, and anything but a valid instant MUST project as null. A denied refresh MUST NOT clear the cookie, so a losing
+mirror, and anything but a valid instant MUST project as null. A denied
+refresh MUST NOT clear the cookie, so a losing
 concurrent refresh cannot evict the winner's rotated cookie.
 
 **Falsified by:** a global intake guard that authenticates the refresh route
@@ -5521,7 +5522,8 @@ network I/O, including every member at any depth of the session-bearing
 namespaces (`mfa`, `admin`, `oauth`, `passkey`) and the client's
 TypeScript-private session machinery, and every public method and namespace
 of the installed supabase-js client MUST be classified as refused or as
-reviewed harmless, so an upgrade cannot add an unrefused one silently. Portal auth state MUST derive only from the allowlisted
+reviewed harmless, so an upgrade cannot add an unrefused one silently. Portal
+auth state MUST derive only from the allowlisted
 web-session projection, copying no other field, and nothing session-derived
 may be written to Web Storage, cookies, IndexedDB or caches. Identity reads
 (`getUser()`, the authenticated user id) MUST derive from that server-confirmed
@@ -5553,7 +5555,8 @@ adopts a session or reaches the network, or an installed client method that is
 neither refused nor reviewed (as `signInWithPasskey`, `signInWithEthereum`,
 `signInWithSolana`, `registerPasskey`, `linkIdentityIdToken`,
 `linkIdentityOAuth`, the `passkey` namespace and the private `_`-prefixed
-methods were until this clause was amended); a projection field such as a token copied into
+methods were until this clause was amended); a projection field such as a
+token copied into
 portal state; a role fetch or cache for a principal other than the current one;
 a production-build web-session user whose provider row confirms the email but
 who is stopped at the email-verification gate; a lost cross-tab rotation or a

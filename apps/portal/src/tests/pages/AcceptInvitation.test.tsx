@@ -41,10 +41,6 @@ vi.mock("react-router-dom", async () => {
   return {
     ...actual,
     useNavigate: () => vi.fn(),
-    useSearchParams: () => [
-      new URLSearchParams("token=invitation-token"),
-      vi.fn(),
-    ],
   };
 });
 
@@ -123,6 +119,14 @@ function renderPage() {
 describe("AcceptInvitation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Legacy links carried the token in the query; the page reads it once and
+    // removes it from the address bar (INV-SEC-030). The shared test setup
+    // replaces window.location with a plain object, so the URL is set on it.
+    Object.assign(window.location, {
+      pathname: "/accept-invitation",
+      search: "?token=invitation-token",
+      hash: "",
+    });
     invitationAuthMocks.signUpInvitedUser.mockResolvedValue({
       userId: "auth-user-1",
       error: null,

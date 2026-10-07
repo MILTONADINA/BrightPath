@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/lib/auth/supabase-client';
 import { isBffWebSessionMode, WEB_SESSION_API_BASE } from '@/lib/auth/web-session/mode';
 import { getWebSessionStore } from '@/lib/auth/web-session/store';
+import { isWebSessionRefusal, WebSessionRefusedError } from '@/lib/auth/web-session/refused';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
 
@@ -164,6 +165,8 @@ backendApi.interceptors.response.use(
     (response) => response,
     (error: unknown) => {
         if (hasCanonicalMfaError(error)) redirectToMfa();
+        // INV-SEC-030: a ceremony the web session does not offer is one typed error.
+        if (isWebSessionRefusal(error)) return Promise.reject(new WebSessionRefusedError());
         return Promise.reject(error);
     },
 );

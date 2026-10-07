@@ -1,20 +1,21 @@
 import { useState } from "react";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CircularProgress from "@mui/material/CircularProgress";
-import { useSearchParams, useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useInvitation, useAcceptInvitation } from "@/hooks/useSetup";
-import { Box } from "@mui/material";
+import { useCeremonyInvitation } from "@/hooks/useCeremonyInvitation";
+import { useCeremonyToken } from "@/hooks/useCeremonyToken";
+import { isBffWebSessionMode } from "@/lib/auth/web-session/mode";
+import { ceremonyFailureCopy } from "@/lib/auth/web-session/ceremony-copy";
+import { AcceptInvitationForm } from "./AcceptInvitationForm";
 import {
   AcceptInvitationLoading,
   AcceptInvitationError,
 } from "./acceptInvitationViews";
 import { resolveRedirectForRole } from "./acceptInvitationViews.helpers";
+import {
+  acceptInvitationInWebSession,
+  acceptInvitationWithExistingAccount,
+} from "./acceptInvitationCeremony";
 import {
   validatePasswordForm,
   signUpInvitedUser,
@@ -45,13 +46,20 @@ function normalizeCustomInvitationRole(role: string): string | null {
 }
 
 export default function AcceptInvitation() {
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const token = searchParams.get("token");
+  const webSession = isBffWebSessionMode();
+  // The single-use token leaves the address bar as soon as it is read (INV-SEC-030).
+  const { token, spent } = useCeremonyToken("invitation");
 
-  // Use hook for data fetching
-  const { data: invitation, isLoading: loading, error: loadError } = useInvitation(token);
+  // Use hook for data fetching: a web session previews through the ceremony
+  // (token in a POST body), legacy mode keeps the existing lookup.
+  const legacyPreview = useInvitation(webSession ? null : token);
+  const ceremonyPreview = useCeremonyInvitation(webSession ? token : null);
+  const invitation = webSession ? ceremonyPreview.data : legacyPreview.data;
+  const loading = webSession ? ceremonyPreview.loading : legacyPreview.isLoading;
+  const loadError: unknown = webSession ? ceremonyPreview.error : legacyPreview.error;
   const { mutateAsync: acceptInvitation } = useAcceptInvitation();
+  const [existingAccount, setExistingAccount] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
   const [password, setPassword] = useState("");
@@ -87,6 +95,31 @@ export default function AcceptInvitation() {
     }
 
     setSubmitting(true);
+
+    if (webSession) {
+      const outcome = existingAccount
+        ? await acceptInvitationWithExistingAccount(token!, invitationEmail, password)
+        : await acceptInvitationInWebSession(token!, invitationEmail, password);
+      if (outcome.kind === "existing-account") {
+        setExistingAccount(true);
+        setError(outcome.message);
+        setSubmitting(false);
+        return;
+      }
+      if (outcome.kind === "failed") {
+        if (outcome.linkSpent) spent();
+        setError(outcome.message);
+        setSubmitting(false);
+        return;
+      }
+      spent();
+      toast.success("Account created successfully!");
+      setTimeout(
+        () => navigate(outcome.kind === "accepted" ? resolveRedirectForRole(invitation.role) : "/auth"),
+        1000,
+      );
+      return;
+    }
 
     try {
       // Step 1: Create the auth identity, or resume the matching authenticated
@@ -155,11 +188,15 @@ export default function AcceptInvitation() {
     !!invitation &&
     !invitationExpired &&
     !normalizeCustomInvitationRole(invitation.role);
+  const loadMessage =
+    webSession && ceremonyPreview.error
+      ? ceremonyFailureCopy(ceremonyPreview.error, "invitation")
+      : "Invitation not found or invalid";
   const displayError =
     !token
       ? "Invalid invitation link"
       : loadError
-        ? "Invitation not found or invalid"
+        ? loadMessage
         : invitationExpired
           ? "This invitation has expired"
           : invitationRoleUnsupported
@@ -187,108 +224,18 @@ export default function AcceptInvitation() {
   if (!invitation) return null;
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
-      <Card sx={{ width: '100%', maxWidth: 'md' }}>
-        <CardHeader>
-          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
-            Complete Your Account Setup
-          </CardTitle>
-          <CardDescription>
-            You've been invited to join as <strong>{invitation.role.replace('_', ' ')}</strong>
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 3, p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
-            <div>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Name</Box>
-              <Box component="p" sx={{ fontWeight: 500 }}>{invitation.display_name}</Box>
-            </div>
-            <div>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Email</Box>
-              <Box component="p" sx={{ fontWeight: 500 }}>{invitation.email}</Box>
-            </div>
-            <div>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Username</Box>
-              <Box component="p" sx={{ fontWeight: 500 }}>{invitation.username}</Box>
-            </div>
-          </Box>
-
-          <Box component="form" onSubmit={handleAccept} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {error && (
-              <Alert variant="destructive" role="alert">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="password">
-                Create Password <Box component="span" sx={{ color: 'error.main' }}>*</Box>
-              </Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (validationErrors.password) {
-                    setValidationErrors({ ...validationErrors, password: "" });
-                  }
-                }}
-                placeholder="Minimum 12 characters"
-                required
-                aria-invalid={!!validationErrors.password}
-                aria-describedby={validationErrors.password ? "password-error" : undefined}
-              />
-              {validationErrors.password && (
-                <Box component="p" id="password-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
-                  {validationErrors.password}
-                </Box>
-              )}
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="confirmPassword">
-                Confirm Password <Box component="span" sx={{ color: 'error.main' }}>*</Box>
-              </Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  if (validationErrors.confirmPassword) {
-                    setValidationErrors({ ...validationErrors, confirmPassword: "" });
-                  }
-                }}
-                placeholder="Re-enter your password"
-                required
-                aria-invalid={!!validationErrors.confirmPassword}
-                aria-describedby={validationErrors.confirmPassword ? "confirmPassword-error" : undefined}
-              />
-              {validationErrors.confirmPassword && (
-                <Box component="p" id="confirmPassword-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
-                  {validationErrors.confirmPassword}
-                </Box>
-              )}
-            </Box>
-
-            <Button
-              type="submit"
-              sx={{ width: '100%' }}
-              disabled={submitting}
-            >
-              {submitting ? (
-                <>
-                  <CircularProgress size={16} sx={{ mr: 1 }} />
-                  Creating Account...
-                </>
-              ) : (
-                "Accept Invitation & Create Account"
-              )}
-            </Button>
-          </Box>
-        </CardContent>
-      </Card>
-    </Box>
+    <AcceptInvitationForm
+      invitation={invitation}
+      error={error}
+      password={password}
+      confirmPassword={confirmPassword}
+      validationErrors={validationErrors}
+      submitting={submitting}
+      existingAccount={existingAccount}
+      onPasswordChange={setPassword}
+      onConfirmPasswordChange={setConfirmPassword}
+      onValidationErrorsChange={setValidationErrors}
+      onSubmit={handleAccept}
+    />
   );
 }

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { changePassword } from "@/lib/services/authService";
+import { CeremonyFailureError } from "@/lib/auth/web-session/ceremony-copy";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
 import { strongPasswordSchema } from "@/lib/auth/password-schema";
@@ -62,7 +63,9 @@ export function PasswordSettings() {
       import('@/lib/production-logger').then(({ prodConsole }) => {
         prodConsole.error('Failed to change password:', error);
       });
-      toast.error("Failed to change password");
+      toast.error(
+        error instanceof CeremonyFailureError ? error.message : "Failed to change password",
+      );
     }
   };
 

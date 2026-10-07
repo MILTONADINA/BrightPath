@@ -24,8 +24,10 @@ import { identityPasswordSchema, type PasswordForm } from './identity-password-s
 import { MFAEnrollmentCompletion } from './MFAEnrollmentCompletion';
 import type { MFAMethod } from '@/lib/api/sessions';
 import { useIdentityPasskey } from './useIdentityPasskey';
+import { IdentityStepWebSession } from './IdentityStepWebSession';
+import { isBffWebSessionMode } from '@/lib/auth/web-session/mode';
 
-export function IdentityStep({ onNext }: OnboardingStepProps) {
+function LegacyIdentityStep({ onNext }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [authMethod, setAuthMethod] = useState<'password' | 'passkey'>('password');
@@ -266,4 +268,9 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
       </CardContent>
     </Card>
   );
+}
+
+/** A web session has no password rotation, second-factor or passkey ceremony here (INV-SEC-030). */
+export function IdentityStep(props: OnboardingStepProps) {
+  return isBffWebSessionMode() ? <IdentityStepWebSession {...props} /> : <LegacyIdentityStep {...props} />;
 }

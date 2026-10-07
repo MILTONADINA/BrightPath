@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/useToast";
 import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
-import { supabase } from "@/lib/auth/supabase-client";
+import { requestPasswordRecovery } from "@/lib/auth/passwordRecovery";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
@@ -94,22 +94,11 @@ function Auth() {
         return;
       }
 
-      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-
-      if (error) {
-        if (error.message.includes("email") || error.message.includes("Email")) {
-          throw new Error("Please enter a valid email address");
-        }
-        throw error;
-      }
+      const outcome = await requestPasswordRecovery(resetEmail);
+      if (!outcome.ok) throw new Error(outcome.message);
 
       setTimeout(() => {
-        toast({
-          title: "Reset Email Sent",
-          description: "Check your email for a password reset link",
-        });
+        toast({ title: "Reset Email Sent", description: outcome.notice });
       }, 0);
       setShowPasswordReset(false);
       setResetEmail("");

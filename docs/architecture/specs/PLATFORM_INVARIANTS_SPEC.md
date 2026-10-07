@@ -5550,7 +5550,27 @@ is final; a refused principal read is final at once and settles signed-out,
 while an outage keeps the current state. Every
 transition request MUST be same-origin (`credentials: 'same-origin'`),
 uncached (`cache: 'no-store'`) and MUST NOT follow redirects. Both deployment configs
-MUST rewrite `/api` to the backend before the SPA fallback. With the mode
+MUST rewrite `/api` to the backend before the SPA fallback. The portal screens
+for the INV-SEC-030 ceremonies MUST use those transitions in this mode. A link
+ceremony (recovery request, recovery and account-setup redemption, invitation
+preview and acceptance) MUST be sent without the cookie (`credentials: 'omit'`),
+with its single-use token only in the JSON body. The emailed token MUST be read
+from the URL fragment (an invitation also from the legacy query), shape-checked,
+and removed from the address bar and the history entry when it is read; it MUST
+be kept only in memory and dropped when the ceremony ends or the page is left,
+and its route MUST be on the analytics sensitive-route list. A cookie ceremony
+(step-up, password change) MUST carry the session-bound CSRF value, MUST be
+retried at most once after a CSRF refusal and once after an expired access
+credential, and MUST NOT be retried after a coded 401 (a wrong current
+password), so one guess spends the account's attempt budget once. A replacement
+session returned by a password change MUST be adopted into the in-memory store
+and announced to the other tabs. Every other ceremony a web session does not
+offer (signup, OAuth, MFA enrolment changes, passkey registration,
+impersonation) MUST be answered by one fixed explanation instead of an
+attempted request, and the backend's `WEB_SESSION_CEREMONY_UNAVAILABLE`
+refusal MUST surface as one typed error with fixed copy. Every outcome the
+person sees MUST be fixed copy that names no token, account or provider, and a
+refused link MUST read the same whatever made it unusable. With the mode
 unselected the legacy transport is unchanged.
 
 **Falsified by:** a web-session request carrying `Authorization` or an unsafe
@@ -5571,6 +5591,13 @@ reload after access expiry that notifies signed-out while the cookie is live
 (which flushed the shared offline queue and read stores until this clause was
 amended), including while another tab's refresh holds the session
 REFRESHING; a transition fetch that may be cached or follows a redirect;
+an emailed token read from a query string for a recovery or setup link, or left
+in the address bar or history after it is read; a link ceremony sent with the
+cookie or a CSRF value; a wrong current password that is retried; an outcome
+that shows server wording other than the invitation message, or tells apart why
+a link failed; a portal route, field, token shape or error code that drifts from
+the published contract; a screen that attempts a refused ceremony or shows its
+raw provider error;
 a 503 that leads to a Supabase sign-in; a local sign-out presented as complete
 while the server session may remain; or an SPA rewrite that precedes `/api`.
 
@@ -5591,7 +5618,20 @@ in behind an HttpOnly cookie that JavaScript cannot clear.
 `apps/portal/src/tests/lib/auth/web-session/web-session-auth-ui.test.tsx` (the
 real `/auth` screen inside the real AuthProvider),
 `apps/portal/src/tests/components/ProtectedRoute.test.tsx` (production-build
-verification gate over a parsed web-session projection)
+verification gate over a parsed web-session projection),
+`apps/portal/src/tests/lib/auth/web-session/web-session-ceremonies.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-ceremony-service.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-ceremony-link.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-ceremony-copy.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-ceremony-contract.test.ts`
+(the portal against the published OpenAPI document and the backend's error
+codes), `apps/portal/src/tests/lib/auth/web-session/web-session-password-flows.test.tsx`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-refused-ceremonies.test.tsx`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-store-adopt.test.ts`,
+`apps/portal/src/tests/pages/PasswordLinkPage.web-session.test.tsx`,
+`apps/portal/src/tests/pages/AcceptInvitation.web-session.test.tsx`,
+`apps/portal/src/tests/hooks/useCeremonyToken.test.tsx`,
+`apps/portal/src/tests/lib/posthog.test.ts`
 and `apps/portal/src/tests/runtime/vercel-api-routing.test.ts`, executed by the
 portal suites of gate `[21]`. These are jsdom unit canaries against a fake
 transition backend; real-browser canaries, Vercel proxying and Set-Cookie
@@ -5599,16 +5639,21 @@ preservation remain separate evidence.
 
 **Limits:** Web-session mode covers email/password sign-in from the `/auth`
 screen and `AuthContext.signIn` (the `/signin` path redirects to `/auth`), the
-principal read, refresh, cross-tab rotation and sign-out. Signup, OAuth,
-password recovery (including the `/auth` screen's reset form), invitation
-acceptance, impersonation, reauthentication (including the settings password
-change, which re-verifies the current password through the provider client, and
-operations gated on a recent reauthentication, since a web-session login records
-none), the email-verification gate's resend, MFA, passkeys, onboarding flows,
-offline replay and the Realtime event stream are refused or unavailable in this
-mode until their own ADR-005 ceremonies exist. The forced-password-change prompt
-posts to the backend over the cookie transport, but its effect on the
-BFF-held provider session is unproven. The REFRESHING re-read backoff is bounded
+principal read, refresh, cross-tab rotation and sign-out, plus the INV-SEC-030
+ceremonies: the `/auth` screen's password-reset request, the recovery and
+account-setup link pages, invitation acceptance, the forced and the voluntary
+password change and step-up re-authentication. These are jsdom unit canaries
+against a fake ceremony service and a fake fetch, never browser evidence; the
+backend half is proved on real PostgreSQL by INV-SEC-030, and the contract
+between them is pinned by the published OpenAPI document. Signup, OAuth, MFA
+enrolment changes, passkey registration and impersonation stay refused with a
+fixed explanation until the owner approves them (OWNER-IDENTITY-001). The
+email-verification gate offers no resend and points to the recovery link. Other
+`auth.updateUser` calls (profile metadata during onboarding), offline replay and
+the Realtime event stream remain refused or unavailable in this mode until
+their own ADR-005 ceremonies exist. A recovery link opened in a browser whose
+build is NOT in web-session mode is served by the legacy provider page and will
+not redeem. The REFRESHING re-read backoff is bounded
 at 250, 500, 1000, 2000 and 4000 ms (about 7.75 s): a rotation whose provider
 call outlasts it, or a revoked session, settles signed-out at its end, and a
 peer notice (sent only after a completed rotation or login) is read once.

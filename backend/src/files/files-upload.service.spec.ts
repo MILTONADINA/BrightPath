@@ -164,6 +164,40 @@ describe('FilesUploadService', () => {
       expect(result).not.toHaveProperty('path');
     });
 
+    // INV-STORAGE-007: the client name is display metadata; the key is
+    // server-chosen and carries at most an ASCII-alphanumeric extension.
+    it.each([
+      ['Essay (1).pdf', 'Essay (1).pdf', '.pdf'],
+      ["John's essay.DOCX", "John's essay.DOCX", '.docx'],
+      ['ጽሑፍ.pdf', 'ጽሑፍ.pdf', '.pdf'],
+      ['evil\u202Efdp.pdf', 'evilfdp.pdf', '.pdf'],
+      ['notes.p df', 'notes.p df', ''],
+      ['  ...  ', 'file', ''],
+    ])(
+      'records %p as the display name %p with a server-chosen key [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]',
+      async (filename, displayName, extension) => {
+        await service.requestUploadUrl(
+          {
+            filename,
+            mimeType: 'application/pdf',
+            fileSize: 1024,
+            category: 'assignment' as any,
+          },
+          'tenant-1',
+          'user-issued-1',
+        );
+
+        const data = createIntent.mock.calls[0][0].data;
+        expect(data.file_name).toBe(displayName);
+        const ext = extension.replace('.', '\\.');
+        expect(data.path).toMatch(
+          new RegExp(
+            `^tenant-1/assignment/\\d{4}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}${ext}$`,
+          ),
+        );
+      },
+    );
+
     it('should throw when Supabase storage fails', async () => {
       mockSupabaseService.getClient.mockReturnValueOnce({
         storage: {

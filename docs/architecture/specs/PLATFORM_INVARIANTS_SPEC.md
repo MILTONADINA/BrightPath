@@ -4774,6 +4774,57 @@ suite `backend/src/files/file-ingest-lifecycle.postgres.integration.spec.ts`,
 and the `brightpath-no-public-url-for-uploaded-evidence` Semgrep invariant
 executed by `scripts/semgrep-invariants-ratchet.sh`.
 
+### INV-STORAGE-007 — A client file name MUST be display metadata, never a storage or transport token
+
+**Applies to:** backend upload reservation (`POST /files/upload-url`), the
+`file_name` persisted on canonical records and the evidence rows built from
+them, every signed download capability that names a file, and the clients
+that send the name
+
+**Normative:** The reservation MUST accept any file name a real file can
+carry — letters, digits and symbols of any script, spaces and ordinary
+punctuation — up to its length bound, and MAY refuse only what no single file
+name contains: an empty name, a control character or a path separator. The
+server MUST choose the storage key itself; the only part of the key that may
+come from the client name is an extension of 1–16 ASCII letters or digits,
+and any other extension MUST be dropped rather than copied. The persisted
+display name MUST be the client's name normalized for display (Unicode NFC,
+control and invisible bidirectional or zero-width formatting characters
+removed, whitespace runs collapsed, bounded by code point with a valid
+extension kept), never refused or rewritten for its script or punctuation. A
+download disposition derived from a display name MUST contain only characters
+the storage client transports intact (`A-Z`, `a-z`, `0-9`, space, `.`, `_`,
+`-`); a name with no such letter or digit left MUST fall back to `file` with
+its valid extension, or to an unnamed download. Clients MUST send the file's
+own name unaltered.
+
+**Falsified by:** a reservation refusing an everyday name such as
+`Essay (1).pdf`, `John's essay.docx`, `Résumé.pdf`, `Q&A notes.pdf` or a name
+written in a non-Latin script; a storage key containing a client-supplied
+character outside an ASCII-alphanumeric extension; a persisted display name
+keeping a control or bidirectional-override character; a `download`
+disposition containing any other character; or a client that rewrites the
+name before reserving it.
+
+**Why:** D3-FILE review — moving assignment, submission and Document Manager
+uploads from the retired multipart writers (which sanitized any name server
+side) onto `POST /files/upload-url` exposed that route's ASCII-only filename
+rule: everyday names failed with 400 at the first step, before any byte moved,
+and every non-Latin script the platform must serve was refused. The storage key
+only ever used the extension, so the rule was stricter than path safety needs.
+Separately, storage-js 2.111.0 serializes `download` with URLSearchParams and
+then encodeURIs the whole URL, so any other character reaches the provider
+double-encoded and the saved file is named `Essay %281%29.pdf`.
+
+**Enforced by:** `backend/src/files/upload-file-name.helper.spec.ts`
+(admissible names, normalization, key extension, transport round-trip of every
+disposition name), `backend/src/files/dto/upload-url.dto.spec.ts`,
+`backend/src/files/files-upload.service.spec.ts`,
+`backend/src/files/files.integration.spec.ts` (everyday names reserved through
+the real validation pipe) and
+`apps/portal/src/tests/lib/storage/storageService.test.ts` (the portal sends
+the file's own name).
+
 ---
 
 ## INV-STRUCT — the shape of the codebase itself

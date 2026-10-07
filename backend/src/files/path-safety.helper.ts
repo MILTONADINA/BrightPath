@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { FileCategory, FILE_SIZE_LIMITS, isMimeTypeAllowed } from './dto';
+import { downloadDispositionName } from './upload-file-name.helper';
 
 const logger = new Logger('PathSafety');
 
@@ -209,15 +210,16 @@ const FORCE_ATTACHMENT_CATEGORIES: ReadonlySet<string> = new Set([
 /**
  * Build the Supabase `createSignedUrl` options for a stored object: for
  * attachment categories returns `{ download }` (forcing a download disposition,
- * suggesting `fileName` when present); otherwise `undefined` (inline). @supabase
- * /supabase-js v2 supports the `download` option on createSignedUrl.
+ * suggesting a transport-safe rendering of `fileName` when one exists — see
+ * downloadDispositionName, INV-STORAGE-007); otherwise `undefined` (inline).
+ * @supabase/supabase-js v2 supports the `download` option on createSignedUrl.
  */
 export function buildSignedUrlOptions(
   fileName?: string,
   category?: string | null,
 ): { download: string | boolean } | undefined {
   if (!category || !FORCE_ATTACHMENT_CATEGORIES.has(category)) return undefined;
-  return { download: fileName || true };
+  return { download: downloadDispositionName(fileName) ?? true };
 }
 
 /**

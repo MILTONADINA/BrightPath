@@ -480,6 +480,48 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
     });
   });
 
+  // ── 3b. Filename is display metadata (INV-STORAGE-007) ───────────────────
+
+  describe('POST /api/v1/files/upload-url — everyday filenames (INV-STORAGE-007)', () => {
+    it.each(['Essay (1).pdf', "John's essay.pdf", 'Résumé.pdf', 'ጽሑፍ.pdf'])(
+      'reserves %p through the real validation pipe and keeps it for display [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]',
+      async (filename) => {
+        const res = await request(app.getHttpServer())
+          .post('/api/v1/files/upload-url')
+          .send(
+            buildUploadUrlPayload({
+              filename,
+              category: FileCategory.ASSIGNMENT,
+              mimeType: 'application/pdf',
+            }),
+          )
+          .expect(200);
+
+        expect(res.body.data).toHaveProperty('reservationId');
+        const data = mockPrismaCreateIntent.mock.calls[0][0].data;
+        expect(data.file_name).toBe(filename);
+        expect(data.path).toMatch(
+          new RegExp(
+            `^${TEST_TENANT_ID}/assignment/\\d{4}/[0-9a-f-]{36}\\.pdf$`,
+          ),
+        );
+      },
+    );
+
+    it.each(['folder/essay.pdf', 'essay\n.pdf'])(
+      'refuses %p before any reservation exists',
+      async (filename) => {
+        const res = await request(app.getHttpServer())
+          .post('/api/v1/files/upload-url')
+          .send(buildUploadUrlPayload({ filename }))
+          .expect(400);
+
+        expect(res.body.success).toBe(false);
+        expect(mockPrismaCreateIntent).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   // ── 4. Upload confirm — non-existent path rejection ───────────────────────
 
   describe('POST /api/v1/files/confirm — opaque reservation id (INV-STORAGE-005)', () => {

@@ -74,6 +74,22 @@ describe('requestUploadUrl', () => {
     expect(result).toEqual(FAKE_UPLOAD_URL_RESPONSE);
   });
 
+  // INV-STORAGE-007: the name is display metadata the backend normalizes; the
+  // portal must send the file's own name, never a rewritten one.
+  it.each(['Essay (1).pdf', "John's essay.docx", 'Résumé.pdf', 'Q&A notes.pdf', 'ጽሑፍ.pdf'])(
+    'sends the everyday name %s unaltered',
+    async (name) => {
+      mockPost.mockResolvedValue({ data: FAKE_UPLOAD_URL_RESPONSE });
+      await requestUploadUrl(makeFile(name), 'assignment');
+      expect(mockPost).toHaveBeenCalledWith('/files/upload-url', {
+        filename: name,
+        mimeType: 'application/pdf',
+        fileSize: 2048,
+        category: 'assignment',
+      });
+    },
+  );
+
   it('includes the correct category', async () => {
     mockPost.mockResolvedValue({ data: FAKE_UPLOAD_URL_RESPONSE });
     await requestUploadUrl(makeFile(), 'avatar');

@@ -68526,8 +68526,8 @@
         "properties": {
           "filename": {
             "type": "string",
-            "description": "Original filename including extension",
-            "example": "profile-photo.jpg",
+            "description": "Original filename including extension, in any script. Display metadata only (INV-STORAGE-007): the server chooses the storage key and keeps at most a 1-16 character ASCII-alphanumeric extension from this name. Control characters and path separators are refused.",
+            "example": "Essay (1).pdf",
             "maxLength": 255
           },
           "mimeType": {

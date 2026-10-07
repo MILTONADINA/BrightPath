@@ -283,8 +283,10 @@ consequence of 30 days. Fourteen days with an off-GitHub weekly copy fits any pl
 ### 5.4 Other recovery sources (owner verifies prices and limits)
 
 Supabase Pro keeps seven daily backups; point-in-time recovery is a separate
-paid add-on (`docs/LAUNCH_REQUIREMENTS_AND_BUDGET.md` section 4 gives the June
-2026 snapshot). `docs/deployment/DISASTER_RECOVERY.md` currently says Pro
+paid add-on that also needs a Small compute add-on, and a project is
+inaccessible while it restores (Supabase's backups page, read 2026-10-07;
+`docs/LAUNCH_REQUIREMENTS_AND_BUDGET.md` section 4 gives the June 2026 price
+snapshot). Their backups, like ours, exclude Storage objects. `docs/deployment/DISASTER_RECOVERY.md` currently says Pro
 "includes 7-day point-in-time recovery"; that is wrong in the way that matters
 (see Appendix C). Managed backups complement the logical dump; they do not
 replace the rehearsal.

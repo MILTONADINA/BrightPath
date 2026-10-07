@@ -5517,7 +5517,11 @@ email/password sign-in the portal ships (the `/auth` screen's
 credential only through the web-session login route. The browser
 Supabase client MUST NOT acquire, refresh, persist or adopt from the URL any
 provider session: every session-acquiring call MUST be refused locally without
-network I/O. Portal auth state MUST derive only from the allowlisted
+network I/O, including every member at any depth of the session-bearing
+namespaces (`mfa`, `admin`, `oauth`, `passkey`) and the client's
+TypeScript-private session machinery, and every public method and namespace
+of the installed supabase-js client MUST be classified as refused or as
+reviewed harmless, so an upgrade cannot add an unrefused one silently. Portal auth state MUST derive only from the allowlisted
 web-session projection, copying no other field, and nothing session-derived
 may be written to Web Storage, cookies, IndexedDB or caches. Identity reads
 (`getUser()`, the authenticated user id) MUST derive from that server-confirmed
@@ -5545,7 +5549,11 @@ request without `X-BP-CSRF`; a base URL that is absolute or cross-origin; a
 sign-in from the `/auth` screen that calls the browser provider client or never
 reaches the login route (as `loginWithUsernameOrEmail` did until this clause was
 amended); a supabase-js call in web-session mode that persists, refreshes or
-adopts a session or reaches the network; a projection field such as a token copied into
+adopts a session or reaches the network, or an installed client method that is
+neither refused nor reviewed (as `signInWithPasskey`, `signInWithEthereum`,
+`signInWithSolana`, `registerPasskey`, `linkIdentityIdToken`,
+`linkIdentityOAuth`, the `passkey` namespace and the private `_`-prefixed
+methods were until this clause was amended); a projection field such as a token copied into
 portal state; a role fetch or cache for a principal other than the current one;
 a production-build web-session user whose provider row confirms the email but
 who is stopped at the email-verification gate; a lost cross-tab rotation or a

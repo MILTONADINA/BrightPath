@@ -20,14 +20,23 @@ export class WebSessionCeremonyUnavailableError extends Error {
   }
 }
 
-/** GoTrue methods that create, rotate, restore or step up a browser session. */
-export const SESSION_ACQUIRING_AUTH_METHODS: ReadonlySet<string> = new Set([
+/**
+ * GoTrue methods refused in web-session mode: everything that creates, rotates,
+ * restores, links or steps up a browser session, plus provider-token
+ * verification (no provider token exists here, and both reach the network).
+ * The guard test classifies every public method of the installed GoTrueClient
+ * against its own independent list, so an upgrade cannot add one silently.
+ */
+export const REFUSED_AUTH_METHODS: ReadonlySet<string> = new Set([
   'signInWithPassword',
   'signInWithOtp',
   'signInWithOAuth',
   'signInWithIdToken',
   'signInWithSSO',
   'signInWithWeb3',
+  'signInWithEthereum',
+  'signInWithSolana',
+  'signInWithPasskey',
   'signInAnonymously',
   'signUp',
   'verifyOtp',
@@ -39,10 +48,16 @@ export const SESSION_ACQUIRING_AUTH_METHODS: ReadonlySet<string> = new Set([
   'resend',
   'resetPasswordForEmail',
   'linkIdentity',
+  'linkIdentityIdToken',
+  'linkIdentityOAuth',
+  'unlinkIdentity',
+  'registerPasskey',
   'startAutoRefresh',
+  'getClaims',
+  'fetchJwk',
 ]);
 /** Whole namespaces whose results are sessions or need privileged keys. */
-const REFUSED_NAMESPACES: ReadonlySet<string> = new Set(['mfa', 'admin', 'oauth']);
+const REFUSED_NAMESPACES: ReadonlySet<string> = new Set(['mfa', 'admin', 'oauth', 'passkey']);
 
 /** Web-session mode keeps nothing: no provider session is ever written anywhere. */
 export const NO_BROWSER_AUTH_STORAGE = Object.freeze({
@@ -73,25 +88,35 @@ function refusal(method: string) {
     });
 }
 
+/**
+ * A refused namespace: every member, at any depth (`mfa.webauthn.register`),
+ * is itself refused and callable, so no call path reaches the real client.
+ * `then` stays undefined so a namespace is never mistaken for a promise.
+ */
+function namespace(path: string): unknown {
+  return new Proxy(() => undefined, {
+    get: (_target, prop) =>
+      typeof prop === 'string' && prop !== 'then' ? namespace(`${path}.${prop}`) : undefined,
+    apply: () => refusal(path)(),
+  });
+}
+
 /** Replace `client.auth` with a refusing view; allowed reads stay bound to the real client. */
 export function guardBrowserAuth<T extends { auth: object }>(client: T): T {
   const auth = client.auth;
-  const namespace = (name: string) =>
-    new Proxy(
-      {},
-      {
-        get: (_target, prop) =>
-          typeof prop === 'string' ? refusal(`${name}.${prop}`) : undefined,
-      },
-    );
   const guarded = new Proxy(auth, {
     get(target, prop) {
       if (typeof prop === 'string' && REFUSED_NAMESPACES.has(prop))
         return namespace(prop);
-      if (typeof prop === 'string' && SESSION_ACQUIRING_AUTH_METHODS.has(prop))
+      if (typeof prop === 'string' && REFUSED_AUTH_METHODS.has(prop))
         return refusal(prop);
       if (prop === 'getUser') return principalUser();
       const value: unknown = Reflect.get(target, prop);
+      // TypeScript-private machinery (`_refreshAccessToken`, `_saveSession`, ...)
+      // is still reachable at runtime; supabase-js itself only uses public
+      // members from outside, so no external caller may reach it here.
+      if (typeof prop === 'string' && prop.startsWith('_') && typeof value === 'function')
+        return refusal(prop);
       return typeof value === 'function' ? value.bind(target) : value;
     },
   });

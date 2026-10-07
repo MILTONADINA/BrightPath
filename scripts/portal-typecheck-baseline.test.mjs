@@ -548,9 +548,18 @@ test('a diagnostic exit without a parsed diagnostic still fails closed', () => {
 });
 
 test('an omitted E2E source fails exact membership', () => {
-  const result = runRatchet('2499\n', 100, [], { e2eFiles: 26 });
+  // playwright.config.ts is always listed, so the fixture lists every other
+  // E2E source but one. The expected counts follow the real inventory the
+  // fixture itself is built from (ALL_E2E_SOURCES); a hard-coded size made this
+  // case fail whenever an E2E source was added, although the ratchet still
+  // computes its own exact membership from the tree.
+  const total = ALL_E2E_SOURCES.length;
+  const result = runRatchet('2499\n', 100, [], { e2eFiles: total - 2 });
   assert.notEqual(result.status, 0, result.out);
-  assert.match(result.out, /portal E2E membership is 27\/28 expected/);
+  assert.match(
+    result.out,
+    new RegExp(`portal E2E membership is ${total - 1}\\/${total} expected`),
+  );
   assert.match(result.out, /omitted 1 eligible E2E\/config file/);
 });
 

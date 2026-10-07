@@ -5708,6 +5708,63 @@ impersonation, MFA elevation through the provider and AUTH-WEB-AC-009 detection
 signals are separate work. Invitation tokens are still stored in plaintext by the
 invitation issue path (OWNER-INVITE-001 option A hashes them).
 
+### INV-SEC-031 — Account-setup, invitation and recovery mail MUST go through one provider-neutral operation that is disabled by default
+
+**Applies to:** the single transactional-mail operation (`TransactionalMailService`),
+its provider port, adapters, templates and configuration, and every caller that
+delivers account-setup, invitation, password-recovery or password-changed mail
+
+**Normative:** All such mail MUST be composed and sent by the one NestJS operation
+behind the provider port. No flow MAY deliver it through the Edge
+`send-invitation-email` function, a provider-sent invitation (`inviteUserByEmail`),
+a provider recovery link relayed by another function, or a provider SDK called
+directly by a domain service. The provider is `disabled` unless
+`TRANSACTIONAL_MAIL_PROVIDER` names another provider explicitly; a disabled
+provider sends nothing and simulates nothing, and callers MUST report non-delivery
+honestly (never a sent flag) and MUST NOT issue a link they cannot deliver. The
+`capture` adapter MUST be refused in any production or hosted runtime, and the
+`resend` adapter MUST require an explicit sender and credential and MUST NOT
+report the legacy development simulation as delivery. Every emailed link MUST be
+built by the operation from the exact configured portal origin (never
+`FRONTEND_URL` or any fallback) and a fixed route, with the token only in the URL
+fragment. The operation MUST accept exactly one recipient mailbox, escape every
+interpolated field, keep the subject to one line, and answer SENT, DISABLED or
+FAILED without ever throwing; neither it nor an adapter MAY log or return a body,
+link, token or recipient. Every adapter MUST pass the shared conformance suite
+before it can be selected.
+
+**Falsified by:** an invitation or setup mail sent by any path other than the
+operation; a disabled provider that reports `notification_sent: true`, simulates
+delivery or mints a link; the capture adapter selectable in production; a link
+built from `FRONTEND_URL`, a query-string token or a client-supplied URL; a
+recipient list, a header-injected address or unescaped markup that reaches a
+provider; a provider failure that throws into a caller or whose message reaches a
+log; or an adapter that fails the shared conformance suite.
+
+**Why:** Three delivery paths existed (a contained Edge function, the hosted
+provider's own invitation mail, and the backend Resend sender), each with a
+different failure semantics, link origin and logging, and none behind a provider
+decision the owner has not yet taken. One operation behind a port, default
+disabled, lets every flow be proved once and lets the provider be chosen later
+without touching a caller.
+
+**Enforced by:** `backend/src/transactional-mail/transactional-mail.service.spec.ts`,
+`backend/src/transactional-mail/transactional-mail.templates.spec.ts`,
+`backend/src/transactional-mail/transactional-mail.config.spec.ts`,
+`backend/src/transactional-mail/adapters/mail-adapters.spec.ts` (which runs the
+shared adapter conformance suite, `describeTransactionalMailAdapterContract`),
+`backend/src/common/provisioning-saga.helper.spec.ts`,
+`backend/src/onboarding/onboarding.service.spec.ts` and
+`backend/src/onboarding/invitations-management.service.spec.ts`, collected by the
+backend Jest suite and the canonical backend battery of gate `[28]`.
+
+**Limits:** No real provider is selected: the sending domain, SMTP for the hosted
+identity provider and the provider itself are owner decisions
+(`docs/product/owner-decisions/LB-17-TRANSACTIONAL-EMAIL.md`). The Edge function
+`send-invitation-email` still exists in source, contained and uncalled; deleting it
+needs the generated function configuration and the release catalogue. Email
+verification codes, OTP mail and bulk or finance mail are outside this operation.
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

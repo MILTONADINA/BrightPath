@@ -37,6 +37,7 @@ import { GradesModule } from './grades/grades.module';
 import { LeaveModule } from './staff/leave/leave.module';
 import { SmsModule } from './communication/sms/sms.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
+import { TransactionalMailModule } from './transactional-mail/transactional-mail.module';
 import { ReportCardsModule } from './academic/report-cards/report-cards.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 // New modules for 100% BLUEPRINT coverage
@@ -171,6 +172,8 @@ import { ImportModule } from './import/import.module';
     NotificationModule,
     CalendarModule,
     AuthModule,
+    // INV-SEC-031: the one transactional-mail operation (global, default disabled).
+    TransactionalMailModule,
     UsersModule,
     AcademicModule,
     FinanceModule,

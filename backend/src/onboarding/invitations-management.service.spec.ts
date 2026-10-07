@@ -4,10 +4,9 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { InvitationsManagementService } from './invitations-management.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { EmailService } from '../communication/email/email.service';
+import { TransactionalMailService } from '../transactional-mail/transactional-mail.service';
 
 describe('InvitationsManagementService', () => {
   let service: InvitationsManagementService;
@@ -21,8 +20,7 @@ describe('InvitationsManagementService', () => {
     user_roles: { findMany: jest.fn() },
     organizations: { findFirst: jest.fn() },
   };
-  const mockEmail = { sendEmail: jest.fn() };
-  const mockConfig = { get: jest.fn() };
+  const mockMail = { sendInvitation: jest.fn() };
   const pendingInvitation = {
     id: 'inv-1',
     email: 'a@b.com',
@@ -41,16 +39,14 @@ describe('InvitationsManagementService', () => {
       providers: [
         InvitationsManagementService,
         { provide: PrismaService, useValue: mockPrisma },
-        { provide: EmailService, useValue: mockEmail },
-        { provide: ConfigService, useValue: mockConfig },
+        { provide: TransactionalMailService, useValue: mockMail },
       ],
     }).compile();
     service = module.get(InvitationsManagementService);
     mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'owner' }]);
     mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
     mockPrisma.user_invitations_v2.updateMany.mockResolvedValue({ count: 1 });
-    mockEmail.sendEmail.mockResolvedValue({ success: true });
-    mockConfig.get.mockReturnValue(undefined);
+    mockMail.sendInvitation.mockResolvedValue('SENT');
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -106,9 +102,15 @@ describe('InvitationsManagementService', () => {
       expect(updateArg.data).not.toHaveProperty('invitation_token');
       expect(updateArg.data).not.toHaveProperty('status');
       expect(updateArg.data).not.toHaveProperty('accepted_at');
-      expect(mockEmail.sendEmail.mock.calls[0][0].html).toContain(
-        'token=old-token',
-      );
+      // The preserved, already-delivered token goes to the one mail operation,
+      // which composes the link from the configured portal origin only.
+      expect(mockMail.sendInvitation).toHaveBeenCalledWith({
+        to: 'a@b.com',
+        token: 'old-token',
+        expiresAt: expect.any(Date),
+        role: 'org_admin',
+        recipientName: 'A B',
+      });
       expect(result).toEqual(
         expect.objectContaining({
           success: true,
@@ -131,7 +133,7 @@ describe('InvitationsManagementService', () => {
         expect(
           mockPrisma.user_invitations_v2.updateMany,
         ).not.toHaveBeenCalled();
-        expect(mockEmail.sendEmail).not.toHaveBeenCalled();
+        expect(mockMail.sendInvitation).not.toHaveBeenCalled();
       },
     );
 
@@ -143,32 +145,35 @@ describe('InvitationsManagementService', () => {
       await expect(
         service.resend('inv-1', 'tenant-1', 'admin-1'),
       ).rejects.toBeInstanceOf(ConflictException);
-      expect(mockEmail.sendEmail).not.toHaveBeenCalled();
+      expect(mockMail.sendInvitation).not.toHaveBeenCalled();
     });
 
-    it('reports provider failure without changing the invitation token', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
-        pendingInvitation,
-      );
-      mockEmail.sendEmail.mockResolvedValue({
-        success: false,
-        error: 'Provider unavailable',
-      });
+    it.each([
+      ['FAILED', 'EMAIL_DELIVERY_FAILED'],
+      ['DISABLED', 'EMAIL_NOT_CONFIGURED'],
+    ] as const)(
+      'reports an undelivered link (%s) without changing the invitation token',
+      async (delivery, error) => {
+        mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+          pendingInvitation,
+        );
+        mockMail.sendInvitation.mockResolvedValue(delivery);
 
-      const result = await service.resend('inv-1', 'tenant-1', 'admin-1');
+        const result = await service.resend('inv-1', 'tenant-1', 'admin-1');
 
-      const updateData =
-        mockPrisma.user_invitations_v2.updateMany.mock.calls[0][0].data;
-      expect(updateData).not.toHaveProperty('invitation_token');
-      expect(result).toEqual(
-        expect.objectContaining({
-          success: false,
-          error: 'Provider unavailable',
-          notification_sent: false,
-          notification_error: 'Provider unavailable',
-        }),
-      );
-    });
+        const updateData =
+          mockPrisma.user_invitations_v2.updateMany.mock.calls[0][0].data;
+        expect(updateData).not.toHaveProperty('invitation_token');
+        expect(result).toEqual(
+          expect.objectContaining({
+            success: false,
+            error,
+            notification_sent: false,
+            notification_error: error,
+          }),
+        );
+      },
+    );
 
     it('fails closed when the current actor can no longer grant the role', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
@@ -181,7 +186,7 @@ describe('InvitationsManagementService', () => {
         service.resend('inv-1', 'tenant-1', 'admin-1'),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrisma.user_invitations_v2.updateMany).not.toHaveBeenCalled();
-      expect(mockEmail.sendEmail).not.toHaveBeenCalled();
+      expect(mockMail.sendInvitation).not.toHaveBeenCalled();
     });
 
     it('rejects an invalid or foreign stored organization binding', async () => {
@@ -197,7 +202,7 @@ describe('InvitationsManagementService', () => {
         where: { id: 'org-1', tenant_id: 'tenant-1' },
         select: { id: true },
       });
-      expect(mockEmail.sendEmail).not.toHaveBeenCalled();
+      expect(mockMail.sendInvitation).not.toHaveBeenCalled();
     });
 
     it('rejects a missing actor and a legacy invitation without email', async () => {
@@ -217,16 +222,21 @@ describe('InvitationsManagementService', () => {
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
-    it('escapes the client-controlled display name in email HTML', async () => {
+    it('hands the client-controlled display name over as data, never as markup', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
         ...pendingInvitation,
         display_name: '<img src=x onerror=alert(1)>',
       });
 
       await service.resend('inv-1', 'tenant-1', 'admin-1');
-      const html = mockEmail.sendEmail.mock.calls[0][0].html as string;
-      expect(html).not.toContain('<img src=x onerror=alert(1)>');
-      expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+
+      // Composition and escaping belong to the mail operation (its templates
+      // spec proves the escaping); this service never builds HTML.
+      expect(mockMail.sendInvitation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          recipientName: '<img src=x onerror=alert(1)>',
+        }),
+      );
     });
   });
 

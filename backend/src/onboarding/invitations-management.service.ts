@@ -1,8 +1,7 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
-import { EmailService } from '../communication/email/email.service';
-import { escapeHtml } from '../common/escape-html';
+import { TransactionalMailService } from '../transactional-mail/transactional-mail.service';
+import { deliveryError } from './invitation-delivery.helper';
 import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import {
   cancelPendingInvitation,
@@ -20,8 +19,7 @@ import {
 export class InvitationsManagementService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly emailService: EmailService,
-    private readonly configService: ConfigService,
+    private readonly mail: TransactionalMailService,
   ) {}
 
   private assertTenant(tenantId?: string): string {
@@ -59,20 +57,19 @@ export class InvitationsManagementService {
       actorUserId,
       expiresAt,
     );
-    const result = await this.sendResendEmail(
-      invitation.email,
-      invitation.displayName,
-      invitation.role,
-      invitation.token,
-    );
-    const error =
-      result.error ??
-      (result.success ? null : 'Invitation email was not delivered');
+    const delivery = await this.mail.sendInvitation({
+      to: invitation.email,
+      token: invitation.token,
+      expiresAt,
+      role: invitation.role,
+      recipientName: invitation.displayName,
+    });
+    const error = deliveryError(delivery);
     return {
-      success: result.success,
+      success: delivery === 'SENT',
       invitation_id: invitation.id,
       expires_at: expiresAt,
-      notification_sent: result.success,
+      notification_sent: delivery === 'SENT',
       notification_error: error,
       ...(error ? { error } : {}),
     };
@@ -97,35 +94,5 @@ export class InvitationsManagementService {
       actorUserId,
     );
     return { success: true, invitation_id: invitationId };
-  }
-
-  private sendResendEmail(
-    email: string,
-    displayName: string,
-    role: string,
-    token: string,
-  ) {
-    const frontendUrl =
-      this.configService.get<string>('FRONTEND_URL') ||
-      'https://bright-path-ten.vercel.app';
-    const schoolName =
-      this.configService.get<string>('SCHOOL_NAME') || 'BrightPath';
-    const invitationUrl = `${frontendUrl}/accept-invitation?token=${token}`;
-
-    // display_name and role are client-controlled — escape before interpolating
-    // into HTML to prevent stored/reflected HTML injection in the email body.
-    const html = `
-      <p>Hello ${escapeHtml(displayName ?? '')},</p>
-      <p>Your invitation to join <strong>${escapeHtml(schoolName)}</strong> as a
-      <strong>${escapeHtml(role ?? '')}</strong> has been resent.</p>
-      <p><a href="${invitationUrl}">Accept your invitation</a></p>
-      <p>This invitation expires in 7 days.</p>
-    `;
-
-    return this.emailService.sendEmail({
-      to: email,
-      subject: `Your ${schoolName} invitation (resent)`,
-      html,
-    });
   }
 }

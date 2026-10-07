@@ -1,24 +1,24 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { EmailService } from '../communication/email/email.service';
+import { TransactionalMailService } from '../transactional-mail/transactional-mail.service';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import type { OnboardingOtpActor } from './onboarding-otp-ownership.helper';
 import { assertInviterCanGrant } from './invitation-role-ceiling';
 import { deriveInvitationUsername } from './invitation-username';
-import { buildInvitationEmailHtml } from './invitation-email.template';
 import { CreateInvitationDto } from './dto/create-invitation.dto';
 import { resolveInvitationOrganization } from './onboarding-invitation-organization.guard';
 import { persistCustomInvitation } from './onboarding-invitation-persistence.helper';
 import { assertCustomInvitationRoleSupported } from './custom-invitation-role.policy';
 import { normalizeRole } from '../auth/app-roles';
+import { deliveryError } from './invitation-delivery.helper';
 
 @Injectable()
 export class OnboardingService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly emailService: EmailService,
+    private readonly mail: TransactionalMailService,
     private readonly configService: ConfigService,
     private readonly otpService: OnboardingOtpService,
   ) {}
@@ -104,48 +104,23 @@ export class OnboardingService {
       'https://bright-path-ten.vercel.app';
     const invitationUrl = `${frontendUrl}/accept-invitation?token=${token}`;
 
-    const emailResult = await this.sendInvitationEmail(
-      lowerEmail,
-      display_name || username,
-      normalizedRole,
-      invitationUrl,
-      expires_in_hours,
-    );
+    // INV-SEC-031: the one transactional-mail operation; never a provider SDK here.
+    const delivery = await this.mail.sendInvitation({
+      to: lowerEmail,
+      token,
+      expiresAt,
+      role: normalizedRole,
+      recipientName: display_name || username,
+    });
 
     return {
       success: true,
       invitation_id: invitation.id,
       invitation_url: invitationUrl,
       expires_at: expiresAt,
-      notification_sent: emailResult.success,
-      notification_error: emailResult.error ?? null,
+      notification_sent: delivery === 'SENT',
+      notification_error: deliveryError(delivery),
     };
-  }
-
-  private async sendInvitationEmail(
-    email: string,
-    displayName: string,
-    role: string,
-    invitationUrl: string,
-    expiresInHours: number,
-  ) {
-    const schoolName =
-      this.configService.get<string>('SCHOOL_NAME') || 'BrightPath';
-
-    const html = buildInvitationEmailHtml({
-      schoolName,
-      displayName,
-      email,
-      role,
-      invitationUrl,
-      expiresInHours,
-    });
-
-    return this.emailService.sendEmail({
-      to: email,
-      subject: `Welcome to ${schoolName}!`,
-      html,
-    });
   }
 
   // ── Delegated to OnboardingOtpService ──

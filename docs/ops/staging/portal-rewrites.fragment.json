@@ -1,0 +1,25 @@
+{
+  "_status": "PREPARED, NOT ACTIVE. A fragment, not a deployable vercel.json. Replace the placeholders, then merge the 'rewrites' array into the ONE authoritative portal configuration (see docs/ops/STAGING_ENVIRONMENT.md section 4.5). Nothing reads this file.",
+  "_rules": [
+    "Every host that serves the portal needs its own explicit rule. An unlisted host gets no API hop: /api/* falls through to the SPA fallback and returns HTML, which the smoke check and alert A02 detect. That is deliberate: a preview or an unknown host must never reach a real backend.",
+    "Both destinations are absolute HTTPS origins of Vercel backend projects (ADR-002); the rewrite must precede the SPA fallback and must preserve Set-Cookie (ADR-005 decision 5).",
+    "Use 'eq' for the host so dots are not regex wildcards.",
+    "Production and staging backends are different Vercel projects with different environment variables and keys."
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "has": [{ "type": "host", "value": { "eq": "<PRODUCTION_PORTAL_HOST>" } }],
+      "destination": "https://<PRODUCTION_BACKEND_HOST>/api/:path*"
+    },
+    {
+      "source": "/api/:path*",
+      "has": [{ "type": "host", "value": { "eq": "<STAGING_PORTAL_HOST>" } }],
+      "destination": "https://<STAGING_BACKEND_HOST>/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

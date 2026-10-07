@@ -1,0 +1,226 @@
+name: Database Backup
+
+# PROPOSED REPLACEMENT (docs/ops/pending-bound-edits/README.md). Not active until it
+# lands through the signed governance-maintenance route. Rationale and the owner
+# prerequisites are in docs/ops/BACKUP_AND_RESTORE.md sections 2 and 5.
+
+on:
+  schedule:
+    # Daily at 2:00 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    description: 'Manual database backup trigger'
+
+permissions:
+  contents: read
+
+# One backup at a time; a manual run during the nightly one waits rather than racing.
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Backup Supabase PostgreSQL
+    # Pinned on purpose: GitHub announced that ubuntu-latest migrates to Ubuntu 26
+    # from 2026-10-19 (runner-images issue 14748), and the PGDG client install
+    # below must be re-proved on a new image before the nightly job rides it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Install PostgreSQL client 17 (matches the Supabase server)
+        # Ubuntu's stock client is older than the server; pg_dump aborts on
+        # version mismatch (it did, loudly — 2026-06-10 run 27298077745).
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+
+      - name: Set backup filename
+        id: filename
+        run: |
+          TIMESTAMP=$(date -u +"%Y-%m-%d")
+          echo "backup_file=brightpath-backup-${TIMESTAMP}.sql.gz" >> "$GITHUB_OUTPUT"
+          echo "timestamp=${TIMESTAMP}" >> "$GITHUB_OUTPUT"
+
+      - name: Check the database connection
+        # DATABASE_URL must be the SESSION-mode pooler string copied from the
+        # Supabase Connect dialog (port 5432). The direct host is IPv6-only
+        # without the IPv4 add-on and GitHub-hosted runners have no IPv6; the
+        # transaction pooler (6543) is not for pg_dump. Since 2026-09-12 the
+        # pooler has answered "(ENOTFOUND) tenant/user ... not found" (runs
+        # 34667201704 ... 37561902168): this step makes that, and the other
+        # common failures, self-explanatory instead of an opaque pg_dump line.
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::error::DATABASE_URL secret is NOT configured — backup impossible. Add it in repo Settings → Secrets → Actions."
+            exit 1
+          fi
+          if ! out=$(/usr/lib/postgresql/17/bin/psql "$DATABASE_URL" --no-psqlrc -X -At -c 'select 1' 2>&1); then
+            first=$(printf '%s\n' "$out" | head -1 | sed -E 's#postgres(ql)?://[^[:space:]]+#<url>#g')
+            case "$out" in
+              *ENOTFOUND*)
+                echo "::error::The Supabase pooler does not know this project (ENOTFOUND tenant/user). The project is paused or removed, or the pooler host in DATABASE_URL is stale. Read the project status in the Supabase dashboard, copy the Session pooler string from Connect, and see docs/ops/BACKUP_AND_RESTORE.md section 2." ;;
+              *"password authentication failed"*)
+                echo "::error::The database rejected the credentials in DATABASE_URL (password reset or rotated?). Update the secret from the Supabase Connect dialog." ;;
+              *)
+                echo "::error::Could not connect to the database: ${first}" ;;
+            esac
+            exit 1
+          fi
+
+      - name: Dump database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        # set -euo pipefail is load-bearing: without it a pg_dump failure is
+        # swallowed by the pipe into gzip and the job reports SUCCESS with a
+        # ~20-byte empty archive. That exact failure shipped daily "backups"
+        # with zero data (audit finding SG-4-CRIT, 2026-06-10) because the
+        # DATABASE_URL secret was never configured.
+        run: |
+          set -euo pipefail
+          {
+            # Written INSIDE the stream, so it is encrypted with the dump and
+            # cannot be detached from it. The restore-rehearsal tool (see
+            # docs/ops/BACKUP_AND_RESTORE.md, section 6) reads it as the
+            # authoritative dump instant for the RPO figure. No script path may
+            # appear in a run block: the spec traceability gate treats any
+            # scripts/ path mentioned there as a script the workflow executes.
+            printf -- '-- brightpath-backup-started-at: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            # Versioned binary: the runner's pg_wrapper kept resolving v16 even
+            # with client-17 installed (run 27298238065).
+            /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" \
+              --no-owner \
+              --no-privileges \
+              --clean \
+              --if-exists \
+              --format=plain
+          } | gzip > "${{ steps.filename.outputs.backup_file }}"
+
+      - name: Verify backup integrity
+        # A ~20-byte gzip of empty input passes a bare "-s" check — assert the
+        # archive is structurally valid, decompresses to a real pg_dump (header
+        # present), ends with pg_dump's completion line, and is plausibly sized for
+        # a ~400-table database. The floors and the completion line are mirrored
+        # by scripts/ops/restore-rehearsal-core.mjs (DEFAULTS, TRAILER_WINDOW_LINES);
+        # a test fails if they drift apart.
+        run: |
+          set -euo pipefail
+          FILE="${{ steps.filename.outputs.backup_file }}"
+          MIN_BYTES=102400   # 100KB compressed floor; real dumps are far larger
+          gunzip -t "$FILE"
+          SIZE=$(stat --format=%s "$FILE")
+          echo "Backup size: ${SIZE} bytes"
+          if [ "$SIZE" -lt "$MIN_BYTES" ]; then
+            echo "::error::Backup is ${SIZE} bytes (< ${MIN_BYTES}) — almost certainly empty/truncated."
+            exit 1
+          fi
+          # head's early exit SIGPIPEs gunzip, which pipefail would turn into a
+          # failure on perfectly VALID dumps — scope pipefail off for the header
+          # read (the emptiness/size checks above already guard the dump).
+          HEADER=$(set +o pipefail; gunzip -c "$FILE" | head -20)
+          if ! grep -q "PostgreSQL database dump" <<<"$HEADER"; then
+            echo "::error::Decompressed file lacks the pg_dump header — not a valid backup."
+            exit 1
+          fi
+          if ! grep -q '^-- brightpath-backup-started-at: ' <<<"$HEADER"; then
+            echo "::error::Decompressed file lacks the started-at marker — the RPO of this backup could not be proven."
+            exit 1
+          fi
+          # A dump cut short (a killed pg_dump, a full disk) is still a valid gzip with
+          # a header and every table written so far. pg_dump ends a COMPLETE plain dump
+          # with this line, then at most a few lines (PostgreSQL 17.6+: four); the
+          # rehearsal tool requires it in the last 10 lines (failure code trailer-missing).
+          TAIL=$(gunzip -c "$FILE" | tail -n 10)
+          if ! grep -q '^-- PostgreSQL database dump complete$' <<<"$TAIL"; then
+            echo "::error::Decompressed file lacks the pg_dump completion line — the dump is truncated."
+            exit 1
+          fi
+          TABLES=$(gunzip -c "$FILE" | grep -c "^CREATE TABLE" || true)
+          echo "CREATE TABLE statements: ${TABLES}"
+          if [ "$TABLES" -lt 100 ]; then
+            echo "::error::Only ${TABLES} tables in the dump (expected hundreds) — incomplete backup."
+            exit 1
+          fi
+
+      - name: Encrypt the backup (public key; this job cannot decrypt it)
+        # The dump holds the auth schema (password hashes, refresh tokens) and
+        # personal data, and from ADR-005 onward BFF session ciphertext. A
+        # repository-readable artifact must never carry it in the clear.
+        env:
+          BACKUP_GPG_PUBLIC_KEY: ${{ vars.BACKUP_GPG_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          FILE="${{ steps.filename.outputs.backup_file }}"
+          if [ -z "${BACKUP_GPG_PUBLIC_KEY:-}" ]; then
+            echo "::error::BACKUP_GPG_PUBLIC_KEY is not configured: refusing to upload an unencrypted database dump."
+            exit 1
+          fi
+          export GNUPGHOME
+          GNUPGHOME="$(mktemp -d)"
+          chmod 700 "$GNUPGHOME"
+          if ! printf '%s\n' "$BACKUP_GPG_PUBLIC_KEY" | gpg --batch --quiet --import 2> /dev/null; then
+            echo "::error::BACKUP_GPG_PUBLIC_KEY is not a valid ASCII-armored OpenPGP public key."
+            exit 1
+          fi
+          if gpg --batch --with-colons --list-secret-keys | grep -q '^sec:'; then
+            echo "::error::BACKUP_GPG_PUBLIC_KEY contains a SECRET key. Delete the variable, treat that key as compromised and generate a new pair."
+            exit 1
+          fi
+          FPR=$(gpg --batch --with-colons --list-keys | awk -F: '/^fpr:/ {print $10; exit}')
+          if [ -z "$FPR" ]; then
+            echo "::error::No usable public key in BACKUP_GPG_PUBLIC_KEY."
+            exit 1
+          fi
+          gpg --batch --yes --quiet --trust-model always --recipient "$FPR" \
+              --compress-algo none --output "$FILE.gpg" --encrypt "$FILE"
+          # Prove the artifact is a public-key message and not the plaintext.
+          # --list-only keeps gpg from trying (and, without the secret key, failing) to decrypt.
+          gpg --batch --list-only --list-packets "$FILE.gpg" | grep -q 'pubkey enc packet'
+          if cmp -s "$FILE" "$FILE.gpg"; then
+            echo "::error::Encryption produced an identical file."
+            exit 1
+          fi
+          rm -f "$FILE"
+          ls -l "$FILE.gpg"
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ steps.filename.outputs.timestamp }}
+          path: ${{ steps.filename.outputs.backup_file }}.gpg
+          # 14 days x about 26 MB fits a free account's 500 MB together with the
+          # coverage artifacts; the 30 days used before exhausted it on 2026-07-11.
+          # Longer retention is an off-GitHub copy (OPS-BACKUP-002), not this number.
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Heartbeat on success (dead-man's switch)
+        # The only control that also catches a job that never started (billing,
+        # quota, a skipped schedule): the monitor alerts when no success arrives
+        # within 26 hours. The URL is a secret capability; the provider is an
+        # owner decision (OPS-BACKUP-002).
+        if: ${{ success() }}
+        env:
+          BACKUP_HEARTBEAT_URL: ${{ secrets.BACKUP_HEARTBEAT_URL }}
+        run: |
+          if [ -n "${BACKUP_HEARTBEAT_URL:-}" ]; then
+            curl -fsS --max-time 10 --retry 3 --retry-all-errors "$BACKUP_HEARTBEAT_URL" > /dev/null
+          else
+            echo "::warning::BACKUP_HEARTBEAT_URL is not configured: nothing will alert if this job stops running."
+          fi
+
+      - name: Heartbeat on failure
+        if: ${{ failure() }}
+        env:
+          BACKUP_HEARTBEAT_URL: ${{ secrets.BACKUP_HEARTBEAT_URL }}
+        run: |
+          if [ -n "${BACKUP_HEARTBEAT_URL:-}" ]; then
+            # Healthchecks-style failure signal; adjust to the chosen provider.
+            curl -fsS --max-time 10 --retry 3 --retry-all-errors "${BACKUP_HEARTBEAT_URL%/}/fail" > /dev/null || true
+          fi

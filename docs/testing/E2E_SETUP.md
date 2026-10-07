@@ -22,7 +22,11 @@ use dedicated accounts on the project you chose. The registry of protected
 production identifiers is `apps/portal/scripts/production-targets.mjs`; add a new
 production project or domain there in the same change that creates it.
 
-Check the guard with `pnpm --filter @brightpath/portal test:e2e:target-guard`.
+Check the guard and the repository scan with
+`pnpm --filter @brightpath/portal test:e2e:target-guard`. The scan
+(`e2e/production-identifier-scan.ts`) fails when any test or tooling file names
+the live project or a live host without a reviewed reason in its register, and
+the count of known bad defaults there may only fall.
 
 ## Existing E2E Tests
 - `e2e/auth.spec.ts` — Login page rendering, validation, auth redirect

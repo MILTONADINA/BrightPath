@@ -646,3 +646,165 @@ Not closed:
 
 No production action, qualifying sweep or completion claim follows from this
 checkpoint.
+
+### D3-FILE checkpoint — 2026-10-07 (independent review fixes)
+
+Branch `feature/d3-file-lifecycle`, on top of `be06362e6`. State:
+**`FIXED-NOT-LIVE`**. An independent reviewer found two major and five minor
+defects in this lane's commits. Each is fixed in code with tests and mutation
+proofs, except the format/size policy, which needs an owner decision and is
+recorded below. Nothing is deployed.
+
+Commits: `05181fd3e` (upload file names; new clause INV-STORAGE-007),
+`b6266c962` (course-material attach no longer reuses an Idempotency-Key),
+`c2400beca` (teacher edit form reads the attachment view), `20262b140`
+(assignment pickers offer only backend-admitted types), `07cda899f` (legacy
+material purge guard, submission replay pin, stale comments), `5beaa5e41`
+(legacy Dart SDK regenerated with the pinned toolchain).
+
+**Findings and what changed.**
+- **Major: everyday file names failed at the first upload step.** The
+  reservation DTO admitted only `^[a-zA-Z0-9_\-.\s]+$`, so `Essay (1).pdf`,
+  `John's essay.docx`, `Résumé.pdf`, `Q&A notes.pdf`, `chapter#2.pdf` and
+  every non-Latin name got 400 before any byte moved. INV-STORAGE-007: the
+  name is display metadata. The DTO refuses only empty names, control
+  characters and path separators. The server keeps the user's name for
+  display (NFC; bidirectional and zero-width formatting stripped; whitespace
+  collapsed; bounded by code point), and only a 1–16 character
+  ASCII-alphanumeric extension can enter the server-chosen key. A second
+  defect surfaced while proving it: storage-js 2.111.0 double-encodes the
+  signed URL's `download` name (`Essay (1).pdf` was saved as
+  `Essay %281%29.pdf`), so the disposition is now a transport-safe rendering.
+  A test round-trips every rendering through the library's exact encoding.
+- **Major: the course-material dialog broke its own retry.** It sent one
+  `Idempotency-Key` on every `POST /course-materials` attempt. The global
+  interceptor marks any handler error, including the retryable
+  `FILE.NOT_READY`, as INDETERMINATE, so the next attempt got 409
+  `IDEMPOTENCY_OUTCOME_INDETERMINATE`, the dialog aborted, and for admins it
+  deleted the upload. The header is gone: the file binding is the attach's
+  idempotency, and INV-STORAGE-006 now says so. The interceptor is unchanged.
+  The dialog test now runs the real `attachWhenReady` against a model of the
+  interceptor.
+- **Minor: the teacher edit form** read `file_name`/`file_url`/
+  `storage_path`, which the read never returns (blank names, blank Download
+  tab; the type checker had flagged it). It now renders `name`, opens only the
+  minted `url`, and disables Download while `url` is null. The dead
+  `AssignmentInstructions` copy and its test are removed.
+- **Minor: legacy material purge.** A legacy `lms-materials` key names no
+  material, and older routes stored client locators, so deleting one material
+  could purge bytes another still served. The purge now first proves no other
+  material in the tenant references the object. The clause also records,
+  honestly, the pre-binding exception: an uploader can still bind an unbound
+  pre-binding record to a new resource until a backfill binds those records.
+- **Minor: test strength.** The submission replay lookup's `submission_id`
+  predicate is pinned in the unit spec and proven on PostgreSQL.
+- **Minor: stale comments** about the retired `getPublicUrl`/multipart
+  writers are rewritten.
+- **Minor: legacy Dart SDK.** With Dart 3.12.2, the Dart that Flutter 3.44.2
+  ships, the generator resolves. The check genuinely fails at `5504e3d78` (4
+  stale files from earlier D3-FILE commits) and at `be06362e6` (4 missing, 11
+  stale). It passes after `regenerate_contract_apis.sh --write`. The whole
+  diff was reviewed.
+- **Picker part of the first major:** the student dropzone used to accept
+  every type when no teacher type mapped, and the teacher dropzone offered
+  `image/*`. Both now use one list mirrored from the backend `assignment`
+  allow-list. A drift test reads the backend DTO (INV-CONTRACT-006 records
+  the copy).
+
+**Corrections to the section above.**
+1. Its product-visible paragraph disclosed only the `document` type list.
+   The full set of policy changes this lane made by moving writers onto the
+   canonical categories:
+   - **Assignment and submission attachments.** Before: any type (unsafe
+     types downgraded) up to 50 MB. Now: pdf, jpeg, png, webp, gif, doc,
+     docx, xlsx and pptx up to 50 MB. text/plain, zip, ppt, xls, mp4, csv and
+     odt are refused.
+   - **Document Manager.** Before: any type up to 50 MB. Now: pdf, jpeg and
+     png up to 25 MB.
+   - **Course materials.** Unchanged; they already used `document`.
+
+   All three are pending owner decisions under `OWNER-FILE-001`, not widened
+   here: `sig-v1` has no signature for text/plain. The filename rule is no
+   longer a restriction (INV-STORAGE-007).
+2. "Red at base in this environment" for the legacy SDK described a Dart
+   3.13.3 resolution failure, not the gate. The stale output was real (see
+   above).
+3. "The portal retries only FILE.NOT_READY" was false for the course-material
+   dialog until `b6266c962`.
+
+Evidence (commands run in this clone):
+- **Backend jest (focused).** `npx jest src/files src/assignments src/lms
+  src/academic src/teacher src/content src/messages src/common
+  src/auth/assignable-role-reachability.spec.ts
+  src/openapi-request-body-contract.spec.ts`: 222 suites, 3353 passed.
+- **Real PostgreSQL.** The lifecycle suite on `postgres:17-alpine` in an
+  isolated container: 20/20. Two new cases (a submission never replays onto
+  another submission's row; a legacy material object is purged only by its
+  last reference, and another tenant's row is not a reference). Runner floor
+  18 → 20.
+- **Mutation proofs**, each restored byte-identical and then green:
+  - DTO back to the ASCII rule: 18 fail.
+  - Raw extension in the key: 7 fail.
+  - Raw disposition name: 2 fail.
+  - Bidi overrides kept: 2 fail.
+  - Service persisting the raw name: 2 fail.
+  - Portal rewriting the name: 5 fail.
+  - Stable Idempotency-Key restored: 3 fail, including the NOT_READY journey.
+  - Teacher form reading `file_name`: 1 fails; Download not gated on `url`:
+    1 fails.
+  - Empty dropzone accept: 4 fail; portal-only MIME type: 3 fail; teacher
+    `image/*`: 1 fails.
+  - Purge probe removed: 5 unit + 1 PG fail; probe without tenant: 4 unit +
+    1 PG; probe matching itself: 4 unit.
+  - Replay lookup without `submission_id`: 1 unit + 1 PG fail.
+- **Static.** `npx tsc --noEmit` and `-p tsconfig.build.json` exit 0; eslint
+  clean on every touched file. `lint:ci` shows only the 2 pre-existing
+  prettier errors in `bff-session-lifecycle.helper.spec.ts`. OpenAPI
+  freshness PASS. Mobile SDK and legacy SDK checks PASS under Dart 3.12.2
+  (gate [27]). Semgrep invariants 0/0. Spec traceability PASS (244 clauses).
+  Assertion-free ratchet 2491 (baseline 2497).
+- **Local gates.** [1]–[5], [8], [10], [11], [25]–[27], [33], [34], [34b],
+  [36], [42], [44], [46], [49], [52]–[54] and [56] PASS. [41] (product owner
+  authority must stay pending), [43] (8 RPC / 3 table / 33 column pending,
+  baseline 0/3/26), [57] (`.agents` skill symlinks; this clone also carries
+  ignored Flutter `ephemeral` symlinks) and [35] (masterpiece graph scripts)
+  fail with the same detail at base `5504e3d78`. They are not attributed to
+  this work.
+- **Portal.** Vitest over the courses, library, teacher, storage, services,
+  API, student, teacher-page, admin, curriculum and hooks suites: 737 files /
+  8090 tests. `tsc -p tsconfig.app.json`: 2821 (was 2824). A full normalized
+  diagnostic diff shows only removals, plus the known `indexedDB.test.ts`
+  truncation flip.
+- **Canonical backend battery.** Run once, at the commit that records this
+  checkpoint. A receipt cannot sit inside the commit it binds to, so it is
+  reported with the lane result.
+
+Not closed (owner or production authority unless noted):
+- Production preconditions are unchanged: the two pending file migrations, the
+  bucket `list()` eTag check, and one-HEAD deploy of backend and portal.
+- The `OWNER-FILE-001` decision on `assignment`/`document` formats and sizes.
+  Widening means changing the backend list, adding `sig-v1` signatures and
+  updating the picker mirror together.
+- A backfill that binds pre-binding records to the rows that reference them
+  closes the recorded INV-STORAGE-006 exception.
+- Carried from above: the shared-resources/student-photo/avatar sweep, a
+  scanner policy version, messaging upload roles, `ConfirmUploadDto`
+  entity fields, the verification-gatekeeper review, and the `state.json`
+  round entry and graph receipt.
+
+**Current immediate next:**
+1. Production (owner authority): verify `eTag` on the production bucket's
+   `list()`; apply `20260817011000` and `20260929120000`; deploy backend and
+   portal from one HEAD.
+2. Decide `assignment` and `document` formats and sizes under `OWNER-FILE-001`.
+3. Write and review the pre-binding backfill migration (owner applies).
+4. Sweep shared resources, student photos and the avatar reconcile under
+   INV-STORAGE-003/006.
+5. Introduce a scanner policy version under `OWNER-FILE-001`.
+6. Decide which messaging roles may reserve chat uploads (INV-AUTHZ-002 /
+   INV-AUTHZ-030).
+7. Optional: serve the upload policy from the API so the portal picker copy
+   goes away (INV-CONTRACT-006).
+
+No production action, qualifying sweep or completion claim follows from this
+checkpoint.

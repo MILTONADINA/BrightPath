@@ -66,7 +66,10 @@ export class MessagesSendService {
 
     const attachments = await durableMessageAttachments(
       this.prisma,
-      dto.attachmentUrl,
+      {
+        attachmentFileId: dto.attachmentFileId,
+        attachmentUrl: dto.attachmentUrl,
+      },
       dto.clientMessageId,
       tenantId,
       senderId,

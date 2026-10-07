@@ -18,6 +18,7 @@ import {
   useDeleteFile,
 } from "@/hooks/useAssignments";
 import { useDropzone } from "react-dropzone";
+import { assignmentDropzoneAccept } from "@/lib/storage/uploadPolicy";
 
 import type { AssignmentFormData as CreateAssignmentBody } from "@/lib/api/assignments";
 import { assignmentSchema, type AssignmentFormData } from "../createAssignmentSchema";
@@ -188,13 +189,9 @@ export function useCreateAssignmentForm() {
     onDrop: (acceptedFiles) => {
       setUploadedFiles((prev) => [...prev, ...acceptedFiles]);
     },
-    accept: {
-      "application/pdf": [".pdf"],
-      "application/msword": [".doc"],
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-        [".docx"],
-      "image/*": [".jpg", ".jpeg", ".png", ".gif"],
-    },
+    // Exactly what the backend admits for `assignment` uploads (`image/*`
+    // offered HEIC/BMP/TIFF, which the upload then refused).
+    accept: assignmentDropzoneAccept(),
     maxSize: 10 * 1024 * 1024, // 10MB
   });
 
@@ -202,15 +199,10 @@ export function useCreateAssignmentForm() {
     setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleDeleteExistingFile = async (
-    fileId: string,
-    storagePath: string
-  ) => {
-    await deleteFile.mutateAsync({
-      fileId,
-      fileType: "assignment",
-      storagePath,
-    });
+  // INV-STORAGE-006: the attachment row id is the only handle; the backend
+  // decides what happens to the bytes.
+  const handleDeleteExistingFile = async (attachmentId: string) => {
+    await deleteFile.mutateAsync({ fileId: attachmentId, fileType: "assignment" });
   };
 
   const onSubmit = async (data: AssignmentFormData) => {

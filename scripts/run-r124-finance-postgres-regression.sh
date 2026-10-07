@@ -18,6 +18,7 @@ readonly WRITER_POSTGRES_DATABASE="brightpath_r124_lock_writer_proof"
 readonly SCHOOL_SCOPE_POSTGRES_DATABASE="brightpath_r124_school_scope_proof"
 readonly BULK_IMPORT_POSTGRES_DATABASE="brightpath_r124_bulk_import_proof"
 readonly PASSKEY_POSTGRES_DATABASE="brightpath_r124_passkey_inventory_proof"
+readonly FILE_LIFECYCLE_POSTGRES_DATABASE="brightpath_r124_file_lifecycle_proof"
 readonly BFF_POSTGRES_DATABASE="brightpath_bff_session_test"
 readonly BFF_JEST_TEST_FILE="src/auth/bff-session-store.integration.spec.ts"
 readonly BFF_JEST_TEST_FLOOR=32 # 31 actual database cases plus one admission case
@@ -38,6 +39,8 @@ readonly IMPORT_RECOVERY_JEST_TEST_FILE="src/import/bulk-import-recovery.postgre
 readonly IMPORT_RECOVERY_JEST_TEST_FLOOR=26
 readonly PASSKEY_JEST_TEST_FILE="src/auth/passkey-credential-inventory.postgres.integration.spec.ts"
 readonly PASSKEY_JEST_TEST_FLOOR=2
+readonly FILE_LIFECYCLE_JEST_TEST_FILE="src/files/file-ingest-lifecycle.postgres.integration.spec.ts"
+readonly FILE_LIFECYCLE_JEST_TEST_FLOOR=20 # 12 lifecycle cases (INV-STORAGE-004) + 8 evidence-binding cases (INV-STORAGE-006)
 readonly JEST_TEST_FILE="src/finance/captured-cash-quarantine.postgres.integration.spec.ts"
 readonly JEST_TEST_FLOOR=11
 readonly WRITER_JEST_TEST_FILE="src/finance/finance-writer-callgraph.postgres.integration.spec.ts"
@@ -277,6 +280,8 @@ for _required_file in \
     "$BFF_HTTP_SERVICE_ROLE_FIXTURE" \
     "backend/$IMPORT_RECOVERY_JEST_TEST_FILE" \
     "backend/$PASSKEY_JEST_TEST_FILE" \
+    "backend/$FILE_LIFECYCLE_JEST_TEST_FILE" \
+    "supabase/migrations/20260929120000_file_ingest_lifecycle.sql" \
     "backend/$JEST_TEST_FILE" \
     "backend/$WRITER_JEST_TEST_FILE" \
     "$WRITER_SUPABASE_IDENTITIES_FIXTURE" \
@@ -472,6 +477,31 @@ if ! require_jest_floor "actual passkey PostgreSQL snapshot and authority proof"
     "$PASSKEY_JEST_STATUS" "$PASSKEY_JEST_TEST_FLOOR" \
     "$PASSKEY_JEST_TESTS" "$PASSKEY_JEST_PASSES"; then
   printf '%s\n' "$PASSKEY_JEST_OUT"
+  exit 1
+fi
+
+if ! docker exec "$CONTAINER_NAME" \
+    createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+      "$FILE_LIFECYCLE_POSTGRES_DATABASE" >/dev/null 2>&1; then
+  echo "FAIL: cannot create the owned file lifecycle proof database"
+  exit 1
+fi
+FILE_LIFECYCLE_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$FILE_LIFECYCLE_POSTGRES_DATABASE"
+FILE_LIFECYCLE_JEST_OUT=$(cd backend && \
+  R124_FILE_LIFECYCLE_POSTGRES_URL="$FILE_LIFECYCLE_POSTGRES_URL" \
+  DATABASE_URL="$FILE_LIFECYCLE_POSTGRES_URL" \
+  DIRECT_URL="$FILE_LIFECYCLE_POSTGRES_URL" \
+  ./node_modules/.bin/jest --config ./test/jest-integration.json \
+    --runInBand --runTestsByPath "$FILE_LIFECYCLE_JEST_TEST_FILE" --colors=false 2>&1)
+FILE_LIFECYCLE_JEST_STATUS=$?
+FILE_LIFECYCLE_JEST_PASSES=$(printf '%s\n' "$FILE_LIFECYCLE_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\1/p' | tail -1)
+FILE_LIFECYCLE_JEST_TESTS=$(printf '%s\n' "$FILE_LIFECYCLE_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\2/p' | tail -1)
+if ! require_jest_floor "actual file ingest lifecycle PostgreSQL proof (INV-STORAGE-004)" \
+    "$FILE_LIFECYCLE_JEST_STATUS" "$FILE_LIFECYCLE_JEST_TEST_FLOOR" \
+    "$FILE_LIFECYCLE_JEST_TESTS" "$FILE_LIFECYCLE_JEST_PASSES"; then
+  printf '%s\n' "$FILE_LIFECYCLE_JEST_OUT"
   exit 1
 fi
 

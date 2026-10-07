@@ -1,5 +1,4 @@
-import { InternalServerErrorException, Logger } from '@nestjs/common';
-import { safeContentType } from './safe-content-type';
+import { Logger } from '@nestjs/common';
 
 /**
  * Structural view of a Supabase storage bucket handle (the object returned by
@@ -12,7 +11,6 @@ export interface StorageBucket {
     body: Buffer,
     opts: { contentType: string; upsert: boolean },
   ): Promise<{ error: { message: string } | null }>;
-  getPublicUrl(path: string): { data: { publicUrl: string } };
   createSignedUrl(
     path: string,
     expiresIn: number,
@@ -24,27 +22,9 @@ export interface StorageMutationOutcome {
   error: { message?: string } | null;
 }
 
-/**
- * Upload bytes to the public `uploads` bucket and return the public URL.
- * The stored Content-Type is ALWAYS sanitised (`safeContentType`) — the bucket
- * is public, so a script-capable type would execute inline (stored XSS).
- */
-export async function putStorageObject(
-  bucket: StorageBucket,
-  path: string,
-  file: { buffer: Buffer; mimetype: string },
-  logger: Logger,
-): Promise<string> {
-  const { error } = await bucket.upload(path, file.buffer, {
-    contentType: safeContentType(file.mimetype),
-    upsert: false,
-  });
-  if (error) {
-    logger.warn(`Storage upload failed for "${path}": ${error.message}`);
-    throw new InternalServerErrorException('Failed to store the uploaded file');
-  }
-  return bucket.getPublicUrl(path).data.publicUrl;
-}
+// INV-STORAGE-006: the former putStorageObject (server-side upload that
+// returned a getPublicUrl link) is retired — uploaded evidence arrives only
+// through the canonical reservation/confirmation lifecycle.
 
 /**
  * Run a DB insert that follows a storage upload, compensating on failure: if

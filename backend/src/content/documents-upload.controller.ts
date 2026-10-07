@@ -5,36 +5,22 @@ import {
   HttpStatus,
   Post,
   Req,
-  UploadedFile,
   UseGuards,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiTags,
   ApiOperation,
-  ApiConsumes,
-  ApiBody,
   ApiBearerAuth,
   ApiCreatedResponse,
-  ApiExtraModels,
-  ApiOkResponse,
-  getSchemaPath,
+  ApiResponse,
 } from '@nestjs/swagger';
-import {
-  DocumentsUploadService,
-  type UploadedFileLike,
-} from './documents-upload.service';
+import { DocumentsUploadService } from './documents-upload.service';
 import { CreateDocumentDto } from './dto/create-document.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
-import {
-  DocumentDownloadResponseDto,
-  DocumentResponseDto,
-} from './dto/document-response.dto';
+import { DocumentResponseDto } from './dto/document-response.dto';
 
 const WRITE_ROLES = [
   UserRole.ADMIN,
@@ -46,8 +32,11 @@ const WRITE_ROLES = [
 ] as const;
 
 /**
- * DocumentsUploadController — multipart write endpoints for the
- * Document-Manager feature. Tenant is resolved from the JWT, never the client.
+ * DocumentsUploadController — Document-Manager create (INV-STORAGE-006).
+ * The body names the caller's confirmed upload by opaque `file_id`; the
+ * former multipart POST /documents body and POST /documents/upload-file
+ * (which wrote bytes and returned a URL) are retired. Tenant is resolved
+ * from the JWT, never the client.
  */
 @ApiTags('Documents')
 @ApiBearerAuth('supabase-jwt')
@@ -56,52 +45,17 @@ const WRITE_ROLES = [
 export class DocumentsUploadController {
   constructor(private readonly service: DocumentsUploadService) {}
 
-  @Post('upload-file')
-  @HttpCode(HttpStatus.OK)
-  @Roles(...WRITE_ROLES)
-  @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
-  @ApiConsumes('multipart/form-data')
-  @ApiExtraModels(CreateDocumentDto)
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['file'],
-      properties: { file: { type: 'string', format: 'binary' } },
-    },
-  })
-  @ApiOperation({ summary: 'Upload a file to storage and return its URL' })
-  @ApiOkResponse({ type: DocumentDownloadResponseDto })
-  uploadFile(
-    @UploadedFile() file: UploadedFileLike | undefined,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.service.uploadFile(req.user?.sub ?? '', file);
-  }
-
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Roles(...WRITE_ROLES)
-  @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      allOf: [
-        { $ref: getSchemaPath(CreateDocumentDto) },
-        {
-          type: 'object',
-          required: ['file'],
-          properties: { file: { type: 'string', format: 'binary' } },
-        },
-      ],
-    },
-  })
-  @ApiOperation({ summary: 'Create a document (multipart upload + metadata)' })
+  @ApiOperation({ summary: 'Create a document from an uploaded file' })
   @ApiCreatedResponse({ type: DocumentResponseDto })
-  create(
-    @UploadedFile() file: UploadedFileLike | undefined,
-    @Body() dto: CreateDocumentDto,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.service.create(req.user?.sub ?? '', dto, file);
+  @ApiResponse({
+    status: 409,
+    description: 'FILE.NOT_READY (retry) or FILE.ALREADY_ATTACHED',
+  })
+  @ApiResponse({ status: 422, description: 'FILE.REJECTED' })
+  create(@Body() dto: CreateDocumentDto, @Req() req: AuthenticatedRequest) {
+    return this.service.create(req.user?.sub ?? '', dto);
   }
 }

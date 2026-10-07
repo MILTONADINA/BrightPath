@@ -1,13 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  BadRequestException,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { LmsMaterialsCreateService } from './lms-materials-create.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseService } from '../supabase/supabase.service';
+import { FilesScanService } from '../files/files-scan.service';
+import { FileIngestState } from '../files/file-ingest-state';
 
 const D = new Date('2026-01-01T00:00:00.000Z');
+const FILE_ID = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
+const CANONICAL = 't1/document/2026/0f0e.pdf';
 
 function materialRow(over: Record<string, unknown> = {}) {
   return {
@@ -20,7 +20,7 @@ function materialRow(over: Record<string, unknown> = {}) {
     title: 'Notes',
     description: 'desc',
     material_type: 'document',
-    file_url: 'https://x/f',
+    file_url: CANONICAL,
     external_url: null,
     file_size_bytes: BigInt(2048),
     duration_seconds: 60,
@@ -33,52 +33,62 @@ function materialRow(over: Record<string, unknown> = {}) {
   };
 }
 
+function usableUpload(over: Record<string, unknown> = {}) {
+  return {
+    id: FILE_ID,
+    tenant_id: 't1',
+    path: CANONICAL,
+    file_name: 'notes.pdf',
+    mime_type: 'application/pdf',
+    size_bytes: BigInt(2048),
+    object_etag: '"e"',
+    ingest_state: FileIngestState.USABLE,
+    scan_attempts: 1,
+    scan_started_at: null,
+    ...over,
+  };
+}
+
 describe('LmsMaterialsCreateService', () => {
   let service: LmsMaterialsCreateService;
   let prisma: any;
-  let storage: { upload: jest.Mock; getPublicUrl: jest.Mock };
-  let storageFrom: jest.Mock;
-  let supabase: any;
+  let scan: { reconcileFile: jest.Mock };
   const AUTHOR_ROWS = [{ role: 'teacher', organization_id: null }];
 
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
       organizations: { findMany: jest.fn().mockResolvedValue([{ id: 'o1' }]) },
-      course_materials: { create: jest.fn() },
+      course_materials: { create: jest.fn(), findFirst: jest.fn() },
       // R67: assertLmsRefsInTenant findFirst-validates course/subject/class in
       // the caller's tenant. Default: each resolves (guard passes); the
       // foreign-ref test overrides with null.
       courses: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
       subjects: { findFirst: jest.fn().mockResolvedValue({ id: 's1' }) },
       classes: { findFirst: jest.fn().mockResolvedValue({ id: 'cl1' }) },
+      // INV-STORAGE-006: the caller's canonical upload; first findFirst is the
+      // replay probe (no binding yet), the second the usable lookup.
+      file_records: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValue(usableUpload()),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
     };
-    storage = {
-      upload: jest.fn(),
-      getPublicUrl: jest.fn(),
-    };
-    storageFrom = jest.fn().mockReturnValue(storage);
-    supabase = {
-      getClient: () => ({ storage: { from: storageFrom } }),
-    };
+    prisma.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));
+    scan = { reconcileFile: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LmsMaterialsCreateService,
         { provide: PrismaService, useValue: prisma },
-        { provide: SupabaseService, useValue: supabase },
+        { provide: FilesScanService, useValue: scan },
       ],
     }).compile();
     service = module.get(LmsMaterialsCreateService);
   });
 
   afterEach(() => jest.clearAllMocks());
-
-  const file = {
-    originalname: 'my file!.pdf',
-    mimetype: 'application/pdf',
-    buffer: Buffer.from('data'),
-    size: 4,
-  };
 
   describe('create', () => {
     it('returns null when the caller has no tenant', async () => {
@@ -120,7 +130,7 @@ describe('LmsMaterialsCreateService', () => {
       expect(prisma.course_materials.create).not.toHaveBeenCalled();
     });
 
-    it('persists with tenant/org/uploaded_by from server and maps the row', async () => {
+    it('persists with tenant/org/uploaded_by from server, binds the usable upload and never returns its key', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.course_materials.create.mockResolvedValue(materialRow());
       const out = await service.create(
@@ -129,10 +139,9 @@ describe('LmsMaterialsCreateService', () => {
           title: 'Notes',
           description: 'desc',
           material_type: 'document',
-          file_url: 'https://x/f',
+          file_id: FILE_ID,
           course_id: 'c1',
           visibility: 'students_only',
-          file_size_bytes: 2048,
           duration_seconds: 60,
           display_order: 3,
         },
@@ -142,13 +151,115 @@ describe('LmsMaterialsCreateService', () => {
       expect(data.tenant_id).toBe('t1');
       expect(data.organization_id).toBe('o1');
       expect(data.uploaded_by).toBe('u1');
-      expect(typeof data.file_size_bytes).toBe('bigint');
+      // The stored key and size come from the canonical record, not the body.
+      expect(data.file_url).toBe(CANONICAL);
+      expect(data.file_size_bytes).toBe(BigInt(2048));
+      expect(prisma.file_records.findFirst).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: {
+            id: FILE_ID,
+            tenant_id: 't1',
+            uploaded_by: 'u1',
+            category: 'document',
+            deleted_at: null,
+          },
+        }),
+      );
+      expect(prisma.file_records.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { entity_type: 'course_material', entity_id: 'm1' },
+        }),
+      );
       expect(out).toMatchObject({
         id: 'm1',
+        file_url: null,
+        has_file: true,
         file_size_bytes: 2048,
         created_at: D.toISOString(),
         visibility: 'students_only',
       });
+      expect(JSON.stringify(out)).not.toContain(CANONICAL);
+    });
+
+    it('replays a create whose response was lost onto the material the upload is bound to', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.file_records.findFirst.mockReset();
+      prisma.file_records.findFirst.mockResolvedValue({
+        entity_id: 'm-existing',
+      });
+      prisma.course_materials.findFirst.mockResolvedValue(
+        materialRow({ id: 'm-existing' }),
+      );
+      const out = await service.create(
+        'u1',
+        {
+          title: 'Notes',
+          material_type: 'document',
+          file_id: FILE_ID,
+          course_id: 'c1',
+        },
+        AUTHOR_ROWS,
+      );
+      expect(out?.id).toBe('m-existing');
+      expect(prisma.course_materials.findFirst).toHaveBeenCalledWith({
+        where: { id: 'm-existing', tenant_id: 't1', uploaded_by: 'u1' },
+      });
+      expect(prisma.course_materials.create).not.toHaveBeenCalled();
+      expect(prisma.file_records.updateMany).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        'an upload still being inspected',
+        {
+          ingest_state: FileIngestState.SCAN_PENDING,
+          scan_started_at: new Date(),
+        },
+        'FILE.NOT_READY',
+      ],
+      [
+        'a rejected upload',
+        { ingest_state: FileIngestState.REJECTED },
+        'FILE.REJECTED',
+      ],
+    ])('never creates a material for %s', async (_label, over, code) => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.file_records.findFirst.mockReset();
+      prisma.file_records.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue(usableUpload(over));
+      await expect(
+        service.create(
+          'u1',
+          {
+            title: 'n',
+            material_type: 'document',
+            file_id: FILE_ID,
+            course_id: 'c1',
+          },
+          AUTHOR_ROWS,
+        ),
+      ).rejects.toMatchObject({ code });
+      expect(prisma.course_materials.create).not.toHaveBeenCalled();
+    });
+
+    it('surfaces a bind conflict so the create transaction rolls back', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.course_materials.create.mockResolvedValue(materialRow());
+      prisma.file_records.updateMany.mockResolvedValue({ count: 0 });
+      await expect(
+        service.create(
+          'u1',
+          {
+            title: 'n',
+            material_type: 'document',
+            file_id: FILE_ID,
+            course_id: 'c1',
+          },
+          AUTHOR_ROWS,
+        ),
+      ).rejects.toMatchObject({ code: 'FILE.ALREADY_ATTACHED' });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     });
 
     it('defaults optional fields and null file size when omitted', async () => {
@@ -224,71 +335,6 @@ describe('LmsMaterialsCreateService', () => {
         class_id: null,
         visibility: 'students_only',
       });
-    });
-  });
-
-  describe('uploadFile', () => {
-    it('throws 400 when no file is provided', async () => {
-      await expect(service.uploadFile('u1', undefined)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-    });
-
-    it('throws 400 when the file exceeds the size ceiling', async () => {
-      const big = {
-        ...file,
-        size: 60 * 1024 * 1024,
-        buffer: Buffer.alloc(1),
-      };
-      await expect(service.uploadFile('u1', big)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-    });
-
-    it('throws 400 when the caller has no tenant', async () => {
-      prisma.profiles.findUnique.mockResolvedValue(null);
-      await expect(service.uploadFile('u1', file)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-    });
-
-    it('throws 500 when storage upload fails', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      storage.upload.mockResolvedValue({ error: { message: 'boom' } });
-      await expect(service.uploadFile('u1', file)).rejects.toBeInstanceOf(
-        InternalServerErrorException,
-      );
-    });
-
-    it('uploads to a tenant-scoped sanitised path and returns the public url', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      storage.upload.mockResolvedValue({ error: null });
-      storage.getPublicUrl.mockReturnValue({
-        data: { publicUrl: 'https://cdn/x' },
-      });
-      const out = await service.uploadFile('u1', file);
-      const path = storage.upload.mock.calls[0][0];
-      expect(path).toMatch(/^t1\/lms-materials\//);
-      expect(path).toContain('my_file_.pdf');
-      expect(out).toEqual({ url: 'https://cdn/x' });
-      // Literal, not the shared constant: the delete path asserts the same
-      // literal, so renaming the bucket on one side alone fails a spec instead
-      // of silently orphaning every uploaded object.
-      expect(storageFrom).toHaveBeenCalledWith('uploads');
-    });
-
-    it('sanitises a script-capable stored Content-Type (stored-XSS guard)', async () => {
-      // `uploads` is a public bucket; an image/svg+xml object would execute
-      // inline on the storage origin — store it as a non-rendering type.
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      storage.upload.mockResolvedValue({ error: null });
-      storage.getPublicUrl.mockReturnValue({
-        data: { publicUrl: 'https://cdn/x' },
-      });
-      await service.uploadFile('u1', { ...file, mimetype: 'image/svg+xml' });
-      expect(storage.upload.mock.calls[0][2].contentType).toBe(
-        'application/octet-stream',
-      );
     });
   });
 });

@@ -14,6 +14,7 @@ import {
 } from "@/hooks/useAssignments";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
+import { assignmentDropzoneAccept } from "@/lib/storage/uploadPolicy";
 
 export function useStudentAssignmentDetail() {
   const { assignmentId } = useParams<{ assignmentId: string }>();
@@ -119,22 +120,12 @@ export function useStudentAssignmentDetail() {
     [assignment, submission?.files?.length, uploadedFiles.length]
   );
 
+  // Offer only what the backend admits for `assignment` uploads, narrowed to
+  // the teacher's allowed types; never an empty accept (= every type), which
+  // let a student submit and then lose the file to a refused upload.
   const dropzone = useDropzone({
     onDrop,
-    accept: assignment?.allowed_file_types?.reduce((acc, type) => {
-      const mimeMap: Record<string, string> = {
-        pdf: "application/pdf",
-        doc: "application/msword",
-        docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        jpg: "image/jpeg",
-        jpeg: "image/jpeg",
-        png: "image/png",
-      };
-      if (mimeMap[type]) {
-        acc[mimeMap[type]] = [`.${type}`];
-      }
-      return acc;
-    }, {} as Record<string, string[]>),
+    accept: assignmentDropzoneAccept(assignment?.allowed_file_types),
     disabled: !canSubmit(),
   });
 
@@ -201,15 +192,10 @@ export function useStudentAssignmentDetail() {
     }
   };
 
-  const handleDeleteExistingFile = async (
-    fileId: string,
-    storagePath: string
-  ) => {
-    await deleteFile.mutateAsync({
-      fileId,
-      fileType: "submission",
-      storagePath,
-    });
+  // INV-STORAGE-006: delete by attachment id; the backend retires the bound
+  // canonical record (no storage path is known to, or sent by, the client).
+  const handleDeleteExistingFile = async (fileId: string) => {
+    await deleteFile.mutateAsync({ fileId, fileType: "submission" });
   };
 
   const removeUploadedFile = (index: number) => {

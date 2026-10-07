@@ -42,7 +42,7 @@ export function CourseMaterialsTab() {
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
-  const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; filePath: string } | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ id: string } | null>(null);
 
   const canManage = hasRole('teacher') || hasRole('admin') || hasRole('principal') || hasRole('hod');
   const isStudent = hasRole('student');
@@ -65,11 +65,7 @@ export function CourseMaterialsTab() {
   });
 
   const handleDownload = (material: CourseMaterialView) => {
-    downloadMutation.mutate({
-      id: material.id,
-      filePath: material.filePath ?? "",
-      fileName: material.fileName,
-    });
+    downloadMutation.mutate({ id: material.id, fileName: material.fileName });
   };
 
   const handleTogglePublish = (material: CourseMaterialView) => {
@@ -210,7 +206,7 @@ export function CourseMaterialsTab() {
                             onClick={() => handleDownload(material)}
                             // A link-only material has no stored file: the button
                             // would 404, so it must not claim otherwise.
-                            disabled={downloadMutation.isPending || !material.filePath}
+                            disabled={downloadMutation.isPending || !material.hasFile}
                           >
                             <DownloadIcon sx={{ height: 16, width: 16 }} />
                           </Button>
@@ -233,7 +229,7 @@ export function CourseMaterialsTab() {
                                 size="sm"
                                 variant="destructive"
                                 aria-label={`Delete ${material.title}`}
-                                onClick={() => setDeleteConfirm({ id: material.id, filePath: material.filePath ?? "" })}
+                                onClick={() => setDeleteConfirm({ id: material.id })}
                                 disabled={deleteMutation.isPending}
                               >
                                 <DeleteIcon sx={{ height: 16, width: 16 }} />

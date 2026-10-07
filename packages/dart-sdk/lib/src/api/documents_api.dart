@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/create_document_dto.dart';
 import 'package:brightpath_api/src/model/documents_manager_controller_access_logs200_response.dart';
 import 'package:brightpath_api/src/model/documents_manager_controller_download200_response.dart';
 import 'package:brightpath_api/src/model/documents_manager_controller_get_by_id200_response.dart';
@@ -561,21 +562,11 @@ class DocumentsApi {
     );
   }
 
-  /// Create a document (multipart upload + metadata)
+  /// Create a document from an uploaded file
   ///
   ///
   /// Parameters:
-  /// * [title]
-  /// * [file]
-  /// * [description]
-  /// * [documentType]
-  /// * [folder] - Accepted for parity; not persisted (no column).
-  /// * [tags] - JSON string array; accepted for parity, not persisted.
-  /// * [isPublic] - 'true' | 'false'
-  /// * [accessLevel]
-  /// * [relatedEntityType]
-  /// * [relatedEntityId]
-  /// * [organizationId] - Accepted for parity; not persisted (no column).
+  /// * [createDocumentDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -587,17 +578,7 @@ class DocumentsApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<DocumentsManagerControllerGetById200Response>>
   documentsUploadControllerCreate({
-    required String title,
-    required MultipartFile file,
-    String? description,
-    String? documentType,
-    String? folder,
-    String? tags,
-    String? isPublic,
-    String? accessLevel,
-    String? relatedEntityType,
-    String? relatedEntityId,
-    String? organizationId,
+    required CreateDocumentDto createDocumentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -615,75 +596,18 @@ class DocumentsApi {
         ],
         ...?extra,
       },
-      contentType: 'multipart/form-data',
+      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
     dynamic _bodyData;
 
     try {
-      _bodyData = FormData.fromMap(<String, dynamic>{
-        r'title': encodeFormParameter(
-          _serializers,
-          title,
-          const FullType(String),
-        ),
-        if (description != null)
-          r'description': encodeFormParameter(
-            _serializers,
-            description,
-            const FullType(String),
-          ),
-        if (documentType != null)
-          r'document_type': encodeFormParameter(
-            _serializers,
-            documentType,
-            const FullType(String),
-          ),
-        if (folder != null)
-          r'folder': encodeFormParameter(
-            _serializers,
-            folder,
-            const FullType(String),
-          ),
-        if (tags != null)
-          r'tags': encodeFormParameter(
-            _serializers,
-            tags,
-            const FullType(String),
-          ),
-        if (isPublic != null)
-          r'is_public': encodeFormParameter(
-            _serializers,
-            isPublic,
-            const FullType(String),
-          ),
-        if (accessLevel != null)
-          r'access_level': encodeFormParameter(
-            _serializers,
-            accessLevel,
-            const FullType(String),
-          ),
-        if (relatedEntityType != null)
-          r'related_entity_type': encodeFormParameter(
-            _serializers,
-            relatedEntityType,
-            const FullType(String),
-          ),
-        if (relatedEntityId != null)
-          r'related_entity_id': encodeFormParameter(
-            _serializers,
-            relatedEntityId,
-            const FullType(String),
-          ),
-        if (organizationId != null)
-          r'organization_id': encodeFormParameter(
-            _serializers,
-            organizationId,
-            const FullType(String),
-          ),
-        r'file': file,
-      });
+      const _type = FullType(CreateDocumentDto);
+      _bodyData = _serializers.serialize(
+        createDocumentDto,
+        specifiedType: _type,
+      );
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _options.compose(_dio.options, _path),
@@ -726,101 +650,6 @@ class DocumentsApi {
     }
 
     return Response<DocumentsManagerControllerGetById200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
-  }
-
-  /// Upload a file to storage and return its URL
-  ///
-  ///
-  /// Parameters:
-  /// * [file]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future] containing a [Response] with a [DocumentsManagerControllerDownload200Response] as data
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<DocumentsManagerControllerDownload200Response>>
-  documentsUploadControllerUploadFile({
-    required MultipartFile file,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/documents/upload-file';
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      contentType: 'multipart/form-data',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      _bodyData = FormData.fromMap(<String, dynamic>{r'file': file});
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    DocumentsManagerControllerDownload200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    DocumentsManagerControllerDownload200Response,
-                  ),
-                )
-                as DocumentsManagerControllerDownload200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<DocumentsManagerControllerDownload200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

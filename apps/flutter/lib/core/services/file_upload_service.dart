@@ -26,7 +26,9 @@ export 'file_upload_models.dart'
         UploadProgress,
         FileUploadException,
         FileUploadOfflineException,
-        FileUploadNonRetryableException;
+        FileUploadNonRetryableException,
+        FileUploadNotReadyException,
+        FileUploadRejectedException;
 export 'file_upload_outbox.dart' show FileUploadOutbox, UploadOutboxDirectory;
 export 'file_upload_protocol.dart'
     show FileUploadCheckpoint, FileUploadProtocol;
@@ -38,6 +40,7 @@ export 'file_upload_reconciler.dart'
 
 part 'file_upload_service_provider.dart';
 part 'file_upload_service_transfer.dart';
+part 'file_upload_service_queue.dart';
 part 'file_upload_service_owner_scope.dart';
 
 /// Replays a queued `file_uploads` [SyncOperation] by re-running the real
@@ -57,6 +60,12 @@ class FileUploadService {
   final bool Function() _isOnline;
   final SyncQueueManager _syncQueue;
   final FileUploadOutbox _outbox;
+
+  /// INV-STORAGE-005: presigned capabilities for in-flight reservations, keyed
+  /// by operation id. Memory-only and per isolate: a replay in another
+  /// isolate or after a restart finds nothing here and must probe the
+  /// reservation through confirm instead of reusing a bearer URL.
+  final Map<String, FileUploadCheckpoint> _liveCapabilities = {};
 
   /// R74: writes a replayed upload's server `fileUrl` back into the originating
   /// entity (send the deferred chat image / set avatar).
@@ -124,12 +133,28 @@ class FileUploadService {
         }
         await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
         await _syncQueue.markCompleted(operation.id);
+        _liveCapabilities.remove(operation.id);
         return result;
       });
     } on _FileUploadOwnerChanged catch (error) {
+      _liveCapabilities.remove(operation.id);
       await _pauseForOwnerChange(operation, error);
+    } on FileUploadNotReadyException catch (error) {
+      // INV-STORAGE-004: confirmed but still being inspected. Keep the durable
+      // operation (with its confirmed file id) queued without spending a
+      // retry; the drain re-checks readiness and finishes the reconcile.
+      _liveCapabilities.remove(operation.id);
+      await _syncQueue.touchAttempt(operation.id, error.message);
+      throw FileUploadOfflineException(
+        '${error.message} It will finish automatically.',
+      );
+    } on FileUploadNonRetryableException catch (error) {
+      _liveCapabilities.remove(operation.id);
+      await _syncQueue.markFailed(operation.id, error.message, permanent: true);
+      rethrow;
     } on DioException catch (error) {
       if (!_hasCurrentOwner(operation)) {
+        _liveCapabilities.remove(operation.id);
         await _pauseForOwnerChange(operation, const _FileUploadOwnerChanged());
       }
       final message = _friendlyDioMessage(error);
@@ -139,9 +164,11 @@ class FileUploadService {
           '$message. Upload queued for automatic retry.',
         );
       }
+      _liveCapabilities.remove(operation.id);
       await _syncQueue.markFailed(operation.id, message);
       throw FileUploadException(message);
     } catch (error) {
+      _liveCapabilities.remove(operation.id);
       await _syncQueue.markFailed(operation.id, error.toString());
       rethrow;
     }

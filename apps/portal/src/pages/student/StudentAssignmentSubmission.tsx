@@ -97,30 +97,26 @@ export function StudentAssignmentSubmission({
                     key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <AttachFileIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                      <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.file_name}</Box>
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.name}</Box>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Button
                         size="sm"
                         variant="ghost"
-                        aria-label={`Download ${file.file_name}`}
-                        onClick={() =>
-                          window.open(file.file_url || "", "_blank")
-                        }
+                        aria-label={`Download ${file.name}`}
+                        disabled={!file.url}
+                        onClick={() => {
+                          if (file.url) window.open(file.url, "_blank", "noopener,noreferrer");
+                        }}
                       >
                         <DownloadIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                       <Button
                         size="sm"
                         variant="ghost"
-                        aria-label={`Delete ${file.file_name}`}
+                        aria-label={`Delete ${file.name}`}
                         sx={{ color: 'error.main' }}
-                        onClick={() =>
-                          handleDeleteExistingFile(
-                            file.id,
-                            file.storage_path
-                          )
-                        }
+                        onClick={() => handleDeleteExistingFile(file.id)}
                       >
                         <DeleteIcon sx={{ height: 16, width: 16 }} />
                       </Button>
@@ -252,15 +248,16 @@ export function StudentAssignmentSubmission({
                     key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <InsertDriveFileIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                      <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.file_name}</Box>
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.name}</Box>
                     </Box>
                     <Button
                       size="sm"
                       variant="ghost"
-                      aria-label={`Download ${file.file_name}`}
-                      onClick={() =>
-                        window.open(file.file_url || "", "_blank")
-                      }
+                      aria-label={`Download ${file.name}`}
+                      disabled={!file.url}
+                      onClick={() => {
+                        if (file.url) window.open(file.url, "_blank", "noopener,noreferrer");
+                      }}
                     >
                       <DownloadIcon sx={{ height: 16, width: 16 }} />
                     </Button>

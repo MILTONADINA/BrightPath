@@ -132,6 +132,38 @@ void main() {
       );
     });
 
+    test('an opaque-reservation checkpoint classifies like a path one', () {
+      final acknowledged = makeOp(
+        id: 'upload-reservation-acked',
+        table: 'file_uploads',
+      ).copyWith(
+        data: {
+          'uploadReservationId': 'reservation-1',
+          'uploadCategory': 'chat_attachment',
+          'uploadFileName': 'file.jpg',
+          'uploadMimeType': 'image/jpeg',
+          'uploadSizeBytes': 42,
+          'uploadPutAcknowledged': true,
+        },
+      );
+      expect(
+        SyncRateLimitBuckets.possibleFor(acknowledged),
+        isNot(contains(SyncRateLimitBuckets.fileReserve)),
+      );
+      expect(
+        SyncRateLimitBuckets.possibleFor(acknowledged),
+        contains(SyncRateLimitBuckets.fileConfirm),
+      );
+      final reserved = acknowledged.copyWith(
+        id: 'upload-reservation-reserved',
+        data: {...acknowledged.data, 'uploadPutAcknowledged': false},
+      );
+      expect(
+        SyncRateLimitBuckets.possibleFor(reserved),
+        contains(SyncRateLimitBuckets.fileReserve),
+      );
+    });
+
     test('an uploaded checkpoint no longer uses the upload-url handler', () {
       final checkpointed = makeOp(
         id: 'upload-checkpointed',

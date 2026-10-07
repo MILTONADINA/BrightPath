@@ -16,10 +16,12 @@ import { LmsSubmissionsService } from './lms-submissions.service';
 import { LmsForumsController } from './lms-forums.controller';
 import { LmsForumsService } from './lms-forums.service';
 import { PrismaModule } from '../prisma/prisma.module';
-import { FilesStorageService } from '../files/files-storage.service';
+import { FilesModule } from '../files/files.module';
 
 @Module({
-  imports: [PrismaModule],
+  // FilesModule: INV-STORAGE-006 material attach (FilesScanService) and the
+  // guarded download capability (FilesStorageService).
+  imports: [PrismaModule, FilesModule],
   controllers: [
     LmsController,
     LmsMaterialsController,
@@ -39,7 +41,6 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsMaterialsCreateService,
     LmsSubmissionsService,
     LmsForumsService,
-    FilesStorageService,
   ],
   exports: [],
 })

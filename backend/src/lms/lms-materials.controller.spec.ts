@@ -19,23 +19,42 @@ describe('LmsMaterialsController', () => {
   let prisma: any;
   let storageRemove: jest.Mock;
   let storageFrom: jest.Mock;
+  let otherMaterialProbe: jest.Mock;
 
   beforeEach(async () => {
     storageRemove = jest.fn().mockResolvedValue({ error: null });
     storageFrom = jest.fn().mockReturnValue({ remove: storageRemove });
+    const prismaMock: any = {
+      course_materials: {
+        findFirst: jest.fn(),
+        deleteMany: jest.fn(),
+        updateMany: jest.fn(),
+      },
+      // INV-STORAGE-006: no canonical record claims a key unless a test says.
+      file_records: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+    };
+    // Inside the delete transaction, course_materials.findFirst is only the
+    // legacy-purge probe ("does another material still reference this
+    // object?"); it has its own mock so the authorization lookup's stub
+    // cannot answer it. Default: no other material.
+    otherMaterialProbe = jest.fn().mockResolvedValue(null);
+    prismaMock.$transaction = jest.fn(
+      (fn: (tx: unknown) => unknown, _opts?: unknown) =>
+        fn({
+          ...prismaMock,
+          course_materials: {
+            ...prismaMock.course_materials,
+            findFirst: otherMaterialProbe,
+          },
+        }),
+    );
     const module: TestingModule = await Test.createTestingModule({
       controllers: [LmsMaterialsController],
       providers: [
-        {
-          provide: PrismaService,
-          useValue: {
-            course_materials: {
-              findFirst: jest.fn(),
-              deleteMany: jest.fn(),
-              updateMany: jest.fn(),
-            },
-          },
-        },
+        { provide: PrismaService, useValue: prismaMock },
         {
           provide: SupabaseService,
           useValue: { getClient: () => ({ storage: { from: storageFrom } }) },
@@ -149,6 +168,25 @@ describe('LmsMaterialsController', () => {
         prisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
         await controller.deleteMaterial('m1', tReq);
         expect(storageRemove).toHaveBeenCalledWith([KEY]);
+        expect(otherMaterialProbe).toHaveBeenCalledWith({
+          where: {
+            tenant_id: TENANT,
+            id: { not: 'm1' },
+            file_url: { contains: 'abc-notes.pdf' },
+          },
+          select: { id: true },
+        });
+      });
+
+      it('INV-STORAGE-006: keeps a legacy object another material still references; the row still deletes', async () => {
+        otherMaterialProbe.mockResolvedValue({ id: 'm2' });
+        prisma.course_materials.findFirst.mockResolvedValue(
+          material(PUBLIC_URL),
+        );
+        prisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
+        await controller.deleteMaterial('m1', tReq);
+        expect(storageRemove).not.toHaveBeenCalled();
+        expect(prisma.course_materials.deleteMany).toHaveBeenCalledTimes(1);
       });
 
       it('KEEPS the row when the purge fails (visible, retryable)', async () => {
@@ -162,17 +200,67 @@ describe('LmsMaterialsController', () => {
         expect(prisma.course_materials.deleteMany).not.toHaveBeenCalled();
       });
 
-      it("REFUSES to remove another tenant's object and keeps the row", async () => {
+      it("INV-STORAGE-006: never removes another tenant's object; the row still deletes", async () => {
         prisma.course_materials.findFirst.mockResolvedValue(
           material(
             'https://proj.supabase.co/storage/v1/object/public/uploads/22222222-2222-2222-2222-222222222222/lms-materials/x.pdf',
           ),
         );
-        await expect(
-          controller.deleteMaterial('m1', tReq),
-        ).rejects.toBeInstanceOf(InternalServerErrorException);
+        prisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
+        await controller.deleteMaterial('m1', tReq);
         expect(storageRemove).not.toHaveBeenCalled();
-        expect(prisma.course_materials.deleteMany).not.toHaveBeenCalled();
+        expect(prisma.course_materials.deleteMany).toHaveBeenCalledTimes(1);
+      });
+
+      it('INV-STORAGE-006: never purges a client-supplied locator to another object of the tenant', async () => {
+        prisma.course_materials.findFirst.mockResolvedValue(
+          material(`${TENANT}/documents/uuid-medical.pdf`),
+        );
+        prisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
+        await controller.deleteMaterial('m1', tReq);
+        expect(storageRemove).not.toHaveBeenCalled();
+      });
+
+      it('INV-STORAGE-006: keeps bytes another canonical record owns', async () => {
+        prisma.course_materials.findFirst.mockResolvedValue(material(KEY));
+        prisma.file_records.findFirst.mockResolvedValue({ id: 'other-file' });
+        prisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
+        await controller.deleteMaterial('m1', tReq);
+        expect(storageRemove).not.toHaveBeenCalled();
+      });
+
+      it('INV-STORAGE-006: retires the bound canonical record with the row in one transaction', async () => {
+        const canonical = `${TENANT}/document/2026/0f0e.pdf`;
+        prisma.course_materials.findFirst.mockResolvedValue(
+          material(canonical),
+        );
+        prisma.file_records.updateMany.mockResolvedValue({ count: 1 });
+        prisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
+
+        await controller.deleteMaterial('m1', tReq);
+
+        expect(prisma.file_records.updateMany).toHaveBeenCalledWith({
+          where: {
+            tenant_id: TENANT,
+            path: canonical,
+            deleted_at: null,
+            OR: [
+              { entity_type: 'course_material', entity_id: 'm1' },
+              { entity_id: null, uploaded_by: 'u1' },
+            ],
+          },
+          data: { deleted_at: expect.any(Date) },
+        });
+        expect(storageRemove).not.toHaveBeenCalled();
+        expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      });
+
+      it('rolls the retirement back when the material scope changed (CAS lost)', async () => {
+        prisma.course_materials.findFirst.mockResolvedValue(material(KEY));
+        prisma.course_materials.deleteMany.mockResolvedValue({ count: 0 });
+        await expect(controller.deleteMaterial('m1', tReq)).rejects.toThrow(
+          'Course material scope changed',
+        );
       });
 
       it('PRESERVATION: a link-only material still deletes without a purge', async () => {

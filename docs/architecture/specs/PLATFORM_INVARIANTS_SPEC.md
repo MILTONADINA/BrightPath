@@ -2567,6 +2567,73 @@ stale deployed Edge artifacts, so this repair is `FIXED_NOT_LIVE` until exact
 deployment and orphan-removal receipts exist. It makes no claim that catalogue/
 profile activation has been implemented.
 
+### INV-AUTHZ-029 — A private file read MUST be authorized by a current resource relationship
+
+**Applies to:** backend file reads (`GET /files/:id` and every other path that
+mints or proxies a private-object read capability)
+
+**Normative:** A file record read, and the short-lived download capability it
+mints, MUST be authorized by a current relationship between the caller and the
+file's resource, evaluated from a closed relationship catalogue: the caller
+uploaded the object; the caller is an active participant of a conversation whose
+message references that exact file id; the caller is the student or a linked
+guardian of the student the file is attached to; or a staff caller holds a role
+row whose school scope covers that student's school. Role rank, a staff
+hierarchy level, an empty role list or tenant membership alone MUST NOT
+authorize the read, and the caller identity MUST be required rather than
+optional. An unrelated file MUST be answered exactly like a missing one so its
+existence is never confirmed. A category or entity type outside the catalogue
+MUST fall to the uploader-only rule, never to an implicit allow.
+
+**Falsified by:** a staff or administrator role short-circuiting the
+relationship check; a read path whose caller argument is optional and skips
+scoping when absent; a chat attachment readable by a non-participant of its
+conversation; a student-linked file readable by staff whose only role rows
+belong to another school; a test that accepts another uploader's unrelated file
+for a staff caller; or a signed download URL minted before the relationship
+resolved.
+
+**Why:** D3-FILE — `files.service.ts` exempted every role below hierarchy level
+80 from object ownership and its spec explicitly accepted another uploader's
+file for a teacher, so any staff account could enumerate UUIDs and read any
+tenant file, including chat attachments of conversations it did not belong to.
+CLAUDE.md rule 8 and `docs/architecture/RBAC.md` require a relationship, not a
+rank.
+
+**Enforced by:** `backend/src/files/file-read-authz.helper.spec.ts` and
+`backend/src/files/files.service.spec.ts`.
+
+### INV-AUTHZ-030 — A message attachment MUST reference a confirmed sender-owned file
+
+**Applies to:** backend message send paths and every attachment reference a
+client may supply
+
+**Normative:** A message attachment MUST be persisted only as a reference to
+one confirmed file record that the sender uploaded in the sender's tenant under
+the chat attachment category, resolved by the opaque file id or by the exact
+signed-storage URL shape the read path minted. A URL that does not resolve to
+such a record MUST be refused before any message row is written; it MUST NOT be
+stored or echoed as uploaded evidence. External hyperlinks are message content,
+not attachments. Read paths MUST mint the attachment capability from the stored
+file id after conversation access is verified, and MAY echo a legacy stored
+link only as stored, never re-resolved into a file.
+
+**Falsified by:** a send path storing a client-supplied URL as an attachment
+without a file lookup; an attachment resolved without the sender, tenant,
+category and non-deleted predicates; a public-object or foreign-bucket URL
+accepted as an attachment; or a test asserting that a non-matching URL is kept
+as a link.
+
+**Why:** D3-FILE — `messages-attachment.helper.ts` accepted any URL that was
+not Supabase's signed shape and stored it as `attachments.url`, so an
+unverified link from any host was delivered to recipients as an attachment.
+
+**Enforced by:** `backend/src/messages/messages-edge-contracts.spec.ts`,
+`backend/src/messages/messages-send.service.spec.ts`,
+`backend/src/messages/messages.service.spec.ts` and
+`apps/flutter/test/core/services/file_upload_reconciler_test.dart` (the native
+client attaches by opaque `attachmentFileId`).
+
 ---
 
 ## INV-CONTRACT — agreement between two surfaces
@@ -2719,7 +2786,11 @@ mutation, including the catalog-owned currency and timezone, as proved by
 organization and school surfaces consume the same catalog and canonical Nest
 mutations as proved by
 `apps/portal/src/tests/pages/onboarding/GroupOrganization.test.tsx` and
-`apps/portal/src/tests/pages/onboarding/GroupSchools.test.tsx`.
+`apps/portal/src/tests/pages/onboarding/GroupSchools.test.tsx`. The assignment
+upload pickers (student and teacher) share one accept list that
+`apps/portal/src/tests/lib/storage/uploadPolicy.test.ts` checks against the
+backend DTO's own `assignment` MIME allow-list and size ceiling; serving that
+policy from the API would remove the copy.
 
 ### INV-CONTRACT-007 — A validation bound MUST match the column it writes
 
@@ -4521,6 +4592,259 @@ quarantine/scan/attachment evidence. Live bucket, policy, general-operation,
 old-object and public-URL probes remain Owner Actions receipts; repository
 evidence alone is `FIXED_NOT_LIVE`, and `BP-FILE-001` remains an activation
 blocker.
+
+### INV-STORAGE-004 — A confirmed upload MUST stay quarantined until an inspection of the exact object promotes it
+
+**Applies to:** backend file confirmation, inspection, read and attachment
+paths; `file_records.ingest_state`; every business reference to a private
+upload
+
+**Normative:** Confirmation MUST register the verified object in
+`quarantined` only, recording the storage eTag and byte count that fix its
+identity, and MUST NOT mark it usable or attach it; a replayed confirmation
+MUST return the one existing row in its current typed state. Only a separately
+executed inspection operation MAY write `usable`, and only after it has
+atomically claimed the row (`quarantined`, or an abandoned `scan_pending`
+claim, to `scan_pending`), re-listed the object and found the recorded eTag
+and size unchanged, read a bounded prefix of the bytes through a server-minted
+capability, and reached a conclusive permitted verdict under the current
+policy version. A substituted, missing, empty, unsupported, signature-
+mismatched or script-bearing object MUST become `rejected` with its bytes
+removed under an observed outcome; a provider outage, timeout or refused
+capability MUST release the row to `quarantined` and count the attempt, and a
+row past the attempt cap MUST wait for review rather than promote. A read MUST
+NOT mint a download capability, and a message MUST NOT attach a file, unless
+the row is `usable`; a read of a row awaiting inspection MAY run one bounded
+attempt only after the caller's relationship is proven. Every settle write
+MUST be predicated on the attempt's own `scan_pending` claim. The `sig-v1`
+policy is byte-signature and script-bearing inspection; it is not the
+malware/content-policy decision reserved to `OWNER-FILE-001`, and this clause
+does not activate `BP-FILE-001`.
+
+**Falsified by:** a confirmation that inserts any state other than
+`quarantined` or omits the eTag; an inspection that promotes without
+re-verifying eTag and size, or that promotes on an inconclusive read; a signed
+download URL minted for a `quarantined` or `rejected` row; an attachment
+lookup without the `usable` predicate; a settle write not predicated on the
+claim; or a rejection whose storage removal result is discarded.
+
+**Why:** D3-FILE — `file-confirmation.helper.ts` created a normal record and
+`file_records` had no ingest state, so confirmed bytes were immediately
+readable and attachable with no inspection of what was actually stored.
+`API-FILE-001` requires confirmation to consume the reservation into
+quarantine and a separate operation to mark the object usable.
+
+**Enforced by:** `backend/src/files/file-scan.helper.spec.ts`,
+`backend/src/files/file-inspection.helper.spec.ts`,
+`backend/src/files/files-scan.service.spec.ts`,
+`backend/src/files/files.service.spec.ts`,
+`backend/src/files/path-safety.helper.spec.ts` and
+`backend/src/messages/messages-edge-contracts.spec.ts`.
+
+### INV-STORAGE-005 — Clients MUST hold opaque reservation and file identifiers; capabilities are transient
+
+**Applies to:** backend upload reservation and confirmation contracts,
+Flutter durable upload queue state, portal upload service
+
+**Normative:** A reservation response MUST return an opaque reservation id
+and the one-purpose transfer capability; it MUST NOT return the provider
+bucket or object path, and no confirmation or file-read response may return
+the object path either — clients hold the opaque file id. Confirmation MUST be addressed by exactly one
+identifier — the reservation id, or, only for rows checkpointed before
+reservation ids existed, the legacy path — and the backend MUST resolve the
+reservation id to the path it chose, bound to the tenant, caller and category,
+before feeding the unchanged verification chain. Durable client state MUST
+carry only server-issued opaque identifiers and acknowledged progress (the
+reservation id, the acknowledged-PUT flag, the confirmed file id); the
+presigned capability MUST remain transient — memory-only for the attempt that
+obtained it and never written to a queue, checkpoint or cache. A replay that
+no longer holds the capability MUST probe the reservation through
+confirmation and, on a typed uncommitted result, obtain a fresh reservation
+rather than reuse or reconstruct a bearer URL. A confirmed upload whose
+file is not yet usable MUST stay queued as retryable with its confirmed file
+id — re-checking readiness, never re-sending bytes and never spending a
+retry in the foreground — and a file the inspection rejected MUST dead-letter.
+Legacy rows MUST remain replayable under their original contract.
+
+**Falsified by:** a reservation, confirmation or file-read response carrying
+`path` or any provider locator; a confirmation accepting both or neither identifier; a reservation
+id resolved without the tenant/caller/category predicates; a durable queue
+row containing `uploadUrl` or a provider path for a row created after this
+clause; a replay that re-PUTs to a persisted capability instead of probing
+the reservation; or a confirmed-but-quarantined upload reported as failed, or a
+rejected one left retrying.
+
+**Why:** D3-FILE — the reservation exposed the provider path and the Flutter
+queue durably checkpointed both the path and the capability URL, so a
+bearer capability outlived the attempt that obtained it and clients depended
+on provider object keys (`API-FILE-001`: clients receive an opaque
+reservation id and never construct, list or persist provider paths).
+
+**Enforced by:** `backend/src/files/dto/confirm-upload.dto.spec.ts`,
+`backend/src/files/file-record-response.helper.spec.ts`,
+`backend/src/files/files-upload.service.spec.ts`,
+`backend/src/files/files.service.spec.ts`,
+`backend/src/files/files.integration.spec.ts`,
+`apps/flutter/test/core/services/file_upload_checkpoint_test.dart`,
+`apps/flutter/test/core/services/file_upload_online_checkpoint_test.dart`,
+`apps/flutter/test/core/services/file_upload_http_coverage_test.dart` and
+`apps/portal/src/tests/lib/storage/storageService.test.ts`.
+
+### INV-STORAGE-006 — Business evidence MUST reference one canonical usable file by opaque id
+
+**Applies to:** backend domain flows that persist uploaded bytes as business
+evidence (assignment and submission attachments, course materials, documents)
+and their reads and deletes; the portal clients of those flows
+
+**Normative:** A domain flow that persists uploaded bytes as business evidence
+MUST obtain them only through the canonical reservation and confirmation
+lifecycle (INV-STORAGE-004, INV-STORAGE-005) and MUST reference them by the
+opaque file id. Every role a binding route admits MUST also be admitted by the
+canonical reservation and confirmation routes (INV-AUTHZ-002), so moving a
+flow onto the lifecycle never strands a role the retired route served. The
+attach or create MUST resolve that id against the tenant,
+the caller as uploader, the flow's upload category and the non-deleted and
+`usable` predicates; the uploader MAY trigger at most one bounded inspection
+attempt for a row still awaiting one, a `rejected` row MUST answer a typed
+terminal error and a row still awaiting inspection a typed retryable error.
+The attach MUST bind the record to exactly one business resource through one
+conditional write that also serializes concurrent attaches of that record, so
+replaying the same attach returns the one existing business row and an attach
+to a second resource is refused. That binding is the attach's idempotency: a
+client retry MUST NOT carry one `Idempotency-Key` across attempts, because the
+global interceptor fixes a keyed attempt that answered the retryable
+not-ready error as indeterminate and refuses every later use of the key
+(INV-CONC-002). No domain path may write uploaded bytes
+itself, mint or persist a public object URL, or accept a client-supplied
+storage path or URL as uploaded evidence. A domain read MUST mint a
+short-lived download capability only after the domain's own resource
+authorization and only from a record that is `usable`, not deleted and bound
+to that resource — or, for a record confirmed before binding existed, unbound
+and uploaded by the business row's own uploader — and MUST NOT return the
+provider path. A stored locator with no canonical record at all MAY be served
+only as legacy, when it is exactly the key shape the retired server writer
+produced for that tenant (and for that resource wherever the writer's shape
+named one), tagged with the legacy policy version;
+any other locator MUST be refused. A byte purge MUST NOT be applied to a
+locator outside that legacy shape, nor to a legacy object another business
+row of the tenant still references — a legacy shape that names no resource
+proves nothing about who else points at it. A domain delete MUST retire the
+bound record in the same transaction that removes the business row.
+Recorded legacy exception, until a backfill binds every pre-binding record to
+the row that references it: the attach predicates require only that a record
+be unbound, so its uploader can still bind such a record to a new resource,
+after which the historical row it served no longer resolves to it. External
+hyperlinks (for example `external_url`, a submission's `file_urls`) are
+content: they MUST NOT be resolved into, minted as, or presented as uploaded
+evidence.
+
+**Falsified by:** a domain route that writes bytes and inserts a business row
+without a canonical record; a role admitted by a binding route but refused by
+`POST /files/upload-url` or `POST /files/confirm`; a create or attach
+accepting a client path or URL as evidence; an attach lookup missing the uploader, tenant, category,
+non-deleted or `usable` predicate; one record bound to two business
+resources, or a replayed attach creating a second business row; a client
+reusing one `Idempotency-Key` across a not-ready retry; a legacy purge while
+another business row of the tenant still references the object; a read minting
+for a `quarantined` or `rejected` record, for a record bound to another
+resource, or for a locator outside the legacy writer's exact shape; a read
+returning a provider path; a `getPublicUrl` call on an uploaded-evidence path;
+a download route signing a client-supplied `filePath`; or a delete purging the
+bytes behind another resource's or another user's locator.
+
+**Why:** D3-FILE — assignment, submission, LMS-material and document uploads
+were multipart routes that wrote bytes themselves, called `getPublicUrl`, and
+inserted business rows with no `file_records` row and no USABLE gate.
+`POST /course-materials` and `POST /lms/materials` stored a client-supplied
+path or URL that `GET /lms/materials/:id/download` (which also accepted a
+`filePath` query) signed after only a tenant-prefix check, so any material
+author could mint a read capability for, or by deleting the material destroy,
+any object in the tenant.
+
+**Enforced by:** `backend/src/files/file-binding.helper.spec.ts`,
+`backend/src/files/file-evidence-links.helper.spec.ts`,
+`backend/src/assignments/assignment-evidence.helper.spec.ts`,
+`backend/src/assignments/assignment-file-uploads.service.spec.ts`,
+`backend/src/assignments/assignment-file-uploads.controller.spec.ts`,
+`backend/src/assignments/assignment-files.service.spec.ts`,
+`backend/src/assignments/assignment-submissions-read.service.spec.ts`,
+`backend/src/lms/material-evidence.helper.spec.ts`,
+`backend/src/lms/lms-materials-create.service.spec.ts`,
+`backend/src/lms/lms-materials-create.controller.spec.ts`,
+`backend/src/lms/lms-materials-write.controller.spec.ts`,
+`backend/src/lms/lms-materials.controller.spec.ts`,
+`backend/src/academic/course-materials.service.spec.ts`,
+`backend/src/academic/course-materials-write.controller.spec.ts`,
+`backend/src/content/documents-upload.service.spec.ts`,
+`backend/src/content/documents-upload.controller.spec.ts`,
+`backend/src/content/documents-manager.service.spec.ts`,
+`backend/src/content/content-documents.service.spec.ts`,
+`apps/portal/src/tests/lib/storage/storageService.test.ts`,
+`apps/portal/src/tests/lib/api/documents.test.ts`,
+`apps/portal/src/tests/lib/api/assignments.test.ts`,
+`apps/portal/src/tests/components/courses/UploadMaterialDialog.test.tsx` (the
+real retry policy against a model of the idempotency interceptor),
+`apps/portal/src/tests/pages/teacher/CreateAssignmentAttachments.test.tsx`
+(the teacher edit form renders the read view and opens only a minted
+capability),
+`backend/src/auth/assignable-role-reachability.spec.ts` (binding routes found
+from their body DTOs; each admitted role must reach both lifecycle routes),
+`backend/src/openapi-request-body-contract.spec.ts` (opaque-id JSON bodies;
+the retired multipart writers stay absent), the real-PostgreSQL
+suite `backend/src/files/file-ingest-lifecycle.postgres.integration.spec.ts`,
+and the `brightpath-no-public-url-for-uploaded-evidence` Semgrep invariant
+executed by `scripts/semgrep-invariants-ratchet.sh`.
+
+### INV-STORAGE-007 — A client file name MUST be display metadata, never a storage or transport token
+
+**Applies to:** backend upload reservation (`POST /files/upload-url`), the
+`file_name` persisted on canonical records and the evidence rows built from
+them, every signed download capability that names a file, and the clients
+that send the name
+
+**Normative:** The reservation MUST accept any file name a real file can
+carry — letters, digits and symbols of any script, spaces and ordinary
+punctuation — up to its length bound, and MAY refuse only what no single file
+name contains: an empty name, a control character or a path separator. The
+server MUST choose the storage key itself; the only part of the key that may
+come from the client name is an extension of 1–16 ASCII letters or digits,
+and any other extension MUST be dropped rather than copied. The persisted
+display name MUST be the client's name normalized for display (Unicode NFC,
+control and invisible bidirectional or zero-width formatting characters
+removed, whitespace runs collapsed, bounded by code point with a valid
+extension kept), never refused or rewritten for its script or punctuation. A
+download disposition derived from a display name MUST contain only characters
+the storage client transports intact (`A-Z`, `a-z`, `0-9`, space, `.`, `_`,
+`-`); a name with no such letter or digit left MUST fall back to `file` with
+its valid extension, or to an unnamed download. Clients MUST send the file's
+own name unaltered.
+
+**Falsified by:** a reservation refusing an everyday name such as
+`Essay (1).pdf`, `John's essay.docx`, `Résumé.pdf`, `Q&A notes.pdf` or a name
+written in a non-Latin script; a storage key containing a client-supplied
+character outside an ASCII-alphanumeric extension; a persisted display name
+keeping a control or bidirectional-override character; a `download`
+disposition containing any other character; or a client that rewrites the
+name before reserving it.
+
+**Why:** D3-FILE review — moving assignment, submission and Document Manager
+uploads from the retired multipart writers (which sanitized any name server
+side) onto `POST /files/upload-url` exposed that route's ASCII-only filename
+rule: everyday names failed with 400 at the first step, before any byte moved,
+and every non-Latin script the platform must serve was refused. The storage key
+only ever used the extension, so the rule was stricter than path safety needs.
+Separately, storage-js 2.111.0 serializes `download` with URLSearchParams and
+then encodeURIs the whole URL, so any other character reaches the provider
+double-encoded and the saved file is named `Essay %281%29.pdf`.
+
+**Enforced by:** `backend/src/files/upload-file-name.helper.spec.ts`
+(admissible names, normalization, key extension, transport round-trip of every
+disposition name), `backend/src/files/dto/upload-url.dto.spec.ts`,
+`backend/src/files/files-upload.service.spec.ts`,
+`backend/src/files/files.integration.spec.ts` (everyday names reserved through
+the real validation pipe) and
+`apps/portal/src/tests/lib/storage/storageService.test.ts` (the portal sends
+the file's own name).
 
 ---
 

@@ -8,6 +8,10 @@ import {
   Matches,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import {
+  UPLOAD_FILE_NAME_MAX_LENGTH,
+  UPLOAD_FILE_NAME_PATTERN,
+} from '../upload-file-name.helper';
 
 /**
  * File upload categories with associated validation rules.
@@ -98,15 +102,19 @@ export function isMimeTypeAllowed(
  */
 export class RequestUploadUrlDto {
   @ApiProperty({
-    description: 'Original filename including extension',
-    example: 'profile-photo.jpg',
-    maxLength: 255,
+    description:
+      'Original filename including extension, in any script. Display ' +
+      'metadata only (INV-STORAGE-007): the server chooses the storage key ' +
+      'and keeps at most a 1-16 character ASCII-alphanumeric extension from ' +
+      'this name. Control characters and path separators are refused.',
+    example: 'Essay (1).pdf',
+    maxLength: UPLOAD_FILE_NAME_MAX_LENGTH,
   })
   @IsString()
-  @MaxLength(255)
-  @Matches(/^[a-zA-Z0-9_\-.\s]+$/, {
+  @MaxLength(UPLOAD_FILE_NAME_MAX_LENGTH)
+  @Matches(UPLOAD_FILE_NAME_PATTERN, {
     message:
-      'Filename must contain only alphanumeric characters, spaces, hyphens, underscores, and dots',
+      'Filename must not contain control characters or path separators (/ or \\)',
   })
   filename!: string;
 
@@ -147,17 +155,18 @@ export class RequestUploadUrlDto {
  */
 export class UploadUrlResponseDto {
   @ApiProperty({
+    description:
+      'Opaque reservation id. Persist this (never the URL or path) and send ' +
+      'it as reservationId to POST /files/confirm.',
+    example: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+  })
+  reservationId!: string;
+
+  @ApiProperty({
     description: 'Presigned URL the client should PUT the file to',
     example: 'https://xyz.supabase.co/storage/v1/object/upload/sign/...',
   })
   uploadUrl!: string;
-
-  @ApiProperty({
-    description:
-      'Storage path of the file (use this when confirming the upload)',
-    example: 'tenant-123/avatar/2026/abc-def.jpg',
-  })
-  path!: string;
 
   @ApiProperty({
     description: 'Seconds until the presigned URL expires',

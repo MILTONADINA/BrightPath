@@ -13,9 +13,12 @@ import { AssignmentSubmissionsReadService } from './assignment-submissions-read.
 import { AssignmentRemindersController } from './assignment-reminders.controller';
 import { AssignmentRemindersService } from './assignment-reminders.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { FilesModule } from '../files/files.module';
 
 @Module({
-  imports: [PrismaModule],
+  // FilesModule: INV-STORAGE-006 attach (FilesScanService) and the guarded
+  // read capability (FilesStorageService) for assignment evidence.
+  imports: [PrismaModule, FilesModule],
   controllers: [
     AssignmentsController,
     AssignmentsAdminController,

@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { FilesStorageService } from '../files/files-storage.service';
+import { withSubmissionEvidence } from './assignment-evidence.helper';
 import { GradeSubmissionDto } from './dto/grade-submission.dto';
 import { ReturnSubmissionDto } from './dto/return-submission.dto';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
@@ -20,7 +22,10 @@ import { listCompleteAssignmentSubmissions } from './assignment-submission-list.
 /** AssignmentSubmissionsService — grading + a student's own-submission read; ownership enforced in-code because the Prisma role bypasses RLS (assignment-grade-authz / profile_id). */
 @Injectable()
 export class AssignmentSubmissionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly files: FilesStorageService,
+  ) {}
 
   /** Load the submission (tenant-scoped via its assignment) + assert grade authz. */
   private async loadAndAuthorize(
@@ -176,12 +181,16 @@ export class AssignmentSubmissionsService {
     userId?: string,
   ) {
     if (!userId) return null;
-    return this.prisma.assignment_submissions.findFirst({
+    const row = await this.prisma.assignment_submissions.findFirst({
       where: {
         assignment_id: assignmentId,
         tenant_id: tenantId,
         students: { profile_id: userId, deleted_at: null },
       },
     });
+    if (!row) return null;
+    // INV-STORAGE-006: the caller's own attachments as path-free views.
+    const sign = this.files.getSignedDownloadUrl.bind(this.files);
+    return withSubmissionEvidence(this.prisma, sign, tenantId, row);
   }
 }

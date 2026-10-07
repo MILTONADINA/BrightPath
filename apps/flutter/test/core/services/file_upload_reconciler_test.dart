@@ -45,7 +45,8 @@ void main() {
   );
 
   group('FileUploadReconciler — chat image', () {
-    test('writes the server fileUrl back by POSTing /messages with attachmentUrl',
+    test(
+        'INV-AUTHZ-030: sends the deferred message with the opaque attachmentFileId — never a URL',
         () async {
       final api = _RecordingApiClient();
       final reconciler = FileUploadReconciler(api);
@@ -63,9 +64,15 @@ void main() {
       expect(call.method, 'POST');
       expect(call.path, '/messages');
       final body = call.data as Map<String, dynamic>;
-      // The server URL — not the dead local path — is what gets persisted.
-      expect(body['attachmentUrl'], result.fileUrl);
-      expect(body['attachmentUrl'], isNot(contains('/cache/')));
+      // The opaque file id — not a bearer URL or the dead local path — is
+      // what the backend resolves into a USABLE sender-owned attachment.
+      expect(body['attachmentFileId'], result.fileId);
+      expect(body.containsKey('attachmentUrl'), isFalse);
+      expect(body.values, isNot(contains(result.fileUrl)));
+      expect(
+        body.values.whereType<String>().any((v) => v.contains('/cache/')),
+        isFalse,
+      );
       expect(body['conversationId'], 'conv-1');
       expect(body['clientMessageId'], 'user-1_1700');
       expect(body['contentType'], 'image');
@@ -81,8 +88,12 @@ void main() {
 
       expect(api.calls.single.path, '/messages');
       expect(
-        (api.calls.single.data as Map)['attachmentUrl'],
-        result.fileUrl,
+        (api.calls.single.data as Map)['attachmentFileId'],
+        result.fileId,
+      );
+      expect(
+        (api.calls.single.data as Map).containsKey('attachmentUrl'),
+        isFalse,
       );
     });
 

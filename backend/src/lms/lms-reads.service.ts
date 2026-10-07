@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { materialFileFields } from './material-evidence.helper';
 import type { AppRole } from '../auth/app-roles';
 import { materialAccessWhereForCaller } from './lms-material-access.helper';
 import {
@@ -22,7 +23,9 @@ export interface CourseMaterialView {
   title: string;
   description: string | null;
   material_type: string;
-  file_url: string | null;
+  /** Always null: the stored key never leaves the backend (INV-STORAGE-006). */
+  file_url: null;
+  has_file: boolean;
   external_url: string | null;
   file_size_bytes: number | null;
   duration_seconds: number | null;
@@ -102,8 +105,8 @@ export class LmsReadsService {
       title: m.title,
       description: m.description,
       material_type: m.material_type,
-      file_url: m.file_url,
-      external_url: m.external_url,
+      // INV-STORAGE-006: whether a file exists, never the stored key.
+      ...materialFileFields(m),
       file_size_bytes:
         m.file_size_bytes == null ? null : Number(m.file_size_bytes),
       duration_seconds: m.duration_seconds,

@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { attachWhenReady, uploadFile } from '@/lib/storage/storageService';
 
 /**
  * The Document-Manager write routes are live: upload-file, create, metadata
@@ -105,47 +106,31 @@ export interface DocumentListResponse {
 // ============================================
 
 /**
- * Upload file to storage
- */
-export async function uploadFileToStorage(
-  file: File,
-  _path?: string
-): Promise<{ url: string; error: Error | null }> {
-  try {
-    const formData = new FormData();
-    formData.append('file', file);
-    const { data } = await backendApi.post<{ url: string }>('/documents/upload-file', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    return { url: data.url, error: null };
-  } catch (error) {
-    return { url: '', error: error as Error };
-  }
-}
-
-/**
- * Upload document with metadata
+ * Upload a document (INV-STORAGE-006): the bytes go through the canonical
+ * lifecycle (reserve → PUT → confirm, category `document`), then POST
+ * /documents binds the opaque file id with the metadata once the backend
+ * inspection made it usable (FILE.NOT_READY is retried on a bounded backoff).
+ * No bytes reach a domain route and no provider path or URL is returned.
  */
 export async function uploadDocument(
   input: UploadDocumentInput,
   _userId?: string
 ): Promise<Document> {
-  const formData = new FormData();
-  formData.append('file', input.file);
-  formData.append('title', input.title);
-  if (input.description) formData.append('description', input.description);
-  formData.append('document_type', input.document_type);
-  if (input.folder) formData.append('folder', input.folder);
-  if (input.tags) formData.append('tags', JSON.stringify(input.tags));
-  if (input.is_public !== undefined) formData.append('is_public', String(input.is_public));
-  if (input.access_level) formData.append('access_level', input.access_level);
-  if (input.related_entity_type) formData.append('related_entity_type', input.related_entity_type);
-  if (input.related_entity_id) formData.append('related_entity_id', input.related_entity_id);
-  if (input.organization_id) formData.append('organization_id', input.organization_id);
-
-  const { data } = await backendApi.post<Document>('/documents', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+  const uploaded = await uploadFile(input.file, 'document');
+  const body = {
+    file_id: uploaded.id,
+    title: input.title,
+    description: input.description || undefined,
+    document_type: input.document_type,
+    folder: input.folder || undefined,
+    tags: input.tags ? JSON.stringify(input.tags) : undefined,
+    is_public: input.is_public !== undefined ? String(input.is_public) : undefined,
+    access_level: input.access_level || undefined,
+    related_entity_type: input.related_entity_type || undefined,
+    related_entity_id: input.related_entity_id || undefined,
+    organization_id: input.organization_id || undefined,
+  };
+  const { data } = await attachWhenReady(() => backendApi.post<Document>('/documents', body));
   return data;
 }
 

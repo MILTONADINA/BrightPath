@@ -87,13 +87,6 @@ export function formatFileSize(bytes: number | null | undefined): string {
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 }
 
-function baseName(path: string | null): string | null {
-  if (!path) return null;
-  const segments = path.split("?")[0].split("/");
-  const last = segments[segments.length - 1];
-  return last ? decodeURIComponent(last) : null;
-}
-
 function toDate(value: string | Date | null | undefined): Date | null {
   if (!value) return null;
   const date = value instanceof Date ? value : new Date(value);
@@ -108,8 +101,11 @@ export interface CourseMaterialView {
   typeLabel: string;
   icon: string;
   sizeLabel: string;
-  /** Storage object key for download/delete; null for link-only materials. */
-  filePath: string | null;
+  /**
+   * A stored file exists (download it by id). The backend never returns the
+   * storage key (INV-STORAGE-006); link-only materials use externalUrl.
+   */
+  hasFile: boolean;
   externalUrl: string | null;
   fileName: string;
   isPublished: boolean;
@@ -124,7 +120,7 @@ export function toCourseMaterialView(
   raw: CourseMaterialWithDetails,
 ): CourseMaterialView {
   const materialType = toMaterialTypeKey(raw.material_type);
-  const filePath = raw.file_url ?? null;
+  const hasFile = raw.has_file === true;
   const title = raw.title ?? "";
   const description = raw.description ?? "";
   const courseName = raw.courses?.name ?? null;
@@ -136,11 +132,11 @@ export function toCourseMaterialView(
     description,
     materialType,
     typeLabel: MATERIAL_TYPE_LABELS[materialType],
-    icon: materialIcon(materialType, filePath),
+    icon: materialIcon(materialType, null),
     sizeLabel: formatFileSize(raw.file_size_bytes),
-    filePath,
+    hasFile,
     externalUrl: raw.external_url ?? null,
-    fileName: baseName(filePath) ?? (title || raw.id),
+    fileName: title || raw.id,
     isPublished: PUBLISHED_VISIBILITIES.has(String(raw.visibility ?? "")),
     courseName,
     className,

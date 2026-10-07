@@ -1,16 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ValidationPipe } from '@nestjs/common';
 import { DocumentsUploadController } from './documents-upload.controller';
-import {
-  DocumentsUploadService,
-  UploadedFileLike,
-} from './documents-upload.service';
+import { DocumentsUploadService } from './documents-upload.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { CreateDocumentDto } from './dto/create-document.dto';
+
+const FILE_ID = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
 
 describe('DocumentsUploadController', () => {
   let controller: DocumentsUploadController;
-  const service = { uploadFile: jest.fn(), create: jest.fn() };
+  const service = { create: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -28,24 +29,45 @@ describe('DocumentsUploadController', () => {
   afterEach(() => jest.clearAllMocks());
 
   const req = { user: { sub: 'u1' } } as AuthenticatedRequest;
-  const file = { originalname: 'a.pdf' } as UploadedFileLike;
+  const dto = { file_id: FILE_ID, title: 'T', document_type: 'academic' };
 
-  it('delegates uploadFile with the JWT subject and file', async () => {
-    service.uploadFile.mockResolvedValue({ url: 'http://x' });
-    expect(await controller.uploadFile(file, req)).toEqual({ url: 'http://x' });
-    expect(service.uploadFile).toHaveBeenCalledWith('u1', file);
-  });
-
-  it('delegates create with the dto and file', async () => {
+  it('delegates create with the JWT subject and the JSON dto', async () => {
     service.create.mockResolvedValue({ id: 'd1' });
-    const dto = { title: 'T', document_type: 'academic' };
-    expect(await controller.create(file, dto, req)).toEqual({ id: 'd1' });
-    expect(service.create).toHaveBeenCalledWith('u1', dto, file);
+    expect(await controller.create(dto, req)).toEqual({ id: 'd1' });
+    expect(service.create).toHaveBeenCalledWith('u1', dto);
   });
 
-  it('passes empty user id when no JWT user is present', async () => {
-    service.uploadFile.mockResolvedValue({ url: 'http://x' });
-    await controller.uploadFile(file, {} as AuthenticatedRequest);
-    expect(service.uploadFile).toHaveBeenCalledWith('', file);
+  it('passes an empty user id when no JWT user is present', async () => {
+    await controller.create(dto, {} as AuthenticatedRequest);
+    expect(service.create).toHaveBeenCalledWith('', dto);
+  });
+
+  it('INV-STORAGE-006: the retired upload-file route is gone', () => {
+    expect(
+      (controller as unknown as Record<string, unknown>).uploadFile,
+    ).toBeUndefined();
+  });
+
+  describe('CreateDocumentDto (INV-STORAGE-006: file by opaque id only)', () => {
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    const validate = (body: unknown) =>
+      pipe.transform(body, { type: 'body', metatype: CreateDocumentDto });
+
+    it('accepts a v4 file_id with metadata', async () => {
+      await expect(validate(dto)).resolves.toMatchObject({ file_id: FILE_ID });
+    });
+
+    it.each([
+      ['no file_id', { title: 'T', document_type: 'academic' }],
+      ['a storage path as file_id', { ...dto, file_id: 't1/documents/x.pdf' }],
+      ['a smuggled file_url', { ...dto, file_url: 'https://x/y.pdf' }],
+      ['a smuggled path', { ...dto, path: 't1/documents/victim.pdf' }],
+    ])('rejects %s', async (_label, body) => {
+      await expect(validate(body)).rejects.toThrow();
+    });
   });
 });

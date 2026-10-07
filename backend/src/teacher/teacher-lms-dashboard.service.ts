@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { materialFileFields } from '../lms/material-evidence.helper';
 import { countTeacherDiscussionForums } from './teacher-lms-forum-count.helper';
 
 export interface LmsDashboardStats {
@@ -20,7 +21,10 @@ export interface TeacherMaterialWithCourse {
   id: string;
   title: string;
   description?: string;
-  file_url?: string;
+  /** Always null: the stored key never leaves the backend (INV-STORAGE-006). */
+  file_url: null;
+  has_file: boolean;
+  external_url: string | null;
   file_type?: string;
   created_at?: string;
   subjects?: { name: string };
@@ -126,6 +130,7 @@ export class TeacherLmsDashboardService {
         title: true,
         description: true,
         file_url: true,
+        external_url: true,
         material_type: true,
         created_at: true,
         course_id: true,
@@ -137,7 +142,7 @@ export class TeacherLmsDashboardService {
       id: r.id,
       title: r.title,
       description: r.description ?? undefined,
-      file_url: r.file_url ?? undefined,
+      ...materialFileFields(r),
       // No file_type column; material_type (video|document|link…) is the analog.
       file_type: r.material_type,
       created_at: r.created_at?.toISOString(),

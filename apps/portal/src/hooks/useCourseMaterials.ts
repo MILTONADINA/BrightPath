@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as lmsApi from "@/lib/api/lms";
-import { uploadCourseMaterial } from "@/lib/services/storageService";
+import { attachWhenReady, uploadCourseMaterial } from "@/lib/services/storageService";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -103,25 +103,29 @@ export function useUploadCourseMaterial() {
       // (POST /files/upload-url → PUT presigned → POST /files/confirm),
       // mirroring the hardened UploadMaterialDialog. The previous
       // lmsApi.uploadCourseMaterialFile POSTed to the UNSERVED /lms/materials/upload.
-      const { filePath } = await uploadCourseMaterial(profile.tenant_id, file);
+      const { fileId } = await uploadCourseMaterial(profile.tenant_id, file);
 
       // Create the metadata record via the served POST /course-materials.
       // tenant_id + uploaded_by are NOT sent: CreateCourseMaterialDto does not
       // whitelist them (forbidNonWhitelisted would 400), so the backend derives
       // both from req.user (JWT). The previous lmsApi.createCourseMaterialRecord
       // POSTed to the UNSERVED /lms/materials.
-      const { data } = await backendApi.post("/course-materials", {
-        title: metadata.title,
-        description: metadata.description || undefined,
-        course_id: metadata.course_id || undefined,
-        class_id: metadata.class_id || undefined,
-        category: metadata.category,
-        file_name: file.name,
-        file_path: filePath,
-        file_type: file.type,
-        file_size: file.size,
-        is_published: metadata.is_published,
-      });
+      // INV-STORAGE-006: the material binds the opaque file id once the
+      // backend inspection made the upload usable (FILE.NOT_READY retries).
+      const { data } = await attachWhenReady(() =>
+        backendApi.post("/course-materials", {
+          title: metadata.title,
+          description: metadata.description || undefined,
+          course_id: metadata.course_id || undefined,
+          class_id: metadata.class_id || undefined,
+          category: metadata.category,
+          file_name: file.name,
+          file_id: fileId,
+          file_type: file.type,
+          file_size: file.size,
+          is_published: metadata.is_published,
+        }),
+      );
 
       return data;
     },
@@ -169,7 +173,7 @@ export function useDeleteCourseMaterial() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id }: { id: string; filePath: string }) => {
+    mutationFn: async ({ id }: { id: string }) => {
       return lmsApi.deleteCourseMaterialWithStorage(id);
     },
     onSuccess: () => {
@@ -186,8 +190,8 @@ export function useDownloadCourseMaterial() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, filePath, fileName }: { id: string; filePath: string; fileName: string }) => {
-      const signedUrl = await lmsApi.downloadCourseMaterial(id, filePath);
+    mutationFn: async ({ id, fileName }: { id: string; fileName: string }) => {
+      const signedUrl = await lmsApi.downloadCourseMaterial(id);
 
       // Trigger download
       const link = document.createElement("a");

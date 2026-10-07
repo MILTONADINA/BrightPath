@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   HttpCode,
   HttpStatus,
@@ -6,34 +7,41 @@ import {
   ParseUUIDPipe,
   Post,
   Req,
-  UploadedFile,
   UseGuards,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiTags,
   ApiOperation,
   ApiParam,
-  ApiConsumes,
   ApiBearerAuth,
-  ApiBody,
+  ApiResponse,
 } from '@nestjs/swagger';
-import {
-  AssignmentFileUploadsService,
-  type UploadedFileDto,
-  type UploadedFileLike,
-} from './assignment-file-uploads.service';
+import { AssignmentFileUploadsService } from './assignment-file-uploads.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
+import {
+  AttachUploadedFileDto,
+  AttachedEvidenceResponseDto,
+} from '../files/dto';
+
+const ATTACH_ERRORS = [
+  { status: 404, description: "Resource, or the caller's upload, not found" },
+  {
+    status: 409,
+    description:
+      'FILE.NOT_READY (retry after inspection) or FILE.ALREADY_ATTACHED',
+  },
+  { status: 422, description: 'FILE.REJECTED — the upload failed inspection' },
+] as const;
 
 /**
- * AssignmentFileUploadsController — multipart attachment uploads for
- * assignments and submissions, routed under /assignments to match the portal
- * contract. Tenant is resolved from the JWT, never the client.
+ * AssignmentFileUploadsController — INV-STORAGE-006 attach endpoints for
+ * assignment and submission evidence, routed under /assignments to match the
+ * portal contract. The body names the caller's confirmed upload by opaque id;
+ * bytes travel only through the canonical reservation flow. Tenant comes from
+ * the JWT, never the client.
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -45,26 +53,21 @@ export class AssignmentFileUploadsController {
   @Post(':assignmentId/files')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
-  @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['file'],
-      properties: { file: { type: 'string', format: 'binary' } },
-    },
-  })
-  @ApiOperation({ summary: 'Upload an attachment for an assignment' })
+  @ApiOperation({ summary: 'Attach an uploaded file to an assignment' })
   @ApiParam({ name: 'assignmentId', format: 'uuid' })
-  uploadAssignmentFile(
+  @ApiResponse({ status: 201, type: AttachedEvidenceResponseDto })
+  @ApiResponse(ATTACH_ERRORS[0])
+  @ApiResponse(ATTACH_ERRORS[1])
+  @ApiResponse(ATTACH_ERRORS[2])
+  attachAssignmentFile(
     @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
-    @UploadedFile() file: UploadedFileLike | undefined,
+    @Body() dto: AttachUploadedFileDto,
     @Req() req: AuthenticatedRequest,
-  ): Promise<UploadedFileDto> {
-    return this.service.uploadAssignmentFile(
+  ): Promise<AttachedEvidenceResponseDto> {
+    return this.service.attachAssignmentFile(
       req.user?.sub ?? '',
       assignmentId,
-      file,
+      dto.fileId,
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -78,26 +81,21 @@ export class AssignmentFileUploadsController {
     UserRole.PRINCIPAL,
     UserRole.STUDENT,
   )
-  @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['file'],
-      properties: { file: { type: 'string', format: 'binary' } },
-    },
-  })
-  @ApiOperation({ summary: 'Upload an attachment for a submission' })
+  @ApiOperation({ summary: 'Attach an uploaded file to a submission' })
   @ApiParam({ name: 'submissionId', format: 'uuid' })
-  uploadSubmissionFile(
+  @ApiResponse({ status: 201, type: AttachedEvidenceResponseDto })
+  @ApiResponse(ATTACH_ERRORS[0])
+  @ApiResponse(ATTACH_ERRORS[1])
+  @ApiResponse(ATTACH_ERRORS[2])
+  attachSubmissionFile(
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
-    @UploadedFile() file: UploadedFileLike | undefined,
+    @Body() dto: AttachUploadedFileDto,
     @Req() req: AuthenticatedRequest,
-  ): Promise<UploadedFileDto> {
-    return this.service.uploadSubmissionFile(
+  ): Promise<AttachedEvidenceResponseDto> {
+    return this.service.attachSubmissionFile(
       req.user?.sub ?? '',
       submissionId,
-      file,
+      dto.fileId,
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }

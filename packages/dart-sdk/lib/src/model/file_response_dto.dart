@@ -14,13 +14,13 @@ part 'file_response_dto.g.dart';
 /// Properties:
 /// * [id] - Unique file record ID
 /// * [tenantId] - Tenant that owns this file
-/// * [path] - Storage path within Supabase Storage
 /// * [filename] - Original filename as provided by the uploader
 /// * [mimeType] - MIME type of the file
 /// * [fileSize] - File size in bytes
 /// * [category] - Upload category
 /// * [url] - Storage URL for the file. Empty for new uploads — the private bucket is not world-readable; use signedUrl from GET /files/:id to download.
-/// * [signedUrl] - Short-lived signed download URL (≈1h TTL), generated per-request only after the tenant/ownership guard passes. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.
+/// * [ingestState] - Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.
+/// * [signedUrl] - Short-lived signed download URL (≈1h TTL), generated per-request only after the relationship guard passes AND ingestState is usable. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.
 /// * [entityType] - Entity type this file is associated with
 /// * [entityId] - UUID of the associated entity
 /// * [uploadedBy] - User who uploaded the file
@@ -36,10 +36,6 @@ abstract class FileResponseDto
   /// Tenant that owns this file
   @BuiltValueField(wireName: r'tenantId')
   String get tenantId;
-
-  /// Storage path within Supabase Storage
-  @BuiltValueField(wireName: r'path')
-  String get path;
 
   /// Original filename as provided by the uploader
   @BuiltValueField(wireName: r'filename')
@@ -62,7 +58,12 @@ abstract class FileResponseDto
   @BuiltValueField(wireName: r'url')
   String get url;
 
-  /// Short-lived signed download URL (≈1h TTL), generated per-request only after the tenant/ownership guard passes. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.
+  /// Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.
+  @BuiltValueField(wireName: r'ingestState')
+  FileResponseDtoIngestStateEnum get ingestState;
+  // enum ingestStateEnum {  quarantined,  scan_pending,  usable,  rejected,  };
+
+  /// Short-lived signed download URL (≈1h TTL), generated per-request only after the relationship guard passes AND ingestState is usable. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.
   @BuiltValueField(wireName: r'signedUrl')
   String? get signedUrl;
 
@@ -122,11 +123,6 @@ class _$FileResponseDtoSerializer
       object.tenantId,
       specifiedType: const FullType(String),
     );
-    yield r'path';
-    yield serializers.serialize(
-      object.path,
-      specifiedType: const FullType(String),
-    );
     yield r'filename';
     yield serializers.serialize(
       object.filename,
@@ -151,6 +147,11 @@ class _$FileResponseDtoSerializer
     yield serializers.serialize(
       object.url,
       specifiedType: const FullType(String),
+    );
+    yield r'ingestState';
+    yield serializers.serialize(
+      object.ingestState,
+      specifiedType: const FullType(FileResponseDtoIngestStateEnum),
     );
     if (object.signedUrl != null) {
       yield r'signedUrl';
@@ -235,15 +236,6 @@ class _$FileResponseDtoSerializer
                   as String;
           result.tenantId = valueDes;
           break;
-        case r'path':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
-          result.path = valueDes;
-          break;
         case r'filename':
           final valueDes =
               serializers.deserialize(
@@ -285,6 +277,17 @@ class _$FileResponseDtoSerializer
                   )
                   as String;
           result.url = valueDes;
+          break;
+        case r'ingestState':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      FileResponseDtoIngestStateEnum,
+                    ),
+                  )
+                  as FileResponseDtoIngestStateEnum;
+          result.ingestState = valueDes;
           break;
         case r'signedUrl':
           final valueDes =
@@ -400,4 +403,36 @@ class FileResponseDtoCategoryEnum extends EnumClass {
       _$fileResponseDtoCategoryEnumValues;
   static FileResponseDtoCategoryEnum valueOf(String name) =>
       _$fileResponseDtoCategoryEnumValueOf(name);
+}
+
+class FileResponseDtoIngestStateEnum extends EnumClass {
+  /// Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.
+  @BuiltValueEnumConst(wireName: r'quarantined')
+  static const FileResponseDtoIngestStateEnum quarantined =
+      _$fileResponseDtoIngestStateEnum_quarantined;
+
+  /// Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.
+  @BuiltValueEnumConst(wireName: r'scan_pending')
+  static const FileResponseDtoIngestStateEnum scanPending =
+      _$fileResponseDtoIngestStateEnum_scanPending;
+
+  /// Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.
+  @BuiltValueEnumConst(wireName: r'usable')
+  static const FileResponseDtoIngestStateEnum usable =
+      _$fileResponseDtoIngestStateEnum_usable;
+
+  /// Ingest lifecycle state. Confirmation always returns quarantined; only an inspection of the exact stored object promotes to usable. A file is readable and attachable only when usable; rejected is final.
+  @BuiltValueEnumConst(wireName: r'rejected')
+  static const FileResponseDtoIngestStateEnum rejected =
+      _$fileResponseDtoIngestStateEnum_rejected;
+
+  static Serializer<FileResponseDtoIngestStateEnum> get serializer =>
+      _$fileResponseDtoIngestStateEnumSerializer;
+
+  const FileResponseDtoIngestStateEnum._(String name) : super(name);
+
+  static BuiltSet<FileResponseDtoIngestStateEnum> get values =>
+      _$fileResponseDtoIngestStateEnumValues;
+  static FileResponseDtoIngestStateEnum valueOf(String name) =>
+      _$fileResponseDtoIngestStateEnumValueOf(name);
 }

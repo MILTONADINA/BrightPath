@@ -1,12 +1,17 @@
 import { ConflictException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AttachmentStorageClient } from './assignment-file-object-delete.helper';
 import {
-  AttachmentStorageClient,
-  removeAttachmentStorageObject,
-} from './assignment-file-object-delete.helper';
+  applyEvidenceRemoval,
+  assignmentBinding,
+  assignmentLegacyPrefix,
+} from './assignment-evidence.helper';
 
 /** Delegate surface this purge needs — satisfied by PrismaService and a tx. */
-type AssignmentAttachmentClient = Pick<PrismaService, 'assignment_files'>;
+type AssignmentAttachmentClient = Pick<
+  PrismaService,
+  'assignment_files' | 'file_records'
+>;
 
 export interface PurgeAssignmentAttachmentsArgs {
   /** Prisma client OR an open transaction client — pass the tx to fail closed. */
@@ -34,9 +39,11 @@ export interface PurgeAssignmentAttachmentsArgs {
  * That orphan state is terminal. The only API that can delete an attachment,
  * AssignmentFilesService.removeAssignmentFile, looks the parent assignment up
  * and throws 404 when it is missing, so an orphaned row can never be deleted
- * again. Its object lives in the shared public `uploads` bucket and was handed
- * out as a getPublicUrl link at upload time, which makes those bytes both
- * permanently unpurgeable and permanently retrievable by anyone holding the URL.
+ * again. A legacy object lives in the shared `uploads` bucket and the retired
+ * multipart writer handed it out as a getPublicUrl link, which would make
+ * those bytes both unpurgeable and retrievable by anyone holding the URL; a
+ * canonical record would stay bound to a row nobody can delete
+ * (INV-STORAGE-006).
  *
  * Ordering and failure semantics match the course-materials precedent
  * (CourseMaterialsService.remove) and removeAttachmentStorageObject's contract:
@@ -85,14 +92,21 @@ export async function purgeAssignmentAttachments(
     );
   }
 
+  // INV-STORAGE-006: a bound canonical record is retired in this same
+  // transaction (the retention reaper owns its bytes); a legacy object is
+  // purged fail-closed; bytes behind any other key are never destroyed here.
   for (const file of files) {
-    await removeAttachmentStorageObject({
-      client,
-      logger,
-      path: file.file_path,
-      tenantId,
-      fileId: file.id,
-    });
+    await applyEvidenceRemoval(
+      prisma,
+      { client, logger },
+      {
+        rowId: file.id,
+        tenantId,
+        key: file.file_path,
+        binding: assignmentBinding(assignmentId),
+        legacyPrefix: assignmentLegacyPrefix(tenantId, assignmentId),
+      },
+    );
   }
 
   const { count } = await prisma.assignment_files.deleteMany({

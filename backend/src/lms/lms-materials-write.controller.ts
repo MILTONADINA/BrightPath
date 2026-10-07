@@ -3,12 +3,10 @@ import {
   Get,
   Patch,
   Body,
-  Query,
   Param,
   ParseUUIDPipe,
   UseGuards,
   Req,
-  NotFoundException,
   ConflictException,
 } from '@nestjs/common';
 import {
@@ -24,13 +22,20 @@ import { Roles } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FilesStorageService } from '../files/files-storage.service';
-import { assertSafeTenantPath } from '../files/path-safety.helper';
 import { UpdateMaterialPublishDto } from './dto/update-material-publish.dto';
-import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 import {
+  LMS_MATERIAL_AUTHOR_ROLES,
+  LMS_MATERIAL_READ_ROLES,
+} from './lms-access-roles';
+import {
+  authorizeLmsMaterialRead,
   authorizeLmsMaterialTarget,
   lmsMaterialIdentityWhere,
 } from './lms-material-authorization.helper';
+import {
+  materialDownloadUrl,
+  materialFileFields,
+} from './material-evidence.helper';
 
 /**
  * LmsMaterialsWriteController — publish-toggle + signed-download operations on
@@ -82,51 +87,39 @@ export class LmsMaterialsWriteController {
     if (changed.count !== 1) {
       throw new ConflictException('Course material scope changed');
     }
-    return this.prisma.course_materials.findFirst({
+    const updated = await this.prisma.course_materials.findFirst({
       where: lmsMaterialIdentityWhere(material),
     });
+    return updated && { ...updated, ...materialFileFields(updated) };
   }
 
   /**
    * GET /api/v1/lms/materials/:id/download
-   * Mints a short-lived signed URL for a course material's stored file. The
-   * material is verified in-tenant first; the storage object key is taken from
-   * the material's own file_url (server-trusted) or the optional filePath
-   * query param, then hard-checked to belong to the caller's tenant before
-   * signing — never trusting an arbitrary client path.
+   * Mints a short-lived signed URL for a course material's stored file after
+   * the caller's read authority over THIS material is proven (school staff,
+   * or a learner it is published to). INV-STORAGE-006: the object is only
+   * the usable canonical record bound to the material (or a record-less
+   * legacy key); a client-supplied path is never signed.
    */
   @Get('materials/:id/download')
-  @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
+  @Roles(...LMS_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'Get a signed download URL for a course material' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Signed download URL returned' })
   @ApiResponse({ status: 404, description: 'Course material file not found' })
+  @ApiResponse({ status: 409, description: 'FILE.NOT_READY — retry shortly' })
   async getDownloadUrl(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
-    @Query('filePath') filePath?: string,
   ): Promise<{ url: string }> {
-    const tenantId = req.user?.tenant_id ?? '';
-    const material = await authorizeLmsMaterialTarget(this.prisma, {
+    const material = await authorizeLmsMaterialRead(this.prisma, {
       materialId: id,
-      tenantId,
+      tenantId: req.user?.tenant_id ?? '',
       userId: req.user?.sub ?? '',
+      userRoles: req.userRoles ?? [],
       authorizedRoleRows: req.authorizedRoleRows ?? [],
-      requireOwner: false,
     });
-    const path = material.file_url || filePath;
-    if (!path) {
-      throw new NotFoundException('Course material has no stored file');
-    }
-    assertSafeTenantPath(path, tenantId);
-    const url = await this.storage.getSignedDownloadUrl(
-      path,
-      material.title,
-      'document',
-    );
-    if (!url) {
-      throw new NotFoundException('Course material file not found');
-    }
-    return { url };
+    const sign = this.storage.getSignedDownloadUrl.bind(this.storage);
+    return { url: await materialDownloadUrl(this.prisma, sign, material) };
   }
 }

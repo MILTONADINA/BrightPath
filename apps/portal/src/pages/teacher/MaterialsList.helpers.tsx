@@ -18,6 +18,10 @@ export interface CourseMaterial {
   file_url?: string;
   storage_path?: string;
   file_path?: string;
+  /** INV-STORAGE-006: a stored file exists (download it by material id). */
+  has_file?: boolean;
+  /** A hyperlink material — content, never uploaded evidence. */
+  external_url?: string | null;
   description?: string;
   title?: string;
   created_at: string;

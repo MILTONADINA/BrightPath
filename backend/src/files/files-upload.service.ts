@@ -13,6 +13,10 @@ import {
   PENDING_MIGRATION,
   requireAppliedSchema,
 } from '../common/pending-schema.helper';
+import {
+  normalizeUploadDisplayName,
+  storageExtension,
+} from './upload-file-name.helper';
 
 const STORAGE_BUCKET = 'uploads';
 const UPLOAD_URL_EXPIRY_SECONDS = 600;
@@ -34,7 +38,7 @@ export class FilesUploadService {
     dto: RequestUploadUrlDto,
     tenantId: string,
     userId: string,
-  ): Promise<{ uploadUrl: string; path: string; expiresIn: number }> {
+  ): Promise<{ reservationId: string; uploadUrl: string; expiresIn: number }> {
     const maxSize = FILE_SIZE_LIMITS[dto.category];
     if (dto.fileSize > maxSize) {
       throw new DomainException(
@@ -52,7 +56,11 @@ export class FilesUploadService {
       );
     }
 
-    const ext = this.extractExtension(dto.filename);
+    // INV-STORAGE-007: the client name is display metadata. The key is
+    // server-chosen; only a 1-16 character ASCII-alphanumeric extension of
+    // that name may enter it.
+    const displayName = normalizeUploadDisplayName(dto.filename);
+    const ext = storageExtension(displayName);
     const year = new Date().getFullYear();
     const fileUuid = randomUUID();
     const path = `${tenantId}/${dto.category}/${year}/${fileUuid}${ext ? '.' + ext : ''}`;
@@ -69,7 +77,7 @@ export class FilesUploadService {
     // fails the request closed, before anything is issued. An orphaned intent
     // (URL minting fails afterwards) is inert: it expires in
     // UPLOAD_URL_EXPIRY_SECONDS and confirmation still requires a real object.
-    await requireAppliedSchema(
+    const intent = await requireAppliedSchema(
       'File upload',
       PENDING_MIGRATION.FILE_UPLOAD_PATH_CLAIMS,
       () =>
@@ -79,7 +87,7 @@ export class FilesUploadService {
             path,
             requested_by: userId,
             category: dto.category,
-            file_name: dto.filename,
+            file_name: displayName,
             mime_type: dto.mimeType,
             size_bytes: BigInt(dto.fileSize),
             expires_at: new Date(Date.now() + UPLOAD_URL_EXPIRY_SECONDS * 1000),
@@ -104,16 +112,12 @@ export class FilesUploadService {
       );
     }
 
+    // INV-STORAGE-005: the opaque reservation id is the client's only durable
+    // handle. The server-chosen provider path never leaves the backend.
     return {
+      reservationId: intent.id,
       uploadUrl: data.signedUrl,
-      path,
       expiresIn: UPLOAD_URL_EXPIRY_SECONDS,
     };
-  }
-
-  private extractExtension(filename: string): string {
-    const dotIndex = filename.lastIndexOf('.');
-    if (dotIndex === -1 || dotIndex === filename.length - 1) return '';
-    return filename.substring(dotIndex + 1).toLowerCase();
   }
 }

@@ -7,8 +7,15 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
-import { removeAttachmentStorageObject } from './assignment-file-object-delete.helper';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
+import {
+  assignmentBinding,
+  assignmentLegacyPrefix,
+  removeAttachmentEvidence,
+  type RemoveAttachmentEvidenceInput,
+  submissionBinding,
+  submissionLegacyPrefix,
+} from './assignment-evidence.helper';
 
 /**
  * AssignmentFilesService — soft/hard-delete attachments and reminders bound to
@@ -17,10 +24,10 @@ import { assertCanGradeAssignment } from './assignment-grade-authz';
  * - assignment_files / submission_files have no `deleted_at` -> hard delete.
  * - assignment_reminders has `deleted_at` -> soft delete.
  *
- * Attachment deletes destroy the STORAGE OBJECT before the metadata row: the
- * upload path hands out a `getPublicUrl` link from the shared `uploads` bucket,
- * so dropping only the row left the bytes serving at that already distributed
- * URL. See removeAttachmentStorageObject for the ordering/fail-closed rationale.
+ * INV-STORAGE-006: an attachment delete retires the bound canonical record
+ * in the same transaction as the row (the retention reaper owns the bytes); a
+ * legacy pre-lifecycle object is purged fail-closed first; bytes behind any
+ * other key are never destroyed from here. See removeAttachmentEvidence.
  */
 @Injectable()
 export class AssignmentFilesService {
@@ -31,19 +38,13 @@ export class AssignmentFilesService {
     private readonly supabase: SupabaseService,
   ) {}
 
-  /** Purge the stored bytes; throws (row kept) if they could not be removed. */
-  private purgeObject(
-    path: string | null | undefined,
-    tenantId: string,
-    fileId: string,
-  ): Promise<void> {
-    return removeAttachmentStorageObject({
-      client: this.supabase.getClient(),
-      logger: this.logger,
-      path,
-      tenantId,
-      fileId,
-    });
+  /** Row + its evidence bytes, per INV-STORAGE-006, in one transaction. */
+  private removeEvidence(input: RemoveAttachmentEvidenceInput) {
+    return removeAttachmentEvidence(
+      this.prisma,
+      { client: this.supabase.getClient(), logger: this.logger },
+      input,
+    );
   }
 
   /** Resolve the caller's tenant from their user id (req.user.sub). */
@@ -95,10 +96,13 @@ export class AssignmentFilesService {
       userId,
       roles,
     });
-    // Bytes first, row second — a public URL outlives the metadata row.
-    await this.purgeObject(file.file_path, tenantId, fileId);
-    await this.prisma.assignment_files.deleteMany({
-      where: { id: fileId, tenant_id: tenantId },
+    await this.removeEvidence({
+      table: 'assignment_files',
+      rowId: fileId,
+      tenantId,
+      key: file.file_path,
+      binding: assignmentBinding(file.assignment_id),
+      legacyPrefix: assignmentLegacyPrefix(tenantId, file.assignment_id),
     });
     return { id: fileId, deleted: true };
   }
@@ -134,10 +138,13 @@ export class AssignmentFilesService {
       submissionId: file.submission_id,
     });
 
-    // Bytes first, row second — a public URL outlives the metadata row.
-    await this.purgeObject(file.file_path, tenantId, fileId);
-    await this.prisma.submission_files.deleteMany({
-      where: { id: fileId, tenant_id: tenantId },
+    await this.removeEvidence({
+      table: 'submission_files',
+      rowId: fileId,
+      tenantId,
+      key: file.file_path,
+      binding: submissionBinding(file.submission_id),
+      legacyPrefix: submissionLegacyPrefix(tenantId, file.submission_id),
     });
     return { id: fileId, deleted: true };
   }

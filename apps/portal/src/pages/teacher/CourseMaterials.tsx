@@ -71,12 +71,12 @@ export default function CourseMaterials() {
   };
 
   const handleDownload = (material: { id: string; file_url?: string | null; title: string }) => {
-    downloadMutation.mutate({ id: material.id, filePath: material.file_url || "", fileName: material.title });
+    downloadMutation.mutate({ id: material.id, fileName: material.title });
   };
 
   const handleDelete = (material: { id: string; file_url?: string | null }) => {
     if (window.confirm("Are you sure you want to delete this material?")) {
-      deleteMutation.mutate({ id: material.id, filePath: material.file_url || "" });
+      deleteMutation.mutate({ id: material.id });
     }
   };
 

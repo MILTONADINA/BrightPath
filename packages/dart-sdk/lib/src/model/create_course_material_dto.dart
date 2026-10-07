@@ -15,7 +15,7 @@ part 'create_course_material_dto.g.dart';
 /// * [title]
 /// * [description]
 /// * [materialType]
-/// * [fileUrl]
+/// * [fileId] - Opaque id of the caller's own usable upload (POST /files/confirm)
 /// * [externalUrl]
 /// * [courseId]
 /// * [subjectId]
@@ -39,8 +39,9 @@ abstract class CreateCourseMaterialDto
   CreateCourseMaterialDtoMaterialTypeEnum get materialType;
   // enum materialTypeEnum {  document,  video,  audio,  link,  image,  other,  };
 
-  @BuiltValueField(wireName: r'file_url')
-  String? get fileUrl;
+  /// Opaque id of the caller's own usable upload (POST /files/confirm)
+  @BuiltValueField(wireName: r'file_id')
+  String? get fileId;
 
   @BuiltValueField(wireName: r'external_url')
   String? get externalUrl;
@@ -120,10 +121,10 @@ class _$CreateCourseMaterialDtoSerializer
       object.materialType,
       specifiedType: const FullType(CreateCourseMaterialDtoMaterialTypeEnum),
     );
-    if (object.fileUrl != null) {
-      yield r'file_url';
+    if (object.fileId != null) {
+      yield r'file_id';
       yield serializers.serialize(
-        object.fileUrl,
+        object.fileId,
         specifiedType: const FullType(String),
       );
     }
@@ -253,14 +254,14 @@ class _$CreateCourseMaterialDtoSerializer
                   as CreateCourseMaterialDtoMaterialTypeEnum;
           result.materialType = valueDes;
           break;
-        case r'file_url':
+        case r'file_id':
           final valueDes =
               serializers.deserialize(
                     value,
                     specifiedType: const FullType(String),
                   )
                   as String;
-          result.fileUrl = valueDes;
+          result.fileId = valueDes;
           break;
         case r'external_url':
           final valueDes =

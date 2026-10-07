@@ -7,7 +7,12 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
-import { removeMaterialStorageObject } from '../lms/lms-material-object-delete.helper';
+import { FilesScanService } from '../files/files-scan.service';
+import {
+  createMaterialWithFile,
+  removeMaterialEvidence,
+} from '../lms/material-evidence.helper';
+import { mapCreatedCourseMaterial } from '../lms/lms-material-create.helper';
 import { AcademicCreateCourseMaterialDto } from './dto/course-material.dto';
 import { assertCourseMaterialOwner } from './course-material-ownership.helper';
 import {
@@ -31,6 +36,7 @@ export class CourseMaterialsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly supabase: SupabaseService,
+    private readonly scan: FilesScanService,
   ) {}
 
   async create(
@@ -91,7 +97,13 @@ export class CourseMaterialsService {
       ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
     );
 
-    return this.prisma.course_materials.create({
+    // INV-STORAGE-006: the file is the caller's own usable upload, bound to
+    // this material in its create transaction; the response never carries
+    // the stored key (materialFileFields via mapCreatedCourseMaterial).
+    const created = await createMaterialWithFile(this.prisma, this.scan, {
+      tenantId,
+      userId: uploadedBy,
+      fileId: dto.file_id,
       data: {
         tenant_id: tenantId,
         organization_id: organizationId,
@@ -102,7 +114,6 @@ export class CourseMaterialsService {
         subject_id: dto.subject_id ?? null,
         class_id: dto.class_id ?? null,
         material_type: dto.category ?? 'document',
-        file_url: dto.file_path ?? null,
         external_url: dto.external_url ?? null,
         file_size_bytes:
           dto.file_size !== undefined ? BigInt(dto.file_size) : null,
@@ -110,6 +121,7 @@ export class CourseMaterialsService {
         updated_at: new Date(),
       },
     });
+    return mapCreatedCourseMaterial(created);
   }
 
   async remove(
@@ -151,22 +163,23 @@ export class CourseMaterialsService {
       userId,
       rolesEffectiveInOrganization(roleRows, existing.organization_id),
     );
-    // Bytes FIRST, row second — the same order the LMS route uses on this very
-    // table (lms-materials.controller.ts). Dropping the row first orphans the
-    // object with nothing left pointing at it, so a "deleted" material stayed
-    // readable at its public URL forever. Purging first also fails closed: if
-    // the object cannot be removed this throws and the row survives, leaving a
-    // material that is still visible rather than one that is silently leaked.
-    await removeMaterialStorageObject({
-      client: this.supabase.getClient(),
-      logger: this.logger,
-      fileUrl: existing.file_url,
-      tenantId,
-      materialId: id,
-    });
-    await this.prisma.course_materials.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    // INV-STORAGE-006, one transaction: retire the bound canonical record
+    // with the row (the reaper owns its bytes), purge a legacy object
+    // fail-closed first, and never purge bytes another record owns — the
+    // stored locator was client-supplied on older rows.
+    await this.prisma.$transaction(
+      async (tx) => {
+        await removeMaterialEvidence(
+          tx,
+          { client: this.supabase.getClient(), logger: this.logger },
+          { ...existing, tenant_id: tenantId },
+        );
+        await tx.course_materials.deleteMany({
+          where: { id, tenant_id: tenantId },
+        });
+      },
+      { timeout: 15_000 },
+    );
     return { success: true };
   }
 }

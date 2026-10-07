@@ -2,10 +2,9 @@ import { InternalServerErrorException, Logger } from '@nestjs/common';
 import { assertSafeTenantPath } from '../files/path-safety.helper';
 
 /**
- * Bucket that assignment/submission attachments are uploaded into.
- * Must stay in agreement with STORAGE_BUCKET in
- * assignment-file-uploads.service.ts — the object we destroy here is the object
- * that service created.
+ * Bucket that assignment/submission attachments live in: the canonical upload
+ * lifecycle's `uploads` bucket (INV-STORAGE-006), which is also where the
+ * retired multipart writer put the legacy objects this helper may purge.
  */
 export const ASSIGNMENT_STORAGE_BUCKET = 'uploads';
 
@@ -33,13 +32,18 @@ export interface RemoveAttachmentObjectArgs {
 }
 
 /**
- * Destroy the storage object behind an attachment BEFORE its metadata row is
- * deleted.
+ * Destroy the LEGACY storage object behind an attachment BEFORE its metadata
+ * row is deleted.
  *
- * Why this exists (R-audit F0619): the delete endpoints used to drop only the
- * Prisma row. `assignment_file_uploads` returns a `getPublicUrl` link from the
- * shared `uploads` bucket, so the bytes stayed world-retrievable at the already
- * distributed URL while the API reported the attachment deleted.
+ * Scope (INV-STORAGE-006): attachments now reference a canonical file record
+ * that the delete retires in the same transaction (the retention reaper owns
+ * those bytes). This purge runs only for a record-less key of the retired
+ * multipart writer's exact shape, decided by planEvidenceRemoval.
+ *
+ * Why it exists (R-audit F0619): the delete endpoints used to drop only the
+ * Prisma row. The retired multipart writer handed out a `getPublicUrl` link
+ * from the shared `uploads` bucket, so the bytes stayed world-retrievable at
+ * the already distributed URL while the API reported the attachment deleted.
  *
  * Ordering is deliberate — bytes first, row second:
  *   - bytes-then-row: a failure after the purge leaves a row pointing at a gone

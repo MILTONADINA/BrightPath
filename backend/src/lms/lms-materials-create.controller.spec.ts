@@ -1,14 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ValidationPipe } from '@nestjs/common';
 import { LmsMaterialsCreateController } from './lms-materials-create.controller';
 import { LmsMaterialsCreateService } from './lms-materials-create.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
 
 describe('LmsMaterialsCreateController', () => {
   let controller: LmsMaterialsCreateController;
   const service = {
     create: jest.fn(),
-    uploadFile: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -36,11 +37,40 @@ describe('LmsMaterialsCreateController', () => {
     expect(out).toEqual({ id: 'm1' });
   });
 
-  it('delegates uploadFile with the JWT subject and file', async () => {
-    service.uploadFile.mockResolvedValue({ url: 'https://x/y' });
-    const file = { originalname: 'a.pdf' } as any;
-    const out = await controller.uploadFile(file, req);
-    expect(service.uploadFile).toHaveBeenCalledWith('u1', file);
-    expect(out).toEqual({ url: 'https://x/y' });
+  it('INV-STORAGE-006: the retired multipart upload route is gone', () => {
+    expect(
+      (controller as unknown as Record<string, unknown>).uploadFile,
+    ).toBeUndefined();
+  });
+
+  describe('CreateCourseMaterialDto (INV-STORAGE-006: file by opaque id only)', () => {
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    const validate = (body: unknown) =>
+      pipe.transform(body, { type: 'body', metatype: CreateCourseMaterialDto });
+    const base = { title: 'Notes', material_type: 'document' };
+
+    it('accepts a v4 file_id and a separate external hyperlink', async () => {
+      await expect(
+        validate({
+          ...base,
+          file_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+          external_url: 'https://www.youtube.com/watch?v=x',
+        }),
+      ).resolves.toMatchObject({
+        file_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+      });
+    });
+
+    it.each([
+      ['a client-supplied file_url', { file_url: 't1/documents/victim.pdf' }],
+      ['a storage path as file_id', { file_id: 't1/document/2026/x.pdf' }],
+      ['a malformed file_id', { file_id: 'not-a-uuid' }],
+    ])('rejects %s', async (_label, extra) => {
+      await expect(validate({ ...base, ...extra })).rejects.toThrow();
+    });
   });
 });

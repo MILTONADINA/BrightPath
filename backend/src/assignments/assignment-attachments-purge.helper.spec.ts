@@ -12,6 +12,7 @@ describe('purgeAssignmentAttachments', () => {
 
   let findMany: jest.Mock;
   let deleteMany: jest.Mock;
+  let fileRecords: { updateMany: jest.Mock; findFirst: jest.Mock };
   let remove: jest.Mock;
   let from: jest.Mock;
   let logger: Logger;
@@ -20,6 +21,11 @@ describe('purgeAssignmentAttachments', () => {
   beforeEach(() => {
     findMany = jest.fn().mockResolvedValue(FILES);
     deleteMany = jest.fn().mockResolvedValue({ count: FILES.length });
+    // INV-STORAGE-006: no canonical record claims these legacy-shape keys.
+    fileRecords = {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      findFirst: jest.fn().mockResolvedValue(null),
+    };
     remove = jest.fn().mockResolvedValue({ error: null });
     from = jest.fn().mockReturnValue({ remove });
     logger = new Logger('test');
@@ -32,7 +38,10 @@ describe('purgeAssignmentAttachments', () => {
 
   const run = () =>
     purgeAssignmentAttachments({
-      prisma: { assignment_files: { findMany, deleteMany } } as any,
+      prisma: {
+        assignment_files: { findMany, deleteMany },
+        file_records: fileRecords,
+      } as any,
       client: { storage: { from } },
       logger,
       assignmentId: ASSIGNMENT,
@@ -72,15 +81,43 @@ describe('purgeAssignmentAttachments', () => {
     );
   });
 
-  it('stops at the first bad key rather than removing the rest of the batch', async () => {
+  it('INV-STORAGE-006: never purges a foreign key; it keeps those bytes and still purges the legacy objects', async () => {
     findMany.mockResolvedValue([
       { id: 'file-x', file_path: 'tenant-2/assignments/a-1/victim.pdf' },
       ...FILES,
     ]);
+    const warn = jest.spyOn(logger, 'warn');
 
-    await expect(run()).rejects.toBeInstanceOf(InternalServerErrorException);
+    await expect(run()).resolves.toBe(2);
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(remove).not.toHaveBeenCalledWith([
+      'tenant-2/assignments/a-1/victim.pdf',
+    ]);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('ATTACHMENT_BYTES_KEPT'),
+    );
+    expect(deleteMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('INV-STORAGE-006: retires a bound canonical record in the delete transaction instead of purging its bytes', async () => {
+    findMany.mockResolvedValue([
+      { id: 'file-c', file_path: 'tenant-1/assignment/2026/canonical.pdf' },
+    ]);
+    fileRecords.updateMany.mockResolvedValue({ count: 1 });
+
+    await run();
+
+    expect(fileRecords.updateMany).toHaveBeenCalledWith({
+      where: {
+        tenant_id: TENANT,
+        path: 'tenant-1/assignment/2026/canonical.pdf',
+        deleted_at: null,
+        OR: [{ entity_type: 'assignment', entity_id: ASSIGNMENT }],
+      },
+      data: { deleted_at: expect.any(Date) },
+    });
     expect(remove).not.toHaveBeenCalled();
-    expect(deleteMany).not.toHaveBeenCalled();
+    expect(deleteMany).toHaveBeenCalledTimes(1);
   });
 
   it('is a no-op against storage when the assignment has no attachments', async () => {

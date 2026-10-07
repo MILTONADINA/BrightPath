@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { PrismaService } from '../prisma/prisma.service';
+import { PendingMigrationException } from '../common/pending-schema.helper';
 import {
   classifyConversationRelationshipTargets,
   assertConversationTenantPolicy,
@@ -105,19 +106,136 @@ describe('message relationship-policy edge contracts', () => {
 });
 
 describe('message attachment and query edges', () => {
-  it('keeps malformed external URLs as legacy links instead of treating them as files', async () => {
+  it('refuses a URL that is not a signed BrightPath file URL instead of storing it as evidence (INV-AUTHZ-030)', async () => {
+    const prisma = { file_records: { findFirst: jest.fn() } };
+    for (const attachmentUrl of [
+      'not a URL',
+      'https://evil.example/storage/v1/object/public/uploads/tenant-2/x.jpg',
+      'https://project.supabase.co/storage/v1/object/sign/other-bucket/x.jpg',
+    ]) {
+      await expect(
+        durableMessageAttachments(
+          prisma as unknown as PrismaService,
+          { attachmentUrl },
+          'client-message-1',
+          'tenant-1',
+          'sender-1',
+        ),
+      ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
+    }
+    expect(prisma.file_records.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('resolves attachmentFileId against the sender-owned confirmed chat file only', async () => {
+    const findFirst = jest
+      .fn()
+      .mockResolvedValueOnce({
+        id: 'file-1',
+        path: 'tenant-1/chat_attachment/2026/a.jpg',
+      })
+      .mockResolvedValueOnce(null);
+    const prisma = { file_records: { findFirst } } as unknown as PrismaService;
     await expect(
       durableMessageAttachments(
-        {} as PrismaService,
-        'not a URL',
+        prisma,
+        { attachmentFileId: 'file-1' },
         'client-message-1',
         'tenant-1',
         'sender-1',
       ),
     ).resolves.toEqual({
       clientMessageId: 'client-message-1',
-      url: 'not a URL',
+      fileId: 'file-1',
+      path: 'tenant-1/chat_attachment/2026/a.jpg',
     });
+    expect(findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'file-1',
+        tenant_id: 'tenant-1',
+        uploaded_by: 'sender-1',
+        category: 'chat_attachment',
+        ingest_state: 'usable',
+        deleted_at: null,
+      },
+      select: { id: true, path: true },
+    });
+    await expect(
+      durableMessageAttachments(
+        prisma,
+        { attachmentFileId: 'file-2' },
+        'client-message-1',
+        'tenant-1',
+        'sender-1',
+      ),
+    ).rejects.toMatchObject({ code: 'FILE.NOT_FOUND' });
+  });
+
+  it('refuses to attach a file that is not USABLE — quarantined bytes are never evidence (INV-STORAGE-004)', async () => {
+    const findFirst = jest.fn(
+      async ({ where }: { where: Record<string, unknown> }) =>
+        where.ingest_state === 'usable' ? null : { id: 'file-q', path: 'p' },
+    );
+    await expect(
+      durableMessageAttachments(
+        { file_records: { findFirst } } as unknown as PrismaService,
+        { attachmentFileId: 'file-q' },
+        'client-message-1',
+        'tenant-1',
+        'sender-1',
+      ),
+    ).rejects.toMatchObject({ code: 'FILE.NOT_FOUND' });
+    expect(findFirst.mock.calls[0][0].where.ingest_state).toBe('usable');
+  });
+
+  it('fails closed with a 503 naming the lifecycle migration when its columns are absent', async () => {
+    const p2022 = Object.assign(new Error('column does not exist'), {
+      code: 'P2022',
+    });
+    const prisma = {
+      file_records: { findFirst: jest.fn().mockRejectedValue(p2022) },
+    } as unknown as PrismaService;
+    await expect(
+      durableMessageAttachments(
+        prisma,
+        { attachmentFileId: 'file-1' },
+        'c',
+        't',
+        's',
+      ),
+    ).rejects.toBeInstanceOf(PendingMigrationException);
+    await expect(
+      freshMessageAttachmentUrl(
+        prisma,
+        { getSignedDownloadUrl: jest.fn() } as never,
+        { fileId: 'file-1' },
+        't',
+      ),
+    ).rejects.toBeInstanceOf(PendingMigrationException);
+  });
+
+  it('returns only the client id when no attachment reference is supplied', async () => {
+    await expect(
+      durableMessageAttachments(
+        {} as PrismaService,
+        {},
+        'client-message-1',
+        'tenant-1',
+        'sender-1',
+      ),
+    ).resolves.toEqual({ clientMessageId: 'client-message-1' });
+  });
+
+  it('still echoes a legacy stored external link on read without re-resolving it', async () => {
+    const storage = { getSignedDownloadUrl: jest.fn() };
+    await expect(
+      freshMessageAttachmentUrl(
+        {} as PrismaService,
+        storage as never,
+        { url: 'https://legacy.example/link.pdf' },
+        'tenant-1',
+      ),
+    ).resolves.toBe('https://legacy.example/link.pdf');
+    expect(storage.getSignedDownloadUrl).not.toHaveBeenCalled();
   });
 
   it('returns no signed URL when the durable file record disappeared', async () => {

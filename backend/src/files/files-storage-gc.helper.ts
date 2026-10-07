@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertSafeTenantPath } from './path-safety.helper';
+import { FileIngestState } from './file-ingest-state';
 
 /**
  * Storage garbage collection for deleted `file_records`.
@@ -99,7 +100,14 @@ export async function purgeStoredObject(
     // was deleted yields a second row over the SAME object. tenant_id is in the
     // WHERE because Prisma runs as service_role and bypasses RLS.
     const stillReferenced = await prisma.file_records.findFirst({
-      where: { tenant_id: tenantId, path, deleted_at: null },
+      where: {
+        tenant_id: tenantId,
+        path,
+        deleted_at: null,
+        // A REJECTED row keeps its metadata for the uploader only; its bytes
+        // were removed at rejection and it never pins the object.
+        NOT: { ingest_state: FileIngestState.REJECTED },
+      },
       select: { id: true },
     });
     if (stillReferenced) {
@@ -243,7 +251,15 @@ export async function purgeExpiredFileObjects(args: {
     const rows: Array<{ id: string; path: string; tenant_id: string }> =
       await prisma.file_records.findMany({
         where: {
-          deleted_at: { not: null, lt: cutoff },
+          // Soft-deleted rows past retention, plus INV-STORAGE-004 REJECTED
+          // rows whose uploader-visible metadata has outlived the same window.
+          OR: [
+            { deleted_at: { not: null, lt: cutoff } },
+            {
+              ingest_state: FileIngestState.REJECTED,
+              scanned_at: { lt: cutoff },
+            },
+          ],
           ...(cursor ? { id: { gt: cursor } } : {}),
         },
         select: { id: true, path: true, tenant_id: true },

@@ -3,6 +3,31 @@ import { NotFoundException } from '@nestjs/common';
 import { CourseMaterialsService } from './course-materials.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { FilesScanService } from '../files/files-scan.service';
+import { FileIngestState } from '../files/file-ingest-state';
+
+const D = new Date('2026-01-01T00:00:00.000Z');
+const materialRow = (over: Record<string, unknown> = {}) => ({
+  id: 'mat-1',
+  tenant_id: 'tenant-1',
+  organization_id: 'org-1',
+  course_id: null,
+  subject_id: null,
+  class_id: null,
+  title: 'Notes',
+  description: null,
+  material_type: 'document',
+  file_url: null,
+  external_url: null,
+  file_size_bytes: null,
+  duration_seconds: null,
+  uploaded_by: 'user-1',
+  visibility: 'private',
+  display_order: null,
+  created_at: D,
+  updated_at: D,
+  ...over,
+});
 
 /**
  * Foreign-key tenant guards on CourseMaterialsService.create.
@@ -32,7 +57,23 @@ describe('CourseMaterialsService FK tenant guards', () => {
       findFirst: jest.fn(),
       deleteMany: jest.fn(),
     },
+    file_records: { findFirst: jest.fn(), updateMany: jest.fn() },
+    $transaction: jest.fn(),
   };
+  // In the delete transaction course_materials.findFirst is only the
+  // legacy-purge probe ("another material still references this object?"),
+  // kept apart from the lookup stub. Default: no other material.
+  const otherMaterialProbe = jest.fn().mockResolvedValue(null);
+  mockPrisma.$transaction.mockImplementation(
+    (fn: (tx: unknown) => unknown, _opts?: unknown) =>
+      fn({
+        ...mockPrisma,
+        course_materials: {
+          ...mockPrisma.course_materials,
+          findFirst: otherMaterialProbe,
+        },
+      }),
+  );
 
   const COURSE = '11111111-1111-1111-1111-111111111111';
   const SUBJECT = '22222222-2222-2222-2222-222222222222';
@@ -47,6 +88,10 @@ describe('CourseMaterialsService FK tenant guards', () => {
         // service now needs a storage client. SupabaseModule is @Global() in
         // the app; an isolated TestingModule must provide it explicitly.
         { provide: SupabaseService, useValue: mockSupabase },
+        {
+          provide: FilesScanService,
+          useValue: { reconcileFile: jest.fn() },
+        },
       ],
     }).compile();
     service = module.get(CourseMaterialsService);
@@ -54,6 +99,9 @@ describe('CourseMaterialsService FK tenant guards', () => {
       { role: 'teacher', organization_id: 'org-1' },
     ]);
     mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+    // INV-STORAGE-006: no canonical record claims a key unless a test says.
+    mockPrisma.file_records.findFirst.mockResolvedValue(null);
+    mockPrisma.file_records.updateMany.mockResolvedValue({ count: 0 });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -103,7 +151,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
       id: CLASS,
       organization_id: 'org-1',
     });
-    mockPrisma.course_materials.create.mockResolvedValue({ id: 'mat-1' });
+    mockPrisma.course_materials.create.mockResolvedValue(materialRow());
 
     await expect(
       service.create(
@@ -116,7 +164,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
         'tenant-1',
         'user-1',
       ),
-    ).resolves.toEqual({ id: 'mat-1' });
+    ).resolves.toMatchObject({ id: 'mat-1', file_url: null, has_file: false });
 
     for (const [model, id] of [
       [mockPrisma.courses, COURSE],
@@ -155,7 +203,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
         organization_id: 'org-1',
         uploaded_by: 'user-1',
         file_url:
-          'https://example.supabase.co/storage/v1/object/public/uploads/tenant-1/mat-1.pdf',
+          'https://example.supabase.co/storage/v1/object/public/uploads/tenant-1/lms-materials/uuid-mat-1.pdf',
       });
       mockPrisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
 
@@ -180,7 +228,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
         organization_id: 'org-1',
         uploaded_by: 'user-1',
         file_url:
-          'https://example.supabase.co/storage/v1/object/public/uploads/tenant-1/mat-1.pdf',
+          'https://example.supabase.co/storage/v1/object/public/uploads/tenant-1/lms-materials/uuid-mat-1.pdf',
       });
 
       await expect(
@@ -188,6 +236,94 @@ describe('CourseMaterialsService FK tenant guards', () => {
       ).rejects.toThrow();
       // A visible material beats a silently leaked one.
       expect(mockPrisma.course_materials.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('INV-STORAGE-006: never purges a client-supplied locator outside the legacy shape', async () => {
+      storageRemove.mockClear();
+      mockPrisma.course_materials.findFirst.mockResolvedValue({
+        id: 'mat-1',
+        organization_id: 'org-1',
+        uploaded_by: 'user-1',
+        file_url: 'tenant-1/documents/uuid-hr-record.pdf',
+      });
+      mockPrisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
+      await service.remove('mat-1', 'tenant-1', 'user-1', ['admin']);
+      expect(storageRemove).not.toHaveBeenCalled();
+      expect(mockPrisma.course_materials.deleteMany).toHaveBeenCalled();
+    });
+
+    it('INV-STORAGE-006: retires the bound canonical record with the row', async () => {
+      storageRemove.mockClear();
+      mockPrisma.course_materials.findFirst.mockResolvedValue({
+        id: 'mat-1',
+        organization_id: 'org-1',
+        uploaded_by: 'user-1',
+        file_url: 'tenant-1/document/2026/0f0e.pdf',
+      });
+      mockPrisma.file_records.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
+      await service.remove('mat-1', 'tenant-1', 'user-1', ['admin']);
+      expect(mockPrisma.file_records.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { deleted_at: expect.any(Date) } }),
+      );
+      expect(storageRemove).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('create with a file (INV-STORAGE-006)', () => {
+    const FILE_ID = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
+    const usable = {
+      id: FILE_ID,
+      tenant_id: 'tenant-1',
+      path: 'tenant-1/document/2026/0f0e.pdf',
+      file_name: 'notes.pdf',
+      mime_type: 'application/pdf',
+      size_bytes: BigInt(4096),
+      object_etag: '"e"',
+      ingest_state: FileIngestState.USABLE,
+      scan_attempts: 1,
+      scan_started_at: null,
+    };
+
+    it("binds the caller's usable document upload and stores only the server-held key", async () => {
+      mockPrisma.courses.findFirst.mockResolvedValue({ id: COURSE });
+      mockPrisma.file_records.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(usable);
+      mockPrisma.file_records.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.course_materials.create.mockResolvedValue(
+        materialRow({ file_url: usable.path, file_size_bytes: BigInt(4096) }),
+      );
+
+      const out = await service.create(
+        { title: 'Notes', course_id: COURSE, file_id: FILE_ID },
+        'tenant-1',
+        'user-1',
+      );
+
+      const data = mockPrisma.course_materials.create.mock.calls[0][0].data;
+      expect(data.file_url).toBe(usable.path);
+      expect(data.file_size_bytes).toBe(BigInt(4096));
+      expect(mockPrisma.file_records.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { entity_type: 'course_material', entity_id: 'mat-1' },
+        }),
+      );
+      expect(out).toMatchObject({ file_url: null, has_file: true });
+      expect(JSON.stringify(out)).not.toContain(usable.path);
+    });
+
+    it("never accepts someone else's upload", async () => {
+      mockPrisma.courses.findFirst.mockResolvedValue({ id: COURSE });
+      mockPrisma.file_records.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(
+          { title: 'Notes', course_id: COURSE, file_id: FILE_ID },
+          'tenant-1',
+          'user-1',
+        ),
+      ).rejects.toMatchObject({ code: 'FILE.NOT_FOUND' });
+      expect(mockPrisma.course_materials.create).not.toHaveBeenCalled();
     });
   });
 });

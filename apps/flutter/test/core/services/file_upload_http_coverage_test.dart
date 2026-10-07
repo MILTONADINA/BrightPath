@@ -19,6 +19,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/services/file_upload_http.dart';
+import 'package:brightpath/core/services/file_upload_http_read.dart';
 import 'package:brightpath/core/services/file_upload_models.dart';
 
 import '../../helpers/fake_secure_storage.dart';
@@ -110,19 +111,61 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
+  // confirmUpload — INV-STORAGE-005 identifier contract
+  // -------------------------------------------------------------------------
+  group('FileUploadHttp.confirmUpload identifiers', () {
+    test('a legacy row confirms by path only, sending no reservationId',
+        () async {
+      final api = _ConfigurableApiClient(
+        postBodies: {
+          '/files/confirm': {'id': 'legacy-file'},
+        },
+      );
+      final http = FileUploadHttp(api);
+      expect(
+        await http.confirmUpload(path: 'tenant/legacy.jpg', category: 'avatar'),
+        'legacy-file',
+      );
+      final sent = api.postCalls.single.value as Map<String, dynamic>;
+      expect(sent['path'], 'tenant/legacy.jpg');
+      expect(sent.containsKey('reservationId'), isFalse);
+    });
+
+    test('refuses both or neither identifier before any request', () async {
+      final api = _ConfigurableApiClient(postBodies: {});
+      final http = FileUploadHttp(api);
+      expect(
+        () => http.confirmUpload(
+          reservationId: 'r',
+          path: 'p',
+          category: 'avatar',
+        ),
+        throwsA(isA<FileUploadException>()),
+      );
+      expect(
+        () => http.confirmUpload(category: 'avatar'),
+        throwsA(isA<FileUploadException>()),
+      );
+      expect(api.postCalls, isEmpty);
+    });
+  });
+
+  // -------------------------------------------------------------------------
   // requestPresignedUrl — success branches
   // -------------------------------------------------------------------------
   group('FileUploadHttp.requestPresignedUrl', () {
     test('returns the inner `data` payload when wrapped', () async {
-      final api = _ConfigurableApiClient(postBodies: {
-        '/files/upload-url': {
-          'data': {
-            'uploadUrl': 'https://storage.example.com/put',
-            'path': 'tenant-1/avatar/2026/abc.jpg',
-            'extra': 'kept',
+      final api = _ConfigurableApiClient(
+        postBodies: {
+          '/files/upload-url': {
+            'data': {
+              'reservationId': 'reservation-abc',
+              'uploadUrl': 'https://storage.example.com/put',
+              'extra': 'kept',
+            },
           },
         },
-      },);
+      );
       final http = FileUploadHttp(api);
 
       final payload = await http.requestPresignedUrl(
@@ -133,17 +176,19 @@ void main() {
       );
 
       expect(payload['uploadUrl'], 'https://storage.example.com/put');
-      expect(payload['path'], 'tenant-1/avatar/2026/abc.jpg');
+      expect(payload['reservationId'], 'reservation-abc');
       expect(payload['extra'], 'kept');
     });
 
     test('returns top-level body when there is no `data` wrapper', () async {
-      final api = _ConfigurableApiClient(postBodies: {
-        '/files/upload-url': {
-          'uploadUrl': 'https://storage.example.com/put2',
-          'path': 'tenant-1/document/2026/def.pdf',
+      final api = _ConfigurableApiClient(
+        postBodies: {
+          '/files/upload-url': {
+            'reservationId': 'reservation-def',
+            'uploadUrl': 'https://storage.example.com/put2',
+          },
         },
-      },);
+      );
       final http = FileUploadHttp(api);
 
       final payload = await http.requestPresignedUrl(
@@ -154,14 +199,16 @@ void main() {
       );
 
       expect(payload['uploadUrl'], 'https://storage.example.com/put2');
-      expect(payload['path'], 'tenant-1/document/2026/def.pdf');
+      expect(payload['reservationId'], 'reservation-def');
     });
 
     test('sends the exact RequestUploadUrlDto shape (no stray fields)',
         () async {
-      final api = _ConfigurableApiClient(postBodies: {
-        '/files/upload-url': {'uploadUrl': 'u', 'path': 'p'},
-      },);
+      final api = _ConfigurableApiClient(
+        postBodies: {
+          '/files/upload-url': {'uploadUrl': 'u', 'reservationId': 'r'},
+        },
+      );
       final http = FileUploadHttp(api);
 
       await http.requestPresignedUrl(
@@ -185,9 +232,11 @@ void main() {
     // requestPresignedUrl — failure branches
     // -----------------------------------------------------------------------
     test('throws when response body is null', () async {
-      final api = _ConfigurableApiClient(postBodies: {
-        '/files/upload-url': null,
-      },);
+      final api = _ConfigurableApiClient(
+        postBodies: {
+          '/files/upload-url': null,
+        },
+      );
       final http = FileUploadHttp(api);
 
       expect(
@@ -208,9 +257,11 @@ void main() {
     });
 
     test('throws when uploadUrl is missing', () async {
-      final api = _ConfigurableApiClient(postBodies: {
-        '/files/upload-url': {'path': 'p-only'},
-      },);
+      final api = _ConfigurableApiClient(
+        postBodies: {
+          '/files/upload-url': {'reservationId': 'r-only'},
+        },
+      );
       final http = FileUploadHttp(api);
 
       expect(
@@ -224,16 +275,18 @@ void main() {
           isA<FileUploadException>().having(
             (e) => e.message,
             'message',
-            contains('missing uploadUrl or path'),
+            contains('missing uploadUrl or reservationId'),
           ),
         ),
       );
     });
 
-    test('throws when path is missing', () async {
-      final api = _ConfigurableApiClient(postBodies: {
-        '/files/upload-url': {'uploadUrl': 'u-only'},
-      },);
+    test('throws when reservationId is missing', () async {
+      final api = _ConfigurableApiClient(
+        postBodies: {
+          '/files/upload-url': {'uploadUrl': 'u-only'},
+        },
+      );
       final http = FileUploadHttp(api);
 
       expect(
@@ -248,9 +301,12 @@ void main() {
     });
 
     test('wraps DioException into FileUploadException', () async {
-      final api = _ConfigurableApiClient(postErrors: {
-        '/files/upload-url': _dioError('/files/upload-url', message: 'timeout'),
-      },);
+      final api = _ConfigurableApiClient(
+        postErrors: {
+          '/files/upload-url':
+              _dioError('/files/upload-url', message: 'timeout'),
+        },
+      );
       final http = FileUploadHttp(api);
 
       expect(
@@ -277,42 +333,50 @@ void main() {
   group('FileUploadHttp.confirmUpload', () {
     test('returns id from wrapped `data` payload and sends path+category',
         () async {
-      final api = _ConfigurableApiClient(postBodies: {
-        '/files/confirm': {
-          'data': {'id': 'file-123', 'path': 'p'},
+      final api = _ConfigurableApiClient(
+        postBodies: {
+          '/files/confirm': {
+            'data': {'id': 'file-123', 'path': 'p'},
+          },
         },
-      },);
+      );
       final http = FileUploadHttp(api);
 
       final id = await http.confirmUpload(
-        path: 'tenant-1/avatar/2026/abc.jpg',
+        reservationId: 'reservation-abc',
         category: 'avatar',
       );
       expect(id, 'file-123');
 
       final sent = api.postCalls.single.value as Map<String, dynamic>;
-      expect(sent['path'], 'tenant-1/avatar/2026/abc.jpg');
+      expect(sent['reservationId'], 'reservation-abc');
+      expect(sent.containsKey('path'), isFalse);
       expect(sent['category'], 'avatar');
     });
 
     test('returns id from unwrapped top-level body', () async {
-      final api = _ConfigurableApiClient(postBodies: {
-        '/files/confirm': {'id': 'f2'},
-      },);
+      final api = _ConfigurableApiClient(
+        postBodies: {
+          '/files/confirm': {'id': 'f2'},
+        },
+      );
       final http = FileUploadHttp(api);
 
-      final id = await http.confirmUpload(path: 'p', category: 'document');
+      final id =
+          await http.confirmUpload(reservationId: 'r', category: 'document');
       expect(id, 'f2');
     });
 
     test('throws when response body is null', () async {
-      final api = _ConfigurableApiClient(postBodies: {
-        '/files/confirm': null,
-      },);
+      final api = _ConfigurableApiClient(
+        postBodies: {
+          '/files/confirm': null,
+        },
+      );
       final http = FileUploadHttp(api);
 
       expect(
-        () => http.confirmUpload(path: 'p', category: 'avatar'),
+        () => http.confirmUpload(reservationId: 'r', category: 'avatar'),
         throwsA(
           isA<FileUploadException>().having(
             (e) => e.message,
@@ -324,13 +388,15 @@ void main() {
     });
 
     test('throws when id is missing', () async {
-      final api = _ConfigurableApiClient(postBodies: {
-        '/files/confirm': {'somethingElse': true},
-      },);
+      final api = _ConfigurableApiClient(
+        postBodies: {
+          '/files/confirm': {'somethingElse': true},
+        },
+      );
       final http = FileUploadHttp(api);
 
       expect(
-        () => http.confirmUpload(path: 'p', category: 'avatar'),
+        () => http.confirmUpload(reservationId: 'r', category: 'avatar'),
         throwsA(
           isA<FileUploadException>().having(
             (e) => e.message,
@@ -342,13 +408,15 @@ void main() {
     });
 
     test('wraps DioException into FileUploadException', () async {
-      final api = _ConfigurableApiClient(postErrors: {
-        '/files/confirm': _dioError('/files/confirm', message: 'reset'),
-      },);
+      final api = _ConfigurableApiClient(
+        postErrors: {
+          '/files/confirm': _dioError('/files/confirm', message: 'reset'),
+        },
+      );
       final http = FileUploadHttp(api);
 
       expect(
-        () => http.confirmUpload(path: 'p', category: 'avatar'),
+        () => http.confirmUpload(reservationId: 'r', category: 'avatar'),
         throwsA(
           isA<FileUploadException>().having(
             (e) => e.message,
@@ -365,30 +433,40 @@ void main() {
   // -------------------------------------------------------------------------
   group('FileUploadHttp.fetchSignedUrl', () {
     test('returns signedUrl from wrapped `data`', () async {
-      final api = _ConfigurableApiClient(getBodies: {
-        '/files/file-1': {
-          'data': {'signedUrl': 'https://cdn.example.com/signed.jpg'},
+      final api = _ConfigurableApiClient(
+        getBodies: {
+          '/files/file-1': {
+            'data': {'signedUrl': 'https://cdn.example.com/signed.jpg'},
+          },
         },
-      },);
+      );
       final http = FileUploadHttp(api);
-      expect(await http.fetchSignedUrl('file-1'),
-          'https://cdn.example.com/signed.jpg',);
+      expect(
+        await http.fetchSignedUrl('file-1'),
+        'https://cdn.example.com/signed.jpg',
+      );
       expect(api.getCalls.single, '/files/file-1');
     });
 
     test('falls back to url when signedUrl absent', () async {
-      final api = _ConfigurableApiClient(getBodies: {
-        '/files/file-2': {'url': 'https://cdn.example.com/plain.png'},
-      },);
+      final api = _ConfigurableApiClient(
+        getBodies: {
+          '/files/file-2': {'url': 'https://cdn.example.com/plain.png'},
+        },
+      );
       final http = FileUploadHttp(api);
-      expect(await http.fetchSignedUrl('file-2'),
-          'https://cdn.example.com/plain.png',);
+      expect(
+        await http.fetchSignedUrl('file-2'),
+        'https://cdn.example.com/plain.png',
+      );
     });
 
     test('returns empty string when neither url is present', () async {
-      final api = _ConfigurableApiClient(getBodies: {
-        '/files/file-3': {'id': 'file-3'},
-      },);
+      final api = _ConfigurableApiClient(
+        getBodies: {
+          '/files/file-3': {'id': 'file-3'},
+        },
+      );
       final http = FileUploadHttp(api);
       expect(await http.fetchSignedUrl('file-3'), '');
     });
@@ -399,10 +477,69 @@ void main() {
       expect(await http.fetchSignedUrl('file-4'), '');
     });
 
+    // INV-STORAGE-004: the read reports the ingest state; a URL exists only
+    // for a usable file. Not-ready is retryable, rejected is terminal.
+    test('returns the signed URL of a usable file', () async {
+      final api = _ConfigurableApiClient(
+        getBodies: {
+          '/files/usable': {
+            'data': {
+              'ingestState': 'usable',
+              'signedUrl': 'https://cdn.example.com/usable.jpg',
+            },
+          },
+        },
+      );
+      expect(
+        await FileUploadHttp(api).fetchSignedUrl('usable'),
+        'https://cdn.example.com/usable.jpg',
+      );
+    });
+
+    for (final state in ['quarantined', 'scan_pending']) {
+      test('throws the retryable FileUploadNotReadyException while $state',
+          () async {
+        final api = _ConfigurableApiClient(
+          getBodies: {
+            '/files/pending': {
+              'data': {'ingestState': state},
+            },
+          },
+        );
+        await expectLater(
+          FileUploadHttp(api).fetchSignedUrl('pending'),
+          throwsA(
+            isA<FileUploadNotReadyException>().having(
+              (e) => e,
+              'is not terminal',
+              isNot(isA<FileUploadNonRetryableException>()),
+            ),
+          ),
+        );
+      });
+    }
+
+    test('throws the terminal FileUploadRejectedException for a rejected file',
+        () async {
+      final api = _ConfigurableApiClient(
+        getBodies: {
+          '/files/rejected': {
+            'data': {'ingestState': 'rejected'},
+          },
+        },
+      );
+      await expectLater(
+        FileUploadHttp(api).fetchSignedUrl('rejected'),
+        throwsA(isA<FileUploadNonRetryableException>()),
+      );
+    });
+
     test('wraps DioException into FileUploadException', () async {
-      final api = _ConfigurableApiClient(getErrors: {
-        '/files/file-5': _dioError('/files/file-5', message: 'gone'),
-      },);
+      final api = _ConfigurableApiClient(
+        getErrors: {
+          '/files/file-5': _dioError('/files/file-5', message: 'gone'),
+        },
+      );
       final http = FileUploadHttp(api);
       expect(
         () => http.fetchSignedUrl('file-5'),

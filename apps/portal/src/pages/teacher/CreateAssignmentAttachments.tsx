@@ -18,16 +18,19 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import Box from "@mui/material/Box";
+import type { AssignmentFile } from "@/types/evidence-file";
 
 interface CreateAssignmentAttachmentsProps {
   isEditMode: boolean;
-  existingAssignment: { files?: { id: string; file_name: string; file_url?: string; storage_path: string }[] } | undefined;
+  /** GET /assignments/:id attachments (INV-STORAGE-006 read views). */
+  existingAssignment: { files?: AssignmentFile[] } | null | undefined;
   uploadedFiles: File[];
   getRootProps: () => Record<string, unknown>;
   getInputProps: () => Record<string, unknown>;
   isDragActive: boolean;
   removeUploadedFile: (index: number) => void;
-  handleDeleteExistingFile: (fileId: string, storagePath: string) => Promise<void>;
+  /** Deletes the attachment row by its id; the backend owns the bytes. */
+  handleDeleteExistingFile: (attachmentId: string) => Promise<void>;
 }
 
 export function CreateAssignmentAttachments({
@@ -55,22 +58,24 @@ export function CreateAssignmentAttachments({
           existingAssignment.files.length > 0 && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Existing Files</Label>
-              {existingAssignment.files.map((file) => (
+              {existingAssignment.files.map((file, index) => (
                 <Box
-                  key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  key={file.id ?? file.fileId ?? index} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <InsertDriveFileIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.file_name}</Box>
+                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.name}</Box>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    {/* url is a short-lived capability, null while the file may not be served. */}
                     <Button
                       type="button"
                       size="sm"
                       variant="ghost"
-                      aria-label={`Download ${file.file_name}`}
-                      onClick={() =>
-                        window.open(file.file_url || "", "_blank")
-                      }
+                      aria-label={`Download ${file.name}`}
+                      disabled={!file.url}
+                      onClick={() => {
+                        if (file.url) window.open(file.url, "_blank", "noopener,noreferrer");
+                      }}
                     >
                       <DownloadIcon sx={{ height: 16, width: 16 }} />
                     </Button>
@@ -78,14 +83,12 @@ export function CreateAssignmentAttachments({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      aria-label={`Delete ${file.file_name}`}
+                      aria-label={`Delete ${file.name}`}
                       sx={{ color: 'error.main' }}
-                      onClick={() =>
-                        handleDeleteExistingFile(
-                          file.id,
-                          file.storage_path
-                        )
-                      }
+                      disabled={!file.id}
+                      onClick={() => {
+                        if (file.id) void handleDeleteExistingFile(file.id);
+                      }}
                     >
                       <DeleteIcon sx={{ height: 16, width: 16 }} />
                     </Button>
@@ -138,7 +141,7 @@ export function CreateAssignmentAttachments({
             </Box>
           )}
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
-            PDF, Word, Images (max 10MB each)
+            PDF, Word, Excel, PowerPoint or images (max 10MB each)
           </Box>
         </div>
       </CardContent>

@@ -46,9 +46,8 @@ export type Receipt = Payment & { receipt_number: string };
 // ============================================
 export type Assignment = Database['public']['Tables']['lms_assignments']['Row'];
 export type AssignmentSubmission = Database['public']['Tables']['assignment_submissions']['Row'];
-// Assignment/Submission files are embedded in the main tables as JSON/attachments
-export type AssignmentFile = { name: string; url: string; type: string; size: number };
-export type SubmissionFile = { name: string; url: string; type: string; size: number };
+// Attachment read shapes (INV-STORAGE-006) — see ./evidence-file.ts.
+export type { AssignmentFile, SubmissionFile } from './evidence-file';
 
 // Assignment status types
 export type AssignmentStatus = 'draft' | 'published' | 'closed' | 'archived';

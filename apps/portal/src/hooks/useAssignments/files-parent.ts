@@ -20,10 +20,9 @@ export function useUploadAssignmentFile() {
 
       await requirePermission(profile.id, "update", "assignments", assignmentId);
 
-      // Real backend presigned-URL flow (POST /files/upload-url → PUT → POST
-      // /files/confirm). The confirm step associates the file with the parent
-      // assignment via entityType/entityId — no dead /storage/upload or
-      // /files/record route is involved.
+      // INV-STORAGE-006: canonical presigned flow (POST /files/upload-url →
+      // PUT → POST /files/confirm), then POST /assignments/:id/files attaches
+      // the opaque file id once the backend inspection made it usable.
       const result = await assignmentsApi.uploadFileToStorage(
         file,
         "assignment",
@@ -56,8 +55,8 @@ export function useUploadSubmissionFile() {
 
       await requirePermission(profile.id, "update", "assignment_submissions", submissionId);
 
-      // Real backend presigned-URL flow; the confirm step associates the file
-      // with the parent submission via entityType/entityId.
+      // INV-STORAGE-006: canonical presigned flow, then the opaque file id is
+      // attached to the submission (POST /assignments/submissions/:id/files).
       const result = await assignmentsApi.uploadFileToStorage(
         file,
         "submission",

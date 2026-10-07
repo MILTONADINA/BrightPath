@@ -5709,7 +5709,12 @@ persistent credential through the cookie it cannot read.
 `backend/src/auth/bff-request-intake.refusal.spec.ts`,
 `backend/src/onboarding/invitation-ceremony.service.spec.ts` and
 `backend/src/onboarding/invitation-ceremony.http.spec.ts`, collected by the
-backend Jest suite and the canonical backend battery of gate `[28]`. The real-PostgreSQL proof lands with its own suite.
+backend Jest suite and the canonical backend battery of gate `[28]`. On real
+PostgreSQL 17, `backend/src/auth/bff-ceremony.postgres.integration.spec.ts`
+drives the routes through two independent application instances over the
+canonical applied schema, including concurrent double redemption, an expiry race
+held on a row lock, origin and purpose confusion, supersession, mailbox swap and
+rate limits, and is executed and floored by gate `[17]`.
 
 **Limits:** Anti-enumeration TIMING of the recovery request, the throttle budgets
 behind a shared school NAT and the `/api` rewrite's client-address forwarding are

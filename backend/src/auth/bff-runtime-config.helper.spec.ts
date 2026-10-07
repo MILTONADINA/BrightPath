@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   BFF_ENV,
   isBffWebSessionEnabled,
@@ -144,5 +146,28 @@ describe('BFF server-owned runtime configuration', () => {
     }
     expect(message).toContain(BFF_ENV.providerApiKey);
     expect(message).not.toContain('canary');
+  });
+
+  it('documents every variable in backend/.env.example without enabling the runtime or carrying key material', () => {
+    const example = readFileSync(
+      resolve(__dirname, '../../.env.example'),
+      'utf8',
+    );
+    for (const name of Object.values(BFF_ENV))
+      expect(example).toMatch(new RegExp(`^(# )?${name}=`, 'm'));
+    const assigned = Object.fromEntries(
+      example
+        .split('\n')
+        .filter((line) => /^[A-Z][A-Z0-9_]*=/.test(line))
+        .map((line) => [
+          line.slice(0, line.indexOf('=')),
+          line.slice(line.indexOf('=') + 1),
+        ]),
+    );
+    expect(assigned[BFF_ENV.enabled]).toBe('false');
+    expect(isBffWebSessionEnabled(assigned)).toBe(false);
+    expect(loadBffRuntimeConfig(assigned)).toBeNull();
+    // A 32-byte key is 43 unpadded base64url characters: none may be shipped.
+    expect(example).not.toMatch(/[A-Za-z0-9_-]{43}/);
   });
 });

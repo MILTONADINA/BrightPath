@@ -439,7 +439,7 @@ qualifying sweep or completion claim follows from this checkpoint.
 ### D3-FILE checkpoint — 2026-10-07
 
 Branch `feature/d3-file-lifecycle`, on top of `5504e3d78`. State:
-**`FIXED-NOT-LIVE`**. Six commits deliver the code items of the previous
+**`FIXED-NOT-LIVE`**. Seven commits deliver the code items of the previous
 "Current immediate next" in repository code, with unit, mutation, real-database
 and portal/native proof. Nothing is deployed. Item order followed owner
 decision D3.6 (portal-only first cohort): backend and portal first, Flutter
@@ -451,7 +451,8 @@ Commits: `da07c68cf` (shared binding primitive + new clause INV-STORAGE-006),
 `7397087e1` (assignment/submission evidence), `8ab9b08b5` (course materials +
 download IDOR), `ef2491976` (documents + the getPublicUrl writer retired),
 `ec63612c9` (`FileResponseDto.path` removed), `59dd2746c` (Flutter
-`attachmentFileId` + retryable not-ready).
+`attachmentFileId` + retryable not-ready), `a23ab00f1` (the student pages
+show and open their own attachments).
 
 **Closed, with the clause each change satisfies.** INV-STORAGE-006 (new,
 written before the fix): business evidence is the caller's own USABLE
@@ -476,7 +477,10 @@ key.
   `/assignments/submissions/:id/files` take JSON `{fileId}`. Resource
   authorization runs first: grading, student ownership and the graded lock are
   unchanged. Reads stop returning `url: file_path`. The multipart writer and its
-  `getPublicUrl` are gone.
+  `getPublicUrl` are gone. `GET /assignments/:id/submissions/me` now returns
+  the student's own attachment views; before, it returned none, and the
+  student pages read `file_name`/`file_url`, fields no backend produced, so
+  attachments never rendered or opened.
 - **Course materials.** Security fix: `GET /lms/materials/:id/download` signed
   `material.file_url || filePath` after only a tenant-prefix check. Both create
   routes also stored a client-supplied path or URL. Any material author could
@@ -509,7 +513,7 @@ key.
 Evidence (commands run in this clone at `59dd2746c`; Node 26, Flutter 3.47.4
 against the pinned 3.44.2):
 - **Backend jest.** `npx jest src/files src/assignments src/lms src/academic
-  src/teacher src/content src/messages src/common`: 218 suites, 3183 passed.
+  src/teacher src/content src/messages src/common`: 218 suites, 3184 passed.
 - **Real database.** `postgres:17-alpine`, the lifecycle suite: 18/18 (runner
   floor 12 → 18). It covers a `pg_stat_activity`-observed lock wait for two
   concurrent attaches on a proof table, the real `attachSubmissionEvidence` on
@@ -523,20 +527,23 @@ against the pinned 3.44.2):
   bind outside the create transaction (PG); reads returning the stored key or
   `file_path`; download signing a raw locator; DTOs accepting `file_path` or
   `file_url`; learner read without the audience predicate; delete purging a
-  foreign key or not retiring; `path` reprojected; portal retrying every
-  error or sending a path; Flutter `attachmentUrl`, not-ready branch, state
-  parsing and dead-letter branch; and an injected `getPublicUrl`.
+  foreign key or not retiring; `path` reprojected; the own-submission read
+  without views; portal retrying every error, sending a path or opening the
+  old `file_url`; Flutter `attachmentUrl`, not-ready branch, state parsing
+  and dead-letter branch; and an injected `getPublicUrl`.
 - **Static gates.** `npx tsc --noEmit -p tsconfig.build.json` → 0; eslint
   clean on every touched file; `check-openapi-freshness` PASS; response-schema
   ratchet sealed with three closed omissions; semgrep invariants 0/0;
   `check-spec-traceability` PASS (243 clauses); god-files and
   unbounded-query subgates PASS.
-- **Portal.** Vitest over the touched suites: 132 files / 730 tests, plus the
-  teacher pages: 45 / 211. `tsc -p tsconfig.app.json`: 2824 errors (base 2825).
+- **Portal.** Vitest over the touched suites (including the student, teacher,
+  curriculum and admin pages): 226 files / 1283 tests.
+  `tsc -p tsconfig.app.json`: 2824 errors (base 2825).
 - **Flutter.** `test/core/services`, `core/offline`, `features/messaging` and
   `shared`: 849 passed. `flutter analyze` on the changed files: no issues.
-- **Canonical backend battery.** Run once at this checkpoint's HEAD; its
-  receipt is reported with the lane result.
+- **Canonical backend battery.** Run once at the lane's final HEAD (the commit
+  that records this checkpoint); its receipt is reported with the lane
+  result.
 
 Pre-existing at base `5504e3d78`, identical here, not attributed to this work:
 - `npm run lint:ci` has 2 prettier errors in
@@ -578,6 +585,10 @@ Not closed:
 - The avatar reconcile still stores a 1-hour signed URL.
 - Legacy `lms-materials` objects carry no material id in their key, so a
   legacy key can only be bound to its tenant.
+- Next tightening: `ConfirmUploadDto` still accepts client
+  `entityType`/`entityId`, so an uploader can pre-set a binding at confirm.
+  The attach, replay and read predicates keep that safe, and the portal no
+  longer sends them, but the clause says the authorized attach binds.
 - The `verification-gatekeeper` review is open (no agent runner in this lane).
 - No `state.json` round entry or graph receipt was written (the live
   repository is locked by a registered check).

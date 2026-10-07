@@ -6,7 +6,7 @@
 #
 # Usage:
 #   ./api-probe.sh [BASE_URL]
-#   ./api-probe.sh https://brightpath-backend-delta.vercel.app/api/v1
+#   ./api-probe.sh https://<non-production-api-host>/api/v1
 #
 # Default: http://localhost:3000/api/v1
 # =============================================================================

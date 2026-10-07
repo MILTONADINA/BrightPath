@@ -1,12 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Configuration
-const SUPABASE_URL = 'https://goyccjlekcczyyjipcqx.supabase.co';
-const SERVICE_ROLE_KEY =
-  'process.env.SUPABASE_SERVICE_ROLE_KEY';
+// Operator tool: rewrites one user's role on whichever project it is pointed at.
+// The target comes only from the environment. It has no default project, so it
+// can never act on production by omission (INV-SEC-029).
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-if (!SERVICE_ROLE_KEY) {
-  console.error('Error: SUPABASE_SERVICE_ROLE_KEY missing');
+if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+  console.error('Error: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are both required (no default target)');
   process.exit(1);
 }
 

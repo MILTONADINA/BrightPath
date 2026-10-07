@@ -248,7 +248,7 @@ node_test_floor 'portal/Stripe static type-contract mutation proof' \
   scripts/portal-stripe-typecheck.test.mjs 2
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal crawl credential and environment boundary' \
-  apps/portal/scripts/crawl-config.test.mjs 8
+  apps/portal/scripts/crawl-config.test.mjs 10
 [ $? -ne 0 ] && fail=1
 bash scripts/portal-typecheck-ratchet.sh
 [ $? -ne 0 ] && fail=1
@@ -1186,6 +1186,17 @@ hr; echo "[32] Portal full Chromium E2E executes against a fresh production buil
 # and seven live-API skips remain identity-bound inside the full report.
 node_test_floor 'portal security E2E assertion contract' \
   apps/portal/e2e/security-spec-assertions.check.ts 9
+[ $? -ne 0 ] && fail=1
+# INV-SEC-029: the E2E run may never target the live system. The resolver proof
+# (loopback default, explicit loopback, approval for remotes, production refused
+# by host / project id / key digest / JWT ref claim, a live APP_URL or API_URL
+# refused, and the config wiring) and the repository scan against the reviewed
+# register of live identifiers, including files not yet committed.
+node_test_floor 'portal E2E Supabase target resolver (INV-SEC-029)' \
+  apps/portal/e2e/supabase-target.check.ts 28
+[ $? -ne 0 ] && fail=1
+node_test_floor 'live identifiers in test and tooling configuration (INV-SEC-029)' \
+  apps/portal/e2e/production-identifier-scan.check.ts 13
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal full E2E JSON report contract' \
   scripts/verify-portal-security-report.test.mjs 14

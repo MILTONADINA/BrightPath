@@ -1,23 +1,36 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Configuration from /Users/milto/Projects/BrightPath/.env
-const SUPABASE_URL = 'https://goyccjlekcczyyjipcqx.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_VEBWzGVt4QLRCbakgtommw_nKOsx9F0'; // The suspicious key
+// Diagnostic: signs in with a publishable key and reads the signed-in user's profile
+// and roles, to debug key/RLS problems. The target and the test account come only
+// from the environment: there is no default project and no committed credential, so
+// it cannot reach production by omission (INV-SEC-029).
+//   SUPABASE_URL=... SUPABASE_PUBLISHABLE_KEY=... E2E_USER_EMAIL=... E2E_USER_PASSWORD=... \
+//     npx ts-node backend/scripts/test_frontend_key.ts
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
+const EMAIL = process.env.E2E_USER_EMAIL;
+const PASSWORD = process.env.E2E_USER_PASSWORD;
+
+if (!SUPABASE_URL || !SUPABASE_KEY || !EMAIL || !PASSWORD) {
+  console.error(
+    'SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, E2E_USER_EMAIL and E2E_USER_PASSWORD are all required (no default target).',
+  );
+  process.exit(1);
+}
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 async function main() {
   console.log('Testing Supabase Connection with Frontend Key...');
   console.log('URL:', SUPABASE_URL);
-  console.log('Key:', SUPABASE_KEY);
 
   try {
     // 1. Test Auth Login
     console.log('\n--- Attempting Login ---');
     const { data: authData, error: authError } =
       await supabase.auth.signInWithPassword({
-        email: 'admin@test.schoolhub',
-        password: 'Test@2025!',
+        email: EMAIL!,
+        password: PASSWORD!,
       });
 
     if (authError) {

@@ -159,7 +159,16 @@ describe('subscription collection lifecycle', () => {
     ).resolves.toBe('mapped');
     expect(raw).toHaveBeenCalledTimes(2);
     expect(updateMany).toHaveBeenCalledTimes(2);
-    expect(updateMany.mock.calls[1][0]).toEqual(updateMany.mock.calls[0][0]);
+    // The retry is the same guarded update: the same exact alias in `where` and the
+    // same reference in `data`. Each attempt stamps its own updated_at, and two reads
+    // of the clock can land in different milliseconds, so the stamp is checked for
+    // shape and not for equality with the first attempt's.
+    const [first, retry] = updateMany.mock.calls.map(([argument]) => argument);
+    expect(first.data.updated_at).toBeInstanceOf(Date);
+    expect(retry).toEqual({
+      ...first,
+      data: { ...first.data, updated_at: expect.any(Date) },
+    });
   });
 
   it('durably aliases an indeterminate M-Pesa handoff for callback repair', async () => {

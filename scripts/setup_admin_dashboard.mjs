@@ -1,9 +1,17 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-// Use service role key to bypass RLS and auth restrictions
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://goyccjlekcczyyjipcqx.supabase.co';
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || 'process.env.SUPABASE_SERVICE_ROLE_KEY';
+// Use service role key to bypass RLS and auth restrictions. This tool writes to
+// whichever project it is pointed at, so the target comes only from the
+// environment: there is no default project and no placeholder key, and it can
+// never act on production by omission (INV-SEC-029).
+const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
+  console.error('SUPABASE_URL (or VITE_SUPABASE_URL) and SUPABASE_SERVICE_ROLE_KEY are both required (no default target).');
+  process.exit(1);
+}
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 

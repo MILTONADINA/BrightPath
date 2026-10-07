@@ -1,10 +1,6 @@
+import { PRODUCTION_HOSTS } from './production-targets.mjs';
+
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
-const PRODUCTION_HOSTS = new Set([
-  'bright-path-ten.vercel.app',
-  'brightpath-backend-delta.vercel.app',
-  'marketing-plum-sigma.vercel.app',
-  'goyccjlekcczyyjipcqx.supabase.co',
-]);
 
 function required(env, name) {
   const value = env[name]?.trim();

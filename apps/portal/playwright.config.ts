@@ -1,7 +1,20 @@
 import { defineConfig, devices } from '@playwright/test';
+import { assertNotProductionApplicationUrl, resolveE2eSupabaseTarget } from './e2e/supabase-target.ts';
 
 const serviceWorkerRequired = process.env.E2E_REQUIRE_SERVICE_WORKER === 'true';
 const productionBuildRequired = serviceWorkerRequired || process.env.E2E_SERVE_BUILD === 'true';
+
+// INV-SEC-029: the Supabase project is chosen in exactly one place. Unset means
+// the loopback default; a production project is refused (this throws, so a
+// misconfigured run fails here with a message instead of contacting it).
+const supabaseTarget = resolveE2eSupabaseTarget(process.env);
+
+// The origins the specs load (APP_URL) and probe with auth-bypass and
+// cross-tenant requests (API_URL) are judged here too, before any spec starts.
+// The specs read the variables themselves, so this is the one place both are
+// refused. Unset or blank leaves each spec on its own loopback default.
+assertNotProductionApplicationUrl('APP_URL', process.env.APP_URL);
+assertNotProductionApplicationUrl('API_URL', process.env.API_URL);
 
 export default defineConfig({
   testDir: './e2e',
@@ -29,17 +42,14 @@ export default defineConfig({
     // generated immediately before Playwright starts.
     reuseExistingServer: !process.env.CI && !productionBuildRequired,
     env: {
-      // Default to the real prod Supabase project so authenticated specs
-      // (auth.fixture.ts) can sign in against the live auth API. The
-      // publishable key is client-safe by Supabase's design — `sb_publishable_`
-      // prefix is the explicit "OK to ship in client bundle" marker.
-      // Override via env vars to point at a sandbox project.
-      VITE_SUPABASE_URL:
-        process.env.VITE_SUPABASE_URL || 'https://goyccjlekcczyyjipcqx.supabase.co',
-      VITE_SUPABASE_PUBLISHABLE_KEY:
-        process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-        'sb_publishable_VEBWzGVt4QLRCbakgtommw_nKOsx9F0',
-      VITE_SUPABASE_PROJECT_ID: process.env.VITE_SUPABASE_PROJECT_ID || 'goyccjlekcczyyjipcqx',
+      // Authenticated specs (auth.fixture.ts) sign in through the real form, so
+      // they need a Supabase project that holds throwaway test accounts: a
+      // local stack (`supabase start`) or an approved non-production project.
+      // See supabase-target.ts and docs/testing/E2E_SETUP.md; the defaults and
+      // the production refusal live there, not here.
+      VITE_SUPABASE_URL: supabaseTarget.url,
+      VITE_SUPABASE_PUBLISHABLE_KEY: supabaseTarget.publishableKey,
+      VITE_SUPABASE_PROJECT_ID: supabaseTarget.projectId,
       VITE_ENV: 'test',
     },
   },

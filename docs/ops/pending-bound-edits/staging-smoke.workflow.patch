@@ -1,0 +1,208 @@
+diff --git a/.github/workflows/staging-smoke.yml b/.github/workflows/staging-smoke.yml
+new file mode 100644
+index 000000000..22c5a5f1b
+--- /dev/null
++++ b/.github/workflows/staging-smoke.yml
+@@ -0,0 +1,202 @@
++name: Staging API Smoke
++
++# PROPOSED NEW WORKFLOW (docs/ops/pending-bound-edits/README.md). Manual only, so it
++# costs nothing until someone runs it; it cannot pass until the staging projects of
++# docs/ops/STAGING_ENVIRONMENT.md exist. It checks what post-deploy-smoke.yml does
++# not: the same-origin /api hop to the staging backend, the readiness body, the
++# release guard's contained or activated state, and the BFF cookie contract.
++#
++# The deployment-protection bypass secret is the only credential it reads. It never
++# prints a cookie, token or password.
++
++on:
++  workflow_dispatch:
++    inputs:
++      portal_url:
++        description: "Exact staging portal deployment URL (https://<name>.vercel.app, no path)"
++        required: true
++        type: string
++      backend_url:
++        description: "Exact staging backend deployment URL (https://<name>.vercel.app, no path)"
++        required: true
++        type: string
++      phase:
++        description: "contained = guard live and no profile enabled; activated = a staging profile is enabled"
++        required: true
++        type: choice
++        options:
++          - contained
++          - activated
++      expected_commit:
++        description: "Full 40-character commit SHA the backend must report as its version"
++        required: true
++        type: string
++
++permissions:
++  contents: read
++
++concurrency:
++  group: staging-api-smoke
++  cancel-in-progress: false
++
++jobs:
++  smoke:
++    name: Verify staging portal and API
++    runs-on: ubuntu-24.04
++    timeout-minutes: 10
++    # The environment holds the secrets below; it must exist before this can pass.
++    environment: staging
++    env:
++      # Keep dispatch input out of the shell program: repository writers may supply
++      # it manually, and expression interpolation would turn it into code.
++      PORTAL_URL_INPUT: ${{ inputs.portal_url }}
++      BACKEND_URL_INPUT: ${{ inputs.backend_url }}
++      PHASE: ${{ inputs.phase }}
++      EXPECTED_COMMIT: ${{ inputs.expected_commit }}
++      PROTECTION_BYPASS: ${{ secrets.STAGING_PROTECTION_BYPASS }}
++      CANARY_EMAIL: ${{ secrets.STAGING_CANARY_EMAIL }}
++      CANARY_PASSWORD: ${{ secrets.STAGING_CANARY_PASSWORD }}
++    steps:
++      - uses: actions/checkout@v4
++
++      - name: Validate the targets (exact HTTPS vercel.app origins) and the commit
++        run: |
++          set -euo pipefail
++          portal="$(python3 scripts/validate-vercel-deployment-url.py "$PORTAL_URL_INPUT")"
++          backend="$(python3 scripts/validate-vercel-deployment-url.py "$BACKEND_URL_INPUT")"
++          if ! printf '%s' "$EXPECTED_COMMIT" | grep -Eq '^[0-9a-f]{40}$'; then
++            echo "::error::expected_commit must be a full lowercase 40-character SHA."
++            exit 1
++          fi
++          if [ "$portal" = "$backend" ]; then
++            echo "::error::The portal and the backend must be different deployments."
++            exit 1
++          fi
++          {
++            echo "PORTAL=$portal"
++            echo "BACKEND=$backend"
++          } >> "$GITHUB_ENV"
++
++      - name: Portal shell, manifest and same-origin API hop
++        run: |
++          set -euo pipefail
++          bypass=()
++          if [ -n "${PROTECTION_BYPASS:-}" ]; then bypass=(-H "x-vercel-protection-bypass: ${PROTECTION_BYPASS}"); fi
++          get() { curl --silent --show-error --max-redirs 0 --proto '=https' --tlsv1.2 \
++                    --retry 3 --retry-all-errors --retry-delay 3 --connect-timeout 15 --max-time 45 \
++                    "${bypass[@]}" "$@"; }
++
++          # The portal is the BrightPath SPA shell and manifest (INV-VERIFY-035 identity).
++          status="$(get -o shell.html -D shell.headers -w '%{http_code}' "$PORTAL/")"
++          [ "$status" = "200" ] || { echo "::error::Portal root returned HTTP $status (protection bypass missing or wrong?)"; exit 1; }
++          grep -Eiq '^content-type:[[:space:]]*text/html' shell.headers || { echo "::error::Portal root is not HTML"; exit 1; }
++          grep -Fq 'id="root"' shell.html || { echo "::error::Not the BrightPath Vite shell"; exit 1; }
++          get --fail-with-body -o manifest.json "$PORTAL/manifest.json"
++          python3 - <<'PY'
++          import json
++          m = json.load(open("manifest.json", encoding="utf-8"))
++          if m.get("name") != "BrightPath - School Management System" or m.get("short_name") != "BrightPath":
++              raise SystemExit("manifest is not the BrightPath portal manifest")
++          PY
++
++          # The /api hop through the portal origin must reach a JSON API, not the SPA fallback.
++          status="$(get -o hop.json -D hop.headers -w '%{http_code}' "$PORTAL/api/v1/health")"
++          [ "$status" = "200" ] || { echo "::error::$PORTAL/api/v1/health returned HTTP $status (rewrite missing or wrong destination?)"; exit 1; }
++          grep -Eiq '^content-type:[[:space:]]*application/json' hop.headers || { echo "::error::The /api hop returned something that is not JSON: the SPA fallback is answering."; exit 1; }
++          python3 -c 'import json,sys; d=json.load(open("hop.json")); sys.exit(0 if d.get("status")=="ok" else 1)' \
++            || { echo "::error::The /api hop did not return the liveness body."; exit 1; }
++
++      - name: Backend readiness and release-guard state
++        run: |
++          set -euo pipefail
++          bypass=()
++          if [ -n "${PROTECTION_BYPASS:-}" ]; then bypass=(-H "x-vercel-protection-bypass: ${PROTECTION_BYPASS}"); fi
++          get() { curl --silent --show-error --max-redirs 0 --proto '=https' --tlsv1.2 \
++                    --retry 3 --retry-all-errors --retry-delay 3 --connect-timeout 15 --max-time 45 \
++                    "${bypass[@]}" "$@"; }
++
++          # Readiness: HTTP 503 is EXPECTED while the release is contained, because
++          # checks.releaseAuthority is down on every deployed runtime until activation.
++          ready_status="$(get -o ready.json -w '%{http_code}' "$BACKEND/api/v1/health/detailed")"
++          python3 - "$ready_status" "$PHASE" "$EXPECTED_COMMIT" <<'PY'
++          import json, sys
++          status, phase, expected = sys.argv[1], sys.argv[2], sys.argv[3]
++          d = json.load(open("ready.json", encoding="utf-8"))
++          checks = d.get("checks", {})
++          problems = []
++          if d.get("version") != expected:
++              problems.append("version %r is not the expected commit" % d.get("version"))
++          if d.get("provider") != "vercel":
++              problems.append("provider is not vercel")
++          if checks.get("artifact", {}).get("status") != "up":
++              problems.append("checks.artifact is not up (VERCEL_GIT_COMMIT_SHA missing?)")
++          if checks.get("database", {}).get("status") != "up":
++              problems.append("checks.database is not up")
++          if phase == "contained":
++              if status != "503":
++                  problems.append("contained phase expects HTTP 503, got %s" % status)
++              if checks.get("releaseAuthority", {}).get("status") != "down":
++                  problems.append("contained phase expects checks.releaseAuthority down")
++          else:
++              # releaseAuthority is deliberately NOT asserted: its meaning changes when the
++              # envelope lands (OPERATIONAL_READINESS gap G2). The activation is proven by
++              # the product-route and canary checks.
++              if status not in ("200", "503"):
++                  problems.append("unexpected readiness status %s" % status)
++          if problems:
++              for p in problems:
++                  print("::error::" + p)
++              raise SystemExit(1)
++          print("readiness ok (phase %s, status %s)" % (phase, status))
++          PY
++
++          # A product route that no profile enables must answer the REGISTERED 503, in both
++          # phases, before any authentication.
++          for path in /api/v1/queues/status; do
++            for base in "$BACKEND" "$PORTAL"; do
++              status="$(get -o probe.json -w '%{http_code}' "$base$path")"
++              [ "$status" = "503" ] || { echo "::error::$base$path returned HTTP $status, expected the registered 503"; exit 1; }
++              python3 -c 'import json,sys; d=json.load(open("probe.json")); sys.exit(0 if d.get("code")=="RELEASE_AUTHORITY_UNAVAILABLE" else 1)' \
++                || { echo "::error::$base$path is 503 but not RELEASE_AUTHORITY_UNAVAILABLE"; exit 1; }
++            done
++          done
++
++      - name: BFF cookie contract (activated phase only)
++        if: ${{ inputs.phase == 'activated' }}
++        run: |
++          set -euo pipefail
++          if [ -z "${CANARY_EMAIL:-}" ] || [ -z "${CANARY_PASSWORD:-}" ]; then
++            echo "::error::STAGING_CANARY_EMAIL and STAGING_CANARY_PASSWORD are required for the activated phase."
++            exit 1
++          fi
++          bypass=()
++          if [ -n "${PROTECTION_BYPASS:-}" ]; then bypass=(-H "x-vercel-protection-bypass: ${PROTECTION_BYPASS}"); fi
++          ceremony=(-H "Origin: $PORTAL" -H 'Sec-Fetch-Site: same-origin' -H 'Sec-Fetch-Mode: cors' -H 'Sec-Fetch-Dest: empty')
++          payload="$(python3 -c 'import json,os; print(json.dumps({"email": os.environ["CANARY_EMAIL"], "password": os.environ["CANARY_PASSWORD"]}))')"
++
++          status="$(curl --silent --show-error --max-redirs 0 --connect-timeout 15 --max-time 45 \
++                      -o login.json -D login.headers -w '%{http_code}' -X POST "$PORTAL/api/v1/auth/web-session/login" \
++                      "${bypass[@]}" "${ceremony[@]}" -H 'Content-Type: application/json' --data "$payload")"
++          [ "$status" = "200" ] || { echo "::error::Canary login returned HTTP $status"; exit 1; }
++
++          cookie_line="$(grep -i '^set-cookie: __Host-bp_session=' login.headers | head -1 | tr -d '\r')"
++          [ -n "$cookie_line" ] || { echo "::error::No __Host-bp_session cookie was issued."; exit 1; }
++          for attr in 'Secure' 'HttpOnly' 'Path=/' 'SameSite=Lax'; do
++            printf '%s' "$cookie_line" | grep -Fq "$attr" || { echo "::error::Cookie lacks $attr"; exit 1; }
++          done
++          if printf '%s' "$cookie_line" | grep -Fiq 'Domain='; then echo "::error::Cookie must not set Domain"; exit 1; fi
++          grep -Eiq '^cache-control:.*no-store' login.headers || { echo "::error::Login response is cacheable"; exit 1; }
++
++          csrf="$(python3 -c 'import json; print(json.load(open("login.json")).get("csrfToken",""))')"
++          [ -n "$csrf" ] || { echo "::error::Login response carries no CSRF value"; exit 1; }
++          session="$(printf '%s' "$cookie_line" | sed -E 's/^[Ss]et-[Cc]ookie: __Host-bp_session=([^;]*).*/\1/')"
++
++          status="$(curl --silent --show-error --max-redirs 0 --connect-timeout 15 --max-time 45 -o /dev/null -w '%{http_code}' \
++                      -X POST "$PORTAL/api/v1/auth/web-session/logout" "${bypass[@]}" "${ceremony[@]}" \
++                      -H "X-BP-CSRF: $csrf" -H "Cookie: __Host-bp_session=$session")"
++          [ "$status" = "204" ] || { echo "::error::Logout returned HTTP $status"; exit 1; }
++
++          status="$(curl --silent --show-error --max-redirs 0 --connect-timeout 15 --max-time 45 -o /dev/null -w '%{http_code}' \
++                      "$PORTAL/api/v1/auth/web-session/current" "${bypass[@]}" "${ceremony[@]}" -H "Cookie: __Host-bp_session=$session")"
++          [ "$status" = "401" ] || { echo "::error::A revoked session still authenticates (HTTP $status)"; exit 1; }
++          echo "BFF cookie contract ok"

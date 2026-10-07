@@ -10,15 +10,19 @@ owner executes. This directory holds each edit as a patch against the lane's
 base commit `e75af030d` so that a reviewer can read it, `git apply --check` it
 and carry it into that transaction unchanged. **Nothing here is active.**
 
-Two things are protected even though they are new files, and ride the same
-transaction: **`scripts/ops/`** (the restore-rehearsal tool and its tests; every
-path under `scripts/` is protected) and the workflow replacement.
+Three things are protected even though they are new files or replacements, and
+ride the maintenance route: **`scripts/ops/`** (the restore-rehearsal tool and its
+tests; every path under `scripts/` is protected), the replacement
+**`backup-database.yml`**, and the new **`staging-smoke.yml`** (everything under
+`.github/workflows/` is protected).
 
 | Patch or file | Protected path(s) it changes | Purpose | Prerequisite |
 | --- | --- | --- | --- |
 | `restore-rehearsal-governance.patch` | `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`, `scripts/ci-local-gates.sh`, `scripts/.spec-unenforced-baseline`, `scripts/.spec-falsifiability-baseline` | Adds clause `INV-VERIFY-060` and gate `[61]` (the hermetic suite of the tool, floor 32). Text of the clause: `INV-VERIFY-060.proposed.md` | `scripts/ops/` lands in the same transaction |
 | `backup-database.workflow.patch` (full file: `backup-database.yml.proposed`) | `.github/workflows/backup-database.yml` | Connection preflight, dump-instant marker, gpg public-key encryption, 14-day retention, heartbeat, pinned runner | Owner answers `OPS-BACKUP-001/002`; the `BACKUP_GPG_PUBLIC_KEY` variable exists before the first run, otherwise the job fails by design |
-| `deploy-staging.workflow.patch` | `.github/workflows/deploy-staging.yml` | Staging design of `docs/ops/STAGING_ENVIRONMENT.md` (disabled until its prerequisites exist) | LB-09 and `OPS-STAGING-001` |
+| `staging-smoke.workflow.patch` (full file: `staging-smoke.yml.proposed`) | `.github/workflows/staging-smoke.yml` (a **new** file) | Manual smoke of the staging pair: shell and manifest, the same-origin `/api` hop returning JSON, readiness and version, the contained-or-activated guard state, the registered 503 on a non-enabled route, and the BFF cookie contract. Inert until run by hand, and cannot pass until staging and its `staging` GitHub environment exist | `OPS-STAGING-001`, the staging projects, three environment secrets |
+
+The existing `deploy-staging.yml` is **left as it is** on purpose: `INV-VERIFY-035` and `scripts/test-deploy-smoke-workflows.py` pin its shape, and it is dormant (no `staging` environment and no secrets exist). Retiring it is a separate, clause-aware change.
 
 ## What was verified for each
 
@@ -29,6 +33,14 @@ path under `scripts/` is protected) and the workflow replacement.
   `node scripts/check-gate-floors.mjs` lists only the four masterpiece sources
   that already fail at the base (none of the new sources); the gated suite
   passes 32 of 32 (`node --test scripts/ops/restore-rehearsal.test.mjs`).
+- **Staging smoke patch:** applied in a scratch worktree beside the governance
+  patch; `scripts/test-deploy-smoke-workflows.py` passes and
+  `scripts/test-verification-workflow-guards.py` reports the same two failures it
+  reports at the base (`code-quality-gates.yml`, unrelated), none for the new
+  file. Its four step scripts were run in a Linux container against two loopback
+  servers emulating the portal and the backend: 2 passing scenarios and 10
+  failing ones, each failing at the intended step with the intended message
+  (`STAGING_ENVIRONMENT.md` section 6). It has never run against Vercel.
 - **Workflow patch:** every step script was executed on Linux (Debian
   `postgres:17`, GNU tools, the same `/usr/lib/postgresql/17/bin` path, GnuPG
   2.4.7) against a synthetic database: preflight, dump, integrity check,
@@ -65,7 +77,9 @@ git worktree add --detach "$SCRATCH" <base> && (cd "$SCRATCH" && ...edit... \
 1. Owner answers `OPS-BACKUP-001` and `OPS-BACKUP-002` and creates the key pair
    (`BACKUP_GPG_PUBLIC_KEY` variable, private key custody).
 2. One maintenance transaction carries: `scripts/ops/`, the governance patch and
-   the workflow patch together, so the gate, the clause and the tool arrive
-   with the workflow whose artifacts the tool restores.
-3. After it lands: run the workflow once by hand, then
+   the backup workflow patch together, so the gate, the clause and the tool arrive
+   with the workflow whose artifacts the tool restores. The staging smoke patch
+   can ride the same transaction or a later one; it does nothing until staging
+   exists.
+3. After it lands: run the backup workflow once by hand, then
    `node scripts/ops/restore-rehearsal.mjs` on its artifact (the first receipt).

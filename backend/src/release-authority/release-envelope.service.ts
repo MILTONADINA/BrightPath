@@ -29,9 +29,9 @@ import type {
  * lock is closed the decision is made synchronously, before any trust-root or
  * control-plane read, so a deployed runtime behaves exactly as containment
  * did. Stage two (tenant and school selection after authentication, and the
- * fence recheck before the first response byte) is not built yet; until it
- * exists, an operation that needs a principal scope while a staged cohort is
- * live is denied rather than decided from an unscoped context.
+ * fence recheck before the handler and the first response byte) is not built
+ * yet, so stage one admits only PUBLICATION-scope operations under any
+ * manifest. A failing source denies with a typed reason; it never throws.
  */
 export type {
   ReleaseDecision,
@@ -42,6 +42,9 @@ const deny = (reason: ReleaseDenialReason): ReleaseDecision => ({
   admitted: false,
   reason,
 });
+
+const publicationScoped = (id: string): boolean =>
+  classificationFor(OPERATION_CLASSIFICATIONS, id)?.scope === 'PUBLICATION';
 
 @Injectable()
 export class ReleaseEnvelopeService {
@@ -105,7 +108,10 @@ export class ReleaseEnvelopeService {
     ) {
       return null;
     }
-    return [...profile.record.manifest.enabledOperations].sort();
+    // Only what stage one can admit: never advertise a refused operation.
+    return [...profile.record.manifest.enabledOperations]
+      .filter((id) => publicationScoped(id))
+      .sort();
   }
 
   private async decide(
@@ -126,10 +132,9 @@ export class ReleaseEnvelopeService {
     if (!record.manifest.enabledOperations.has(entry.id)) {
       return deny('OPERATION_NOT_ENABLED');
     }
-    const scope = classificationFor(OPERATION_CLASSIFICATIONS, entry.id)?.scope;
-    if (scope !== 'PUBLICATION' && profile.stagedLive) {
-      return deny('REQUIRES_PRINCIPAL_SCOPE');
-    }
+    // Stage two does not exist, so TENANT and SCHOOL scope are never decided
+    // from this unscoped context, whether or not a cohort is staged.
+    if (!publicationScoped(entry.id)) return deny('REQUIRES_PRINCIPAL_SCOPE');
     return {
       admitted: true,
       operationId: entry.id,
@@ -139,6 +144,18 @@ export class ReleaseEnvelopeService {
   }
 
   private async publicationProfile(): Promise<
+    PublicationProfile | ReleaseDenialReason
+  > {
+    try {
+      return await this.readPublicationProfile();
+    } catch (error) {
+      const kind = error instanceof Error ? error.name : typeof error;
+      this.logger.error(`Release authority source failed (${kind})`);
+      return 'RELEASE_SOURCE_FAILED';
+    }
+  }
+
+  private async readPublicationProfile(): Promise<
     PublicationProfile | ReleaseDenialReason
   > {
     const identity = this.sources.deploymentIdentity();

@@ -16,18 +16,26 @@ import {
 
 /**
  * INV-AUTHZ-032 / ADR-007 §4/§5 — signed profile-manifest admission. The
- * signature quorum is verified over the exact bytes before any field is
- * trusted; the bytes must then be canonical and the content must bind the
- * deployed environment, project, commit and catalogue digest. Admission is
- * evidence, not activation: an admitted manifest still needs a durable
- * activation state before it can authorize anything.
+ * signature quorum is verified over a statement of the exact bytes' digest
+ * before any field is trusted; the bytes must then be canonical and the
+ * content must bind the deployed environment, project, commit and catalogue
+ * digest. Admission is evidence, not activation: an admitted manifest still
+ * needs a durable activation state before it can authorize anything.
  */
 export const PROFILE_MANIFEST_SCHEMA = 'brightpath.release.profile-manifest/v1';
-export const MANIFEST_SIGNATURE_DOMAIN = Buffer.from(
-  'brightpath.release.profile-manifest.v1\n',
-  'utf8',
-);
+export const MANIFEST_SIGNATURE_DOMAIN =
+  'brightpath.release.profile-manifest-digest.v1\n';
 export const MAX_MANIFEST_BYTES = 1_048_576;
+
+/**
+ * The exact message each signer signs with pure Ed25519: the UTF-8 domain
+ * line, then `sha256:` and the 64 lowercase hex digits of the exact manifest
+ * bytes. It is 117 bytes whatever the manifest size, so a hardware token or a
+ * KMS with a small message limit can sign it; binding rests on SHA-256.
+ */
+export function manifestSigningStatement(bytes: Buffer): Buffer {
+  return Buffer.from(`${MANIFEST_SIGNATURE_DOMAIN}${sha256Digest(bytes)}`);
+}
 
 export interface DeploymentIdentity {
   readonly vercelEnv: string;
@@ -172,7 +180,7 @@ export function admitProfileManifest(
   }
   if (bytes.length > MAX_MANIFEST_BYTES) return fail('MANIFEST_TOO_LARGE');
   const quorum = verifyQuorum(
-    Buffer.concat([MANIFEST_SIGNATURE_DOMAIN, bytes]),
+    manifestSigningStatement(bytes),
     signed.signatures,
     context.policy,
     'ADMIT_PROFILE',

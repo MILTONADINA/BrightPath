@@ -6,7 +6,10 @@ import {
   admitProfileManifest,
 } from './profile-manifest';
 import type { ActivationRecord } from './profile-selection';
-import type { ControlPlaneSnapshot } from './release-authority-sources';
+import type {
+  ControlPlaneRecord,
+  ControlPlaneSnapshot,
+} from './release-authority-sources';
 import type { VerifiedBootPolicy } from './release-trust';
 import { OPERATION_CONTRACTS } from './registry/operation-contracts';
 
@@ -24,11 +27,18 @@ export function admitControlPlaneRecords(
   deployment: DeploymentIdentity,
   now: Date,
 ): ActivationRecord[] | null {
-  if (!Number.isSafeInteger(snapshot.generation) || snapshot.generation < 0) {
+  if (
+    !Number.isSafeInteger(snapshot.generation) ||
+    snapshot.generation < 0 ||
+    !Array.isArray(snapshot.records)
+  ) {
     return null;
   }
   const records: ActivationRecord[] = [];
-  for (const row of snapshot.records) {
+  // The store is outside the TCB's control: a malformed row denies, it never throws.
+  for (const raw of snapshot.records as readonly unknown[]) {
+    if (typeof raw !== 'object' || raw === null) return null;
+    const row = raw as ControlPlaneRecord;
     if (
       !isActivationState(row.state) ||
       !Number.isSafeInteger(row.generation)

@@ -31,6 +31,18 @@ const paths = {
 
 const RELEASE_AUTHORITY_ROOT = "backend/src/release-authority";
 
+/**
+ * INV-AUTHZ-032: the post-authentication stage two that an open lock needs.
+ * The names are the contract a future implementation must meet (or edit this
+ * rule together with its clause); none of them exists yet.
+ */
+export const STAGE_TWO = Object.freeze({
+  path: `${RELEASE_AUTHORITY_ROOT}/release-stage-two.interceptor.ts`,
+  classDeclaration: "export class ReleaseStageTwoInterceptor",
+  fenceRecheck: "recheckFenceBeforeFirstByte(",
+  registration: "{ provide: APP_INTERCEPTOR, useClass: ReleaseStageTwoInterceptor }",
+});
+
 export function releaseAuthorityProblems(documents) {
   const problems = [];
   const product = documents.product ?? "";
@@ -268,6 +280,22 @@ export function releaseEnvelopeProblems(documents) {
   ) {
     problems.push(
       "The release envelope activation lock must stay LOCKED_PENDING_ADR_007_ACCEPTANCE while ADR-007 is Proposed.",
+    );
+  }
+  // Even after ADR-007 acceptance relaxes the rule above, an open lock needs
+  // stage two: without it a TENANT/SCHOOL operation would have no
+  // post-authentication selection and no fence recheck before the first byte.
+  const stageTwo = files[STAGE_TWO.path] ?? "";
+  if (
+    /=\s*'OPEN_ADR_007_ACCEPTED'/.test(lock) &&
+    !(
+      stageTwo.includes(STAGE_TWO.classDeclaration) &&
+      stageTwo.includes(STAGE_TWO.fenceRecheck) &&
+      (documents.appModule ?? "").includes(STAGE_TWO.registration)
+    )
+  ) {
+    problems.push(
+      `An open release lock needs the stage-two boundary: ${STAGE_TWO.path} exporting ReleaseStageTwoInterceptor with recheckFenceBeforeFirstByte, registered as APP_INTERCEPTOR in app.module.ts.`,
     );
   }
   const lockCheck = envelope.indexOf(
@@ -726,6 +754,42 @@ if (RELEASE_ENVELOPE_ACTIVATION !== 'OPEN_ADR_007_ACCEPTED') {
   ) {
     const candidate = { ...valid, ...mutation };
     assert(releaseAuthorityProblems(candidate).length > 0);
+  }
+  // The stage-two rule fires on its own for an open lock without stage two,
+  // and is satisfied (leaving only the Proposed-ADR lock rule) when it exists.
+  const openLock = valid.activationLock.replace(
+    "'LOCKED_PENDING_ADR_007_ACCEPTANCE'",
+    "'OPEN_ADR_007_ACCEPTED'",
+  );
+  const stageTwoProblem = (candidate) =>
+    releaseAuthorityProblems(candidate).some((problem) =>
+      problem.startsWith("An open release lock needs the stage-two boundary")
+    );
+  assert(stageTwoProblem({ ...valid, activationLock: openLock }));
+  assert(!stageTwoProblem(valid));
+  const withStageTwo = {
+    ...valid,
+    activationLock: openLock,
+    appModule: `${valid.appModule}\n${STAGE_TWO.registration}`,
+    releaseAuthorityFiles: {
+      ...valid.releaseAuthorityFiles,
+      [STAGE_TWO.path]: `${STAGE_TWO.classDeclaration} { recheckFenceBeforeFirstByte() {} }`,
+    },
+  };
+  assert(!stageTwoProblem(withStageTwo));
+  for (
+    const missing of [
+      { appModule: valid.appModule },
+      { releaseAuthorityFiles: valid.releaseAuthorityFiles },
+      {
+        releaseAuthorityFiles: {
+          ...valid.releaseAuthorityFiles,
+          [STAGE_TWO.path]: STAGE_TWO.classDeclaration,
+        },
+      },
+    ]
+  ) {
+    assert(stageTwoProblem({ ...withStageTwo, ...missing }));
   }
   console.log("PASS: release-authority fail-closed selftest");
 }

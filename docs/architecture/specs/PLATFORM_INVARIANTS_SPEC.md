@@ -2679,15 +2679,25 @@ admitted only when every one of these holds:
 5. the control-plane snapshot is readable and uncorrupted;
 6. exactly one manifest is selected from trusted server context by the
    ADR-007 §6 algorithm, and ambiguity denies;
-7. that manifest's exact bytes are canonical, bound to the deployed
-   environment, project, commit and catalogue digest, and signed to the boot
-   policy's role quorum by unrevoked keys valid at the time;
-8. the manifest enables the operation; and
-9. the durable profile generation is current.
+7. that manifest's exact bytes are canonical and bound to the deployed
+   environment, project, commit and catalogue digest, and the boot policy's
+   role quorum of unrevoked keys valid at the time signed the fixed-size
+   statement `brightpath.release.profile-manifest-digest.v1\n` followed by
+   `sha256:` and the hex digest of those exact bytes;
+8. the manifest enables the operation;
+9. the durable profile generation is current; and
+10. while the post-authentication stage two does not exist, the operation's
+    reviewed scope kind is `PUBLICATION`. Stage one MUST NOT admit a `TENANT`
+    or `SCHOOL` operation under any manifest, staged cohort or not.
 
 Every other state MUST yield the unchanged `503 RELEASE_AUTHORITY_UNAVAILABLE`.
-While the lock is closed, that refusal MUST be raised before any asynchronous
-or control-plane work.
+That includes a failing or throwing trust-root, clock, identity or
+control-plane source, a malformed control-plane row, and a rejected envelope
+promise; none may surface as a 500. While the lock is closed, that refusal
+MUST be raised before any asynchronous or control-plane work. An open lock
+also requires the stage-two boundary: `ReleaseStageTwoInterceptor` in
+`backend/src/release-authority/release-stage-two.interceptor.ts`, registered as
+`APP_INTERCEPTOR`, with `recheckFenceBeforeFirstByte`.
 
 The activation lock MUST remain `LOCKED_PENDING_ADR_007_ACCEPTANCE` while
 ADR-007 is `Proposed`. Until their accepted implementations exist, the
@@ -2700,7 +2710,10 @@ Admission MUST refuse a manifest that enables an operation that is:
 
 - uncatalogued, retired or a control-plane probe;
 - an Edge, queue or startup node;
-- unresolved or provider-callback authenticated;
+- authenticated by any class outside the closed allowlist: `PUBLIC`,
+  `USER_SESSION` or `CRON_SECRET` for an `HTTP_ROUTE`, and `SCHEDULER` for a
+  `SCHEDULE`. This refuses `UNRESOLVED`, `SERVICE_ROLE_BEARER`,
+  `AUTH_HOOK_SECRET` (provider callbacks) and any class added later;
 - unclassified, or carrying an unreviewed classification or operation
   contract; or
 - missing any dependency, child or parent schedule.
@@ -2716,13 +2729,20 @@ behavior.
   bytes, a self-declared key, an unknown, revoked, expired or role-less
   signer, a short quorum, a wrong environment, project, commit or catalogue
   digest, a bad window or sequence, or any refused operation class above;
+- an admitted manifest enabling `http.AuthHookController.recordLoginAttempt`
+  or any operation whose (kind, authentication) pair is outside the allowlist;
+- a signature over the raw manifest bytes, or over a domain prefix and the
+  bytes, verifying;
 - the selector returning a manifest for an ambiguous context, or honoring a
   caller-supplied selector;
 - an unavailable or corrupt control plane admitting;
-- a staged cohort leaking to an unscoped tenant operation; or
+- a `TENANT` or `SCHOOL` operation admitted at stage one, with or without a
+  staged cohort;
+- a throwing source, a malformed row or a rejected envelope producing
+  anything but the registered 503; or
 - the readiness check passing with the lock opened, an environment-driven
   bypass, or a non-`NO_TRUST_ROOT` production source while ADR-007 is
-  `Proposed`.
+  `Proposed`, or with an open lock and no stage-two boundary.
 
 **Why:** The 2026-10-07 launch census (LB-09) found the fail-closed guard to be
 the only release control, and found that it also denies the 2026-11-28 staging
@@ -2730,7 +2750,10 @@ candidate. That makes the ADR-007 envelope the launch long pole. Building the
 envelope without a source-level lock tied to ADR acceptance would let a
 partially implemented envelope open a deployed runtime through configuration.
 Such an envelope has no durable fence, no post-authentication tenant selection
-and no response-time recheck. INV-AUTHZ-028 forbids exactly that.
+and no response-time recheck. INV-AUTHZ-028 forbids exactly that. Review
+of the first implementation found three gaps. A denylist let the provider
+auth hook be enabled. A cohort-free `ENABLED` baseline admitted `TENANT`
+operations with no stage two. A rejected envelope promise became a 500.
 
 **Enforced by:** lock, ordering, selection, corruption, fence, staged-cohort and
 caller-selector cases in
@@ -2753,7 +2776,9 @@ clients
 
 **Normative:** Release discovery MUST list only `catalogue_operation_id`
 values that are enabled by the single manifest the release envelope selected
-and admitted for the request. It MUST recheck that the same manifest and the
+and admitted for the request, and that the envelope would admit at its current
+enforcement stage. While stage two does not exist, that means `PUBLICATION`
+scope only. It MUST recheck that the same manifest and the
 same profile generation are still current before it answers. It MUST page in
 identifier order with at most 100 entries per page, and it MUST label itself
 `UX_HINT_ONLY`, a projection that confers no authority.
@@ -2772,7 +2797,8 @@ gate.
 
 **Falsified by:**
 
-- discovery listing an operation the admitted manifest does not enable;
+- discovery listing an operation the admitted manifest does not enable, or
+  one the envelope would refuse at its current stage;
 - discovery answering after the selected manifest or generation changed;
 - a page of more than 100 entries;
 - a non-admitted, development or no-profile answer in a restricted runtime;
@@ -3735,6 +3761,7 @@ enabled operation whose declaration is missing, invalid or unreviewed.
 - a bounded graph with no nodes, duplicate nodes or a non-finite maximum;
 - an error code without a status or retry policy, or one whose registered
   emitter no longer emits it;
+- a `code:` literal in a registered emitter that is not registered;
 - an `INDETERMINATE` code that permits retry without reconciliation;
 - an identifier validator that accepts a caller `effect_id`, a catalogue
   identifier in another slot, or one value in two slots; or

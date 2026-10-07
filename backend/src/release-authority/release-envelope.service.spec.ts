@@ -144,9 +144,10 @@ describe('release envelope with the lock opened in an isolated registry (INV-AUT
       ({ Logger: IsolatedLogger } = require('@nestjs/common'));
     });
   });
-  beforeEach(() =>
-    jest.spyOn(IsolatedLogger.prototype, 'warn').mockImplementation(),
-  );
+  beforeEach(() => {
+    jest.spyOn(IsolatedLogger.prototype, 'warn').mockImplementation();
+    jest.spyOn(IsolatedLogger.prototype, 'error').mockImplementation();
+  });
   afterEach(() => jest.restoreAllMocks());
 
   const sources = (
@@ -167,18 +168,80 @@ describe('release envelope with the lock opened in an isolated registry (INV-AUT
     new Envelope(sources(patch, snapshot)).admitAtIngress(...split(id));
   const denied = (reason: string) => ({ admitted: false, reason });
 
-  it('admits an operation the single verified ENABLED baseline enables', async () => {
+  it('admits a PUBLICATION operation the single verified ENABLED baseline enables', async () => {
     await expect(decide(PUBLIC_OPERATION)).resolves.toEqual({
       admitted: true,
       operationId: PUBLIC_OPERATION,
       manifestDigest: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
       generation: 3,
     });
+  });
+
+  it('never admits a TENANT or SCHOOL operation at stage one, even with no cohort staged', async () => {
+    // Stage two (post-authentication selection and the fence recheck before
+    // the handler and the first byte) does not exist, so a cohort-free
+    // ENABLED baseline cannot open a tenant-scoped operation by itself.
+    expect(
+      healthySnapshot.records.every((record) => record.state === 'ENABLED'),
+    ).toBe(true);
     await expect(decide(TENANT_OPERATION)).resolves.toEqual(
-      expect.objectContaining({
-        admitted: true,
-        operationId: TENANT_OPERATION,
-      }),
+      denied('REQUIRES_PRINCIPAL_SCOPE'),
+    );
+  });
+
+  it.each([
+    [
+      'a throwing deployment identity',
+      {
+        deploymentIdentity: () => {
+          throw new TypeError('identity');
+        },
+      },
+    ],
+    [
+      'a throwing boot-policy source',
+      {
+        bootPolicy: () => {
+          throw new RangeError('policy');
+        },
+      },
+    ],
+    [
+      'a throwing clock',
+      {
+        now: () => {
+          throw new Error('clock');
+        },
+      },
+    ],
+    [
+      'a control-plane read that throws before returning a promise',
+      {
+        controlPlaneSnapshot: () => {
+          throw new Error('store');
+        },
+      },
+    ],
+  ])(
+    'denies with a typed reason, never throws, on %s',
+    async (_label, patch) => {
+      await expect(
+        decide(PUBLIC_OPERATION, patch as Partial<ReleaseAuthoritySources>),
+      ).resolves.toEqual(denied('RELEASE_SOURCE_FAILED'));
+    },
+  );
+
+  it('logs only the error class of a failing source', async () => {
+    const error = jest
+      .spyOn(IsolatedLogger.prototype, 'error')
+      .mockImplementation();
+    await decide(PUBLIC_OPERATION, {
+      deploymentIdentity: () => {
+        throw new TypeError('secret-bearing message');
+      },
+    });
+    expect(error).toHaveBeenCalledWith(
+      'Release authority source failed (TypeError)',
     );
   });
 
@@ -276,6 +339,16 @@ describe('release envelope with the lock opened in an isolated registry (INV-AUT
       'CONTROL_PLANE_INADMISSIBLE',
     ],
     [
+      'records that are not a list',
+      { generation: 3, records: null as never },
+      'CONTROL_PLANE_INADMISSIBLE',
+    ],
+    [
+      'a null row',
+      { generation: 3, records: [null as never] },
+      'CONTROL_PLANE_INADMISSIBLE',
+    ],
+    [
       'two overlapping baselines',
       {
         generation: 3,
@@ -367,10 +440,13 @@ describe('release envelope with the lock opened in an isolated registry (INV-AUT
       snapshot: ControlPlaneSnapshot = healthySnapshot,
     ) => new Envelope(sources({}, snapshot)).admittedOperations(decision);
 
-    it('returns the sorted enabled set of the same manifest at the same generation', async () => {
-      await expect(operationsFor(await admitted())).resolves.toEqual(
-        [...enabled].sort(),
-      );
+    it('returns the enabled operations stage one admits, for the same manifest and generation', async () => {
+      // TENANT_OPERATION is enabled but refused at stage one, so it is never
+      // advertised: discovery must not list what the server would deny.
+      expect(enabled).toContain(TENANT_OPERATION);
+      await expect(operationsFor(await admitted())).resolves.toEqual([
+        PUBLIC_OPERATION,
+      ]);
     });
 
     it('returns nothing for a denied decision', async () => {

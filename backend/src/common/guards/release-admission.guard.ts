@@ -2,6 +2,7 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -27,10 +28,13 @@ import {
  * The envelope receives only the invoked controller class and handler name:
  * no header, query parameter, token claim or payload can select a profile.
  * This guard intentionally has no environment switch that can enable business
- * routes.
+ * routes. Every non-admitted outcome, including an envelope failure, is the
+ * same registered 503; a failure is never surfaced as a raw 500.
  */
 @Injectable()
 export class ReleaseAdmissionGuard implements CanActivate {
+  private readonly logger = new Logger(ReleaseAdmissionGuard.name);
+
   constructor(
     private readonly reflector: Reflector,
     private readonly envelope: ReleaseEnvelopeService,
@@ -60,8 +64,22 @@ export class ReleaseAdmissionGuard implements CanActivate {
         // Recorded for the post-authentication fence recheck (stage two).
         request.releaseAdmission = decision;
         return true;
+      })
+      .catch((error: unknown) => {
+        if (!isReleaseRefusal(error)) {
+          // The error class only: its message may carry request data.
+          const kind = error instanceof Error ? error.name : typeof error;
+          this.logger.error(`Release admission failed (${kind}); refusing`);
+        }
+        throw releaseAuthorityUnavailable();
       });
   }
+}
+
+function isReleaseRefusal(error: unknown): boolean {
+  if (!(error instanceof ServiceUnavailableException)) return false;
+  const response = error.getResponse() as { code?: unknown };
+  return response.code === 'RELEASE_AUTHORITY_UNAVAILABLE';
 }
 
 /** The single release refusal (registered as RELEASE_AUTHORITY_UNAVAILABLE). */

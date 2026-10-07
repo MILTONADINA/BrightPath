@@ -184,6 +184,7 @@ describe('ReleaseAdmissionGuard (INV-AUTHZ-028, INV-AUTHZ-031, INV-AUTHZ-032)', 
     });
 
     it('refuses with the unchanged 503 when the envelope denies', async () => {
+      const error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
       jest.spyOn(envelope, 'admitAtIngress').mockResolvedValue({
         admitted: false,
         reason: 'NO_SELECTABLE_PROFILE',
@@ -193,6 +194,44 @@ describe('ReleaseAdmissionGuard (INV-AUTHZ-028, INV-AUTHZ-031, INV-AUTHZ-032)', 
         ServiceUnavailableException,
       );
       expect(request.releaseAdmission).toBeUndefined();
+      // An ordinary denial is not an envelope failure.
+      expect(error).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['an Error', new TypeError('request-bearing detail'), 'TypeError'],
+      ['a non-Error value', 'request-bearing detail', 'string'],
+    ])(
+      'maps an envelope rejection with %s to the unchanged registered 503, never a 500',
+      async (_label, failure, kind) => {
+        const error = jest
+          .spyOn(Logger.prototype, 'error')
+          .mockImplementation();
+        jest.spyOn(envelope, 'admitAtIngress').mockRejectedValue(failure);
+
+        const outcome = guard.canActivate(context) as Promise<boolean>;
+        await expect(outcome).rejects.toBeInstanceOf(
+          ServiceUnavailableException,
+        );
+        await expect(
+          (guard.canActivate(context) as Promise<boolean>).catch(
+            (refusal: ServiceUnavailableException) => refusal.getResponse(),
+          ),
+        ).resolves.toEqual(
+          expect.objectContaining({
+            statusCode: ERROR_REGISTRY.RELEASE_AUTHORITY_UNAVAILABLE.status,
+            code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+          }),
+        );
+        expect(request.releaseAdmission).toBeUndefined();
+        // Only the error class is logged; its message may carry request data.
+        expect(error).toHaveBeenCalledWith(
+          `Release admission failed (${kind}); refusing`,
+        );
+        expect(JSON.stringify(error.mock.calls)).not.toContain(
+          'request-bearing',
+        );
+      },
+    );
   });
 });

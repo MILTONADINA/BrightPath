@@ -11,6 +11,9 @@ import {
 describe('error registry (INV-CONTRACT-029)', () => {
   // The canonical battery mounts only backend/, so resolve emitters from it.
   const backendRoot = join(__dirname, '..', '..', '..');
+  // Widened so `emittedBy` may be compared with RESERVED.
+  const registry: Readonly<Record<string, ErrorCodeDefinition>> =
+    ERROR_REGISTRY;
   const valid: ErrorCodeDefinition = {
     status: 503,
     outcome: 'UNAVAILABLE',
@@ -46,7 +49,7 @@ describe('error registry (INV-CONTRACT-029)', () => {
   });
 
   it('names a current emitter for every non-reserved code', () => {
-    const emitted = Object.entries(ERROR_REGISTRY).filter(
+    const emitted = Object.entries(registry).filter(
       ([, definition]) => definition.emittedBy !== 'RESERVED',
     );
     expect(emitted.length).toBeGreaterThan(0);
@@ -65,6 +68,47 @@ describe('error registry (INV-CONTRACT-029)', () => {
       )
       .map(([code]) => code);
     expect(silent).toEqual([]);
+  });
+
+  it('registers every coded outcome each registered emitter raises', () => {
+    const emitters = [
+      ...new Set(
+        Object.values(registry)
+          .map((definition) => definition.emittedBy)
+          .filter((path) => path !== 'RESERVED'),
+      ),
+    ];
+    expect(emitters).toEqual(
+      expect.arrayContaining([
+        'backend/src/common/guards/release-admission.guard.ts',
+        'backend/src/common/interceptors/idempotency.interceptor.ts',
+      ]),
+    );
+    const emitted = emitters.flatMap((path) =>
+      [
+        ...readFileSync(
+          join(backendRoot, path.slice('backend/'.length)),
+          'utf8',
+        ).matchAll(/\bcode:\s*'([A-Z][A-Z0-9_]*)'/g),
+      ].map((match) => match[1]),
+    );
+    // A floor, so a regex that matches nothing cannot pass vacuously.
+    expect(new Set(emitted).size).toBeGreaterThanOrEqual(6);
+    expect(emitted.filter((code) => !isRegisteredErrorCode(code))).toEqual([]);
+  });
+
+  it('classifies a post-handler completion failure as indeterminate', () => {
+    expect(ERROR_REGISTRY.IDEMPOTENCY_COMPLETION_FAILED).toEqual(
+      expect.objectContaining({
+        status: 503,
+        outcome: 'INDETERMINATE',
+        retry: 'RECONCILE_BEFORE_RETRY',
+        reconciliation: 'REQUIRED',
+      }),
+    );
+    expect(ERROR_REGISTRY.IDEMPOTENCY_STORAGE_UNAVAILABLE.retry).toBe(
+      'AFTER_DELAY',
+    );
   });
 
   it.each([

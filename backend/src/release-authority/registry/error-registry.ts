@@ -4,11 +4,15 @@
  * policy, reconciliation requirement, disclosure policy and allowlisted safe
  * details. Clients switch on these semantics, never on prose messages.
  *
- * This is a skeleton: it registers the release refusal and the idempotency
- * outcomes the backend already emits, so per-operation declarations can be
- * keyed by the catalogue. The global exception filter does not emit the full
- * SECURITY_SPEC envelope yet; publishing that envelope in OpenAPI before any
- * route returns it would advertise a contract nobody serves.
+ * This is a skeleton: it registers the release refusal and every coded
+ * outcome the idempotency interceptor emits, so per-operation declarations can
+ * be keyed by the catalogue. A spec scans each registered emitter for `code:`
+ * literals, so an emitted code cannot go unregistered. The interceptor's
+ * concurrent "already being processed" 409 carries no code yet, so clients
+ * cannot switch on it and it is not registered. The global exception filter
+ * does not emit the full SECURITY_SPEC envelope yet; publishing that envelope
+ * in OpenAPI before any route returns it would advertise a contract nobody
+ * serves.
  */
 export const RETRY_POLICIES = [
   'NEVER',
@@ -66,6 +70,38 @@ export const ERROR_REGISTRY = {
     outcome: 'CONFLICT',
     retry: 'NEVER',
     reconciliation: 'NONE',
+    disclosure: 'NON_ENUMERATING',
+    safeDetails: [],
+    emittedBy: IDEMPOTENCY,
+  },
+  // A live pre-v2 record holds this key and cannot be bound to the request.
+  // That earlier request may have applied, so a retry under a new key could
+  // repeat it: confirm its outcome first.
+  IDEMPOTENCY_LEGACY_RECORD_UNBOUND: {
+    status: 409,
+    outcome: 'CONFLICT',
+    retry: 'RECONCILE_BEFORE_RETRY',
+    reconciliation: 'REQUIRED',
+    disclosure: 'NON_ENUMERATING',
+    safeDetails: [],
+    emittedBy: IDEMPOTENCY,
+  },
+  // The reservation could not be read or written; the handler never ran.
+  IDEMPOTENCY_STORAGE_UNAVAILABLE: {
+    status: 503,
+    outcome: 'UNAVAILABLE',
+    retry: 'AFTER_DELAY',
+    reconciliation: 'NONE',
+    disclosure: 'NON_ENUMERATING',
+    safeDetails: [],
+    emittedBy: IDEMPOTENCY,
+  },
+  // Raised after the handler ran: its effect may have committed (ADR-007 §9).
+  IDEMPOTENCY_COMPLETION_FAILED: {
+    status: 503,
+    outcome: 'INDETERMINATE',
+    retry: 'RECONCILE_BEFORE_RETRY',
+    reconciliation: 'REQUIRED',
     disclosure: 'NON_ENUMERATING',
     safeDetails: [],
     emittedBy: IDEMPOTENCY,

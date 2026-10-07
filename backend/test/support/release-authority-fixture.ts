@@ -7,7 +7,7 @@ import type {
 } from '../../src/release-authority/operation-classifications';
 import {
   type DeploymentIdentity,
-  MANIFEST_SIGNATURE_DOMAIN,
+  manifestSigningStatement,
   PROFILE_MANIFEST_SCHEMA,
 } from '../../src/release-authority/profile-manifest';
 import type { OperationContract } from '../../src/release-authority/registry/operation-contracts';
@@ -173,7 +173,7 @@ export function manifestDocument(
   };
 }
 
-/** Sign exact manifest bytes (canonical by default) under the domain prefix. */
+/** Sign the digest statement of exact manifest bytes (canonical by default). */
 export function signManifest(
   document: unknown,
   signers: FixtureKey[],
@@ -187,7 +187,7 @@ export function signManifest(
       role: options.role ?? 'release-approver',
       signature: sign(
         null,
-        Buffer.concat([MANIFEST_SIGNATURE_DOMAIN, bytes]),
+        manifestSigningStatement(bytes),
         key.privateKey,
       ).toString('base64'),
     })),

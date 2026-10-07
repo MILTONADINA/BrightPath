@@ -13,13 +13,21 @@ import {
   signManifest,
   verifiedPolicy,
 } from '../../test/support/release-authority-fixture';
+import { sign } from 'node:crypto';
 import { operationCatalogue } from './operation-catalogue';
 import {
   type AdmissionContext,
   type AdmissionResult,
   type ChainExpectation,
+  MANIFEST_SIGNATURE_DOMAIN,
   admitProfileManifest,
+  manifestSigningStatement,
 } from './profile-manifest';
+import { sha256Digest } from './release-trust';
+import {
+  ENABLEABLE_AUTHENTICATION,
+  operationSetFindings,
+} from './profile-manifest-operations';
 
 /**
  * INV-AUTHZ-032 / INV-CONTRACT-029 / RELEASE-AUTH-AC-001, AC-003, AC-005:
@@ -103,6 +111,51 @@ describe('profile manifest admission (INV-AUTHZ-032, INV-CONTRACT-029)', () => {
         }),
       ),
     ).toContain('PREDECESSOR_MISMATCH');
+  });
+
+  it('signs a fixed-size statement of the manifest digest, never the bytes themselves', () => {
+    const small = encodeCanonical(manifestDocument()).bytes;
+    const large = encodeCanonical(
+      manifestDocument({ manifest_id: `large-${'x'.repeat(50)}` }),
+    ).bytes;
+    expect(large.length).toBeGreaterThan(small.length);
+    // The exact signing input an offline tool must reproduce (LB-10 D10-2).
+    expect(manifestSigningStatement(small).toString('utf8')).toBe(
+      `brightpath.release.profile-manifest-digest.v1\n${sha256Digest(small)}`,
+    );
+    expect(manifestSigningStatement(small)).toHaveLength(117);
+    expect(manifestSigningStatement(large)).toHaveLength(117);
+    const signedOver = (message: Buffer) => ({
+      manifest: small.toString('base64'),
+      signatures: [
+        {
+          key_id: approver.keyId,
+          role: 'release-approver',
+          signature: sign(null, message, approver.privateKey).toString(
+            'base64',
+          ),
+        },
+      ],
+    });
+    expect(
+      'admitted' in
+        admitProfileManifest(
+          signedOver(manifestSigningStatement(small)),
+          context(),
+        ),
+    ).toBe(true);
+    for (const message of [
+      small,
+      Buffer.concat([Buffer.from(MANIFEST_SIGNATURE_DOMAIN), small]),
+      Buffer.concat([
+        Buffer.from('brightpath.release.profile-manifest.v1\n'),
+        small,
+      ]),
+    ]) {
+      expect(
+        codes(admitProfileManifest(signedOver(message), context())),
+      ).toEqual(['SIGNATURE_INVALID', 'QUORUM_NOT_MET']);
+    }
   });
 
   it('verifies signatures before trusting any field', () => {
@@ -349,8 +402,13 @@ describe('profile manifest admission (INV-AUTHZ-032, INV-CONTRACT-029)', () => {
       'OPERATION_AUTH_NOT_ENABLEABLE',
     ],
     [
-      'a provider callback',
+      'a service-role settlement callback',
       ['http.MobileMoneySettlementController.settle'],
+      'OPERATION_AUTH_NOT_ENABLEABLE',
+    ],
+    [
+      'the provider auth-hook callback',
+      ['http.AuthHookController.recordLoginAttempt'],
       'OPERATION_AUTH_NOT_ENABLEABLE',
     ],
     [
@@ -360,6 +418,69 @@ describe('profile manifest admission (INV-AUTHZ-032, INV-CONTRACT-029)', () => {
     ],
   ])('refuses %s', (_label, enabled, finding) => {
     expect(enabling(enabled as string[])).toContain(finding);
+  });
+
+  it('refuses an otherwise admissible provider callback (the auth hook)', () => {
+    const hook = 'http.AuthHookController.recordLoginAttempt';
+    expect(
+      enabling([hook], {
+        classifications: fixtureClassifications([hook]),
+        contracts: fixtureContracts([hook]),
+      }),
+    ).toEqual(['OPERATION_AUTH_NOT_ENABLEABLE']);
+  });
+
+  it('enables only the closed allowlist of (kind, authentication) pairs', () => {
+    // Every pair the real catalogue contains. A new pair (for example a new
+    // provider-callback class) fails here until someone names it, and
+    // admission refuses it meanwhile because the allowlist is closed.
+    const representative = new Map<string, string>();
+    for (const entry of catalogue.entries.values()) {
+      const pair = `${entry.kind}/${entry.auth}`;
+      if (!representative.has(pair)) representative.set(pair, entry.id);
+    }
+    expect([...representative.keys()].sort()).toEqual([
+      'EDGE_FUNCTION/EDGE_CONTAINED',
+      'HTTP_ROUTE/AUTH_HOOK_SECRET',
+      'HTTP_ROUTE/CRON_SECRET',
+      'HTTP_ROUTE/PUBLIC',
+      'HTTP_ROUTE/RELEASE_PROBE',
+      'HTTP_ROUTE/SERVICE_ROLE_BEARER',
+      'HTTP_ROUTE/UNRESOLVED',
+      'HTTP_ROUTE/USER_SESSION',
+      'QUEUE_JOB/WORKER',
+      'SCHEDULE/SCHEDULER',
+      'STARTUP_EFFECT/STARTUP',
+    ]);
+    const refusals = new Set([
+      'CONTROL_PLANE_OPERATION',
+      'OPERATION_KIND_NOT_ENABLEABLE',
+      'OPERATION_AUTH_NOT_ENABLEABLE',
+    ]);
+    const enableable = [...representative]
+      .filter(([, id]) =>
+        operationSetFindings([id], {
+          catalogue,
+          classifications: fixtureClassifications([id]),
+          contracts: fixtureContracts([id]),
+          controlPlaneOperations: policy.controlPlaneOperations,
+        }).every((finding) => !refusals.has(finding.code)),
+      )
+      .map(([pair]) => pair)
+      .sort();
+    expect(enableable).toEqual([
+      'HTTP_ROUTE/CRON_SECRET',
+      'HTTP_ROUTE/PUBLIC',
+      'HTTP_ROUTE/USER_SESSION',
+      'SCHEDULE/SCHEDULER',
+    ]);
+    expect(
+      Object.entries(ENABLEABLE_AUTHENTICATION)
+        .flatMap(([kind, classes]) =>
+          [...(classes ?? [])].map((auth) => `${kind}/${auth}`),
+        )
+        .sort(),
+    ).toEqual(enableable);
   });
 
   it('refuses unreviewed or invalid classifications and contracts (D6, OWNER-API-001)', () => {

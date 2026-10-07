@@ -1,4 +1,8 @@
-import type { OperationCatalogue } from './operation-catalogue';
+import type {
+  AuthenticationClass,
+  OperationCatalogue,
+  OperationKind,
+} from './operation-catalogue';
 import {
   type OperationClassification,
   classificationFor,
@@ -16,8 +20,12 @@ import {
  * also enabled can be enabled, and only with a reviewed classification and a
  * reviewed operation contract. Edge, queue and startup nodes have no
  * enforcement envelope yet; probes belong to the boot policy, never a
- * profile; unresolved and provider-callback authentication stay out until
- * their own envelopes and evidence exist.
+ * profile.
+ *
+ * Authentication is a closed allowlist per kind, never a denylist: any class
+ * not named below fails closed. That includes unresolved handlers, provider
+ * callbacks (AUTH_HOOK_SECRET, SERVICE_ROLE_BEARER settlement) and any class a
+ * future generator adds, until its own envelope and evidence exist.
  */
 export type OperationFindingCode =
   | 'EMPTY_OPERATION_SET'
@@ -47,12 +55,16 @@ export interface OperationRules {
   readonly controlPlaneOperations: ReadonlySet<string>;
 }
 
-const ENABLEABLE_KINDS = new Set(['HTTP_ROUTE', 'SCHEDULE']);
-const UNENABLEABLE_AUTH = new Set([
-  'RELEASE_PROBE',
-  'UNRESOLVED',
-  'SERVICE_ROLE_BEARER',
-]);
+export const ENABLEABLE_AUTHENTICATION: Readonly<
+  Partial<Record<OperationKind, ReadonlySet<AuthenticationClass>>>
+> = Object.freeze({
+  HTTP_ROUTE: new Set<AuthenticationClass>([
+    'PUBLIC',
+    'USER_SESSION',
+    'CRON_SECRET',
+  ]),
+  SCHEDULE: new Set<AuthenticationClass>(['SCHEDULER']),
+});
 
 export function operationSetFindings(
   operations: unknown,
@@ -90,8 +102,11 @@ export function operationSetFindings(
       add('CONTROL_PLANE_OPERATION');
       continue;
     }
-    if (!ENABLEABLE_KINDS.has(entry.kind)) add('OPERATION_KIND_NOT_ENABLEABLE');
-    if (UNENABLEABLE_AUTH.has(entry.auth)) add('OPERATION_AUTH_NOT_ENABLEABLE');
+    const allowed = Object.hasOwn(ENABLEABLE_AUTHENTICATION, entry.kind)
+      ? ENABLEABLE_AUTHENTICATION[entry.kind]
+      : undefined;
+    if (!allowed) add('OPERATION_KIND_NOT_ENABLEABLE');
+    else if (!allowed.has(entry.auth)) add('OPERATION_AUTH_NOT_ENABLEABLE');
     const classification = classificationFor(rules.classifications, operation);
     if (!classification) add('OPERATION_UNCLASSIFIED');
     else if (

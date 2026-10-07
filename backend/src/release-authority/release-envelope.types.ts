@@ -15,7 +15,8 @@ export type ReleaseDenialReason =
   | 'AMBIGUOUS_PROFILE'
   | 'OPERATION_NOT_ENABLED'
   | 'REQUIRES_PRINCIPAL_SCOPE'
-  | 'FENCE_STALE';
+  | 'FENCE_STALE'
+  | 'RELEASE_SOURCE_FAILED';
 
 export type ReleaseDecision =
   | {

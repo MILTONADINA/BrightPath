@@ -5413,8 +5413,11 @@ started with unreviewed defaults.
 Jest suite and the canonical backend battery of gate `[28]`. The endpoint
 suite composes the real controller, intake guard, global policy guards, JWT
 verification and provider exchange over HTTP with in-memory storage doubles.
-AppModule activation is governed by INV-SEC-027; PostgreSQL, browser and Vercel
-routing remain separate evidence.
+On real PostgreSQL 17, `backend/src/auth/bff-web-session.postgres.integration.spec.ts`
+drives the same endpoints through two independent application instances over
+the canonical applied schema, including both refresh/revocation commit orders,
+and is executed and floored by gate `[17]`. AppModule activation is governed by
+INV-SEC-027; browser and Vercel routing remain separate evidence.
 
 ### INV-SEC-027 — Portal cookie intake MUST precede every global policy guard and principal metering
 
@@ -5455,7 +5458,10 @@ own APP_GUARD providers, instantiated in declaration order and exercised over
 HTTP with order-sensitive outcomes), `backend/src/auth/bff-global-intake.guard.spec.ts`,
 `backend/src/common/guards/app-throttler.guard.spec.ts` and
 `backend/src/app.module.spec.ts`, collected by the backend Jest suite and the
-canonical backend battery of gate `[28]`.
+canonical backend battery of gate `[28]`; with two instances, the shared
+PostgreSQL `rate_limit` limiter and real tables,
+`backend/src/auth/bff-web-session.postgres.integration.spec.ts`, executed and
+floored by gate `[17]`.
 
 **Limits:** The five transition routes are not authenticated by the intake and
 remain metered by client address under their per-route budgets, so their

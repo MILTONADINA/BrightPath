@@ -204,7 +204,8 @@ AppModule mounts it as `BffGlobalIntakeGuard` immediately after release
 admission and before the throttler and those policy guards (INV-SEC-027); with
 the runtime disabled it is inert. `bff-global-intake.http.spec.ts` instantiates
 AppModule's own APP_GUARD providers in declaration order and proves the order
-through outcomes that only that order can produce.
+through outcomes that only that order can produce, and the two-instance
+PostgreSQL proof below runs the same provider list against real tables.
 
 Design reference: [OWASP CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
 
@@ -268,12 +269,18 @@ need a real isolated PostgreSQL test with independent clients and refresh vs
 revocation/expiry races. Browser/provider/routing evidence belongs to the joined
 journey and remains open until implemented.
 
-Gate `[17]`'s existing owned PostgreSQL runner executes
+Gate `[17]`'s owned PostgreSQL runner executes
 `backend/src/auth/bff-session-store.integration.spec.ts` with a separate BFF
-database and a minimum of 29 cases (28 actual database cases plus one
-no-network admission case). An unprovisioned generic
-Jest run checks admission only and cannot meet this floor or prove SQL behavior.
-The owning runner is shared by the local CI mirror and code-quality CI.
+database and a floor of 32 cases (31 actual database cases plus one no-network
+admission case), then `backend/src/auth/bff-web-session.postgres.integration.spec.ts`
+with a floor of 14 (13 two-instance HTTP/database cases plus one admission
+case). For the latter the runner replays a hermetic bootstrap, the vendored
+baseline, the applied ledger, the platform service-role grants and then this
+migration into `brightpath_bff_http_template`; every run copies the template
+into a generated database, never connecting to the template itself. An
+unprovisioned generic Jest run checks admission only and cannot meet either
+floor or prove SQL behavior. The owning runner is shared by the local CI mirror
+and code-quality CI.
 
 Cookie authentication stays off until a release profile sets
 `BFF_WEB_SESSION_ENABLED=true` with approved origin, lifetimes and keys; the

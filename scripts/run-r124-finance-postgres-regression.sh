@@ -21,6 +21,13 @@ readonly PASSKEY_POSTGRES_DATABASE="brightpath_r124_passkey_inventory_proof"
 readonly BFF_POSTGRES_DATABASE="brightpath_bff_session_test"
 readonly BFF_JEST_TEST_FILE="src/auth/bff-session-store.integration.spec.ts"
 readonly BFF_JEST_TEST_FLOOR=32 # 31 actual database cases plus one admission case
+readonly BFF_MIGRATION="supabase/migrations/20260906020000_durable_bff_sessions.sql"
+readonly BFF_HTTP_ADMIN_DATABASE="brightpath_bff_http_test"
+readonly BFF_HTTP_TEMPLATE_DATABASE="brightpath_bff_http_template"
+readonly BFF_HTTP_BOOTSTRAP_FIXTURE="supabase/migrations/tests/fixtures/bff_http_postgres_bootstrap.sql"
+readonly BFF_HTTP_SERVICE_ROLE_FIXTURE="supabase/migrations/tests/fixtures/bff_http_postgres_service_role.sql"
+readonly BFF_HTTP_JEST_TEST_FILE="src/auth/bff-web-session.postgres.integration.spec.ts"
+readonly BFF_HTTP_JEST_TEST_FLOOR=14 # 13 two-instance HTTP/database cases plus one admission case
 readonly POSTGRES_TEST_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
 readonly POSTGRES_TEST_FLOOR=1
 readonly SCHOOL_SCOPE_POSTGRES_TEST_FILE="supabase/migrations/tests/r124_school_authorization_scope.postgres.test.mjs"
@@ -265,6 +272,9 @@ fi
 for _required_file in \
     "backend/$BFF_JEST_TEST_FILE" \
     "supabase/migrations/20260906020000_durable_bff_sessions.sql" \
+    "backend/$BFF_HTTP_JEST_TEST_FILE" \
+    "$BFF_HTTP_BOOTSTRAP_FIXTURE" \
+    "$BFF_HTTP_SERVICE_ROLE_FIXTURE" \
     "backend/$IMPORT_RECOVERY_JEST_TEST_FILE" \
     "backend/$PASSKEY_JEST_TEST_FILE" \
     "backend/$JEST_TEST_FILE" \
@@ -633,7 +643,56 @@ if ! require_jest_floor "durable BFF session PostgreSQL proof" \
   printf '%s\n' "$BFF_JEST_OUT"
   exit 1
 fi
+
+# ADR-005 AUTH-WEB-AC-003/004/005/007, INV-SEC-026: the web session transition
+# endpoints over HTTP with two independent application instances on the
+# canonical applied schema. The template is replayed once (hermetic bootstrap,
+# baseline, applied ledger, platform service-role grants, then the pending BFF
+# migration); the spec copies it into a generated database per run and never
+# connects to the template itself.
+for _bff_http_database in "$BFF_HTTP_ADMIN_DATABASE" "$BFF_HTTP_TEMPLATE_DATABASE"; do
+  if ! docker exec "$CONTAINER_NAME" createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+      "$_bff_http_database" >/dev/null 2>&1; then
+    echo "FAIL: cannot create the owned BFF HTTP proof database $_bff_http_database"
+    exit 1
+  fi
+done
+for _bff_http_ddl in \
+    "$BFF_HTTP_BOOTSTRAP_FIXTURE" \
+    "$WRITER_BASELINE" \
+    "$WRITER_APPLIED_DDL" \
+    "$BFF_HTTP_SERVICE_ROLE_FIXTURE" \
+    "$BFF_MIGRATION"; do
+  _bff_http_ddl_out=$(docker exec -i \
+    --env PGOPTIONS='-c client_min_messages=warning' \
+    "$CONTAINER_NAME" \
+    psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" \
+      -d "$BFF_HTTP_TEMPLATE_DATABASE" < "$_bff_http_ddl" 2>&1)
+  _bff_http_ddl_status=$?
+  if [ "$_bff_http_ddl_status" -ne 0 ]; then
+    echo "FAIL: BFF HTTP template replay failed: $_bff_http_ddl"
+    printf '%s\n' "$_bff_http_ddl_out"
+    exit 1
+  fi
+done
+BFF_HTTP_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$BFF_HTTP_ADMIN_DATABASE"
+BFF_HTTP_JEST_OUT=$(cd backend && env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC \
+  BFF_HTTP_TEST_DATABASE_URL="$BFF_HTTP_POSTGRES_URL" \
+  node node_modules/jest/bin/jest.js --config ./test/jest-integration.json \
+    --runInBand --runTestsByPath "$BFF_HTTP_JEST_TEST_FILE" --colors=false 2>&1)
+BFF_HTTP_JEST_STATUS=$?
+BFF_HTTP_JEST_PASSES=$(printf '%s\n' "$BFF_HTTP_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\1/p' | tail -1)
+BFF_HTTP_JEST_TESTS=$(printf '%s\n' "$BFF_HTTP_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\2/p' | tail -1)
+if ! require_jest_floor "two-instance BFF web session HTTP PostgreSQL proof" \
+    "$BFF_HTTP_JEST_STATUS" "$BFF_HTTP_JEST_TEST_FLOOR" \
+    "$BFF_HTTP_JEST_TESTS" "$BFF_HTTP_JEST_PASSES"; then
+  printf '%s\n' "$BFF_HTTP_JEST_OUT"
+  exit 1
+fi
 echo "PASS: durable BFF session PostgreSQL proof ($BFF_JEST_PASSES/$BFF_JEST_TESTS tests, floor $BFF_JEST_TEST_FLOOR)"
+echo "PASS: two-instance BFF web session HTTP PostgreSQL proof ($BFF_HTTP_JEST_PASSES/$BFF_HTTP_JEST_TESTS tests, floor $BFF_HTTP_JEST_TEST_FLOOR)"
 echo "PASS: real PostgreSQL 17 finance-writer lock proof ($POSTGRES_TESTS/$POSTGRES_TESTS tests, floor $POSTGRES_TEST_FLOOR)"
 echo "PASS: real PostgreSQL 17 school-authorization-scope proof ($SCHOOL_SCOPE_POSTGRES_TESTS/$SCHOOL_SCOPE_POSTGRES_TESTS tests, floor $SCHOOL_SCOPE_POSTGRES_TEST_FLOOR)"
 echo "PASS: real PostgreSQL 17 durable bulk-import proof ($BULK_IMPORT_POSTGRES_TESTS/$BULK_IMPORT_POSTGRES_TESTS tests, floor $BULK_IMPORT_POSTGRES_TEST_FLOOR)"

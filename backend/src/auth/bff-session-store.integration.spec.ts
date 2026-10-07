@@ -882,9 +882,12 @@ describePg('ADR-005 durable BFF authority on real PostgreSQL', () => {
         'axb@example.test',
         otherUser,
       ]);
+      // INV-SEC-020: the provider's own failure stays private; the public
+      // result is the generic one. Identity resolution is pinned below by the
+      // exact provider-call count and the attempt rows captured per address.
       await expect(
         lifecycle.passwordLogin(email.toUpperCase(), 'test-password'),
-      ).rejects.toThrow('fixture provider stop');
+      ).rejects.toThrow('Authentication failed');
     }
     expect(provider.password).toHaveBeenCalledTimes(3);
     const attempts = await owner.query(

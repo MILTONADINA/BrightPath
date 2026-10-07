@@ -296,11 +296,15 @@ expensive wall-duty budget is not an aggregate CPU guarantee.
 
 ADR-005 BFF session storage also requires the real PostgreSQL leg owned by
 gate `[17]`: `bash scripts/run-r124-finance-postgres-regression.sh`. Its BFF
-component must pass the declared floor (28 database cases plus one no-network
-admission case). Generic Jest without the owned database checks admission only;
-it is not session-state, concurrency or privilege evidence. See
-`R124_BFF_SESSION_STORE_20260906.md` for component results and still-open browser,
-provider, routing and runtime-activation requirements.
+store component must pass its declared floor (`BFF_JEST_TEST_FLOOR`: 31
+database cases plus one no-network admission case) and its two-instance web
+session HTTP component `src/auth/bff-web-session.postgres.integration.spec.ts`
+must pass `BFF_HTTP_JEST_TEST_FLOOR` (13 HTTP/database cases plus one admission
+case) against the runner's replayed canonical template. Generic Jest without
+the owned database checks admission only; it is not session-state, concurrency
+or privilege evidence. See `R124_BFF_SESSION_STORE_20260906.md` and
+`R124_BFF_ACTIVATION_20261007.md` for component results and still-open browser,
+provider and routing requirements.
 
 For the ordinary BFF HTTP request boundary, run the focused
 `src/auth/bff-http-policy.helper.spec.ts` and
@@ -310,6 +314,16 @@ Nest/Express/Passport and existing policy guards, but doubles account/store
 databases. It must not be described as a provider/browser journey, actual
 AppModule activation, or a substitute for B3/B4. See
 `R124_BFF_HTTP_BOUNDARY_20260906.md` for commands, mutations and scope limits.
+
+For application-wide cookie intake and principal metering (INV-SEC-027), run
+`src/auth/bff-global-intake.http.spec.ts`, `src/auth/bff-global-intake.guard.spec.ts`,
+`src/common/guards/app-throttler.guard.spec.ts` and `src/app.module.spec.ts`,
+then B8: the OpenAPI export boots the real AppModule, so it is also the
+dependency-injection proof for the mounted guard. The composed spec reuses
+AppModule's own APP_GUARD providers with doubled storage; the gate `[17]`
+two-instance suite above runs the same provider list against real tables and
+the shared `rate_limit` limiter. Neither is browser, provider or Vercel routing
+evidence.
 
 ## 2. Portal (React/Vite)
 

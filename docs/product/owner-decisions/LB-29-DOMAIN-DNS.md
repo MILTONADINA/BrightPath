@@ -20,9 +20,12 @@ the marketing site and outgoing email?
 - Email providers authenticate the sending domain with SPF, DKIM and DMARC
   records; a `vercel.app` hostname cannot carry them.
 - `SECURITY_SPEC.md` section 1.1: `includeSubDomains` and preload require a
-  complete hostname inventory. `apps/portal/vercel.json` and the root
-  `vercel.json` already send `includeSubDomains; preload`, harmless on
-  `vercel.app` but binding on a custom domain.
+  complete hostname inventory. Three files already send
+  `max-age=31536000; includeSubDomains; preload`: `apps/marketing/vercel.json`
+  (line 39), `apps/portal/vercel.json` (line 51) and the root `vercel.json`
+  (line 44). That is harmless on `vercel.app` but binding on a custom domain.
+  Under Option A the marketing site serves the apex domain, so its header would
+  bind every subdomain.
 - The June 2026 budget snapshot puts one `.com` at about $11 per year
   (`docs/LAUNCH_REQUIREMENTS_AND_BUDGET.md`).
 - The public footer and contact page show a personal email address.
@@ -36,9 +39,12 @@ the marketing site and outgoing email?
 
 ## Recommendation
 
-**Option A.** Start HSTS without `includeSubDomains` and preload on the new
-domain until the hostname inventory is complete, then enable them. Optionally
-replace the personal address on the public site with a domain mailbox.
+**Option A.** On the new domain, start HSTS without `includeSubDomains` and
+preload until the hostname inventory is complete, then enable them. That
+changes the header in all three files: `apps/marketing/vercel.json` first,
+because it serves the apex, then `apps/portal/vercel.json` and the root
+`vercel.json`. Optionally replace the personal address on the public site with
+a domain mailbox.
 
 ## Until decided
 

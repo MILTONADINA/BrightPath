@@ -128,7 +128,7 @@ approval: D6 requires the independent subset review and owner approval.
 | `BP-APPLICATION-SUBMIT-001`, `BP-ADMISSION-DECIDE-001`, `BP-OFFER-RESPOND-001` | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) | Disabled; see the onboarding gap in section 9 |
 | `BP-GUARDIAN-LINK-001` | [LB-04](../owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md), [LB-08](../owner-decisions/LB-08-LEGAL-PRIVACY.md) | Disabled (staff-only cohort) |
 | `BP-MESSAGE-DIRECT-001`, `BP-MESSAGE-GROUP-001`, `BP-MESSAGE-CLASS-001`, `BP-ANNOUNCEMENT-001` | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) (`OWNER-COMMS-001`) | Disabled |
-| `BP-LEAD-CAPTURE-001`, `BP-LEAD-FOLLOWUP-001` | [LB-08](../owner-decisions/LB-08-LEGAL-PRIVACY.md), [OWNER-COMMERCIAL-001](../owner-decisions/OWNER-COMMERCIAL-001.md) | Enable only after LB-08 sets lead purpose and retention; until then the marketing site lists an email address |
+| `BP-LEAD-CAPTURE-001`, `BP-LEAD-FOLLOWUP-001` | [LB-08](../owner-decisions/LB-08-LEGAL-PRIVACY.md), [OWNER-COMMERCIAL-001](../owner-decisions/OWNER-COMMERCIAL-001.md) | Enable only after LB-08 sets lead purpose and retention. Today the site both lists an email address and keeps the pre-existing `/contact` form, which posts leads to `POST /contact` and is where the main calls to action point. Once `ReleaseAdmissionGuard` deploys, that route answers 503. Whether to pause the form before then is the LB-08 interim question (recommended: pause it and point the calls to action at the email address) |
 | `BP-CRASH-EVENT-001` | [LB-26](../owner-decisions/LB-26-TELEMETRY.md) | Enable backend error diagnostics with scrubbing; browser diagnostics off |
 | `BP-INCIDENT-MANAGE-001` | [LB-08](../owner-decisions/LB-08-LEGAL-PRIVACY.md), [OWNER-OPS-001](../owner-decisions/OWNER-OPS-001.md) | Run as a manual, rehearsed runbook; no product operation |
 | `BP-RIGHTS-INTAKE-001`, `BP-RIGHTS-ACCESS-001`, `BP-RIGHTS-CORRECT-001`, `BP-RIGHTS-RESTRICT-001`, `BP-RIGHTS-ERASE-001` | [LB-08](../owner-decisions/LB-08-LEGAL-PRIVACY.md) | Handled manually through the school as controller, if counsel accepts that |
@@ -192,10 +192,17 @@ because this release claims no outcome.
 
 - **Portal only.** Staff use the web portal in a browser. Native apps are not
   part of this profile (D3.6). The marketing site stays public information.
-- **Interim exception.** The surface table in `CLAUDE.md` routes daily
-  attendance to the native app. For this cohort only, attendance runs in the
-  portal, online-only, because the native app follows after launch. The native
-  app stays the target surface for daily attendance.
+- **Interim exception: attendance in the portal.** **OWNER-DECISION**
+  [OWNER-UX-001](../owner-decisions/OWNER-UX-001.md) question 2. The surface
+  table in `CLAUDE.md` routes daily attendance to the native app, and
+  `docs/architecture/ROUTE_CLASSIFICATION.md` classes `/teacher/attendance` as
+  `APP` (phone app, mobile-first and offline-capable). Proposed: for this cohort
+  only, attendance runs in the portal, online-only. The basis is the
+  "profile-approved supplemental access when native apps are unavailable" that
+  `CLAUDE.md` gives the portal, here used in a browser with PWA mode off
+  (section 6). Mandate D3.6 makes the cohort portal-only; it does not by itself
+  decide that attendance ships in the portal rather than waiting for the app.
+  The native app stays the target surface for daily attendance.
 - **Navigation.** Portal navigation and discovery show only list A operations;
   every other module is absent and its deep links are denied by the server
   (census LB-12).

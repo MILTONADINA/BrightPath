@@ -55,11 +55,21 @@ In the next governed rebind of the bound documents:
    `node scripts/check-release-authority-readiness.mjs` and
    `node scripts/check-spec-traceability.mjs`.
 
-One side effect is intended. `check-release-authority-readiness.mjs` (gate
-`[41]`) requires `PRODUCT_SPEC.md` to contain the phrase "confers no
-authority". The specification has never contained it, so that check fails at
-`e75af030d`, at `origin/dev` and at `origin/main`. The patch's "Draft release
-profile" row states it truthfully, and with the patch applied the check passes.
+One side effect is intended. `check-release-authority-readiness.mjs`, which
+gate `[41]` runs, requires `PRODUCT_SPEC.md` to contain the phrase "confers no
+authority". The check exists only on the release-authority carrier lineage
+(`e75af030d` and its descendants) and fails there. It is absent on `origin/dev`
+(`cc8ea7137`) and `origin/main` (`99a57b27b`), where only the phrase is
+missing. No ref has ever had the phrase in `PRODUCT_SPEC.md` (`git log --all
+-S`). The patch adds it in the "Draft release profile" row, and with the patch
+applied the check passes.
+
+That satisfies the check's substring test, not necessarily its intent: the
+check's message is "Product owner authority must remain explicitly pending".
+The release-authority lane, which owns the check, should confirm that a
+sentence about the draft profile meets that intent, or tighten the check to the
+document-control row. Until it does, the patch's effect on that check is a
+proposal, not a resolution.
 
 Applying these patches approves nothing. The release profile stays a draft,
 `| Approved release profile | None |` stays, and every owner decision in

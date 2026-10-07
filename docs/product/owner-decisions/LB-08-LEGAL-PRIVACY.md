@@ -73,6 +73,41 @@ arbitration. None of this is enabled or approved; the marketing lane left the
 text unchanged and marked it with a TODO pointing here. The repository's
 `docs/legal/` templates are generic and unreviewed.
 
+The public-claim vocabulary of `INV-TRUTH-027`
+(`apps/marketing/src/lib/public-claims.ts`) skips these two pages while they
+are excluded. Run on their rendered text on 2026-10-07, it finds: on the privacy
+page, M-Pesa, Airtel Money, MTN and Stripe; Kenya, Kenyan, Nigeria, Nigerian,
+South Africa, Ghana, Rwanda, Uganda, Tanzania and Egypt; "within 30 days" and
+"within 90 days". On the terms page: M-Pesa, Airtel Money, MTN, Stripe, Visa and
+Mastercard; "free" and "trial"; Kenya and Kenyan; "uptime guarantee" (in a
+sentence saying none is given); and "Coming Soon". Each needs counsel's
+decision before the exclusion can end.
+
+## Interim question: the live contact form
+
+**Facts.** The marketing `/contact` page has a lead form (name, email, school
+name, message) that posts to the backend's `POST /contact`
+(`apps/marketing/src/app/contact/page.tsx`, `backend/src/app.controller.ts`).
+Since LB-27, the hero, home and pricing calls to action point to `/contact`,
+which also lists the email address. The draft profile keeps
+`BP-LEAD-CAPTURE-001` disabled until this packet sets lead purpose and
+retention. `POST /contact` is not a release-authority probe, so once
+`ReleaseAdmissionGuard` deploys it answers 503 in every deployed runtime. The
+guard is on the carrier lineage (`e75af030d`), not yet on `origin/dev` or
+`origin/main`. The form then shows "Something went wrong. Please try again or
+email us directly."
+
+| Option | Consequence | Cost |
+| --- | --- | --- |
+| **A. Pause the form now; calls to action open the listed email address** | BrightPath stores no lead data until counsel sets purpose and retention, and the site keeps working when the guard deploys. Leads arrive in the listed mailbox, which counsel also covers | A small marketing change: the calls to action, the contact page, its five form tests and gate `[21]`'s browser-test floor |
+| B. Keep the form until the guard deploys, then pause it | Leads keep flowing through the backend now, without an approved purpose or retention. The pause must land before the guard deploys, or the form fails visibly | The same change, later, with a deadline set by another lane's merge |
+| C. Keep the form and admit `POST /contact` to the release envelope | Needs a catalogue operation and the trust decisions (LB-09, LB-10), plus counsel's lead purpose and retention | The most work; not before LB-09 and LB-10 |
+
+**Recommendation: Option A.** It matches the draft profile, collects nothing
+counsel has not covered, and removes the 503 cliff. **Until decided:** the form
+stays as deployed. The calls to action point to `/contact`, where the email
+address is also listed, so a visitor keeps a working route if the form fails.
+
 ## Until decided
 
 No real student data anywhere, including staging. Dependent collection,
@@ -82,4 +117,4 @@ disclosure, retention and provider capabilities stay disabled
 ## How to answer
 
 "Engaging _firm_ in _country_ on _date_", and send counsel this page and the
-draft profile.
+draft profile. For the interim question: "Contact form: Option A" (or B or C).

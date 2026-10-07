@@ -18,7 +18,7 @@ tests; every path under `scripts/` is protected), the replacement
 
 | Patch or file | Protected path(s) it changes | Purpose | Prerequisite |
 | --- | --- | --- | --- |
-| `restore-rehearsal-governance.patch` | `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`, `scripts/ci-local-gates.sh`, `scripts/.spec-unenforced-baseline`, `scripts/.spec-falsifiability-baseline` | Adds clause `INV-VERIFY-060` and gate `[61]` (the hermetic suite of the tool, floor 32). Text of the clause: `INV-VERIFY-060.proposed.md` | `scripts/ops/` lands in the same transaction |
+| `restore-rehearsal-governance.patch` | `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`, `scripts/ci-local-gates.sh`, `scripts/.spec-unenforced-baseline`, `scripts/.spec-falsifiability-baseline` | Adds clause `INV-VERIFY-060` and gate `[61]` (the hermetic suite of the tool, floor 33). Text of the clause: `INV-VERIFY-060.proposed.md` | `scripts/ops/` lands in the same transaction; `docs/ops/BACKUP_AND_RESTORE.md` is already on the target branch (the suite's documentation drift test reads it) |
 | `backup-database.workflow.patch` (full file: `backup-database.yml.proposed`) | `.github/workflows/backup-database.yml` | Connection preflight, dump-instant marker, gpg public-key encryption, 14-day retention, heartbeat, pinned runner | Owner answers `OPS-BACKUP-001/002`; the `BACKUP_GPG_PUBLIC_KEY` variable exists before the first run, otherwise the job fails by design |
 | `staging-smoke.workflow.patch` (full file: `staging-smoke.yml.proposed`) | `.github/workflows/staging-smoke.yml` (a **new** file) | Manual smoke of the staging pair: shell and manifest, the same-origin `/api` hop returning JSON, readiness and version, the contained-or-activated guard state, the registered 503 on a non-enabled route, and the BFF cookie contract. Inert until run by hand, and cannot pass until staging and its `staging` GitHub environment exist | `OPS-STAGING-001`, the staging projects, three environment secrets |
 
@@ -32,7 +32,7 @@ The existing `deploy-staging.yml` is **left as it is** on purpose: `INV-VERIFY-0
   reports 239 clauses, 67 gates, `UNENFORCED` unchanged at 24, `PASS`;
   `node scripts/check-gate-floors.mjs` lists only the four masterpiece sources
   that already fail at the base (none of the new sources); the gated suite
-  passes 32 of 32 (`node --test scripts/ops/restore-rehearsal.test.mjs`).
+  passes 33 of 33 (`node --test scripts/ops/restore-rehearsal.test.mjs`).
 - **Staging smoke patch:** applied in a scratch worktree beside the governance
   patch; `scripts/test-deploy-smoke-workflows.py` passes and
   `scripts/test-verification-workflow-guards.py` reports the same two failures it

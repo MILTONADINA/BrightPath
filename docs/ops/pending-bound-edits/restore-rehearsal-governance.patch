@@ -1,8 +1,8 @@
 diff --git a/docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md b/docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md
-index aabbe98c2..f46702efe 100644
+index aabbe98c2..94eb7f925 100644
 --- a/docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md
 +++ b/docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md
-@@ -8575,6 +8575,55 @@ two-axis review instructions tested in `scripts/masterpiece/test_loop_learning.p
+@@ -8575,6 +8575,56 @@ two-axis review instructions tested in `scripts/masterpiece/test_loop_learning.p
  truth of the reachability evidence requires semantic review under
  `docs/architecture/MASTERPIECE_WORKFLOW.md`.
  
@@ -44,9 +44,10 @@ index aabbe98c2..f46702efe 100644
 +**Enforced by:** the hermetic suite in `scripts/ops/restore-rehearsal.test.mjs`
 +(gate `[61]`): fail-closed integrity, isolation arguments, environment
 +allowlist, redaction, content verification, receipt contract and the
-+documentation drift check, each mutation-proven (the mutation record is kept
-+with the operator documentation). The opt-in end-to-end suite in the same file (`BP_RESTORE_REHEARSAL_E2E=1`)
-+exercises a real container and a real pg_dump of a synthetic database.
++documentation drift check, each mutation-proven (the record of 24 mutations, with
++its harness, is kept beside the operator documentation). The opt-in end-to-end
++suite in the same file (`BP_RESTORE_REHEARSAL_E2E=1`) exercises a real container
++and a real pg_dump of a synthetic database.
 +
 +**Limits:** The claim half ("a restorable claim MUST cite a receipt") is a
 +review obligation, not a mechanical check; the gate proves the tool, not that
@@ -185,7 +186,7 @@ index d70f5f249..6066f19a5 100644
    "process": [
      "INV-TRUTH-026",
 diff --git a/scripts/ci-local-gates.sh b/scripts/ci-local-gates.sh
-index ae766b442..ae767fbc8 100644
+index ae766b442..f3b10184c 100644
 --- a/scripts/ci-local-gates.sh
 +++ b/scripts/ci-local-gates.sh
 @@ -1673,6 +1673,13 @@ node scripts/check-ratchet-maintenance-policy.mjs --selftest \
@@ -196,7 +197,7 @@ index ae766b442..ae767fbc8 100644
 +echo "     INV-VERIFY-060: a bad artifact never starts a target, the target has no"
 +echo "     network, port or host mount, the caller's environment never reaches"
 +echo "     docker, and no data value survives into a receipt."
-+node_test_floor 'restore rehearsal hermetic proof' scripts/ops/restore-rehearsal.test.mjs 32
++node_test_floor 'restore rehearsal hermetic proof' scripts/ops/restore-rehearsal.test.mjs 33
 +[ $? -ne 0 ] && fail=1
 +
  hr; echo "[35] Every tree-walking gate asserts it scanned something."

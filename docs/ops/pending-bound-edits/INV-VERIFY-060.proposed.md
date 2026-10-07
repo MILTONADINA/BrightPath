@@ -36,9 +36,10 @@ creates the exposure it exists to guard against.
 **Enforced by:** the hermetic suite in `scripts/ops/restore-rehearsal.test.mjs`
 (gate `[61]`): fail-closed integrity, isolation arguments, environment
 allowlist, redaction, content verification, receipt contract and the
-documentation drift check, each mutation-proven (the mutation record is kept
-with the operator documentation). The opt-in end-to-end suite in the same file (`BP_RESTORE_REHEARSAL_E2E=1`)
-exercises a real container and a real pg_dump of a synthetic database.
+documentation drift check, each mutation-proven (the record of 24 mutations, with
+its harness, is kept beside the operator documentation). The opt-in end-to-end
+suite in the same file (`BP_RESTORE_REHEARSAL_E2E=1`) exercises a real container
+and a real pg_dump of a synthetic database.
 
 **Limits:** The claim half ("a restorable claim MUST cite a receipt") is a
 review obligation, not a mechanical check; the gate proves the tool, not that

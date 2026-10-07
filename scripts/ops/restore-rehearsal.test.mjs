@@ -189,6 +189,7 @@ if (cmd === 'exec') {
     process.stdout.write((answers[name] === undefined ? '' : answers[name]) + '\\n');
     process.exit(0);
   }
+  log({ cmd, kind: 'restore-start', env });
   const hash = crypto.createHash('sha256'); let bytes = 0;
   if (mode.restoreSleepMs) { setTimeout(() => process.exit(0), mode.restoreSleepMs); process.stdin.resume(); return; }
   process.stdin.on('data', (c) => { hash.update(c); bytes += c.length; });
@@ -871,6 +872,31 @@ describe('orchestration against a stub docker', () => {
     const receipt = readReceipt(ctx.receipt);
     assert.ok(receipt.failures.some((f) => f.code === 'timeout'), JSON.stringify(receipt.failures));
     assert.ok(stubCalls(ctx.bin).some((c) => c.cmd === 'rm'));
+  });
+
+  test('SIGINT stops the rehearsal, removes the container and exits 130', { timeout: 60_000 }, async () => {
+    const ctx = await prepare('sigint', { mode: { restoreSleepMs: 60_000 } });
+    const child = spawn(process.execPath, [CLI, ...args(ctx, ['--timeout-sec', '600'])], {
+      env: env(ctx),
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const closed = new Promise((resolveClose) => child.once('close', (status, signal) => resolveClose({ status, signal })));
+    try {
+      const deadline = Date.now() + 30_000;
+      while (!stubCalls(ctx.bin).some((c) => c.kind === 'restore-start')) {
+        assert.ok(Date.now() < deadline, 'the restore never started');
+        await new Promise((resolveWait) => setTimeout(resolveWait, 100));
+      }
+      child.kill('SIGINT');
+      const { status, signal } = await closed;
+      assert.equal(signal, null, 'the tool must handle SIGINT itself');
+      assert.equal(status, 130);
+      assert.ok(stubCalls(ctx.bin).some((c) => c.cmd === 'rm' && c.argv.includes('-f')), 'the container was removed');
+      assert.equal(readReceipt(ctx.receipt).outcome, 'FAIL');
+    } finally {
+      // A failed assertion must never leave the tool (and its stub restore) running.
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    }
   });
 
   test('receipts are never overwritten and usage errors exit 2', { timeout: 60_000 }, async () => {

@@ -2567,6 +2567,67 @@ stale deployed Edge artifacts, so this repair is `FIXED_NOT_LIVE` until exact
 deployment and orphan-removal receipts exist. It makes no claim that catalogue/
 profile activation has been implemented.
 
+### INV-AUTHZ-031 — Every executable entry point MUST have exactly one catalogue operation entry
+
+**Applies to:** backend controllers, Supabase Edge entrypoints, Vercel crons,
+queue job processors, startup provider effects, the generated operation
+catalogue and release admission
+
+**Normative:** Every executable entry point MUST have exactly one entry, under
+one immutable `catalogue_operation_id`, in the committed generated operation
+catalogue `backend/src/release-authority/operation-catalogue.generated.ts`. An
+executable entry point here means:
+
+- each Nest route handler;
+- each `supabase/functions/*/index.ts` entrypoint;
+- each Vercel cron;
+- each queue job type that a processor dispatches; and
+- each startup hook that mutates an external provider.
+
+The committed catalogue MUST byte-match a fresh generation from source. The
+following MUST fail the catalogue gate:
+
+- a missing, duplicate, orphan, unparseable or unsupported binding;
+- a cron that does not resolve to exactly one catalogued cron-secret route;
+- a published OpenAPI operation that does not correspond to exactly one
+  catalogued handler with the same method and path, or the reverse;
+- a removed identifier that is not recorded as retired; and
+- a reused retired identifier.
+
+Catalogue membership MUST NOT confer availability. The catalogue's default
+availability is `DISABLED`, and an operation without reviewed classification
+MUST NOT be enableable by any profile. In a release-restricted runtime, a
+handler with no catalogue entry MUST be refused with the unchanged
+`503 RELEASE_AUTHORITY_UNAVAILABLE`.
+
+**Falsified by:**
+
+- adding a controller handler, Edge directory, cron, queue `case` or
+  provider-mutating startup hook without regenerating, and the gate still
+  passes;
+- two entries sharing an identifier;
+- an OpenAPI operation absent from the catalogue, or a catalogued published
+  handler absent from OpenAPI;
+- a cron path with zero or two route bindings;
+- an identifier deleted without retirement, or a retired identifier re-added;
+- a composite decorator hiding a route or guard from the inventory; or
+- an uncatalogued handler reaching its controller in a restricted runtime.
+
+**Why:** ADR-007 §3 and RELEASE-AUTH-AC-001 require a total operation graph.
+The 2026-10-07 launch census (LB-09) found no `catalogue_operation_id` anywhere
+in `backend/src`. OpenAPI alone is not a total inventory: ten handlers on eight
+controllers (crons, the auth hook and provider settlement) are excluded from
+it. Edge functions, crons, queue jobs and startup effects never appear in it at
+all. Without a generated, freshness-checked catalogue, a new route would be
+invisible to release authority. That is the exact gap a release envelope exists
+to close.
+
+**Enforced by:** `scripts/release-authority/operation-catalogue.mjs`
+(`--selftest` hostile mutations and `--check` freshness and totality), with
+mutation proofs in `scripts/release-authority/operation-catalogue.test.mjs`
+(gate `[59]`); and strict runtime parsing and lookup in
+`backend/src/release-authority/operation-catalogue.spec.ts`.
+
 ---
 
 ## INV-CONTRACT — agreement between two surfaces

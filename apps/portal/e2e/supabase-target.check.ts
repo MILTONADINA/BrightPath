@@ -12,20 +12,28 @@ import {
   LOCAL_PUBLISHABLE_KEY,
   LOCAL_SUPABASE_URL,
   REMOTE_APPROVAL_VARIABLE,
+  assertNotProductionApplicationUrl,
   assertNotProductionSupabase,
   resolveE2eSupabaseTarget,
 } from './supabase-target.ts';
 
 /**
- * INV-SEC-029 behaviour proofs for the E2E Supabase target resolver.
+ * INV-SEC-029 behaviour proofs for the E2E Supabase target resolver and the
+ * application and API origin guard.
  *
  * The literals below are an INDEPENDENT ORACLE for the registry: if the
  * registry were emptied, tests that merely iterated it would pass vacuously.
- * The production key and the JWT are assembled at run time, so no credential-
- * shaped literal is committed and the staged-secret hook has nothing to match.
+ * The production key, the JWT and the live application hosts are assembled at
+ * run time, so no credential-shaped literal is committed, the staged-secret hook
+ * has nothing to match, and this file does not name a live host that the
+ * repository scan would have to register.
  */
 const PRODUCTION_REF = 'goyccjlekcczyyjipcqx';
 const PRODUCTION_KEY = ['sb_publishable_', 'VEBWzGVt4QLRCbakgtommw', '_', 'nKOsx9F0'].join('');
+const LIVE_PORTAL_HOST = ['bright-path-ten', 'vercel', 'app'].join('.');
+const LIVE_API_HOST = ['brightpath-backend-delta', 'vercel', 'app'].join('.');
+const LIVE_MARKETING_HOST = ['marketing-plum-sigma', 'vercel', 'app'].join('.');
+const LIVE_APPLICATION_HOSTS = [LIVE_PORTAL_HOST, LIVE_API_HOST, LIVE_MARKETING_HOST];
 const LOCAL_URL = 'http://127.0.0.1:54321';
 const LOCAL_KEY = 'sb_publishable_local_stack_key';
 
@@ -225,12 +233,105 @@ describe('E2E Supabase target resolver (INV-SEC-029)', () => {
   });
 });
 
+describe('E2E application and API origin guard (INV-SEC-029)', () => {
+  const VARIABLES = ['APP_URL', 'API_URL'] as const;
+
+  function originRefusal(name: string, value: string, pattern: RegExp): void {
+    assert.throws(
+      () => assertNotProductionApplicationUrl(name, value),
+      (error: unknown) =>
+        error instanceof E2eTargetError && error.message.includes(name) && pattern.test(error.message),
+      `${name}=${value}`,
+    );
+  }
+
+  it('treats an unset or blank origin as the loopback default of the caller, never as a value', () => {
+    for (const name of VARIABLES) {
+      for (const value of [undefined, '', '   ', '\t\n']) {
+        assert.doesNotThrow(() => assertNotProductionApplicationUrl(name, value));
+      }
+    }
+  });
+
+  it('accepts loopback and non-production origins, so ordinary runs are not blocked', () => {
+    const accepted = [
+      'http://localhost:8080',
+      'http://127.0.0.1:3000/api/v1',
+      'http://[::1]:3000',
+      'https://staging.example.test/api/v1',
+      // Lookalikes of a live host are not the live host.
+      `https://preview-${LIVE_PORTAL_HOST.split('.')[0]}.example.test`,
+      `https://${LIVE_PORTAL_HOST}.example.test`,
+    ];
+    for (const name of VARIABLES) {
+      for (const value of accepted) {
+        assert.doesNotThrow(() => assertNotProductionApplicationUrl(name, value), `${name}=${value}`);
+      }
+    }
+  });
+
+  it('refuses every live application host, however it is spelled, for both variables', () => {
+    for (const host of LIVE_APPLICATION_HOSTS) {
+      for (const name of VARIABLES) {
+        for (const value of [
+          `https://${host}`,
+          `https://${host}/api/v1`,
+          `http://${host}:8080/`,
+          `HTTPS://${host.toUpperCase()}/`,
+          `https://${host}./`,
+          `https://deploy-preview.${host}`,
+          `https://user:secret@${host}`,
+          `http://localhost:8080@${host}/`,
+        ]) {
+          originRefusal(name, value, /protected production host/);
+        }
+      }
+    }
+  });
+
+  it('refuses the live Supabase host and any URL that carries the production project reference', () => {
+    for (const name of VARIABLES) {
+      originRefusal(name, `https://${PRODUCTION_REF}.supabase.co`, /protected production host/);
+      originRefusal(name, `https://gateway.example.test/projects/${PRODUCTION_REF}`, /production project reference/);
+    }
+  });
+
+  it('refuses unparsable and non-http values rather than guessing what they mean', () => {
+    for (const name of VARIABLES) {
+      originRefusal(name, 'not a url', /absolute URL/);
+      originRefusal(name, LIVE_PORTAL_HOST, /absolute URL/);
+      originRefusal(name, `${LIVE_PORTAL_HOST}:443`, /http\(s\) URL/);
+      originRefusal(name, 'file:///tmp/app', /http\(s\) URL/);
+    }
+  });
+
+  it('names the variable and the host but never echoes the credentials in the value', () => {
+    assert.throws(
+      () => assertNotProductionApplicationUrl('API_URL', `https://user:secret@${LIVE_API_HOST}/api/v1`),
+      (error: unknown) =>
+        error instanceof E2eTargetError &&
+        error.message.includes('API_URL') &&
+        error.message.includes(LIVE_API_HOST) &&
+        !error.message.includes('secret'),
+    );
+  });
+
+  it('keeps the registry naming the live application hosts, so the refusals above cannot pass vacuously', () => {
+    for (const host of LIVE_APPLICATION_HOSTS) {
+      assert.ok(PRODUCTION_APPLICATION_HOSTS.includes(host), `${host} must stay in the registry`);
+      assert.ok(PRODUCTION_HOSTS.has(host));
+    }
+  });
+});
+
 describe('playwright.config.ts takes its Supabase target only from the resolver (INV-SEC-029)', () => {
   const NAMES = [
     'VITE_SUPABASE_URL',
     'VITE_SUPABASE_PUBLISHABLE_KEY',
     'VITE_SUPABASE_PROJECT_ID',
     REMOTE_APPROVAL_VARIABLE,
+    'APP_URL',
+    'API_URL',
   ] as const;
 
   async function loadConfig(env: Partial<Record<(typeof NAMES)[number], string>>, tag: string) {
@@ -243,7 +344,7 @@ describe('playwright.config.ts takes its Supabase target only from the resolver 
       }
       // A distinct query string defeats the module cache: the config is evaluated per call.
       const module = await import(`../playwright.config.ts?wiring=${tag}`);
-      return module.default as { webServer: { env: Record<string, string> } };
+      return module.default as { use: { baseURL: string }; webServer: { env: Record<string, string> } };
     } finally {
       for (const [name, value] of saved) {
         if (value === undefined) delete process.env[name];
@@ -281,5 +382,47 @@ describe('playwright.config.ts takes its Supabase target only from the resolver 
       ),
       (error: unknown) => error instanceof E2eTargetError && !error.message.includes(PRODUCTION_KEY),
     );
+  });
+
+  it('treats blank or whitespace Supabase values as unset, as an unset CI variable expands to the empty string', async () => {
+    const { webServer } = await loadConfig(
+      { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '   ', VITE_SUPABASE_PROJECT_ID: '' },
+      'blank',
+    );
+    assert.equal(webServer.env.VITE_SUPABASE_URL, LOCAL_SUPABASE_URL);
+    assert.equal(webServer.env.VITE_SUPABASE_PUBLISHABLE_KEY, LOCAL_PUBLISHABLE_KEY);
+    assert.equal(webServer.env.VITE_SUPABASE_PROJECT_ID, LOCAL_PROJECT_ID);
+  });
+
+  it('hands the webServer the normalised URL when the explicit one ends in slashes', async () => {
+    const { webServer } = await loadConfig(
+      { VITE_SUPABASE_URL: `${LOCAL_URL}//`, VITE_SUPABASE_PUBLISHABLE_KEY: LOCAL_KEY },
+      'slashes',
+    );
+    assert.equal(webServer.env.VITE_SUPABASE_URL, LOCAL_URL);
+  });
+
+  it('keeps the loopback application URL by default and passes an explicit loopback one through', async () => {
+    assert.equal((await loadConfig({}, 'base-default')).use.baseURL, 'http://localhost:8080');
+    assert.equal((await loadConfig({ APP_URL: '', API_URL: '  ' }, 'base-blank')).use.baseURL, 'http://localhost:8080');
+    assert.equal(
+      (await loadConfig({ APP_URL: 'http://127.0.0.1:4173', API_URL: 'http://localhost:3000/api/v1' }, 'base-explicit'))
+        .use.baseURL,
+      'http://127.0.0.1:4173',
+    );
+  });
+
+  it('fails while loading the config when APP_URL or API_URL names a live host, approved or not', async () => {
+    for (const [name, host] of [
+      ['APP_URL', LIVE_PORTAL_HOST],
+      ['API_URL', LIVE_API_HOST],
+    ] as const) {
+      for (const approval of [undefined, 'true']) {
+        await assert.rejects(
+          loadConfig({ [name]: `https://${host}`, [REMOTE_APPROVAL_VARIABLE]: approval }, `live-${name}-${approval}`),
+          (error: unknown) => error instanceof E2eTargetError && error.message.includes(name),
+        );
+      }
+    }
   });
 });

@@ -1,10 +1,14 @@
 /**
- * Which Supabase project the Playwright run talks to (INV-SEC-029).
+ * Which Supabase project, and which application and API origins, the Playwright
+ * run talks to (INV-SEC-029).
  *
  * The webServer used to default VITE_SUPABASE_URL, the publishable key and the
  * project id to the LIVE production project whenever they were unset, so a bare
  * `pnpm test:e2e` plus a developer's test credentials signed into production.
- * This resolver is the only place those three values are chosen:
+ * The resolver below is the only place those three values are chosen. The two
+ * origins the specs load and probe (APP_URL, API_URL) are judged by
+ * assertNotProductionApplicationUrl, called from playwright.config.ts so a live
+ * value stops the run before any spec starts. The Supabase rules:
  *
  *  - none set          -> the loopback default (`supabase start` on this
  *                         machine, or no service at all: unauthenticated specs
@@ -62,8 +66,8 @@ function guidance(): string {
   );
 }
 
-function refuse(reason: string): never {
-  throw new E2eTargetError(`E2E target refused: ${reason} ${guidance()}`);
+function refuse(reason: string, advice: string = guidance()): never {
+  throw new E2eTargetError(`E2E target refused: ${reason} ${advice}`);
 }
 
 function present(env: Environment, name: string): string | undefined {
@@ -102,6 +106,42 @@ export function assertNotProductionSupabase(target: {
     if (isProductionJwt(key)) {
       refuse('a Supabase key was issued by the production project (its ref claim names it).');
     }
+  }
+}
+
+/**
+ * Refuses an explicit application or API origin that names a live system. The
+ * security and tenant-isolation specs load APP_URL and probe API_URL with
+ * auth-bypass and cross-tenant requests, so a live value must stop the run before
+ * any spec starts, with no override.
+ *
+ * An unset or blank value is the caller's loopback default, not a value to judge
+ * (an unset CI variable expands to the empty string). The host is judged by the
+ * registry: a custom domain in front of a live application host is recognised
+ * only once it is registered there. The message names the variable and the host
+ * and never echoes the whole value, which may carry credentials.
+ */
+export function assertNotProductionApplicationUrl(name: string, value: string | undefined): void {
+  const raw = value?.trim();
+  if (!raw) return;
+  const advice =
+    `Unset ${name} to use its loopback default, or point it at a local or non-production origin; ` +
+    'there is no override.';
+
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    refuse(`${name} is not an absolute URL.`, advice);
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    refuse(`${name} must be an http(s) URL.`, advice);
+  }
+  if (isProductionHostname(url.hostname)) {
+    refuse(`${name} names the protected production host "${url.hostname}".`, advice);
+  }
+  if (mentionsProductionRef(raw)) {
+    refuse(`${name} names the production project reference.`, advice);
   }
 }
 

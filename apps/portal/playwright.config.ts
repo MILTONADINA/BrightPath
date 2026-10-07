@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { resolveE2eSupabaseTarget } from './e2e/supabase-target.ts';
+import { assertNotProductionApplicationUrl, resolveE2eSupabaseTarget } from './e2e/supabase-target.ts';
 
 const serviceWorkerRequired = process.env.E2E_REQUIRE_SERVICE_WORKER === 'true';
 const productionBuildRequired = serviceWorkerRequired || process.env.E2E_SERVE_BUILD === 'true';
@@ -8,6 +8,13 @@ const productionBuildRequired = serviceWorkerRequired || process.env.E2E_SERVE_B
 // the loopback default; a production project is refused (this throws, so a
 // misconfigured run fails here with a message instead of contacting it).
 const supabaseTarget = resolveE2eSupabaseTarget(process.env);
+
+// The origins the specs load (APP_URL) and probe with auth-bypass and
+// cross-tenant requests (API_URL) are judged here too, before any spec starts.
+// The specs read the variables themselves, so this is the one place both are
+// refused. Unset or blank leaves each spec on its own loopback default.
+assertNotProductionApplicationUrl('APP_URL', process.env.APP_URL);
+assertNotProductionApplicationUrl('API_URL', process.env.API_URL);
 
 export default defineConfig({
   testDir: './e2e',

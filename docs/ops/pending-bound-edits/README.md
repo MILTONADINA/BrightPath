@@ -125,9 +125,9 @@ copy in `scripts/ops/`, `docs/ops/BACKUP_AND_RESTORE.md` and the three
 
 `feature/ops-readiness` holds both kinds of file, so it **cannot be merged as one
 ordinary pull request**: every commit that touches `scripts/ops/` (list them with
-`git log --oneline e75af030d..HEAD -- scripts/ops`; their messages end with
-"[touches protected scripts/ops/]") changes a path the PR specification contract
-rejects. The documentation, the mutation harness and the patches in this
+`git log --oneline e75af030d..HEAD -- scripts/ops`; all but the first two say
+"[touches protected scripts/ops/]" at the end of the subject) changes a path the
+PR specification contract rejects. The documentation, the mutation harness and the patches in this
 directory are ordinary content; a maintenance transaction may carry only protected
 paths (`changed_paths` must each match `protected_paths`). So the route has two
 parts:

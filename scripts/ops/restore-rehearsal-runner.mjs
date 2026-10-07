@@ -9,7 +9,13 @@
  *   - passphrases travel over an inherited pipe (fd 3), never argv or files;
  *   - the target password is random, travels only in the docker CLI's
  *     environment by name, and dies with the container;
- *   - the container is removed in a finally block and on SIGINT/SIGTERM.
+ *   - the container is removed in a finally block and on SIGINT/SIGTERM: a
+ *     signal latches the supervisor, which kills every child alive and refuses
+ *     every later spawn (cleanup commands excepted), and the target's name is
+ *     chosen BEFORE `docker run`, so even a killed docker client leaves a name
+ *     to remove;
+ *   - the dump is only streamed to a Docker endpoint that is a local socket,
+ *     named pipe or loopback address, unless the operator says otherwise.
  */
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -29,7 +35,12 @@ export class RehearsalError extends Error {
   }
 }
 
-const ENV_ALLOW = [
+/**
+ * The only caller variables a child process ever receives. The same list is
+ * printed in docs/ops/BACKUP_AND_RESTORE.md (6.1) and in the INV-VERIFY-060
+ * clause; a test fails when they drift apart.
+ */
+export const ENV_ALLOWLIST = Object.freeze([
   'PATH',
   'HOME',
   'USER',
@@ -46,21 +57,33 @@ const ENV_ALLOW = [
   'XDG_CONFIG_HOME',
   'GNUPGHOME',
   'GPG_TTY',
-];
+]);
 
 /** The only environment a child process ever sees (plus explicit extras). */
 export function childEnv(source = process.env, extra = {}) {
   const env = {};
-  for (const name of ENV_ALLOW) if (source[name] !== undefined) env[name] = source[name];
+  for (const name of ENV_ALLOWLIST) if (source[name] !== undefined) env[name] = source[name];
   return { ...env, ...extra };
 }
 
-/** Tracks live children so a timeout or signal can stop them all. */
+/**
+ * Tracks live children so a timeout or a signal can stop them all, and latches
+ * the fact that it did: `stopped` stays true, and every later spawn (except a
+ * cleanup command) is refused, so a signal can never be "absorbed" by a loop
+ * that simply starts the next child.
+ */
 export class Supervisor {
   constructor() {
     this.children = new Set();
     this.timedOut = false;
+    this.aborted = false;
+    this.cleaning = false;
+    this.lateSignals = 0;
     this.timer = null;
+  }
+
+  get stopped() {
+    return this.timedOut || this.aborted;
   }
 
   track(child) {
@@ -73,8 +96,26 @@ export class Supervisor {
     for (const child of this.children) child.kill('SIGKILL');
   }
 
+  /** A signal arrived. Returns false when the run is already cleaning up. */
+  abort() {
+    if (this.cleaning) {
+      this.lateSignals += 1;
+      return false;
+    }
+    this.aborted = true;
+    this.killAll();
+    return true;
+  }
+
+  /** From here only cleanup commands run and no signal kills them. */
+  beginCleanup() {
+    this.cleaning = true;
+    this.disarm();
+  }
+
   arm(seconds) {
     this.timer = setTimeout(() => {
+      if (this.cleaning) return;
       this.timedOut = true;
       this.killAll();
     }, seconds * 1000);
@@ -86,11 +127,30 @@ export class Supervisor {
   }
 }
 
-/** Run a command to completion with bounded output capture. */
-export function runCommand(command, args, { env, input, supervisor, maxBytes = 1 << 20 } = {}) {
+/** Refuse to start more work once the run was interrupted or ran out of time. */
+export function stopIfStopped(supervisor) {
+  if (supervisor?.aborted) throw new RehearsalError('interrupted', 'the run was interrupted by a signal');
+  if (supervisor?.timedOut) throw new RehearsalError('timeout', 'the run exceeded its time budget');
+}
+
+/**
+ * Run a command to completion with bounded output capture. `cleanup: true`
+ * marks a cleanup command: it is neither refused after a signal nor tracked
+ * (so a second signal cannot kill it), and `timeoutMs` bounds it instead.
+ */
+export function runCommand(command, args, { env, input, supervisor, maxBytes = 1 << 20, cleanup = false, timeoutMs } = {}) {
   return new Promise((resolve, reject) => {
+    if (!cleanup) {
+      try {
+        stopIfStopped(supervisor);
+      } catch (error) {
+        reject(error);
+        return;
+      }
+    }
     const child = spawn(command, args, { env, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
-    supervisor?.track(child);
+    if (!cleanup) supervisor?.track(child);
+    const timer = timeoutMs ? setTimeout(() => child.kill('SIGKILL'), timeoutMs) : null;
     const chunks = { out: [], err: [] };
     const sizes = { out: 0, err: 0 };
     let truncated = false;
@@ -102,16 +162,20 @@ export function runCommand(command, args, { env, input, supervisor, maxBytes = 1
     };
     child.stdout.on('data', collect('out'));
     child.stderr.on('data', collect('err'));
-    child.once('error', (error) => reject(error));
-    child.once('close', (code, signal) =>
+    child.once('error', (error) => {
+      if (timer) clearTimeout(timer);
+      reject(error);
+    });
+    child.once('close', (code, signal) => {
+      if (timer) clearTimeout(timer);
       resolve({
         code,
         signal,
         stdout: Buffer.concat(chunks.out).toString('utf8'),
         stderr: Buffer.concat(chunks.err).toString('utf8'),
         truncated,
-      }),
-    );
+      });
+    });
     if (input !== undefined) child.stdin.end(input);
   });
 }
@@ -119,6 +183,30 @@ export function runCommand(command, args, { env, input, supervisor, maxBytes = 1
 /* -------------------------------------------------------------------------- */
 /* Docker                                                                      */
 /* -------------------------------------------------------------------------- */
+
+/**
+ * Where does the Docker client send the dump? Classified from the endpoint the
+ * client reports (`docker context inspect`, which honours DOCKER_HOST and
+ * DOCKER_CONTEXT), never recorded as an address:
+ *   local-socket   unix://...           local-pipe     npipe://...
+ *   loopback-tcp   tcp://localhost, 127.0.0.1 or [::1]
+ *   remote         any other tcp://, ssh://, http(s)://
+ *   unknown        anything else, or the client could not say
+ * A local socket can still be forwarded to another machine (ssh -L); the client
+ * cannot see that, which is why this is a guard against the common mistake and
+ * not a proof of locality.
+ */
+export function classifyDockerEndpoint(host) {
+  const text = String(host ?? '').trim();
+  if (/^unix:\/\//i.test(text)) return 'local-socket';
+  if (/^npipe:\/\//i.test(text)) return 'local-pipe';
+  const tcp = /^tcp:\/\/(\[[0-9a-f:]+\]|[^/:@\s]+)(?::\d{1,5})?\/?$/i.exec(text);
+  if (tcp && ['localhost', '127.0.0.1', '[::1]'].includes(tcp[1].toLowerCase())) return 'loopback-tcp';
+  if (/^(?:tcp|ssh|https?):\/\//i.test(text)) return 'remote';
+  return 'unknown';
+}
+
+export const LOCAL_ENDPOINTS = Object.freeze(['local-socket', 'local-pipe', 'loopback-tcp']);
 
 export function createDocker({ env = process.env, bin = 'docker', supervisor } = {}) {
   const base = childEnv(env);
@@ -135,6 +223,15 @@ export function createDocker({ env = process.env, bin = 'docker', supervisor } =
         throw new RehearsalError('docker-unavailable', 'Docker daemon is not reachable (macOS: open -a Docker, then retry)');
       }
       return result.stdout.trim();
+    },
+    /** Kind of endpoint the client talks to (see classifyDockerEndpoint). */
+    async endpointKind() {
+      const result = await run(['context', 'inspect', '--format', '{{(index .Endpoints "docker").Host}}']).catch((error) => {
+        if (error instanceof RehearsalError) throw error;
+        return null;
+      });
+      if (!result || result.code !== 0) return 'unknown';
+      return classifyDockerEndpoint(result.stdout);
     },
     async imageInfo(image, { pull }) {
       let result = await run(['image', 'inspect', image]);
@@ -160,18 +257,27 @@ export function createDocker({ env = process.env, bin = 'docker', supervisor } =
         throw new RehearsalError('image-unavailable', `could not read the metadata of ${image}`);
       }
     },
-    async startTarget({ image, tmpfsSize, imageEnv }) {
+    /**
+     * Choose the target's name, user and password WITHOUT starting anything.
+     * Callers keep the result before `startTarget`, so a docker client that is
+     * killed after the daemon created the container still leaves a name to
+     * remove.
+     */
+    newTarget({ imageEnv }) {
       const name = `${CONTAINER_PREFIX}${randomBytes(4).toString('hex')}`;
       const password = randomBytes(18).toString('base64url');
       const declared = imageEnv.find((entry) => entry.startsWith('POSTGRES_USER='));
       const user = declared ? declared.slice('POSTGRES_USER='.length) : 'postgres';
+      return { name, user, password };
+    },
+    async startTarget(target, { image, tmpfsSize }) {
       const result = await run(
         [
           'run',
           '-d',
           '--rm',
           '--name',
-          name,
+          target.name,
           '--network',
           'none',
           '--label',
@@ -184,10 +290,10 @@ export function createDocker({ env = process.env, bin = 'docker', supervisor } =
           'POSTGRES_PASSWORD',
           image,
         ],
-        { POSTGRES_PASSWORD: password },
+        { POSTGRES_PASSWORD: target.password },
       );
       if (result.code !== 0) throw new RehearsalError('target-start-failed', 'docker run failed for the target container');
-      return { name, user, password };
+      return target;
     },
     psqlExecArgs(target, { interactive = false } = {}) {
       return [
@@ -218,11 +324,16 @@ export function createDocker({ env = process.env, bin = 'docker', supervisor } =
     async waitReady(target, seconds) {
       const deadline = Date.now() + seconds * 1000;
       while (Date.now() < deadline) {
-        if (supervisor?.timedOut) throw new RehearsalError('timeout', 'the run exceeded its time budget');
+        stopIfStopped(supervisor);
         const result = await run(
           [...this.psqlExecArgs(target), '-q', '-At', '-c', '/* q:ready */ select 1'],
           { PGPASSWORD: target.password },
-        ).catch(() => null);
+        ).catch((error) => {
+          if (error instanceof RehearsalError) throw error;
+          return null;
+        });
+        // A probe killed by a signal or by the time budget is not "not ready yet".
+        stopIfStopped(supervisor);
         if (result?.code === 0 && result.stdout.trim() === '1') return;
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
@@ -245,6 +356,7 @@ export function createDocker({ env = process.env, bin = 'docker', supervisor } =
         '-o',
         '/dev/null',
       ];
+      stopIfStopped(supervisor);
       const child = spawn(bin, args, {
         env: { ...base, PGPASSWORD: target.password },
         stdio: ['pipe', 'ignore', 'pipe'],
@@ -289,6 +401,7 @@ export function createDocker({ env = process.env, bin = 'docker', supervisor } =
      * only to build synthetic artifacts for --selftest and the tests.
      */
     dump(target) {
+      stopIfStopped(supervisor);
       const child = spawn(
         bin,
         [
@@ -318,10 +431,23 @@ export function createDocker({ env = process.env, bin = 'docker', supervisor } =
       });
       return { stream: child.stdout, exited };
     },
+    /**
+     * Remove the container by its exact name and CONFIRM it is gone: `docker rm
+     * -f`, then `docker ps -a` must list nothing for that name (retried, because
+     * a removal can still be in progress). Never trusts the exit status alone,
+     * never removes by label (a label would also catch a --keep container of an
+     * earlier run), and is not stopped by a signal or by the time budget.
+     */
     async remove(name) {
-      await run(['rm', '-f', name]).catch(() => null);
-      const listed = await run(['ps', '-a', '--filter', `name=^/${name}$`, '-q']).catch(() => null);
-      return listed !== null && listed.code === 0 && listed.stdout.trim() === '';
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        await run(['rm', '-f', name], {}, { cleanup: true, timeoutMs: 60_000 }).catch(() => null);
+        const listed = await run(['ps', '-a', '--filter', `name=^/${name}$`, '-q'], {}, { cleanup: true, timeoutMs: 30_000 }).catch(
+          () => null,
+        );
+        if (listed !== null && listed.code === 0 && listed.stdout.trim() === '') return true;
+        if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      return false;
     },
   };
 }
@@ -346,6 +472,7 @@ function gpgArgs(passphraseEnv) {
  * decrypt-failed instead of a misleading truncated-gzip error.
  */
 export function openArtifact(options, { env = process.env, supervisor } = {}) {
+  stopIfStopped(supervisor);
   const ciphertext = new HashingCounter();
   const file = createReadStream(options.dump);
   if (options.decrypt === 'none') {

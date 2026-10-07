@@ -13,7 +13,7 @@ import { Transform, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
 
-export const TOOL = Object.freeze({ name: 'restore-rehearsal', version: '1.0.0' });
+export const TOOL = Object.freeze({ name: 'restore-rehearsal', version: '1.1.0' });
 export const RECEIPT_SCHEMA = 'brightpath.restore-rehearsal.receipt/v1';
 
 /**
@@ -37,6 +37,7 @@ export const EXIT = Object.freeze({
   USAGE: 2,
   ENVIRONMENT: 3,
   INTEGRITY: 4,
+  INTERRUPTED: 130,
 });
 
 const IDENT = /^[a-z_][a-z0-9_]{0,62}$/;
@@ -47,6 +48,7 @@ const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]
 const BOOLEAN_FLAGS = new Map([
   ['--pull', 'pull'],
   ['--keep', 'keep'],
+  ['--allow-remote-docker', 'allowRemoteDocker'],
   ['--require-rls', 'requireRls'],
   ['--json', 'json'],
   ['--selftest', 'selftest'],
@@ -95,6 +97,10 @@ Target:
   --pull                        allow 'docker pull' when the image is missing
   --tmpfs-size <n[kmg]>         data directory size (default ${DEFAULTS.tmpfsSize}, RAM backed)
   --keep                        leave the container running; you must remove it
+                                (ignored when the run is interrupted: the container is removed)
+  --allow-remote-docker         proceed although the Docker endpoint is not a local socket,
+                                named pipe or loopback address; the PLAINTEXT dump is then
+                                streamed to that daemon (default: refuse, exit 3)
 Floors (production values of the nightly workflow):
   --min-bytes <n>               compressed dump floor (default ${DEFAULTS.minBytes})
   --min-tables <n>              CREATE TABLE statements (default ${DEFAULTS.minTables})
@@ -115,7 +121,8 @@ Output:
   --json                        print the receipt to stdout
   --print-receipt-fields        print the receipt contract and exit
 
-Exit codes: 0 pass, 1 rehearsal failed, 2 usage, 3 environment, 4 artifact integrity.
+Exit codes: 0 pass, 1 rehearsal failed, 2 usage, 3 environment, 4 artifact integrity,
+130 interrupted by SIGINT or SIGTERM (the container is removed first).
 `;
 
 function badValue(flag, why) {
@@ -205,6 +212,7 @@ export function parseArgs(argv, env = {}) {
     pull: Boolean(raw.pull),
     tmpfsSize: DEFAULTS.tmpfsSize,
     keep: Boolean(raw.keep),
+    allowRemoteDocker: Boolean(raw.allowRemoteDocker),
     minBytes: DEFAULTS.minBytes,
     minTables: DEFAULTS.minTables,
     sentinels: [],
@@ -309,6 +317,9 @@ export function parseArgs(argv, env = {}) {
   }
   if (raw.dumpTakenAt !== undefined) options.dumpTakenAt = parseInstant('--dump-taken-at', raw.dumpTakenAt, errors);
   if (raw.targetTime !== undefined) options.targetTime = parseInstant('--target-time', raw.targetTime, errors);
+  if (options.dumpTakenAt && options.targetTime && Date.parse(options.targetTime) < Date.parse(options.dumpTakenAt)) {
+    errors.push(badValue('--target-time', 'is earlier than --dump-taken-at: a recovery point cannot be negative'));
+  }
   if (raw.receipt !== undefined) options.receipt = raw.receipt;
   if (raw.operator !== undefined) {
     // eslint-disable-next-line no-control-regex
@@ -327,8 +338,17 @@ export function parseArgs(argv, env = {}) {
 const MAX_PREFIX = 512;
 const MAX_TAIL = 64;
 const HEADER_WINDOW_LINES = 20;
+/**
+ * pg_dump ends a complete plain dump with this line; a PostgreSQL 17.6 or later
+ * dump follows it with `--`, a blank line, `\unrestrict <key>` and a blank line
+ * (four lines). A dump cut short by a killed pg_dump or a full disk is still a
+ * valid gzip with a header and hundreds of CREATE TABLE statements, so the
+ * trailer is the only structural evidence that the stream is complete.
+ */
+export const TRAILER_WINDOW_LINES = 10;
 const MARKER = /^-- brightpath-backup-started-at: (\S+)\s*$/;
 const HEADER = /^-- PostgreSQL database dump\s*$/;
+const TRAILER = /^-- PostgreSQL database dump complete\s*$/;
 
 /** Counts bytes without altering the stream. */
 export class ByteCounter extends Transform {
@@ -379,6 +399,7 @@ export class DumpScanner extends Writable {
     this.lineLength = 0;
     this.inCopy = false;
     this.headerPresent = false;
+    this.trailerLine = 0;
     this.startedAtMarker = null;
     this.createTableStatements = 0;
     this.copyBlocks = 0;
@@ -434,6 +455,7 @@ export class DumpScanner extends Writable {
       this.copyBlocks += 1;
       return;
     }
+    if (TRAILER.test(start)) this.trailerLine = this.lines;
     if (start.startsWith('CREATE TABLE ')) this.createTableStatements += 1;
   }
 
@@ -443,6 +465,7 @@ export class DumpScanner extends Writable {
       sha256: this.hash.copy().digest('hex'),
       lines: this.lines,
       headerPresent: this.headerPresent,
+      trailerPresent: this.trailerLine > 0 && this.lines - this.trailerLine <= TRAILER_WINDOW_LINES,
       createTableStatements: this.createTableStatements,
       copyBlocks: this.copyBlocks,
       startedAtMarker: this.startedAtMarker,
@@ -478,17 +501,31 @@ export async function scanGzipStream(source) {
 /**
  * Reduce one raw psql stderr line to a message template that cannot carry
  * data: DETAIL/HINT/CONTEXT/QUERY lines are dropped entirely, every quoted
- * span (identifier or literal) becomes <q>, and Key (...)=(...) forms are
- * removed. Returns null for lines that are not ERROR/FATAL diagnostics.
+ * span (identifier or literal) becomes <q>, Key (...)=(...) forms are removed
+ * and byte sequences (0xc3 0x28) become <hex>. Returns null for lines that are
+ * not ERROR/FATAL diagnostics.
+ *
+ * Fail closed: psql prints one line per diagnostic, so a quoted value that
+ * spans lines leaves an unterminated quote here, and an embedded doubled quote
+ * can confuse the span matcher. Whenever a quote character, a doubled quote or
+ * an unterminated Key (...)=( form is left after the replacements, the message
+ * is cut at its first such character and ends in <q>: a template that is
+ * shorter than it could be, never one that carries the first line of a value.
  */
 export function redactDiagnostic(line) {
   const text = String(line).replace(/^psql:[^:]*:\d+:\s*/, '').trim();
   const match = /^(ERROR|FATAL|PANIC):\s*(.*)$/.exec(text);
   if (!match) return null;
-  let message = match[2];
+  const original = match[2];
+  let message = original;
   message = message.replace(/Key \([^)]*\)=\([^)]*\)/g, 'Key (<q>)=(<q>)');
   message = message.replace(/"(?:[^"]|"")*"/g, '<q>');
   message = message.replace(/'(?:[^']|'')*'/g, '<q>');
+  if (/["']/.test(message) || original.includes('""') || /=\((?!<q>\))/.test(message)) {
+    const at = original.search(/["']|Key \(|=\(/);
+    message = `${original.slice(0, at === -1 ? 0 : at)}<q>`;
+  }
+  message = message.replace(/\b0[xX][0-9a-fA-F]+(?:\s+0[xX][0-9a-fA-F]+)*/g, '<hex>');
   message = message.replace(/\s+/g, ' ').trim();
   if (message.length > 160) message = `${message.slice(0, 157)}...`;
   return `${match[1]}: ${message}`;
@@ -543,9 +580,18 @@ export function resolveDumpInstant({ argument, marker, fileName }) {
   return { at: null, source: 'unknown' };
 }
 
+/**
+ * Observed recovery point = assumed instant of loss minus the dump instant. A
+ * dump that is LATER than the assumed loss (a future marker, a wrong
+ * --target-time or --dump-taken-at, a clock far off) has no meaningful
+ * recovery point: observed_* stay null and the caller treats it as invalid
+ * (failure code rpo-invalid) rather than reporting an RPO of zero, which a
+ * receipt would then support as a claim.
+ */
 export function computeRpo({ dumpAt, targetTime }) {
   if (!dumpAt) return { target_time: targetTime, dump_at: null, observed_seconds: null, observed_hours: null };
-  const seconds = Math.max(0, Math.round((Date.parse(targetTime) - Date.parse(dumpAt)) / 1000));
+  const seconds = Math.round((Date.parse(targetTime) - Date.parse(dumpAt)) / 1000);
+  if (seconds < 0) return { target_time: targetTime, dump_at: dumpAt, observed_seconds: null, observed_hours: null };
   return {
     target_time: targetTime,
     dump_at: dumpAt,
@@ -577,6 +623,8 @@ export const RECEIPT_FIELD_DOCS = Object.freeze({
   'host.arch': 'CPU architecture of the rehearsal host',
   'host.node': 'Node.js version running the tool',
   'host.docker_server': 'Docker server version, or null when Docker was not reached',
+  'host.docker_endpoint':
+    'Kind of Docker endpoint the dump was streamed to: local-socket, local-pipe, loopback-tcp, remote or unknown (never the address); remote and unknown need --allow-remote-docker',
   'artifact.file_name': 'Base name of the artifact (no directory)',
   'artifact.ciphertext_sha256': 'SHA-256 of the artifact exactly as stored',
   'artifact.ciphertext_bytes': 'Size of the artifact as stored',
@@ -585,6 +633,7 @@ export const RECEIPT_FIELD_DOCS = Object.freeze({
   'artifact.sql_sha256': 'SHA-256 of the decompressed SQL',
   'artifact.sql_bytes': 'Size of the decompressed SQL',
   'artifact.header_present': 'pg_dump header found in the first 20 lines',
+  'artifact.trailer_present': 'pg_dump completion line (-- PostgreSQL database dump complete) found in the last 10 lines',
   'artifact.create_table_statements': 'CREATE TABLE statements outside COPY data',
   'artifact.dump_at': 'Instant the dump started, or null',
   'artifact.dump_at_source': 'argument, marker, filename-date-assumed-00:00Z or unknown',
@@ -635,7 +684,8 @@ export const RECEIPT_FIELD_DOCS = Object.freeze({
   'verification.expected_counts[].actual': 'Rows found, or null when the table is missing',
   'verification.expected_counts[].ok': 'Exact match',
   'verification.bff_nonterminal_sessions': 'ACTIVE/REFRESHING BFF sessions present in the restored data (must be revoked before reopening), or null when the table is absent',
-  'cleanup.container_removed': 'The target container no longer exists (false only with --keep)',
+  'cleanup.container_removed':
+    'Removal of the target container was confirmed (false with --keep, or when it could not be confirmed: the run then fails with cleanup-failed)',
   'cleanup.kept_container': 'Container name left running by --keep, else null',
 });
 
@@ -713,7 +763,7 @@ export function emptyReceipt() {
     outcome: 'FAIL',
     failures: [],
     operator: null,
-    host: { platform: null, arch: null, node: null, docker_server: null },
+    host: { platform: null, arch: null, node: null, docker_server: null, docker_endpoint: null },
     artifact: {
       file_name: null,
       ciphertext_sha256: null,
@@ -723,6 +773,7 @@ export function emptyReceipt() {
       sql_sha256: null,
       sql_bytes: null,
       header_present: null,
+      trailer_present: null,
       create_table_statements: null,
       dump_at: null,
       dump_at_source: null,

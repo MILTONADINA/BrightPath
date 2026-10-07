@@ -59,8 +59,10 @@ export function syntheticSql({ tables = 120, blobRows = 1200, withoutRls = false
 export async function buildSyntheticDump({ docker, image, imageInfo, options = {}, now = () => new Date() }) {
   const suffix = randomBytes(5).toString('hex');
   const spec = { tables: 120, blobRows: 1200, withoutRls: false, bffActive: 0, ...options };
-  const target = await docker.startTarget({ image, tmpfsSize: '1g', imageEnv: imageInfo.env });
+  // The name exists before `docker run`, so the finally block can always remove it.
+  const target = docker.newTarget({ imageEnv: imageInfo.env });
   try {
+    await docker.startTarget(target, { image, tmpfsSize: '1g' });
     await docker.waitReady(target, 120);
     const setup = await docker.restore(target, Readable.from([syntheticSql({ ...spec, suffix })]));
     if (setup.code !== 0 || setup.errorsTotal > 0 || setup.streamError) {

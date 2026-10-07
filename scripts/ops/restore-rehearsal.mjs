@@ -16,8 +16,8 @@ import {
   receiptFieldsMarkdown,
   USAGE,
 } from './restore-rehearsal-core.mjs';
-import { createDocker, runCommand, childEnv, Supervisor } from './restore-rehearsal-runner.mjs';
-import { rehearse, writeReceipt } from './restore-rehearsal-run.mjs';
+import { CONTAINER_LABEL, createDocker, runCommand, childEnv, RehearsalError, Supervisor } from './restore-rehearsal-runner.mjs';
+import { dockerEndpointOrRefuse, rehearse, writeReceipt } from './restore-rehearsal-run.mjs';
 import { buildSyntheticDump, removeArtifacts, writeArtifact } from './restore-rehearsal-synthetic.mjs';
 
 const toolDir = dirname(fileURLToPath(import.meta.url));
@@ -74,8 +74,10 @@ async function selftest(options, env, supervisor) {
   let imageInfo;
   try {
     await docker.serverVersion();
+    await dockerEndpointOrRefuse(docker, options);
     imageInfo = await docker.imageInfo(options.image, { pull: options.pull });
   } catch (error) {
+    if (supervisor.aborted) return { exitCode: EXIT.INTERRUPTED, message: 'interrupted', interrupted: true };
     return { exitCode: EXIT.ENVIRONMENT, message: error.message };
   }
   const gpg = await runCommand('gpg', ['--version'], { env: childEnv(env) }).catch(() => null);
@@ -101,6 +103,12 @@ async function selftest(options, env, supervisor) {
       supervisor,
     });
     return result;
+  } catch (error) {
+    // The synthetic build failed or was interrupted; its own finally block has
+    // already removed the container it started.
+    if (supervisor.aborted) return { exitCode: EXIT.INTERRUPTED, message: 'interrupted', interrupted: true };
+    if (error instanceof RehearsalError) return { exitCode: EXIT.ENVIRONMENT, message: error.message };
+    throw error;
   } finally {
     removeArtifacts(dir, [fileName]);
   }
@@ -149,23 +157,34 @@ export async function main(argv, env = process.env, io = { out: (t) => process.s
   }
 
   const supervisor = new Supervisor();
-  let interrupted = false;
-  const onSignal = () => {
-    interrupted = true;
-    supervisor.killAll();
+  // `on`, not `once`: a second signal during cleanup must not fall through to
+  // Node's default (which would end the process with the container still up).
+  let announced = false;
+  const onSignal = (name) => () => {
+    supervisor.abort();
+    if (!announced) {
+      announced = true;
+      io.err(`${name}: stopping; the target container is removed before this exits (further signals are ignored until then)\n`);
+    }
   };
-  process.once('SIGINT', onSignal);
-  process.once('SIGTERM', onSignal);
+  const onInt = onSignal('SIGINT');
+  const onTerm = onSignal('SIGTERM');
+  process.on('SIGINT', onInt);
+  process.on('SIGTERM', onTerm);
 
-  const result = options.selftest
-    ? await selftest(options, env, supervisor)
-    : await rehearse(options, { env, toolDir, supervisor });
-  process.removeListener('SIGINT', onSignal);
-  process.removeListener('SIGTERM', onSignal);
+  let result;
+  try {
+    result = options.selftest
+      ? await selftest(options, env, supervisor)
+      : await rehearse(options, { env, toolDir, supervisor });
+  } finally {
+    process.removeListener('SIGINT', onInt);
+    process.removeListener('SIGTERM', onTerm);
+  }
 
   if (!result.receipt) {
     io.err(`error: ${result.message}\n`);
-    return result.exitCode;
+    return result.interrupted ? EXIT.INTERRUPTED : result.exitCode;
   }
   try {
     writeReceipt(receiptPath, result.receipt);
@@ -173,11 +192,18 @@ export async function main(argv, env = process.env, io = { out: (t) => process.s
     io.err('warning: the receipt could not be written; printing it instead\n');
     io.out(`${JSON.stringify(result.receipt, null, 2)}\n`);
   }
+  if (result.leftover) {
+    io.err(
+      `warning: the container ${result.leftover} could not be confirmed removed and may still hold the restored data in memory.\n` +
+        `         remove it:        docker rm -f ${result.leftover}\n` +
+        `         list leftovers:   docker ps -a --filter label=${CONTAINER_LABEL}\n`,
+    );
+  }
   if (options.json) {
     io.out(`${JSON.stringify(result.receipt, null, 2)}\n`);
     io.err(`${summary(result.receipt, receiptPath)}\n`);
   } else io.out(`${summary(result.receipt, receiptPath)}\n`);
-  return interrupted ? 130 : result.exitCode;
+  return result.exitCode;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

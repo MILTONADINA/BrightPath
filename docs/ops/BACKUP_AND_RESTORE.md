@@ -313,28 +313,91 @@ dependencies). It restores one dump into a throwaway container and writes a
 receipt. It **cannot** reach any database but the container it starts: there is
 no connection-string option and it never reads `DATABASE_URL`.
 
-### 6.1 Guarantees (each has a test and a recorded mutation)
+### 6.1 Guarantees
 
-- Target container: `--network none`, no published port, no bind mount, data
-  directory on RAM-backed tmpfs, removed in a `finally` block and on SIGINT or
-  SIGTERM (one shared handler; the test sends SIGINT and expects exit 130, the
-  container removed and a FAIL receipt).
-- Child processes get an allowlisted environment; the caller's database,
-  cloud and token variables never reach docker.
-- Passphrases travel over an inherited pipe (fd 3), never argv or a file. The
-  tool accepts the **name** of an environment variable, and refuses a value that
-  does not look like a name without echoing it.
-- Integrity is checked first and fails closed **before any container starts**:
-  decryption, complete gzip, the pg_dump header in the first 20 lines, and the
-  floors of the nightly workflow (100 KiB compressed, 100 `CREATE TABLE`).
-- psql diagnostics are reduced to redacted templates: `DETAIL`, `HINT` and
-  `CONTEXT` lines are dropped and every quoted span becomes `<q>`.
+Each guarantee has a test in `scripts/ops/restore-rehearsal.test.mjs` and the
+recorded single-edit mutations named after it (Appendix B: `M..`): breaking the
+guarded behavior makes that test fail, and the unbroken source passes. A
+guarantee for which no mutation is recorded is not on this list.
+
+- **Target isolation.** The target is a container the tool creates with
+  `--network none`, no published port, no bind mount and its data directory on
+  RAM-backed tmpfs (M01, M20, M66, M67). It cannot reach, or be reached from,
+  any other database, and the tool has no connection-string option and never
+  reads `DATABASE_URL`.
+- **Cleanup is confirmed and fail-loud.** The container's name is chosen
+  **before** `docker run` is spawned and removed by that exact name in a
+  `finally` block (M63), so a docker client killed after the daemon created the
+  container still leaves a name to remove. Removal is *confirmed*: `docker rm
+  -f`, then `docker ps -a` must list nothing for that name, retried because a
+  removal can still be in progress (M08, M28, M62). A container that cannot be
+  confirmed removed fails the run with `cleanup-failed`, exits 1, is named in the
+  receipt and on stderr with the command that removes it (M29, M30), and
+  `container_removed` is false. To find leftovers of any earlier run:
+  `docker ps -a --filter label=bp.restore-rehearsal=1`. The tool never removes
+  by label, because a `--keep` container carries the label too.
+- **Interruption.** SIGINT and SIGTERM latch the run (M58, M59): every child
+  alive is killed, no new child starts (not the next readiness probe, not the
+  restore, not a verification query: M70), the container is removed even with
+  `--keep` (M61, M60), a further signal during cleanup is absorbed instead of
+  ending the process with the container still up (M64), and the tool exits 130
+  with a FAIL receipt whose first failure is `interrupted` (M24, M69). A signal
+  before the artifact was read exits 130 without a receipt.
+- **Child process environment.** Docker, gpg, a `--decrypt-with` filter and git
+  receive only the variables below and nothing else: not the caller's database,
+  cloud or token variables, and not the passphrase variable itself (M02, M26,
+  M27, M68). A test fails if this list and the code disagree.
+
+  <!-- env-allowlist:start -->
+  `PATH`, `HOME`, `USER`, `LOGNAME`, `LANG`, `LC_ALL`, `LC_CTYPE`, `TMPDIR`,
+  `TERM`, `DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_CONFIG`, `XDG_RUNTIME_DIR`,
+  `XDG_CONFIG_HOME`, `GNUPGHOME`, `GPG_TTY`
+  <!-- env-allowlist:end -->
+
+- **Where the plaintext dump goes.** `DOCKER_HOST` and `DOCKER_CONTEXT` are on
+  that list, so the tool asks the client which endpoint it will talk to
+  (`docker context inspect`) and classifies it: `local-socket`, `local-pipe` and
+  `loopback-tcp` proceed; any other `tcp://`, `ssh://` or `https://` endpoint
+  (`remote`), or one the client cannot name (`unknown`), is refused with exit 3
+  before the artifact is read, unless `--allow-remote-docker` is passed. The
+  receipt records the kind (`host.docker_endpoint`), never the address. The
+  self-test obeys the same rule (M54, M55, M56, M57). **Limit:** a local socket
+  can be forwarded to another machine (`ssh -L`); the client cannot see that, so
+  this guards against the common mistake and is not a proof of locality.
+- **Passphrases** travel over an inherited pipe (fd 3): gpg is started with
+  `--passphrase-fd 3` and never with `--passphrase`, so the value is in neither
+  argv nor a file (M25). The tool accepts the **name** of an environment
+  variable, and refuses a value that does not look like a name without echoing
+  it (M12).
+- **Integrity is checked first and fails closed before any container starts:**
+  decryption (M13), a complete gzip stream (M45), the pg_dump header in the first
+  20 lines (M04), the pg_dump **completion line in the last 10 lines** (M41, M42,
+  M43, M44), which is what tells a dump cut short at a statement boundary from a
+  whole one, and the floors of the nightly workflow (100 KiB compressed, 100
+  `CREATE TABLE`; exactly the floor passes, as in the job's `-lt` tests: M05,
+  M06, M39, M40, M22). A failure here is exit 4 and no target is started (M07,
+  M17).
+- **Recovery point.** A dump instant later than the assumed loss time (a future
+  marker, a wrong `--target-time` or `--dump-taken-at`) has no recovery point:
+  `observed_*` are null, the run fails with `rpo-invalid` before any target
+  starts, and two reversed flags are a usage error (M46, M47, M48).
+- **psql diagnostics are reduced to redacted templates.** `DETAIL`, `HINT` and
+  `CONTEXT` lines are dropped (M19, M71, M72) and every quoted span becomes
+  `<q>` (M03, M53). **Fail closed:** psql prints one line per diagnostic, so a
+  quoted value that spans lines leaves an unterminated quote; whenever a quote, a
+  doubled quote or an unterminated `Key (...)=(` is left after the replacements,
+  the message is cut at it and ends in `<q>`, and byte sequences (`0xc3 0x28`)
+  become `<hex>` (M49, M50, M51, M52). A template can therefore be shorter than
+  it might be, never carry the first line of a value.
 - The artifact is read twice (integrity, then restore); a changed digest between
-  the passes is refused.
-- Verification is against content: restored table count against the dump's own
-  `CREATE TABLE` count, optional sentinel tables, exact row counts, row level
-  security, and the migration ledger head.
-- Receipts are written with `O_EXCL` and never overwrite.
+  the passes is refused (M15).
+- **Verification is against content:** restored table count against the dump's
+  own `CREATE TABLE` count (M16, M33), optional sentinel tables (M09, M32), exact
+  row counts (M34), row level security (M31), and the migration ledger head
+  (reported, not asserted). Every boundary is tested at the boundary.
+- **Receipts** are created exclusively (`O_EXCL`) and never overwrite (M14, M36),
+  are readable by their owner only (M35), and record the operator label exactly
+  as supplied (at most 80 printable characters: M37, M38).
 
 ### 6.2 First use: prove your machine
 
@@ -387,9 +450,10 @@ reviewer sees exactly what was waived. Do not accept a class you cannot explain.
 
 ### 6.4 What PASS means, and does not
 
-PASS means: this artifact decrypts, is a complete gzip, is a pg_dump with at
-least the floor of tables, restores into the production-matching engine with no
-unaccepted diagnostic, and the restored database has at least as many tables as
+PASS means: this artifact decrypts, is a complete gzip, is a pg_dump that ends
+with pg_dump's own completion line (a dump cut short is refused even when it is
+a valid gzip with every table), has at least the floor of tables, restores into
+the production-matching engine with no unaccepted diagnostic, and the restored database has at least as many tables as
 the dump declared plus whatever sentinels and counts you demanded. It does
 **not** prove: that the restored data is *correct* (supply `--expect-counts`
 taken from the source at backup time for that), that the application runs on
@@ -456,13 +520,15 @@ fails if this table and the code disagree
 | `artifact.header_present` | pg_dump header found in the first 20 lines |
 | `artifact.sql_bytes` | Size of the decompressed SQL |
 | `artifact.sql_sha256` | SHA-256 of the decompressed SQL |
-| `cleanup.container_removed` | The target container no longer exists (false only with --keep) |
+| `artifact.trailer_present` | pg_dump completion line (-- PostgreSQL database dump complete) found in the last 10 lines |
+| `cleanup.container_removed` | Removal of the target container was confirmed (false with --keep, or when it could not be confirmed: the run then fails with cleanup-failed) |
 | `cleanup.kept_container` | Container name left running by --keep, else null |
 | `failures[].code` | Stable failure code (see the failure table) |
 | `failures[].message` | Short operator-facing reason; never contains data values |
 | `floors.min_bytes` | Compressed-size floor applied |
 | `floors.min_tables` | CREATE TABLE floor applied |
 | `host.arch` | CPU architecture of the rehearsal host |
+| `host.docker_endpoint` | Kind of Docker endpoint the dump was streamed to: local-socket, local-pipe, loopback-tcp, remote or unknown (never the address); remote and unknown need --allow-remote-docker |
 | `host.docker_server` | Docker server version, or null when Docker was not reached |
 | `host.node` | Node.js version running the tool |
 | `host.platform` | Operating system of the rehearsal host |
@@ -532,6 +598,7 @@ Failure codes (`failures[].code`) and the exit status they imply:
 | `gzip-invalid` | 4 | not a complete gzip stream (an encrypted file passed with `--decrypt none` lands here) |
 | `integrity-failed` | 4 | the artifact could not be read |
 | `header-missing` | 4 | no `PostgreSQL database dump` header in the first 20 lines |
+| `trailer-missing` | 4 | no `-- PostgreSQL database dump complete` line in the last 10 lines: the dump is cut short (a killed `pg_dump`, a full disk) although it can be a valid gzip with a header and every table so far |
 | `bytes-below-floor`, `tables-below-floor` | 4 | below the nightly workflow's floors |
 | `artifact-changed` | 4 | the artifact differs between the two passes |
 | `target-start-failed` | 3 | the container did not start or accept connections |
@@ -539,10 +606,15 @@ Failure codes (`failures[].code`) and the exit status they imply:
 | `restore-errors-unexpected` | 1 | diagnostics in classes that were not accepted |
 | `tables-missing-after-restore`, `sentinel-failed`, `counts-mismatch`, `rls-disabled` | 1 | content verification failed |
 | `verify-query-failed` | 1 | a verification query failed |
+| `rpo-invalid` | 1 | the dump instant is later than the assumed loss time (a future marker, a wrong `--target-time` or `--dump-taken-at`, a clock far off): no recovery point is reported and nothing is restored |
+| `cleanup-failed` | 1 | the target container could not be confirmed removed and may still hold the restored data in memory; the message and stderr name it and give `docker rm -f <name>` |
 | `timeout` | 1 | the `--timeout-sec` budget was exceeded |
+| `interrupted` | 130 | SIGINT or SIGTERM: the container was removed first (even with `--keep`) and the exit status is 130 whatever else failed |
 
 Exit 2 is a usage error and exit 3 an environment problem (Docker, image or
-gpg unavailable); neither writes a receipt.
+gpg unavailable, or a Docker endpoint that is not local and was not allowed with
+`--allow-remote-docker`); neither writes a receipt. A signal before the artifact
+was read also writes none and exits 130.
 
 ### 7.3 The recovery drill record (the part no tool can measure)
 

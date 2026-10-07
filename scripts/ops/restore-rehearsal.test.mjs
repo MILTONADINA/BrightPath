@@ -50,8 +50,10 @@ import {
   resolveDumpInstant,
   sampleReceiptPaths,
   scanGzipStream,
+  TRAILER_WINDOW_LINES,
 } from './restore-rehearsal-core.mjs';
-import { createDocker, Supervisor } from './restore-rehearsal-runner.mjs';
+import { classifyDockerEndpoint, createDocker, ENV_ALLOWLIST, Supervisor } from './restore-rehearsal-runner.mjs';
+import { integrityFailures, writeReceipt } from './restore-rehearsal-run.mjs';
 import { buildSyntheticDump, writeArtifact } from './restore-rehearsal-synthetic.mjs';
 import { verifyTarget, VerifyError } from './restore-rehearsal-verify.mjs';
 
@@ -128,7 +130,7 @@ function gpgEnv() {
 }
 
 /** A pg_dump-shaped plain SQL document, deterministic apart from the padding. */
-function fakeDump({ tables = 120, marker = '2026-09-11T02:16:33Z', header = true, padBytes = 220_000, extra = [] } = {}) {
+function fakeDump({ tables = 120, marker = '2026-09-11T02:16:33Z', header = true, trailer = true, padBytes = 220_000, extra = [] } = {}) {
   const lines = [];
   if (marker) lines.push(`-- brightpath-backup-started-at: ${marker}`);
   if (header) {
@@ -139,6 +141,8 @@ function fakeDump({ tables = 120, marker = '2026-09-11T02:16:33Z', header = true
   const padding = randomBytes(Math.ceil((padBytes * 3) / 4)).toString('base64');
   for (let i = 0; i < padding.length; i += 76) lines.push(`${i / 76}\t${padding.slice(i, i + 76)}`);
   lines.push('\\.', ...extra);
+  // The tail of a PostgreSQL 17.6+ plain dump: completion line, then `--`, a blank line and \unrestrict.
+  if (trailer) lines.push('', '', '--', '-- PostgreSQL database dump complete', '--', '', '\\unrestrict synthetic', '');
   return Buffer.from(`${lines.join('\n')}\n`);
 }
 
@@ -157,7 +161,14 @@ const SECRET_ENV = {
   BP_CANARY_TOKEN: 'CANARY-OTHER',
 };
 
-/** Install a stub docker; its behaviour comes from mode.json beside it. */
+/**
+ * Install a stub docker; its behaviour comes from mode.json beside it. Modes:
+ * versionExit, endpoint (what `docker context inspect` reports), endpointExit,
+ * runExit, runSleepMs (the client is slow), readySleepMs (readiness takes that
+ * long), rmExit, rmSleepMs, psStillThere (the container survives `rm -f`),
+ * restoreSleepMs, restoreExit, restoreStderr, queries, failQuery,
+ * appendToFileOnRun/appendBase64.
+ */
 function installStubDocker(dir, mode = {}) {
   const bin = join(dir, 'bin');
   mkdirSync(bin, { recursive: true });
@@ -173,10 +184,21 @@ const env = { names: Object.keys(process.env).sort(), canaryNames: Object.entrie
 const defaults = { ready: '1', server_version: '17.6', tables_total: '130', tables_by_schema: '{"public":125}', rls_enabled_tables: '125', rls_disabled_tables: '0', rls_disabled_sample: '[]', policies: '0', functions: '0', database_size_bytes: '1000', ledger_exists: 'f', bff_exists: 'f', sentinel_exists: 't', sentinel: '5', expected_exists: 't', expected: '3' };
 const cmd = argv[0];
 if (cmd === 'version') { log({ cmd, env }); if (mode.versionExit) process.exit(mode.versionExit); process.stdout.write('29.0.0\\n'); process.exit(0); }
+if (cmd === 'context') { log({ cmd, argv, env }); if (mode.endpointExit) process.exit(mode.endpointExit); process.stdout.write((mode.endpoint === undefined ? 'unix:///var/run/docker.sock' : mode.endpoint) + '\\n'); process.exit(0); }
 if (cmd === 'image') { log({ cmd, argv, env }); process.stdout.write(JSON.stringify([{ Id: 'sha256:stubimage', RepoDigests: [], Config: { Env: ['POSTGRES_USER=postgres'] } }])); process.exit(0); }
 if (cmd === 'pull') { log({ cmd, argv, env }); process.exit(1); }
-if (cmd === 'run') { log({ cmd, argv, env }); if (mode.appendToFileOnRun) fs.appendFileSync(mode.appendToFileOnRun, Buffer.from(mode.appendBase64, 'base64')); if (mode.runExit) process.exit(mode.runExit); process.stdout.write('stubcontainerid\\n'); process.exit(0); }
-if (cmd === 'rm') { log({ cmd, argv, env }); process.exit(0); }
+if (cmd === 'run') {
+  log({ cmd, argv, env });
+  const finish = () => { if (mode.appendToFileOnRun) fs.appendFileSync(mode.appendToFileOnRun, Buffer.from(mode.appendBase64, 'base64')); if (mode.runExit) process.exit(mode.runExit); process.stdout.write('stubcontainerid\\n'); process.exit(0); };
+  if (mode.runSleepMs) { setTimeout(finish, mode.runSleepMs); } else finish();
+  return;
+}
+if (cmd === 'rm') {
+  log({ cmd, argv, env });
+  const finish = () => { log({ cmd: 'rm-done', argv, env }); process.exit(mode.rmExit || 0); };
+  if (mode.rmSleepMs) { setTimeout(finish, mode.rmSleepMs); } else finish();
+  return;
+}
 if (cmd === 'ps') { log({ cmd, argv, env }); if (mode.psStillThere) process.stdout.write('stubcontainerid\\n'); process.exit(0); }
 if (cmd === 'exec') {
   const cIndex = argv.indexOf('-c');
@@ -186,8 +208,10 @@ if (cmd === 'exec') {
     log({ cmd, kind: 'query', name, env });
     if (mode.failQuery === name) process.exit(1);
     const answers = Object.assign({}, defaults, mode.queries || {});
-    process.stdout.write((answers[name] === undefined ? '' : answers[name]) + '\\n');
-    process.exit(0);
+    const answer = () => { process.stdout.write((answers[name] === undefined ? '' : answers[name]) + '\\n'); process.exit(0); };
+    if (name === 'ready' && mode.readySleepMs) { setTimeout(answer, mode.readySleepMs); return; }
+    answer();
+    return;
   }
   log({ cmd, kind: 'restore-start', env });
   const hash = crypto.createHash('sha256'); let bytes = 0;
@@ -208,6 +232,33 @@ log({ cmd, argv, env }); process.exit(0);
   writeFileSync(join(bin, 'mode.json'), JSON.stringify(mode));
   for (const name of ['docker', 'mode.json', 'calls.jsonl']) track(join(bin, name));
   return bin;
+}
+
+/**
+ * Put a `gpg` in front of the real one that records its argv and the names of
+ * the environment variables it was given, then execs the real gpg (an `exec` in
+ * sh keeps fd 3, where the passphrase arrives). Returns the log path.
+ */
+function installGpgShim(bin) {
+  const realGpg = spawnSync('sh', ['-c', 'command -v gpg'], { env: { PATH: process.env.PATH }, encoding: 'utf8' }).stdout.trim();
+  assert.ok(realGpg, 'a real gpg is needed for the shim');
+  const logPath = join(bin, 'gpg-calls.log');
+  const shim = `#!/bin/sh
+{
+  printf 'ARGV'
+  for a in "$@"; do printf ' [%s]' "$a"; done
+  printf '\\n'
+  printf 'ENVNAMES %s\\n' "$(env | cut -d= -f1 | sort | tr '\\n' ' ')"
+  printf 'CANARY %s\\n' "$(env | grep CANARY | cut -d= -f1 | sort | tr '\\n' ' ')"
+} >> "$(dirname "$0")/gpg-calls.log"
+exec "${realGpg}" "$@"
+`;
+  const shimPath = join(bin, 'gpg');
+  writeFileSync(shimPath, shim, { mode: 0o755 });
+  chmodSync(shimPath, 0o755);
+  track(shimPath);
+  track(logPath);
+  return logPath;
 }
 
 function stubCalls(bin) {
@@ -324,6 +375,13 @@ describe('arguments', () => {
       [['--dump', 'a.sql.gz', '--min-tables', '-1'], /non-negative integer/],
       [['--dump', 'a.sql.gz', '--', 'cat'], /only valid after --decrypt-with/],
       [['--dump', 'a.sql.gz', '--tmpfs-size', '4x'], /expected e\.g\. 512m or 4g/],
+      [['--dump', 'a.sql.gz', '--operator', 'two\nlines'], /at most 80 printable characters/],
+      [['--dump', 'a.sql.gz', '--operator', 'x'.repeat(81)], /at most 80 printable characters/],
+      [
+        ['--dump', 'a.sql.gz', '--dump-taken-at', '2026-09-11T02:16:33Z', '--target-time', '2026-09-10T00:00:00Z'],
+        /earlier than --dump-taken-at/,
+      ],
+      [['--dump', 'a.sql.gz', '--allow-remote-docker=yes'], /takes no value/],
     ];
     for (const [argv, pattern] of cases) {
       const parsed = parseArgs(argv, { PATH: '/bin' });
@@ -357,6 +415,7 @@ describe('arguments', () => {
         'owner-laptop',
         '--keep',
         '--require-rls',
+        '--allow-remote-docker',
       ],
       {},
     );
@@ -369,7 +428,17 @@ describe('arguments', () => {
     assert.deepEqual(o.schemas, ['public', 'app_private']);
     assert.equal(o.acceptErrors[0].justification, 'the target image lacks the legacy role, harmless here');
     assert.equal(o.keep && o.requireRls, true);
+    assert.equal(o.allowRemoteDocker, true);
     assert.equal(o.image, 'postgres:17-alpine');
+    assert.equal(parseArgs(['--dump', 'a.sql.gz'], {}).options.allowRemoteDocker, false, 'a remote daemon is never the default');
+  });
+
+  test('an operator label is at most 80 printable characters, recorded as given', () => {
+    const exactly80 = 'o'.repeat(80);
+    assert.equal(parseArgs(['--dump', 'a.sql.gz', '--operator', exactly80], {}).options.operator, exactly80);
+    for (const bad of ['tab\there', 'bell\u0007', 'del\u007f', 'nul\u0000']) {
+      assert.equal(parseArgs(['--dump', 'a.sql.gz', '--operator', bad], {}).ok, false, JSON.stringify(bad));
+    }
   });
 });
 
@@ -400,6 +469,12 @@ describe('dump scanning', () => {
         '1',
         '\\.',
         '',
+        '--',
+        '-- PostgreSQL database dump complete',
+        '--',
+        '',
+        '\\unrestrict synthetic',
+        '',
       ].join('\n'),
     );
     for (const size of [1, 7, 64, sql.length]) {
@@ -407,6 +482,7 @@ describe('dump scanning', () => {
       assert.equal(facts.createTableStatements, 2, `chunk size ${size}`);
       assert.equal(facts.copyBlocks, 2);
       assert.equal(facts.headerPresent, true);
+      assert.equal(facts.trailerPresent, true);
       assert.equal(facts.startedAtMarker, '2026-09-11T02:16:33Z');
       assert.equal(facts.bytes, sql.length);
       assert.equal(facts.sha256, sha256(sql));
@@ -418,6 +494,25 @@ describe('dump scanning', () => {
     assert.equal(facts.headerPresent, false);
     assert.equal(facts.createTableStatements, 1);
     assert.equal(facts.startedAtMarker, null);
+  });
+
+  test('the completion trailer must be one of the last 10 lines and outside COPY data', async () => {
+    const tail = ['--', '-- PostgreSQL database dump complete', '--', '', '\\unrestrict synthetic', ''];
+    const body = (extra) => Buffer.from(['-- PostgreSQL database dump', 'CREATE TABLE public.a (', ');', ...extra].join('\n'));
+    // the real layout: four lines follow the completion line
+    assert.equal((await scan(body(tail), 9)).trailerPresent, true);
+    // a dump cut at a statement boundary has no trailer at all
+    assert.equal((await scan(body(['INSERT INTO public.a VALUES (1);']), 9)).trailerPresent, false);
+    // exactly 10 lines after the completion line is the limit, 11 is too far
+    const after = (n) => body(['-- PostgreSQL database dump complete', ...Array.from({ length: n }, (_, i) => `-- after ${i}`)]);
+    assert.equal((await scan(after(10), 9)).trailerPresent, true, 'ten lines after the trailer');
+    assert.equal((await scan(after(11), 9)).trailerPresent, false, 'eleven lines after the trailer');
+    // a data row that happens to read like the trailer is not the trailer
+    const inCopy = body(['COPY public.a (t) FROM stdin;', '-- PostgreSQL database dump complete', '\\.', 'SELECT 1;']);
+    assert.equal((await scan(inCopy, 9)).trailerPresent, false);
+    // the last completion line wins: an early one followed by a long tail does not count
+    const early = body(['-- PostgreSQL database dump complete', ...Array.from({ length: 30 }, (_, i) => `SELECT ${i};`)]);
+    assert.equal((await scan(early, 9)).trailerPresent, false);
   });
 
   test('a header past line 20 does not count', async () => {
@@ -466,6 +561,27 @@ describe('diagnostic redaction and classification', () => {
     assert.doesNotMatch(templates.join('\n'), /canary/);
   });
 
+  test('a value that spans lines, hides in a byte sequence or confuses the quote matcher is cut, not leaked', () => {
+    const cases = [
+      // psql prints one line per diagnostic: the first line of a multi-line quoted value has no closing quote
+      ['psql:<stdin>:13: ERROR:  invalid input syntax for type integer: "12', 'ERROR: invalid input syntax for type integer: <q>'],
+      ["psql:<stdin>:14: ERROR:  value 'first-line-of-a-value", 'ERROR: value <q>'],
+      // data bytes
+      ['psql:<stdin>:15: ERROR:  invalid byte sequence for encoding "UTF8": 0xc3 0x28', 'ERROR: invalid byte sequence for encoding <q>: <hex>'],
+      ['ERROR:  character with byte sequence 0xe2 0x82 0xac in encoding "UTF8" has no equivalent in encoding "LATIN1"', 'ERROR: character with byte sequence <hex> in encoding <q> has no equivalent in encoding <q>'],
+      // an identifier that starts with a quote makes the matcher pair the quotes wrongly
+      ['ERROR:  unterminated quoted identifier at or near ""abcdef"', 'ERROR: unterminated quoted identifier at or near <q>'],
+      ['ERROR:  relation "a""bcdef" does not exist', 'ERROR: relation <q>'],
+      // a Key (...)=(...) form whose value continues on the next line
+      ['ERROR:  Key (email)=(first-line-of-a-value', 'ERROR: <q>'],
+    ];
+    for (const [line, expected] of cases) {
+      const template = redactDiagnostic(line);
+      assert.equal(template, expected, line);
+      assert.doesNotMatch(template, /first-line|abcdef|bcdef|\b12\b|0xc3|0x28|0xe2|20ac/i, `a value survived in: ${line}`);
+    }
+  });
+
   test('long messages are bounded and classification honours accepted patterns', () => {
     assert.equal(redactDiagnostic(`ERROR: ${'a'.repeat(500)}`).length <= 168, true);
     const accepted = [{ regex: /^ERROR: role <q> does not exist$/, justification: 'legacy role absent in the target image' }];
@@ -505,12 +621,52 @@ describe('RPO', () => {
     assert.deepEqual(resolveDumpInstant({ argument: null, marker: 'garbage', fileName: 'no-date' }), { at: null, source: 'unknown' });
   });
 
-  test('observed RPO is target minus dump, never negative, null when unknown', () => {
+  test('observed RPO is target minus dump, zero at the same instant, null when unknown', () => {
     const rpo = computeRpo({ dumpAt: '2026-09-11T02:16:33.000Z', targetTime: '2026-10-07T12:00:00.000Z' });
     assert.equal(rpo.observed_seconds, 26 * 86400 + 9 * 3600 + 43 * 60 + 27);
     assert.equal(rpo.observed_hours, 633.72);
-    assert.equal(computeRpo({ dumpAt: '2026-10-08T00:00:00Z', targetTime: '2026-10-07T00:00:00Z' }).observed_seconds, 0);
+    assert.equal(computeRpo({ dumpAt: '2026-10-07T00:00:00Z', targetTime: '2026-10-07T00:00:00Z' }).observed_seconds, 0, 'a dump at the instant of loss has an RPO of zero');
     assert.equal(computeRpo({ dumpAt: null, targetTime: '2026-10-07T00:00:00Z' }).observed_hours, null);
+  });
+
+  test('a dump later than the assumed loss time has no recovery point, not a recovery point of zero', () => {
+    const later = computeRpo({ dumpAt: '2026-12-01T00:00:00.000Z', targetTime: '2026-10-07T00:00:00.000Z' });
+    assert.equal(later.observed_seconds, null);
+    assert.equal(later.observed_hours, null);
+    assert.equal(later.dump_at, '2026-12-01T00:00:00.000Z', 'the instants stay visible so the cause can be read');
+    assert.equal(later.target_time, '2026-10-07T00:00:00.000Z');
+    assert.equal(computeRpo({ dumpAt: '2026-10-07T00:00:01.000Z', targetTime: '2026-10-07T00:00:00.000Z' }).observed_seconds, null, 'one second late is still late');
+  });
+});
+
+describe('integrity floors', () => {
+  test('the nightly workflow (the prepared one until it lands) checks the same completion line in the same window', () => {
+    const live = readFileSync(join(REPO, '.github/workflows/backup-database.yml'), 'utf8');
+    const prepared = readFileSync(join(REPO, 'docs/ops/pending-bound-edits/backup-database.yml.proposed'), 'utf8');
+    const text = live.includes('database dump complete') ? live : prepared;
+    assert.ok(text.includes(`tail -n ${TRAILER_WINDOW_LINES}`), 'the workflow reads a different window than the tool');
+    assert.ok(text.includes("'^-- PostgreSQL database dump complete$'"), 'the workflow does not check the completion line');
+  });
+
+  const scan = (over = {}) => ({ headerPresent: true, trailerPresent: true, gzBytes: 102400, createTableStatements: 100, ...over });
+  const options = { minBytes: 102400, minTables: 100 };
+  const codes = (facts) => integrityFailures(facts, options).map((f) => f.code);
+
+  test('exactly the floor passes, one under fails, as in the nightly job', () => {
+    assert.deepEqual(codes(scan()), []);
+    assert.deepEqual(codes(scan({ gzBytes: 102399 })), ['bytes-below-floor']);
+    assert.deepEqual(codes(scan({ createTableStatements: 99 })), ['tables-below-floor']);
+  });
+
+  test('a missing header or a missing completion trailer each fail on their own', () => {
+    assert.deepEqual(codes(scan({ headerPresent: false })), ['header-missing']);
+    assert.deepEqual(codes(scan({ trailerPresent: false })), ['trailer-missing']);
+    assert.deepEqual(codes(scan({ headerPresent: false, trailerPresent: false, gzBytes: 1, createTableStatements: 0 })), [
+      'header-missing',
+      'trailer-missing',
+      'bytes-below-floor',
+      'tables-below-floor',
+    ]);
   });
 });
 
@@ -531,6 +687,72 @@ describe('receipt contract', () => {
     const documented = [...doc.slice(start, end).matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]).sort();
     assert.deepEqual(documented, [...RECEIPT_FIELDS]);
     assert.equal(receiptFieldsMarkdown().split('\n').length, RECEIPT_FIELDS.length + 2);
+  });
+});
+
+describe('child process environment', () => {
+  const allowlistNames = (text) => [...text.matchAll(/`([A-Z][A-Z0-9_]*)`/g)].map((m) => m[1]).sort();
+
+  test('docs/ops/BACKUP_AND_RESTORE.md names exactly the variables the code lets through', () => {
+    const doc = readFileSync(join(REPO, 'docs/ops/BACKUP_AND_RESTORE.md'), 'utf8');
+    const start = doc.indexOf('<!-- env-allowlist:start -->');
+    const end = doc.indexOf('<!-- env-allowlist:end -->');
+    assert.ok(start !== -1 && end > start, 'env-allowlist markers are missing from the document');
+    assert.deepEqual(allowlistNames(doc.slice(start, end)), [...ENV_ALLOWLIST].sort());
+  });
+
+  test('the INV-VERIFY-060 clause names the same variables (in the spec once it landed, in the proposal until then)', () => {
+    const spec = readFileSync(join(REPO, 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md'), 'utf8');
+    const proposal = readFileSync(join(REPO, 'docs/ops/pending-bound-edits/INV-VERIFY-060.proposed.md'), 'utf8');
+    const text = spec.includes('### INV-VERIFY-060') ? spec : proposal;
+    const clause = text.slice(text.indexOf('### INV-VERIFY-060'));
+    const start = clause.indexOf('**Normative:**');
+    const end = clause.indexOf('**Falsified by:**');
+    assert.ok(start !== -1 && end > start, 'the clause lacks its Normative field');
+    assert.deepEqual(allowlistNames(clause.slice(start, end)), [...ENV_ALLOWLIST].sort());
+  });
+
+  test('no allowlisted name can carry a database, cloud or token credential', () => {
+    for (const name of ENV_ALLOWLIST) {
+      assert.doesNotMatch(name, /^(DATABASE|DIRECT|PG|SUPABASE|AWS|AZURE|GOOGLE|GITHUB|GH|NPM|VERCEL|STRIPE|ANTHROPIC|OPENAI|BP)_|TOKEN|SECRET|PASSWORD|KEY$/i, name);
+    }
+  });
+});
+
+describe('docker endpoint', () => {
+  test('only a local socket, a named pipe or a loopback address counts as local', () => {
+    const cases = {
+      'unix:///var/run/docker.sock': 'local-socket',
+      'unix:///Users/someone/.docker/run/docker.sock': 'local-socket',
+      'npipe:////./pipe/docker_engine': 'local-pipe',
+      'tcp://localhost:2375': 'loopback-tcp',
+      'tcp://127.0.0.1:2376': 'loopback-tcp',
+      'tcp://[::1]:2375': 'loopback-tcp',
+      'tcp://203.0.113.9:2375': 'remote',
+      'tcp://build-host.example:2376': 'remote',
+      'tcp://127.0.0.1.evil.example:2375': 'remote',
+      'tcp://user@localhost:2375': 'remote',
+      'ssh://user@203.0.113.9': 'remote',
+      'ssh://localhost': 'remote',
+      'https://docker.example': 'remote',
+      '': 'unknown',
+      'fd://': 'unknown',
+      'something-else': 'unknown',
+    };
+    for (const [endpoint, kind] of Object.entries(cases)) assert.equal(classifyDockerEndpoint(endpoint), kind, endpoint);
+    assert.equal(classifyDockerEndpoint(undefined), 'unknown');
+  });
+});
+
+describe('receipt files', () => {
+  test('a receipt is created exclusively, readable by its owner only, and never overwritten', () => {
+    const dir = sandbox();
+    const path = track(join(dir, 'unit-receipt.json'));
+    writeReceipt(path, emptyReceipt());
+    assert.equal(statSync(path).mode & 0o777, 0o600, 'a receipt can describe production-class data: owner only');
+    const first = readFileSync(path, 'utf8');
+    assert.throws(() => writeReceipt(path, { ...emptyReceipt(), outcome: 'PASS' }), { code: 'EEXIST' });
+    assert.equal(readFileSync(path, 'utf8'), first);
   });
 });
 
@@ -591,6 +813,24 @@ describe('verification decisions', () => {
     assert.deepEqual(await codes({ rls_disabled_tables: '2' }, { requireRls: false }), []);
   });
 
+  test('every boundary is decided exactly: one table without RLS, a sentinel at its minimum, a count at the declared number', async () => {
+    const codes = async (overrides, options) =>
+      (await verifyTarget(fakeQuery(overrides), { ...base, ...options })).failures.map((f) => f.code);
+    // exactly one base table without row level security is enough to fail --require-rls
+    assert.deepEqual(await codes({ rls_disabled_tables: '1' }, { requireRls: true }), ['rls-disabled']);
+    assert.deepEqual(await codes({ rls_disabled_tables: '0' }, { requireRls: true }), []);
+    // a sentinel with exactly its minimum rows is satisfied, one fewer is not
+    const sentinels = [{ schema: 'public', table: 'tenants', minRows: 3 }];
+    assert.deepEqual(await codes({ sentinel: '3' }, { sentinels }), []);
+    assert.deepEqual(await codes({ sentinel: '2' }, { sentinels }), ['sentinel-failed']);
+    // as many restored tables as the dump declares is complete, one fewer is not
+    assert.deepEqual(await codes({ tables_total: '123' }, {}), []);
+    assert.deepEqual(await codes({ tables_total: '122' }, {}), ['tables-missing-after-restore']);
+    // an exact count: the same number passes, any other fails
+    assert.deepEqual(await codes({ expected: '3' }, { expectedCounts: { 'public.tenants': 3 } }), []);
+    assert.deepEqual(await codes({ expected: '2' }, { expectedCounts: { 'public.tenants': 3 } }), ['counts-mismatch']);
+  });
+
   test('refuses to interpolate unsafe identifiers and malformed answers', async () => {
     await assert.rejects(
       verifyTarget(fakeQuery(), { ...base, sentinels: [{ schema: 'public', table: 'x"; DROP TABLE y;--', minRows: 1 }] }),
@@ -636,6 +876,9 @@ describe('orchestration against a stub docker', () => {
     assert.equal(receipt.rpo.dump_at, '2026-09-11T02:16:33.000Z');
     assert.equal(receipt.target.parity, 'matches-production-image');
     assert.equal(receipt.cleanup.container_removed, true);
+    assert.equal(receipt.artifact.trailer_present, true);
+    assert.equal(receipt.host.docker_endpoint, 'local-socket');
+    assert.equal(statSync(ctx.receipt).mode & 0o777, 0o600, 'the receipt is readable by its owner only');
 
     const calls = stubCalls(ctx.bin);
     const run = calls.find((c) => c.cmd === 'run');
@@ -787,7 +1030,16 @@ describe('orchestration against a stub docker', () => {
     assert.equal(ti.status, EXIT.INTEGRITY);
     assert.ok(readReceipt(tiny.receipt).failures.some((f) => f.code === 'bytes-below-floor'));
 
-    for (const ctx of [wrongPass, tampered, truncated, notGzip, noHeader, fewTables, tiny]) {
+    // a dump cut at a statement boundary: valid gzip, header, every table, no completion trailer
+    const cut = await prepare('cut', { sql: fakeDump({ trailer: false }) });
+    const cu = await runCli(args(cut), { env: env(cut) });
+    assert.equal(cu.status, EXIT.INTEGRITY, cu.stdout + cu.stderr);
+    const cutReceipt = readReceipt(cut.receipt);
+    assert.deepEqual(cutReceipt.failures.map((f) => f.code), ['trailer-missing']);
+    assert.equal(cutReceipt.artifact.trailer_present, false);
+    assert.equal(cutReceipt.artifact.header_present, true);
+
+    for (const ctx of [wrongPass, tampered, truncated, notGzip, noHeader, fewTables, tiny, cut]) {
       const calls = stubCalls(ctx.bin);
       assert.equal(calls.some((c) => c.cmd === 'run'), false, 'no container may start for a bad artifact');
       assert.equal(calls.some((c) => c.kind === 'restore'), false);
@@ -891,8 +1143,17 @@ describe('orchestration against a stub docker', () => {
       const { status, signal } = await closed;
       assert.equal(signal, null, 'the tool must handle SIGINT itself');
       assert.equal(status, 130);
-      assert.ok(stubCalls(ctx.bin).some((c) => c.cmd === 'rm' && c.argv.includes('-f')), 'the container was removed');
-      assert.equal(readReceipt(ctx.receipt).outcome, 'FAIL');
+      const calls = stubCalls(ctx.bin);
+      assert.ok(calls.some((c) => c.cmd === 'rm' && c.argv.includes('-f')), 'the container was removed');
+      assert.equal(
+        calls.some((c) => c.kind === 'query' && c.name === 'tables_total'),
+        false,
+        'no verification query may start after the signal',
+      );
+      const receipt = readReceipt(ctx.receipt);
+      assert.equal(receipt.outcome, 'FAIL');
+      assert.equal(receipt.failures[0].code, 'interrupted');
+      assert.equal(receipt.verification.tables_total, null, 'nothing was verified after the signal');
     } finally {
       // A failed assertion must never leave the tool (and its stub restore) running.
       if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
@@ -914,6 +1175,194 @@ describe('orchestration against a stub docker', () => {
     const fields = await runCli(['--print-receipt-fields'], { env: env(ctx) });
     assert.equal(fields.status, EXIT.PASS);
     for (const field of RECEIPT_FIELDS) assert.ok(fields.stdout.includes(`\`${field}\``), field);
+  });
+
+  test('gpg gets the passphrase on fd 3 only, and gpg and a decrypt filter get an allowlisted environment', { timeout: 90_000 }, async () => {
+    const ctx = await prepare('gpgargv');
+    const gpgLog = installGpgShim(ctx.bin);
+    const result = await runCli(args(ctx), { env: env(ctx) });
+    assert.equal(result.status, EXIT.PASS, result.stdout + result.stderr);
+    const lines = readFileSync(gpgLog, 'utf8').split('\n');
+    const decrypts = lines.filter((l) => l.startsWith('ARGV') && l.includes('[--decrypt]'));
+    assert.equal(decrypts.length, 2, 'gpg decrypts once per pass');
+    for (const line of decrypts) {
+      assert.match(line, /\[--passphrase-fd\] \[3\]/, 'the passphrase is read from fd 3');
+      assert.doesNotMatch(line, /\[--passphrase\]/, 'no --passphrase flag');
+      assert.doesNotMatch(line, /synthetic-passphrase-A/, 'the passphrase never sits in argv');
+    }
+    assert.doesNotMatch(lines.join('\n'), /synthetic-passphrase-A/);
+    const canary = lines.filter((l) => l.startsWith('CANARY'));
+    assert.ok(canary.length >= 3, 'every gpg call was observed');
+    for (const line of canary) assert.equal(line.trim(), 'CANARY', 'no canary variable reached gpg');
+    for (const line of lines.filter((l) => l.startsWith('ENVNAMES'))) {
+      assert.doesNotMatch(line, /\bBP_|DATABASE_URL|PGPASSWORD|PGHOST|SUPABASE_|AWS_|GITHUB_/, 'a caller variable reached gpg');
+    }
+
+    const filterCtx = await prepare('filterenv', { passphrase: null, artifactName: 'filter-env.sql.gz' });
+    const seen = track(join(filterCtx.dir, 'filter-env.json'));
+    const code =
+      "const fs=require('fs');fs.writeFileSync(process.argv[1],JSON.stringify({names:Object.keys(process.env),canary:Object.entries(process.env).filter(([,v])=>String(v).includes('CANARY')).map(([k])=>k)}));process.stdin.pipe(process.stdout)";
+    const viaFilter = await runCli(
+      ['--dump', filterCtx.file, '--receipt', filterCtx.receipt, '--decrypt-with', '--', process.execPath, '-e', code, seen],
+      { env: env(filterCtx) },
+    );
+    assert.equal(viaFilter.status, EXIT.PASS, viaFilter.stdout + viaFilter.stderr);
+    const observed = JSON.parse(readFileSync(seen, 'utf8'));
+    assert.deepEqual(observed.canary, [], 'no canary value reached the decrypt filter');
+    assert.deepEqual(observed.names.filter((n) => /^(AWS_|PG|SUPABASE_|DATABASE_|GITHUB_|BP_)/.test(n)), [], 'a caller variable reached the decrypt filter');
+  });
+
+  test('a container that cannot be confirmed removed fails the run and is named on stderr and in the receipt', { timeout: 60_000 }, async () => {
+    const ctx = await prepare('stillthere', { mode: { psStillThere: true } });
+    const result = await runCli(args(ctx), { env: env(ctx) });
+    assert.equal(result.status, EXIT.FAIL, result.stdout + result.stderr);
+    const receipt = readReceipt(ctx.receipt);
+    const calls = stubCalls(ctx.bin);
+    const run = calls.find((c) => c.cmd === 'run');
+    const name = run.argv[run.argv.indexOf('--name') + 1];
+    assert.equal(receipt.outcome, 'FAIL');
+    assert.equal(receipt.cleanup.container_removed, false);
+    assert.deepEqual(receipt.failures.map((f) => f.code), ['cleanup-failed'], 'the restore itself was fine; only the cleanup failed');
+    assert.ok(receipt.failures[0].message.includes(name), 'the receipt names the container');
+    assert.ok(result.stderr.includes(`docker rm -f ${name}`), `stderr names the container and the command: ${result.stderr}`);
+    assert.ok(result.stderr.includes('docker ps -a --filter label=bp.restore-rehearsal=1'), 'stderr documents how to list leftovers');
+    assert.ok(calls.filter((c) => c.cmd === 'rm' && c.argv.includes(name)).length >= 2, 'removal was retried');
+  });
+
+  test('a docker run that fails is an environment error (exit 3) and the chosen name is still removed', { timeout: 60_000 }, async () => {
+    const ctx = await prepare('runfail', { mode: { runExit: 125 } });
+    const result = await runCli(args(ctx), { env: env(ctx) });
+    assert.equal(result.status, EXIT.ENVIRONMENT, result.stdout + result.stderr);
+    const receipt = readReceipt(ctx.receipt);
+    assert.deepEqual(receipt.failures.map((f) => f.code), ['target-start-failed']);
+    const calls = stubCalls(ctx.bin);
+    const run = calls.find((c) => c.cmd === 'run');
+    const name = run.argv[run.argv.indexOf('--name') + 1];
+    assert.ok(calls.some((c) => c.cmd === 'rm' && c.argv.includes('-f') && c.argv.includes(name)), 'the name chosen before docker run is removed');
+    assert.equal(receipt.cleanup.container_removed, true);
+  });
+
+  /** Start the CLI, wait until the stub has logged `until`, send `signals`, resolve with the exit. */
+  async function interrupt(ctx, extraArgs, until, { signals = ['SIGINT'], gapMs = 0 } = {}) {
+    const child = spawn(process.execPath, [CLI, ...args(ctx, ['--timeout-sec', '600', ...extraArgs])], {
+      env: env(ctx),
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stderr = '';
+    child.stderr.on('data', (c) => (stderr += c));
+    const closed = new Promise((resolveClose) => child.once('close', (status, signal) => resolveClose({ status, signal })));
+    try {
+      const deadline = Date.now() + 30_000;
+      while (!stubCalls(ctx.bin).some(until)) {
+        assert.ok(Date.now() < deadline, 'the awaited stub call never happened');
+        await new Promise((resolveWait) => setTimeout(resolveWait, 50));
+      }
+      const sentAt = Date.now();
+      for (const [index, signal] of signals.entries()) {
+        if (index > 0) await new Promise((resolveWait) => setTimeout(resolveWait, gapMs));
+        child.kill(signal);
+      }
+      const exit = await closed;
+      return { ...exit, stderr, ms: Date.now() - sentAt };
+    } finally {
+      // A failed assertion must never leave the tool (and its stub) running.
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    }
+  }
+
+  test('SIGINT while the target is still starting stops at once, never restores, and removes it even with --keep', { timeout: 90_000 }, async () => {
+    const ctx = await prepare('sigint-ready', { mode: { readySleepMs: 20_000 } });
+    const { status, signal, ms } = await interrupt(ctx, ['--keep'], (c) => c.kind === 'query' && c.name === 'ready');
+    assert.equal(signal, null, 'the tool must handle SIGINT itself');
+    assert.equal(status, 130);
+    assert.ok(ms < 15_000, `the tool must not wait out a 20 s readiness probe (took ${ms} ms)`);
+    const calls = stubCalls(ctx.bin);
+    const run = calls.find((c) => c.cmd === 'run');
+    const name = run.argv[run.argv.indexOf('--name') + 1];
+    assert.equal(calls.some((c) => c.kind === 'restore-start'), false, 'a signal during provisioning must never reach the restore');
+    assert.ok(calls.some((c) => c.cmd === 'rm' && c.argv.includes(name)), 'the container was removed');
+    const receipt = readReceipt(ctx.receipt);
+    assert.equal(receipt.outcome, 'FAIL');
+    assert.equal(receipt.failures[0].code, 'interrupted');
+    assert.equal(receipt.cleanup.container_removed, true);
+    assert.equal(receipt.cleanup.kept_container, null, '--keep is ignored when the run is interrupted');
+  });
+
+  test('SIGINT while docker run is still in flight removes the name chosen before it', { timeout: 90_000 }, async () => {
+    const ctx = await prepare('sigint-run', { mode: { runSleepMs: 20_000 } });
+    const { status, signal } = await interrupt(ctx, [], (c) => c.cmd === 'run');
+    assert.equal(signal, null);
+    assert.equal(status, 130);
+    const calls = stubCalls(ctx.bin);
+    const run = calls.find((c) => c.cmd === 'run');
+    const name = run.argv[run.argv.indexOf('--name') + 1];
+    assert.ok(calls.some((c) => c.cmd === 'rm' && c.argv.includes('-f') && c.argv.includes(name)), 'the daemon may have created it: remove by name');
+    assert.equal(calls.some((c) => c.kind === 'restore-start'), false);
+    assert.equal(readReceipt(ctx.receipt).failures[0].code, 'interrupted');
+  });
+
+  test('a second signal during cleanup does not end the process before the container is removed', { timeout: 90_000 }, async () => {
+    const ctx = await prepare('sigint-twice', { mode: { restoreSleepMs: 60_000, rmSleepMs: 2_500 } });
+    const { status, signal } = await interrupt(ctx, [], (c) => c.kind === 'restore-start', {
+      signals: ['SIGINT', 'SIGINT', 'SIGTERM'],
+      gapMs: 700,
+    });
+    assert.equal(signal, null, 'a second signal must not fall through to the default action');
+    assert.equal(status, 130);
+    const calls = stubCalls(ctx.bin);
+    assert.ok(calls.some((c) => c.cmd === 'rm-done'), 'the removal ran to completion');
+    assert.equal(readReceipt(ctx.receipt).cleanup.container_removed, true);
+  });
+
+  test('a Docker endpoint that is not local is refused before the dump is read, unless the operator allows it', { timeout: 90_000 }, async () => {
+    const remote = await prepare('remote', { mode: { endpoint: 'tcp://203.0.113.9:2375' } });
+    const refused = await runCli(args(remote), { env: env(remote) });
+    assert.equal(refused.status, EXIT.ENVIRONMENT, refused.stdout + refused.stderr);
+    assert.match(refused.stderr, /not a local socket, named pipe or loopback address \(remote\)/);
+    assert.match(refused.stderr, /--allow-remote-docker/);
+    assert.equal(existsSync(remote.receipt), false, 'an environment refusal writes no receipt');
+    assert.equal(stubCalls(remote.bin).some((c) => c.cmd === 'run'), false, 'nothing may start on that daemon');
+    assert.equal(stubCalls(remote.bin).some((c) => c.cmd === 'image'), false, 'nothing is even inspected');
+
+    const allowedReceipt = track(join(remote.dir, 'receipt-allowed.json'));
+    const allowed = await runCli(
+      ['--dump', remote.file, '--receipt', allowedReceipt, '--passphrase-env', PASS_ENV_NAME, '--allow-remote-docker'],
+      { env: env(remote) },
+    );
+    assert.equal(allowed.status, EXIT.PASS, allowed.stdout + allowed.stderr);
+    assert.equal(readReceipt(allowedReceipt).host.docker_endpoint, 'remote', 'the receipt records that the dump went to a remote daemon');
+    assert.doesNotMatch(readFileSync(allowedReceipt, 'utf8'), /203\.0\.113\.9/, 'the receipt records the kind, never the address');
+
+    // the self-test builds its synthetic database on the same daemon: it needs the same consent
+    const selftest = await prepare('remote-selftest', { mode: { endpoint: 'tcp://203.0.113.9:2375' } });
+    const selftestRefused = await runCli(['--selftest', '--receipt', track(join(selftest.dir, 'selftest.json'))], { env: env(selftest) });
+    assert.equal(selftestRefused.status, EXIT.ENVIRONMENT, selftestRefused.stdout + selftestRefused.stderr);
+    assert.match(selftestRefused.stderr, /--allow-remote-docker/);
+    assert.equal(stubCalls(selftest.bin).some((c) => c.cmd === 'run'), false, 'the self-test starts nothing on a remote daemon either');
+
+    for (const mode of [{ endpoint: 'ssh://user@203.0.113.9' }, { endpointExit: 1 }, { endpoint: '' }]) {
+      const other = await prepare('remote-other', { mode });
+      const result = await runCli(args(other), { env: env(other) });
+      assert.equal(result.status, EXIT.ENVIRONMENT, `${JSON.stringify(mode)}: ${result.stderr}`);
+      assert.equal(stubCalls(other.bin).some((c) => c.cmd === 'run'), false);
+    }
+
+    const loopback = await prepare('loopback', { mode: { endpoint: 'tcp://127.0.0.1:2375' } });
+    const ok = await runCli(args(loopback), { env: env(loopback) });
+    assert.equal(ok.status, EXIT.PASS, ok.stdout + ok.stderr);
+    assert.equal(readReceipt(loopback.receipt).host.docker_endpoint, 'loopback-tcp');
+  });
+
+  test('a dump later than the assumed loss time fails with rpo-invalid before any target starts', { timeout: 60_000 }, async () => {
+    const ctx = await prepare('rpo');
+    const result = await runCli(args(ctx, ['--target-time', '2026-09-01T00:00:00Z']), { env: env(ctx) });
+    assert.equal(result.status, EXIT.FAIL, result.stdout + result.stderr);
+    const receipt = readReceipt(ctx.receipt);
+    assert.deepEqual(receipt.failures.map((f) => f.code), ['rpo-invalid']);
+    assert.equal(receipt.rpo.observed_seconds, null);
+    assert.equal(receipt.rpo.observed_hours, null);
+    assert.equal(receipt.rpo.dump_at, '2026-09-11T02:16:33.000Z');
+    assert.equal(stubCalls(ctx.bin).some((c) => c.cmd === 'run'), false, 'no target is started for a receipt that could not state an RPO');
   });
 });
 
@@ -967,6 +1416,8 @@ if (E2E) {
       assert.equal(receipt.verification.rls_disabled_tables, 0);
       assert.equal(receipt.restore.errors_total, 0);
       assert.equal(receipt.artifact.dump_at_source, 'marker');
+      assert.equal(receipt.artifact.trailer_present, true, 'a real pg_dump ends with the completion line the tool requires');
+      assert.ok(['local-socket', 'local-pipe', 'loopback-tcp'].includes(receipt.host.docker_endpoint), receipt.host.docker_endpoint);
       assert.equal(receipt.cleanup.container_removed, true);
       assert.equal(labelled(), before, 'no rehearsal container may survive the run');
       assert.doesNotMatch(readFileSync(receiptPath, 'utf8'), /canary|e2e-synthetic-passphrase/);
@@ -999,6 +1450,47 @@ if (E2E) {
       const floor = await runCli([...baseArgs(floorFile, r4), '--min-tables', '1000'], { env: realEnv() });
       assert.equal(floor.status, EXIT.INTEGRITY);
       assert.equal(labelled(), before);
+    });
+
+    test('a real dump cut at a statement boundary is a valid gzip with every table, and still fails without its trailer', { timeout: 180_000 }, async () => {
+      const before = labelled();
+      const text = synthetic.clean.sql.toString('utf8');
+      const cutAt = text.lastIndexOf('-- PostgreSQL database dump complete');
+      assert.ok(cutAt > 0, 'the synthetic dump carries the trailer');
+      const file = await artifact(work, Buffer.from(text.slice(0, cutAt)), { passphrase: 'e2e-synthetic-passphrase', name: 'cut-real.sql.gz.gpg' });
+      const receiptPath = track(join(work, 'e2e-cut.json'));
+      const result = await runCli(baseArgs(file, receiptPath), { env: realEnv() });
+      assert.equal(result.status, EXIT.INTEGRITY, result.stdout + result.stderr);
+      const receipt = readReceipt(receiptPath);
+      assert.deepEqual(receipt.failures.map((f) => f.code), ['trailer-missing']);
+      assert.equal(receipt.artifact.header_present, true);
+      assert.equal(receipt.artifact.create_table_statements, synthetic.clean.expected.createTableStatements, 'every table was there');
+      assert.equal(labelled(), before, 'no target for a truncated dump');
+    });
+
+    test('SIGINT while the real container exists removes it and exits 130', { timeout: 180_000 }, async () => {
+      const before = labelled();
+      const file = await artifact(work, synthetic.clean.sql, { passphrase: 'e2e-synthetic-passphrase', name: 'sigint-real.sql.gz.gpg' });
+      const receiptPath = track(join(work, 'e2e-sigint.json'));
+      const child = spawn(process.execPath, [CLI, ...baseArgs(file, receiptPath)], { env: realEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
+      const closed = new Promise((resolveClose) => child.once('close', (status, signal) => resolveClose({ status, signal })));
+      try {
+        const deadline = Date.now() + 90_000;
+        while (labelled() === before) {
+          assert.ok(Date.now() < deadline, 'the target container never appeared');
+          await new Promise((resolveWait) => setTimeout(resolveWait, 100));
+        }
+        child.kill('SIGINT');
+        const { status, signal } = await closed;
+        assert.equal(signal, null);
+        assert.equal(status, 130);
+        assert.equal(labelled(), before, 'the container must be gone');
+        const receipt = readReceipt(receiptPath);
+        assert.equal(receipt.failures[0].code, 'interrupted');
+        assert.equal(receipt.cleanup.container_removed, true);
+      } finally {
+        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+      }
     });
 
     test('RLS findings, count mismatches and BFF secret-bearing sessions are reported from content', { timeout: 180_000 }, async () => {

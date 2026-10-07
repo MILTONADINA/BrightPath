@@ -27,19 +27,27 @@ export type StudentAssignmentStatus =
   | "closed"
   | "archived";
 
+/**
+ * An attachment as the backend read returns it (INV-STORAGE-006): `url` is a
+ * short-lived capability minted per read, null when the file may not be
+ * served; no storage path is ever sent.
+ */
 export interface StudentAssignmentFile {
   id: string;
-  file_name: string;
-  file_url: string | null;
-  file_size: number;
-  storage_path?: string;
+  name: string;
+  url: string | null;
+  size: number;
+  type?: string;
+  ingestState?: string;
 }
 
 export interface StudentSubmissionFile {
   id: string;
-  file_name: string;
-  file_url: string | null;
-  storage_path: string;
+  name: string;
+  url: string | null;
+  size?: number;
+  type?: string;
+  ingestState?: string;
 }
 
 export interface StudentAssignmentView {

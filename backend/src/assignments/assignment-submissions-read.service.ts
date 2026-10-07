@@ -13,7 +13,7 @@ import {
 } from './assignment-complete-read.helper';
 import { FilesStorageService } from '../files/files-storage.service';
 import {
-  submissionEvidenceByParent,
+  loadSubmissionEvidence,
   type EvidenceFileView,
 } from './assignment-evidence.helper';
 
@@ -36,21 +36,12 @@ export class AssignmentSubmissionsReadService {
    * submission_files has no Prisma relation — batch-load, resolve each row's
    * INV-STORAGE-006 view against its own submission, then group.
    */
-  private async loadFiles(
+  private loadFiles(
     submissionIds: string[],
     tenantId: string,
   ): Promise<Map<string, EvidenceFileView[]>> {
-    const rows = await exhaustAssignmentCursorPages((page) =>
-      this.prisma.submission_files.findMany({
-        // prisma-scan-allow-unbounded: page supplies take:1000 + an id cursor.
-        // INV-TRUTH-004: grouping requires every file; a capped page is partial.
-        where: { tenant_id: tenantId, submission_id: { in: submissionIds } },
-        orderBy: { id: 'asc' },
-        ...page,
-      }),
-    );
     const sign = this.files.getSignedDownloadUrl.bind(this.files);
-    return submissionEvidenceByParent(this.prisma, sign, tenantId, rows);
+    return loadSubmissionEvidence(this.prisma, sign, tenantId, submissionIds);
   }
 
   /** full_name of each grader (graded_by is a user id; names live on profiles). */

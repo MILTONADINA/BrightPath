@@ -1,9 +1,6 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import { IsUUID } from 'class-validator';
-import {
-  FileIngestState,
-  LEGACY_UNSCANNED_POLICY_VERSION,
-} from '../file-ingest-state';
+import { FileIngestState } from '../file-ingest-state';
 
 /**
  * INV-STORAGE-006 request body: business evidence is attached by the opaque
@@ -44,49 +41,4 @@ export class AttachedEvidenceResponseDto {
     enum: [FileIngestState.USABLE],
   })
   ingestState!: FileIngestState.USABLE;
-}
-
-/** One attachment as a read returns it: a capability only when servable. */
-export class EvidenceFileResponseDto {
-  @ApiProperty({ description: 'Business attachment row id', format: 'uuid' })
-  id!: string;
-
-  @ApiPropertyOptional({
-    type: String,
-    nullable: true,
-    description: 'Canonical file id; null for a legacy pre-lifecycle object',
-    format: 'uuid',
-  })
-  fileId!: string | null;
-
-  @ApiProperty({ description: 'Original file name' })
-  name!: string;
-
-  @ApiPropertyOptional({
-    type: String,
-    nullable: true,
-    description:
-      'Short-lived signed download URL, minted per read after the parent ' +
-      'resource was authorized and only for a usable (or legacy) object.',
-  })
-  url!: string | null;
-
-  @ApiProperty({ description: 'MIME type' })
-  type!: string;
-
-  @ApiProperty({ description: 'Size in bytes' })
-  size!: number;
-
-  @ApiProperty({
-    description:
-      'usable | quarantined | scan_pending | rejected for a canonical file; ' +
-      `${LEGACY_UNSCANNED_POLICY_VERSION} for a pre-lifecycle object; ` +
-      'unavailable when nothing may be served.',
-    enum: [
-      ...Object.values(FileIngestState),
-      LEGACY_UNSCANNED_POLICY_VERSION,
-      'unavailable',
-    ],
-  })
-  ingestState!: string;
 }

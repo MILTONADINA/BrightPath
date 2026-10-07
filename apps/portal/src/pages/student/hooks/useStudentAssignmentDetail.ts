@@ -201,15 +201,10 @@ export function useStudentAssignmentDetail() {
     }
   };
 
-  const handleDeleteExistingFile = async (
-    fileId: string,
-    storagePath: string
-  ) => {
-    await deleteFile.mutateAsync({
-      fileId,
-      fileType: "submission",
-      storagePath,
-    });
+  // INV-STORAGE-006: delete by attachment id; the backend retires the bound
+  // canonical record (no storage path is known to, or sent by, the client).
+  const handleDeleteExistingFile = async (fileId: string) => {
+    await deleteFile.mutateAsync({ fileId, fileType: "submission" });
   };
 
   const removeUploadedFile = (index: number) => {

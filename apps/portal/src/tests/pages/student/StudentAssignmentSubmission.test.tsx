@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -156,5 +156,60 @@ describe('StudentAssignmentSubmission', () => {
     const props = { ...baseProps, uploadedFiles: [file] };
     const { getByText } = wrap(<StudentAssignmentSubmission {...props} />);
     expect(getByText('test.pdf')).toBeTruthy();
+  });
+
+  describe('attachments (INV-STORAGE-006 read views)', () => {
+    type Props = React.ComponentProps<typeof StudentAssignmentSubmission>;
+    const submitted = (files: unknown[]) => ({
+      ...baseProps,
+      canSubmit: false,
+      submission: {
+        status: 'submitted',
+        submitted_at: new Date().toISOString(),
+        is_late: false,
+        submission_text: 'answer',
+        files,
+      },
+    });
+
+    it('opens the per-read capability for a servable file by its name', () => {
+      const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      const { getByText, getByLabelText } = wrap(
+        <StudentAssignmentSubmission
+          {...(submitted([
+            {
+              id: 'sf-1',
+              name: 'essay.pdf',
+              url: 'https://signed.example/essay?token=t',
+              ingestState: 'usable',
+            },
+          ]) as unknown as Props)}
+        />,
+      );
+      expect(getByText('essay.pdf')).toBeTruthy();
+      fireEvent.click(getByLabelText('Download essay.pdf'));
+      expect(openSpy).toHaveBeenCalledWith(
+        'https://signed.example/essay?token=t',
+        '_blank',
+        'noopener,noreferrer',
+      );
+      openSpy.mockRestore();
+    });
+
+    it('disables download for a file the backend will not serve', () => {
+      const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      const { getByLabelText } = wrap(
+        <StudentAssignmentSubmission
+          {...(submitted([
+            { id: 'sf-2', name: 'pending.pdf', url: null, ingestState: 'quarantined' },
+          ]) as unknown as Props)}
+        />,
+      );
+      const button = getByLabelText('Download pending.pdf') as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      fireEvent.click(button);
+      expect(openSpy).not.toHaveBeenCalled();
+      openSpy.mockRestore();
+    });
   });
 });

@@ -8,8 +8,14 @@ import {
 import { Prisma } from '@prisma/client';
 import { AssignmentSubmissionsService } from './assignment-submissions.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { FilesStorageService } from '../files/files-storage.service';
 
 describe('AssignmentSubmissionsService', () => {
+  const filesStorage = {
+    getSignedDownloadUrl: jest.fn(
+      async (key: string) => `https://signed.example/${key}`,
+    ),
+  };
   let service: AssignmentSubmissionsService;
 
   const prisma = {
@@ -26,6 +32,9 @@ describe('AssignmentSubmissionsService', () => {
     class_subjects: {
       findFirst: jest.fn(),
     },
+    // INV-STORAGE-006: the own-submission read resolves attachment views.
+    submission_files: { findMany: jest.fn().mockResolvedValue([]) },
+    file_records: { findMany: jest.fn().mockResolvedValue([]) },
     classes: {
       findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
     },
@@ -81,6 +90,7 @@ describe('AssignmentSubmissionsService', () => {
       providers: [
         AssignmentSubmissionsService,
         { provide: PrismaService, useValue: prisma },
+        { provide: FilesStorageService, useValue: filesStorage },
       ],
     }).compile();
     service = module.get(AssignmentSubmissionsService);
@@ -869,7 +879,7 @@ describe('AssignmentSubmissionsService', () => {
         'user-42',
       );
 
-      expect(result).toBe(row);
+      expect(result).toEqual({ ...row, files: [] });
       // The URL :studentId is never trusted; ownership is the JWT student.
       expect(prisma.assignment_submissions.findFirst).toHaveBeenCalledWith({
         where: {
@@ -888,6 +898,62 @@ describe('AssignmentSubmissionsService', () => {
         'user-42',
       );
       expect(result).toBeNull();
+      expect(prisma.submission_files.findMany).not.toHaveBeenCalled();
+    });
+
+    it("INV-STORAGE-006: returns the caller's own attachments as path-free views", async () => {
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        id: 'sub-9',
+        status: 'submitted',
+      });
+      const bound = `${TENANT}/assignment/2026/bound.pdf`;
+      prisma.submission_files.findMany.mockResolvedValue([
+        {
+          id: 'sf-1',
+          submission_id: 'sub-9',
+          file_name: 'essay.pdf',
+          file_path: bound,
+          file_size: 10,
+          mime_type: 'application/pdf',
+        },
+      ]);
+      prisma.file_records.findMany.mockResolvedValue([
+        {
+          id: 'file-1',
+          path: bound,
+          file_name: 'essay.pdf',
+          category: 'assignment',
+          ingest_state: 'usable',
+          entity_type: 'assignment_submission',
+          entity_id: 'sub-9',
+          uploaded_by: 'user-42',
+          deleted_at: null,
+        },
+      ]);
+
+      const result = await service.getStudentSubmission(
+        ASG_ID,
+        TENANT,
+        'user-42',
+      );
+
+      expect(prisma.submission_files.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: TENANT, submission_id: { in: ['sub-9'] } },
+        }),
+      );
+      expect(result?.files).toEqual([
+        {
+          id: 'sf-1',
+          fileId: 'file-1',
+          name: 'essay.pdf',
+          url: `https://signed.example/${bound}`,
+          type: 'application/pdf',
+          size: 10,
+          ingestState: 'usable',
+        },
+      ]);
+      expect(JSON.stringify(result)).not.toContain(`"${bound}"`);
     });
   });
 });

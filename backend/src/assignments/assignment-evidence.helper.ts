@@ -21,6 +21,7 @@ import {
   planEvidenceRemoval,
   type EvidenceRemoval,
 } from '../files/file-evidence-removal.helper';
+import { exhaustAssignmentCursorPages } from './assignment-complete-read.helper';
 import {
   type AttachmentStorageClient,
   removeAttachmentStorageObject,
@@ -240,6 +241,42 @@ export async function evidenceFileViews(
     size: row.file_size ?? 0,
     ingestState: links[index].ingestState,
   }));
+}
+
+/**
+ * Every attachment of the given (already authorized) submissions, resolved
+ * into INV-STORAGE-006 views and grouped by submission. INV-TRUTH-004: the
+ * cursor walk exhausts every page — a capped page would drop evidence.
+ */
+export async function loadSubmissionEvidence(
+  prisma: PrismaService,
+  sign: SignEvidenceDownload,
+  tenantId: string,
+  submissionIds: readonly string[],
+): Promise<Map<string, EvidenceFileView[]>> {
+  if (submissionIds.length === 0) return new Map();
+  const rows = await exhaustAssignmentCursorPages((page) =>
+    prisma.submission_files.findMany({
+      // prisma-scan-allow-unbounded: page supplies take:1000 + an id cursor.
+      where: { tenant_id: tenantId, submission_id: { in: [...submissionIds] } },
+      orderBy: { id: 'asc' },
+      ...page,
+    }),
+  );
+  return submissionEvidenceByParent(prisma, sign, tenantId, rows);
+}
+
+/** One authorized submission row plus its attachment views. */
+export async function withSubmissionEvidence<T extends { id: string }>(
+  prisma: PrismaService,
+  sign: SignEvidenceDownload,
+  tenantId: string,
+  row: T,
+): Promise<T & { files: EvidenceFileView[] }> {
+  const evidence = await loadSubmissionEvidence(prisma, sign, tenantId, [
+    row.id,
+  ]);
+  return { ...row, files: evidence.get(row.id) ?? [] };
 }
 
 /** Submission rows of several submissions → views grouped by submission. */

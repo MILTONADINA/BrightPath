@@ -11,5 +11,4 @@ export { FileResponseDto } from './file-response.dto';
 export {
   AttachUploadedFileDto,
   AttachedEvidenceResponseDto,
-  EvidenceFileResponseDto,
 } from './attach-uploaded-file.dto';

@@ -15,7 +15,7 @@ export interface StudentAssignmentSubmissionProps {
   setSubmissionNotes: (value: string) => void;
   uploadedFiles: File[];
   removeUploadedFile: (index: number) => void;
-  handleDeleteExistingFile: (fileId: string, storagePath: string) => void;
+  handleDeleteExistingFile: (fileId: string) => void;
   handleSaveDraft: () => void;
   saveDraftPending: boolean;
   setShowSubmitDialog: (value: boolean) => void;

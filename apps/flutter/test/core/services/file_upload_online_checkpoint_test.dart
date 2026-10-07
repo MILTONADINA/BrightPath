@@ -109,7 +109,11 @@ class _CheckpointProtocol implements FileUploadProtocol {
     this.expireFirstReservation = false,
     this.rejectFirstRetryAsExpired = false,
     this.missingErrorCode = 'FILE.NOT_FOUND',
+    this.rejectOnFetch = false,
   });
+
+  /// INV-STORAGE-004: the server's inspection rejected the confirmed bytes.
+  final bool rejectOnFetch;
 
   final bool failConfirmOnce;
   final bool failFetchOnce;
@@ -219,6 +223,9 @@ class _CheckpointProtocol implements FileUploadProtocol {
   }) async {
     onStep?.call('fetch');
     fetchCalls++;
+    if (rejectOnFetch) {
+      throw const FileUploadRejectedException('rejected by inspection');
+    }
     if (failFetchOnce && fetchCalls == 1) {
       throw DioException(
         requestOptions: RequestOptions(path: '/files/$fileId'),
@@ -725,13 +732,18 @@ void main() {
       reconcile: (_, __) async {},
     );
 
+    // INV-STORAGE-004: confirmed but still being inspected is RETRYABLE — the
+    // foreground caller is told it is queued, and no retry is spent.
     await expectLater(
       service.upload(source, context: 'message'),
-      throwsA(isA<FileUploadException>()),
+      throwsA(isA<FileUploadOfflineException>()),
     );
 
     final operation = queue.pending.single;
     final staged = File(operation.data['filePath'] as String);
+    expect(operation.status, SyncStatus.pending);
+    expect(operation.retries, 0);
+    expect(operation.lastError, contains('not ready'));
     expect(operation.data['confirmedFileId'], 'confirmed-file-id');
     expect(protocol.uploadCalls, 1);
     expect(protocol.confirmCalls, 1);
@@ -744,6 +756,83 @@ void main() {
     expect(protocol.confirmCalls, 1);
     expect(protocol.fetchCalls, 2);
     expect(staged.existsSync(), isFalse);
+  });
+
+  test('a still-quarantined file on replay stays retryable and re-checks only',
+      () async {
+    final source = File('${sandbox.path}/still-pending.jpg')
+      ..writeAsBytesSync(const [5, 5, 5]);
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    final protocol = _CheckpointProtocol(emptySignedUrlFetches: 2);
+    final service = FileUploadService(
+      apiClient: _PresignFailureApiClient(),
+      isOnline: () => true,
+      syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
+      protocol: protocol,
+      reconcile: (_, __) async {},
+    );
+    await expectLater(
+      service.upload(source, context: 'message'),
+      throwsA(isA<FileUploadOfflineException>()),
+    );
+    final operation = queue.pending.single;
+
+    // The drain classifies this as a retryable failure (not a dead-letter).
+    await expectLater(
+      service.replayQueued(operation),
+      throwsA(
+        isA<FileUploadNotReadyException>().having(
+          (e) => e,
+          'not terminal',
+          isNot(isA<FileUploadNonRetryableException>()),
+        ),
+      ),
+    );
+    expect(protocol.uploadCalls, 1);
+    expect(protocol.confirmCalls, 1);
+    expect(protocol.fetchCalls, 2);
+    expect(queue.all.single.data['confirmedFileId'], 'confirmed-file-id');
+  });
+
+  test('a file rejected by inspection dead-letters the foreground upload',
+      () async {
+    final source = File('${sandbox.path}/rejected.jpg')
+      ..writeAsBytesSync(const [6, 6, 6]);
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    final protocol = _CheckpointProtocol(rejectOnFetch: true);
+    var reconcileCalls = 0;
+    final service = FileUploadService(
+      apiClient: _PresignFailureApiClient(),
+      isOnline: () => true,
+      syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
+      protocol: protocol,
+      reconcile: (_, __) async => reconcileCalls++,
+    );
+    await expectLater(
+      service.upload(
+        source,
+        context: 'message',
+        reconcileContext: const {
+          'conversationId': 'conversation-1',
+          'clientMessageId': 'message-1',
+        },
+      ),
+      throwsA(isA<FileUploadRejectedException>()),
+    );
+    expect(queue.all.single.status, SyncStatus.failed);
+    expect(reconcileCalls, 0);
   });
 
   test(

@@ -64,7 +64,7 @@ extension _FileUploadServiceTransfer on FileUploadService {
       preserveDioException: preserveDioException,
     );
     if (fileUrl.trim().isEmpty) {
-      throw const FileUploadException(
+      throw const FileUploadNotReadyException(
         'File uploaded, but its download link is not ready. Retrying safely.',
       );
     }

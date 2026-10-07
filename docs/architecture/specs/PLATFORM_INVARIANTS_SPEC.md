@@ -2629,8 +2629,10 @@ not Supabase's signed shape and stored it as `attachments.url`, so an
 unverified link from any host was delivered to recipients as an attachment.
 
 **Enforced by:** `backend/src/messages/messages-edge-contracts.spec.ts`,
-`backend/src/messages/messages-send.service.spec.ts` and
-`backend/src/messages/messages.service.spec.ts`.
+`backend/src/messages/messages-send.service.spec.ts`,
+`backend/src/messages/messages.service.spec.ts` and
+`apps/flutter/test/core/services/file_upload_reconciler_test.dart` (the native
+client attaches by opaque `attachmentFileId`).
 
 ---
 
@@ -4654,15 +4656,19 @@ presigned capability MUST remain transient — memory-only for the attempt that
 obtained it and never written to a queue, checkpoint or cache. A replay that
 no longer holds the capability MUST probe the reservation through
 confirmation and, on a typed uncommitted result, obtain a fresh reservation
-rather than reuse or reconstruct a bearer URL. Legacy rows MUST remain
-replayable under their original contract.
+rather than reuse or reconstruct a bearer URL. A confirmed upload whose
+file is not yet usable MUST stay queued as retryable with its confirmed file
+id — re-checking readiness, never re-sending bytes and never spending a
+retry in the foreground — and a file the inspection rejected MUST dead-letter.
+Legacy rows MUST remain replayable under their original contract.
 
 **Falsified by:** a reservation, confirmation or file-read response carrying
 `path` or any provider locator; a confirmation accepting both or neither identifier; a reservation
 id resolved without the tenant/caller/category predicates; a durable queue
 row containing `uploadUrl` or a provider path for a row created after this
-clause; or a replay that re-PUTs to a persisted capability instead of probing
-the reservation.
+clause; a replay that re-PUTs to a persisted capability instead of probing
+the reservation; or a confirmed-but-quarantined upload reported as failed, or a
+rejected one left retrying.
 
 **Why:** D3-FILE — the reservation exposed the provider path and the Flutter
 queue durably checkpointed both the path and the capability URL, so a

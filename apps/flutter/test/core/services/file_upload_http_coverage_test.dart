@@ -477,6 +477,63 @@ void main() {
       expect(await http.fetchSignedUrl('file-4'), '');
     });
 
+    // INV-STORAGE-004: the read reports the ingest state; a URL exists only
+    // for a usable file. Not-ready is retryable, rejected is terminal.
+    test('returns the signed URL of a usable file', () async {
+      final api = _ConfigurableApiClient(
+        getBodies: {
+          '/files/usable': {
+            'data': {
+              'ingestState': 'usable',
+              'signedUrl': 'https://cdn.example.com/usable.jpg',
+            },
+          },
+        },
+      );
+      expect(
+        await FileUploadHttp(api).fetchSignedUrl('usable'),
+        'https://cdn.example.com/usable.jpg',
+      );
+    });
+
+    for (final state in ['quarantined', 'scan_pending']) {
+      test('throws the retryable FileUploadNotReadyException while $state',
+          () async {
+        final api = _ConfigurableApiClient(
+          getBodies: {
+            '/files/pending': {
+              'data': {'ingestState': state},
+            },
+          },
+        );
+        await expectLater(
+          FileUploadHttp(api).fetchSignedUrl('pending'),
+          throwsA(
+            isA<FileUploadNotReadyException>().having(
+              (e) => e,
+              'is not terminal',
+              isNot(isA<FileUploadNonRetryableException>()),
+            ),
+          ),
+        );
+      });
+    }
+
+    test('throws the terminal FileUploadRejectedException for a rejected file',
+        () async {
+      final api = _ConfigurableApiClient(
+        getBodies: {
+          '/files/rejected': {
+            'data': {'ingestState': 'rejected'},
+          },
+        },
+      );
+      await expectLater(
+        FileUploadHttp(api).fetchSignedUrl('rejected'),
+        throwsA(isA<FileUploadNonRetryableException>()),
+      );
+    });
+
     test('wraps DioException into FileUploadException', () async {
       final api = _ConfigurableApiClient(
         getErrors: {

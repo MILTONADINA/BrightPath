@@ -26,7 +26,9 @@ export 'file_upload_models.dart'
         UploadProgress,
         FileUploadException,
         FileUploadOfflineException,
-        FileUploadNonRetryableException;
+        FileUploadNonRetryableException,
+        FileUploadNotReadyException,
+        FileUploadRejectedException;
 export 'file_upload_outbox.dart' show FileUploadOutbox, UploadOutboxDirectory;
 export 'file_upload_protocol.dart'
     show FileUploadCheckpoint, FileUploadProtocol;
@@ -137,6 +139,19 @@ class FileUploadService {
     } on _FileUploadOwnerChanged catch (error) {
       _liveCapabilities.remove(operation.id);
       await _pauseForOwnerChange(operation, error);
+    } on FileUploadNotReadyException catch (error) {
+      // INV-STORAGE-004: confirmed but still being inspected. Keep the durable
+      // operation (with its confirmed file id) queued without spending a
+      // retry; the drain re-checks readiness and finishes the reconcile.
+      _liveCapabilities.remove(operation.id);
+      await _syncQueue.touchAttempt(operation.id, error.message);
+      throw FileUploadOfflineException(
+        '${error.message} It will finish automatically.',
+      );
+    } on FileUploadNonRetryableException catch (error) {
+      _liveCapabilities.remove(operation.id);
+      await _syncQueue.markFailed(operation.id, error.message, permanent: true);
+      rethrow;
     } on DioException catch (error) {
       if (!_hasCurrentOwner(operation)) {
         _liveCapabilities.remove(operation.id);

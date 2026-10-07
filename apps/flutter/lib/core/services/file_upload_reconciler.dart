@@ -24,8 +24,9 @@ class FileUploadReconcileException extends FileUploadNonRetryableException {
 }
 
 /// Default reconciler. Dispatches on `opData['context']`:
-///   - `message` / `chat_image` → POST /messages with the resolved attachmentUrl
-///     (idempotent by clientMessageId — the backend dedupes on it).
+///   - `message` / `chat_image` → POST /messages with the opaque
+///     attachmentFileId (INV-AUTHZ-030; idempotent by clientMessageId — the
+///     backend dedupes on it).
 ///   - `profile` / `avatar`     → PATCH /users/me/profile with the avatar url.
 /// Unknown contexts are a no-op (the upload + confirm already persisted the file
 /// server-side; nothing local references it).
@@ -48,9 +49,11 @@ class FileUploadReconciler {
     }
   }
 
-  /// Sends the deferred image message now that the attachment URL is known.
-  /// Idempotent: the backend dedupes on [clientMessageId], so a re-run after a
-  /// transient post-success failure cannot create a duplicate message.
+  /// Sends the deferred image message now that the confirmed file is usable.
+  /// INV-AUTHZ-030: the attachment is the opaque [UploadResult.fileId] — never
+  /// a URL, so no bearer capability is persisted into the message. Idempotent:
+  /// the backend dedupes on [clientMessageId], so a re-run after a transient
+  /// post-success failure cannot create a duplicate message.
   Future<void> _reconcileChatImage(
     Map<String, dynamic> opData,
     UploadResult result,
@@ -69,7 +72,7 @@ class FileUploadReconciler {
         'content': opData['content'] as String? ?? '',
         'clientMessageId': clientMessageId,
         'contentType': 'image',
-        'attachmentUrl': result.fileUrl,
+        'attachmentFileId': result.fileId,
         if (opData['replyToId'] != null) 'replyToId': opData['replyToId'],
       },
     );

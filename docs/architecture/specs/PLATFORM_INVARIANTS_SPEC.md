@@ -5379,7 +5379,10 @@ provider access token and logout uses only the revocation-only historical
 locator; every other route, including `@Public()` routes, keeps ordinary
 intake. Each transition MUST still enforce exact configured Origin, Fetch
 Metadata and, for unsafe requests with a usable cookie, the session-bound
-CSRF header, and MUST refuse any `Authorization` header. Login MUST resolve the
+CSRF header, and MUST refuse any `Authorization` header. The same marker also
+carries the single-use link ceremonies of INV-SEC-030 (recovery, account setup,
+invitation acceptance), which authenticate by a link, not a cookie, and apply the
+same ceremony policy. Login MUST resolve the
 identity privately before capturing its durable attempt epoch, perform provider
 I/O outside database transactions, match the verified subject to that attempt,
 and never replay ambiguous refresh material. The runtime MUST be built only
@@ -5692,10 +5695,21 @@ configuration, and the registry keeps script in the portal origin from planting 
 persistent credential through the cookie it cannot read.
 
 **Enforced by:** `backend/src/auth/bff-ceremony.store.spec.ts`,
-`backend/src/auth/bff-ceremony-config.helper.spec.ts` and
-`backend/src/auth/bff-session-crypto.helper.spec.ts`, collected by the
-backend Jest suite and the canonical backend battery of gate `[28]`. The remaining
-ceremony suites are added with the routes they prove.
+`backend/src/auth/bff-ceremony-redeem.helper.spec.ts`,
+`backend/src/auth/bff-ceremony-recovery.helper.spec.ts`,
+`backend/src/auth/bff-ceremony-credential.helper.spec.ts`,
+`backend/src/auth/bff-ceremony-identity.helper.spec.ts`,
+`backend/src/auth/bff-ceremony.runtime.spec.ts`,
+`backend/src/auth/bff-ceremony.http.spec.ts`,
+`backend/src/auth/bff-ceremony-config.helper.spec.ts`,
+`backend/src/auth/account-setup.service.spec.ts`,
+`backend/src/auth/bff-session-crypto.helper.spec.ts`,
+`backend/src/auth/bff-provider-exchange.helper.spec.ts`,
+`backend/src/auth/web-session-refused.registry.spec.ts`,
+`backend/src/auth/bff-request-intake.refusal.spec.ts`,
+`backend/src/onboarding/invitation-ceremony.service.spec.ts` and
+`backend/src/onboarding/invitation-ceremony.http.spec.ts`, collected by the
+backend Jest suite and the canonical backend battery of gate `[28]`. The real-PostgreSQL proof lands with its own suite.
 
 **Limits:** Anti-enumeration TIMING of the recovery request, the throttle budgets
 behind a shared school NAT and the `/api` rewrite's client-address forwarding are

@@ -1,5 +1,7 @@
+import type { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
+import type { AccountSetupService } from '../auth/account-setup.service';
 
 export const PROVISIONING_ATTEMPT_EVENT = 'account_provisioning_attempt';
 export const PROVISIONING_CLEANUP_EVENT = 'provisioning_cleanup_required';
@@ -103,50 +105,47 @@ export async function resolveAttemptAuthIdentity(
   throw new Error('Auth directory reconciliation exceeded its safe bound');
 }
 
-/** Re-dispatch the durable setup outbox with the account-stable relay key. */
-export async function deliverPendingAccountSetup(
-  client: SupabaseClient,
-  metadata: AttemptMetadata,
-  tenantId: string,
-  serviceKey: string,
-): Promise<void> {
-  if (!metadata.auth_user_id || !serviceKey) {
-    throw new Error('Provisioning setup delivery is not configured');
+/** Setup links cannot be delivered by this deployment (ceremonies or mail disabled). */
+export class SetupDeliveryUnavailableError extends Error {
+  constructor() {
+    super('Provisioning setup delivery is not configured');
+    this.name = 'SetupDeliveryUnavailableError';
   }
-  const frontend = new URL(metadata.frontend_url);
-  if (frontend.protocol !== 'https:' && frontend.protocol !== 'http:') {
-    throw new Error('Provisioning setup redirect is invalid');
-  }
-  const redirectTo = `${frontend.href.replace(/\/+$/, '')}/reset-password`;
-  const link = await client.auth.admin.generateLink({
-    type: 'recovery',
-    email: metadata.normalized_email,
-    options: { redirectTo },
-  });
-  const actionLink = link.data?.properties?.action_link;
-  if (link.error || !actionLink) throw link.error ?? new Error('Missing link');
+}
 
-  const delivery = await client.functions.invoke('send-invitation-email', {
-    body: {
-      tenant_id: tenantId,
-      email: metadata.normalized_email,
-      invitation_url: actionLink,
-      role: metadata.role,
-    },
-    headers: {
-      Authorization: `Bearer ${serviceKey}`,
-      'x-idempotency-key': `account-setup:${metadata.auth_user_id}`,
-    },
+/**
+ * Re-dispatch the durable setup outbox through the ONE transactional-mail
+ * operation (INV-SEC-031). Each dispatch issues a fresh single-use setup link
+ * that supersedes the earlier one, so a retry after a lost response can never
+ * leave two working links. While no link can be delivered it issues nothing.
+ */
+export async function deliverPendingAccountSetup(
+  setup: Pick<AccountSetupService, 'deliverable' | 'issueAndSend'>,
+  metadata: AttemptMetadata,
+  recipientName: string | null,
+): Promise<void> {
+  if (!metadata.auth_user_id || !setup.deliverable)
+    throw new SetupDeliveryUnavailableError();
+  const result = await setup.issueAndSend({
+    userId: metadata.auth_user_id,
+    email: metadata.normalized_email,
+    role: metadata.role,
+    recipientName,
   });
-  const acknowledgement = delivery.data as {
-    success?: boolean;
-    simulation?: boolean;
-  } | null;
-  if (
-    delivery.error ||
-    acknowledgement?.success !== true ||
-    acknowledgement.simulation === true
-  ) {
-    throw delivery.error ?? new Error('Setup delivery was not acknowledged');
-  }
+  if (result !== 'SENT') throw new Error('Setup delivery was not acknowledged');
+}
+
+/**
+ * A deployment that cannot deliver setup links is a standing, known condition
+ * (warn, never alert); every other failure is an incident (error).
+ */
+export function logReconciliationFailure(
+  logger: Pick<Logger, 'warn' | 'error'>,
+  eventId: string,
+  error: unknown,
+): void {
+  const message = error instanceof Error ? error.message : String(error);
+  if (error instanceof SetupDeliveryUnavailableError)
+    logger.warn(`Provisioning attempt ${eventId} waits: ${message}`);
+  else logger.error(`Provisioning attempt ${eventId} failed: ${message}`);
 }

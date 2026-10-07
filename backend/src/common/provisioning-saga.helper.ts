@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { BadRequestException, HttpException, HttpStatus } from '@nestjs/common';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
+import type { AccountSetupService } from '../auth/account-setup.service';
 import {
   type AttemptMetadata,
   parseAttemptMetadata,
@@ -260,29 +261,38 @@ export interface ProvisionedAuthIdentity {
   delivery: 'confirmed' | 'in_doubt';
 }
 
-/** Invite with the saga marker, reconciling response loss by email + marker. */
+/**
+ * Create the provider identity with the saga marker, then deliver its setup
+ * link through the ONE transactional-mail operation (INV-SEC-030/031). The
+ * provider never mails anyone (no `inviteUserByEmail`): the identity is created
+ * unconfirmed, and delivery is confirmed only when the mail provider accepted
+ * the link. A response lost between creation and acknowledgement is reconciled
+ * by email + marker and left as an in-doubt delivery for the queue to complete.
+ */
 export async function inviteProvisionedIdentity(
   prisma: SagaPrisma,
   supabase: SupabaseClient,
   saga: BackendProvisioningSaga,
   data: Record<string, unknown>,
+  setup: Pick<AccountSetupService, 'issueAndSend'>,
 ): Promise<ProvisionedAuthIdentity> {
   await transition(prisma, saga, 'auth_dispatching');
   let result: Awaited<
-    ReturnType<typeof supabase.auth.admin.inviteUserByEmail>
+    ReturnType<typeof supabase.auth.admin.createUser>
   > | null = null;
   let threw = false;
   try {
-    result = await supabase.auth.admin.inviteUserByEmail(
-      saga.metadata.normalized_email,
-      { data: { ...data, provisioning_attempt_id: saga.id } },
-    );
+    result = await supabase.auth.admin.createUser({
+      email: saga.metadata.normalized_email,
+      email_confirm: false,
+      user_metadata: { ...data, provisioning_attempt_id: saga.id },
+    });
   } catch {
     threw = true;
   }
   const returned = result?.data?.user ?? null;
   if (returned && result?.error === null) {
-    // A successful invite result belongs to the exact request above even when
+    // A successful create result belongs to the exact request above even when
     // the SDK response omits echoed metadata. The marker was part of the Auth
     // write; synthesize it locally for the caller and later reconciliation.
     const ownedUser = {
@@ -296,7 +306,17 @@ export async function inviteProvisionedIdentity(
     await transition(prisma, saga, 'auth_created', {
       auth_user_id: ownedUser.id,
     });
-    return { status: 'ready', user: ownedUser, delivery: 'confirmed' };
+    const delivered = await setup.issueAndSend({
+      userId: ownedUser.id,
+      email: saga.metadata.normalized_email,
+      role: saga.metadata.role,
+      recipientName: typeof data.full_name === 'string' ? data.full_name : null,
+    });
+    return {
+      status: 'ready',
+      user: ownedUser,
+      delivery: delivered === 'SENT' ? 'confirmed' : 'in_doubt',
+    };
   }
   const canReconcile = typeof supabase.auth.admin.listUsers === 'function';
   let reconciled:

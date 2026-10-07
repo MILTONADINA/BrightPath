@@ -142,8 +142,12 @@ export class OnboardingInvitationAcceptanceService {
             );
           }
         } else {
+          // INV-CONTRACT-008: an unselected create RETURNs every modelled
+          // column, including profiles.school_id, which the applied schema
+          // dropped; every real acceptance of a NEW profile failed on it.
           await tx.profiles.create({
             data: { id: user.sub, ...profileData },
+            select: { id: true },
           });
         }
         let staffId: string | null = null;

@@ -3,8 +3,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   type AttemptMetadata,
   deliverPendingAccountSetup,
+  logReconciliationFailure,
   parseAttemptMetadata,
   resolveAttemptAuthIdentity,
+  SetupDeliveryUnavailableError,
 } from './provisioning-attempt-reconciliation.helper';
 
 describe('provisioning attempt reconciliation helpers', () => {
@@ -130,71 +132,74 @@ describe('provisioning attempt reconciliation helpers', () => {
     ).rejects.toThrow('directory unavailable');
   });
 
-  it('replays setup with an account-stable delivery identity', async () => {
-    await deliverPendingAccountSetup(
-      client,
-      metadata,
-      'tenant-a',
-      'service-key',
+  describe('setup re-dispatch through the transactional-mail operation', () => {
+    const setup = {
+      deliverable: true,
+      issueAndSend: jest.fn(),
+    };
+    beforeEach(() => {
+      setup.deliverable = true;
+      setup.issueAndSend.mockResolvedValue('SENT');
+    });
+
+    it('issues one fresh link for the durable identity and demands provider acceptance', async () => {
+      await deliverPendingAccountSetup(setup, metadata, 'New User');
+
+      // No provider recovery link and no Edge relay: the one operation only.
+      expect(setup.issueAndSend).toHaveBeenCalledTimes(1);
+      expect(setup.issueAndSend).toHaveBeenCalledWith({
+        userId: 'auth-a',
+        email: metadata.normalized_email,
+        role: metadata.role,
+        recipientName: 'New User',
+      });
+      expect(generateLink).not.toHaveBeenCalled();
+      expect(invoke).not.toHaveBeenCalled();
+    });
+
+    it.each(['IN_DOUBT', 'UNDELIVERABLE'])(
+      'does not claim delivery when the operation answers %s',
+      async (outcome) => {
+        setup.issueAndSend.mockResolvedValue(outcome);
+        await expect(
+          deliverPendingAccountSetup(setup, metadata, null),
+        ).rejects.toThrow('not acknowledged');
+      },
     );
 
-    expect(generateLink).toHaveBeenCalledWith({
-      type: 'recovery',
-      email: metadata.normalized_email,
-      options: {
-        redirectTo: 'https://portal.example.test/reset-password',
-      },
+    it('issues nothing without a durable identity or while links cannot be delivered', async () => {
+      await expect(
+        deliverPendingAccountSetup(
+          setup,
+          { ...metadata, auth_user_id: null },
+          null,
+        ),
+      ).rejects.toBeInstanceOf(SetupDeliveryUnavailableError);
+      setup.deliverable = false;
+      await expect(
+        deliverPendingAccountSetup(setup, metadata, null),
+      ).rejects.toThrow('not configured');
+      expect(setup.issueAndSend).not.toHaveBeenCalled();
     });
-    expect(invoke).toHaveBeenCalledWith('send-invitation-email', {
-      body: {
-        tenant_id: 'tenant-a',
-        email: metadata.normalized_email,
-        invitation_url: 'https://setup.test/link',
-        role: metadata.role,
-      },
-      headers: {
-        Authorization: 'Bearer service-key',
-        'x-idempotency-key': 'account-setup:auth-a',
-      },
-    });
-  });
 
-  it('refuses setup without durable identity, safe redirect, or acknowledgement', async () => {
-    await expect(
-      deliverPendingAccountSetup(
-        client,
-        { ...metadata, auth_user_id: null },
-        'tenant-a',
-        'service-key',
-      ),
-    ).rejects.toThrow('not configured');
-    await expect(
-      deliverPendingAccountSetup(client, metadata, 'tenant-a', ''),
-    ).rejects.toThrow('not configured');
-    await expect(
-      deliverPendingAccountSetup(
-        client,
-        { ...metadata, frontend_url: 'ftp://portal.example.test' },
-        'tenant-a',
-        'service-key',
-      ),
-    ).rejects.toThrow('redirect is invalid');
-
-    generateLink.mockResolvedValueOnce({ data: {}, error: null });
-    await expect(
-      deliverPendingAccountSetup(client, metadata, 'tenant-a', 'service-key'),
-    ).rejects.toThrow('Missing link');
-
-    generateLink.mockResolvedValueOnce({
-      data: { properties: { action_link: 'https://setup.test/link' } },
-      error: null,
+    it('warns for a standing condition and errors for an incident', () => {
+      const logger = { warn: jest.fn(), error: jest.fn() };
+      logReconciliationFailure(
+        logger,
+        'attempt-a',
+        new SetupDeliveryUnavailableError(),
+      );
+      logReconciliationFailure(logger, 'attempt-b', new Error('boom'));
+      logReconciliationFailure(logger, 'attempt-c', 'plain');
+      expect(logger.warn).toHaveBeenCalledWith(
+        'Provisioning attempt attempt-a waits: Provisioning setup delivery is not configured',
+      );
+      expect(logger.error).toHaveBeenCalledWith(
+        'Provisioning attempt attempt-b failed: boom',
+      );
+      expect(logger.error).toHaveBeenCalledWith(
+        'Provisioning attempt attempt-c failed: plain',
+      );
     });
-    invoke.mockResolvedValueOnce({
-      data: { success: true, simulation: true },
-      error: null,
-    });
-    await expect(
-      deliverPendingAccountSetup(client, metadata, 'tenant-a', 'service-key'),
-    ).rejects.toThrow('not acknowledged');
   });
 });

@@ -5,6 +5,7 @@ import { StaffCoreCrudService } from './staff-core-crud.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { AccountSetupService } from '../auth/account-setup.service';
 
 jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
   assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
@@ -98,6 +99,10 @@ describe('StaffService', () => {
           useValue: mockSupabaseClient,
         },
         { provide: AuditService, useValue: { log: jest.fn() } },
+        {
+          provide: AccountSetupService,
+          useValue: { issueAndSend: jest.fn().mockResolvedValue('SENT') },
+        },
       ],
     }).compile();
 
@@ -162,7 +167,7 @@ describe('StaffService', () => {
 
       mockSupabaseClient.auth.admin = {
         ...mockSupabaseClient.auth.admin,
-        inviteUserByEmail: jest.fn().mockResolvedValue({
+        createUser: jest.fn().mockResolvedValue({
           data: { user: { id: 'auth-user-1' } },
           error: null,
         }),
@@ -229,7 +234,7 @@ describe('StaffService', () => {
 
       mockSupabaseClient.auth.admin = {
         ...mockSupabaseClient.auth.admin,
-        inviteUserByEmail: jest.fn().mockResolvedValue({
+        createUser: jest.fn().mockResolvedValue({
           data: { user: { id: 'auth-no-phone' } },
           error: null,
         }),
@@ -284,7 +289,7 @@ describe('StaffService', () => {
     it('should throw BadRequestException when auth user creation fails', async () => {
       mockSupabaseClient.auth.admin = {
         ...mockSupabaseClient.auth.admin,
-        inviteUserByEmail: jest.fn().mockResolvedValue({
+        createUser: jest.fn().mockResolvedValue({
           data: { user: null },
           error: { message: 'Email already exists' },
         }),
@@ -315,7 +320,7 @@ describe('StaffService', () => {
 
       mockSupabaseClient.auth.admin = {
         ...mockSupabaseClient.auth.admin,
-        inviteUserByEmail: jest.fn().mockResolvedValue({
+        createUser: jest.fn().mockResolvedValue({
           data: { user: { id: 'auth-user-2' } },
           error: null,
         }),
@@ -383,7 +388,7 @@ describe('StaffService', () => {
         error: null,
       });
       mockSupabaseClient.auth.admin = {
-        inviteUserByEmail: jest.fn().mockResolvedValue({
+        createUser: jest.fn().mockResolvedValue({
           data: { user: { id: 'auth-rollback' } },
           error: null,
         }),
@@ -417,7 +422,7 @@ describe('StaffService', () => {
         }),
       };
       mockSupabaseClient.auth.admin = {
-        inviteUserByEmail: jest.fn().mockResolvedValue({
+        createUser: jest.fn().mockResolvedValue({
           data: { user: { id: 'auth-no-org' } },
           error: null,
         }),
@@ -441,9 +446,7 @@ describe('StaffService', () => {
       await expect(
         service.create(dto, 'creator-1', 'tenant-1'),
       ).rejects.toThrow(/Organization not found in tenant/);
-      expect(
-        mockSupabaseClient.auth.admin.inviteUserByEmail,
-      ).not.toHaveBeenCalled();
+      expect(mockSupabaseClient.auth.admin.createUser).not.toHaveBeenCalled();
     });
   });
 

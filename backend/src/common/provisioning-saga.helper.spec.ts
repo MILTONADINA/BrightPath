@@ -12,13 +12,14 @@ describe('backend account provisioning saga', () => {
   const create = jest.fn();
   const findFirst = jest.fn();
   const updateMany = jest.fn();
-  const inviteUserByEmail = jest.fn();
+  const createUser = jest.fn();
+  const setup = { issueAndSend: jest.fn() };
   const listUsers = jest.fn();
   const prisma = {
     security_audit_events: { create, findFirst, updateMany },
   };
   const supabase = {
-    auth: { admin: { inviteUserByEmail, listUsers } },
+    auth: { admin: { createUser, listUsers } },
   };
   const plan = {
     tenantId: '6dfe5e39-7937-4b99-bf6e-3053245730d3',
@@ -34,6 +35,7 @@ describe('backend account provisioning saga', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    setup.issueAndSend.mockResolvedValue('SENT');
     create.mockResolvedValue({});
     updateMany.mockResolvedValue({ count: 1 });
     listUsers.mockResolvedValue({
@@ -51,7 +53,7 @@ describe('backend account provisioning saga', () => {
     );
     expect(begun.status).toBe('owned');
     if (begun.status !== 'owned') return;
-    inviteUserByEmail.mockResolvedValue({
+    createUser.mockResolvedValue({
       data: { user: { id: 'auth-a' } },
       error: null,
     });
@@ -61,6 +63,7 @@ describe('backend account provisioning saga', () => {
       supabase as never,
       begun.saga,
       { full_name: 'New Staff', tenant_id: plan.tenantId },
+      setup,
     );
     await completeBackendProvisioningSaga(
       prisma as unknown as PrismaService,
@@ -78,17 +81,66 @@ describe('backend account provisioning saga', () => {
       }),
     );
     expect(create.mock.invocationCallOrder[0]).toBeLessThan(
-      inviteUserByEmail.mock.invocationCallOrder[0],
+      createUser.mock.invocationCallOrder[0],
     );
-    expect(inviteUserByEmail).toHaveBeenCalledWith('new.staff@example.test', {
-      data: expect.objectContaining({
+    // INV-SEC-030/031: no provider mail; the identity is created unconfirmed.
+    expect(createUser).toHaveBeenCalledWith({
+      email: 'new.staff@example.test',
+      email_confirm: false,
+      user_metadata: expect.objectContaining({
         provisioning_attempt_id: inserted.id,
       }),
     });
+    expect(setup.issueAndSend).toHaveBeenCalledWith({
+      userId: 'auth-a',
+      email: 'new.staff@example.test',
+      role: 'teacher',
+      recipientName: 'New Staff',
+    });
+    expect(createUser.mock.invocationCallOrder[0]).toBeLessThan(
+      setup.issueAndSend.mock.invocationCallOrder[0],
+    );
+    expect(identity.delivery).toBe('confirmed');
     expect(
       updateMany.mock.calls.map((call) => call[0].data.metadata.stage),
     ).toEqual(['auth_dispatching', 'auth_created', 'completed']);
   });
+
+  it.each(['IN_DOUBT', 'UNDELIVERABLE'] as const)(
+    'never confirms delivery while the setup link is %s',
+    async (outcome) => {
+      const begun = await beginBackendProvisioningSaga(
+        prisma as unknown as PrismaService,
+        plan,
+      );
+      if (begun.status !== 'owned') throw new Error('not owned');
+      createUser.mockResolvedValue({
+        data: { user: { id: 'auth-b' } },
+        error: null,
+      });
+      setup.issueAndSend.mockResolvedValue(outcome);
+
+      const identity = await inviteProvisionedIdentity(
+        prisma as unknown as PrismaService,
+        supabase as never,
+        begun.saga,
+        {},
+        setup,
+      );
+      const completion = await completeBackendProvisioningSaga(
+        prisma as unknown as PrismaService,
+        begun.saga,
+        identity.delivery,
+      );
+
+      // The identity exists, but the saga stays an outbox for the queue.
+      expect(identity.delivery).toBe('in_doubt');
+      expect(setup.issueAndSend).toHaveBeenCalledWith(
+        expect.objectContaining({ recipientName: null }),
+      );
+      expect(completion.provisioning_status).toBe('pending_reconciliation');
+    },
+  );
 
   it('recovers a lost invite response only from email plus the exact marker', async () => {
     const begun = await beginBackendProvisioningSaga(
@@ -96,7 +148,7 @@ describe('backend account provisioning saga', () => {
       plan,
     );
     if (begun.status !== 'owned') throw new Error('not owned');
-    inviteUserByEmail.mockRejectedValue(new Error('socket closed'));
+    createUser.mockRejectedValue(new Error('socket closed'));
     listUsers.mockResolvedValue({
       data: {
         users: [
@@ -116,6 +168,7 @@ describe('backend account provisioning saga', () => {
       supabase as never,
       begun.saga,
       {},
+      setup,
     );
     const completion = await completeBackendProvisioningSaga(
       prisma as unknown as PrismaService,
@@ -143,13 +196,14 @@ describe('backend account provisioning saga', () => {
       plan,
     );
     if (begun.status !== 'owned') throw new Error('not owned');
-    inviteUserByEmail.mockRejectedValue(new Error('socket closed'));
+    createUser.mockRejectedValue(new Error('socket closed'));
 
     const error = await inviteProvisionedIdentity(
       prisma as unknown as PrismaService,
       supabase as never,
       begun.saga,
       {},
+      setup,
     ).catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(BackendProvisioningPending);
@@ -170,7 +224,7 @@ describe('backend account provisioning saga', () => {
       plan,
     );
     if (begun.status !== 'owned') throw new Error('not owned');
-    inviteUserByEmail.mockResolvedValue({
+    createUser.mockResolvedValue({
       data: { user: null },
       error: { message: 'email exists' },
     });
@@ -194,6 +248,7 @@ describe('backend account provisioning saga', () => {
         supabase as never,
         begun.saga,
         {},
+        setup,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(updateMany.mock.calls.at(-1)?.[0].data).toEqual(
@@ -210,7 +265,7 @@ describe('backend account provisioning saga', () => {
       plan,
     );
     if (begun.status !== 'owned') throw new Error('not owned');
-    inviteUserByEmail.mockResolvedValue({
+    createUser.mockResolvedValue({
       data: { user: { id: 'auth-cleanup' } },
       error: null,
     });
@@ -219,6 +274,7 @@ describe('backend account provisioning saga', () => {
       supabase as never,
       begun.saga,
       {},
+      setup,
     );
     const rollback = jest.fn().mockResolvedValue(undefined);
 
@@ -261,7 +317,7 @@ describe('backend account provisioning saga', () => {
         stage: 'reserved',
       }),
     );
-    expect(inviteUserByEmail).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
   });
 
   it('keeps Auth-directory response loss typed and retryable', async () => {
@@ -270,7 +326,7 @@ describe('backend account provisioning saga', () => {
       plan,
     );
     if (begun.status !== 'owned') throw new Error('not owned');
-    inviteUserByEmail.mockRejectedValue(new Error('socket closed'));
+    createUser.mockRejectedValue(new Error('socket closed'));
     listUsers.mockRejectedValue(new Error('directory unavailable'));
 
     const error = await inviteProvisionedIdentity(
@@ -278,6 +334,7 @@ describe('backend account provisioning saga', () => {
       supabase as never,
       begun.saga,
       {},
+      setup,
     ).catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(BackendProvisioningPending);
@@ -295,7 +352,7 @@ describe('backend account provisioning saga', () => {
       plan,
     );
     if (begun.status !== 'owned') throw new Error('not owned');
-    inviteUserByEmail.mockResolvedValue({
+    createUser.mockResolvedValue({
       data: { user: { id: 'auth-finalize' } },
       error: null,
     });
@@ -304,6 +361,7 @@ describe('backend account provisioning saga', () => {
       supabase as never,
       begun.saga,
       {},
+      setup,
     );
     updateMany.mockRejectedValueOnce(new Error('commit response lost'));
 
@@ -512,8 +570,9 @@ describe('backend account provisioning saga', () => {
         supabase as never,
         begun.saga,
         {},
+        setup,
       ),
     ).rejects.toBeInstanceOf(BackendProvisioningPending);
-    expect(inviteUserByEmail).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
   });
 });

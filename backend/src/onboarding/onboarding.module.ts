@@ -8,6 +8,8 @@ import { OnboardingValidationService } from './onboarding-validation.service';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-acceptance.service';
 import { InvitationsManagementService } from './invitations-management.service';
+import { InvitationCeremonyController } from './invitation-ceremony.controller';
+import { InvitationCeremonyService } from './invitation-ceremony.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { CommunicationModule } from '../communication/communication.module';
 import { ConfigModule } from '@nestjs/config';
@@ -19,12 +21,14 @@ import { ConfigModule } from '@nestjs/config';
     OnboardingInvitationsController,
     InvitationsController,
     OnboardingValidationController,
+    InvitationCeremonyController,
   ],
   providers: [
     OnboardingService,
     OnboardingOtpService,
     OnboardingInvitationAcceptanceService,
     InvitationsManagementService,
+    InvitationCeremonyService,
     OnboardingValidationService,
   ],
   exports: [OnboardingService],

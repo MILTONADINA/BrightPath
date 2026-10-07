@@ -3,6 +3,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
+import type { AccountSetupService } from '../auth/account-setup.service';
 import { authProvisioningFailure } from '../common/auth-provisioning-error.helper';
 import { rollbackProvisionedAuthUser } from '../common/auth-user-rollback.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
@@ -18,6 +19,7 @@ export async function provisionImportedStaffProfile(
   supabase: SupabaseClient,
   userId: string,
   dto: StaffImportProfileDto,
+  setup: Pick<AccountSetupService, 'issueAndSend'>,
 ) {
   const { tenantId, schoolId } = await resolveStaffImportTenant(prisma, userId);
   const role = dto.role ?? APP_ROLES.TEACHER;
@@ -44,8 +46,13 @@ export async function provisionImportedStaffProfile(
   }
   await assertInviterCanGrant(prisma, tenantId, userId, role, organization.id);
 
-  const authResult = await supabase.auth.admin.inviteUserByEmail(dto.email, {
-    data: { full_name: dto.full_name, tenant_id: tenantId, role },
+  // INV-SEC-030/031: the provider identity is created WITHOUT provider mail
+  // (no inviteUserByEmail); the setup link is issued and delivered through the
+  // single transactional-mail operation once the profile rows are committed.
+  const authResult = await supabase.auth.admin.createUser({
+    email: dto.email,
+    email_confirm: false,
+    user_metadata: { full_name: dto.full_name, tenant_id: tenantId, role },
   });
   if (!authResult || authResult.error !== null || !authResult.data?.user) {
     // INV-SEC-005: the provider's raw error prose must not reach the response
@@ -143,6 +150,12 @@ export async function provisionImportedStaffProfile(
       });
       return { profile, staff };
     });
+    const delivered = await setup.issueAndSend({
+      userId: newId,
+      email: dto.email.trim().toLowerCase(),
+      role,
+      recipientName: dto.full_name,
+    });
     return {
       id: profile.id,
       staff_id: staff.id,
@@ -151,6 +164,8 @@ export async function provisionImportedStaffProfile(
       email: profile.email ?? dto.email,
       role,
       created_at: new Date().toISOString(),
+      // Honest delivery state: false while no setup link could be delivered.
+      setup_email_sent: delivered === 'SENT',
     };
   } catch {
     try {

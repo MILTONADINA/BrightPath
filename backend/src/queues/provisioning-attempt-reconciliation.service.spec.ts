@@ -1,5 +1,5 @@
-import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
+import type { AccountSetupService } from '../auth/account-setup.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PROVISIONING_ATTEMPT_EVENT } from './provisioning-attempt-reconciliation.helper';
@@ -11,21 +11,12 @@ describe('ProvisioningAttemptReconciliationService', () => {
   const updateMany = jest.fn();
   const listUsers = jest.fn();
   const getUserById = jest.fn();
-  const generateLink = jest.fn();
-  const invoke = jest.fn();
-  const authClient = {
-    auth: { admin: { listUsers, getUserById, generateLink } },
-    functions: { invoke },
-  };
+  const authClient = { auth: { admin: { listUsers, getUserById } } };
   const prisma = {
     security_audit_events: { findMany, count, updateMany },
   };
   const supabase = { getClient: jest.fn(() => authClient) };
-  const config = {
-    get: jest.fn((key: string) =>
-      key === 'SUPABASE_SERVICE_ROLE_KEY' ? 'service-key' : undefined,
-    ),
-  };
+  const accountSetup = { deliverable: true, issueAndSend: jest.fn() };
   let service: ProvisioningAttemptReconciliationService;
 
   function event(stage: string, overrides: Record<string, unknown> = {}) {
@@ -57,15 +48,12 @@ describe('ProvisioningAttemptReconciliationService', () => {
       error: null,
     });
     getUserById.mockResolvedValue({ data: { user: null }, error: null });
-    generateLink.mockResolvedValue({
-      data: { properties: { action_link: 'https://setup.test/link' } },
-      error: null,
-    });
-    invoke.mockResolvedValue({ data: { success: true }, error: null });
+    accountSetup.deliverable = true;
+    accountSetup.issueAndSend.mockResolvedValue('SENT');
     service = new ProvisioningAttemptReconciliationService(
       prisma as unknown as PrismaService,
       supabase as unknown as SupabaseService,
-      config as unknown as ConfigService,
+      accountSetup as unknown as AccountSetupService,
     );
   });
 
@@ -174,7 +162,7 @@ describe('ProvisioningAttemptReconciliationService', () => {
     );
   });
 
-  it('replays an ambiguous setup dispatch with the account-stable key', async () => {
+  it('re-dispatches an ambiguous setup through the one mail operation', async () => {
     const setup = event('setup_in_doubt', { auth_user_id: 'auth-setup' });
     findMany.mockResolvedValue([setup]);
     getUserById.mockResolvedValue({
@@ -194,24 +182,11 @@ describe('ProvisioningAttemptReconciliationService', () => {
       remaining: 0,
     });
 
-    expect(generateLink).toHaveBeenCalledWith({
-      type: 'recovery',
+    expect(accountSetup.issueAndSend).toHaveBeenCalledWith({
+      userId: 'auth-setup',
       email: 'new.user@example.test',
-      options: {
-        redirectTo: 'https://portal.example.test/reset-password',
-      },
-    });
-    expect(invoke).toHaveBeenCalledWith('send-invitation-email', {
-      body: {
-        tenant_id: setup.tenant_id,
-        email: 'new.user@example.test',
-        invitation_url: 'https://setup.test/link',
-        role: 'student',
-      },
-      headers: {
-        Authorization: 'Bearer service-key',
-        'x-idempotency-key': 'account-setup:auth-setup',
-      },
+      role: 'student',
+      recipientName: null,
     });
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -238,7 +213,7 @@ describe('ProvisioningAttemptReconciliationService', () => {
       },
       error: null,
     });
-    invoke.mockResolvedValue({ data: { success: false }, error: null });
+    accountSetup.issueAndSend.mockResolvedValue('IN_DOUBT');
 
     await expect(service.reconcilePending()).resolves.toEqual({
       reconciled: 1,
@@ -251,6 +226,33 @@ describe('ProvisioningAttemptReconciliationService', () => {
         where: expect.objectContaining({ id: reserved.id }),
       }),
     );
+  });
+
+  it('waits, issuing no link, while this deployment cannot deliver setup links', async () => {
+    const setup = event('setup_in_doubt', { auth_user_id: 'auth-setup' });
+    findMany.mockResolvedValue([setup]);
+    count.mockResolvedValue(1);
+    accountSetup.deliverable = false;
+    getUserById.mockResolvedValue({
+      data: {
+        user: {
+          id: 'auth-setup',
+          email: 'new.user@example.test',
+          user_metadata: { provisioning_attempt_id: setup.id },
+        },
+      },
+      error: null,
+    });
+
+    await expect(service.reconcilePending()).resolves.toEqual({
+      reconciled: 0,
+      failed: 1,
+      remaining: 1,
+    });
+    // Nothing is minted for a recipient nobody can reach, and the attempt
+    // stays unresolved for the day delivery is configured.
+    expect(accountSetup.issueAndSend).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('isolates malformed or incomplete attempts while closing terminal rows', async () => {
@@ -288,7 +290,7 @@ describe('ProvisioningAttemptReconciliationService', () => {
       failed: 1,
       remaining: 0,
     });
-    expect(generateLink).not.toHaveBeenCalled();
+    expect(accountSetup.issueAndSend).not.toHaveBeenCalled();
     expect(updateMany).not.toHaveBeenCalled();
 
     getUserById.mockResolvedValueOnce({
@@ -302,7 +304,7 @@ describe('ProvisioningAttemptReconciliationService', () => {
       error: null,
     });
     await service.reconcilePending();
-    expect(generateLink).not.toHaveBeenCalled();
+    expect(accountSetup.issueAndSend).not.toHaveBeenCalled();
     expect(updateMany).not.toHaveBeenCalled();
   });
 

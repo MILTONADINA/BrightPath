@@ -28,6 +28,14 @@ import { PasskeyService } from './passkey.service';
 import { BffWebSessionController } from './bff-web-session.controller';
 import { BffWebSessionService } from './bff-web-session.service';
 import { BffWebSessionRuntime } from './bff-web-session.runtime';
+import { BffCeremonyController } from './bff-ceremony.controller';
+import { BffCeremonyRuntime } from './bff-ceremony.runtime';
+import { BffCeremonyService } from './bff-ceremony.service';
+import { AccountSetupService } from './account-setup.service';
+import {
+  PrismaCeremonyIdentityDirectory,
+  SupabaseCeremonyIdentityAdmin,
+} from './bff-ceremony-identity.helper';
 
 @Global()
 @Module({
@@ -49,6 +57,8 @@ import { BffWebSessionRuntime } from './bff-web-session.runtime';
     PasskeyController,
     // ADR-005 web session transitions; disabled without server configuration.
     BffWebSessionController,
+    // INV-SEC-030 identity ceremonies; disabled without server configuration.
+    BffCeremonyController,
   ],
   providers: [
     SupabaseStrategy,
@@ -63,6 +73,8 @@ import { BffWebSessionRuntime } from './bff-web-session.runtime';
     RecentReauthGuard,
     PasskeyService,
     BffWebSessionService,
+    BffCeremonyService,
+    AccountSetupService,
     {
       // Server-owned bounded configuration only. Unset flag → disabled runtime;
       // an invalid enabled configuration refuses to start.
@@ -70,6 +82,32 @@ import { BffWebSessionRuntime } from './bff-web-session.runtime';
       inject: [PrismaService, SupabaseStrategy],
       useFactory: (prisma: PrismaService, strategy: SupabaseStrategy) =>
         BffWebSessionRuntime.fromEnvironment(process.env, prisma, strategy),
+    },
+    {
+      // INV-SEC-030: disabled unless BFF_CEREMONIES_ENABLED is exactly `true`;
+      // an enabled configuration over a disabled session runtime refuses to start.
+      provide: BffCeremonyRuntime,
+      inject: [
+        PrismaService,
+        BffWebSessionRuntime,
+        'SUPABASE_CLIENT',
+        SecurityService,
+        SupabaseStrategy,
+      ],
+      useFactory: (
+        prisma: PrismaService,
+        session: BffWebSessionRuntime,
+        supabase: ReturnType<typeof createClient>,
+        security: SecurityService,
+        strategy: SupabaseStrategy,
+      ) =>
+        BffCeremonyRuntime.fromEnvironment(process.env, session, {
+          directory: new PrismaCeremonyIdentityDirectory(prisma),
+          admin: new SupabaseCeremonyIdentityAdmin(supabase),
+          db: prisma,
+          security,
+          strategy,
+        }),
     },
     {
       provide: 'SUPABASE_CLIENT',
@@ -88,6 +126,10 @@ import { BffWebSessionRuntime } from './bff-web-session.runtime';
     'SUPABASE_CLIENT',
     // AppModule's global BffGlobalIntakeGuard binds to the same runtime.
     BffWebSessionRuntime,
+    // The invitation ceremony (OnboardingModule) shares the ceremony runtime.
+    BffCeremonyRuntime,
+    // Provisioning (staff, guardian import, reconciliation) delivers setup links.
+    AccountSetupService,
   ],
 })
 export class AuthModule {}

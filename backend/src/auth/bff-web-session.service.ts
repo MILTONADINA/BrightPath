@@ -66,7 +66,8 @@ export class BffWebSessionService {
     );
   }
 
-  private issue(
+  /** Publish one issued session: allowlisted body, opaque handle only in Set-Cookie. */
+  issueSession(
     response: HttpResponse,
     components: BffWebSessionComponents,
     session: Issued,
@@ -107,7 +108,7 @@ export class BffWebSessionService {
     // its holder could already revoke it, and failure never affects login.
     if (presented !== null && presented !== session.handle)
       await components.store.revoke(presented).catch(() => undefined);
-    return this.issue(response, components, session);
+    return this.issueSession(response, components, session);
   }
 
   /** Ordinary authenticated read of the live principal and CSRF value. */
@@ -154,7 +155,7 @@ export class BffWebSessionService {
     // A denied refresh never clears the cookie: a losing concurrent refresh is
     // indistinguishable from revocation here, and its late response must not
     // evict the winner's rotated cookie. Login replaces it; logout clears it.
-    return this.issue(
+    return this.issueSession(
       response,
       components,
       await components.lifecycle.refresh(handle),

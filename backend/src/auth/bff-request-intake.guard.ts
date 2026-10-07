@@ -1,9 +1,14 @@
+import { ForbiddenException } from '@nestjs/common';
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import type { BffSessionAuthenticator } from './bff-session-authenticator';
 import { BFF_PRIVATE_HEADERS, BffHttpPolicy } from './bff-http-policy.helper';
 import { BFF_TRANSITION_KEY } from './bff-transition.decorator';
+import {
+  WEB_SESSION_REFUSED_CODE,
+  webSessionRefusal,
+} from './web-session-refused.registry';
 
 type Principal = Awaited<ReturnType<BffSessionAuthenticator['authenticate']>>;
 // Model the actual canonical result (including nullable pretenant scope), not
@@ -51,6 +56,16 @@ export class BffRequestIntakeGuard implements CanActivate {
     const response = http.getResponse<Response>();
     response.set(BFF_PRIVATE_HEADERS);
     this.policy.assertRequest(request, handle);
+    // INV-SEC-030: a cookie principal never reaches a credential-planting
+    // route. Refused after the exact request contract, before any read.
+    const route = (request as { route?: { path?: unknown } }).route;
+    if (webSessionRefusal(request.method, route?.path))
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: WEB_SESSION_REFUSED_CODE,
+        message:
+          'This action is not available while signed in on the web portal.',
+      });
     const principal = await this.authenticator.authenticate(handle);
     request.user = principal;
     validated.set(request, principal);

@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
+import { AccountSetupService } from '../auth/account-setup.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import {
@@ -10,6 +10,7 @@ import {
   parseAttemptMetadata,
   PROVISIONING_ATTEMPT_EVENT,
   PROVISIONING_CLEANUP_EVENT,
+  logReconciliationFailure,
   resolveAttemptAuthIdentity,
 } from './provisioning-attempt-reconciliation.helper';
 
@@ -36,7 +37,7 @@ export class ProvisioningAttemptReconciliationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly supabaseService: SupabaseService,
-    private readonly config: ConfigService,
+    private readonly setup: AccountSetupService,
   ) {}
 
   async reconcilePending(
@@ -64,10 +65,7 @@ export class ProvisioningAttemptReconciliationService {
         reconciled++;
       } catch (error) {
         failed++;
-        const message = error instanceof Error ? error.message : String(error);
-        this.logger.error(
-          `Provisioning attempt ${event.id} failed: ${message}`,
-        );
+        logReconciliationFailure(this.logger, event.id, error);
       }
     }
     const remaining = await this.prisma.security_audit_events.count({
@@ -134,10 +132,11 @@ export class ProvisioningAttemptReconciliationService {
       throw new Error('Auth identity does not match its provisioning attempt');
     }
     await deliverPendingAccountSetup(
-      client,
+      this.setup,
       metadata,
-      event.tenant_id,
-      this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      typeof user.user_metadata?.full_name === 'string'
+        ? user.user_metadata.full_name
+        : null,
     );
     await this.resolve(event, metadata, 'completed');
   }

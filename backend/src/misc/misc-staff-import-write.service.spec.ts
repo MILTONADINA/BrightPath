@@ -10,6 +10,7 @@ describe('MiscStaffImportWriteService', () => {
   let service: MiscStaffImportWriteService;
   let prisma: any;
   let supabase: any;
+  let accountSetup: any;
 
   beforeEach(() => {
     prisma = {
@@ -43,7 +44,7 @@ describe('MiscStaffImportWriteService', () => {
     supabase = {
       auth: {
         admin: {
-          inviteUserByEmail: jest.fn(),
+          createUser: jest.fn(),
           deleteUser: jest.fn().mockResolvedValue({
             data: { user: null },
             error: null,
@@ -51,7 +52,8 @@ describe('MiscStaffImportWriteService', () => {
         },
       },
     };
-    service = new MiscStaffImportWriteService(prisma, supabase);
+    accountSetup = { issueAndSend: jest.fn().mockResolvedValue('SENT') };
+    service = new MiscStaffImportWriteService(prisma, supabase, accountSetup);
     prisma.profiles.findUnique.mockResolvedValue({
       tenant_id: 't1',
       school_id: 's1',
@@ -60,7 +62,7 @@ describe('MiscStaffImportWriteService', () => {
 
   describe('createProfile', () => {
     it('provisions the auth user and ignores client-supplied id/tenant_id', async () => {
-      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+      supabase.auth.admin.createUser.mockResolvedValue({
         data: { user: { id: 'real-id' } },
         error: null,
       });
@@ -131,7 +133,7 @@ describe('MiscStaffImportWriteService', () => {
     });
 
     it('persists an explicitly validated canonical staff role', async () => {
-      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+      supabase.auth.admin.createUser.mockResolvedValue({
         data: { user: { id: 'cook-auth-tag' } },
         error: null,
       });
@@ -150,10 +152,11 @@ describe('MiscStaffImportWriteService', () => {
       } as any);
 
       expect(result.role).toBe('cook');
-      expect(supabase.auth.admin.inviteUserByEmail).toHaveBeenCalledWith(
-        'cook@example.test',
+      expect(supabase.auth.admin.createUser).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ role: 'cook' }),
+          email: 'cook@example.test',
+          email_confirm: false,
+          user_metadata: expect.objectContaining({ role: 'cook' }),
         }),
       );
       expect(prisma.user_roles.create).toHaveBeenCalledWith(
@@ -164,7 +167,7 @@ describe('MiscStaffImportWriteService', () => {
     });
 
     it('compensates the auth invitation when authoritative role persistence fails', async () => {
-      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+      supabase.auth.admin.createUser.mockResolvedValue({
         data: { user: { id: 'role-failure-auth-tag' } },
         error: null,
       });
@@ -202,7 +205,7 @@ describe('MiscStaffImportWriteService', () => {
         where: { tenant_id: 't1', id: 'other-school' },
         select: { id: true },
       });
-      expect(supabase.auth.admin.inviteUserByEmail).not.toHaveBeenCalled();
+      expect(supabase.auth.admin.createUser).not.toHaveBeenCalled();
     });
 
     it('rejects when email is missing', async () => {
@@ -212,7 +215,7 @@ describe('MiscStaffImportWriteService', () => {
     });
 
     it('rejects when auth provisioning fails', async () => {
-      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+      supabase.auth.admin.createUser.mockResolvedValue({
         data: { user: null },
         error: { message: 'boom' },
       });
@@ -225,7 +228,7 @@ describe('MiscStaffImportWriteService', () => {
     });
 
     it('rejects a malformed resolved auth response before writing a profile', async () => {
-      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+      supabase.auth.admin.createUser.mockResolvedValue({
         data: { user: { id: 'real-id' } },
         error: undefined,
       });
@@ -240,7 +243,7 @@ describe('MiscStaffImportWriteService', () => {
     });
 
     it('rolls back the auth user when the profile write fails', async () => {
-      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+      supabase.auth.admin.createUser.mockResolvedValue({
         data: { user: { id: 'real-id' } },
         error: null,
       });
@@ -257,7 +260,7 @@ describe('MiscStaffImportWriteService', () => {
     });
 
     it('does not expose the underlying database failure after compensation', async () => {
-      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+      supabase.auth.admin.createUser.mockResolvedValue({
         data: { user: { id: 'real-id' } },
         error: null,
       });
@@ -280,7 +283,7 @@ describe('MiscStaffImportWriteService', () => {
           email: 'a@b.c',
         } as any),
       ).rejects.toThrow('Tenant has no organization defined');
-      expect(supabase.auth.admin.inviteUserByEmail).not.toHaveBeenCalled();
+      expect(supabase.auth.admin.createUser).not.toHaveBeenCalled();
     });
 
     it('requires an explicit organization when the caller profile is unbound', async () => {
@@ -296,11 +299,11 @@ describe('MiscStaffImportWriteService', () => {
         } as any),
       ).rejects.toThrow('Organization context is required');
       expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
-      expect(supabase.auth.admin.inviteUserByEmail).not.toHaveBeenCalled();
+      expect(supabase.auth.admin.createUser).not.toHaveBeenCalled();
     });
 
     it('does not hide a failed auth compensation after the profile write fails', async () => {
-      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+      supabase.auth.admin.createUser.mockResolvedValue({
         data: { user: { id: 'orphan-id' } },
         error: null,
       });

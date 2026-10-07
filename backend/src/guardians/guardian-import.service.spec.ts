@@ -94,7 +94,7 @@ function harness(
     },
     $transaction: jest.fn(async (work) => work(tx)),
   };
-  const inviteUserByEmail = jest.fn().mockResolvedValue({
+  const createUser = jest.fn().mockResolvedValue({
     data: { user: { id: 'parent-new' } },
     error: null,
   });
@@ -106,18 +106,20 @@ function harness(
   const supabase: any = {
     auth: {
       admin: {
-        inviteUserByEmail,
+        createUser,
         deleteUser,
         listUsers,
       },
     },
   };
+  const accountSetup = { issueAndSend: jest.fn().mockResolvedValue('SENT') };
   return {
-    service: new GuardianImportService(prisma, supabase),
+    accountSetup,
+    service: new GuardianImportService(prisma, supabase, accountSetup as never),
     prisma,
     tx,
     querySql,
-    inviteUserByEmail,
+    createUser,
     deleteUser,
     listUsers,
   };
@@ -145,7 +147,7 @@ describe('GuardianImportService canonical atomic import', () => {
       'tenant-1',
     );
 
-    expect(h.inviteUserByEmail).not.toHaveBeenCalled();
+    expect(h.createUser).not.toHaveBeenCalled();
     expect(h.tx.student_guardians.upsert).toHaveBeenCalledTimes(2);
     expect(
       h.tx.student_guardians.upsert.mock.calls.map(
@@ -169,11 +171,20 @@ describe('GuardianImportService canonical atomic import', () => {
     const h = harness({ guardians: [], profiles: [] });
     await h.service.importLink(dto, 'admin-1', 'tenant-1');
 
-    expect(h.inviteUserByEmail).toHaveBeenCalledTimes(1);
-    expect(h.inviteUserByEmail).toHaveBeenCalledWith(
-      'guardian@example.test',
+    expect(h.createUser).toHaveBeenCalledTimes(1);
+    expect(h.createUser).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ role: 'parent' }),
+        email: 'guardian@example.test',
+        email_confirm: false,
+        user_metadata: expect.objectContaining({ role: 'parent' }),
+      }),
+    );
+    // INV-SEC-031: the setup link goes out through the one mail operation.
+    expect(h.accountSetup.issueAndSend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'parent-new',
+        email: 'guardian@example.test',
+        role: 'parent',
       }),
     );
     expect(h.tx.profiles.create).toHaveBeenCalledWith(
@@ -193,7 +204,7 @@ describe('GuardianImportService canonical atomic import', () => {
     await expect(
       h.service.importLink(dto, 'admin-1', 'tenant-1'),
     ).rejects.toBeInstanceOf(ConflictException);
-    expect(h.inviteUserByEmail).not.toHaveBeenCalled();
+    expect(h.createUser).not.toHaveBeenCalled();
     expect(h.tx.student_guardians.upsert).not.toHaveBeenCalled();
   });
 
@@ -294,7 +305,7 @@ describe('GuardianImportService canonical atomic import', () => {
 
   it('keeps an unresolved invite response typed without compensating unknown Auth', async () => {
     const h = harness({ guardians: [], profiles: [] });
-    h.inviteUserByEmail.mockRejectedValueOnce(new Error('response lost'));
+    h.createUser.mockRejectedValueOnce(new Error('response lost'));
 
     const error = await h.service
       .importLink(dto, 'admin-1', 'tenant-1')
@@ -313,10 +324,10 @@ describe('GuardianImportService canonical atomic import', () => {
 
   it('commits recovered Auth with a pending setup outbox identity', async () => {
     const h = harness({ guardians: [], profiles: [] });
-    h.inviteUserByEmail.mockRejectedValueOnce(new Error('response lost'));
+    h.createUser.mockRejectedValueOnce(new Error('response lost'));
     h.listUsers.mockImplementationOnce(() => {
       const marker =
-        h.inviteUserByEmail.mock.calls[0][1].data.provisioning_attempt_id;
+        h.createUser.mock.calls[0][0].user_metadata.provisioning_attempt_id;
       return Promise.resolve({
         data: {
           users: [
@@ -376,7 +387,7 @@ describe('GuardianImportService canonical atomic import', () => {
     await expect(
       h.service.importLink(dto, 'admin-1', 'tenant-1'),
     ).rejects.toThrow(message);
-    expect(h.inviteUserByEmail).not.toHaveBeenCalled();
+    expect(h.createUser).not.toHaveBeenCalled();
   });
 
   it('attaches a fresh identity to an unowned guardian row', async () => {
@@ -397,6 +408,6 @@ describe('GuardianImportService canonical atomic import', () => {
     await expect(
       h.service.importLink(dto, 'admin-1', 'tenant-1'),
     ).rejects.toThrow('Student organization changed');
-    expect(h.inviteUserByEmail).not.toHaveBeenCalled();
+    expect(h.createUser).not.toHaveBeenCalled();
   });
 });

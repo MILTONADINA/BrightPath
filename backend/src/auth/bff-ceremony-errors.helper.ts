@@ -1,0 +1,99 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { PasswordPolicy } from './password-policy';
+
+/**
+ * INV-SEC-030: the outward answers of the identity ceremonies. Each carries a
+ * stable machine-readable `code` the portal switches on and a message that
+ * never names an account, a token or a provider. Every refusal of a link looks
+ * the same whatever the reason.
+ */
+export const CEREMONY_CODES = Object.freeze({
+  linkInvalid: 'CEREMONY_LINK_INVALID',
+  unavailable: 'CEREMONY_UNAVAILABLE',
+  passwordRejected: 'PASSWORD_UPDATE_REJECTED',
+  passwordIndeterminate: 'PASSWORD_UPDATE_INDETERMINATE',
+  currentPasswordInvalid: 'CURRENT_PASSWORD_INVALID',
+  verificationLocked: 'PASSWORD_VERIFICATION_LOCKED',
+  accountExists: 'ACCOUNT_EXISTS',
+  invitationUnavailable: 'INVITATION_UNAVAILABLE',
+});
+
+export const linkInvalid = () =>
+  new UnauthorizedException({
+    statusCode: HttpStatus.UNAUTHORIZED,
+    code: CEREMONY_CODES.linkInvalid,
+    message: 'This link is invalid or has expired. Request a new one.',
+  });
+
+export const ceremonyUnavailable = () =>
+  new ServiceUnavailableException({
+    statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+    code: CEREMONY_CODES.unavailable,
+    message: 'This sign-in option is not available right now.',
+  });
+
+export const passwordRejected = () =>
+  new BadRequestException({
+    statusCode: HttpStatus.BAD_REQUEST,
+    code: CEREMONY_CODES.passwordRejected,
+    message: 'Password update was rejected. Choose a different password.',
+  });
+
+/** The provider's answer was lost: the password may or may not have changed. */
+export const passwordIndeterminate = () =>
+  new ServiceUnavailableException({
+    statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+    code: CEREMONY_CODES.passwordIndeterminate,
+    message:
+      'The password change could not be confirmed. Try again, or request a new recovery link if your current password no longer works.',
+  });
+
+export const currentPasswordInvalid = () =>
+  new UnauthorizedException({
+    statusCode: HttpStatus.UNAUTHORIZED,
+    code: CEREMONY_CODES.currentPasswordInvalid,
+    message: 'The password you entered is not correct.',
+  });
+
+export const verificationLocked = () =>
+  new HttpException(
+    {
+      statusCode: HttpStatus.TOO_MANY_REQUESTS,
+      code: CEREMONY_CODES.verificationLocked,
+      message: 'Too many password attempts. Try again later.',
+    },
+    HttpStatus.TOO_MANY_REQUESTS,
+  );
+
+export const accountExists = () =>
+  new ConflictException({
+    statusCode: HttpStatus.CONFLICT,
+    code: CEREMONY_CODES.accountExists,
+    message:
+      'An account already exists for this invitation. Sign in, then accept the invitation.',
+  });
+
+export const invitationUnavailable = (message: string) =>
+  new ForbiddenException({
+    statusCode: HttpStatus.FORBIDDEN,
+    code: CEREMONY_CODES.invitationUnavailable,
+    message,
+  });
+
+/** The local password policy runs BEFORE any link is claimed, so a weak password never burns a link. */
+export function assertPasswordPolicy(password: string): void {
+  const result = PasswordPolicy.validate(password);
+  if (!result.valid)
+    throw new BadRequestException({
+      message: 'Password does not meet policy requirements',
+      errors: result.errors,
+    });
+}

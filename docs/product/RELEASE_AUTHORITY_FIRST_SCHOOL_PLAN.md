@@ -217,8 +217,17 @@ Known limits:
   `analyzer` 14.5.0, which breaks `build_runner` 2.16.1. The failure is
   identical at base `e75af030d`, so `release_api.dart` and its four models must
   be generated once the toolchain is pinned.
+  *Update, 2026-10-07 (integration branch `feature/launch-integration`):* with the
+  standalone Dart 3.12.2 SDK first on `PATH` (zip checked against its published
+  sha256) the canonical script resolves and builds; `--write` produced
+  `release_api.dart`, the four `release_discovery_*` models and the three
+  registries, and `--check` passes. See `INTEGRATION_REPORT_2026-10-07.md`.
 - **Pre-existing readiness failure.** The readiness check fails at base on a
   `PRODUCT_SPEC.md` phrase. That file belongs to LANE-PROFILE.
+  *Update, 2026-10-07:* the lane's pending `PRODUCT_SPEC_POSTURE_2026-10-07.patch`
+  (`docs/product/pending-bound-edits/`) adds the phrase; applied in a scratch
+  worktree of the integration branch, `check-release-authority-readiness.mjs`
+  passes. The patch is a bound edit and is not applied on the branch.
 - **Governance-protected paths.** The clauses, gates and readiness rules
   (`scripts/`, the invariants spec) need the signed maintenance route when they
   land.

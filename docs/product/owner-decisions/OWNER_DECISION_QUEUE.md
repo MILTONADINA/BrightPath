@@ -63,7 +63,9 @@ it.
   The first record shares its parent session with the preparer (LB-06-K14). The
   owner then approves or rejects its result under OWNER-DOC-001.
 - The merge-chain approvals (G-06 to G-16) and per-change Graph Engineering
-  approvals are prepared by the merge lane.
+  approvals are prepared by the merge lane: the landing route for the seven
+  integrated lanes is one packet, [`LB-13-LANDING-ROUTE.md`](LB-13-LANDING-ROUTE.md),
+  backed by [`../INTEGRATION_REPORT_2026-10-07.md`](../INTEGRATION_REPORT_2026-10-07.md).
 - The PRODUCT_SPEC and SHIPPING_SCOPE posture wording lands through the
   governed rebind in [`../pending-bound-edits/`](../pending-bound-edits/README.md).
 

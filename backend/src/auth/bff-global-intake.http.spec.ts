@@ -21,6 +21,7 @@ import { AppThrottlerGuard } from '../common/guards/app-throttler.guard';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import { PrismaService } from '../prisma/prisma.service';
+import { ReleaseEnvelopeService } from '../release-authority/release-envelope.service';
 import { BffGlobalIntakeGuard } from './bff-global-intake.guard';
 import { BFF_COOKIE, BffHttpPolicy } from './bff-http-policy.helper';
 import { BffSessionAuthenticator } from './bff-session-authenticator';
@@ -128,6 +129,20 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
     get: () => Promise.resolve(null),
     set: () => Promise.resolve(undefined),
   };
+  // ReleaseAdmissionGuard now delegates to the stage-one release envelope
+  // (INV-AUTHZ-032). This composition runs in an unrestricted test runtime,
+  // where the guard admits before it reads the envelope, so the envelope is a
+  // double that fails the test if it is ever consulted. The guard stays first in
+  // AppModule's declaration order, which is what this suite proves around it.
+  const releaseEnvelope = {
+    precheck: () => {
+      throw new Error('the release envelope must not be consulted here');
+    },
+    admitAtIngress: () =>
+      Promise.reject(
+        new Error('the release envelope must not be consulted here'),
+      ),
+  };
   const jwt = (userId: string) => {
     const now = Math.floor(Date.now() / 1000);
     return sign(
@@ -204,6 +219,7 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
         { provide: BffWebSessionRuntime, useValue: runtime },
         { provide: PrismaService, useValue: prisma },
         { provide: CacheService, useValue: cache },
+        { provide: ReleaseEnvelopeService, useValue: releaseEnvelope },
         { provide: SupabaseStrategy, useValue: strategy },
       ],
     }).compile();

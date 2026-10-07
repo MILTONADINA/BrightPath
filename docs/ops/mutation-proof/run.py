@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Mutation proof for scripts/ops/restore-rehearsal*.mjs (INV-VERIFY-001).
+"""Mutation proof for scripts/ops/restore-rehearsal*.mjs and the target guard of
+the prepared staging smoke workflow (INV-VERIFY-001).
 
 For each mutation: apply one textual edit to one source file, run the focused
 hermetic tests, restore the file byte for byte, run the same tests again. A
@@ -8,6 +9,7 @@ mutation is KILLED when the mutated run fails and the restored run passes.
 Usage (from anywhere inside the repository; needs node and gpg, no Docker):
     python3 -B docs/ops/mutation-proof/run.py            # all mutations
     python3 -B docs/ops/mutation-proof/run.py M04-header-check-removed
+    python3 -B docs/ops/mutation-proof/run.py S01-portal-origin-not-compared
     python3 -B docs/ops/mutation-proof/run.py --check    # only verify that every
                                                          # target text still occurs once
 
@@ -32,6 +34,8 @@ ROOT = subprocess.run(
     check=True,
 ).stdout.strip()
 TEST = "scripts/ops/restore-rehearsal.test.mjs"
+SMOKE_TEST = "scripts/ops/staging-smoke-guard.test.mjs"
+SMOKE = "docs/ops/pending-bound-edits/staging-smoke.yml.proposed"
 S = "scripts/ops/"
 RUN = S + "restore-rehearsal-run.mjs"
 RUNNER = S + "restore-rehearsal-runner.mjs"
@@ -121,12 +125,22 @@ M = [
  ('M72-psql-context-not-suppressed', RUNNER, "'SHOW_CONTEXT=never',", "'SHOW_CONTEXT=always',", 'clean restore passes'),
 ]
 
+# The target guard of the prepared staging smoke workflow (its own test file).
+SM = [
+ ('S01-portal-origin-not-compared', SMOKE, '          if [ "$portal" != "$allowed_portal" ]; then', '          if false; then', 'refused for the portal|swapping|look-alike'),
+ ('S02-backend-origin-not-compared', SMOKE, '          if [ "$backend" != "$allowed_backend" ]; then', '          if false; then', 'refused for the backend|swapping'),
+ ('S03-unset-variable-defaults-to-the-input', SMOKE, '"${STAGING_PORTAL_ORIGIN:-}" 2> /dev/null)"', '"${STAGING_PORTAL_ORIGIN:-$PORTAL_URL_INPUT}" 2> /dev/null)"', 'unset or empty owner variable'),
+ ('S04-owner-variable-not-normalized', SMOKE, 'allowed_backend="$(python3 scripts/validate-vercel-deployment-url.py "${STAGING_BACKEND_ORIGIN:-}" 2> /dev/null)"', 'allowed_backend="${STAGING_BACKEND_ORIGIN:-}"', 'malformed owner variable|unset or empty owner variable|same origins pass'),
+ ('S05-secret-exposed-to-every-step', SMOKE, "      STAGING_BACKEND_ORIGIN: ${{ vars.STAGING_BACKEND_ORIGIN }}\n    steps:", "      STAGING_BACKEND_ORIGIN: ${{ vars.STAGING_BACKEND_ORIGIN }}\n      PROTECTION_BYPASS: ${{ secrets.STAGING_PROTECTION_BYPASS }}\n    steps:", 'no secret is exposed'),
+]
+ALL = [m + (TEST,) for m in M] + [m + (SMOKE_TEST,) for m in SM]
 
-def run_tests(pattern):
+
+def run_tests(pattern, test):
     env = dict(os.environ)
     env.pop("BP_RESTORE_REHEARSAL_E2E", None)
     p = subprocess.run(
-        ["node", "--test", "--test-reporter=tap", "--test-name-pattern", pattern, TEST],
+        ["node", "--test", "--test-reporter=tap", "--test-name-pattern", pattern, test],
         cwd=ROOT, env=env, capture_output=True, text=True, timeout=900,
     )
     out = p.stdout
@@ -138,28 +152,29 @@ def run_tests(pattern):
 
 
 def check():
-    """Every target text must occur exactly once; ids must be unique."""
+    """Every target text must occur exactly once; ids must be unique and numbered 1..N."""
     problems = 0
-    ids = [m[0] for m in M]
+    ids = [m[0] for m in ALL]
     if len(set(ids)) != len(ids):
         print(json.dumps({"error": "duplicate mutation ids"}))
         problems += 1
-    numbers = [int(i.split('-')[0][1:]) for i in ids]
-    if sorted(numbers) != list(range(1, len(numbers) + 1)):
-        print(json.dumps({"error": "mutation numbers are not 1..%d without gaps" % len(numbers)}))
-        problems += 1
-    for mid, rel, old, new, pattern in M:
+    for prefix in ("M", "S"):
+        numbers = sorted(int(i.split("-")[0][1:]) for i in ids if i.startswith(prefix))
+        if numbers != list(range(1, len(numbers) + 1)):
+            print(json.dumps({"error": "%s numbers are not 1..%d without gaps" % (prefix, len(numbers))}))
+            problems += 1
+    for mid, rel, old, new, pattern, test in ALL:
         text = open(os.path.join(ROOT, rel), encoding="utf-8").read()
         count = text.count(old)
         if count != 1 or old == new:
             print(json.dumps({"id": mid, "error": "target text occurs %d times (or is unchanged)" % count}))
             problems += 1
-    print(json.dumps({"checked": len(M), "problems": problems}))
+    print(json.dumps({"checked": len(ALL), "problems": problems}))
     return 1 if problems else 0
 
 
 def main(selected):
-    for mid, rel, old, new, pattern in M:
+    for mid, rel, old, new, pattern, test in ALL:
         if selected and mid not in selected:
             continue
         path = os.path.join(ROOT, rel)
@@ -173,10 +188,10 @@ def main(selected):
             return 2
         try:
             open(path, "w", encoding="utf-8").write(original.replace(old, new))
-            mutated = run_tests(pattern)
+            mutated = run_tests(pattern, test)
         finally:
             open(path, "w", encoding="utf-8").write(original)
-        restored = run_tests(pattern)
+        restored = run_tests(pattern, test)
         killed = mutated[0] != 0 and mutated[3] > 0 and restored[0] == 0 and restored[3] == 0 and restored[1] > 0
         print(json.dumps({
             "id": mid, "file": rel,

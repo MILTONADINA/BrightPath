@@ -36,7 +36,8 @@
   staging backend's own "production" deployments run its crons; a separate
   Supabase project; Deployment Protection on **All Deployments** with Vercel
   Authentication (no paid add-on) and a bypass secret for automation; no new
-  GitHub secrets for deployment; a manual smoke workflow with three secrets.
+  GitHub secrets for deployment; a manual smoke workflow with three secrets and two
+  owner-set origin variables that say where those secrets may go.
 - **The `/api` hop is the sharp edge.** `vercel.json` cannot read environment
   variables, and the two existing portal configurations already diverge. The
   prepared design uses **host-conditional rewrites with an explicit rule per host
@@ -74,7 +75,7 @@ GitHub repo  --(dev)-->  Vercel project  brightpath-backend-staging  (Root: back
                            /api/* -> https://<staging backend host>   (host-conditional rewrite, 4.4)
                            Deployment Protection: All Deployments + Vercel Authentication
 Supabase project  brightpath-staging  (second project; quarantined exactly like production)
-GitHub environment  staging  (3 secrets for the smoke workflow only)
+GitHub environment  staging  (3 secrets and 2 origin variables, for the smoke workflow only)
 ```
 
 Names are examples; the owner chooses the project names and the `*.vercel.app`
@@ -175,8 +176,18 @@ Until then, **record in each release receipt which file the Root Directory selec
 
 No deployment secret is needed under Option G. The manual smoke workflow reads
 three secrets from a **`staging` environment** (create it first):
-`STAGING_PROTECTION_BYPASS`, `STAGING_CANARY_EMAIL`, `STAGING_CANARY_PASSWORD`.
-The canary account is the synthetic identity-scope principal of
+`STAGING_PROTECTION_BYPASS`, `STAGING_CANARY_EMAIL`, `STAGING_CANARY_PASSWORD`,
+and two **variables** of the same environment, `STAGING_PORTAL_ORIGIN` and
+`STAGING_BACKEND_ORIGIN`, set by the owner to the exact staging origins
+(`https://<name>.vercel.app`, no path). Whoever can dispatch the workflow chooses
+its two URL inputs, and the validator accepts any `*.vercel.app` project, so
+without the variables a dispatcher could aim the run at a project of their own
+and receive the bypass secret and the canary password. The first step therefore
+refuses to proceed, before any request is made, unless both inputs equal the two
+variables (a missing or malformed variable also fails), and each secret is
+exposed only to the step that sends it. Optionally add **required reviewers** to
+the environment so every run needs the owner's approval. The canary account is the
+synthetic identity-scope principal of
 `OPERATIONAL_READINESS.md` section 4 (A05); rotate its password quarterly. Under
 Option W add `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`,
 `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_KEY` and optionally `SLACK_WEBHOOK`.
@@ -204,6 +215,7 @@ the existing validator, then:
 
 | Phase | Check | Fails when |
 | --- | --- | --- |
+| both (first step, before any request) | both inputs are the exact staging origins the owner set in `STAGING_PORTAL_ORIGIN` and `STAGING_BACKEND_ORIGIN` | a variable is missing or malformed, or an input is any other `*.vercel.app` origin: nothing is sent |
 | both | portal root is the BrightPath SPA shell and manifest | wrong application, protection blocking (needs the bypass secret) |
 | both | `GET <portal>/api/v1/health` returns **JSON** `status: ok` | the rewrite is missing or points elsewhere (the SPA answers) |
 | both | `GET <backend>/api/v1/health/detailed`: `version` equals the commit, `provider` is `vercel`, `artifact` and `database` are `up` | wrong build, system variables off, database down |
@@ -212,14 +224,25 @@ the existing validator, then:
 | both | a product route no profile enables (`GET /api/v1/queues/status`), through **both** origins, returns the registered 503 | the guard is bypassed or the route is open |
 | activated | canary login then logout with the exact ceremony headers: cookie `__Host-bp_session`, `Secure`, `HttpOnly`, `Path=/`, `SameSite=Lax`, **no** `Domain`; `Cache-Control` has `no-store`; the login response carries the CSRF value; logout returns 204; the old cookie then returns 401 | any cookie attribute, caching or revocation fault |
 
-**Proof of the prepared workflow.** Its step scripts were run unchanged except for
-dropping the `https`-only curl flags, inside a Linux container (bash 5.2, curl,
-python3, no network), against two loopback servers emulating the portal and the
-backend: 2 passing scenarios (contained, activated) and 10 failing scenarios, each
-failing at the intended step with the intended message: SPA fallback on `/api`,
-wrong commit, database down, `releaseAuthority` up in the contained phase, an open
-product route, cookie without `Secure`, cookie with `Domain`, cacheable login
-response, failing logout, and a revoked session that still authenticates. It has
+**Proof of the prepared workflow.** Two proofs, both local. (1) The target guard
+(the first step): `scripts/ops/staging-smoke-guard.test.mjs` extracts that step's
+script from the workflow text and runs it with bash: the owner's two origins pass
+(whatever their case or trailing slash); another valid `*.vercel.app` origin, a
+swap, a look-alike, an unset, empty or malformed variable, and every older check
+fail before anything is exported; no secret is exposed to that step or to the
+whole job. Five recorded mutations (`S01` to `S05` in
+`docs/ops/mutation-proof/run.py`) are each killed by it. (2) The request steps:
+`docs/ops/pending-bound-edits/staging-smoke-loopback-proof.py` runs their scripts
+unchanged except for dropping the `https`-only curl flags, with bash and curl,
+against two loopback servers emulating the portal and the backend: 2 passing
+scenarios (contained, activated) and 10 failing scenarios, each failing at the
+intended step with the intended message: SPA fallback on `/api`, wrong commit,
+database down, `releaseAuthority` up in the contained phase, an open product
+route, cookie without `Secure`, cookie with `Domain`, cacheable login response,
+failing logout, and a revoked session that still authenticates; and no fabricated
+secret appears in any output. It was re-run on 2026-10-07 on the edited workflow
+(12 of 12 as intended). Note that curl's `--retry` also retries the **expected**
+503 answers, so a contained-phase run spends about nine seconds on each. It has
 not run against Vercel. It cannot show cross-tenant isolation (two tenants needed;
 LB-21 and LB-34) or latency (calibration, `OPERATIONAL_READINESS.md` 2.3).
 
@@ -256,7 +279,7 @@ owner's purchase packet.
    (4.2, 4.3); protection **All Deployments**; the bypass secret created.
 4. The portal lane merges the rewrite fragment into the **one** authoritative
    portal configuration with the real hosts (4.4, 4.5) through a normal pull request.
-5. GitHub `staging` environment created with its three secrets.
+5. GitHub `staging` environment created with its three secrets and its two origin variables (`STAGING_PORTAL_ORIGIN`, `STAGING_BACKEND_ORIGIN`).
 6. The smoke workflow patch rides the next signed maintenance transaction
    (`pending-bound-edits/README.md`).
 7. **Contained smoke** on the first staging deployment (phase `contained`).

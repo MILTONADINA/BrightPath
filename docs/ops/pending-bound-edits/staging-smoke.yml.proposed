@@ -6,8 +6,17 @@ name: Staging API Smoke
 # not: the same-origin /api hop to the staging backend, the readiness body, the
 # release guard's contained or activated state, and the BFF cookie contract.
 #
-# The deployment-protection bypass secret is the only credential it reads. It never
-# prints a cookie, token or password.
+# It reads three secrets of the `staging` environment: the deployment-protection
+# bypass (every request) and, in the activated phase only, the canary email and
+# password (one login request). It never prints a cookie, token or password.
+#
+# Who may receive them: whoever can dispatch this workflow chooses the two URLs, so
+# the first step compares both, after the exact-origin validation, with the two
+# origins the OWNER set as variables of the `staging` environment (see
+# docs/ops/STAGING_ENVIRONMENT.md 4.6) and fails before any request is made if
+# either differs or is missing. Without that, any https://<name>.vercel.app project
+# would receive the bypass secret and the canary password. Each secret is exposed
+# only to the step that sends it.
 
 on:
   workflow_dispatch:
@@ -53,13 +62,14 @@ jobs:
       BACKEND_URL_INPUT: ${{ inputs.backend_url }}
       PHASE: ${{ inputs.phase }}
       EXPECTED_COMMIT: ${{ inputs.expected_commit }}
-      PROTECTION_BYPASS: ${{ secrets.STAGING_PROTECTION_BYPASS }}
-      CANARY_EMAIL: ${{ secrets.STAGING_CANARY_EMAIL }}
-      CANARY_PASSWORD: ${{ secrets.STAGING_CANARY_PASSWORD }}
+      # Set by the owner (environment variables, not inputs): the only two origins
+      # that may receive a secret. Exact https://<name>.vercel.app origins.
+      STAGING_PORTAL_ORIGIN: ${{ vars.STAGING_PORTAL_ORIGIN }}
+      STAGING_BACKEND_ORIGIN: ${{ vars.STAGING_BACKEND_ORIGIN }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate the targets (exact HTTPS vercel.app origins) and the commit
+      - name: Validate the targets (exact HTTPS vercel.app origins, the owner's two) and the commit
         run: |
           set -euo pipefail
           portal="$(python3 scripts/validate-vercel-deployment-url.py "$PORTAL_URL_INPUT")"
@@ -72,12 +82,33 @@ jobs:
             echo "::error::The portal and the backend must be different deployments."
             exit 1
           fi
+          # Nothing has been sent anywhere yet. A valid *.vercel.app origin is not
+          # enough: it must be the owner's staging origin, or a dispatcher could
+          # collect the secrets of the later steps on a project of their own.
+          allowed_portal="$(python3 scripts/validate-vercel-deployment-url.py "${STAGING_PORTAL_ORIGIN:-}" 2> /dev/null)" || {
+            echo "::error::The staging environment variable STAGING_PORTAL_ORIGIN is missing or is not an exact https://<name>.vercel.app origin."
+            exit 1
+          }
+          allowed_backend="$(python3 scripts/validate-vercel-deployment-url.py "${STAGING_BACKEND_ORIGIN:-}" 2> /dev/null)" || {
+            echo "::error::The staging environment variable STAGING_BACKEND_ORIGIN is missing or is not an exact https://<name>.vercel.app origin."
+            exit 1
+          }
+          if [ "$portal" != "$allowed_portal" ]; then
+            echo "::error::portal_url is not the staging portal the owner configured (STAGING_PORTAL_ORIGIN). No request was sent."
+            exit 1
+          fi
+          if [ "$backend" != "$allowed_backend" ]; then
+            echo "::error::backend_url is not the staging backend the owner configured (STAGING_BACKEND_ORIGIN). No request was sent."
+            exit 1
+          fi
           {
             echo "PORTAL=$portal"
             echo "BACKEND=$backend"
           } >> "$GITHUB_ENV"
 
       - name: Portal shell, manifest and same-origin API hop
+        env:
+          PROTECTION_BYPASS: ${{ secrets.STAGING_PROTECTION_BYPASS }}
         run: |
           set -euo pipefail
           bypass=()
@@ -107,6 +138,8 @@ jobs:
             || { echo "::error::The /api hop did not return the liveness body."; exit 1; }
 
       - name: Backend readiness and release-guard state
+        env:
+          PROTECTION_BYPASS: ${{ secrets.STAGING_PROTECTION_BYPASS }}
         run: |
           set -euo pipefail
           bypass=()
@@ -163,6 +196,10 @@ jobs:
 
       - name: BFF cookie contract (activated phase only)
         if: ${{ inputs.phase == 'activated' }}
+        env:
+          PROTECTION_BYPASS: ${{ secrets.STAGING_PROTECTION_BYPASS }}
+          CANARY_EMAIL: ${{ secrets.STAGING_CANARY_EMAIL }}
+          CANARY_PASSWORD: ${{ secrets.STAGING_CANARY_PASSWORD }}
         run: |
           set -euo pipefail
           if [ -z "${CANARY_EMAIL:-}" ] || [ -z "${CANARY_PASSWORD:-}" ]; then

@@ -194,7 +194,9 @@ export const REGISTER: ReadonlyArray<RegisterEntry> = [
     path: '.lighthouserc.json',
     kinds: ['application-host'],
     classification: 'intentional',
-    reason: 'Read-only performance measurement of the deployed public portal.',
+    reason:
+      'Names the deployed public portal as a read-only measurement target. The pipeline collects ' +
+      'locally (apps/portal/lighthouserc.collect.json) and uses this file only for assertions.',
   },
   {
     path: 'apps/flutter/lib/core/auth/supabase_build_config.dart',

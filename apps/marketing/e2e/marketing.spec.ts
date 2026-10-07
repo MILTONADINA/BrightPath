@@ -14,9 +14,9 @@ test.describe('Marketing Site — E2E', () => {
     expect(body).toContain('BrightPath');
   });
 
-  test('homepage has Get Started CTA linking to portal', async ({ page }) => {
+  test('homepage links existing users to sign in on the portal', async ({ page }) => {
     await page.goto('/');
-    const cta = page.locator('a:has-text("Get Started"), button:has-text("Get Started")');
+    const cta = page.locator('a:has-text("Sign in"), button:has-text("Sign in")');
     await expect(cta.first()).toBeVisible({ timeout: 10000 });
     const href = await cta.first().getAttribute('href');
     expect(href).toBe(
@@ -33,13 +33,14 @@ test.describe('Marketing Site — E2E', () => {
     expect(body).toContain('Attendance');
   });
 
-  test('pricing page loads with plans', async ({ page }) => {
+  test('pricing page states early-access terms without published prices', async ({ page }) => {
     await page.goto('/pricing');
     await page.waitForLoadState('networkidle');
-    const body = await page.textContent('body');
-    expect(body).toContain('Free');
-    expect(body).toContain('Professional');
-    expect(body).toContain('Enterprise');
+    const body = await page.locator('body').innerText();
+    expect(body).toContain('Early access');
+    expect(body).toContain('agreed directly with each participating school');
+    expect(body).toContain('Planned — not yet available');
+    expect(body).not.toMatch(/\$\s?\d/);
   });
 
   test('contact page loads with form', async ({ page }) => {
@@ -102,20 +103,20 @@ test.describe('Marketing Site — E2E', () => {
     await page.goto('/');
 
     await expect(
-      page.getByRole('button', { name: 'Google Play (Coming Soon)' }),
+      page.getByRole('button', { name: 'Google Play (Planned)' }),
     ).toBeDisabled();
     await expect(
-      page.getByRole('button', { name: 'Coming Soon on App Store' }),
+      page.getByRole('button', { name: 'Planned for App Store' }),
     ).toBeDisabled();
     await expect(page.getByRole('link', { name: /Google Play/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /App Store/i })).toHaveCount(0);
-    await expect(page.getByText('App Store (Coming Soon)')).toHaveCount(1);
+    await expect(page.getByText('App Store (Planned)')).toHaveCount(1);
   });
 
   test('describes unreleased mobile capabilities and current web access truthfully', async ({ page }) => {
     await page.goto('/');
     await expect(
-      page.getByText('Native Android and iOS releases are coming soon.'),
+      page.getByText('Native Android and iOS apps are planned and not yet available.'),
     ).toBeVisible();
     await expect(page.getByText(/Join thousands/i)).toHaveCount(0);
     await expect(page.getByText(/What Educators Are Saying/i)).toHaveCount(0);
@@ -124,11 +125,11 @@ test.describe('Marketing Site — E2E', () => {
     await page.goto('/features');
     await expect(
       page.getByRole('heading', {
-        name: 'Native Mobile Apps — Coming Soon',
+        name: 'Native Mobile Apps — Planned',
       }),
     ).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'Offline Mobile — Coming Soon' }),
+      page.getByRole('heading', { name: 'Offline Mobile — Planned' }),
     ).toBeVisible();
 
     await page.goto('/pricing');
@@ -137,7 +138,7 @@ test.describe('Marketing Site — E2E', () => {
     ).toBeVisible();
     await expect(page.getByText('Desktop web browsers')).toBeVisible();
     await expect(
-      page.getByText(/portal PWA caches its application shell/),
+      page.getByText(/needs an internet connection/),
     ).toBeVisible();
     await expect(page.getByText(/99\.9% uptime/i)).toHaveCount(0);
   });
@@ -332,6 +333,34 @@ test.describe('Marketing Site — E2E', () => {
       await page.waitForLoadState('networkidle');
       const body = await page.textContent('body') ?? '';
       expect(body).not.toContain('brightpath.school');
+    }
+  });
+
+  // INV-TRUTH-027: public copy and metadata claim nothing the draft release
+  // profile (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) does not
+  // enable. /privacy and /terms are the named exclusion: their legal text waits
+  // on counsel (docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md).
+  test('public pages make no claim the draft release profile does not support', async ({ page }) => {
+    const unsupported =
+      /M-?Pesa|\bMTN\b|Airtel|Stripe|WhatsApp|Africa['’]s Talking|KCSE|BECE|WASSCE|free trial|free plan|Get Started Free|\$\s?\d|within 24 hours|coming soon/i;
+    const countries = /Kenya|Nigeria|South Africa|Ghana|Uganda|Tanzania|Rwanda|Egypt/i;
+    for (const path of ['/', '/features', '/pricing', '/contact']) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      const visible = await page.locator('body').innerText();
+      expect(visible, `${path} visible copy`).not.toMatch(unsupported);
+      expect(visible, `${path} visible copy`).not.toMatch(countries);
+      for (const selector of [
+        'meta[name="description"]',
+        'meta[name="keywords"]',
+        'meta[property="og:description"]',
+      ]) {
+        const meta = page.locator(selector);
+        if ((await meta.count()) === 0) continue;
+        const content = (await meta.first().getAttribute('content')) ?? '';
+        expect(content, `${path} ${selector}`).not.toMatch(unsupported);
+        expect(content, `${path} ${selector}`).not.toMatch(countries);
+      }
     }
   });
 

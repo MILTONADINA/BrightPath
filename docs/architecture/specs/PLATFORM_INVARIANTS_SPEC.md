@@ -805,6 +805,39 @@ adjacent PostgreSQL counts beyond `Number.MAX_SAFE_INTEGER`.
 integer flow sweep and an adjacent-beyond-safe-integer mutation before this
 clause may be recorded as conforming.
 
+### INV-TRUTH-027 — A public product claim MUST be supported by the release profile
+
+**Applies to:** marketing page copy and page metadata
+
+**Normative:** Public marketing copy and page metadata MUST NOT present a
+payment or communication provider, a price, plan, free tier or trial, a
+supported country, curriculum or examination body, an institution type, a
+response-time guarantee or a capability as available unless the applicable
+approved release profile enables it. A planned capability MAY be described
+only when it is unmistakably labelled planned and unavailable, without implying
+a date, price, geography or provider (`BP-TRUTH-AC-001`, `BP-PLATFORM-AC-001`).
+While no profile is approved, the draft profile in
+`docs/product/release-profiles/` is the ceiling for every such claim. The
+privacy and terms pages are legal texts that MUST be reconciled by the
+qualified legal owner (`OWNER-LEGAL-001`); until that decision they are a named
+exclusion from the mechanical check, which is not an approval of their content.
+
+**Falsified by:** a marketing page or its metadata naming M-Pesa, MTN MoMo,
+Airtel Money, Stripe, Africa's Talking or WhatsApp as accepted or integrated;
+publishing a price, free plan or trial; presenting a named country, curriculum
+or examination body as supported; or promising a response time, while no
+approved profile enables it.
+
+**Why:** The launch-blocker census (LB-27) found the pricing page advertising
+a free plan, per-student prices, a 30-day trial and mobile-money acceptance, the
+features page naming KCSE, BECE, WASSCE and Africa's Talking, and page keywords
+naming three countries, while no release profile was approved and the draft
+profile enables only manual payments for one school.
+
+**Enforced by:** the public-claims regression case in the marketing Playwright
+suite (apps/marketing/e2e/marketing.spec.ts), run by
+`pnpm --filter marketing test:e2e` in gate `[21]`.
+
 ---
 
 ## INV-MONEY — amounts, currencies, provider units

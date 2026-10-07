@@ -1,5 +1,4 @@
 import { Box, Typography, Button, Container } from '@mui/material';
-import { PORTAL_URL } from '@/lib/constants';
 
 export default function HeroSection() {
   return (
@@ -31,14 +30,14 @@ export default function HeroSection() {
             mb: 4.5,
           }}
         >
-          One platform for attendance, grades, fees, and messaging.
-          From pre-primary through university — built for African schools.
+          Attendance, grades and school fees in one web portal, designed for
+          African schools. BrightPath is preparing for early access.
         </Typography>
         <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center', flexWrap: 'wrap' }}>
           <Button
             variant="contained"
             size="large"
-            href={PORTAL_URL}
+            href="/contact"
             sx={{
               px: 4,
               py: 1.2,
@@ -51,7 +50,7 @@ export default function HeroSection() {
               '&:hover': { bgcolor: '#222222' },
             }}
           >
-            Get Started Free
+            Ask about early access
           </Button>
           <Button
             variant="outlined"

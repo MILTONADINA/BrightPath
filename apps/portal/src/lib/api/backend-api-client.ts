@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/lib/auth/supabase-client';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
+import { isTelemetryPermitted } from '@/lib/telemetry/telemetry-gate';
 
 const config = getConfig();
 
@@ -97,7 +98,13 @@ export const backendApi = createAuthenticatedApiClient({
                 `[BackendAPI] Server error: ${method?.toUpperCase()} ${url} → ${error.response?.status}`,
                 error.response?.data,
             );
-            toast.error('Something went wrong. Our team has been notified.');
+            // INV-SEC-029: only claim a notification when optional diagnostics
+            // are actually permitted in this build.
+            toast.error(
+                isTelemetryPermitted('sentry')
+                    ? 'Something went wrong. Our team has been notified.'
+                    : 'Something went wrong. Please try again.',
+            );
         },
         coldStartRetry: () => {
             prodConsole.warn('[BackendAPI] Server unreachable — retrying in 5s (cold start?)');

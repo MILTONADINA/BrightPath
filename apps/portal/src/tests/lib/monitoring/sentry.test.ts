@@ -4,6 +4,25 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+// INV-SEC-029: initSentry only starts the SDK when the recorded telemetry
+// decision permits Sentry AND the build enables it. The shipped decision is
+// pending, so the tests that expect a boot opt in through this mutable record
+// (the gate itself is proven in src/tests/lib/telemetry/).
+const decisionState = vi.hoisted(() => ({
+  current: { status: 'PENDING' } as { status: string; permitted?: string[] },
+}));
+
+vi.mock('@/lib/telemetry/telemetry-decision', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/lib/telemetry/telemetry-decision')>();
+  return {
+    ...actual,
+    get TELEMETRY_DECISION() {
+      return decisionState.current;
+    },
+  };
+});
+
 vi.mock('@sentry/browser', () => ({
   captureException: vi.fn(),
   init: vi.fn(),
@@ -20,6 +39,7 @@ import { initSentry, setSentryUser, clearSentryUser } from '@/lib/monitoring/sen
 
 beforeEach(() => {
   vi.clearAllMocks();
+  decisionState.current = { status: 'PENDING' };
 });
 
 // ------------------------------------------------------------------ initSentry
@@ -44,6 +64,8 @@ describe('initSentry', () => {
   });
 
   it('boots the SDK in DEV only when VITE_SENTRY_FORCE_DEV=true', async () => {
+    decisionState.current = { status: 'DECIDED', permitted: ['sentry'] };
+    vi.stubEnv('VITE_TELEMETRY_SENTRY_ENABLED', 'true');
     vi.stubEnv('VITE_SENTRY_DSN', 'https://abc123@o1.ingest.sentry.io/1');
     vi.stubEnv('VITE_SENTRY_FORCE_DEV', 'true');
     try {
@@ -58,7 +80,22 @@ describe('initSentry', () => {
     }
   });
 
+  it('does not boot even in forced DEV while the telemetry decision is pending', async () => {
+    vi.stubEnv('VITE_TELEMETRY_SENTRY_ENABLED', 'true');
+    vi.stubEnv('VITE_SENTRY_DSN', 'https://abc123@o1.ingest.sentry.io/1');
+    vi.stubEnv('VITE_SENTRY_FORCE_DEV', 'true');
+    try {
+      const Sentry = await import('@sentry/browser');
+      await initSentry();
+      expect(Sentry.init).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('never boots the SDK when the DSN is a placeholder', async () => {
+    decisionState.current = { status: 'DECIDED', permitted: ['sentry'] };
+    vi.stubEnv('VITE_TELEMETRY_SENTRY_ENABLED', 'true');
     vi.stubEnv('VITE_SENTRY_DSN', '<your-dsn-here>');
     vi.stubEnv('VITE_SENTRY_FORCE_DEV', 'true');
     try {

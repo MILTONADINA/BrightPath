@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { isTelemetryPermitted } from "@/lib/telemetry/telemetry-gate";
 
 interface CookiePreferences {
   necessary: boolean;
@@ -84,8 +85,9 @@ export function CookieConsent() {
       }
     }
 
-    // Initialize Sentry only if analytics consented
-    if (prefs.analytics && import.meta.env.PROD) {
+    // Initialize Sentry only if analytics consented AND the telemetry gate
+    // permits it (INV-SEC-029): consent narrows telemetry, it never widens it.
+    if (prefs.analytics && import.meta.env.PROD && isTelemetryPermitted('sentry')) {
       import('@/lib/monitoring/sentry').then(({ initSentry }) => {
         initSentry();
       });

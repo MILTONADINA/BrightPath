@@ -1,7 +1,12 @@
 /**
  * Content Security Policy Configuration
  * Provides strict CSP headers for production security
+ *
+ * INV-SEC-029: telemetry origins are never listed by hand. They come from the
+ * telemetry gate and appear only for providers the recorded owner decision
+ * permits, so this policy cannot admit an origin no initializer may use.
  */
+import { permittedTelemetryOrigins } from '@/lib/telemetry/telemetry-gate';
 
 export interface CSPDirectives {
   'default-src': string[];
@@ -39,7 +44,7 @@ export const PRODUCTION_CSP: CSPDirectives = {
     "'self'",
     "https://cdn.jsdelivr.net", // For external libraries if needed
     "https://js.stripe.com", // Stripe payments
-    "https://us-assets.i.posthog.com", // PostHog analytics
+    ...permittedTelemetryOrigins('script-src'), // INV-SEC-029: decision-gated
   ],
   'style-src': [
     "'self'",
@@ -62,10 +67,7 @@ export const PRODUCTION_CSP: CSPDirectives = {
     "https://brightpath-backend-delta.vercel.app", // BrightPath NestJS backend API
     "https://*.supabase.co", // Supabase Auth only; business data uses NestJS
     "https://api.stripe.com", // Stripe API
-    "https://sentry.io", // Error reporting
-    "https://*.sentry.io", // Error reporting
-    "https://us.i.posthog.com", // PostHog analytics ingest
-    "https://us-assets.i.posthog.com", // PostHog assets
+    ...permittedTelemetryOrigins('connect-src'), // INV-SEC-029: decision-gated
   ],
   'frame-src': [
     "'self'",

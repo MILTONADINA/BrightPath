@@ -15,6 +15,7 @@ import "./index.css";
 import App from "./App.tsx";
 import { setupGlobalErrorHandlers } from "./lib/error-handler/filters";
 import { activateWaitingServiceWorker } from "./lib/serviceWorker";
+import { isTelemetryPermitted } from "./lib/telemetry/telemetry-gate";
 
 // Setup global error handlers to suppress browser extension errors
 // Must be called before any other code runs
@@ -58,18 +59,25 @@ if (typeof crypto.randomUUID === "undefined") {
   };
 }
 
-// Optional monitoring SDKs are large. Do not download them when the matching
-// deployment key is absent; their own initializers retain the final guard.
+// Optional telemetry SDKs are large and transmit data. Do not download them when
+// the matching deployment key is absent, and never unless the telemetry gate
+// permits the provider (INV-SEC-029): the recorded owner decision AND an
+// explicit per-provider build flag. Each initializer re-checks the same gate, so
+// this entry point is never the only guard.
 if (import.meta.env.VITE_SENTRY_DSN) {
-  import("./lib/monitoring/sentry").then(({ initSentry }) => initSentry()).catch(() => {
-    // Sentry init failure must never crash the app
-  });
+  if (isTelemetryPermitted("sentry")) {
+    import("./lib/monitoring/sentry").then(({ initSentry }) => initSentry()).catch(() => {
+      // Sentry init failure must never crash the app
+    });
+  }
 }
 
 if (import.meta.env.VITE_POSTHOG_KEY) {
-  import("./lib/posthog").then(({ initPostHog }) => initPostHog()).catch(() => {
-    // PostHog init failure must never crash the app
-  });
+  if (isTelemetryPermitted("posthog")) {
+    import("./lib/posthog").then(({ initPostHog }) => initPostHog()).catch(() => {
+      // PostHog init failure must never crash the app
+    });
+  }
 }
 
 // Initialize Core Web Vitals monitoring

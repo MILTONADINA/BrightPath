@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { prodConsole } from '@/lib/production-logger';
+import { isTelemetryPermitted } from '@/lib/telemetry/telemetry-gate';
 
 interface Props {
   children: ReactNode;
@@ -56,6 +57,9 @@ class ErrorBoundaryComponent extends Component<Props, State> {
   }
 
   logErrorToService = (error: Error, errorInfo: ErrorInfo) => {
+    // INV-SEC-029: do not even load the Sentry SDK unless the telemetry gate
+    // permits it; with the gate closed there is nothing to forward to.
+    if (!isTelemetryPermitted('sentry')) return;
     // Forward to Sentry if initialised
     import('@/lib/monitoring/sentry')
       .then(({ captureSentryException }) => {

@@ -33,6 +33,7 @@ import {
 } from './file-binding.helper';
 import { resolveEvidenceLinks } from './file-evidence-links.helper';
 import { attachSubmissionEvidence } from '../assignments/assignment-evidence.helper';
+import { createMaterialWithFile } from '../lms/material-evidence.helper';
 
 // PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
 // PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20260929120000_file_ingest_lifecycle.sql
@@ -144,6 +145,29 @@ CREATE TABLE "public"."submission_files" (
     "uploaded_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "submission_files_pkey" PRIMARY KEY ("id")
+);
+-- Verbatim CREATE TABLE from the baseline (its FKs are separate ALTERs).
+CREATE TABLE "public"."course_materials" (
+    "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "tenant_id" UUID NOT NULL,
+    "organization_id" UUID NOT NULL,
+    "course_id" UUID,
+    "subject_id" UUID,
+    "class_id" UUID,
+    "material_type" VARCHAR(50) NOT NULL,
+    "title" VARCHAR(500) NOT NULL,
+    "description" TEXT,
+    "file_url" TEXT,
+    "external_url" TEXT,
+    "file_size_bytes" BIGINT,
+    "duration_seconds" INTEGER,
+    "uploaded_by" UUID NOT NULL,
+    "visibility" VARCHAR(50) DEFAULT 'students_only',
+    "display_order" INTEGER,
+    "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "course_materials_pkey" PRIMARY KEY ("id")
 );`;
 
 describePg(
@@ -162,7 +186,7 @@ describePg(
         adapter: new PrismaPg(pool, { schema: 'public' }),
       });
       await pool.query(
-        'DROP TABLE IF EXISTS public.submission_files, public.proof_evidence_rows, public.file_upload_intents, public.file_records, public.tenants CASCADE',
+        'DROP TABLE IF EXISTS public.course_materials, public.submission_files, public.proof_evidence_rows, public.file_upload_intents, public.file_records, public.tenants CASCADE',
       );
       await pool.query(APPLIED_DDL);
       await pool.query('INSERT INTO public.tenants (id) VALUES ($1), ($2)', [
@@ -188,7 +212,7 @@ describePg(
 
     afterAll(async () => {
       await pool?.query(
-        'DROP TABLE IF EXISTS public.submission_files, public.proof_evidence_rows, public.file_upload_intents, public.file_records, public.tenants CASCADE',
+        'DROP TABLE IF EXISTS public.course_materials, public.submission_files, public.proof_evidence_rows, public.file_upload_intents, public.file_records, public.tenants CASCADE',
       );
       await prisma?.$disconnect();
       await pool?.end();
@@ -900,6 +924,95 @@ describePg(
         entity_type: FileBindingType.ASSIGNMENT_SUBMISSION,
         entity_id: SUBMISSION_C,
       });
+    });
+
+    it('INV-STORAGE-006: concurrent material creates naming one file leave one material; the loser rolls back with its bind', async () => {
+      const ORG = '40000000-0000-4000-8000-000000000001';
+      const path = `${TENANT}/document/2026/${String(++n).padStart(4, '0')}.pdf`;
+      const upload = await confirm(path, '"etag-1"', FileCategory.DOCUMENT);
+      await runFileScan(deps(), upload as ScanRecord);
+      const noScan = { reconcileFile: jest.fn() };
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      let markHolding!: () => void;
+      const holding = new Promise<void>((resolve) => (markHolding = resolve));
+      // The first create is paused INSIDE its transaction right after its
+      // bind: its material row and binding exist but are uncommitted.
+      const gated = new Proxy(prisma, {
+        get(target, prop, receiver) {
+          if (prop !== '$transaction')
+            return Reflect.get(target, prop, receiver);
+          return (fn: (tx: unknown) => unknown, opts?: unknown) =>
+            target.$transaction(
+              async (tx) =>
+                fn(
+                  new Proxy(tx, {
+                    get(t, p, r) {
+                      if (p !== 'file_records') return Reflect.get(t, p, r);
+                      return {
+                        updateMany: async (args: never) => {
+                          const result = await t.file_records.updateMany(args);
+                          markHolding();
+                          await gate;
+                          return result;
+                        },
+                      };
+                    },
+                  }),
+                ),
+              opts as never,
+            );
+        },
+      });
+      const input = (title: string) => ({
+        tenantId: TENANT,
+        userId: UPLOADER,
+        fileId: upload.id,
+        data: {
+          tenant_id: TENANT,
+          organization_id: ORG,
+          uploaded_by: UPLOADER,
+          title,
+          material_type: 'document',
+        },
+      });
+      const first = createMaterialWithFile(gated as never, noScan, input('A'));
+      await holding;
+      const second = createMaterialWithFile(
+        prisma as never,
+        noScan,
+        input('B'),
+      );
+      await waitForLockWaiter();
+      release();
+      const [winner, loser] = await Promise.allSettled([first, second]);
+      expect(winner.status).toBe('fulfilled');
+      expect(loser).toMatchObject({
+        status: 'rejected',
+        reason: { code: 'FILE.ALREADY_ATTACHED' },
+      });
+      const won = (winner as PromiseFulfilledResult<{ id: string }>).value;
+      const rows = await pool.query(
+        'SELECT id, title, file_url FROM public.course_materials WHERE file_url = $1',
+        [path],
+      );
+      expect(rows.rows).toEqual([{ id: won.id, title: 'A', file_url: path }]);
+      expect(await state(upload.id)).toMatchObject({
+        entity_type: FileBindingType.COURSE_MATERIAL,
+        entity_id: won.id,
+      });
+      // A later replay (lost response) returns the winner, never a second row.
+      const replay = await createMaterialWithFile(
+        prisma as never,
+        noScan,
+        input('A-again'),
+      );
+      expect(replay.id).toBe(won.id);
+      const count = await pool.query(
+        'SELECT count(*)::int AS c FROM public.course_materials WHERE file_url = $1',
+        [path],
+      );
+      expect(count.rows[0].c).toBe(1);
     });
   },
 );

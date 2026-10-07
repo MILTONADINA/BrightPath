@@ -106,7 +106,8 @@ const storedDoc = {
   material_type: 'document',
   title: 'F0078 Algebra Notes',
   description: 'F0078 chapter one',
-  file_url: 'tenants/t1/materials/f0078-algebra.pdf',
+  file_url: null,
+  has_file: true,
   external_url: null,
   file_size_bytes: 2 * 1024 * 1024,
   duration_seconds: null,
@@ -126,6 +127,7 @@ const linkOnly = {
   title: 'F0078 Khan Video Link',
   material_type: 'link',
   file_url: null,
+  has_file: false,
   external_url: 'https://example.org/f0078',
   file_size_bytes: null,
 };
@@ -192,7 +194,7 @@ describe('CourseMaterialsTab against the real /lms/materials/detailed shape (F00
   });
 
   // ---- PRESERVATION ----
-  it('downloads a stored material with the mapped file_url and derived file name', () => {
+  it('downloads a stored material by id with the title as file name (no path, INV-STORAGE-006)', () => {
     materialsQuery.data = [storedDoc];
 
     wrap();
@@ -202,8 +204,7 @@ describe('CourseMaterialsTab against the real /lms/materials/detailed shape (F00
 
     expect(downloadMutate).toHaveBeenCalledWith({
       id: 'F0078-doc',
-      filePath: 'tenants/t1/materials/f0078-algebra.pdf',
-      fileName: 'f0078-algebra.pdf',
+      fileName: 'F0078 Algebra Notes',
     });
   });
 

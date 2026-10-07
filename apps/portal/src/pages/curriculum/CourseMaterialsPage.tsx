@@ -19,7 +19,7 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface CourseMaterial { id: string; title: string; description?: string | null; material_type?: string; file_url?: string | null; file_size_bytes?: number | null; category?: string; visibility?: 'public' | 'students_only' | 'draft'; download_count?: number; created_at: string }
+interface CourseMaterial { id: string; title: string; description?: string | null; material_type?: string; file_url?: string | null; has_file?: boolean; file_size_bytes?: number | null; category?: string; visibility?: 'public' | 'students_only' | 'draft'; download_count?: number; created_at: string }
 
 export default function CourseMaterialsPage() {
   const { data: materials, isLoading, error, } = useCourseMaterials();
@@ -46,8 +46,8 @@ export default function CourseMaterialsPage() {
   const published = typedMaterials.filter(m => m.visibility === 'students_only' || m.visibility === 'public');
   const totalDownloads = typedMaterials.reduce((s, m) => s + (m.download_count || 0), 0);
   const totalSize = typedMaterials.reduce((s, m) => s + (m.file_size_bytes || 0), 0);
-  // The wire shape carries file_url, not file_name; derive a display/download name.
-  const fileNameOf = (m: CourseMaterial) => (m.file_url ? m.file_url.split('/').pop() || m.title : m.title);
+  // INV-STORAGE-006: the backend never returns the stored key; the title labels the file.
+  const fileNameOf = (m: CourseMaterial) => m.title;
 
   const formatBytes = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`;
@@ -108,7 +108,7 @@ export default function CourseMaterialsPage() {
                     <TableCell sx={{ textAlign: 'center' }}>{m.download_count || 0}</TableCell>
                     <TableCell>{format(new Date(m.created_at), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Button size="sm" variant="outline" onClick={() => downloadMaterial.mutate({ id: m.id, filePath: m.file_url || '', fileName: fileNameOf(m) })}>
+                      <Button size="sm" variant="outline" disabled={!m.has_file} onClick={() => downloadMaterial.mutate({ id: m.id, fileName: fileNameOf(m) })}>
                         <DownloadIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </TableCell>

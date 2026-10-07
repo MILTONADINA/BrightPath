@@ -23,13 +23,6 @@ export async function fetchCourseMaterialsWithDetails(_tenantId?: string): Promi
   return data.map(m => ({ ...m, category: (m.material_type as CourseMaterialWithDetails['category']) || 'other', download_count: 0 }));
 }
 
-export async function uploadCourseMaterialFile(_tenantId: string, file: File): Promise<string> {
-  const formData = new FormData();
-  formData.append('file', file);
-  const { data } = await backendApi.post<{ url: string }>('/lms/materials/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
-  return data.url;
-}
-
 // ============================================================================
 // LEARNING PROGRESS
 // ============================================================================
@@ -54,7 +47,8 @@ export async function fetchLearningProgress(studentId: string, courseId?: string
 
 export interface CourseMaterialRecordInput {
   title: string; description?: string; material_type: CourseMaterial['material_type'];
-  file_url?: string; external_url?: string; course_id?: string; subject_id?: string;
+  /** INV-STORAGE-006: the caller's own confirmed upload, by opaque id — never a path or URL. */
+  file_id?: string; external_url?: string; course_id?: string; subject_id?: string;
   class_id?: string; visibility?: CourseMaterial['visibility'];
 }
 
@@ -74,8 +68,13 @@ export async function deleteCourseMaterialWithStorage(materialId: string): Promi
   await backendApi.delete(`/lms/materials/${materialId}`, { params: { deleteStorage: true } });
 }
 
-export async function downloadCourseMaterial(materialId: string, filePath?: string): Promise<string> {
-  const { data } = await backendApi.get<{ url: string }>(`/lms/materials/${materialId}/download`, { params: { filePath } });
+/**
+ * A short-lived capability for a material's stored file, minted only after the
+ * backend authorizes THIS material for the caller (staff in its school, or a
+ * learner it is published to). No client-side path is ever sent.
+ */
+export async function downloadCourseMaterial(materialId: string): Promise<string> {
+  const { data } = await backendApi.get<{ url: string }>(`/lms/materials/${materialId}/download`);
   return data.url;
 }
 

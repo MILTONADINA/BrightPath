@@ -4,7 +4,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { deleteFile, uploadFile } from "@/lib/services/storageService";
+import {
+  attachWhenReady,
+  deleteFile,
+  isFileNotReadyError,
+  uploadFile,
+} from "@/lib/services/storageService";
 import { backendApi } from "@/lib/backend-api";
 import {
   Dialog,
@@ -100,7 +105,9 @@ export function UploadMaterialDialog({
       }
 
       // Keep the file-record id so a metadata failure can be compensated.
-      const uploadedFile = await uploadFile(selectedFile, "document", "course");
+      // INV-STORAGE-006: confirm carries no entity binding; the material
+      // create below binds this opaque id once inspection made it usable.
+      const uploadedFile = await uploadFile(selectedFile, "document");
 
       // Insert material record via backend API.
       // tenant_id + uploaded_by are NOT sent: CreateCourseMaterialDto does not
@@ -112,24 +119,28 @@ export function UploadMaterialDialog({
         course_id: values.course_id,
         category: values.category,
         file_name: selectedFile.name,
-        file_path: uploadedFile.path,
+        file_id: uploadedFile.id,
         file_type: selectedFile.type,
         file_size: selectedFile.size,
         is_published: values.is_published,
       };
       const config = { headers: { "Idempotency-Key": `course-material:${uploadedFile.id}` } };
       try {
-        // A retry with the same durable key recovers a lost success response
-        // without creating a second material row.
-        try {
-          await backendApi.post("/course-materials", material, config);
-        } catch {
-          await backendApi.post("/course-materials", material, config);
-        }
+        await attachWhenReady(async () => {
+          // A retry recovers a lost success response without a second row:
+          // the backend replays onto the material this file is bound to.
+          try {
+            return await backendApi.post("/course-materials", material, config);
+          } catch (error) {
+            if (isFileNotReadyError(error)) throw error;
+            return backendApi.post("/course-materials", material, config);
+          }
+        });
       } catch (error) {
-        // Both idempotent finalize attempts failed: make the confirmed file
-        // reclaimable instead of leaving an active, unreachable record.
-        await deleteFile(uploadedFile.id);
+        // Both finalize attempts failed: make the confirmed file reclaimable
+        // instead of leaving an active, unreachable record. Best effort — the
+        // create's own failure is what the user must see.
+        await deleteFile(uploadedFile.id).catch(() => undefined);
         throw error;
       }
     },

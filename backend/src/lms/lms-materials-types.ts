@@ -12,7 +12,10 @@ export interface CourseMaterialWithDetails {
   material_type: string;
   title: string;
   description: string | null;
-  file_url: string | null;
+  /** Always null: the stored key never leaves the backend (INV-STORAGE-006). */
+  file_url: null;
+  /** A stored file exists — download it via GET /lms/materials/:id/download. */
+  has_file: boolean;
   external_url: string | null;
   file_size_bytes: number | null;
   duration_seconds: number | null;

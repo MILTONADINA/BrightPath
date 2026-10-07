@@ -119,23 +119,18 @@ const Materials = () => {
     setUploadedFile(null);
   };
 
+  // INV-STORAGE-006: a stored file is fetched by material id through the
+  // authorized download route; a hyperlink material opens as-is.
   const handleDownload = async (material: CourseMaterial) => {
-    if (material.file_path || material.storage_path) {
-      downloadMutation.mutate({
-        id: material.id,
-        filePath: material.file_path || material.storage_path || "",
-        fileName: material.file_name,
-      });
-    } else if (material.file_url) {
-      window.open(material.file_url, "_blank");
+    if (material.has_file) {
+      downloadMutation.mutate({ id: material.id, fileName: material.file_name });
+    } else if (material.external_url) {
+      window.open(material.external_url, "_blank", "noopener,noreferrer");
     }
   };
 
   const handleDelete = (material: CourseMaterial) => {
-    deleteMutation.mutate({
-      id: material.id,
-      filePath: material.file_path || material.storage_path || "",
-    });
+    deleteMutation.mutate({ id: material.id });
   };
 
   const isLoading = coursesLoading || materialsLoading;

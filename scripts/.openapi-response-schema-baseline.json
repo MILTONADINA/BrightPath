@@ -1388,7 +1388,6 @@
     "POST /api/v1/lms/forums 201 LmsForumsController_createForum",
     "POST /api/v1/lms/forums/{forumId}/posts 201 LmsForumsController_createPost",
     "POST /api/v1/lms/materials 201 LmsMaterialsCreateController_create",
-    "POST /api/v1/lms/materials/upload 200 LmsMaterialsCreateController_uploadFile",
     "POST /api/v1/lms/materials/{materialId}/progress 200 MaterialProgressController_track",
     "POST /api/v1/lms/offline/packs 201 OfflineController_create",
     "POST /api/v1/lms/offline/packs/{id}/download 201 OfflineController_download",

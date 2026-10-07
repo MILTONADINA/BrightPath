@@ -9,17 +9,18 @@ import {
   FileBinding,
   FileBindingType,
   FileReconciler,
-  keyHasCanonicalRecord,
   OwnedFileRequest,
   requireAttachableOwnedFile,
-  retireBoundEvidence,
 } from '../files/file-binding.helper';
 import {
   EvidenceState,
-  isLegacyEvidenceKey,
   resolveEvidenceLinks,
   SignEvidenceDownload,
 } from '../files/file-evidence-links.helper';
+import {
+  planEvidenceRemoval,
+  type EvidenceRemoval,
+} from '../files/file-evidence-removal.helper';
 import {
   type AttachmentStorageClient,
   removeAttachmentStorageObject,
@@ -264,34 +265,12 @@ export async function submissionEvidenceByParent(
   return grouped;
 }
 
-/**
- * What a delete may do with an attachment's bytes, decided inside the delete
- * transaction: `retired` — the bound canonical record was soft-deleted with
- * the row (the retention reaper owns the bytes); `purge-legacy` — no record
- * exists and the key has the retired writer's exact shape, so the caller
- * purges it fail-closed; `keep-bytes` — the key belongs to some other record
- * or has an unknown shape, and its bytes MUST NOT be purged from here.
- */
-export type EvidenceRemoval = 'retired' | 'purge-legacy' | 'keep-bytes';
-
-export async function planEvidenceRemoval(
-  tx: Pick<Prisma.TransactionClient, 'file_records'>,
-  input: {
-    tenantId: string;
-    key: string | null | undefined;
-    binding: FileBinding;
-    legacyPrefix: string;
-  },
-): Promise<EvidenceRemoval> {
-  if (await retireBoundEvidence(tx, input)) return 'retired';
-  if (!input.key) return 'keep-bytes';
-  if (await keyHasCanonicalRecord(tx, input.tenantId, input.key)) {
-    return 'keep-bytes';
-  }
-  return isLegacyEvidenceKey(input.key, input.tenantId, input.legacyPrefix)
-    ? 'purge-legacy'
-    : 'keep-bytes';
-}
+// The generic delete planner lives with the canonical file lifecycle; it is
+// re-exported here so assignment callers keep one import site.
+export {
+  planEvidenceRemoval,
+  type EvidenceRemoval,
+} from '../files/file-evidence-removal.helper';
 
 /** Grep-able marker: a deleted attachment's bytes were deliberately kept. */
 export const ATTACHMENT_BYTES_KEPT_MARKER = 'ATTACHMENT_BYTES_KEPT';

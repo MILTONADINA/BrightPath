@@ -18,8 +18,13 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
 const storageMocks = vi.hoisted(() => ({
-  uploadFile: vi.fn().mockResolvedValue({ id: 'file-tagged-009', path: 'mock/path' }),
+  // INV-STORAGE-006: the confirmed record carries no provider path.
+  uploadFile: vi.fn().mockResolvedValue({ id: 'file-tagged-009' }),
   deleteFile: vi.fn().mockResolvedValue(undefined),
+  attachWhenReady: (attach: () => Promise<unknown>) => attach(),
+  isFileNotReadyError: (error: unknown) =>
+    (error as { response?: { data?: { error?: { code?: string } } } })?.response?.data?.error
+      ?.code === 'FILE.NOT_READY',
 }));
 vi.mock('@/lib/services/storageService', () => storageMocks);
 
@@ -186,10 +191,13 @@ describe('UploadMaterialDialog', () => {
         course_id: 'course-1',
         category: expect.anything(),
         file_name: 'note.pdf',
-        file_path: 'mock/path',
+        file_id: 'file-tagged-009',
         file_type: 'application/pdf',
         is_published: expect.anything(),
       });
+      expect(body).not.toHaveProperty('file_path');
+      // Confirm carried no entity binding — the create binds the opaque id.
+      expect(storageMocks.uploadFile).toHaveBeenCalledWith(expect.any(File), 'document');
     });
 
     it('retries metadata finalize with one idempotency key after a lost response', async () => {

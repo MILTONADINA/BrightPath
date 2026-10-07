@@ -14,6 +14,8 @@ vi.mock('@/lib/storage/storageService', () => ({
   confirmUpload: vi.fn(),
   getFile: vi.fn(),
   deleteFile: vi.fn(),
+  attachWhenReady: vi.fn(),
+  isFileNotReadyError: vi.fn(),
 }));
 
 import {
@@ -56,10 +58,9 @@ describe('storageService (services re-export)', () => {
   });
 
   describe('uploadCourseMaterial', () => {
-    it('calls uploadFile with document category and course entity type', async () => {
+    it('uploads as a document with no entity binding and returns the opaque file id (INV-STORAGE-006)', async () => {
       const fakeRecord = {
         id: 'file-1',
-        path: 'uploads/course/doc.pdf',
         fileName: 'doc.pdf',
         category: 'document',
         mimeType: 'application/pdf',
@@ -73,13 +74,12 @@ describe('storageService (services re-export)', () => {
       const file = new File(['content'], 'doc.pdf', { type: 'application/pdf' });
       const result = await uploadCourseMaterial('tenant-1', file);
 
-      expect(mockUploadFile).toHaveBeenCalledWith(file, 'document', 'course', undefined);
-      expect(result.filePath).toBe('uploads/course/doc.pdf');
-      expect(result.fileName).toBe('doc.pdf');
+      expect(mockUploadFile).toHaveBeenCalledWith(file, 'document');
+      expect(result).toEqual({ fileId: 'file-1', fileName: 'doc.pdf' });
     });
 
     it('ignores the tenantId parameter (server-side enforcement)', async () => {
-      const fakeRecord = { path: 'path/to/file', fileName: 'file.pdf' };
+      const fakeRecord = { id: 'file-2', fileName: 'file.pdf' };
       mockUploadFile.mockResolvedValue(fakeRecord);
 
       const file = new File(['x'], 'file.pdf', { type: 'application/pdf' });

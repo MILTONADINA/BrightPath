@@ -13,9 +13,12 @@ vi.mock('@/lib/api/lms', () => ({
 // The upload flow now mirrors the hardened UploadMaterialDialog: it uploads via
 // storageService (served presigned-URL flow) then POSTs the record to the served
 // /course-materials route — NOT the unserved /lms/materials* routes.
-const uploadCourseMaterialMock = vi.fn().mockResolvedValue({ filePath: 'path/to/file', fileName: 'notes.pdf' });
+const uploadCourseMaterialMock = vi.fn().mockResolvedValue({ fileId: 'file-1', fileName: 'notes.pdf' });
 vi.mock('@/lib/services/storageService', () => ({
   uploadCourseMaterial: (...args: unknown[]) => uploadCourseMaterialMock(...args),
+  // INV-STORAGE-006: run the attach once (FILE.NOT_READY handling is unit
+  // tested in storageService.test.ts).
+  attachWhenReady: (attach: () => Promise<unknown>) => attach(),
 }));
 
 const backendPostMock = vi.fn().mockResolvedValue({ data: { id: 'mat-1' } });
@@ -120,10 +123,14 @@ describe('useUploadCourseMaterial', () => {
       course_id: 'c1',
       category: 'document',
       file_name: 'notes.pdf',
-      file_path: 'path/to/file',
+      file_id: 'file-1',
       file_type: 'application/pdf',
       is_published: true,
     }));
+    // INV-STORAGE-006: never a provider path in the create body.
+    const body = backendPostMock.mock.calls[0][1] as Record<string, unknown>;
+    expect(body).not.toHaveProperty('file_path');
+    expect(body).not.toHaveProperty('file_url');
   });
 });
 

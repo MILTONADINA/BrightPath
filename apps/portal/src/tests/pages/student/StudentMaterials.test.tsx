@@ -11,7 +11,14 @@ const h = vi.hoisted(() => ({
     getCourseMaterials: vi.fn(),
     getSignedUrl: vi.fn(),
   },
+  downloadCourseMaterial: vi.fn(),
+  listProps: null as null | { onDownload: (material: unknown) => Promise<void> },
 }));
+
+vi.mock('@/lib/api/lms', () => ({
+  downloadCourseMaterial: (...args: unknown[]) => h.downloadCourseMaterial(...args),
+}));
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -76,7 +83,10 @@ vi.mock('@/components/shared/PageHeader', () => ({
 }));
 
 vi.mock('@/pages/student/StudentMaterialsList', () => ({
-  StudentMaterialsList: (props: any) => <div data-testid="StudentMaterialsList">{props.children || 'StudentMaterialsList'}</div>
+  StudentMaterialsList: (props: any) => {
+    h.listProps = props;
+    return <div data-testid="StudentMaterialsList">{props.children || 'StudentMaterialsList'}</div>;
+  },
 }));
 
 import StudentMaterials from '@/pages/student/StudentMaterials';
@@ -117,5 +127,34 @@ describe('StudentMaterials', () => {
     const { findByTestId, queryByTestId } = wrap(<StudentMaterials />);
     expect(await findByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
     expect(queryByTestId('StudentMaterialsList')).toBeNull();
+  });
+
+  describe('download (INV-STORAGE-006)', () => {
+    it('fetches a stored file through the authorized backend route by material id', async () => {
+      h.downloadCourseMaterial.mockReset().mockResolvedValue('https://signed.example/m1');
+      const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      const { findByTestId } = wrap(<StudentMaterials />);
+      await findByTestId('StudentMaterialsList');
+      await h.listProps!.onDownload({ id: 'm1', has_file: true, file_name: 'Notes' });
+      expect(h.downloadCourseMaterial).toHaveBeenCalledWith('m1');
+      expect(openSpy).toHaveBeenCalledWith('https://signed.example/m1', '_blank', 'noopener,noreferrer');
+      expect(h.service.getSignedUrl).not.toHaveBeenCalled();
+      openSpy.mockRestore();
+    });
+
+    it('opens a hyperlink material as-is without asking the backend for a file', async () => {
+      h.downloadCourseMaterial.mockReset();
+      const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      const { findByTestId } = wrap(<StudentMaterials />);
+      await findByTestId('StudentMaterialsList');
+      await h.listProps!.onDownload({
+        id: 'm2',
+        has_file: false,
+        external_url: 'https://www.youtube.com/watch?v=x',
+      });
+      expect(h.downloadCourseMaterial).not.toHaveBeenCalled();
+      expect(openSpy).toHaveBeenCalledWith('https://www.youtube.com/watch?v=x', '_blank', 'noopener,noreferrer');
+      openSpy.mockRestore();
+    });
   });
 });

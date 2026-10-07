@@ -14,11 +14,13 @@ import { MATERIAL_TYPES } from '../../lms/dto/create-course-material.dto';
 
 /**
  * Body the portal's "Upload material" dialog sends to POST /course-materials.
- * The storage upload happens client-side; this records the metadata row.
+ * The bytes go through the canonical upload lifecycle first; this records the
+ * metadata row and binds the caller's own usable upload by opaque `file_id`
+ * (INV-STORAGE-006) — a storage path or URL is never accepted as evidence.
  * `tenant_id` / `uploaded_by` in the body are IGNORED — both are derived from
  * the caller's JWT in the service.
- * The qualified name prevents Swagger from replacing these category/file_path
- * fields with the LMS route's material_type/file_url contract.
+ * The qualified name prevents Swagger from replacing these category/file_id
+ * fields with the LMS route's material_type contract.
  */
 export class AcademicCreateCourseMaterialDto {
   @ApiProperty({ description: 'Material title' })
@@ -55,10 +57,16 @@ export class AcademicCreateCourseMaterialDto {
   @MaxLength(50)
   category?: (typeof MATERIAL_TYPES)[number];
 
-  @ApiPropertyOptional({ description: 'Stored file path / URL' })
-  @IsString()
+  @ApiPropertyOptional({
+    description:
+      "Opaque id of the caller's own confirmed `document` upload " +
+      '(POST /files/confirm). It must be usable; FILE.NOT_READY (409) is ' +
+      'retryable. Paths and URLs are not accepted.',
+    format: 'uuid',
+  })
+  @IsUUID('4')
   @IsOptional()
-  file_path?: string;
+  file_id?: string;
 
   @ApiPropertyOptional({ description: 'External URL (for link materials)' })
   @IsString()

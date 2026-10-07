@@ -6,7 +6,10 @@
  */
 
 import { backendApi } from '../backendApi';
-import { uploadCourseMaterial as uploadCourseMaterialFile } from '@/lib/services/storageService';
+import {
+  attachWhenReady,
+  uploadCourseMaterial as uploadCourseMaterialFile,
+} from '@/lib/services/storageService';
 import type { TeacherMaterial } from './core';
 
 export interface TeacherCourse {
@@ -79,19 +82,22 @@ export async function deleteCourseMaterial(params: DeleteMaterialParams): Promis
  */
 export async function uploadCourseMaterial(params: UploadMaterialParams): Promise<UploadMaterialResult> {
   const { file, metadata } = params;
-  const { filePath } = await uploadCourseMaterialFile('', file);
+  const { fileId } = await uploadCourseMaterialFile('', file);
 
-  const { data } = await backendApi.post<UploadMaterialResult>('/course-materials', {
-    title: metadata.title,
-    description: metadata.description || undefined,
-    course_id: metadata.course_id || undefined,
-    class_id: metadata.class_id || undefined,
-    category: metadata.category,
-    file_name: file.name,
-    file_path: filePath,
-    file_type: file.type,
-    file_size: file.size,
-    is_published: metadata.is_published,
-  });
+  // INV-STORAGE-006: bind the opaque file id (FILE.NOT_READY is retried).
+  const { data } = await attachWhenReady(() =>
+    backendApi.post<UploadMaterialResult>('/course-materials', {
+      title: metadata.title,
+      description: metadata.description || undefined,
+      course_id: metadata.course_id || undefined,
+      class_id: metadata.class_id || undefined,
+      category: metadata.category,
+      file_name: file.name,
+      file_id: fileId,
+      file_type: file.type,
+      file_size: file.size,
+      is_published: metadata.is_published,
+    }),
+  );
   return data;
 }

@@ -19,7 +19,10 @@ export interface CourseMaterial {
   id: string; tenant_id: string; organization_id: string; course_id?: string | null;
   subject_id?: string | null; class_id?: string | null; title: string;
   description?: string | null; material_type: CourseMaterialType;
+  /** Always null from the backend: the stored key never leaves it (INV-STORAGE-006). */
   file_url?: string | null; external_url?: string | null; file_size_bytes?: number | null;
+  /** A stored file exists — fetch a capability via downloadCourseMaterial(id). */
+  has_file?: boolean;
   duration_seconds?: number | null; uploaded_by: string;
   visibility: 'public' | 'students_only' | 'draft'; display_order?: number | null;
   created_at: string; updated_at: string;

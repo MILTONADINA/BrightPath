@@ -81,8 +81,10 @@ export interface CourseMaterial {
   file_name: string;
   file_type: string;
   file_size: number;
-  file_url?: string;
-  storage_path?: string;
+  /** INV-STORAGE-006: a stored file exists (download it by material id). */
+  has_file?: boolean;
+  /** A hyperlink material (content, never uploaded evidence). */
+  external_url?: string;
   description?: string;
   created_at: string;
   course?: {
@@ -210,7 +212,8 @@ export const studentPortalService = {
       title: string;
       material_type: string;
       file_size_bytes?: number | null;
-      file_url?: string | null;
+      has_file?: boolean;
+      external_url?: string | null;
       description?: string | null;
       created_at: string;
       course_id?: string | null;
@@ -223,7 +226,8 @@ export const studentPortalService = {
       file_name: material.title,
       file_type: material.material_type,
       file_size: material.file_size_bytes ?? 0,
-      file_url: material.file_url ?? undefined,
+      has_file: material.has_file === true,
+      external_url: material.external_url ?? undefined,
       description: material.description ?? undefined,
       created_at: material.created_at,
       course: material.course_id && material.courses

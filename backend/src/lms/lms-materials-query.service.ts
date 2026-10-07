@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
 import { materialAccessWhereForCaller } from './lms-material-access.helper';
+import { materialFileFields } from './material-evidence.helper';
 import {
   MATERIAL_DETAIL_CAP,
   MATERIAL_PAGE_CAP,
@@ -64,8 +65,8 @@ export class LmsMaterialsQueryService {
       material_type: m.material_type,
       title: m.title,
       description: m.description,
-      file_url: m.file_url,
-      external_url: m.external_url,
+      // INV-STORAGE-006: whether a file exists, never the stored key.
+      ...materialFileFields(m),
       // BigInt → number (JSON can't serialize BigInt).
       file_size_bytes:
         m.file_size_bytes == null ? null : Number(m.file_size_bytes),
@@ -109,7 +110,9 @@ export class LmsMaterialsQueryService {
       orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],
       take: MATERIAL_PAGE_CAP,
     });
-    return warnIfCapped(rows, MATERIAL_PAGE_CAP, 'listRawForClass');
+    return warnIfCapped(rows, MATERIAL_PAGE_CAP, 'listRawForClass').map(
+      (row) => ({ ...row, ...materialFileFields(row) }),
+    );
   }
 
   // Raw rows for a set of courses, gated for non-staff (enrolled class +
@@ -141,6 +144,8 @@ export class LmsMaterialsQueryService {
       orderBy: [{ course_id: 'asc' }, { display_order: 'asc' }],
       take: MATERIAL_PAGE_CAP,
     });
-    return warnIfCapped(rows, MATERIAL_PAGE_CAP, 'listRawForCourses');
+    return warnIfCapped(rows, MATERIAL_PAGE_CAP, 'listRawForCourses').map(
+      (row) => ({ ...row, ...materialFileFields(row) }),
+    );
   }
 }

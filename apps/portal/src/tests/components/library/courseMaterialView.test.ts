@@ -26,7 +26,9 @@ const backendRow = {
   material_type: 'document' as const,
   title: 'F0078 Algebra Notes',
   description: 'F0078 chapter one',
-  file_url: 'tenants/t1/materials/f0078-algebra.pdf',
+  // INV-STORAGE-006: the backend sends has_file and never the stored key.
+  file_url: null,
+  has_file: true,
   external_url: null,
   file_size_bytes: 2 * 1024 * 1024,
   duration_seconds: null,
@@ -39,14 +41,15 @@ const backendRow = {
 };
 
 describe('toCourseMaterialView (F0078)', () => {
-  it('maps material_type, file_size_bytes, file_url and visibility explicitly', () => {
+  it('maps material_type, file_size_bytes, has_file and visibility explicitly', () => {
     const view = toCourseMaterialView(backendRow);
 
     expect(view.materialType).toBe('document');
     expect(view.typeLabel).toBe('Document');
     expect(view.sizeLabel).toBe('2.00 MB');
-    expect(view.filePath).toBe('tenants/t1/materials/f0078-algebra.pdf');
-    expect(view.fileName).toBe('f0078-algebra.pdf');
+    expect(view.hasFile).toBe(true);
+    expect(view.fileName).toBe('F0078 Algebra Notes');
+    expect(Object.values(view)).not.toContain('tenants/t1/materials/f0078-algebra.pdf');
     expect(view.isPublished).toBe(true);
     expect(view.courseName).toBe('F0078 Mathematics');
     expect(view.createdAt?.toISOString()).toBe('2026-02-03T10:00:00.000Z');
@@ -71,11 +74,12 @@ describe('toCourseMaterialView (F0078)', () => {
       ...backendRow,
       material_type: 'link',
       file_url: null,
+      has_file: false,
       external_url: 'https://example.org/f0078',
       file_size_bytes: null,
     });
 
-    expect(view.filePath).toBeNull();
+    expect(view.hasFile).toBe(false);
     expect(view.externalUrl).toBe('https://example.org/f0078');
     expect(view.typeLabel).toBe('Link');
     // A missing byte count must not render as a real size.

@@ -52,11 +52,19 @@ export class CreateCourseMaterialDto {
   @IsIn(MATERIAL_TYPES)
   material_type!: (typeof MATERIAL_TYPES)[number];
 
-  @ApiPropertyOptional()
+  /**
+   * INV-STORAGE-006: the caller's own confirmed `document` upload, by opaque
+   * id. A storage path or URL is never accepted as uploaded evidence; a
+   * hyperlink belongs in `external_url`.
+   */
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      "Opaque id of the caller's own usable upload (POST /files/confirm)",
+  })
   @IsOptional()
-  @IsString()
-  @MaxLength(2048)
-  file_url?: string;
+  @IsUUID('4')
+  file_id?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

@@ -4704,7 +4704,8 @@ to that resource — or, for a record confirmed before binding existed, unbound
 and uploaded by the business row's own uploader — and MUST NOT return the
 provider path. A stored locator with no canonical record at all MAY be served
 only as legacy, when it is exactly the key shape the retired server writer
-produced for that tenant and resource, tagged with the legacy policy version;
+produced for that tenant (and for that resource wherever the writer's shape
+named one), tagged with the legacy policy version;
 any other locator MUST be refused, and a byte purge MUST NOT be applied to a
 locator outside that legacy shape. A domain delete MUST retire the bound
 record in the same transaction that removes the business row. External
@@ -4739,6 +4740,13 @@ any object in the tenant.
 `backend/src/assignments/assignment-file-uploads.controller.spec.ts`,
 `backend/src/assignments/assignment-files.service.spec.ts`,
 `backend/src/assignments/assignment-submissions-read.service.spec.ts`,
+`backend/src/lms/material-evidence.helper.spec.ts`,
+`backend/src/lms/lms-materials-create.service.spec.ts`,
+`backend/src/lms/lms-materials-create.controller.spec.ts`,
+`backend/src/lms/lms-materials-write.controller.spec.ts`,
+`backend/src/lms/lms-materials.controller.spec.ts`,
+`backend/src/academic/course-materials.service.spec.ts`,
+`backend/src/academic/course-materials-write.controller.spec.ts`,
 `apps/portal/src/tests/lib/storage/storageService.test.ts`,
 `apps/portal/src/tests/lib/api/assignments.test.ts` and the real-PostgreSQL
 suite `backend/src/files/file-ingest-lifecycle.postgres.integration.spec.ts`.

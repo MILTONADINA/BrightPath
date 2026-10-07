@@ -179,6 +179,15 @@ the server, and knowing a URL does not bypass that.
 `BP-NATIVE-DISTRIBUTION-001`) are `N/A` candidates for a portal-only profile;
 each still needs its decision receipt.
 
+These 31 controls carry 239 `PENDING` cells (groups C1 to C5 in the
+[subset review brief](FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW.md#the-control-prerequisites-and-their-pending-cells)).
+Whether they belong to the D6 subset is open
+([OWNER-DOC-001](../owner-decisions/OWNER-DOC-001.md) question 4). The
+recommended wide reading puts 216 of those cells into the LB-06 review beside
+list A's 72, and 23 more if list B enables files or exports. The pilot outcome
+hypothesis `BP-PILOT-OUTCOME-001` (`ROADMAP_CANDIDATE`) is not referenced,
+because this release claims no outcome.
+
 ## 4. Surface
 
 - **Portal only.** Staff use the web portal in a browser. Native apps are not
@@ -288,9 +297,13 @@ disabled admissions chain, so this gap blocks the profile.
 Each item is a census blocker with its own owner or lane:
 
 1. Owner approval of this profile after the independent subset review (LB-06),
-   with every `PENDING` cell in list A (and any list B row the owner enables)
-   settled, and the ladder wording decided
-   ([OWNER-DOC-001](../owner-decisions/OWNER-DOC-001.md)).
+   with every `PENDING` cell in the review subject settled, and the subset
+   reading and the ladder wording decided
+   ([OWNER-DOC-001](../owner-decisions/OWNER-DOC-001.md) questions 3 and 4).
+   Before any list B row's own cells, the subject holds 288 cells under the
+   recommended wide reading (list A plus the referenced control prerequisites),
+   311 if list B enables files or exports, and 72 under the narrow reading
+   (list A only). Each list B row the owner enables adds its own cells.
 2. School policy values (LB-07), the legal matrix and agreement (LB-08), the
    first school (LB-04).
 3. The ADR-007 runtime envelope and operation catalogue (LB-09), the trust

@@ -1,0 +1,30 @@
+status	path	route
+M	.claude/semgrep/brightpath-invariants.yml	NO-ROUTE (rejected by the PR contract, not in the signed root)
+M	.github/workflows/ci-comprehensive.yml	maintenance-only
+M	docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md	either (PR or maintenance)
+M	scripts/.openapi-response-schema-baseline.json	maintenance-only
+M	scripts/.spec-falsifiability-baseline	maintenance-only
+M	scripts/.spec-unenforced-baseline	maintenance-only
+M	scripts/check-e2e-prerequisites.ts	maintenance-only
+M	scripts/check-release-authority-readiness.mjs	maintenance-only
+M	scripts/check-role-rank-gates.mjs	maintenance-only
+M	scripts/ci-local-gates.sh	maintenance-only
+M	scripts/masterpiece/reachable_files.json	maintenance-only
+A	scripts/ops/restore-rehearsal-core.mjs	maintenance-only
+A	scripts/ops/restore-rehearsal-run.mjs	maintenance-only
+A	scripts/ops/restore-rehearsal-runner.mjs	maintenance-only
+A	scripts/ops/restore-rehearsal-synthetic.mjs	maintenance-only
+A	scripts/ops/restore-rehearsal-verify.mjs	maintenance-only
+A	scripts/ops/restore-rehearsal.mjs	maintenance-only
+A	scripts/ops/restore-rehearsal.test.mjs	maintenance-only
+A	scripts/ops/staging-smoke-guard.test.mjs	maintenance-only
+M	scripts/portal-typecheck-baseline.test.mjs	maintenance-only
+A	scripts/release-authority/operation-catalogue.mjs	maintenance-only
+A	scripts/release-authority/operation-catalogue.test.mjs	maintenance-only
+M	scripts/run-load-tests.sh	maintenance-only
+M	scripts/run-r124-finance-postgres-regression.sh	maintenance-only
+M	scripts/security-audit.sh	maintenance-only
+M	scripts/security/api-probe.sh	maintenance-only
+M	scripts/security/header-audit.sh	maintenance-only
+M	scripts/setup_admin_dashboard.mjs	maintenance-only
+M	scripts/verify_rpc.mjs	maintenance-only

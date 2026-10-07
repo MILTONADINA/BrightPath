@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
   PRODUCTION_APPLICATION_HOSTS,
@@ -68,6 +72,66 @@ describe('production identifier detector (INV-SEC-029)', () => {
     assert.equal(inHostScope('apps/portal/e2e/security.spec.ts'), true);
     assert.equal(inHostScope('supabase/functions/_shared/cors.ts'), false);
     assert.deepEqual(applicableKinds('docs/x.md'), []);
+  });
+
+  it('covers backend operator scripts but not backend application source', () => {
+    for (const path of ['backend/scripts/fix_role_curl.sh', 'backend/fix_user_roles.mjs', 'backend/verify_signup.ts']) {
+      assert.equal(inHostScope(path), true, path);
+      assert.deepEqual(applicableKinds(path), ['project-ref', 'publishable-key', 'jwt-ref', 'application-host'], path);
+    }
+    for (const path of ['backend/src/app-setup.ts', 'backend/prisma/seed.ts', 'backend/test/app.e2e-spec.ts']) {
+      assert.equal(inHostScope(path), false, path);
+      assert.equal(inStrongScope(path), true, path);
+    }
+  });
+});
+
+describe('repository scan sees a file before it is committed and skips ignored files (INV-SEC-029)', () => {
+  function withFixtureRepo(run: (root: string, git: (...args: string[]) => void) => void): void {
+    const root = mkdtempSync(join(tmpdir(), 'inv-sec-029-scan-'));
+    const git = (...args: string[]): void => {
+      execFileSync('git', ['-c', 'user.email=scan@example.test', '-c', 'user.name=scan', ...args], {
+        cwd: root,
+        stdio: 'ignore',
+      });
+    };
+    try {
+      git('init', '-q');
+      run(root, git);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  it('flags a committed and an untracked tool that name the live project, so a new file is judged before it is committed', () => {
+    withFixtureRepo((root, git) => {
+      mkdirSync(join(root, 'scripts'));
+      writeFileSync(join(root, 'scripts', 'committed.mjs'), `export const target = 'https://${REF}.supabase.co';\n`);
+      writeFileSync(join(root, 'scripts', 'clean.mjs'), 'export const target = process.env.TARGET;\n');
+      git('add', '.');
+      git('commit', '-q', '-m', 'fixture');
+      writeFileSync(
+        join(root, 'scripts', 'untracked.mjs'),
+        `const target = process.env.TARGET || 'https://${REF}.supabase.co';\n`,
+      );
+      const scan = scanTrackedTree(root);
+      assert.equal(scan.listedFiles, 3);
+      assert.deepEqual([...scan.hits.keys()].sort(), ['scripts/committed.mjs', 'scripts/untracked.mjs']);
+      assert.deepEqual(scan.hits.get('scripts/untracked.mjs'), ['project-ref']);
+    });
+  });
+
+  it('leaves ignored files alone, so build output and local scratch are not read as tools', () => {
+    withFixtureRepo((root, git) => {
+      mkdirSync(join(root, 'scripts'));
+      writeFileSync(join(root, '.gitignore'), 'scripts/ignored.mjs\n');
+      git('add', '.gitignore');
+      git('commit', '-q', '-m', 'fixture');
+      writeFileSync(join(root, 'scripts', 'ignored.mjs'), `const target = 'https://${REF}.supabase.co';\n`);
+      const scan = scanTrackedTree(root);
+      assert.equal(scan.listedFiles, 1);
+      assert.deepEqual([...scan.hits], []);
+    });
   });
 });
 

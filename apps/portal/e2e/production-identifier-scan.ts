@@ -14,8 +14,13 @@
  *  - APPLICATION hosts (the live portal, API and marketing hosts) are legitimate
  *    in deployment and CORS configuration, so they are searched only where a
  *    suite, request collection or operator tool is configured: the E2E tree,
- *    load tests, API client collections, scripts, workflows and the tracked
- *    developer environment.
+ *    load tests, API client collections, scripts (root and backend operator
+ *    scripts), workflows and the tracked developer environment.
+ *
+ * Application SOURCE is deliberately outside the host scope (backend/src, the
+ * portal, the Flutter app): a deployed host there is configuration the product
+ * ships, not a tool default. The Flutter app's API and portal base-URL defaults
+ * are therefore not seen by this scan; INV-SEC-029 records them under Limits.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -60,11 +65,16 @@ const HOST_SCOPE_PREFIXES = [
   '.lighthouserc.json',
   'apps/portal/e2e/',
   'apps/portal/playwright.config.ts',
+  'backend/scripts/',
   'bruno/',
   'k6/',
   'load-tests/',
   'scripts/',
 ];
+// Operator scripts that sit directly under backend/ (fix_user_roles.mjs and its
+// siblings) are beside, not inside, the application source in backend/src, so
+// they are matched by shape rather than by prefix.
+const HOST_SCOPE_PATTERNS = [/^backend\/[^/]+\.(?:mjs|cjs|js|ts|sh|py)$/];
 const MAX_SCANNED_BYTES = 2_000_000;
 
 export function inStrongScope(path: string): boolean {
@@ -74,8 +84,9 @@ export function inStrongScope(path: string): boolean {
 
 export function inHostScope(path: string): boolean {
   if (!inStrongScope(path)) return false;
-  return HOST_SCOPE_PREFIXES.some((prefix) =>
-    prefix === '.env' ? path === '.env' : path.startsWith(prefix),
+  return (
+    HOST_SCOPE_PREFIXES.some((prefix) => (prefix === '.env' ? path === '.env' : path.startsWith(prefix))) ||
+    HOST_SCOPE_PATTERNS.some((pattern) => pattern.test(path))
   );
 }
 

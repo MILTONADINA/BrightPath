@@ -36,7 +36,6 @@ import {
   RehearsalError,
   runCommand,
   sqlStream,
-  stopIfStopped,
   Supervisor,
 } from './restore-rehearsal-runner.mjs';
 import { VerifyError, verifyTarget } from './restore-rehearsal-verify.mjs';
@@ -276,8 +275,9 @@ export async function rehearse(options, ctx = {}) {
         );
       }
 
+      // No explicit stop check here on purpose: the first verification query goes
+      // through runCommand, whose guard is then the only thing that stops it.
       const verifyMark = performance.now();
-      stopIfStopped(supervisor);
       const verified = await verifyTarget((name, query) => docker.query(target, name, query), {
         schemas: options.schemas,
         sentinels: options.sentinels,

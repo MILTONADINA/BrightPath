@@ -31,9 +31,9 @@ export interface UploadUrlResponse {
   expiresIn: number;
 }
 
+/** A confirmed upload. INV-STORAGE-005: the provider path is never sent. */
 export interface FileRecord {
   id: string;
-  path: string;
   category: FileCategory;
   fileName: string;
   mimeType: string;

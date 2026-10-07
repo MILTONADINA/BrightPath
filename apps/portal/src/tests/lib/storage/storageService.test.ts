@@ -44,7 +44,6 @@ const FAKE_UPLOAD_URL_RESPONSE: UploadUrlResponse = {
 
 const FAKE_FILE_RECORD: FileRecord = {
   id: 'file-1',
-  path: 'uploads/doc.pdf',
   category: 'document',
   fileName: 'doc.pdf',
   mimeType: 'application/pdf',

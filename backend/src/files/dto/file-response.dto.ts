@@ -4,6 +4,9 @@ import { FileIngestState } from '../file-ingest-state';
 
 /**
  * Response DTO representing a file record stored in the database.
+ *
+ * INV-STORAGE-005: the provider object path is server-internal and is never
+ * part of a client response; clients hold the opaque `id`.
  */
 export class FileResponseDto {
   @ApiProperty({
@@ -17,12 +20,6 @@ export class FileResponseDto {
     example: 'tenant-abc-123',
   })
   tenantId!: string;
-
-  @ApiProperty({
-    description: 'Storage path within Supabase Storage',
-    example: 'tenant-123/avatar/2026/abc-def.jpg',
-  })
-  path!: string;
 
   @ApiProperty({
     description: 'Original filename as provided by the uploader',

@@ -1009,7 +1009,9 @@ describe('FilesService', () => {
         'application/octet-stream',
         0,
       );
-      expect(confirmed.path).toBe('tenant-1/doc/2026/uuid.pdf');
+      // The server-chosen path is stored, never returned (INV-STORAGE-005).
+      expect(rows.get(confirmed.id)!.path).toBe('tenant-1/doc/2026/uuid.pdf');
+      expect(confirmed).not.toHaveProperty('path');
       expect(confirmed.ingestState).toBe('quarantined');
       // A replay by the same id returns the same row, not a second one.
       const replay = await service.confirmUpload(
@@ -1055,7 +1057,7 @@ describe('FilesService', () => {
       const confirmed = await seedFile('uploader-1');
       rows.get(confirmed.id)!.ingest_state = 'usable';
       const replay = await service.confirmUpload(
-        { path: confirmed.path, category: 'document' as any },
+        { path: rows.get(confirmed.id)!.path, category: 'document' as any },
         'tenant-1',
         'uploader-1',
         'report.pdf',

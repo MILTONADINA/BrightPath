@@ -68659,11 +68659,6 @@
             "description": "Tenant that owns this file",
             "example": "tenant-abc-123"
           },
-          "path": {
-            "type": "string",
-            "description": "Storage path within Supabase Storage",
-            "example": "tenant-123/avatar/2026/abc-def.jpg"
-          },
           "filename": {
             "type": "string",
             "description": "Original filename as provided by the uploader",
@@ -68741,7 +68736,6 @@
         "required": [
           "id",
           "tenantId",
-          "path",
           "filename",
           "mimeType",
           "fileSize",

@@ -4642,7 +4642,8 @@ Flutter durable upload queue state, portal upload service
 
 **Normative:** A reservation response MUST return an opaque reservation id
 and the one-purpose transfer capability; it MUST NOT return the provider
-bucket or object path. Confirmation MUST be addressed by exactly one
+bucket or object path, and no confirmation or file-read response may return
+the object path either — clients hold the opaque file id. Confirmation MUST be addressed by exactly one
 identifier — the reservation id, or, only for rows checkpointed before
 reservation ids existed, the legacy path — and the backend MUST resolve the
 reservation id to the path it chose, bound to the tenant, caller and category,
@@ -4656,8 +4657,8 @@ confirmation and, on a typed uncommitted result, obtain a fresh reservation
 rather than reuse or reconstruct a bearer URL. Legacy rows MUST remain
 replayable under their original contract.
 
-**Falsified by:** a reservation response carrying `path` or any provider
-locator; a confirmation accepting both or neither identifier; a reservation
+**Falsified by:** a reservation, confirmation or file-read response carrying
+`path` or any provider locator; a confirmation accepting both or neither identifier; a reservation
 id resolved without the tenant/caller/category predicates; a durable queue
 row containing `uploadUrl` or a provider path for a row created after this
 clause; or a replay that re-PUTs to a persisted capability instead of probing
@@ -4670,6 +4671,7 @@ on provider object keys (`API-FILE-001`: clients receive an opaque
 reservation id and never construct, list or persist provider paths).
 
 **Enforced by:** `backend/src/files/dto/confirm-upload.dto.spec.ts`,
+`backend/src/files/file-record-response.helper.spec.ts`,
 `backend/src/files/files-upload.service.spec.ts`,
 `backend/src/files/files.service.spec.ts`,
 `backend/src/files/files.integration.spec.ts`,

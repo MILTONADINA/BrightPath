@@ -582,7 +582,9 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
 
       expect(res.body.success).toBe(true);
       expect(res.body.data).toHaveProperty('id');
-      expect(res.body.data).toHaveProperty('path', validPath);
+      // INV-STORAGE-005: the provider path never leaves the backend.
+      expect(res.body.data).not.toHaveProperty('path');
+      expect(JSON.stringify(res.body)).not.toContain(validPath);
       expect(res.body.data).toHaveProperty('category', FileCategory.AVATAR);
       expect(res.body.data).toHaveProperty('tenantId', TEST_TENANT_ID);
       expect(res.body.data).toHaveProperty('uploadedBy', TEST_USER_ID);

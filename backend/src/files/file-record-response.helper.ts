@@ -31,7 +31,6 @@ export function toFileResponse(
   return {
     id: record.id,
     tenantId: record.tenant_id,
-    path: record.path,
     filename: record.file_name,
     mimeType: record.mime_type,
     fileSize: Number(record.size_bytes),

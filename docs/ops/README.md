@@ -43,7 +43,7 @@ days, with a worst gap of **26 days**.
 | [`staging/portal-rewrites.fragment.json`](staging/portal-rewrites.fragment.json) | LB-30 | The disabled rewrite fragment | Inert |
 | [`owner-decisions/`](owner-decisions/) | all | `OPS-BACKUP-001`, `OPS-BACKUP-002`, `OPS-ALERTING-001`, `OPS-STAGING-001`, `OPS-KEYS-001`, `OPS-ROLLBACK-001` | Open |
 | [`pending-bound-edits/`](pending-bound-edits/README.md) | LB-30, LB-32 | Patches for the protected paths: backup workflow, staging smoke workflow, clause `INV-VERIFY-060` with gate `[61]`; the script that re-captures the governance patch; the loopback proof of the smoke steps | Verified to apply; not applied |
-| [`mutation-proof/`](mutation-proof/run.py) | LB-32 | The harness that breaks the restore tool (80 mutations) and the staging smoke target guard (5) one guarded behavior at a time, and the recorded output of the full run (85 of 85 killed, 2026-10-07) | Run; repeatable with `python3 -B docs/ops/mutation-proof/run.py` |
+| [`mutation-proof/`](mutation-proof/run.py) | LB-32 | The harness that breaks the restore tool (80 mutations) and the prepared staging smoke workflow's target guard and run-block rule (6) one guarded behavior at a time, and the recorded output of the full run (86 of 86 killed, 2026-10-07) | Run; repeatable with `python3 -B docs/ops/mutation-proof/run.py` |
 | [`CLAUSE_CHECK.md`](CLAUSE_CHECK.md) | all | Which existing clause governs each new rule, and the one clause proposed | Written |
 
 ## Older documents in this directory and elsewhere

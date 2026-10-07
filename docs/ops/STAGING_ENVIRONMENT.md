@@ -230,7 +230,9 @@ script from the workflow text and runs it with bash: the owner's two origins pas
 (whatever their case or trailing slash); another valid `*.vercel.app` origin, a
 swap, a look-alike, an unset, empty or malformed variable, and every older check
 fail before anything is exported; no secret is exposed to that step or to the
-whole job. Five recorded mutations (`S01` to `S05` in
+whole job; the same file checks that neither prepared workflow names a
+repository script in a run block (the spec traceability gate treats that as an
+executed script). Six recorded mutations (`S01` to `S06` in
 `docs/ops/mutation-proof/run.py`) are each killed by it. (2) The request steps:
 `docs/ops/pending-bound-edits/staging-smoke-loopback-proof.py` runs their scripts
 unchanged except for dropping the `https`-only curl flags, with bash and curl,

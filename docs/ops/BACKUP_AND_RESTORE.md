@@ -724,26 +724,44 @@ April and June episodes were classified.
 
 ## Appendix B. Mutation record for the tool
 
-Each row: the guarded behavior was broken in the source, the named test failed,
-the source was restored byte-identical and the same tests passed
-(`INV-VERIFY-001`). The harness is `docs/ops/mutation-proof/run.py`; it refuses to
-start when the file it mutates has uncommitted changes and restores each file
-before it reports. The recorded output of the full run of 2026-10-07 (24 of 24
-killed) is `docs/ops/mutation-proof/results-2026-10-07.jsonl`. To repeat it:
+Each row: the guarded behavior was broken in the source by one textual edit, the
+named test failed, the source was restored byte-identical and the same tests
+passed (`INV-VERIFY-001`). `M01` to `M80` break the restore tool;
+`S01` to `S06` break the target guard and the run-block rule of the prepared
+workflows (`scripts/ops/staging-smoke-guard.test.mjs`). The harness is
+`docs/ops/mutation-proof/run.py`; it refuses to start when the file it mutates has
+uncommitted changes, restores each file before it reports, and with `--check`
+verifies that every target text still occurs exactly once. It was run from a
+scratch worktree so that nothing else could be committed while a mutation was
+applied. The recorded output is
+`docs/ops/mutation-proof/results-2026-10-07.jsonl`: **86 of 86 killed**, every
+restored run green. `M01` to `M80` were recorded at commit `7c440cc00`; `S01` to
+`S06` at commit `4f0fb0319`. Since the M run the only change to the tool or its
+test is the wording of one failure message (commit `496a31003`: the interrupted
+message no longer claims a removal it cannot know); `git diff 7c440cc00 HEAD --
+scripts/ops/restore-rehearsal*.mjs` shows exactly that line. To repeat it:
 
 ```bash
-python3 -B docs/ops/mutation-proof/run.py              # all 24, a few minutes
-python3 -B docs/ops/mutation-proof/run.py M24-sigint-handler-removed
+python3 -B docs/ops/mutation-proof/run.py --check      # every target text still occurs once
+python3 -B docs/ops/mutation-proof/run.py              # all 86, about an hour and a half
+python3 -B docs/ops/mutation-proof/run.py M24-sigint-handler-removed S01-portal-origin-not-compared
 ```
+
+An earlier version of this record (24 mutations) was published with section 6.1
+saying "each has a test and a recorded mutation"; an independent review then
+applied 20 mutations of its own and seven survived, five of them against
+guarantees listed there. `M25` to `M38` are those survivors and their siblings,
+and `M70` replaced an equivalent mutation (a redundant stop check made the
+guard it disabled unobservable) by removing the redundancy.
 
 | # | Mutation | Guarded behavior | First failing test in the mutated run | Result |
 | --- | --- | --- | --- | --- |
 | M01 | Target container started with a bridge network | isolation: no network | a clean restore passes, delivers every byte, isolates the target and cleans up | killed; restored run green |
 | M02 | Child processes receive the caller's whole environment | environment allowlist | the caller environment never reaches docker | killed; restored run green |
 | M03 | Double-quoted spans are left in diagnostics | redaction of data values | no data value survives redaction | killed; restored run green |
-| M04 | pg_dump header is not required | artifact is a pg_dump | artifact integrity failures stop before any target exists | killed; restored run green |
-| M05 | Compressed-size floor is not applied | nightly byte floor | artifact integrity failures stop before any target exists | killed; restored run green |
-| M06 | CREATE TABLE floor is not applied | nightly table floor | artifact integrity failures stop before any target exists | killed; restored run green |
+| M04 | pg_dump header is not required | artifact is a pg_dump | a missing header or a missing completion trailer each fail on their own | killed; restored run green |
+| M05 | Compressed-size floor is not applied | nightly byte floor | exactly the floor passes, one under fails, as in the nightly job | killed; restored run green |
+| M06 | CREATE TABLE floor is not applied | nightly table floor | exactly the floor passes, one under fails, as in the nightly job | killed; restored run green |
 | M07 | A target starts even when integrity failed | fail closed before any target | artifact integrity failures stop before any target exists | killed; restored run green |
 | M08 | Container is left behind on exit | cleanup | a clean restore passes, delivers every byte, isolates the target and cleans up | killed; restored run green |
 | M09 | Sentinel comparison always true | content verification | each failure class is detected from content | killed; restored run green |
@@ -762,6 +780,68 @@ python3 -B docs/ops/mutation-proof/run.py M24-sigint-handler-removed
 | M22 | Default byte floor lowered to 1024 | parity with the nightly workflow | defaults carry the production floors of the nightly workflow | killed; restored run green |
 | M23 | Default image tag changed | parity with supabase/.temp/postgres-version | the default image is the production Postgres build recorded by the Supabase CLI link | killed; restored run green |
 | M24 | SIGINT and SIGTERM handlers removed | a signal removes the container and exits 130 | SIGINT stops the rehearsal, removes the container and exits 130 | killed; restored run green |
+| M25 | gpg started with `--passphrase <value>` instead of `--passphrase-fd 3` | no passphrase in argv | gpg gets the passphrase on fd 3 only, and gpg and a decrypt filter get an allowlisted environment | killed; restored run green |
+| M26 | gpg receives the caller's whole environment | environment allowlist (gpg) | gpg gets the passphrase on fd 3 only, and gpg and a decrypt filter get an allowlisted environment | killed; restored run green |
+| M27 | a `--decrypt-with` filter receives the caller's whole environment | environment allowlist (filter) | gpg gets the passphrase on fd 3 only, and gpg and a decrypt filter get an allowlisted environment | killed; restored run green |
+| M28 | `remove()` reports success without trusting `docker ps` | removal is confirmed | a container that cannot be confirmed removed fails the run and is named on stderr and in the receipt | killed; restored run green |
+| M29 | a container that could not be removed is not a failure | `cleanup-failed` | a container that cannot be confirmed removed fails the run and is named on stderr and in the receipt | killed; restored run green |
+| M30 | no stderr warning naming the leftover container | fail-loud cleanup | a container that cannot be confirmed removed fails the run and is named on stderr and in the receipt | killed; restored run green |
+| M31 | RLS check `> 0` becomes `> 1` | one table without RLS fails `--require-rls` | every boundary is decided exactly: one table without RLS, a sentinel at its minimum, a count at the declared number | killed; restored run green |
+| M32 | sentinel `>=` becomes `>` | a sentinel at exactly its minimum passes | every boundary is decided exactly: one table without RLS, a sentinel at its minimum, a count at the declared number | killed; restored run green |
+| M33 | declared-table check `<` becomes `<=` | as many restored tables as declared is complete | every boundary is decided exactly: one table without RLS, a sentinel at its minimum, a count at the declared number | killed; restored run green |
+| M34 | exact counts always compare equal | `--expect-counts` is compared | each failure class is detected from content | killed; restored run green |
+| M35 | receipt file mode 0600 becomes 0666 | receipt readable by its owner only | a receipt is created exclusively, readable by its owner only, and never overwritten | killed; restored run green |
+| M36 | receipt opened without `O_EXCL` | receipts never overwrite | a receipt is created exclusively, readable by its owner only, and never overwritten | killed; restored run green |
+| M37 | control characters allowed in `--operator` | operator label is printable | refuses malformed input without echoing values | killed; restored run green |
+| M38 | `--operator` length limit 80 becomes 81 | operator label at most 80 characters | refuses malformed input without echoing values | killed; restored run green |
+| M39 | byte floor `<` becomes `<=` | exactly the floor passes, as in the nightly job | exactly the floor passes, one under fails, as in the nightly job | killed; restored run green |
+| M40 | table floor `<` becomes `<=` | exactly the floor passes, as in the nightly job | exactly the floor passes, one under fails, as in the nightly job | killed; restored run green |
+| M41 | the completion line is never recognised | dump completeness (trailer) | counts DDL outside COPY data, finds header and marker, hashes the bytes | killed; restored run green |
+| M42 | the trailer window widened from 10 to 1000 lines | the completion line must be near the end | the completion trailer must be one of the last 10 lines and outside COPY data | killed; restored run green |
+| M43 | a missing completion line does not fail the artifact | `trailer-missing` | a missing header or a missing completion trailer each fail on their own | killed; restored run green |
+| M44 | `trailer-missing` is not an integrity code | trailer failure exits 4 | artifact integrity failures stop before any target exists | killed; restored run green |
+| M45 | gunzip tolerates a truncated stream | a truncated gzip is detected | gzip errors are classified, valid streams report sizes | killed; restored run green |
+| M46 | a negative recovery point is reported as zero | RPO is never reported for a later dump | a dump later than the assumed loss time has no recovery point, not a recovery point of zero | killed; restored run green |
+| M47 | `rpo-invalid` is not recorded | an invalid RPO fails the run | a dump later than the assumed loss time fails with rpo-invalid before any target starts | killed; restored run green |
+| M48 | `--target-time` before `--dump-taken-at` accepted | reversed instants are a usage error | refuses malformed input without echoing values | killed; restored run green |
+| M49 | the fail-closed cut of redaction removed | no first line of a multi-line value | a value that spans lines, hides in a byte sequence or confuses the quote matcher is cut, not leaked | killed; restored run green |
+| M50 | byte sequences (`0xc3 0x28`) not masked | no data bytes in a template | a value that spans lines, hides in a byte sequence or confuses the quote matcher is cut, not leaked | killed; restored run green |
+| M51 | a doubled quote does not trigger the cut | quote matcher confusion is cut | a value that spans lines, hides in a byte sequence or confuses the quote matcher is cut, not leaked | killed; restored run green |
+| M52 | an unterminated `Key (...)=(` does not trigger the cut | no multi-line key value | a value that spans lines, hides in a byte sequence or confuses the quote matcher is cut, not leaked | killed; restored run green |
+| M53 | single-quoted spans not redacted | redaction of literals | no data value survives redaction | killed; restored run green |
+| M54 | a remote Docker endpoint is accepted | dump goes only to a local daemon | a Docker endpoint that is not local is refused before the dump is read, unless the operator allows it | killed; restored run green |
+| M55 | `--allow-remote-docker` ignored | explicit consent for a remote daemon | a Docker endpoint that is not local is refused before the dump is read, unless the operator allows it | killed; restored run green |
+| M56 | any `tcp://` host counts as loopback | endpoint classification | only a local socket, a named pipe or a loopback address counts as local | killed; restored run green |
+| M57 | the self-test skips the endpoint check | self-test obeys the same rule | a Docker endpoint that is not local is refused before the dump is read, unless the operator allows it | killed; restored run green |
+| M58 | the signal latch is never set | a signal stops the run | SIGINT while the target is still starting stops at once, never restores, and removes it even with --keep | killed; restored run green |
+| M59 | the stop guard never refuses | no new child after a signal | SIGINT while the target is still starting stops at once, never restores, and removes it even with --keep | killed; restored run green |
+| M60 | cleanup commands are subject to the stop guard | the container is still removed after a signal | SIGINT while the target is still starting stops at once, never restores, and removes it even with --keep | killed; restored run green |
+| M61 | `--keep` honoured on interrupt | an interrupted run removes its container | SIGINT while the target is still starting stops at once, never restores, and removes it even with --keep | killed; restored run green |
+| M62 | removal attempted once | removal is retried | a container that cannot be confirmed removed fails the run and is named on stderr and in the receipt | killed; restored run green |
+| M63 | cleanup only when the target became ready | removal by the name chosen before `docker run` | a docker run that fails is an environment error (exit 3) and the chosen name is still removed | killed; restored run green |
+| M64 | signal handlers fire once (`process.once`) | a second signal during cleanup is absorbed | a second signal during cleanup does not end the process before the container is removed | killed; restored run green |
+| M65 | `target-start-failed` is not an environment error | exit 3 for a target that did not start | a docker run that fails is an environment error (exit 3) and the chosen name is still removed | killed; restored run green |
+| M66 | a published port added to `docker run` | no published port | a clean restore passes, delivers every byte, isolates the target and cleans up | killed; restored run green |
+| M67 | a host bind mount added to `docker run` | no host mount | a clean restore passes, delivers every byte, isolates the target and cleans up | killed; restored run green |
+| M68 | `DATABASE_URL` added to the environment allowlist | no database variable reaches a child | docs/ops/BACKUP_AND_RESTORE.md names exactly the variables the code lets through | killed; restored run green |
+| M69 | an interrupted run keeps its ordinary exit code | exit 130 | SIGINT stops the rehearsal, removes the container and exits 130 | killed; restored run green |
+| M70 | `runCommand` spawns after a signal | no verification query after a signal | SIGINT stops the rehearsal, removes the container and exits 130 | killed; restored run green |
+| M71 | psql stdout not discarded (`-o`) | no restored data in the tool's output | a clean restore passes, delivers every byte, isolates the target and cleans up | killed; restored run green |
+| M72 | psql `SHOW_CONTEXT=always` | CONTEXT lines suppressed at source | a clean restore passes, delivers every byte, isolates the target and cleans up | killed; restored run green |
+| M73 | `--expect-counts` file not validated | a bad counts file is a usage error | an --expect-counts file that is not a JSON object of non-negative integers is a usage error | killed; restored run green |
+| M74 | any image reported as the production image | `non-production-image` parity | options reach the run: image parity, tmpfs size, operator label, --json and exact counts from a file | killed; restored run green |
+| M75 | operator label not recorded | receipt carries the operator | options reach the run: image parity, tmpfs size, operator label, --json and exact counts from a file | killed; restored run green |
+| M76 | `--json` prints no receipt | `--json` output | options reach the run: image parity, tmpfs size, operator label, --json and exact counts from a file | killed; restored run green |
+| M77 | `--tmpfs-size` ignored | the data directory size reaches docker | options reach the run: image parity, tmpfs size, operator label, --json and exact counts from a file | killed; restored run green |
+| M78 | `--timeout-sec` lower bound dropped | bounds on the time budget | refuses malformed input without echoing values | killed; restored run green |
+| M79 | a repeated value flag accepted | a flag given twice is refused | refuses malformed input without echoing values | killed; restored run green |
+| M80 | psql connection failure ignored when psql exits 0 | `restore-process-failed` | a psql that reports a connection failure fails the run even when it exits 0 | killed; restored run green |
+| S01 | portal origin not compared with the owner's variable (staging smoke guard) | secrets go only to the owner's portal origin | a valid vercel.app origin of someone else is refused for the portal, before anything is exported | killed; restored run green |
+| S02 | backend origin not compared with the owner's variable | secrets go only to the owner's backend origin | a valid vercel.app origin of someone else is refused for the backend | killed; restored run green |
+| S03 | an unset variable defaults to the dispatcher's input | an unset variable fails closed | an unset or empty owner variable fails closed, naming the variable | killed; restored run green |
+| S04 | the backend variable is not normalized | the owner's variable must be an exact origin | the same origins pass whatever their spelling: case, trailing slash | killed; restored run green |
+| S05 | a secret exposed to every step (job-level env) | each secret only in the step that sends it | no secret is exposed to the guard step or to the whole job, and nothing is sent before the guard | killed; restored run green |
+| S06 | a repository script path named in a run block | the prepared workflows pass the traceability gate together | the prepared workflows name no repository script in a run block except the one they execute | killed; restored run green |
 
 ## Appendix C. Corrections to `docs/deployment/DISASTER_RECOVERY.md`
 

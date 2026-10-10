@@ -1,124 +1,129 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { Prisma } from '@prisma/client';
-import { LibraryBooksService } from './library-books.service';
 import {
-  assertBookReservable,
-  findOrCreateActiveReservation,
-} from './library.helpers';
-import { resolveReservationCaller } from './library-reservation-authz.guard';
-import {
-  markLibraryFinePaid,
-  markLibraryFineWaived,
-} from './library-fine-transitions.helper';
-import {
-  assertBorrowerInBookOrganization,
   libraryFineOrganizationWhere,
-  libraryReservationOrganizationWhere,
+  libraryRecordScopeWhere,
   resolveLibraryActorScope,
 } from './library-organization-scope.helper';
-import { cancelScopedLibraryReservation } from './library-reservation-cancel.helper';
+import {
+  cancelLibraryReservation,
+  expireLibraryReservations,
+  reserveLibraryTarget,
+  viewLibraryReservation,
+} from './library-reservation-cancel.helper';
+import {
+  commitLibraryLoan,
+  recordLibraryReturn,
+} from './library-return.helper';
+import {
+  LIBRARY_FINE_LEDGER,
+  UnavailableLibraryFineLedger,
+  assessLibraryFine,
+  decideLibraryFineAppeal,
+  fileLibraryFineAppeal,
+  type LibraryFineLedgerPort,
+} from './library-fine-transitions.helper';
+import {
+  recordLibraryLoss,
+  reviewLibraryLoss,
+  type LibraryActor,
+  LIBRARY_FEATURE,
+  LIBRARY_MIGRATION,
+} from './library.helper';
+import type {
+  AssessLibraryFineDto,
+  CommitLibraryLoanDto,
+  CreateReservationDto,
+  DecideLibraryFineAppealDto,
+  FileLibraryFineAppealDto,
+  RecordLibraryLossDto,
+  RecordLibraryReturnDto,
+  ReviewLibraryLossDto,
+} from './dto/library.dto';
 
 @Injectable()
 export class LibraryCirculationService {
+  private readonly ledger: LibraryFineLedgerPort;
+
   constructor(
     private prisma: PrismaService,
-    private books: LibraryBooksService,
-  ) {}
-
-  // ========== RESERVATIONS ==========
-  async createReservation(data: {
-    bookId: string;
-    studentId: string;
-    tenantId: string;
-    userId: string;
-  }) {
-    const book = await this.books.findBookById(
-      data.bookId,
-      data.tenantId,
-      data.userId,
-    );
-    assertBookReservable(book);
-
-    // R46-01: object-level authz. The Prisma DB role bypasses RLS, so a STUDENT
-    // JWT could otherwise reserve a book in another student's name by passing a
-    // foreign studentId. Privilege is derived from the caller's ROLE, not from
-    // the existence of a students row — an end-user-tier caller is pinned to
-    // their own students.id, and one whose students row cannot be resolved is
-    // DENIED (previously that fell through to the privileged branch).
-    // Staff callers (admin/librarian/teacher) keep the client-supplied id.
-    const caller = await resolveReservationCaller(
-      this.prisma,
-      data.userId,
-      data.tenantId,
-      book.organization_id,
-    );
-    const studentId = caller.isEndUserOnly
-      ? (caller.ownStudentId as string)
-      : data.studentId;
-
-    // R10-02: the reservation borrower FK is client-supplied and the DB role
-    // bypasses RLS, so validate the student belongs to the caller's tenant
-    // BEFORE the write, mirroring borrowBook's R9-05 guard.
-    await assertBorrowerInBookOrganization(
-      this.prisma,
-      studentId,
-      data.tenantId,
-      'student',
-      book.organization_id,
-    );
-
-    // R86 race: race-safe active-reservation upsert — $transaction + P2002
-    // catch returns the existing active row instead of double-inserting on a
-    // concurrent double-click / retry (durable backstop = proposed partial
-    // unique index r86_assignment_unique_indexes.sql; the equivalent index is
-    // applied in 20260718040000_library_reservations_active_unique_index.sql).
-    return findOrCreateActiveReservation(this.prisma, {
-      bookId: data.bookId,
-      studentId,
-      tenantId: data.tenantId,
-      organizationId: book.organization_id,
-    });
-  }
-
-  async cancelReservation(
-    reservationId: string,
-    tenantId: string,
-    userId: string,
+    @Optional()
+    @Inject(LIBRARY_FINE_LEDGER)
+    ledger?: LibraryFineLedgerPort,
   ) {
-    return cancelScopedLibraryReservation(
-      this.prisma,
-      reservationId,
-      tenantId,
-      userId,
+    this.ledger = ledger ?? new UnavailableLibraryFineLedger();
+  }
+
+  // ========== RESERVATIONS (copy / licence claims) ==========
+  reserve(actor: LibraryActor, dto: CreateReservationDto) {
+    return reserveLibraryTarget(this.prisma, actor, dto);
+  }
+  cancelReservation(actor: LibraryActor, id: string, intentId: string) {
+    return cancelLibraryReservation(this.prisma, actor, id, intentId);
+  }
+  expireReservations(now?: Date, limit?: number) {
+    return expireLibraryReservations(this.prisma, now, limit);
+  }
+
+  findReservations(tenantId: string, actorUserId: string, studentId?: string) {
+    return requireAppliedSchema(
+      LIBRARY_FEATURE,
+      LIBRARY_MIGRATION,
+      async () => {
+        const scope = await resolveLibraryActorScope(
+          this.prisma,
+          tenantId,
+          actorUserId,
+          ['admin', 'librarian'],
+        );
+        const rows = await this.prisma.library_reservations.findMany({
+          where: {
+            tenant_id: tenantId,
+            target_kind: { not: null },
+            ...libraryRecordScopeWhere<Prisma.library_reservationsWhereInput>(
+              scope,
+            ),
+            ...(studentId ? { student_id: studentId } : {}),
+          },
+          orderBy: { reservation_date: 'desc' },
+          take: 100,
+        });
+        return rows.map(viewLibraryReservation);
+      },
     );
   }
 
-  async findReservations(
-    tenantId: string,
-    actorUserId: string,
-    studentId?: string,
+  // ========== LOANS, RETURNS, LOSSES ==========
+  commitLoan(actor: LibraryActor, dto: CommitLibraryLoanDto) {
+    return commitLibraryLoan(this.prisma, actor, dto);
+  }
+  recordReturn(actor: LibraryActor, id: string, dto: RecordLibraryReturnDto) {
+    return recordLibraryReturn(this.prisma, actor, id, dto);
+  }
+  recordLoss(actor: LibraryActor, dto: RecordLibraryLossDto) {
+    return recordLibraryLoss(this.prisma, actor, dto);
+  }
+  reviewLoss(actor: LibraryActor, id: string, dto: ReviewLibraryLossDto) {
+    return reviewLibraryLoss(this.prisma, actor, id, dto);
+  }
+
+  // ========== FINES (policy-versioned obligations and appeals) ==========
+  assessFine(actor: LibraryActor, dto: AssessLibraryFineDto) {
+    return assessLibraryFine(this.prisma, this.ledger, actor, dto);
+  }
+  fileAppeal(actor: LibraryActor, id: string, dto: FileLibraryFineAppealDto) {
+    return fileLibraryFineAppeal(this.prisma, this.ledger, actor, id, dto);
+  }
+  decideAppeal(
+    actor: LibraryActor,
+    id: string,
+    dto: DecideLibraryFineAppealDto,
   ) {
-    const scope = await resolveLibraryActorScope(
-      this.prisma,
-      tenantId,
-      actorUserId,
-      ['admin', 'librarian'],
-    );
-    const where: Prisma.library_reservationsWhereInput = {
-      tenant_id: tenantId,
-      ...libraryReservationOrganizationWhere(scope),
-    };
-    if (studentId) where.student_id = studentId;
-    return this.prisma.library_reservations.findMany({
-      where,
-      include: { library_books: true },
-      orderBy: { reservation_date: 'desc' },
-      take: 100,
-    });
+    return decideLibraryFineAppeal(this.prisma, this.ledger, actor, id, dto);
   }
 
-  // ========== FINES ==========
   async findFines(
     tenantId: string,
     actorUserId: string,
@@ -142,41 +147,5 @@ export class LibraryCirculationService {
       orderBy: { created_at: 'desc' },
       take: 100,
     });
-  }
-
-  async payFine(fineId: string, tenantId: string, actorUserId: string) {
-    const scope = await resolveLibraryActorScope(
-      this.prisma,
-      tenantId,
-      actorUserId,
-      ['admin', 'librarian'],
-    );
-    return markLibraryFinePaid(this.prisma, fineId, tenantId, scope);
-  }
-
-  async waiveFine(
-    fineId: string,
-    tenantId: string,
-    reason: string,
-    actorUserId: string,
-  ) {
-    // Status guard (mirrors payFine): only a PENDING fine may be waived.
-    // Re-waiving a paid fine would reverse collected revenue. Use an atomic
-    // guarded write so a concurrent pay/waive cannot slip past the check —
-    // count===0 means the fine is no longer pending (already paid/waived).
-    const scope = await resolveLibraryActorScope(
-      this.prisma,
-      tenantId,
-      actorUserId,
-      ['admin', 'librarian'],
-    );
-    return markLibraryFineWaived(
-      this.prisma,
-      fineId,
-      tenantId,
-      reason,
-      actorUserId,
-      scope,
-    );
   }
 }

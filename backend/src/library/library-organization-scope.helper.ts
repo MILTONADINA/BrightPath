@@ -7,6 +7,12 @@ import {
   organizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
+import {
+  assertOrganizationAccessibleToActor,
+  resolveActorCapabilityOrganizationId,
+} from '../common/organization-tenant-guard';
+import { APP_ROLES, type AppRole } from '../auth/app-roles';
+import type { LibraryCapability } from '../common/graph-library-policy-helper';
 
 /**
  * INV-TENANCY-002 — a tenant may contain several schools. Library catalogue
@@ -23,12 +29,6 @@ export function libraryBookOrganizationWhere(
 export function libraryBorrowingOrganizationWhere(
   scope: ActorOrganizationScope,
 ): Prisma.library_borrowingsWhereInput {
-  return { library_books: libraryBookOrganizationWhere(scope) };
-}
-
-export function libraryReservationOrganizationWhere(
-  scope: ActorOrganizationScope,
-): Prisma.library_reservationsWhereInput {
   return { library_books: libraryBookOrganizationWhere(scope) };
 }
 
@@ -84,3 +84,131 @@ export async function assertBorrowerInBookOrganization(
       : await client.students.findFirst({ where, select: { id: true } });
   if (!borrower) throw new NotFoundException('Borrower not found');
 }
+
+/**
+ * BPA-LIBRARY capability -> role-row map (cross-spec convention 20: the dotted
+ * names are working labels and no label creates authority by itself).
+ *
+ * Authority is the caller's school-scoped `user_roles` row for the role set of
+ * the capability, resolved through the same ADR-006 primitive every other
+ * module uses. Until feature 30 delivers capability grants this is the only
+ * grant store: the decide-appeal set deliberately excludes the librarian and
+ * the plain administrator, so no desk role label can decide an appeal, and the
+ * review sets are separate from the record sets.
+ */
+export const LIBRARY_CAPABILITY_ROLES: Readonly<
+  Record<LibraryCapability, readonly AppRole[]>
+> = {
+  'library.catalogue.write': [APP_ROLES.ADMIN, APP_ROLES.LIBRARIAN],
+  'library.copy.write': [APP_ROLES.ADMIN, APP_ROLES.LIBRARIAN],
+  'library.licence.write': [APP_ROLES.ADMIN, APP_ROLES.LIBRARIAN],
+  'library.reserve': [
+    APP_ROLES.ADMIN,
+    APP_ROLES.LIBRARIAN,
+    APP_ROLES.TEACHER,
+    APP_ROLES.STUDENT,
+  ],
+  'library.loan.commit': [APP_ROLES.ADMIN, APP_ROLES.LIBRARIAN],
+  'library.return.record': [APP_ROLES.ADMIN, APP_ROLES.LIBRARIAN],
+  'library.loss.record': [APP_ROLES.ADMIN, APP_ROLES.LIBRARIAN],
+  'library.loss.review': [
+    APP_ROLES.ADMIN,
+    APP_ROLES.PRINCIPAL,
+    APP_ROLES.SCHOOL_OWNER,
+    APP_ROLES.OWNER,
+    APP_ROLES.ORG_ADMIN,
+  ],
+  'library.fine.assess': [APP_ROLES.ADMIN, APP_ROLES.LIBRARIAN],
+  'library.fine.decide-appeal': [
+    APP_ROLES.PRINCIPAL,
+    APP_ROLES.SCHOOL_OWNER,
+    APP_ROLES.OWNER,
+    APP_ROLES.ORG_ADMIN,
+  ],
+};
+
+/** The schools in which the caller's role rows grant `capability`. */
+export function resolveLibraryCapabilityScope(
+  prisma: PrismaService,
+  tenantId: string,
+  actorUserId: string,
+  capability: LibraryCapability,
+): Promise<ActorOrganizationScope> {
+  return resolveActorCapabilityOrganizationScope(
+    prisma,
+    tenantId,
+    actorUserId,
+    LIBRARY_CAPABILITY_ROLES[capability],
+  );
+}
+
+/**
+ * The school a NEW record is filed under: a named school only when the
+ * caller's role row covers it, otherwise the one school the caller's authority
+ * unambiguously names. A client-supplied school is a request, never authority.
+ */
+export function resolveLibraryWriteOrganization(
+  prisma: PrismaService,
+  tenantId: string,
+  actorUserId: string,
+  capability: LibraryCapability,
+  requestedOrganizationId?: string | null,
+): Promise<string> {
+  const roles = LIBRARY_CAPABILITY_ROLES[capability];
+  if (requestedOrganizationId) {
+    return assertOrganizationAccessibleToActor(
+      prisma,
+      tenantId,
+      actorUserId,
+      requestedOrganizationId,
+      roles,
+    ).then(() => requestedOrganizationId);
+  }
+  return resolveActorCapabilityOrganizationId(
+    prisma,
+    tenantId,
+    actorUserId,
+    roles,
+  );
+}
+
+/**
+ * Scope predicate for the BPA-LIBRARY tables, which all carry organization_id
+ * directly. The type argument is the table's Prisma where input.
+ */
+export function libraryRecordScopeWhere<T = Record<string, unknown>>(
+  scope: ActorOrganizationScope,
+): T {
+  return organizationRecordScopeWhere(scope) as T;
+}
+
+/** Provisional planning values (SECURITY_SPEC 1.2); LB-34 calibrates them. */
+export const LIBRARY_THROTTLE = {
+  DESK: { long: { ttl: 60_000, limit: 60 } },
+  FINE: { long: { ttl: 60_000, limit: 20 } },
+} as const;
+
+/** Short names for the capability vocabulary, used by route declarations. */
+export const LIB_CAP = {
+  title: 'library.catalogue.write',
+  copy: 'library.copy.write',
+  licence: 'library.licence.write',
+  reserve: 'library.reserve',
+  loan: 'library.loan.commit',
+  ret: 'library.return.record',
+  lossRecord: 'library.loss.record',
+  lossReview: 'library.loss.review',
+  assess: 'library.fine.assess',
+  decide: 'library.fine.decide-appeal',
+} as const satisfies Record<string, LibraryCapability>;
+
+/** Roles that can hold a borrower record; standing itself is checked by the service. */
+export const LIBRARY_BORROWER_ROLES: readonly AppRole[] = [
+  APP_ROLES.STUDENT,
+  APP_ROLES.TEACHER,
+  APP_ROLES.CLASS_TEACHER,
+  APP_ROLES.HOD,
+  APP_ROLES.LIBRARIAN,
+  APP_ROLES.ADMIN,
+  APP_ROLES.PRINCIPAL,
+];

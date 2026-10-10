@@ -25,22 +25,30 @@ import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateBookDto, UpdateBookDto } from './dto/library.dto';
-import { PrismaService } from '../prisma/prisma.service';
-import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
-import { LibraryStatsResponse } from './library-money.swagger';
+import {
+  CreateBookDto,
+  CreateLibraryTitleDto,
+  RegisterLibraryCopyDto,
+  RetireLibraryCopyDto,
+  ReviseLibraryTitleDto,
+  UpdateBookDto,
+} from './dto/library.dto';
+import * as R from './dto/library-money-response.dto';
+import { LIB_CAP } from './library-organization-scope.helper';
+import { libraryActor } from './library.helper';
+import { LibraryRoute, LibraryStatsResponse } from './library-money.swagger';
+
+/** The verified principal as (tenantId, actorUserId); never read from a body. */
+const who = (req: Request) =>
+  [req.user?.tenant_id ?? '', req.user?.sub ?? ''] as const;
 
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
 @Controller('library')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryController {
-  constructor(
-    private readonly libraryService: LibraryService,
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly libraryService: LibraryService) {}
 
-  // ========== BOOKS ==========
   @Post('books')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({ summary: 'Add a new book to the library' })
@@ -48,22 +56,11 @@ export class LibraryController {
   async createBook(@Body() data: CreateBookDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    // Derive an unambiguous actor school when omitted; the service validates an
-    // explicit school against both the tenant and the actor's role scope.
-    const organizationId =
-      data.organization_id ??
-      (await resolveActorCapabilityOrganizationId(
-        this.prisma,
-        tenantId,
-        req.user?.sub ?? '',
-        ['admin', 'librarian'],
-      ));
     return this.libraryService.createBook(
-      { ...data, organization_id: organizationId, tenant_id: tenantId },
+      { ...data, tenant_id: tenantId },
       req.user?.sub ?? '',
     );
   }
-
   @Get('books')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'List books with optional filters' })
@@ -85,19 +82,13 @@ export class LibraryController {
       search,
     });
   }
-
   @Get('books/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'Get book details by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findBook(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.libraryService.findBookById(
-      id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
-    );
+    return this.libraryService.findBookById(id, ...who(req));
   }
-
   @Patch('books/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({ summary: 'Update a book' })
@@ -107,34 +98,51 @@ export class LibraryController {
     @Body() data: UpdateBookDto,
     @Req() req: Request,
   ) {
-    return this.libraryService.updateBook(
-      id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
-      data,
-    );
+    return this.libraryService.updateBook(id, ...who(req), data);
   }
-
   @Delete('books/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({ summary: 'Delete a book from the library' })
   @ApiParam({ name: 'id', format: 'uuid' })
   deleteBook(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.libraryService.deleteBook(
-      id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
-    );
+    return this.libraryService.deleteBook(id, ...who(req));
   }
-
-  // ========== STATS ==========
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.PRINCIPAL)
   @LibraryStatsResponse()
   getStats(@Req() req: Request) {
-    return this.libraryService.getLibraryStats(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
-    );
+    return this.libraryService.getLibraryStats(...who(req));
+  }
+
+  // BPA-LIBRARY catalogue: titles and copies.
+  @Post('titles')
+  @LibraryRoute(LIB_CAP.title, 'Create a title', R.LibraryTitleResponseDto)
+  createTitle(@Body() dto: CreateLibraryTitleDto, @Req() req: Request) {
+    return this.libraryService.createTitle(libraryActor(req), dto);
+  }
+  @Patch('titles/:id')
+  @LibraryRoute(LIB_CAP.title, 'Revise a title', R.LibraryTitleResponseDto, {
+    status: 'ok',
+  })
+  reviseTitle(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReviseLibraryTitleDto,
+    @Req() req: Request,
+  ) {
+    return this.libraryService.reviseTitle(libraryActor(req), id, dto);
+  }
+  @Post('copies')
+  @LibraryRoute(LIB_CAP.copy, 'Register a copy', R.LibraryCopyResponseDto)
+  registerCopy(@Body() dto: RegisterLibraryCopyDto, @Req() req: Request) {
+    return this.libraryService.registerCopy(libraryActor(req), dto);
+  }
+  @Post('copies/:id/retire')
+  @LibraryRoute(LIB_CAP.copy, 'Retire a copy', R.LibraryCopyResponseDto)
+  retireCopy(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RetireLibraryCopyDto,
+    @Req() req: Request,
+  ) {
+    return this.libraryService.retireCopy(libraryActor(req), id, dto);
   }
 }

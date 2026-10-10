@@ -5,34 +5,73 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
-import { applyBookUpdate, normalizeBookStockOnCreate } from './library.helpers';
+import {
+  assertOrganizationInTenant,
+  resolveActorCapabilityOrganizationId,
+} from '../common/organization-tenant-guard';
+import {
+  normalizeBookStockOnCreate,
+  updateLibraryBookWithStock,
+} from './library.helpers';
 import { deleteUnusedLibraryBook } from './library-book-delete.helper';
 import { readAllLibraryBooks } from './library-complete-reads.helper';
 import {
-  assertLibraryBookOrganization,
   libraryBookOrganizationWhere,
   resolveLibraryActorScope,
 } from './library-organization-scope.helper';
 import { readLibraryStats } from './library-stats.helper';
+import {
+  changeLibraryLicence,
+  createLibraryTitle,
+  listLibraryTitles,
+  registerLibraryCopy,
+  registerLibraryLicence,
+  retireLibraryCopy,
+  reviseLibraryTitle,
+  type LibraryActor,
+} from './library.helper';
+import type {
+  ChangeLibraryLicenceDto,
+  CreateLibraryTitleDto,
+  ListLibraryTitlesQueryDto,
+  RegisterLibraryCopyDto,
+  RegisterLibraryLicenceDto,
+  RetireLibraryCopyDto,
+  ReviseLibraryTitleDto,
+} from './dto/library.dto';
 
 @Injectable()
 export class LibraryBooksService {
   constructor(private prisma: PrismaService) {}
 
   async createBook(
-    data: Prisma.library_booksUncheckedCreateInput,
+    data: Omit<Prisma.library_booksUncheckedCreateInput, 'organization_id'> & {
+      organization_id?: string;
+    },
     actorUserId: string,
   ) {
+    // Derive an unambiguous actor school when omitted; an explicit school is
+    // validated against both the tenant and the actor's role scope.
+    const organizationId =
+      data.organization_id ??
+      (await resolveActorCapabilityOrganizationId(
+        this.prisma,
+        data.tenant_id,
+        actorUserId,
+        ['admin', 'librarian'],
+      ));
     await assertOrganizationInTenant(
       this.prisma,
       data.tenant_id,
-      data.organization_id,
+      organizationId,
       actorUserId,
       ['admin', 'librarian'],
     );
     return this.prisma.library_books.create({
-      data: normalizeBookStockOnCreate(data),
+      data: normalizeBookStockOnCreate({
+        ...data,
+        organization_id: organizationId,
+      }),
     });
   }
 
@@ -110,56 +149,7 @@ export class LibraryBooksService {
       actorUserId,
       ['admin', 'librarian'],
     );
-    const patch: Prisma.library_booksUncheckedUpdateInput = {
-      ...data,
-      updated_at: new Date(),
-    };
-    // Keep the denormalized available_copies consistent with total_copies:
-    // available must never exceed total (else the library lends copies it no
-    // longer has), and a total_copies edit must carry its delta into available
-    // (added copies become available; removed copies reduce it) so the on-loan
-    // count (total - available) is preserved — clamped to [0, total].
-    const newTotal =
-      typeof data.total_copies === 'number' ? data.total_copies : undefined;
-    const explicitAvail =
-      typeof data.available_copies === 'number'
-        ? data.available_copies
-        : undefined;
-    // R64: available_copies is a denormalized counter that borrow/return mutate
-    // with atomic {inc/dec}. A plain read-modify-write here would clobber a
-    // concurrent borrow/return that commits between the read and the write.
-    // Lock the row (SELECT ... FOR UPDATE) and recompute from the LOCKED value,
-    // which serializes this edit against those atomic mutations.
-    return this.prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<
-        Array<{
-          total_copies: number | null;
-          available_copies: number | null;
-          organization_id: string;
-        }>
-      >(Prisma.sql`
-        SELECT total_copies, available_copies, organization_id
-        FROM public.library_books
-        WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
-        FOR UPDATE
-      `);
-      if (!locked.length) throw new NotFoundException('Book not found');
-      const row = locked[0];
-      assertLibraryBookOrganization(scope, row.organization_id);
-      if (newTotal !== undefined) {
-        const oldTotal = Number(row.total_copies ?? 0);
-        const base =
-          explicitAvail ??
-          Number(row.available_copies ?? 0) + (newTotal - oldTotal);
-        patch.available_copies = Math.max(0, Math.min(newTotal, base));
-      } else if (explicitAvail !== undefined) {
-        patch.available_copies = Math.max(
-          0,
-          Math.min(Number(row.total_copies ?? 0), explicitAvail),
-        );
-      }
-      return applyBookUpdate(tx, id, tenantId, patch);
-    });
+    return updateLibraryBookWithStock(this.prisma, id, tenantId, scope, data);
   }
 
   async deleteBook(id: string, tenantId: string, actorUserId: string) {
@@ -180,5 +170,28 @@ export class LibraryBooksService {
       ['admin', 'librarian', 'principal'],
     );
     return readLibraryStats(this.prisma, tenantId, scope);
+  }
+
+  // ========== BPA-LIBRARY catalogue: titles, copies, licences ==========
+  listTitles(actor: LibraryActor, query: ListLibraryTitlesQueryDto) {
+    return listLibraryTitles(this.prisma, actor, query);
+  }
+  createTitle(actor: LibraryActor, dto: CreateLibraryTitleDto) {
+    return createLibraryTitle(this.prisma, actor, dto);
+  }
+  reviseTitle(actor: LibraryActor, id: string, dto: ReviseLibraryTitleDto) {
+    return reviseLibraryTitle(this.prisma, actor, id, dto);
+  }
+  registerCopy(actor: LibraryActor, dto: RegisterLibraryCopyDto) {
+    return registerLibraryCopy(this.prisma, actor, dto);
+  }
+  retireCopy(actor: LibraryActor, id: string, dto: RetireLibraryCopyDto) {
+    return retireLibraryCopy(this.prisma, actor, id, dto);
+  }
+  registerLicence(actor: LibraryActor, dto: RegisterLibraryLicenceDto) {
+    return registerLibraryLicence(this.prisma, actor, dto);
+  }
+  changeLicence(actor: LibraryActor, id: string, dto: ChangeLibraryLicenceDto) {
+    return changeLibraryLicence(this.prisma, actor, id, dto);
   }
 }

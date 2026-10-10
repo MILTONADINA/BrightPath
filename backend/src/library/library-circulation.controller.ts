@@ -2,7 +2,7 @@ import {
   Controller,
   Get,
   Post,
-  Delete,
+  Patch,
   Body,
   Param,
   Query,
@@ -21,37 +21,42 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
-import { LibraryCirculationService } from './library-circulation.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { BorrowBookDto, CreateReservationDto } from './dto/library.dto';
+import {
+  BorrowBookDto,
+  ChangeLibraryLicenceDto,
+  CommitLibraryLoanDto,
+  RecordLibraryReturnDto,
+  RegisterLibraryLicenceDto,
+} from './dto/library.dto';
+import * as R from './dto/library-money-response.dto';
 import {
   LibraryBorrowerType,
   LibraryBorrowingStatus,
 } from './library-query.enums';
-import { LibraryReturnResponse } from './library-money.swagger';
+import { LIB_CAP } from './library-organization-scope.helper';
+import { libraryActor } from './library.helper';
+import { LibraryRoute, LibraryReturnResponse } from './library-money.swagger';
+
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
 @Controller('library')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryCirculationController {
-  constructor(
-    private readonly libraryService: LibraryService,
-    private readonly circulationService: LibraryCirculationService,
-  ) {}
+  constructor(private readonly libraryService: LibraryService) {}
+
+  // Legacy borrowings (dual-read period): a late return creates no fine.
   @Post('borrow')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({ summary: 'Issue a book to a borrower' })
   @ApiResponse({ status: 201, description: 'Book issued' })
   borrowBook(@Body() data: BorrowBookDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const issuedBy = req.user?.sub ?? '';
     return this.libraryService.borrowBook({
       ...data,
-      dueDate: data.dueDate,
-      tenantId,
-      issuedBy,
+      tenantId: req.user?.tenant_id ?? '',
+      issuedBy: req.user?.sub ?? '',
     });
   }
   @Post('return/:borrowingId')
@@ -104,47 +109,42 @@ export class LibraryCirculationController {
       { borrowerId, bookId, borrowerType, status },
     );
   }
-  @Post('reservations')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
-  @ApiOperation({ summary: 'Create a book reservation' })
-  @ApiResponse({ status: 201, description: 'Reservation created' })
-  createReservation(@Body() data: CreateReservationDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.circulationService.createReservation({
-      bookId: data.bookId,
-      studentId: data.studentId,
-      tenantId,
-      userId: req.user?.sub ?? '',
-    });
+  // BPA-LIBRARY loans, returns and licences.
+  @Post('loans')
+  @LibraryRoute(LIB_CAP.loan, 'Commit a loan', R.LibraryLoanResponseDto)
+  commitLoan(@Body() dto: CommitLibraryLoanDto, @Req() req: Request) {
+    return this.libraryService.commitLoan(libraryActor(req), dto);
   }
-  @Delete('reservations/:id')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
-  @ApiOperation({ summary: 'Cancel a book reservation' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  cancelReservation(
+  @Post('loans/:id/return')
+  @LibraryRoute(LIB_CAP.ret, 'Record a return', R.LibraryLoanResponseDto)
+  recordReturn(
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RecordLibraryReturnDto,
     @Req() req: Request,
   ) {
-    return this.circulationService.cancelReservation(
-      id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
-    );
+    return this.libraryService.recordReturn(libraryActor(req), id, dto);
   }
-  @Get('reservations')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({
-    summary: 'List reservations, optionally filtered by student',
-  })
-  @ApiQuery({ name: 'studentId', required: false })
-  findReservations(
+  @Post('licences')
+  @LibraryRoute(
+    LIB_CAP.licence,
+    'Register a licence',
+    R.LibraryLicenceResponseDto,
+  )
+  registerLicence(@Body() dto: RegisterLibraryLicenceDto, @Req() req: Request) {
+    return this.libraryService.registerLicence(libraryActor(req), dto);
+  }
+  @Patch('licences/:id')
+  @LibraryRoute(
+    LIB_CAP.licence,
+    'Change a licence',
+    R.LibraryLicenceResponseDto,
+    { status: 'ok' },
+  )
+  changeLicence(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ChangeLibraryLicenceDto,
     @Req() req: Request,
-    @Query('studentId') studentId?: string,
   ) {
-    return this.libraryService.findReservations(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
-      studentId,
-    );
+    return this.libraryService.changeLicence(libraryActor(req), id, dto);
   }
 }

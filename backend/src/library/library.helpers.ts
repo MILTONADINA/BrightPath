@@ -1,6 +1,8 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { assertLibraryBookOrganization } from './library-organization-scope.helper';
 
 /**
  * Minimal Prisma surface needed to resolve a borrower against a tenant. Both the
@@ -173,128 +175,6 @@ export async function allocateLibraryBookCopy(
 }
 
 /**
- * Retired/lost titles must not accept a hold that can never be fulfilled.
- * Reservations intentionally remain allowed at zero availability (that is
- * their purpose), so this guard checks only the title's active state.
- */
-export function assertBookReservable(
-  book: { is_active?: boolean | null } | null,
-): asserts book is { is_active?: boolean | null } {
-  if (!book) throw new NotFoundException('Book not found');
-  if (book.is_active === false) {
-    throw new BadRequestException(
-      'This title has been retired and cannot be reserved',
-    );
-  }
-}
-
-/**
- * R86 race-safe active-reservation upsert.
- *
- * The bare findFirst-then-create had a TOCTOU window — two concurrent
- * reservations (double-click / retry) could both miss the pre-check and
- * double-insert an active reservation. This wraps find+create in a
- * $transaction and catches P2002 from the partial unique index proposed in
- * docs/audit/proposed-migrations/r86_assignment_unique_indexes.sql, returning
- * the existing active row idempotently. Mirrors tvet-unit-instructor.assign().
- * The equivalent index is applied by
- * supabase/migrations/20260718040000_library_reservations_active_unique_index.sql.
- *
- * Extracted to a helper to keep LibraryCirculationService under the 200-line
- * service limit.
- */
-export async function findOrCreateActiveReservation(
-  prisma: PrismaService,
-  args: {
-    bookId: string;
-    studentId: string;
-    tenantId: string;
-    organizationId: string;
-  },
-) {
-  const find = () =>
-    prisma.library_reservations.findFirst({
-      where: {
-        book_id: args.bookId,
-        student_id: args.studentId,
-        status: 'active',
-        expiry_date: { gt: new Date() },
-        tenant_id: args.tenantId,
-      },
-    });
-  try {
-    return await prisma.$transaction(async (tx) => {
-      // Borrower→book is the global allocation lock order. If student withdrawal
-      // committed after the earlier authz read, this definitive live-row lock
-      // now rejects before any reservation row can be written.
-      await lockLiveLibraryBorrower(
-        tx,
-        args.studentId,
-        args.tenantId,
-        'student',
-        args.organizationId,
-      );
-      const now = new Date();
-      // Lock and re-check in THIS transaction. A pre-transaction read could see
-      // active, then an admin could retire the title before this INSERT, leaving
-      // a brand-new hold that can never be fulfilled. updateBook takes this same
-      // row lock and cancels existing active holds when retirement wins.
-      const lockedBook = await tx.$queryRaw<
-        Array<{ is_active: boolean | null }>
-      >(Prisma.sql`
-        SELECT is_active FROM public.library_books
-        WHERE id = ${args.bookId}::uuid AND tenant_id = ${args.tenantId}::uuid
-          AND organization_id = ${args.organizationId}::uuid
-        FOR UPDATE
-      `);
-      assertBookReservable(lockedBook[0] ?? null);
-
-      // No expiry worker exists. Without this transition the partial unique
-      // index still sees a seven-day-old row as active, so every later reserve
-      // returns that expired hold forever instead of creating a fresh one.
-      await tx.library_reservations.updateMany({
-        where: {
-          book_id: args.bookId,
-          student_id: args.studentId,
-          status: 'active',
-          expiry_date: { lte: now },
-          tenant_id: args.tenantId,
-        },
-        data: { status: 'expired', updated_at: now },
-      });
-      const existing = await tx.library_reservations.findFirst({
-        where: {
-          book_id: args.bookId,
-          student_id: args.studentId,
-          status: 'active',
-          expiry_date: { gt: now },
-          tenant_id: args.tenantId,
-        },
-      });
-      if (existing) return existing;
-      return tx.library_reservations.create({
-        data: {
-          book_id: args.bookId,
-          student_id: args.studentId,
-          status: 'active',
-          expiry_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-          tenant_id: args.tenantId,
-        },
-      });
-    });
-  } catch (err) {
-    if (
-      err instanceof Prisma.PrismaClientKnownRequestError &&
-      err.code === 'P2002'
-    ) {
-      // Lost the race: a concurrent tx created the active reservation first.
-      return find();
-    }
-    throw err;
-  }
-}
-
-/**
  * A book that has ever circulated cannot be hard-deleted — the cascade would
  * take its paid/waived fines and full loan history with it — so the delete
  * guard directs operators to withdraw it with `is_active: false` instead. That
@@ -316,4 +196,69 @@ export function assertBookBorrowable(
   if ((book.available_copies ?? 0) <= 0) {
     throw new BadRequestException('No copies available for borrowing');
   }
+}
+
+/**
+ * Apply a legacy title edit with its denormalised stock counters kept
+ * consistent (moved verbatim from LibraryBooksService.updateBook so the service
+ * stays under its line cap). The BPA-LIBRARY copy model never reads or writes
+ * these counters; they exist only for the dual-read period.
+ */
+export async function updateLibraryBookWithStock(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+  scope: ActorOrganizationScope,
+  data: Prisma.library_booksUncheckedUpdateInput,
+) {
+  const patch: Prisma.library_booksUncheckedUpdateInput = {
+    ...data,
+    updated_at: new Date(),
+  };
+  // Keep the denormalized available_copies consistent with total_copies:
+  // available must never exceed total (else the library lends copies it no
+  // longer has), and a total_copies edit must carry its delta into available
+  // (added copies become available; removed copies reduce it) so the on-loan
+  // count (total - available) is preserved — clamped to [0, total].
+  const newTotal =
+    typeof data.total_copies === 'number' ? data.total_copies : undefined;
+  const explicitAvail =
+    typeof data.available_copies === 'number'
+      ? data.available_copies
+      : undefined;
+  // R64: available_copies is a denormalized counter that borrow/return mutate
+  // with atomic {inc/dec}. A plain read-modify-write here would clobber a
+  // concurrent borrow/return that commits between the read and the write.
+  // Lock the row (SELECT ... FOR UPDATE) and recompute from the LOCKED value,
+  // which serializes this edit against those atomic mutations.
+  return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<
+      Array<{
+        total_copies: number | null;
+        available_copies: number | null;
+        organization_id: string;
+      }>
+    >(Prisma.sql`
+      SELECT total_copies, available_copies, organization_id
+      FROM public.library_books
+      WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
+      FOR UPDATE
+    `);
+    if (!locked.length) throw new NotFoundException('Book not found');
+    const row = locked[0];
+    assertLibraryBookOrganization(scope, row.organization_id);
+    if (newTotal !== undefined) {
+      const oldTotal = Number(row.total_copies ?? 0);
+      const base =
+        explicitAvail ??
+        Number(row.available_copies ?? 0) + (newTotal - oldTotal);
+      patch.available_copies = Math.max(0, Math.min(newTotal, base));
+    } else if (explicitAvail !== undefined) {
+      patch.available_copies = Math.max(
+        0,
+        Math.min(Number(row.total_copies ?? 0), explicitAvail),
+      );
+    }
+    return applyBookUpdate(tx, id, tenantId, patch);
+  });
 }

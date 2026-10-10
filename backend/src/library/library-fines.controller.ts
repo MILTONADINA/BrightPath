@@ -10,23 +10,32 @@ import {
   ParseUUIDPipe,
   ParseEnumPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { WaiveFineDto } from './dto/library.dto';
-import { LibraryFineStatus } from './library-query.enums';
 import {
-  LibraryFineListResponse,
-  LibraryFinePaidResponse,
-  LibraryFineWaivedResponse,
-} from './library-money.swagger';
+  AssessLibraryFineDto,
+  DecideLibraryFineAppealDto,
+  FileLibraryFineAppealDto,
+  RecordLibraryLossDto,
+  ReviewLibraryLossDto,
+} from './dto/library.dto';
+import * as R from './dto/library-money-response.dto';
+import { LibraryFineStatus } from './library-query.enums';
+import { LibraryFineListResponse, LibraryRoute } from './library-money.swagger';
+import {
+  LIBRARY_BORROWER_ROLES,
+  LIB_CAP,
+} from './library-organization-scope.helper';
+import { libraryActor } from './library.helper';
 
 /**
- * Library Fines Controller
- * Handles library fine listing, payment, and waiver.
+ * Library fines, appeals and losses. Payment is recorded only in the finance
+ * ledger and a waiver is an appeal decision by `library.fine.decide-appeal`
+ * (FR-021): there is no pay or waive route here.
  */
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
@@ -35,7 +44,7 @@ import {
 export class LibraryFinesController {
   constructor(private readonly libraryService: LibraryService) {}
 
-  // ========== FINES ==========
+  // Legacy fine list (read-only).
   @Get('fines')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @LibraryFineListResponse()
@@ -58,32 +67,67 @@ export class LibraryFinesController {
     );
   }
 
-  @Post('fines/:id/pay')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @LibraryFinePaidResponse()
-  @ApiParam({ name: 'id', format: 'uuid' })
-  payFine(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.libraryService.payFine(
-      id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
-    );
+  // BPA-LIBRARY obligations, appeals and losses.
+  @Post('fines')
+  @LibraryRoute(
+    LIB_CAP.assess,
+    'Assess a fine',
+    R.LibraryFineObligationResponseDto,
+    { bucket: 'FINE' },
+  )
+  assessFine(@Body() dto: AssessLibraryFineDto, @Req() req: Request) {
+    return this.libraryService.assessFine(libraryActor(req), dto);
   }
-
-  @Post('fines/:id/waive')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @LibraryFineWaivedResponse()
-  @ApiParam({ name: 'id', format: 'uuid' })
-  waiveFine(
+  // Standing is being the borrower of the fine, not a role: the role gate is
+  // coarse and the service answers a uniform not-found to anyone else.
+  @Post('fines/:id/appeal')
+  @LibraryRoute(
+    LIBRARY_BORROWER_ROLES,
+    'File a fine appeal',
+    R.LibraryFineAppealResponseDto,
+    { bucket: 'FINE' },
+  )
+  fileAppeal(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: WaiveFineDto,
+    @Body() dto: FileLibraryFineAppealDto,
     @Req() req: Request,
   ) {
-    return this.libraryService.waiveFine(
-      id,
-      req.user?.tenant_id ?? '',
-      data.reason,
-      req.user?.sub ?? '',
-    );
+    return this.libraryService.fileAppeal(libraryActor(req), id, dto);
+  }
+  @Post('fines/:id/appeal/decision')
+  @LibraryRoute(
+    LIB_CAP.decide,
+    'Decide a fine appeal',
+    R.LibraryFineAppealResponseDto,
+    { bucket: 'FINE' },
+  )
+  decideAppeal(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DecideLibraryFineAppealDto,
+    @Req() req: Request,
+  ) {
+    return this.libraryService.decideAppeal(libraryActor(req), id, dto);
+  }
+  @Post('losses')
+  @LibraryRoute(
+    LIB_CAP.lossRecord,
+    'Record a loss or damage',
+    R.LibraryLossResponseDto,
+  )
+  recordLoss(@Body() dto: RecordLibraryLossDto, @Req() req: Request) {
+    return this.libraryService.recordLoss(libraryActor(req), dto);
+  }
+  @Post('losses/:id/review')
+  @LibraryRoute(
+    LIB_CAP.lossReview,
+    'Review a loss record',
+    R.LibraryLossResponseDto,
+  )
+  reviewLoss(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReviewLibraryLossDto,
+    @Req() req: Request,
+  ) {
+    return this.libraryService.reviewLoss(libraryActor(req), id, dto);
   }
 }

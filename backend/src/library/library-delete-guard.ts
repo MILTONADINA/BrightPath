@@ -103,8 +103,8 @@ export async function assertNoActiveLibraryDependents(
     // (schema.prisma: onDelete: Cascade; baseline.sql:12306), and unlike
     // book_loans it is fully visible to Prisma — the previous sweep simply
     // did not count it. A reservation needs no borrowing, fine or book_loans
-    // row to exist (library.helpers.ts findOrCreateActiveReservation writes
-    // one from a bookId + studentId alone), so a book that was reserved but
+    // row to exist (a legacy hold is written from a bookId + studentId
+    // alone, and backfilled rows keep that shape), so a book that was reserved but
     // never lent read as "never lent" and its holds were cascade-deleted.
     // Counts EVERY status: `status` is a nullable VARCHAR(50) with no CHECK
     // constraint, so a NULL or future value must still block — the same

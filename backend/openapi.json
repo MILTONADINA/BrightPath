@@ -27597,6 +27597,346 @@
         ]
       }
     },
+    "/api/v1/library/titles": {
+      "post": {
+        "operationId": "LibraryController_createTitle",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLibraryTitleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryTitleResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a title",
+        "tags": [
+          "Library"
+        ]
+      },
+      "get": {
+        "operationId": "LibraryStudentController_listTitles",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque continuation cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 50,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryTitlePageResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Browse the catalogue",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/titles/{id}": {
+      "patch": {
+        "operationId": "LibraryController_reviseTitle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviseLibraryTitleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryTitleResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revise a title",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/copies": {
+      "post": {
+        "operationId": "LibraryController_registerCopy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterLibraryCopyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryCopyResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Register a copy",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/copies/{id}/retire": {
+      "post": {
+        "operationId": "LibraryController_retireCopy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetireLibraryCopyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryCopyResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Retire a copy",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
     "/api/v1/library/borrow": {
       "post": {
         "operationId": "LibraryCirculationController_borrowBook",
@@ -27748,80 +28088,120 @@
         ]
       }
     },
-    "/api/v1/library/reservations": {
+    "/api/v1/library/loans": {
       "post": {
-        "operationId": "LibraryCirculationController_createReservation",
+        "operationId": "LibraryCirculationController_commitLoan",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateReservationDto"
+                "$ref": "#/components/schemas/CommitLibraryLoanDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Reservation created"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a book reservation",
-        "tags": [
-          "Library"
-        ]
-      },
-      "get": {
-        "operationId": "LibraryCirculationController_findReservations",
-        "parameters": [
-          {
-            "name": "studentId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryLoanResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
             }
           }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
         },
         "security": [
           {
             "supabase-jwt": []
           }
         ],
-        "summary": "List reservations, optionally filtered by student",
+        "summary": "Commit a loan",
         "tags": [
           "Library"
         ]
       }
     },
-    "/api/v1/library/reservations/{id}": {
-      "delete": {
-        "operationId": "LibraryCirculationController_cancelReservation",
+    "/api/v1/library/loans/{id}/return": {
+      "post": {
+        "operationId": "LibraryCirculationController_recordReturn",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
             "schema": {
-              "format": "uuid",
               "type": "string"
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordLibraryReturnDto"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
-            "description": ""
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryLoanResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -27829,7 +28209,134 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Cancel a book reservation",
+        "summary": "Record a return",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/licences": {
+      "post": {
+        "operationId": "LibraryCirculationController_registerLicence",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterLibraryLicenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryLicenceResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Register a licence",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/licences/{id}": {
+      "patch": {
+        "operationId": "LibraryCirculationController_changeLicence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLibraryLicenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryLicenceResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Change a licence",
         "tags": [
           "Library"
         ]
@@ -27860,6 +28367,192 @@
           }
         ],
         "summary": "List borrowing records for a specific student",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/reservations": {
+      "post": {
+        "operationId": "LibraryStudentController_reserve",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReservationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryReservationResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reserve a copy or licence seat",
+        "tags": [
+          "Library"
+        ]
+      },
+      "get": {
+        "operationId": "LibraryStudentController_findReservations",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LibraryReservationResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List reservations, optionally by student",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/reservations/{id}": {
+      "delete": {
+        "operationId": "LibraryStudentController_cancelReservation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "intent_id",
+            "required": true,
+            "in": "query",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryReservationResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel a reservation",
         "tags": [
           "Library"
         ]
@@ -27937,22 +28630,20 @@
         "tags": [
           "Library"
         ]
-      }
-    },
-    "/api/v1/library/fines/{id}/pay": {
+      },
       "post": {
-        "operationId": "LibraryFinesController_payFine",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
+        "operationId": "LibraryFinesController_assessFine",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessLibraryFineDto"
+              }
             }
           }
-        ],
+        },
         "responses": {
           "201": {
             "description": "",
@@ -27972,7 +28663,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/LibraryFineResponseDto"
+                      "$ref": "#/components/schemas/LibraryFineObligationResponseDto"
                     },
                     "message": {
                       "type": "string"
@@ -27992,22 +28683,21 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Mark a fine as paid",
+        "summary": "Assess a fine",
         "tags": [
           "Library"
         ]
       }
     },
-    "/api/v1/library/fines/{id}/waive": {
+    "/api/v1/library/fines/{id}/appeal": {
       "post": {
-        "operationId": "LibraryFinesController_waiveFine",
+        "operationId": "LibraryFinesController_fileAppeal",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
             "schema": {
-              "format": "uuid",
               "type": "string"
             }
           }
@@ -28017,7 +28707,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/WaiveFineDto"
+                "$ref": "#/components/schemas/FileLibraryFineAppealDto"
               }
             }
           }
@@ -28041,7 +28731,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/LibraryFineResponseDto"
+                      "$ref": "#/components/schemas/LibraryFineAppealResponseDto"
                     },
                     "message": {
                       "type": "string"
@@ -28061,7 +28751,202 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Waive a fine",
+        "summary": "File a fine appeal",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/fines/{id}/appeal/decision": {
+      "post": {
+        "operationId": "LibraryFinesController_decideAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideLibraryFineAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryFineAppealResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Decide a fine appeal",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/losses": {
+      "post": {
+        "operationId": "LibraryFinesController_recordLoss",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordLibraryLossDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryLossResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a loss or damage",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/losses/{id}/review": {
+      "post": {
+        "operationId": "LibraryFinesController_reviewLoss",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewLibraryLossDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryLossResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review a loss record",
         "tags": [
           "Library"
         ]
@@ -76681,6 +77566,322 @@
           "circulationRate"
         ]
       },
+      "CreateLibraryTitleDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "format": "uuid"
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "isbn": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "publisher": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "publication_year": {
+            "type": "number",
+            "minimum": 1000,
+            "maximum": 2100
+          },
+          "edition": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 10,
+            "example": "en"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "School for the title; defaults to the only school in scope",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "intent_id",
+          "title",
+          "category"
+        ]
+      },
+      "LibraryTitleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string",
+            "nullable": true
+          },
+          "isbn": {
+            "type": "string",
+            "nullable": true
+          },
+          "publisher": {
+            "type": "string",
+            "nullable": true
+          },
+          "publication_year": {
+            "type": "number",
+            "nullable": true
+          },
+          "edition": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "description": "Compare-and-set version of this record"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "title",
+          "author",
+          "isbn",
+          "publisher",
+          "publication_year",
+          "edition",
+          "category",
+          "subject",
+          "language",
+          "version",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "ReviseLibraryTitleDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "format": "uuid"
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "isbn": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "publisher": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "publication_year": {
+            "type": "number",
+            "minimum": 1000,
+            "maximum": 2100
+          },
+          "edition": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 10,
+            "example": "en"
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "The title version this edit was made against"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_version"
+        ]
+      },
+      "RegisterLibraryCopyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "copy_identifier": {
+            "type": "string",
+            "description": "Unique within the school; stored upper-case",
+            "maxLength": 64,
+            "example": "C-001"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "new",
+              "good",
+              "fair",
+              "poor",
+              "damaged"
+            ]
+          },
+          "shelf_location": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "intent_id",
+          "title_id",
+          "copy_identifier"
+        ]
+      },
+      "LibraryCopyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "copy_identifier": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "shelf_location": {
+            "type": "string",
+            "nullable": true
+          },
+          "custody_state": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "RESERVED",
+              "ON_LOAN",
+              "LOST",
+              "RETIRED"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "description": "Custody compare-and-set version"
+          },
+          "retired_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "title_id",
+          "copy_identifier",
+          "condition",
+          "shelf_location",
+          "custody_state",
+          "version",
+          "retired_at",
+          "created_at"
+        ]
+      },
+      "RetireLibraryCopyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "The copy custody version this retirement saw"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_version",
+          "reason"
+        ]
+      },
       "BorrowBookDto": {
         "type": "object",
         "properties": {
@@ -76932,23 +78133,518 @@
           "fineAmount"
         ]
       },
-      "CreateReservationDto": {
+      "CommitLibraryLoanDto": {
         "type": "object",
         "properties": {
-          "bookId": {
+          "intent_id": {
             "type": "string",
-            "description": "Book ID to reserve",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
             "format": "uuid"
           },
-          "studentId": {
+          "copy_id": {
             "type": "string",
-            "description": "Student ID making the reservation",
             "format": "uuid"
+          },
+          "borrower_type": {
+            "type": "string",
+            "enum": [
+              "student",
+              "staff"
+            ]
+          },
+          "borrower_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "due_on": {
+            "type": "string",
+            "description": "School-local calendar day",
+            "example": "2026-04-15"
+          },
+          "reservation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Custody version the (possibly offline) claimant saw"
           }
         },
         "required": [
-          "bookId",
-          "studentId"
+          "intent_id",
+          "copy_id",
+          "borrower_type",
+          "borrower_id",
+          "due_on"
+        ]
+      },
+      "LibraryLoanResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "copy_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrower_type": {
+            "type": "string",
+            "enum": [
+              "student",
+              "staff"
+            ]
+          },
+          "borrower_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "loaned_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "returned_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "return_condition": {
+            "type": "string",
+            "nullable": true
+          },
+          "condition_disputed": {
+            "type": "boolean",
+            "description": "A disputed return condition is a separate fact, never a block"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "description": "True when this return had already been recorded"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "copy_id",
+          "borrower_type",
+          "borrower_id",
+          "due_on",
+          "loaned_at",
+          "returned_at",
+          "return_condition",
+          "condition_disputed"
+        ]
+      },
+      "RecordLibraryReturnDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "format": "uuid"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "new",
+              "good",
+              "fair",
+              "poor",
+              "damaged"
+            ]
+          },
+          "condition_disputed": {
+            "type": "boolean",
+            "description": "Disputed condition is recorded as a separate fact"
+          },
+          "condition_note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "RegisterLibraryLicenceDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entitlement_ref": {
+            "type": "string",
+            "description": "Provider entitlement reference",
+            "maxLength": 200
+          },
+          "concurrency_limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "intent_id",
+          "title_id",
+          "entitlement_ref",
+          "concurrency_limit",
+          "expires_at"
+        ]
+      },
+      "LibraryLicenceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entitlement_ref": {
+            "type": "string"
+          },
+          "concurrency_limit": {
+            "type": "number"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "title_id",
+          "entitlement_ref",
+          "concurrency_limit",
+          "expires_at",
+          "version"
+        ]
+      },
+      "ChangeLibraryLicenceDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "The licence version this change saw"
+          },
+          "entitlement_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "concurrency_limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_version"
+        ]
+      },
+      "LibraryTitleAvailabilityDto": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "number",
+            "description": "Copies currently on the shelf"
+          },
+          "reserved": {
+            "type": "number"
+          },
+          "on_loan": {
+            "type": "number"
+          },
+          "lost": {
+            "type": "number"
+          },
+          "retired": {
+            "type": "number"
+          },
+          "circulating": {
+            "type": "number",
+            "description": "available + reserved + on_loan"
+          }
+        },
+        "required": [
+          "available",
+          "reserved",
+          "on_loan",
+          "lost",
+          "retired",
+          "circulating"
+        ]
+      },
+      "LibraryTitleListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string",
+            "nullable": true
+          },
+          "isbn": {
+            "type": "string",
+            "nullable": true
+          },
+          "publisher": {
+            "type": "string",
+            "nullable": true
+          },
+          "publication_year": {
+            "type": "number",
+            "nullable": true
+          },
+          "edition": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "description": "Compare-and-set version of this record"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "availability": {
+            "description": "Derived by counting copies by custody state; never stored",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LibraryTitleAvailabilityDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "title",
+          "author",
+          "isbn",
+          "publisher",
+          "publication_year",
+          "edition",
+          "category",
+          "subject",
+          "language",
+          "version",
+          "created_at",
+          "updated_at",
+          "availability"
+        ]
+      },
+      "LibraryCursorMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "LibraryTitlePageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryTitleListItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/LibraryCursorMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "CreateReservationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "format": "uuid"
+          },
+          "target_kind": {
+            "type": "string",
+            "enum": [
+              "COPY",
+              "LICENCE"
+            ]
+          },
+          "target_id": {
+            "type": "string",
+            "description": "The copy or licence being claimed",
+            "format": "uuid"
+          },
+          "borrower_type": {
+            "type": "string",
+            "description": "Borrower for a delegated librarian action; omitted means the verified caller",
+            "enum": [
+              "student",
+              "staff"
+            ]
+          },
+          "borrower_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "When the hold ends (school policy; never defaulted)",
+            "format": "date-time"
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Custody version the (possibly offline) claimant saw"
+          }
+        },
+        "required": [
+          "intent_id",
+          "target_kind",
+          "target_id",
+          "expires_at"
+        ]
+      },
+      "LibraryReservationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_kind": {
+            "type": "string",
+            "enum": [
+              "COPY",
+              "LICENCE"
+            ]
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "expiry_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "cancelled",
+              "expired",
+              "fulfilled"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "target_kind",
+          "target_id",
+          "student_id",
+          "staff_id",
+          "expiry_date",
+          "status"
         ]
       },
       "LibraryBorrowingResponseDto": {
@@ -77132,17 +78828,405 @@
           "updated_at"
         ]
       },
-      "WaiveFineDto": {
+      "AssessLibraryFineDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "format": "uuid"
+          },
+          "source_kind": {
+            "type": "string",
+            "enum": [
+              "LOAN",
+              "LOSS"
+            ]
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount_minor": {
+            "type": "number",
+            "description": "Exact integer minor units of `currency`",
+            "minimum": 1,
+            "maximum": 2000000000
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          },
+          "policy_version": {
+            "type": "string",
+            "description": "An approved fine policy version",
+            "maxLength": 64
+          },
           "reason": {
             "type": "string",
-            "description": "Reason for waiving the fine",
             "maxLength": 1000
           }
         },
         "required": [
-          "reason"
+          "intent_id",
+          "source_kind",
+          "source_id",
+          "amount_minor",
+          "currency",
+          "policy_version"
+        ]
+      },
+      "LibraryFineObligationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_kind": {
+            "type": "string",
+            "enum": [
+              "LOAN",
+              "LOSS"
+            ]
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrower_type": {
+            "type": "string",
+            "enum": [
+              "student",
+              "staff"
+            ]
+          },
+          "borrower_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "description": "Exact decimal in the stated currency; never a JSON number"
+          },
+          "amount_minor": {
+            "type": "number",
+            "description": "Exact integer minor units of `currency`"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "ledger_ref": {
+            "type": "string",
+            "description": "Finance ledger entry that carries the balance"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ASSESSED",
+              "DISPUTED",
+              "REVERSED"
+            ]
+          },
+          "assessed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "source_kind",
+          "source_id",
+          "borrower_type",
+          "borrower_id",
+          "amount",
+          "amount_minor",
+          "currency",
+          "policy_version",
+          "ledger_ref",
+          "state",
+          "assessed_at"
+        ]
+      },
+      "FileLibraryFineAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "format": "uuid"
+          },
+          "reasoning": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "reasoning"
+        ]
+      },
+      "LibraryFineAppealResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fine_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "DECIDED"
+            ]
+          },
+          "late": {
+            "type": "boolean",
+            "description": "Filed after the policy window under its late-appeal rule"
+          },
+          "disputed_amount": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "description": "Disputed amount preserved verbatim at filing"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          },
+          "filed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "UPHELD",
+              "REVERSED"
+            ],
+            "nullable": true
+          },
+          "decision_reasoning": {
+            "type": "string",
+            "nullable": true
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "fine_id",
+          "state",
+          "late",
+          "disputed_amount",
+          "currency",
+          "filed_at",
+          "decision",
+          "decision_reasoning",
+          "decided_at"
+        ]
+      },
+      "DecideLibraryFineAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "UPHOLD",
+              "REVERSE"
+            ]
+          },
+          "reasoning": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "decision",
+          "reasoning"
+        ]
+      },
+      "RecordLibraryLossDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "format": "uuid"
+          },
+          "copy_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "loan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "LOST",
+              "DAMAGED"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "copy_id",
+          "kind",
+          "notes"
+        ]
+      },
+      "LibraryLossVersionResponseDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "LOST",
+              "DAMAGED"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "recorded_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewed_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "supersedes_version": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "version",
+          "kind",
+          "notes",
+          "recorded_by",
+          "reviewed_by",
+          "supersedes_version"
+        ]
+      },
+      "LibraryLossResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "copy_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "loan_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "latest_version": {
+            "type": "number",
+            "description": "Version a reviewer must cite"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "RECORDED",
+              "REVIEWED",
+              "CORRECTED"
+            ]
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryLossVersionResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "copy_id",
+          "loan_id",
+          "latest_version",
+          "state",
+          "versions"
+        ]
+      },
+      "ReviewLibraryLossDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted idempotency intent; a retry returns the first effect",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "The loss version this review saw"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "CONFIRM",
+              "CORRECT"
+            ]
+          },
+          "corrected_kind": {
+            "type": "string",
+            "enum": [
+              "LOST",
+              "DAMAGED"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_version",
+          "decision",
+          "notes"
         ]
       },
       "CreateSharedResourceDto": {

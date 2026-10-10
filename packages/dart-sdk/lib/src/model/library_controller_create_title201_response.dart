@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/library_fine_response_dto.dart';
+import 'package:brightpath_api/src/model/library_title_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'library_fines_controller_pay_fine201_response.g.dart';
+part 'library_controller_create_title201_response.g.dart';
 
-/// LibraryFinesControllerPayFine201Response
+/// LibraryControllerCreateTitle201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'library_fines_controller_pay_fine201_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class LibraryFinesControllerPayFine201Response
+abstract class LibraryControllerCreateTitle201Response
     implements
         Built<
-          LibraryFinesControllerPayFine201Response,
-          LibraryFinesControllerPayFine201ResponseBuilder
+          LibraryControllerCreateTitle201Response,
+          LibraryControllerCreateTitle201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  LibraryFineResponseDto get data;
+  LibraryTitleResponseDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,34 +36,34 @@ abstract class LibraryFinesControllerPayFine201Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  LibraryFinesControllerPayFine201Response._();
+  LibraryControllerCreateTitle201Response._();
 
-  factory LibraryFinesControllerPayFine201Response([
-    void updates(LibraryFinesControllerPayFine201ResponseBuilder b),
-  ]) = _$LibraryFinesControllerPayFine201Response;
+  factory LibraryControllerCreateTitle201Response([
+    void updates(LibraryControllerCreateTitle201ResponseBuilder b),
+  ]) = _$LibraryControllerCreateTitle201Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(LibraryFinesControllerPayFine201ResponseBuilder b) => b;
+  static void _defaults(LibraryControllerCreateTitle201ResponseBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<LibraryFinesControllerPayFine201Response> get serializer =>
-      _$LibraryFinesControllerPayFine201ResponseSerializer();
+  static Serializer<LibraryControllerCreateTitle201Response> get serializer =>
+      _$LibraryControllerCreateTitle201ResponseSerializer();
 }
 
-class _$LibraryFinesControllerPayFine201ResponseSerializer
-    implements PrimitiveSerializer<LibraryFinesControllerPayFine201Response> {
+class _$LibraryControllerCreateTitle201ResponseSerializer
+    implements PrimitiveSerializer<LibraryControllerCreateTitle201Response> {
   @override
   final Iterable<Type> types = const [
-    LibraryFinesControllerPayFine201Response,
-    _$LibraryFinesControllerPayFine201Response,
+    LibraryControllerCreateTitle201Response,
+    _$LibraryControllerCreateTitle201Response,
   ];
 
   @override
-  final String wireName = r'LibraryFinesControllerPayFine201Response';
+  final String wireName = r'LibraryControllerCreateTitle201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    LibraryFinesControllerPayFine201Response object, {
+    LibraryControllerCreateTitle201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -74,7 +74,7 @@ class _$LibraryFinesControllerPayFine201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(LibraryFineResponseDto),
+      specifiedType: const FullType(LibraryTitleResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -95,7 +95,7 @@ class _$LibraryFinesControllerPayFine201ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    LibraryFinesControllerPayFine201Response object, {
+    LibraryControllerCreateTitle201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -110,7 +110,7 @@ class _$LibraryFinesControllerPayFine201ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required LibraryFinesControllerPayFine201ResponseBuilder result,
+    required LibraryControllerCreateTitle201ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -130,9 +130,9 @@ class _$LibraryFinesControllerPayFine201ResponseSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType(LibraryFineResponseDto),
+                    specifiedType: const FullType(LibraryTitleResponseDto),
                   )
-                  as LibraryFineResponseDto;
+                  as LibraryTitleResponseDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -162,12 +162,12 @@ class _$LibraryFinesControllerPayFine201ResponseSerializer
   }
 
   @override
-  LibraryFinesControllerPayFine201Response deserialize(
+  LibraryControllerCreateTitle201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = LibraryFinesControllerPayFine201ResponseBuilder();
+    final result = LibraryControllerCreateTitle201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

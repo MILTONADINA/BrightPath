@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -11,18 +12,43 @@ part 'create_reservation_dto.g.dart';
 /// CreateReservationDto
 ///
 /// Properties:
-/// * [bookId] - Book ID to reserve
-/// * [studentId] - Student ID making the reservation
+/// * [intentId] - Client-minted idempotency intent; a retry returns the first effect
+/// * [targetKind]
+/// * [targetId] - The copy or licence being claimed
+/// * [borrowerType] - Borrower for a delegated librarian action; omitted means the verified caller
+/// * [borrowerId]
+/// * [expiresAt] - When the hold ends (school policy; never defaulted)
+/// * [expectedVersion] - Custody version the (possibly offline) claimant saw
 @BuiltValue()
 abstract class CreateReservationDto
     implements Built<CreateReservationDto, CreateReservationDtoBuilder> {
-  /// Book ID to reserve
-  @BuiltValueField(wireName: r'bookId')
-  String get bookId;
+  /// Client-minted idempotency intent; a retry returns the first effect
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
 
-  /// Student ID making the reservation
-  @BuiltValueField(wireName: r'studentId')
-  String get studentId;
+  @BuiltValueField(wireName: r'target_kind')
+  CreateReservationDtoTargetKindEnum get targetKind;
+  // enum targetKindEnum {  COPY,  LICENCE,  };
+
+  /// The copy or licence being claimed
+  @BuiltValueField(wireName: r'target_id')
+  String get targetId;
+
+  /// Borrower for a delegated librarian action; omitted means the verified caller
+  @BuiltValueField(wireName: r'borrower_type')
+  CreateReservationDtoBorrowerTypeEnum? get borrowerType;
+  // enum borrowerTypeEnum {  student,  staff,  };
+
+  @BuiltValueField(wireName: r'borrower_id')
+  String? get borrowerId;
+
+  /// When the hold ends (school policy; never defaulted)
+  @BuiltValueField(wireName: r'expires_at')
+  DateTime get expiresAt;
+
+  /// Custody version the (possibly offline) claimant saw
+  @BuiltValueField(wireName: r'expected_version')
+  num? get expectedVersion;
 
   CreateReservationDto._();
 
@@ -53,16 +79,47 @@ class _$CreateReservationDtoSerializer
     CreateReservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'bookId';
+    yield r'intent_id';
     yield serializers.serialize(
-      object.bookId,
+      object.intentId,
       specifiedType: const FullType(String),
     );
-    yield r'studentId';
+    yield r'target_kind';
     yield serializers.serialize(
-      object.studentId,
+      object.targetKind,
+      specifiedType: const FullType(CreateReservationDtoTargetKindEnum),
+    );
+    yield r'target_id';
+    yield serializers.serialize(
+      object.targetId,
       specifiedType: const FullType(String),
     );
+    if (object.borrowerType != null) {
+      yield r'borrower_type';
+      yield serializers.serialize(
+        object.borrowerType,
+        specifiedType: const FullType(CreateReservationDtoBorrowerTypeEnum),
+      );
+    }
+    if (object.borrowerId != null) {
+      yield r'borrower_id';
+      yield serializers.serialize(
+        object.borrowerId,
+        specifiedType: const FullType(String),
+      );
+    }
+    yield r'expires_at';
+    yield serializers.serialize(
+      object.expiresAt,
+      specifiedType: const FullType(DateTime),
+    );
+    if (object.expectedVersion != null) {
+      yield r'expected_version';
+      yield serializers.serialize(
+        object.expectedVersion,
+        specifiedType: const FullType(num),
+      );
+    }
   }
 
   @override
@@ -90,23 +147,69 @@ class _$CreateReservationDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'bookId':
+        case r'intent_id':
           final valueDes =
               serializers.deserialize(
                     value,
                     specifiedType: const FullType(String),
                   )
                   as String;
-          result.bookId = valueDes;
+          result.intentId = valueDes;
           break;
-        case r'studentId':
+        case r'target_kind':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateReservationDtoTargetKindEnum,
+                    ),
+                  )
+                  as CreateReservationDtoTargetKindEnum;
+          result.targetKind = valueDes;
+          break;
+        case r'target_id':
           final valueDes =
               serializers.deserialize(
                     value,
                     specifiedType: const FullType(String),
                   )
                   as String;
-          result.studentId = valueDes;
+          result.targetId = valueDes;
+          break;
+        case r'borrower_type':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateReservationDtoBorrowerTypeEnum,
+                    ),
+                  )
+                  as CreateReservationDtoBorrowerTypeEnum;
+          result.borrowerType = valueDes;
+          break;
+        case r'borrower_id':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.borrowerId = valueDes;
+          break;
+        case r'expires_at':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
+          result.expiresAt = valueDes;
+          break;
+        case r'expected_version':
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
+          result.expectedVersion = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -135,4 +238,45 @@ class _$CreateReservationDtoSerializer
     );
     return result.build();
   }
+}
+
+class CreateReservationDtoTargetKindEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'COPY')
+  static const CreateReservationDtoTargetKindEnum COPY =
+      _$createReservationDtoTargetKindEnum_COPY;
+  @BuiltValueEnumConst(wireName: r'LICENCE')
+  static const CreateReservationDtoTargetKindEnum LICENCE =
+      _$createReservationDtoTargetKindEnum_LICENCE;
+
+  static Serializer<CreateReservationDtoTargetKindEnum> get serializer =>
+      _$createReservationDtoTargetKindEnumSerializer;
+
+  const CreateReservationDtoTargetKindEnum._(String name) : super(name);
+
+  static BuiltSet<CreateReservationDtoTargetKindEnum> get values =>
+      _$createReservationDtoTargetKindEnumValues;
+  static CreateReservationDtoTargetKindEnum valueOf(String name) =>
+      _$createReservationDtoTargetKindEnumValueOf(name);
+}
+
+class CreateReservationDtoBorrowerTypeEnum extends EnumClass {
+  /// Borrower for a delegated librarian action; omitted means the verified caller
+  @BuiltValueEnumConst(wireName: r'student')
+  static const CreateReservationDtoBorrowerTypeEnum student =
+      _$createReservationDtoBorrowerTypeEnum_student;
+
+  /// Borrower for a delegated librarian action; omitted means the verified caller
+  @BuiltValueEnumConst(wireName: r'staff')
+  static const CreateReservationDtoBorrowerTypeEnum staff =
+      _$createReservationDtoBorrowerTypeEnum_staff;
+
+  static Serializer<CreateReservationDtoBorrowerTypeEnum> get serializer =>
+      _$createReservationDtoBorrowerTypeEnumSerializer;
+
+  const CreateReservationDtoBorrowerTypeEnum._(String name) : super(name);
+
+  static BuiltSet<CreateReservationDtoBorrowerTypeEnum> get values =>
+      _$createReservationDtoBorrowerTypeEnumValues;
+  static CreateReservationDtoBorrowerTypeEnum valueOf(String name) =>
+      _$createReservationDtoBorrowerTypeEnumValueOf(name);
 }

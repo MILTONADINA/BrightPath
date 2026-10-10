@@ -6,45 +6,62 @@
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'waive_fine_dto.g.dart';
+part 'file_library_fine_appeal_dto.g.dart';
 
-/// WaiveFineDto
+/// FileLibraryFineAppealDto
 ///
 /// Properties:
-/// * [reason] - Reason for waiving the fine
+/// * [intentId] - Client-minted idempotency intent; a retry returns the first effect
+/// * [reasoning]
 @BuiltValue()
-abstract class WaiveFineDto
-    implements Built<WaiveFineDto, WaiveFineDtoBuilder> {
-  /// Reason for waiving the fine
-  @BuiltValueField(wireName: r'reason')
-  String get reason;
+abstract class FileLibraryFineAppealDto
+    implements
+        Built<FileLibraryFineAppealDto, FileLibraryFineAppealDtoBuilder> {
+  /// Client-minted idempotency intent; a retry returns the first effect
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
 
-  WaiveFineDto._();
+  @BuiltValueField(wireName: r'reasoning')
+  String get reasoning;
 
-  factory WaiveFineDto([void updates(WaiveFineDtoBuilder b)]) = _$WaiveFineDto;
+  FileLibraryFineAppealDto._();
+
+  factory FileLibraryFineAppealDto([
+    void updates(FileLibraryFineAppealDtoBuilder b),
+  ]) = _$FileLibraryFineAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(WaiveFineDtoBuilder b) => b;
+  static void _defaults(FileLibraryFineAppealDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<WaiveFineDto> get serializer => _$WaiveFineDtoSerializer();
+  static Serializer<FileLibraryFineAppealDto> get serializer =>
+      _$FileLibraryFineAppealDtoSerializer();
 }
 
-class _$WaiveFineDtoSerializer implements PrimitiveSerializer<WaiveFineDto> {
+class _$FileLibraryFineAppealDtoSerializer
+    implements PrimitiveSerializer<FileLibraryFineAppealDto> {
   @override
-  final Iterable<Type> types = const [WaiveFineDto, _$WaiveFineDto];
+  final Iterable<Type> types = const [
+    FileLibraryFineAppealDto,
+    _$FileLibraryFineAppealDto,
+  ];
 
   @override
-  final String wireName = r'WaiveFineDto';
+  final String wireName = r'FileLibraryFineAppealDto';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    WaiveFineDto object, {
+    FileLibraryFineAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'reason';
+    yield r'intent_id';
     yield serializers.serialize(
-      object.reason,
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
+    yield r'reasoning';
+    yield serializers.serialize(
+      object.reasoning,
       specifiedType: const FullType(String),
     );
   }
@@ -52,7 +69,7 @@ class _$WaiveFineDtoSerializer implements PrimitiveSerializer<WaiveFineDto> {
   @override
   Object serialize(
     Serializers serializers,
-    WaiveFineDto object, {
+    FileLibraryFineAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -67,21 +84,30 @@ class _$WaiveFineDtoSerializer implements PrimitiveSerializer<WaiveFineDto> {
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required WaiveFineDtoBuilder result,
+    required FileLibraryFineAppealDtoBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'reason':
+        case r'intent_id':
           final valueDes =
               serializers.deserialize(
                     value,
                     specifiedType: const FullType(String),
                   )
                   as String;
-          result.reason = valueDes;
+          result.intentId = valueDes;
+          break;
+        case r'reasoning':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.reasoning = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -92,12 +118,12 @@ class _$WaiveFineDtoSerializer implements PrimitiveSerializer<WaiveFineDto> {
   }
 
   @override
-  WaiveFineDto deserialize(
+  FileLibraryFineAppealDto deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = WaiveFineDtoBuilder();
+    final result = FileLibraryFineAppealDtoBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

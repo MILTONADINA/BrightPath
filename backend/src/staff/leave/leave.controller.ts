@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { LeaveService } from './leave.service';
 import { RejectLeaveRequestDto } from './dto/reject-leave-request.dto';
 import { DenyLeaveRequestDto } from './dto/deny-leave-request.dto';
+import { CancelLeaveRequestDto } from './dto/cancel-leave-request.dto';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -66,8 +67,12 @@ export class LeaveController {
   }
 
   @Op('POST requests/:id/cancel', 'Cancel (owner or decider)')
-  cancel(@Id() id: string, @Wl() a: WlActor) {
-    return this.leaveService.cancel(a, id);
+  cancel(
+    @Id() id: string,
+    @Body() dto: CancelLeaveRequestDto,
+    @Wl() a: WlActor,
+  ) {
+    return this.leaveService.cancel(a, id, dto.intent_id);
   }
 
   @Op('GET balance/:staffId', 'Exact balance from the ledger')

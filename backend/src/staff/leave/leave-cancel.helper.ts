@@ -254,6 +254,7 @@ export interface CancelInput {
   /** School-local calendar day the refund takes effect. */
   today: string;
   intentId: string;
+  digest: string;
 }
 
 /**
@@ -271,6 +272,14 @@ export async function cancelLeaveRequestTx(
   const where = { id: i.requestId, tenant_id: i.tenantId };
   const head = await tx.staff_leave_requests.findFirst({ where });
   if (!head) throw new NotFoundException('Leave request not found');
+  // A retry of the same intent returns the committed cancellation, no 2nd refund.
+  const replay = await tx.leave_decisions.findFirst({
+    where: { tenant_id: i.tenantId, intent_id: i.intentId },
+  });
+  if (replay) {
+    classifyReplay(replay.request_digest, i.digest);
+    return head;
+  }
   const plan = planLeaveCancel({
     state: head.status ?? LeaveStatus.PENDING,
     decided_days: head.decided_days?.toFixed(2) ?? null,
@@ -308,7 +317,7 @@ export async function cancelLeaveRequestTx(
       requested_by_user_id: i.requesterUserId,
       decided_by: i.actorUserId,
       intent_id: i.intentId,
-      request_digest: SYSTEM,
+      request_digest: i.digest,
     },
   });
   await tx.leave_request_versions.create({
@@ -327,7 +336,7 @@ export async function cancelLeaveRequestTx(
       reason_category: head.reason_category,
       created_by: i.actorUserId,
       intent_id: i.intentId,
-      request_digest: SYSTEM,
+      request_digest: i.digest,
     },
   });
   if (plan.refund) {
@@ -437,12 +446,16 @@ export async function decideLeaveRequest(
   }
 }
 
-/** Owner or decider cancels; a debited request is refunded exactly once. */
+/**
+ * Owner or decider cancels; a debited request is refunded exactly once. A body
+ * intent makes a lost-response retry return the committed cancellation.
+ */
 export async function cancelLeaveRequest(
   deps: LeaveDeps,
   id: string,
   tenantId: string,
   actorUserId: string,
+  intentId: string = randomUUID(),
 ) {
   const head = await deps.prisma.staff_leave_requests.findFirst({
     where: { id, tenant_id: tenantId },
@@ -469,7 +482,8 @@ export async function cancelLeaveRequest(
         actorUserId,
         requesterUserId,
         today,
-        intentId: randomUUID(),
+        intentId,
+        digest: requestDigest({ op: 'leave.cancel', id }),
       }),
     );
   } catch (error) {

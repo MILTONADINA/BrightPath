@@ -97,8 +97,8 @@ export class LeaveRequestsService {
     });
   }
 
-  cancel(id: string, tenantId: string, actorUserId: string) {
-    return cancelLeaveRequest(this.deps, id, tenantId, actorUserId);
+  cancel(id: string, tenantId: string, actorUserId: string, intentId?: string) {
+    return cancelLeaveRequest(this.deps, id, tenantId, actorUserId, intentId);
   }
 
   async readEvidence(id: string, tenantId: string, actorUserId: string) {

@@ -1,0 +1,347 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import test, { after, before } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+
+/**
+ * BPA-TRANSPORT (feature 38) real-PostgreSQL concurrency proof.
+ *
+ * PGlite is single-connection, so it cannot show two independent sessions
+ * interleaving. The custody guarantees that depend on that interleaving - one
+ * custody outcome per learner and trip, whichever kind arrives first - are
+ * proved here against the exact migration on a real server, with the writers
+ * running as service_role (the role the backend uses) under the default READ
+ * COMMITTED isolation that appendCustodyEvent runs in.
+ *
+ * Gate [17] pins this file in run-r124-finance-postgres-regression.sh; it needs
+ * BPA_TRANSPORT_POSTGRES_URL naming a dedicated, empty local database.
+ */
+const { Client } = pg;
+const here = dirname(fileURLToPath(import.meta.url));
+const migration = await readFile(
+  resolve(
+    process.env.MIGRATIONS_DIR ?? join(here, '..'),
+    '20261009003800_bpa_transport.sql',
+  ),
+  'utf8',
+);
+const baseSchema = await readFile(
+  join(here, 'fixtures', 'bpa_transport_base_schema.sql'),
+  'utf8',
+);
+
+const ids = {
+  tenant: '10000000-0000-4000-8000-000000000001',
+  school: '20000000-0000-4000-8000-000000000001',
+  vehicle: '30000000-0000-4000-8000-000000000001',
+  route: '40000000-0000-4000-8000-000000000001',
+  trip: '50000000-0000-4000-8000-000000000001',
+  officer: '60000000-0000-4000-8000-000000000001',
+  driverA: '60000000-0000-4000-8000-000000000002',
+  driverB: '60000000-0000-4000-8000-000000000003',
+};
+const learner = (n) => `70000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const eventId = (n) => `80000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const WAIT_MS = 15_000;
+
+function databaseUrl() {
+  const raw = process.env.BPA_TRANSPORT_POSTGRES_URL;
+  if (!raw) throw new Error('BPA_TRANSPORT_POSTGRES_URL is required');
+  const url = new URL(raw);
+  if (
+    !['localhost', '127.0.0.1', '::1'].includes(url.hostname) ||
+    !/^brightpath_bpa_transport_[a-z0-9_]+$/.test(url.pathname.slice(1))
+  ) {
+    throw new Error(
+      'BPA_TRANSPORT_POSTGRES_URL must target a dedicated local brightpath_bpa_transport_* database',
+    );
+  }
+  return raw;
+}
+
+async function connect() {
+  const connection = new Client({ connectionString: databaseUrl() });
+  await connection.connect();
+  return connection;
+}
+
+/** A backend-like session: service_role, default READ COMMITTED. */
+async function writer() {
+  const connection = await connect();
+  await connection.query('SET ROLE service_role');
+  return connection;
+}
+
+async function ensureRoles(connection) {
+  for (const role of ['anon', 'authenticated', 'service_role']) {
+    const present = await connection.query(
+      'SELECT 1 FROM pg_roles WHERE rolname = $1',
+      [role],
+    );
+    if (present.rowCount === 0) await connection.query(`CREATE ROLE ${role}`);
+  }
+  await connection.query('ALTER ROLE service_role BYPASSRLS');
+}
+
+let admin;
+
+async function initialize() {
+  admin = await connect();
+  const existing = await admin.query(
+    "SELECT count(*)::int AS count FROM pg_tables WHERE schemaname = 'public'",
+  );
+  assert.equal(
+    existing.rows[0].count,
+    0,
+    'the transport proof refuses to overwrite a nonempty database',
+  );
+  await ensureRoles(admin);
+  await admin.query(baseSchema);
+  await admin.query(migration);
+  await admin.query(`
+    INSERT INTO public.tenants (id) VALUES ('${ids.tenant}');
+    INSERT INTO public.organizations (id, tenant_id)
+      VALUES ('${ids.school}', '${ids.tenant}');
+    INSERT INTO public.transport_vehicles (id, tenant_id, organization_id, capacity)
+      VALUES ('${ids.vehicle}', '${ids.tenant}', '${ids.school}', 40);
+    INSERT INTO public.transport_routes (id, tenant_id, organization_id)
+      VALUES ('${ids.route}', '${ids.tenant}', '${ids.school}');
+    INSERT INTO public.transport_trips (id, tenant_id, vehicle_id, route_id, trip_date)
+      VALUES ('${ids.trip}', '${ids.tenant}', '${ids.vehicle}', '${ids.route}', '2026-10-12');
+  `);
+}
+
+/** A boarded learner: student, current assignment and the boarded event. */
+async function boardedLearner(n) {
+  await admin.query(
+    `INSERT INTO public.students (id, tenant_id, organization_id)
+     VALUES ($1, $2, $3)`,
+    [learner(n), ids.tenant, ids.school],
+  );
+  await admin.query(
+    `INSERT INTO public.transport_trip_assignments
+       (tenant_id, organization_id, trip_id, student_id, consent_ref,
+        intent_id, created_by)
+     VALUES ($1, $2, $3, $4, 'consent', gen_random_uuid(), $5)`,
+    [ids.tenant, ids.school, ids.trip, learner(n), ids.officer],
+  );
+  await admin.query(
+    `INSERT INTO public.transport_custody_events
+       (id, tenant_id, organization_id, trip_id, student_id, kind,
+        recorded_by, captured_at)
+     VALUES ($1, $2, $3, $4, $5, 'boarded', $6, now())`,
+    [eventId(n * 10), ids.tenant, ids.school, ids.trip, learner(n), ids.driverA],
+  );
+}
+
+const insertEvent = (connection, n, slot, kind, recordedBy) =>
+  connection.query(
+    `INSERT INTO public.transport_custody_events
+       (id, tenant_id, organization_id, trip_id, student_id, kind,
+        recorded_by, recipient_ref, verification_ref, captured_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())`,
+    [
+      eventId(n * 10 + slot),
+      ids.tenant,
+      ids.school,
+      ids.trip,
+      learner(n),
+      kind,
+      recordedBy,
+      kind === 'alighted' ? 'guardian-ref' : null,
+      kind === 'alighted' ? 'id-check-1' : null,
+    ],
+  );
+
+const eventKinds = async (n) =>
+  (
+    await admin.query(
+      `SELECT kind FROM public.transport_custody_events
+       WHERE tenant_id = $1 AND trip_id = $2 AND student_id = $3
+       ORDER BY kind`,
+      [ids.tenant, ids.trip, learner(n)],
+    )
+  ).rows.map((row) => row.kind);
+
+/** Poll until backend `pid` is blocked on a lock (or time out). */
+async function waitUntilBlocked(pid) {
+  const deadline = Date.now() + WAIT_MS;
+  while (Date.now() < deadline) {
+    const state = await admin.query(
+      `SELECT wait_event_type FROM pg_stat_activity WHERE pid = $1`,
+      [pid],
+    );
+    if (state.rows[0]?.wait_event_type === 'Lock') return true;
+    await new Promise((done) => setTimeout(done, 25));
+  }
+  return false;
+}
+
+/**
+ * Session A inserts `first` and holds its transaction open; session B then
+ * inserts `second` for the same learner. Returns what B experienced and the
+ * final events. B is released only by A's commit, exactly as two devices that
+ * synced at the same moment would be.
+ */
+async function race(n, first, second) {
+  const a = await writer();
+  const b = await writer();
+  // Read B's pid BEFORE its insert is in flight: a connection that is waiting
+  // on a lock cannot answer another query.
+  const bPid = (await b.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+  try {
+    await a.query('BEGIN');
+    await insertEvent(a, n, 1, first, ids.driverA);
+    await b.query('BEGIN');
+    const pending = insertEvent(b, n, 2, second, ids.driverB).then(
+      () => ({ ok: true }),
+      (error) => ({ ok: false, code: error.code, message: error.message }),
+    );
+    const blocked = await waitUntilBlocked(bPid);
+    await a.query('COMMIT');
+    const outcome = await pending;
+    await b.query(outcome.ok ? 'COMMIT' : 'ROLLBACK');
+    return { blocked, outcome, kinds: await eventKinds(n) };
+  } finally {
+    await a.query('ROLLBACK').catch(() => undefined);
+    await b.query('ROLLBACK').catch(() => undefined);
+    await a.end();
+    await b.end();
+  }
+}
+
+before(initialize);
+after(async () => {
+  await admin?.end();
+});
+
+test('a confirmed release and a concurrent uncertain report cannot both commit', async () => {
+  await boardedLearner(1);
+  const result = await race(1, 'alighted', 'uncertain');
+  assert.equal(
+    result.blocked,
+    true,
+    'the second writer must wait for the first (a row lock on the assignment)',
+  );
+  assert.equal(result.outcome.ok, false, 'the second custody change is refused');
+  assert.equal(result.outcome.code, '23514');
+  assert.match(result.outcome.message, /already handed over/);
+  assert.deepEqual(result.kinds, ['alighted', 'boarded']);
+});
+
+test('an uncertain report that commits first stops a concurrent release', async () => {
+  await boardedLearner(2);
+  const result = await race(2, 'uncertain', 'alighted');
+  assert.equal(result.blocked, true);
+  assert.equal(result.outcome.ok, false);
+  assert.equal(result.outcome.code, '23514');
+  assert.deepEqual(
+    result.kinds,
+    ['boarded', 'uncertain'],
+    'an uncertain handover is never buried under a release',
+  );
+});
+
+test('two concurrent releases of one learner leave exactly one transition', async () => {
+  await boardedLearner(3);
+  const result = await race(3, 'alighted', 'alighted');
+  assert.equal(result.blocked, true);
+  assert.equal(result.outcome.ok, false);
+  assert.ok(
+    ['23514', '23505'].includes(result.outcome.code),
+    `unexpected refusal ${result.outcome.code}`,
+  );
+  assert.deepEqual(result.kinds, ['alighted', 'boarded']);
+});
+
+test('ending a seat serialises with a concurrent boarding: nobody boards under an ended assignment', async () => {
+  const n = 7;
+  await admin.query(
+    `INSERT INTO public.students (id, tenant_id, organization_id)
+     VALUES ($1, $2, $3)`,
+    [learner(n), ids.tenant, ids.school],
+  );
+  await admin.query(
+    `INSERT INTO public.transport_trip_assignments
+       (tenant_id, organization_id, trip_id, student_id, consent_ref,
+        intent_id, created_by)
+     VALUES ($1, $2, $3, $4, 'consent', gen_random_uuid(), $5)`,
+    [ids.tenant, ids.school, ids.trip, learner(n), ids.officer],
+  );
+  const officer = await writer();
+  const driver = await writer();
+  const driverPid = (await driver.query('SELECT pg_backend_pid() AS pid'))
+    .rows[0].pid;
+  try {
+    // The officer's end takes the seat lock the custody trigger also takes.
+    await officer.query('BEGIN');
+    await officer.query(
+      `SELECT id FROM public.transport_trip_assignments
+       WHERE tenant_id = $1 AND student_id = $2 FOR UPDATE`,
+      [ids.tenant, learner(n)],
+    );
+    await officer.query(
+      `UPDATE public.transport_trip_assignments
+       SET status = 'ended', ended_at = now()
+       WHERE tenant_id = $1 AND student_id = $2`,
+      [ids.tenant, learner(n)],
+    );
+    await driver.query('BEGIN');
+    const boarding = insertEvent(driver, n, 1, 'boarded', ids.driverA).then(
+      () => ({ ok: true }),
+      (error) => ({ ok: false, message: error.message }),
+    );
+    assert.equal(await waitUntilBlocked(driverPid), true);
+    await officer.query('COMMIT');
+    const outcome = await boarding;
+    await driver.query('ROLLBACK');
+    assert.equal(outcome.ok, false);
+    assert.match(outcome.message, /requires a current assignment/);
+    assert.deepEqual(await eventKinds(n), []);
+  } finally {
+    await officer.query('ROLLBACK').catch(() => undefined);
+    await driver.query('ROLLBACK').catch(() => undefined);
+    await officer.end();
+    await driver.end();
+  }
+});
+
+test('a hundred simultaneous mixed captures never produce two custody changes', async () => {
+  const learners = Array.from({ length: 20 }, (_, index) => 100 + index);
+  for (const n of learners) await boardedLearner(n);
+  const sessions = await Promise.all(
+    Array.from({ length: 5 }, () => writer()),
+  );
+  try {
+    // Every session walks the same learners at the same time, so each learner
+    // is contended by five concurrent captures: release, uncertain, release...
+    await Promise.all(
+      sessions.map(async (session, index) => {
+        for (const n of learners) {
+          await insertEvent(
+            session,
+            n,
+            index + 1,
+            index % 2 === 0 ? 'alighted' : 'uncertain',
+            index % 2 === 0 ? ids.driverA : ids.driverB,
+          ).catch(() => undefined);
+        }
+      }),
+    );
+    for (const n of learners) {
+      const kinds = await eventKinds(n);
+      const handovers = kinds.filter((kind) =>
+        ['alighted', 'uncertain'].includes(kind),
+      );
+      assert.equal(
+        handovers.length,
+        1,
+        `learner ${n}: expected one handover event, saw ${kinds.join(',')}`,
+      );
+    }
+  } finally {
+    await Promise.all(sessions.map((session) => session.end()));
+  }
+});

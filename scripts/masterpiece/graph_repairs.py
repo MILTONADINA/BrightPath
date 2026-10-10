@@ -279,7 +279,7 @@ def rollback_delta(root, current, supplied):
         if item["before"] is not None and encoded is None:
             raise graph.GraphError("original dirty bytes missing; never reconstruct from HEAD")
         data = None if encoded is None else base64.b64decode(encoded, validate=True)
-        if workspace.after_identity(data, item["before"], baseline["git"]["object_format"], generated="generation" in p["capsule"] and workspace.protected(path)) != item["before"]:
+        if workspace.after_identity(data, item["before"], baseline["git"]["object_format"], generated="generation" in p["capsule"] and workspace.protected(path), path=path) != item["before"]:
             raise graph.GraphError("supplied original bytes do not match retained identity")
         changes[path] = data
         modes[path] = item["before"]["mode"] if item["before"] else 0o644
@@ -440,8 +440,8 @@ def _historical_inverse(db, row, root, origin, retained, read_graph):
         before_bytes = None if c["before_base64"] is None else base64.b64decode(c["before_base64"], validate=True)
         after_bytes = None if c["after_base64"] is None else base64.b64decode(c["after_base64"], validate=True)
         if (c["before"] != baseline["files"].get(path) or c["before"] not in (expected, targets[path]["after"])
-                or workspace.after_identity(before_bytes, c["before"], baseline["git"]["object_format"], generated="generation" in capsule and workspace.protected(path)) != c["before"]
-                or workspace.after_identity(after_bytes, expected, baseline["git"]["object_format"], generated="generation" in capsule and workspace.protected(path)) != expected
+                or workspace.after_identity(before_bytes, c["before"], baseline["git"]["object_format"], generated="generation" in capsule and workspace.protected(path), path=path) != c["before"]
+                or workspace.after_identity(after_bytes, expected, baseline["git"]["object_format"], generated="generation" in capsule and workspace.protected(path), path=path) != expected
                 or c["after"] != expected or c["before"] == expected
                 or type(c["after_mode"]) is not int or c["after_mode"] != (expected["mode"] if expected else 0o644)
                 or type(c["dirty_preservation_review_required"]) is not bool

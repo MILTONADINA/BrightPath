@@ -110,6 +110,30 @@ class CompactProductTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'input exceeds its finite byte bound'):
             compact.expand(value, refuse)
 
+    def test_raw_bound_is_the_closed_catalogue_file_bound(self):
+        from scripts.masterpiece import graph_workspace
+        self.assertEqual(compact.MAX_COMPACT_BYTES, 8 * 1024 * 1024)
+        self.assertEqual(compact.MAX_COMPACT_BYTES, graph_workspace.CATALOGUE_FILE_BYTES)
+        self.assertEqual(compact.MAX_EXPANDED_BYTES, 16 * 1024 * 1024)
+
+    def large_literal(self, size):
+        value = compact.compact(self.value)
+        value['tables']['paths'].append('x' * size)
+        value['tasks'][0]['input_paths'].append(len(value['tables']['paths']) - 1)
+        return value
+
+    def test_catalogue_above_former_two_mib_raw_bound_expands_losslessly(self):
+        value = self.large_literal(3 * 1024 * 1024)
+        self.assertGreater(len(json.dumps(value, separators=(',', ':')).encode()), 2 * 1024 * 1024)
+        expanded = compact.expand(value, refuse)
+        self.assertEqual(expanded['tasks'][0]['input_paths'][-1], 'x' * (3 * 1024 * 1024))
+
+    def test_raw_input_above_eight_mib_refuses_before_expansion(self):
+        value = self.large_literal(8 * 1024 * 1024 + 1)
+        with mock.patch.object(compact.copy, 'deepcopy', side_effect=AssertionError('allocated before preflight')):
+            with self.assertRaisesRegex(ValueError, 'input exceeds its finite byte bound'):
+                compact.expand(value, refuse)
+
     def test_repeated_ac_object_syntax_is_charged_before_materialization(self):
         value = compact.compact(self.value)
         value['tables'] = {'paths': ['p'], 'requirements': ['r'], 'acceptances': ['a'],

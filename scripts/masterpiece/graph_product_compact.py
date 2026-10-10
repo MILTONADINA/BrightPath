@@ -16,7 +16,8 @@ BOUNDARY_FIELDS = frozenset({'package', 'authority', 'requires',
     'requirement_ids', 'input_paths', 'write_paths', 'source'})
 TRACE_FIELDS = frozenset({'approved_spec', 'outcome', 'decision',
     'verification', 'production_signal', 'recovery'})
-MAX_COMPACT_BYTES = 2 * 1024 * 1024
+# Raw compact bytes equal the per-path catalogue bound in graph_workspace.
+MAX_COMPACT_BYTES = 8 * 1024 * 1024
 MAX_EXPANDED_BYTES = 16 * 1024 * 1024
 
 

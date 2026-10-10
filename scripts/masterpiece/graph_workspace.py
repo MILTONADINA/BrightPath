@@ -170,10 +170,31 @@ def protected(path):
             or path.startswith("packages/dart-sdk/") or path.endswith("/openapi.json"))
 
 
-def after_identity(content, before, algorithm, *, generated=False):
+ORDINARY_FILE_BYTES = 2 * 1024 * 1024
+GENERATED_FILE_BYTES = 16 * 1024 * 1024
+# Closed per-path exception: only the canonical compact product catalogues may
+# exceed the ordinary bound. No prefix, glob or caller-supplied path widens it.
+CATALOGUE_FILE_BYTES = 8 * 1024 * 1024
+CATALOGUE_PATHS = frozenset({"docs/product/PRODUCT_DEVELOPMENT_TASKS.json",
+                             "docs/product/PRODUCT_TASK_BOUNDARIES.json"})
+
+
+def file_bound(path=None, *, generated=False):
+    """Finite per-file byte bound: generated > closed catalogue path > ordinary."""
+    if generated:
+        return GENERATED_FILE_BYTES
+    return CATALOGUE_FILE_BYTES if path in CATALOGUE_PATHS else ORDINARY_FILE_BYTES
+
+
+def encoded_bound(path=None, *, generated=False):
+    """Exact canonical base64 length ceiling for one bounded file image."""
+    return 4 * -(-file_bound(path, generated=generated) // 3)
+
+
+def after_identity(content, before, algorithm, *, generated=False, path=None):
     if content is None:
         return None
-    if not isinstance(content, bytes) or len(content) > (16 * 1024 * 1024 if generated else 2 * 1024 * 1024):
+    if not isinstance(content, bytes) or len(content) > file_bound(path, generated=generated):
         raise graph.GraphError("prospective file requires bounded bytes or explicit deletion")
     return {"kind": "file", "mode": before["mode"] if before else 0o644, "size": len(content),
             "sha256": hashlib.sha256(content).hexdigest(),
@@ -205,10 +226,10 @@ def propose(baseline, intended_paths, changes, *, restore_modes=None, generation
         original = None
         if before is not None:
             with os.fdopen(os.open(root / path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
-                original = stream.read((16 * 1024 * 1024 if path in generated_paths else 2 * 1024 * 1024) + 1)
-            if after_identity(original, before, baseline["git"]["object_format"], generated=path in generated_paths) != before:
+                original = stream.read(file_bound(path, generated=path in generated_paths) + 1)
+            if after_identity(original, before, baseline["git"]["object_format"], generated=path in generated_paths, path=path) != before:
                 raise graph.GraphError("original bytes changed during proposal capture")
-        after = after_identity(content, before, baseline["git"]["object_format"], generated=path in generated_paths)
+        after = after_identity(content, before, baseline["git"]["object_format"], generated=path in generated_paths, path=path)
         if restore_modes is not None and after is not None:
             after["mode"] = restore_modes[path]
         if before == after:
@@ -254,7 +275,7 @@ def compare(baseline, proposal, current):
             raise graph.GraphError("duplicate path or changed before image")
         after = change["after"]
         data = None if change["after_base64"] is None else base64.b64decode(change["after_base64"], validate=True)
-        expected = after_identity(data, change["before"], baseline["git"]["object_format"], generated=path in generated_paths)
+        expected = after_identity(data, change["before"], baseline["git"]["object_format"], generated=path in generated_paths, path=path)
         if proposal["schema_version"] == 2:
             mode = change["after_mode"]
             if type(mode) is not int or not 0 <= mode <= 0o7777:
@@ -263,7 +284,7 @@ def compare(baseline, proposal, current):
                 expected["mode"] = mode
         if "before_base64" in change:
             original = None if change["before_base64"] is None else base64.b64decode(change["before_base64"], validate=True)
-            if after_identity(original, change["before"], baseline["git"]["object_format"], generated=path in generated_paths) != change["before"]:
+            if after_identity(original, change["before"], baseline["git"]["object_format"], generated=path in generated_paths, path=path) != change["before"]:
                 raise graph.GraphError("retained original bytes differ from before identity")
         if after != expected or after == change["before"]:
             raise graph.GraphError("prospective content digest mismatch")

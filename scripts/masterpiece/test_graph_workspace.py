@@ -247,5 +247,94 @@ class WorkspaceTests(unittest.TestCase):
             workspace.snapshot(self.root)
 
 
+
+class CatalogueBoundTests(unittest.TestCase):
+    """Only the closed catalogue paths admit the 8 MiB bound; ordinary files keep 2 MiB."""
+
+    CATALOGUE = "docs/product/PRODUCT_DEVELOPMENT_TASKS.json"
+    MIB = 1024 * 1024
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="brightpath-catalogue-bound-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name).resolve()
+        self.original = b"o" * (3 * self.MIB)
+        for relative, raw in ((self.CATALOGUE, self.original), ("src/edit.txt", b"base\n")):
+            (self.root / relative).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / relative).write_bytes(raw)
+        workspace.git(self.root, "init", "-q")
+        workspace.git(self.root, "add", ".")
+        workspace.git(self.root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "initial")
+        self.baseline = workspace.snapshot(self.root)
+
+    def test_closed_catalogue_paths_and_bounds_are_exact(self):
+        self.assertEqual(workspace.CATALOGUE_PATHS, frozenset({
+            "docs/product/PRODUCT_DEVELOPMENT_TASKS.json", "docs/product/PRODUCT_TASK_BOUNDARIES.json"}))
+        self.assertEqual(workspace.file_bound(self.CATALOGUE), 8 * self.MIB)
+        self.assertEqual(workspace.file_bound("docs/product/PRODUCT_TASK_BOUNDARIES.json"), 8 * self.MIB)
+        for ordinary in (None, "src/edit.txt", "docs/product/archive/PRODUCT_DEVELOPMENT_TASKS.json",
+                         "docs/product/PRODUCT_DEVELOPMENT_TASKS.json.orig", "docs/architecture/BLUEPRINT_RECONCILIATION.json"):
+            with self.subTest(path=ordinary):
+                self.assertEqual(workspace.file_bound(ordinary), 2 * self.MIB)
+        self.assertEqual(workspace.file_bound(self.CATALOGUE, generated=True), 16 * self.MIB)
+        import base64
+        self.assertEqual(workspace.encoded_bound(self.CATALOGUE), len(base64.b64encode(b"x" * (8 * self.MIB))))
+        # Base64 has 3-byte granularity; the raw after-identity bound refuses 8 MiB + 1.
+        self.assertGreater(len(base64.b64encode(b"x" * (8 * self.MIB + 3))), workspace.encoded_bound(self.CATALOGUE))
+
+    def test_catalogue_after_image_above_ordinary_bound_is_proposed_and_compared(self):
+        after = b"n" * (2 * self.MIB + 1)
+        proposal = workspace.propose(self.baseline, [self.CATALOGUE], {self.CATALOGUE: after})
+        change = proposal["changes"][0]
+        self.assertEqual((change["before"]["size"], change["after"]["size"]), (len(self.original), len(after)))
+        self.assertEqual(workspace.compare(self.baseline, proposal, workspace.snapshot(self.root))["state"], "NOT_APPLIED")
+        (self.root / self.CATALOGUE).write_bytes(after)
+        self.assertEqual(workspace.compare(self.baseline, proposal, workspace.snapshot(self.root))["state"], "MATCHES_PROPOSAL")
+
+    def test_ordinary_and_lookalike_paths_keep_the_ordinary_bound(self):
+        oversized = b"n" * (2 * self.MIB + 1)
+        with self.assertRaisesRegex(graph.GraphError, "bounded bytes"):
+            workspace.propose(self.baseline, ["src/edit.txt"], {"src/edit.txt": oversized})
+        lookalike = "docs/product/archive/PRODUCT_DEVELOPMENT_TASKS.json"
+        with self.assertRaisesRegex(graph.GraphError, "bounded bytes"):
+            workspace.propose(self.baseline, [lookalike], {lookalike: oversized})
+        # A caller that does not name the path never inherits the catalogue bound.
+        with self.assertRaisesRegex(graph.GraphError, "bounded bytes"):
+            workspace.after_identity(oversized, None, "sha1")
+
+    def test_catalogue_bound_is_finite(self):
+        with self.assertRaisesRegex(graph.GraphError, "bounded bytes"):
+            workspace.propose(self.baseline, [self.CATALOGUE], {self.CATALOGUE: b"n" * (8 * self.MIB + 1)})
+        exact = workspace.after_identity(b"n" * (8 * self.MIB), None, "sha1", path=self.CATALOGUE)
+        self.assertEqual(exact["size"], 8 * self.MIB)
+
+    def test_catalogue_rollback_and_historical_inverse_keep_the_same_bound(self):
+        import hashlib
+        import json
+        from scripts.masterpiece import graph_repairs as repairs
+        from scripts.masterpiece import graph_scope_policy as policy
+        after = b"n" * (2 * self.MIB + 1)
+        forward = workspace.propose(self.baseline, [self.CATALOGUE], {self.CATALOGUE: after})
+        (self.root / self.CATALOGUE).write_bytes(after)
+        current = workspace.snapshot(self.root)
+        raw = json.dumps({"proposal": {"baseline": self.baseline, "capsule": forward, "task": "GRAPH-TASKS"}})
+        root = {"id": "root-fixture", "request": raw, "request_sha": hashlib.sha256(raw.encode()).hexdigest()}
+        delta, modes = repairs.rollback_delta(root, current, {"before_images": []})
+        self.assertEqual(delta, {self.CATALOGUE: self.original})
+        capsule = workspace.propose(current, list(delta), delta, restore_modes=modes)
+        historical = {"synthetic": "historical-graph"}
+        proposal = {"kind": "ENGINEERING_RECOVERY_PROPOSAL_ONLY", "task": "GRAPH-TASKS", "handoff": "fixture-handoff",
+                    "owner": "fixture-owner", "seq": 0, "graph_sha256": graph.digest(historical),
+                    "source_binding": "fixture-source", "baseline": current, "capsule": capsule,
+                    "independent_scope_review_required": True, "implementation_authority": False,
+                    "completion_authority": False}
+        self.assertEqual(set(proposal), policy.PROPOSAL_FIELDS)
+        row = {"id": "inverse-fixture", "request": json.dumps({"proposal": proposal, "recovery": {
+            "historical_graph": historical, "outside_current_edits": []}})}
+        # Synthetic seam: graph validation is not under test; the byte validators are real.
+        with patch.object(repairs.graph, "validate", return_value=({}, {}, {})):
+            self.assertIsNone(repairs._historical_inverse(None, row, root, root, [root, row], lambda _row: historical))
+
+
 if __name__ == "__main__":
     unittest.main()

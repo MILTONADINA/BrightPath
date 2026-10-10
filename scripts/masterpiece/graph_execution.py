@@ -2384,17 +2384,17 @@ def _ordered_stage_images(baseline, stages, nodes):
                 else:
                     workspace.canonical_path(Path(baseline['root']), path)
                     with os.fdopen(os.open(Path(baseline['root']) / path, os.O_RDONLY | os.O_NOFOLLOW), 'rb') as stream:
-                        contents[path] = stream.read(2 * 1024 * 1024 + 1)
+                        contents[path] = stream.read(workspace.file_bound(path) + 1)
             original = contents[path]
-            if workspace.after_identity(original, before, baseline['git']['object_format']) != before:
+            if workspace.after_identity(original, before, baseline['git']['object_format'], path=path) != before:
                 raise graph.GraphError('ordered setup original image changed during capture')
             encoded = item['after_base64']
-            if not isinstance(encoded, str) or len(encoded) > 3 * 1024 * 1024:
+            if not isinstance(encoded, str) or len(encoded) > max(3 * 1024 * 1024, workspace.encoded_bound(path)):
                 raise graph.GraphError('ordered setup requires bounded after-images; deletion is not admitted')
             after_bytes = None if encoded is None else base64.b64decode(encoded, validate=True)
             if encoded is not None and base64.b64encode(after_bytes).decode() != encoded:
                 raise graph.GraphError('ordered setup requires canonical base64')
-            after = workspace.after_identity(after_bytes, before, baseline['git']['object_format'])
+            after = workspace.after_identity(after_bytes, before, baseline['git']['object_format'], path=path)
             if before == after:
                 raise graph.GraphError('ordered setup contains a no-op')
             changes.append({'path': path, 'before': before, 'after': after,
@@ -3368,16 +3368,16 @@ def _correction_stages(original, baseline, capsule, inputs):
                     or (item['path'] not in CORRECTION_PATHS and item['after_base64'] != prior['after_base64'])):
                 raise graph.GraphError('correction changed an unrelated frozen stage image')
             path, encoded = item['path'], item['after_base64']
-            if not isinstance(encoded, str) or len(encoded) > 3 * 1024 * 1024:
+            if not isinstance(encoded, str) or len(encoded) > max(3 * 1024 * 1024, workspace.encoded_bound(path)):
                 raise graph.GraphError('correction requires bounded regular after-images')
             data = base64.b64decode(encoded, validate=True)
             if base64.b64encode(data).decode() != encoded:
                 raise graph.GraphError('correction stage base64 is not canonical')
             before = files.get(path)
             original_bytes = None if contents[path] is None else base64.b64decode(contents[path], validate=True)
-            if workspace.after_identity(original_bytes, before, baseline['git']['object_format']) != before:
+            if workspace.after_identity(original_bytes, before, baseline['git']['object_format'], path=path) != before:
                 raise graph.GraphError('correction stage before-image chain changed')
-            after = workspace.after_identity(data, before, baseline['git']['object_format'])
+            after = workspace.after_identity(data, before, baseline['git']['object_format'], path=path)
             if after == before:
                 raise graph.GraphError('correction stage has a no-op')
             changes.append({'path': path, 'before': before, 'after': after,

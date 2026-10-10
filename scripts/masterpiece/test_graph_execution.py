@@ -2483,6 +2483,41 @@ class OrderedSetupContinuationTests(unittest.TestCase):
             with self.subTest(encoded_type=type(encoded).__name__), self.assertRaises(graph.GraphError):
                 self.normalize(value)
 
+    def catalogue_fixture(self, after):
+        catalogue = 'docs/product/PRODUCT_DEVELOPMENT_TASKS.json'
+        (self.root / catalogue).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / catalogue).write_bytes(b'o' * (3 * 1024 * 1024))
+        (self.root / catalogue).chmod(0o644)
+        baseline = self.clone(self.baseline)
+        baseline['files'][catalogue] = workspace.identity(self.root / catalogue)
+        nodes = self.clone(self.nodes)
+        nodes['GRAPH-TASKS']['payload']['write_paths'].append(catalogue)
+        inputs = self.clone(self.inputs)
+        inputs[0]['changes'] = [{'path': catalogue, 'after_base64': self.encode(after)}]
+        return catalogue, baseline, nodes, inputs
+
+    def test_task_catalogue_stage_and_correction_use_the_closed_catalogue_bound(self):
+        after = b'n' * (5 * 1024 * 1024)  # base64 exceeds the ordinary 3 MiB transport bound
+        catalogue, baseline, nodes, inputs = self.catalogue_fixture(after)
+        stages = self.normalize(inputs, baseline, nodes)
+        change = stages[0]['changes'][0]
+        self.assertEqual((change['path'], change['before']['size'], change['after']['size']),
+                         (catalogue, 3 * 1024 * 1024, len(after)))
+        replay = [{'task': stage['task'], 'changes': [{'path': item['path'], 'after_base64': item['after_base64']}
+                   for item in stage['changes']]} for stage in stages]
+        corrected = execution._correction_stages({'stages': stages}, baseline, {'changes': []}, replay)
+        self.assertEqual([[item['after'] for item in stage['changes']] for stage in corrected],
+                         [[item['after'] for item in stage['changes']] for stage in stages])
+
+    def test_task_catalogue_bound_is_finite_and_ordinary_setup_paths_keep_two_mib(self):
+        _, baseline, nodes, inputs = self.catalogue_fixture(b'n' * (8 * 1024 * 1024 + 1))
+        with self.assertRaisesRegex(graph.GraphError, 'bounded'):
+            self.normalize(inputs, baseline, nodes)
+        ordinary = self.clone(self.inputs)
+        ordinary[0]['changes'][0]['after_base64'] = self.encode(b'n' * (2 * 1024 * 1024 + 1))
+        with self.assertRaisesRegex(graph.GraphError, 'bounded'):
+            self.normalize(ordinary)
+
     def test_original_byte_identity_and_regular_file_kind_are_checked(self):
         (self.root / self.shared).write_bytes(b'foreign original\n')
         with self.assertRaisesRegex(graph.GraphError, 'original image changed'):

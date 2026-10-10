@@ -5721,7 +5721,7 @@ model transport_handover_authorities {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model transport_custody_events {
-  id                String   @id @db.Uuid
+  id                String   @db.Uuid
   tenant_id         String   @db.Uuid
   organization_id   String   @db.Uuid
   trip_id           String   @db.Uuid
@@ -5737,7 +5737,7 @@ model transport_custody_events {
   location_present  Boolean  @default(false)
   stop_label        String?  @db.VarChar(100)
 
-  @@unique([tenant_id, id], map: "transport_custody_events_tenant_id_key")
+  @@id([tenant_id, id], map: "transport_custody_events_pkey")
   @@index([tenant_id, organization_id, trip_id, captured_at], map: "transport_custody_events_trip_idx")
   @@schema("public")
 }
@@ -5746,7 +5746,7 @@ model transport_custody_events {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model transport_incidents {
-  id               String   @id @db.Uuid
+  id               String   @db.Uuid
   tenant_id        String   @db.Uuid
   organization_id  String   @db.Uuid
   trip_id          String   @db.Uuid
@@ -5760,7 +5760,7 @@ model transport_incidents {
   captured_at      DateTime @db.Timestamptz(6)
   synced_at        DateTime @default(now()) @db.Timestamptz(6)
 
-  @@unique([tenant_id, id], map: "transport_incidents_tenant_id_key")
+  @@id([tenant_id, id], map: "transport_incidents_pkey")
   @@unique([tenant_id, organization_id, id], map: "transport_incidents_scope_key")
   @@index([tenant_id, organization_id, captured_at(sort: Desc), id(sort: Desc)], map: "transport_incidents_scope_idx")
   @@schema("public")
@@ -5780,7 +5780,7 @@ model transport_incident_escalations {
   intent_id       String   @db.Uuid
 
   @@unique([tenant_id, intent_id], map: "transport_incident_escalations_intent_key")
-  @@index([tenant_id, organization_id, incident_id], map: "transport_incident_escalations_incident_idx")
+  @@unique([tenant_id, incident_id], map: "transport_incident_escalations_incident_key")
   @@schema("public")
 }
 

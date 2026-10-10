@@ -235,6 +235,9 @@ CREATE INDEX transport_trip_assignments_student_idx
 -- ---------------------------------------------------------------------------
 -- Handover authorities: the ONLY source of release authority. A legacy
 -- student_guardians.can_pickup flag or a stored phone number grants nothing.
+-- OPEN: the specification names no operation that creates or revokes a row;
+-- the endpoint, its capability and the guardian custody/consent model (LB-08)
+-- are an owner decision, so none is invented here.
 -- ---------------------------------------------------------------------------
 CREATE TABLE public.transport_handover_authorities (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -270,7 +273,7 @@ CREATE INDEX transport_handover_authorities_student_idx
 -- clears it by APPENDING an uncertain_resolved event.
 -- ---------------------------------------------------------------------------
 CREATE TABLE public.transport_custody_events (
-  id UUID PRIMARY KEY,
+  id UUID NOT NULL,
   tenant_id UUID NOT NULL,
   organization_id UUID NOT NULL,
   trip_id UUID NOT NULL,
@@ -285,6 +288,10 @@ CREATE TABLE public.transport_custody_events (
   synced_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   location_present BOOLEAN NOT NULL DEFAULT false,
   stop_label VARCHAR(100),
+  -- The client-generated uuid is unique PER TENANT, never globally: a uuid
+  -- another tenant already used must neither collide with this tenant's write
+  -- nor reveal, by a different answer, that it exists elsewhere.
+  CONSTRAINT transport_custody_events_pkey PRIMARY KEY (tenant_id, id),
   CONSTRAINT transport_custody_events_tenant_fkey FOREIGN KEY (tenant_id)
     REFERENCES public.tenants(id) ON DELETE CASCADE,
   CONSTRAINT transport_custody_events_assignment_fkey
@@ -306,7 +313,6 @@ CREATE TABLE public.transport_custody_events (
     FOREIGN KEY (tenant_id, resolves_event_id)
     REFERENCES public.transport_custody_events(tenant_id, id)
     ON DELETE NO ACTION,
-  CONSTRAINT transport_custody_events_tenant_id_key UNIQUE (tenant_id, id),
   CONSTRAINT transport_custody_events_kind_check
     CHECK (kind IN ('boarded', 'alighted', 'uncertain', 'uncertain_resolved')),
   -- A release names a verified recipient reference and its verification
@@ -347,7 +353,7 @@ CREATE INDEX transport_custody_events_trip_idx
 -- Incidents: a report, never a finding. No outbound or finding columns exist.
 -- ---------------------------------------------------------------------------
 CREATE TABLE public.transport_incidents (
-  id UUID PRIMARY KEY,
+  id UUID NOT NULL,
   tenant_id UUID NOT NULL,
   organization_id UUID NOT NULL,
   trip_id UUID NOT NULL,
@@ -360,6 +366,8 @@ CREATE TABLE public.transport_incidents (
   recorded_by UUID NOT NULL,
   captured_at TIMESTAMPTZ NOT NULL,
   synced_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- Per-tenant client uuid, as for custody events above.
+  CONSTRAINT transport_incidents_pkey PRIMARY KEY (tenant_id, id),
   CONSTRAINT transport_incidents_tenant_fkey FOREIGN KEY (tenant_id)
     REFERENCES public.tenants(id) ON DELETE CASCADE,
   CONSTRAINT transport_incidents_trip_fkey
@@ -373,7 +381,6 @@ CREATE TABLE public.transport_incidents (
   CONSTRAINT transport_incidents_organization_fkey
     FOREIGN KEY (tenant_id, organization_id)
     REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
-  CONSTRAINT transport_incidents_tenant_id_key UNIQUE (tenant_id, id),
   CONSTRAINT transport_incidents_scope_key
     UNIQUE (tenant_id, organization_id, id),
   CONSTRAINT transport_incidents_kind_check
@@ -411,11 +418,12 @@ CREATE TABLE public.transport_incident_escalations (
   CONSTRAINT transport_incident_escalations_reason_check
     CHECK (btrim(reason) <> ''),
   CONSTRAINT transport_incident_escalations_intent_key
-    UNIQUE (tenant_id, intent_id)
+    UNIQUE (tenant_id, intent_id),
+  -- An incident is escalated once; a second act (even under another intent id)
+  -- is a duplicate of the first, never a second row.
+  CONSTRAINT transport_incident_escalations_incident_key
+    UNIQUE (tenant_id, incident_id)
 );
-CREATE INDEX transport_incident_escalations_incident_idx
-  ON public.transport_incident_escalations
-  (tenant_id, organization_id, incident_id);
 
 -- ---------------------------------------------------------------------------
 -- Immutability and the custody state machine, enforced below the application.
@@ -480,14 +488,38 @@ BEFORE UPDATE OR DELETE ON public.transport_incidents
 FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_guard_incident_update();
 
 -- FR-007: alighting / uncertain need the boarded event; a resolution must name
--- an uncertain event of the same learner and trip. SERIALIZABLE-safe: the
--- partial unique indexes above still serialise concurrent duplicates.
+-- an uncertain event of the same learner and trip.
+--
+-- The NOT EXISTS checks below read COMMITTED rows only, and the per-kind
+-- partial unique indexes above only stop two events of the SAME kind. Two
+-- sessions that insert different kinds at the same moment (a confirmed release
+-- on one device and an uncertain report on another, both replayed from an
+-- offline queue) would therefore both pass and both commit, burying the
+-- uncertain handover under a release. The first statement takes a row lock on
+-- the learner's assignment, so every custody write for one learner and trip is
+-- serialised: the second writer waits for the first to commit and then runs
+-- every check below against the committed result (READ COMMITTED takes a fresh
+-- snapshot per statement). It needs the UPDATE privilege service_role holds.
+-- Ending the seat takes the same lock, so a boarding cannot commit under an
+-- assignment an officer has just ended (FR-007: a CURRENT assignment).
 CREATE OR REPLACE FUNCTION public.bpa_transport_enforce_custody_transition()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
 AS $$
+DECLARE
+  assignment_status text;
 BEGIN
+  SELECT assignment.status INTO assignment_status
+  FROM public.transport_trip_assignments AS assignment
+  WHERE assignment.tenant_id = NEW.tenant_id
+    AND assignment.trip_id = NEW.trip_id
+    AND assignment.student_id = NEW.student_id
+  FOR UPDATE;
+  IF NEW.kind = 'boarded' AND assignment_status IS DISTINCT FROM 'assigned' THEN
+    RAISE EXCEPTION 'boarding requires a current assignment'
+      USING ERRCODE = '23514';
+  END IF;
   IF NEW.kind IN ('alighted', 'uncertain') AND NOT EXISTS (
     SELECT 1 FROM public.transport_custody_events AS prior
     WHERE prior.tenant_id = NEW.tenant_id

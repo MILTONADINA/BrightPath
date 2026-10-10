@@ -125,6 +125,13 @@ class Store:
             g.write_text("{}")
             self.t[str(g)] = rec_times
 
+    def kept_request(self, rnd, rel, payload, req_times):
+        """A prepared request kept under another name (`<stem>.request.<tag>.json`, or in a subfolder)."""
+        f = self.ev / "claude-reviews" / rnd / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(payload))
+        self.t[str(f)] = req_times
+
 
 def checks_store(root):
     s = Store(root)
@@ -169,6 +176,11 @@ def modules_store(root):
     return s
 
 
+def req(rid, task, b, n, wrapped=False):
+    q = {"id": rid, "task": task, "binding": b, "attempts": {P: f"cp{n}", R: f"cr{n}"}}
+    return {"request": q, "request_sha256": "x", "reused": False} if wrapped else q
+
+
 def cycles_store(root):
     """Three bindings with pairs, three round dirs, and DB records incl. rejections."""
     s = Store(root)
@@ -176,10 +188,6 @@ def cycles_store(root):
                              (3, B3, T0 + 40000, T0 + 40400, T0 + 48500)]:
         s.attempt(f"cp{n}", P, b, "PASSED", ps, ps + 360, 354.0, DIAG_OK)
         s.attempt(f"cr{n}", R, b, "PASSED", rs, re, re - rs - 30, DIAG_OK)
-
-    def req(rid, task, b, n, wrapped=False):
-        q = {"id": rid, "task": task, "binding": b, "attempts": {P: f"cp{n}", R: f"cr{n}"}}
-        return {"request": q, "request_sha256": "x", "reused": False} if wrapped else q
 
     ok, rej_lim, rej_find = {}, {"limits": ["l"]}, {"findings": ["f"]}
     rs1, rs2, rs3 = T0 + 9000, T0 + 30000, T0 + 50000
@@ -471,6 +479,69 @@ class CycleTests(unittest.TestCase):
         self.assertEqual(res["summary"]["bindings_without_round"], ["b4000000"])
         miss = [m for m in nulls.out() if m["metric"] == "rounds.renewal_timestamps"]
         self.assertTrue(miss and miss[0]["reason"].startswith("not captured") and miss[0]["items"] == ["b4000000"])
+
+
+class RetainedRequestTests(unittest.TestCase):
+    """A request prepared and never recorded stays on disk as `<stem>.request.<tag>.json`, or under
+    `superseded/`. It is a command that ran (prepare time, not waiting) and it is not a record of the round."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        s = self.s = cycles_store(self.tmp.name)
+        r = T0 + 50000  # r4 starts here: TASKS prepare r..r+60, record r+120..r+180
+        s.record("graph_completion", "x1", "GRAPH-COMPLETION", B3, "cp3", "cr3", None)
+        s.record("graph_completion", "x2", "GRAPH-ADMISSION", B3, "cp3", "cr3", None)
+        s.record("graph_completion", "c1", "GRAPH-COMPLETION", B3, "cp3", "cr3", {})  # x1 redone and accepted
+        s.round_file("r4", "completion-GRAPH-COMPLETION", req("c1", "GRAPH-COMPLETION", B3, 3),
+                     (r + 1200, r + 1800), (r + 2400, r + 2700))
+        s.kept_request("r4", "superseded/completion-GRAPH-COMPLETION.request.x1.json",
+                       req("x1", "GRAPH-COMPLETION", B3, 3), (r + 200, r + 800))
+        s.kept_request("r4", "completion-GRAPH-ADMISSION.request.try1.json",
+                       req("x2", "GRAPH-ADMISSION", B3, 3, True), (r + 900, r + 1200))
+        with s.patched():
+            self.atts = gt.label_attempts(gt.load_attempts(s.db, s.ev), AS_OF)
+            self.rounds = gt.load_rounds(s.ev)
+        self.nulls = gt.Nulls()
+        self.res = gt.round_metrics(self.rounds, self.atts, gt.load_records(s.db), self.nulls)
+
+    def test_loader_keeps_renamed_requests_and_marks_them(self):
+        r4 = next(r for r in self.rounds if r["name"] == "r4")
+        self.assertEqual({q["file"]: (q["id"], q["extra"], q["malformed"]) for q in r4["requests"]}, {
+            "bootstrap-GRAPH-TASKS": ("t3", False, False),
+            "completion-GRAPH-COMPLETION": ("c1", False, False),
+            "completion-GRAPH-COMPLETION.x1": ("x1", True, False),
+            "completion-GRAPH-ADMISSION.try1": ("x2", True, False)})
+        for rd in self.rounds:  # the three other rounds hold only ordinary requests
+            if rd["name"] != "r4":
+                self.assertFalse(any(q["extra"] for q in rd["requests"]))
+
+    def test_abandoned_prepares_are_command_time_and_leave_the_round_outcome_alone(self):
+        r4 = next(r for r in self.res["rounds"] if r["round"] == "r4")
+        self.assertEqual(r4["renewal_wall_min"], 45.0)
+        self.assertEqual(r4["cli_min"], 32.0)   # TASKS 2 + c1 15 + abandoned prepares 10 and 5, in minutes
+        self.assertEqual(r4["wait_min"], 13.0)  # 45 - 32; the abandoned prepares are not waiting
+        self.assertEqual(r4["outcome"], "ACCEPT")
+        self.assertEqual({x["file"] for x in r4["records"]}, {"bootstrap-GRAPH-TASKS", "completion-GRAPH-COMPLETION"})
+        self.assertEqual([(x["file"], x["id"], x["outcome"], x["prepare_min"]) for x in r4["abandoned_prepares"]], [
+            ("completion-GRAPH-COMPLETION.x1", "x1", "NOT_RECORDED", 10.0),
+            ("completion-GRAPH-ADMISSION.try1", "x2", "NOT_RECORDED", 5.0)])
+        self.assertEqual(r4["refused_prepares"], 0)
+
+    def test_unrecorded_requests_void_their_own_prepare_only(self):
+        rej = {x["id"]: x for x in self.res["rejections"]}
+        x1, x2 = rej["x1"], rej["x2"]
+        self.assertEqual((x1["kind"], x1["round"], x1["stale"], x1["time_to_rejection_min"], x1["voided_min"]),
+                         ("NOT_RECORDED", "r4", False, None, 10.0))
+        self.assertIn("prepare only", x1["voided_basis"])
+        self.assertEqual(x1["time_to_recertify_min"], round((2700 - 800) / 60, 1))  # to the redo's record
+        self.assertEqual((x2["round"], x2["voided_min"], x2["time_to_recertify_min"]), ("r4", 5.0, None))
+        self.assertTrue(x2["stale"])  # no accepted ADMISSION followed at this binding
+        sm = self.res["summary"]
+        self.assertEqual(sm["voided_min_total"], round(45.0 + 12100 / 60 + 10.0 + 5.0, 1))
+        self.assertEqual(sm["review_rejections"], 5)
+        missing = [m["items"] for m in self.nulls.out() if m["metric"] == "rejections.voided_min"]
+        self.assertEqual(missing, [["c0"]])  # only the record with no kept request file at all
 
 
 class GraphATests(unittest.TestCase):

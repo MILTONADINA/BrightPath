@@ -12,7 +12,7 @@ import {
   ADMIN_X,
   HOD,
   O1,
-  ROOT,
+  HQ,
   S1,
   S2,
   S3,
@@ -487,11 +487,11 @@ describe('LeaveService', () => {
       });
 
       const leaf = await w.leaveService.findAll(actor(HOD), {} as never);
-      const root = await w.leaveService.findAll(actor(ROOT), {} as never);
+      const hq = await w.leaveService.findAll(actor(HQ), {} as never);
       const nobody = await w.leaveService.findAll(actor(U1), {} as never);
 
       expect(leaf.meta.total).toBe(1);
-      expect(root.meta.total).toBe(2);
+      expect(hq.meta.total).toBe(2);
       expect(nobody.data).toEqual([]);
     });
   });
@@ -1115,7 +1115,7 @@ describe('LeaveService', () => {
       ).resolves.toMatchObject({ status: 'cancelled' });
       // a request whose staff member no longer exists cannot be decided
       await expect(
-        w.leaveService.decide(actor(ROOT), 'legacy-orphan', verdict()),
+        w.leaveService.decide(actor(HQ), 'legacy-orphan', verdict()),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 

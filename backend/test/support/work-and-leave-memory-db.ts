@@ -504,8 +504,22 @@ export const UX = 'c2000000-0000-0000-0000-000000000001';
 export const ADMIN = 'ad000000-0000-0000-0000-000000000001'; // admin of O1
 export const HOD = 'a0000000-0000-0000-0000-000000000003'; // HOD of O1 (staff row S3)
 export const ADMIN_X = 'ad000000-0000-0000-0000-000000000002'; // admin of the sibling leaf O2
-export const ROOT = 'ad000000-0000-0000-0000-000000000003'; // group-root principal
+/** An admin whose only role row has organization_id NULL: legacy debt, grants nothing. */
+export const ROOT = 'ad000000-0000-0000-0000-000000000003';
+/** A principal with EXPLICIT role rows on both sibling leaves O1 and O2. */
+export const HQ = 'ad000000-0000-0000-0000-000000000004';
+// A second tenant (T2) with its own leaf, teacher and admin, for isolation probes.
+export const T2 = 'bbbbbbbb-0000-0000-0000-000000000002';
+export const OT = 'b1b1b1b1-0000-0000-0000-000000000001'; // the leaf of T2
+export const ST = '53000000-0000-0000-0000-000000000001'; // teacher in OT
+export const UT = 'c3000000-0000-0000-0000-000000000001'; // user of ST
+export const ADMIN_T2 = 'ad000000-0000-0000-0000-000000000005'; // admin of OT
 export const actor = (userId: string): WlActor => ({ tenantId: T, userId });
+/** An actor of an explicit tenant (the second tenant for isolation probes). */
+export const actorIn = (tenantId: string, userId: string): WlActor => ({
+  tenantId,
+  userId,
+});
 
 export interface World {
   db: MemoryDb;
@@ -526,14 +540,23 @@ export interface World {
 export function createWorld(): World {
   const db = new MemoryDb();
   const seed = (table: string, rows: Row[]) => db.rows(table).push(...rows);
-  seed('tenants', [{ id: T, timezone: 'Africa/Nairobi' }]);
+  seed('tenants', [
+    { id: T, timezone: 'Africa/Nairobi' },
+    { id: T2, timezone: 'Africa/Nairobi' },
+  ]);
   seed('organizations', [
     { id: O1, tenant_id: T },
     { id: O2, tenant_id: T },
+    { id: OT, tenant_id: T2 },
   ]);
-  const staff = (id: string, org: string, user: string): Row => ({
+  const staff = (
+    id: string,
+    org: string,
+    user: string,
+    tenant: string = T,
+  ): Row => ({
     id,
-    tenant_id: T,
+    tenant_id: tenant,
     organization_id: org,
     user_id: user,
     profile_id: null,
@@ -544,10 +567,16 @@ export function createWorld(): World {
     staff(S2, O1, U2),
     staff(S3, O1, HOD),
     staff(SX, O2, UX),
+    staff(ST, OT, UT, T2),
   ]);
-  const role = (user: string, org: string | null, name: string): Row => ({
+  const role = (
+    user: string,
+    org: string | null,
+    name: string,
+    tenant: string = T,
+  ): Row => ({
     user_id: user,
-    tenant_id: T,
+    tenant_id: tenant,
     organization_id: org,
     role: name,
   });
@@ -555,9 +584,13 @@ export function createWorld(): World {
     role(ADMIN, O1, 'admin'),
     role(HOD, O1, 'hod'),
     role(ADMIN_X, O2, 'admin'),
-    role(ROOT, null, 'principal'),
+    role(ROOT, null, 'admin'),
+    role(HQ, O1, 'principal'),
+    role(HQ, O2, 'principal'),
     role(U1, O1, 'teacher'),
     role(U2, O1, 'teacher'),
+    role(ADMIN_T2, OT, 'admin', T2),
+    role(UT, OT, 'teacher', T2),
   ]);
   const prisma = makeClient(db);
   const flags = { isEnabled: jest.fn().mockResolvedValue(true) };

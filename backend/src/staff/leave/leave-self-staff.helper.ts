@@ -4,7 +4,8 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { normalizeRole, type AppRole } from '../../auth/app-roles';
+import { type AppRole } from '../../auth/app-roles';
+import { managedLeaves } from '../../common/leaf-scope.helper';
 import { MANAGER_ROLES } from '../dto/work-and-leave.dto';
 
 /**
@@ -103,33 +104,26 @@ export class LeaveSelfStaffHelper {
   }
 
   /**
-   * The leaves where the caller holds one of `allowed`: `groupRoot` is a
-   * tenant-wide grant (organization_id NULL), `leaves` are the named leaf schools.
+   * The leaf schools where the caller holds one of `allowed`. A role row with a
+   * NULL organization_id grants no leaf (ADR-006 section 5): it is never a
+   * tenant-wide wildcard, so a caller with only such rows manages nothing.
    */
   async managedScope(
     tenantId: string,
     callerUserId: string,
     allowed: readonly AppRole[] = MANAGER_ROLES,
-  ): Promise<{ groupRoot: boolean; leaves: string[] }> {
-    const rows = await this.prisma.user_roles.findMany({
-      where: { user_id: callerUserId, tenant_id: tenantId },
-      select: { role: true, organization_id: true },
-      take: 100,
-    });
-    let groupRoot = false;
-    const leaves = new Set<string>();
-    for (const row of rows) {
-      const role = normalizeRole(row.role);
-      if (!role || !allowed.includes(role)) continue;
-      if (row.organization_id === null) groupRoot = true;
-      else leaves.add(row.organization_id);
-    }
-    return { groupRoot, leaves: [...leaves] };
+  ): Promise<{ leaves: string[] }> {
+    return {
+      leaves: [
+        ...(await managedLeaves(this.prisma, tenantId, callerUserId, allowed)),
+      ],
+    };
   }
 
   /**
-   * Does the caller hold one of `allowed` for the leaf school (or tenant-wide)?
-   * Another leaf's manager is answered exactly like a missing record.
+   * Does the caller hold one of `allowed` for exactly this leaf school? Another
+   * leaf's manager, an unknown leaf (null) and a NULL-scope grant are all
+   * answered exactly like a missing record.
    */
   async assertScope(
     tenantId: string,
@@ -138,10 +132,7 @@ export class LeaveSelfStaffHelper {
     allowed: readonly AppRole[] = MANAGER_ROLES,
   ): Promise<void> {
     const scope = await this.managedScope(tenantId, callerUserId, allowed);
-    if (
-      !scope.groupRoot &&
-      (organizationId === null || !scope.leaves.includes(organizationId))
-    ) {
+    if (organizationId === null || !scope.leaves.includes(organizationId)) {
       throw new NotFoundException('Leave request not found');
     }
   }

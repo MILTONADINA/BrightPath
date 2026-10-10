@@ -172,11 +172,10 @@ describe('LeaveSelfStaffHelper', () => {
         rows.map(([role, organization_id]) => ({ role, organization_id })),
       );
 
-    it('collects the leaves where a manager role is held and flags a tenant-wide grant', async () => {
+    it('collects the leaves where a manager role is held; a NULL-scope row grants no leaf', async () => {
       grants(['hod', 'org-1'], ['teacher', 'org-2'], ['principal', null]);
 
       await expect(helper.managedScope('tenant-1', 'u-1')).resolves.toEqual({
-        groupRoot: true,
         leaves: ['org-1'],
       });
       expect(prisma.user_roles.findMany).toHaveBeenCalledWith({
@@ -190,7 +189,6 @@ describe('LeaveSelfStaffHelper', () => {
       grants(['teacher', 'org-1'], ['not-a-role', 'org-1']);
 
       await expect(helper.managedScope('tenant-1', 'u-1')).resolves.toEqual({
-        groupRoot: false,
         leaves: [],
       });
     });
@@ -202,11 +200,16 @@ describe('LeaveSelfStaffHelper', () => {
       ).resolves.toBeUndefined();
     });
 
-    it('assertScope passes for a tenant-wide (group root) grant on any leaf', async () => {
-      grants(['principal', null]);
-      await expect(
-        helper.assertScope('tenant-1', 'u-1', 'org-9'),
-      ).resolves.toBeUndefined();
+    it('assertScope never lets a NULL-scope grant (ADR-006 s5) pass for any leaf, even with an allowed role', async () => {
+      grants(['principal', null], ['admin', null]);
+      for (const leaf of ['org-1', 'org-9', null]) {
+        await expect(
+          helper.assertScope('tenant-1', 'u-1', leaf),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        await expect(
+          helper.assertScope('tenant-1', 'u-1', leaf, ['admin']),
+        ).rejects.toBeInstanceOf(NotFoundException);
+      }
     });
 
     it("answers another leaf's manager exactly like a missing record", async () => {

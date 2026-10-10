@@ -16,7 +16,10 @@ import {
   ADMIN,
   ADMIN_X,
   HOD,
+  HQ,
   O1,
+  O2,
+  ROOT,
   S1,
   S2,
   SX,
@@ -785,12 +788,16 @@ describe('ledger writer scope', () => {
   it('is derived from the leaf grants of the caller, never from a role label alone', async () => {
     const w = createWorld();
     await expect(w.selfStaff.managedScope(T, U1)).resolves.toEqual({
-      groupRoot: false,
       leaves: [],
     });
     await expect(w.selfStaff.managedScope(T, HOD)).resolves.toEqual({
-      groupRoot: false,
       leaves: [O1],
     });
+    // a NULL-scope admin row grants nothing; explicit grants on two leaves grant both
+    await expect(w.selfStaff.managedScope(T, ROOT)).resolves.toEqual({
+      leaves: [],
+    });
+    const hq = await w.selfStaff.managedScope(T, HQ);
+    expect([...hq.leaves].sort()).toEqual([O1, O2].sort());
   });
 });

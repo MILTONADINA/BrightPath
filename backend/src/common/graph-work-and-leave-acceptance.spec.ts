@@ -28,7 +28,7 @@ import {
   ADMIN_X,
   HOD,
   O1,
-  ROOT,
+  HQ,
   S1,
   S2,
   S3,
@@ -1132,7 +1132,7 @@ describe('graph-work-and-leave acceptance', () => {
         period_end: '2026-03-09',
         intent_id: intent(),
       },
-      actor(ROOT),
+      actor(HQ),
     );
     await refused(
       () =>
@@ -1398,7 +1398,7 @@ describe('graph-work-and-leave acceptance', () => {
     const reapproved = await w.hod.approveTimesheet(
       sheet.id,
       { expected_version: corrected.version, review: {}, intent_id: intent() },
-      actor(ROOT),
+      actor(HQ),
     );
     const reapprovedId = String(
       w.rows('timesheet_versions').find((v) => v.version === reapproved.version)
@@ -1774,7 +1774,7 @@ describe('graph-work-and-leave acceptance (supporting scenarios)', () => {
       );
       ids.push(String(r.id));
     }
-    const deciders = [HOD, ADMIN, ROOT];
+    const deciders = [HOD, ADMIN, HQ];
     const results = await Promise.allSettled(
       ids.map((id, i) =>
         w.leave.decide(

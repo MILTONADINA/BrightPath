@@ -6,7 +6,7 @@ import {
   ADMIN,
   HOD,
   O1,
-  ROOT,
+  HQ,
   S1,
   S3,
   T,
@@ -421,7 +421,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
       expect.arrayContaining([S1, S3]),
     );
     const teacher = await prepare(S1, HOD);
-    const own = await prepare(S3, ROOT);
+    const own = await prepare(S3, HQ);
     // When clock events and schedule totals are computed, the result is only a draft
     expect(teacher).toMatchObject({ state: 'DRAFT', version: 1 });
     expect(teacher.approved_by ?? null).toBeNull();

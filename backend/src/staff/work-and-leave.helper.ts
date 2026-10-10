@@ -21,7 +21,8 @@ import type {
   work_schedule_versions,
 } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { normalizeRole, type AppRole } from '../auth/app-roles';
+import { type AppRole } from '../auth/app-roles';
+import { managedLeaves } from '../common/leaf-scope.helper';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import {
   CAPTURE_CHANNELS,
@@ -98,11 +99,6 @@ interface Subject {
   user_id: string;
 }
 
-interface Scope {
-  groupRoot: boolean;
-  leaves: ReadonlySet<string>;
-}
-
 const STALE_TERMS: Refusals = {
   stale: [
     WL_CODES.TERMS_STALE_BASE,
@@ -157,29 +153,15 @@ export class WorkAndLeaveHelper {
     return staff;
   }
 
-  /** The leaves where the caller holds one of the allowed roles. */
-  private async scopeOf(
+  /**
+   * The leaves where the caller holds one of the allowed roles. A role row with
+   * a NULL organization_id grants no leaf (ADR-006 section 5): never a wildcard.
+   */
+  private leavesOf(
     actor: WlActor,
     allowed: readonly AppRole[],
-  ): Promise<Scope> {
-    const rows = await this.prisma.user_roles.findMany({
-      where: { user_id: actor.userId, tenant_id: actor.tenantId },
-      select: { role: true, organization_id: true },
-      take: 100,
-    });
-    let groupRoot = false;
-    const leaves = new Set<string>();
-    for (const row of rows) {
-      const role = normalizeRole(row.role);
-      if (!role || !allowed.includes(role)) continue;
-      if (row.organization_id === null) groupRoot = true;
-      else leaves.add(row.organization_id);
-    }
-    return { groupRoot, leaves };
-  }
-
-  private covers(scope: Scope, organizationId: string): boolean {
-    return scope.groupRoot || scope.leaves.has(organizationId);
+  ): Promise<ReadonlySet<string>> {
+    return managedLeaves(this.prisma, actor.tenantId, actor.userId, allowed);
   }
 
   /** A manager of another leaf is told the record does not exist. */
@@ -188,7 +170,7 @@ export class WorkAndLeaveHelper {
     organizationId: string,
     allowed: readonly AppRole[],
   ): Promise<void> {
-    if (!this.covers(await this.scopeOf(actor, allowed), organizationId)) {
+    if (!(await this.leavesOf(actor, allowed)).has(organizationId)) {
       throw this.notFound();
     }
   }
@@ -1488,10 +1470,7 @@ export class WorkAndLeaveHelper {
     return this.run(
       async () => {
         const subject = await this.subjectOf(actor, dto.staff_id);
-        const assessorScope = await this.scopeOf(actor, MANAGER_ROLES);
-        const assessorLeaves = assessorScope.groupRoot
-          ? [subject.organization_id]
-          : [...assessorScope.leaves];
+        const assessorLeaves = [...(await this.leavesOf(actor, MANAGER_ROLES))];
         const scope = {
           tenant_id: actor.tenantId,
           organization_id: subject.organization_id,

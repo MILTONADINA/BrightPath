@@ -7,7 +7,7 @@ import {
   ADMIN_X,
   HOD,
   O1,
-  ROOT,
+  HQ,
   S1,
   S2,
   S3,
@@ -282,7 +282,7 @@ describe('WorkAndLeaveHelper', () => {
       await w.helper.createTermVersion(actor(ADMIN), S1, term());
 
       await expect(
-        w.helper.listTermVersions(actor(ROOT), S1, {} as never),
+        w.helper.listTermVersions(actor(HQ), S1, {} as never),
       ).resolves.toMatchObject({ data: [expect.anything()] });
       for (const who of [U2, ADMIN_X, HOD]) {
         await refused(
@@ -818,7 +818,7 @@ describe('WorkAndLeaveHelper', () => {
 
       const results = await Promise.allSettled([
         approve(w, sheet.id, 1, ADMIN),
-        approve(w, sheet.id, 1, ROOT),
+        approve(w, sheet.id, 1, HQ),
       ]);
 
       expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);

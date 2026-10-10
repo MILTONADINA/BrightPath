@@ -1643,7 +1643,9 @@ describe('BPA-TRANSPORT D5', () => {
     }
 
     // Static tripwire: no outbound client, mail, SMS or push dependency exists
-    // anywhere in the transport module or the policy helper.
+    // anywhere in the transport module or the policy helper. The runtime spies
+    // above prove the exercised paths; this sweep covers the unexercised ones.
+    // INV-VERIFY-024-CLASS: sweeps every non-spec transport source file because an outbound client can hide in a branch no scenario reaches
     const sources = [
       ...sourceFiles(join(__dirname, '..', 'transport')),
       join(__dirname, 'graph-transport-policy-helper.ts'),

@@ -1205,6 +1205,8 @@ describe('BPA-TRANSPORT D3', () => {
       code: 'TRANSPORT.CONSENT.REQUIRED',
     });
     roomy.settings.guardian_assignment_enabled = true;
+    // The school enabled the path, but this guardian has no custody link.
+    expect(await asGuardian()).toBeInstanceOf(ForbiddenException);
     roomy.guardianLinks.push({
       tenant_id: TENANT,
       student_id: uid(1004),

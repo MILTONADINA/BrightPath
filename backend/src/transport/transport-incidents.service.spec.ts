@@ -116,16 +116,18 @@ const at = '2026-10-12T07:05:00.000Z';
 describe('BPA-TRANSPORT D3', () => {
   it('BP-TRANSPORT-INCIDENT-AC-001: report is not a finding; no automatic police contact; outage keeps physical process', async () => {
     // Tripwire: nothing in this flow may reach out to any external party.
+    // Inert stubs: a stray call is recorded (and fails the assertion cleanly)
+    // without an unhandled rejection that would kill the Jest worker.
+    const inertRequest = () =>
+      ({
+        on: () => undefined,
+        end: () => undefined,
+        write: () => undefined,
+      }) as never;
     const outbound = [
-      jest
-        .spyOn(globalThis, 'fetch')
-        .mockRejectedValue(new Error('outbound call')),
-      jest.spyOn(http, 'request').mockImplementation(() => {
-        throw new Error('outbound call');
-      }),
-      jest.spyOn(https, 'request').mockImplementation(() => {
-        throw new Error('outbound call');
-      }),
+      jest.spyOn(globalThis, 'fetch').mockResolvedValue({} as Response),
+      jest.spyOn(http, 'request').mockImplementation(inertRequest),
+      jest.spyOn(https, 'request').mockImplementation(inertRequest),
     ];
     try {
       const db = makeDb();

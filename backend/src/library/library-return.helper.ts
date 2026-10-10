@@ -34,9 +34,9 @@ import {
   isUniqueViolation,
   libraryConflict,
   libraryLost,
+  libraryNotFound,
   libraryOk,
   libraryUnprocessable,
-  logLibraryOutcome,
   libraryIntent,
   recordCustodyConflict,
   runLibraryIntent,
@@ -54,6 +54,10 @@ import {
   resolveLibraryCapabilityScope,
 } from './library-organization-scope.helper';
 import { lockLiveLibraryBorrower } from './library.helpers';
+import {
+  lockLibraryReservation,
+  releaseExpiredFor,
+} from './library-reservation-cancel.helper';
 import type {
   CommitLibraryLoanDto,
   RecordLibraryReturnDto,
@@ -168,7 +172,9 @@ export function commitLibraryLoan(
       },
       select: { organization_id: true },
     });
-    if (!found) throw new NotFoundException('Copy not found');
+    if (!found) {
+      throw libraryNotFound('library.loan.commit', actor, 'Copy not found');
+    }
     const organizationId = found.organization_id;
     const ctx = { actor, organizationId, intentId: dto.intent_id };
     const borrowerRef = `${dto.borrower_type}:${dto.borrower_id}`;
@@ -197,6 +203,7 @@ export function commitLibraryLoan(
       actor.tenantId,
       dto.borrower_type,
       organizationId,
+      'library.loan.commit',
     );
     const dueOn = await dueDay(prisma, actor.tenantId, dto.due_on);
     try {
@@ -231,6 +238,20 @@ function commitInTransaction(
       dto.borrower_type,
       organizationId,
     );
+    const now = new Date();
+    // Lock order is reservation -> copy on every path (see lockLibraryReservation).
+    if (dto.reservation_id) {
+      await lockLibraryReservation(
+        tx,
+        actor.tenantId,
+        organizationId,
+        dto.reservation_id,
+      );
+    }
+    // A hold whose time has passed has released its capacity (FR-019), whether or
+    // not the sweep has recorded that yet: free the copy before it is judged, so a
+    // lapsed hold neither blocks another borrower nor stays "reserved".
+    await releaseExpiredFor(tx, ctx, { kind: 'COPY', id: dto.copy_id }, now);
     const copy = await tx.library_copies.findFirst({
       where: {
         id: dto.copy_id,
@@ -238,7 +259,9 @@ function commitInTransaction(
         organization_id: organizationId,
       },
     });
-    if (!copy) throw new NotFoundException('Copy not found');
+    if (!copy) {
+      throw libraryNotFound('library.loan.commit', actor, 'Copy not found');
+    }
     const reservation = dto.reservation_id
       ? await tx.library_reservations.findFirst({
           where: {
@@ -249,9 +272,12 @@ function commitInTransaction(
         })
       : null;
     if (dto.reservation_id && !reservation) {
-      throw new NotFoundException('Reservation not found');
+      throw libraryNotFound(
+        'library.loan.commit',
+        actor,
+        'Reservation not found',
+      );
     }
-    const now = new Date();
     const plan = planLoanCommit({
       callerOrganizationId: organizationId,
       copyOrganizationId: copy.organization_id,
@@ -297,8 +323,9 @@ function commitInTransaction(
             'This reservation is no longer current. Check the copy and try again.',
         });
       }
-      if (plan.reason === 'WRONG_SCHOOL')
-        throw new NotFoundException('Copy not found');
+      if (plan.reason === 'WRONG_SCHOOL') {
+        throw libraryNotFound('library.loan.commit', actor, 'Copy not found');
+      }
       return lose(
         plan.reason === 'RESERVED_FOR_OTHER'
           ? 'RESERVED_FOR_OTHER'
@@ -402,7 +429,9 @@ export function recordLibraryReturn(
       },
       select: { organization_id: true },
     });
-    if (!found) throw new NotFoundException('Loan not found');
+    if (!found) {
+      throw libraryNotFound('library.return.record', actor, 'Loan not found');
+    }
     const organizationId = found.organization_id;
     const ctx = { actor, organizationId, intentId: dto.intent_id };
     return runLibraryIntent(
@@ -425,7 +454,13 @@ export function recordLibraryReturn(
             organization_id: organizationId,
           },
         });
-        if (!loan) throw new NotFoundException('Loan not found');
+        if (!loan) {
+          throw libraryNotFound(
+            'library.return.record',
+            actor,
+            'Loan not found',
+          );
+        }
         const plan = planReturn({
           loanReturnedAt: loan.returned_at,
           conditionDisputed: dto.condition_disputed,
@@ -452,15 +487,12 @@ export function recordLibraryReturn(
               })
             : { count: 0 };
         if (moved.count === 0) {
-          logLibraryOutcome(
-            'library.return.record',
-            'duplicate',
-            actor,
-            organizationId,
-          );
+          // A double scan finds the loan already returned: nothing is released
+          // and the first result is replayed (counted as a duplicate, after commit).
           return libraryOk(
             await readLoan(tx, actor.tenantId, organizationId, loanId, true),
             loanId,
+            'duplicate',
           );
         }
         await releaseCopyOnReturn(tx, ctx, loan.copy_id, loanId);

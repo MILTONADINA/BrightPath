@@ -15,7 +15,6 @@ import {
   ApiOperation,
   ApiResponse,
   ApiParam,
-  ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -27,9 +26,11 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
   CancelReservationQueryDto,
   CreateReservationDto,
+  ListLibraryReservationsQueryDto,
   ListLibraryTitlesQueryDto,
 } from './dto/library.dto';
 import {
+  LibraryReservationPageResponseDto,
   LibraryReservationResponseDto,
   LibraryTitlePageResponseDto,
 } from './dto/library-money-response.dto';
@@ -125,22 +126,20 @@ export class LibraryStudentController {
     );
   }
   @Get('reservations')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'List reservations, optionally by student' })
-  @ApiResponse({
-    status: 200,
-    type: LibraryReservationResponseDto,
-    isArray: true,
-  })
-  @ApiQuery({ name: 'studentId', required: false })
+  @LibraryRoute(
+    LIB_CAP.loan,
+    'List reservations, optionally by student',
+    LibraryReservationPageResponseDto,
+    { bucket: null, status: 'ok' },
+  )
   findReservations(
+    @Query() query: ListLibraryReservationsQueryDto,
     @Req() req: Request,
-    @Query('studentId') studentId?: string,
   ) {
     return this.libraryService.findReservations(
       req.user?.tenant_id ?? '',
       req.user?.sub ?? '',
-      studentId,
+      query,
     );
   }
 }

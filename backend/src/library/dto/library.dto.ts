@@ -738,7 +738,7 @@ export class DecideLibraryFineAppealDto extends LibraryIntentDto {
   reasoning!: string;
 }
 
-export class ListLibraryTitlesQueryDto {
+abstract class LibraryCursorQueryDto {
   @ApiPropertyOptional({ description: 'Opaque continuation cursor' })
   @IsOptional()
   @IsString()
@@ -752,7 +752,9 @@ export class ListLibraryTitlesQueryDto {
   @Min(1)
   @Max(100)
   limit?: number;
+}
 
+export class ListLibraryTitlesQueryDto extends LibraryCursorQueryDto {
   @ApiPropertyOptional({ maxLength: 100 })
   @IsOptional()
   @IsString()
@@ -764,4 +766,14 @@ export class ListLibraryTitlesQueryDto {
   @IsString()
   @MaxLength(50)
   category?: string;
+}
+
+export class ListLibraryReservationsQueryDto extends LibraryCursorQueryDto {
+  @ApiPropertyOptional({
+    description: 'Only the holds of this learner',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
 }

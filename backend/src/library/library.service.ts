@@ -13,6 +13,7 @@ import type {
   CreateReservationDto,
   DecideLibraryFineAppealDto,
   FileLibraryFineAppealDto,
+  ListLibraryReservationsQueryDto,
   ListLibraryTitlesQueryDto,
   RecordLibraryLossDto,
   RecordLibraryReturnDto,
@@ -96,11 +97,15 @@ export class LibraryService {
   expireReservations(now?: Date, limit?: number) {
     return this.circulationService.expireReservations(now, limit);
   }
-  findReservations(tenantId: string, actorUserId: string, studentId?: string) {
+  findReservations(
+    tenantId: string,
+    actorUserId: string,
+    query?: ListLibraryReservationsQueryDto,
+  ) {
     return this.circulationService.findReservations(
       tenantId,
       actorUserId,
-      studentId,
+      query,
     );
   }
   commitLoan(actor: LibraryActor, dto: CommitLibraryLoanDto) {

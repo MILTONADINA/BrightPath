@@ -14,6 +14,7 @@ import { LibraryService } from './library.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LibraryLegacyCirculationGuard } from './library-circulation-mode.guard';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { returnLibraryBook } from './library-return.helper';
@@ -613,6 +614,8 @@ describe('Library D3 server primitive', () => {
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(LibraryLegacyCirculationGuard)
       .useValue({ canActivate: () => true })
       .compile();
     books = moduleRef.get(LibraryController);

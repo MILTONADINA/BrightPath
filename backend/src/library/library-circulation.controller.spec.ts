@@ -3,6 +3,7 @@ import { LibraryCirculationController } from './library-circulation.controller';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LibraryLegacyCirculationGuard } from './library-circulation-mode.guard';
 import { BadRequestException, ParseEnumPipe } from '@nestjs/common';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { DECORATORS } from '@nestjs/swagger';
@@ -36,6 +37,8 @@ describe('LibraryCirculationController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(LibraryLegacyCirculationGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

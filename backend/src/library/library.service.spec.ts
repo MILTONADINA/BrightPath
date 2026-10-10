@@ -2682,10 +2682,44 @@ describe('Library D4 joined journey', () => {
       const copy = await newCopy(title.id, 'C-001');
       const reservation = await hold(learner, 'COPY', copy.id);
       const claims = await service.findReservations(TENANT, LIBRARIAN);
-      expect(claims).toEqual([
+      expect(claims.data).toEqual([
         expect.objectContaining({ id: reservation.id, target_kind: 'COPY' }),
       ]);
-      expect(await service.findReservations(TENANT, LIBRARIAN_S2)).toEqual([]);
+      expect(claims.meta).toEqual({
+        total: 1,
+        limit: 25,
+        hasMore: false,
+        nextCursor: null,
+      });
+      expect(
+        (await service.findReservations(TENANT, LIBRARIAN_S2)).data,
+      ).toEqual([]);
+    });
+
+    it('pages the claims by keyset and reports completeness (max 100, FR-002)', async () => {
+      const title = await newTitle();
+      const ids: string[] = [];
+      for (const n of [1, 2, 3]) {
+        const copy = await newCopy(title.id, `P-00${n}`);
+        ids.push((await hold(learner, 'COPY', copy.id)).id);
+        jest.setSystemTime(new Date(START.getTime() + n * 1000));
+      }
+      const first = await service.findReservations(TENANT, LIBRARIAN, {
+        limit: 2,
+      });
+      expect(first.data).toHaveLength(2);
+      expect(first.meta).toMatchObject({ total: 3, limit: 2, hasMore: true });
+      expect(first.meta.nextCursor).toEqual(expect.any(String));
+      const second = await service.findReservations(TENANT, LIBRARIAN, {
+        limit: 2,
+        cursor: first.meta.nextCursor as string,
+      });
+      expect(second.data).toHaveLength(1);
+      expect(second.meta).toMatchObject({ hasMore: false, nextCursor: null });
+      // Newest first, every claim exactly once across the pages.
+      const seen = [...first.data, ...second.data].map((row) => row.id);
+      expect(new Set(seen).size).toBe(3);
+      expect(seen).toEqual([...ids].reverse());
     });
 
     it('passes a learner borrowings read through to the borrowings service', async () => {

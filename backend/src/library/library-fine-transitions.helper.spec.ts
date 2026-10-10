@@ -2,10 +2,13 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ConflictException,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
+  LIBRARY_LEDGER_LIMITS,
+  LibraryLedgerTimeoutException,
   UnavailableLibraryFineLedger,
   assessLibraryFine,
   decideLibraryFineAppeal,
@@ -752,6 +755,171 @@ describe('Library D4 joined journey', () => {
     );
     expect(again.id).toBe(filed.id);
     expect(rowsOf('library_fine_appeals')).toHaveLength(1);
+  });
+
+  // -------------------------------------------------------------------------
+  // The finance ledger is called INSIDE the transaction that holds the source
+  // lock. Each call is journaled before it is made, bounded shorter than the
+  // transaction, and keyed by the intent so a retry converges (FR-003).
+  // -------------------------------------------------------------------------
+  describe('finance-ledger calls are journaled, bounded and replayable', () => {
+    const facts = (action: string) =>
+      rowsOf('audit_logs').filter((row) => row.action === action);
+    const never = () => new Promise<never>(() => undefined);
+    let shortened: number;
+    beforeEach(() => {
+      shortened = LIBRARY_LEDGER_LIMITS.callTimeoutMs;
+      LIBRARY_LEDGER_LIMITS.callTimeoutMs = 20;
+    });
+    afterEach(() => {
+      LIBRARY_LEDGER_LIMITS.callTimeoutMs = shortened;
+      jest.restoreAllMocks();
+    });
+
+    it('writes one pending fact before the call and one assessed fact with the effect', async () => {
+      const intentId = intent();
+      const fine = await assess(librarian, { intent_id: intentId });
+      expect(facts('library.ledger.pending')).toEqual([
+        expect.objectContaining({
+          status: 'pending',
+          resource_type: 'library_ledger_effect',
+          user_id: LIBRARIAN,
+          changes: {
+            organization_id: S1,
+            intent_id: intentId,
+            effect: 'POST_OBLIGATION',
+          },
+        }),
+      ]);
+      expect(facts('library.ledger.refused')).toHaveLength(0);
+      expect(facts('library.fine.assessed')).toHaveLength(1);
+      expect(ledger.postObligation).toHaveBeenCalledWith(
+        expect.objectContaining({ idempotencyKey: intentId }),
+      );
+      expect(fine.state).toBe('ASSESSED');
+    });
+
+    it('fails a ledger that does not answer in time cleanly, keeps the effect visibly pending, and converges on retry', async () => {
+      const error = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
+      const intentId = intent();
+      ledger.postObligation.mockImplementationOnce(never);
+      const refused = await refusal(assess(librarian, { intent_id: intentId }));
+      expect(refused).toBeInstanceOf(LibraryLedgerTimeoutException);
+      expect(refused.getStatus()).toBe(503);
+      expect(refused.response.code).toBe('LIBRARY.FINE.LEDGER_TIMEOUT');
+      // Nothing was committed here ...
+      expect(rowsOf('library_fine_obligations')).toHaveLength(0);
+      expect(rowsOf('library_intents')).toHaveLength(0);
+      // ... but the unknown outcome is not lost: it is pending, and logged.
+      expect(facts('library.ledger.pending')).toHaveLength(1);
+      expect(facts('library.ledger.refused')).toHaveLength(0);
+      expect(String(error.mock.calls[0][0])).toContain(
+        'library.ledger.indeterminate',
+      );
+      expect(String(error.mock.calls[0][0])).not.toContain(intentId);
+
+      // The retry uses the same key, so the ledger answers with the same effect.
+      const fine = await assess(librarian, { intent_id: intentId });
+      expect(rowsOf('library_fine_obligations')).toHaveLength(1);
+      expect(ledger.postObligation).toHaveBeenCalledTimes(2);
+      expect(
+        ledger.postObligation.mock.calls.map((call) => call[0].idempotencyKey),
+      ).toEqual([intentId, intentId]);
+      expect(fine.ledger_ref).toBe('LED-1');
+      expect(facts('library.ledger.pending')).toHaveLength(2);
+    });
+
+    it('closes the fact as refused when the ledger itself refuses, and never calls an unrecorded effect', async () => {
+      const error = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
+      ledger.postObligation.mockRejectedValueOnce(
+        new ConflictException({ code: 'LEDGER.PERIOD_CLOSED' }),
+      );
+      const refused = await refusal(assess(librarian));
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(facts('library.ledger.pending')).toHaveLength(1);
+      expect(facts('library.ledger.refused')).toHaveLength(1);
+      expect(error).not.toHaveBeenCalled();
+      expect(rowsOf('library_fine_obligations')).toHaveLength(0);
+    });
+
+    it('keeps an unknown failure pending and logs it as indeterminate', async () => {
+      const error = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
+      ledger.postObligation.mockRejectedValueOnce(new Error('socket hang up'));
+      await expect(assess(librarian)).rejects.toThrow('socket hang up');
+      expect(facts('library.ledger.pending')).toHaveLength(1);
+      expect(facts('library.ledger.refused')).toHaveLength(0);
+      expect(String(error.mock.calls[0][0])).toContain(
+        'library.ledger.indeterminate',
+      );
+    });
+
+    it('sends nothing when the pending fact cannot be written', async () => {
+      jest
+        .spyOn(db.prisma.audit_logs, 'create')
+        .mockRejectedValueOnce(new Error('audit store down'));
+      const refused = await refusal(assess(librarian));
+      expect(refused).toBeInstanceOf(ServiceUnavailableException);
+      expect(refused.response.code).toBe('LIBRARY.FINE.LEDGER_UNAVAILABLE');
+      expect(ledger.postObligation).not.toHaveBeenCalled();
+      expect(rowsOf('library_fine_obligations')).toHaveLength(0);
+    });
+
+    it('journals the hold, the reversal and the release, and rolls an appeal back when the hold times out', async () => {
+      const fine = await assess(librarian);
+      ledger.holdCollection.mockImplementationOnce(never);
+      const timedOut = await refusal(appeal(learner, fine.id));
+      expect(timedOut.response.code).toBe('LIBRARY.FINE.LEDGER_TIMEOUT');
+      // The appeal did not happen and the fine is exactly as it was.
+      expect(rowsOf('library_fine_appeals')).toHaveLength(0);
+      expect(rowsOf('library_fine_obligations')[0].state).toBe('ASSESSED');
+
+      await appeal(learner, fine.id);
+      await decide(head, fine.id, 'REVERSE');
+      const effects = facts('library.ledger.pending').map(
+        (row) => row.changes.effect,
+      );
+      expect(effects).toEqual([
+        'POST_OBLIGATION',
+        'HOLD_COLLECTION',
+        'HOLD_COLLECTION',
+        'REVERSE_OBLIGATION',
+      ]);
+
+      const other = await assess(librarian, { amount_minor: 1000 });
+      await appeal(learner, other.id);
+      await decide(head, other.id, 'UPHOLD');
+      expect(
+        facts('library.ledger.pending').map((row) => row.changes.effect),
+      ).toContain('RELEASE_HOLD');
+    });
+
+    it('counts the assessed, appealed and reversed facts as spec signals without any id', async () => {
+      const lines: string[] = [];
+      jest
+        .spyOn(Logger.prototype, 'log')
+        .mockImplementation((message: unknown) => {
+          lines.push(String(message));
+        });
+      const fine = await assess(librarian);
+      await appeal(learner, fine.id);
+      await decide(head, fine.id, 'REVERSE');
+      const signals = lines
+        .filter((line) => line.startsWith('{'))
+        .map((line) => JSON.parse(line).signal)
+        .filter(Boolean);
+      expect(signals).toEqual([
+        'library.fine.assessed',
+        'library.fine.appealed',
+        'library.fine.reversed',
+      ]);
+      expect(lines.join('\n')).not.toContain(fine.id);
+    });
   });
 });
 

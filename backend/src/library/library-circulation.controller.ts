@@ -37,6 +37,7 @@ import {
   LibraryBorrowingStatus,
 } from './library-query.enums';
 import { LIB_CAP } from './library-organization-scope.helper';
+import { LegacyCirculationRoute } from './library-circulation-mode.guard';
 import { libraryActor } from './library.helper';
 import { LibraryRoute, LibraryReturnResponse } from './library-money.swagger';
 
@@ -49,7 +50,7 @@ export class LibraryCirculationController {
 
   // Legacy borrowings (dual-read period): a late return creates no fine.
   @Post('borrow')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @LegacyCirculationRoute()
   @ApiOperation({ summary: 'Issue a book to a borrower' })
   @ApiResponse({ status: 201, description: 'Book issued' })
   borrowBook(@Body() data: BorrowBookDto, @Req() req: Request) {
@@ -60,7 +61,7 @@ export class LibraryCirculationController {
     });
   }
   @Post('return/:borrowingId')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @LegacyCirculationRoute()
   @LibraryReturnResponse()
   @ApiParam({ name: 'borrowingId', format: 'uuid' })
   returnBook(
@@ -109,7 +110,6 @@ export class LibraryCirculationController {
       { borrowerId, bookId, borrowerType, status },
     );
   }
-  // BPA-LIBRARY loans, returns and licences.
   @Post('loans')
   @LibraryRoute(LIB_CAP.loan, 'Commit a loan', R.LibraryLoanResponseDto)
   commitLoan(@Body() dto: CommitLibraryLoanDto, @Req() req: Request) {

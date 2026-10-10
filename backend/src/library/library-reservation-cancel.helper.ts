@@ -21,6 +21,8 @@ import { requireAppliedSchema } from '../common/pending-schema.helper';
 import {
   decideCustodyTransition,
   deriveLicenceSeats,
+  LIBRARY_HOLD_CEILING_DAYS,
+  planReservationRelease,
   planReservationTerms,
   type LibraryCustodyState,
   type LibraryTargetKind,
@@ -36,8 +38,10 @@ import {
   libraryConflict,
   libraryIntent,
   libraryLost,
+  libraryNotFound,
   libraryOk,
   libraryUnprocessable,
+  logLibraryOutcome,
   recordCustodyConflict,
   runLibraryIntent,
   type LibraryActor,
@@ -139,6 +143,11 @@ export function releaseReservation(
 ): Promise<boolean> {
   return requireAppliedSchema(LIBRARY_FEATURE, LIBRARY_MIGRATION, async () => {
     const organizationId = reservation.organization_id as string;
+    // The kernel decides whether a release applies; the status compare-and-set
+    // below is what makes it atomic, so a stale read cannot release twice.
+    if (!planReservationRelease({ state: reservation.status ?? '' }).apply) {
+      return false;
+    }
     const moved = await tx.library_reservations.updateMany({
       where: {
         id: reservation.id,
@@ -189,8 +198,35 @@ export function releaseReservation(
   });
 }
 
-/** Release holds on one target whose time has passed, so they cannot block a claim. */
-function releaseExpiredFor(
+/**
+ * Lock one reservation row for the rest of the transaction. Every path that
+ * touches a reservation AND its copy takes them in this order - reservation first,
+ * then copy - so a cancel and a loan against the same hold cannot wait on each
+ * other (the cancel's release locks the reservation then the copy; a loan used to
+ * lock the copy then the reservation, which PostgreSQL broke as a deadlock).
+ */
+export function lockLibraryReservation(
+  tx: LibraryTx,
+  tenantId: string,
+  organizationId: string,
+  reservationId: string,
+): Promise<void> {
+  return requireAppliedSchema(LIBRARY_FEATURE, LIBRARY_MIGRATION, async () => {
+    await tx.$queryRaw(Prisma.sql`
+      SELECT id FROM public.library_reservations
+      WHERE id = ${reservationId}::uuid
+        AND tenant_id = ${tenantId}::uuid
+        AND organization_id = ${organizationId}::uuid
+      FOR UPDATE`);
+  });
+}
+
+/**
+ * Release holds on one target whose time has passed, so they cannot block a claim
+ * (FR-019: expiry releases capacity). Called by every path that needs the target
+ * free - a new claim and a loan - so a lapsed hold never waits for the sweep.
+ */
+export function releaseExpiredFor(
   tx: LibraryTx,
   ctx: LibraryCtx,
   target: { kind: LibraryTargetKind; id: string },
@@ -235,61 +271,130 @@ function releaseExpiredFor(
 }
 
 /**
- * Bounded, idempotent expiry sweep for a scheduler (OWNER job wiring is a
- * deployment concern). Each reservation is released in its own transaction by
- * its status compare-and-set, so running it twice, or concurrently, releases
- * capacity once.
+ * The expiry sweep is the one library operation that reads across tenants, by
+ * design: a hold lapses whether or not anyone is looking, and releasing it is a
+ * system act, not a person's. It is therefore a CLOSED catalogue entry rather than
+ * an unscoped query (PREFLIGHT Gate 3; README cross-spec convention 9, where the
+ * class vocabulary PLATFORM_CATALOGUE | PROVISIONING | CONTROL_PLANE is proposed by
+ * feature 14 and every use is labelled proposed until it is approved).
+ */
+export const LIBRARY_EXPIRY_SWEEP = {
+  catalogueClass: 'CONTROL_PLANE',
+  operation: 'library.reservation.expire',
+  /** Authority: the Vercel cron bearer (CronSecretGuard). No principal, no body. */
+  authority: 'CRON_SECRET',
+  /**
+   * Scope is server-derived: the cross-tenant step reads tenant ids only, and every
+   * later read and write names its tenant and the reservation's own school.
+   */
+  scope: 'derived tenant ids, then explicit tenant + school predicates',
+  maxTenantsPerRun: 20,
+  maxHoldsPerTenant: SEAT_BATCH,
+  timeBudgetMs: 45_000,
+} as const;
+
+/** Release up to `limit` lapsed holds of ONE tenant, each in its own transaction. */
+async function expireTenantReservations(
+  prisma: PrismaService,
+  tenantId: string,
+  now: Date,
+  limit: number,
+): Promise<number> {
+  const due = await prisma.library_reservations.findMany({
+    where: {
+      tenant_id: tenantId,
+      target_kind: { not: null },
+      status: 'active',
+      expiry_date: { lte: now },
+    },
+    orderBy: { expiry_date: 'asc' },
+    take: limit,
+  });
+  let released = 0;
+  for (const reservation of due) {
+    const ctx = {
+      actor: { tenantId, userId: LIBRARY_SYSTEM_ACTOR_ID },
+      organizationId: reservation.organization_id as string,
+      intentId: derivedIntentId(reservation.id, 'expire'),
+    };
+    const done = await prisma.$transaction(async (tx) => {
+      const ok = await releaseReservation(tx, ctx, reservation, 'expired');
+      if (ok) {
+        await appendLibraryAudit(
+          tx,
+          ctx,
+          'library.reservation.expired',
+          'library_reservation',
+          reservation.id,
+        );
+      }
+      return ok;
+    });
+    if (done) {
+      released += 1;
+      logLibraryOutcome(
+        LIBRARY_EXPIRY_SWEEP.operation,
+        'ok',
+        ctx.actor,
+        ctx.organizationId,
+      );
+    }
+  }
+  return released;
+}
+
+/**
+ * Bounded, idempotent expiry sweep for a scheduler (internal cron route
+ * `GET /internal/cron/library-reservation-expiry`). It discovers which tenants
+ * have a lapsed hold (oldest first, bounded), then processes ONE tenant at a time
+ * in bounded batches, stopping at the time budget; the remainder is picked up by
+ * the next run. Each reservation is released in its own transaction by its status
+ * compare-and-set, so running it twice, or two runs at once, releases capacity
+ * once. Returns the number of holds this run released.
  */
 export function expireLibraryReservations(
   prisma: PrismaService,
   now: Date = new Date(),
-  limit = SEAT_BATCH,
+  limit: number = LIBRARY_EXPIRY_SWEEP.maxHoldsPerTenant,
 ): Promise<number> {
   return requireAppliedSchema(LIBRARY_FEATURE, LIBRARY_MIGRATION, async () => {
-    const due = await prisma.library_reservations.findMany({
+    const perTenant = Math.min(Math.max(limit, 1), 100);
+    const started = Date.now();
+    // The only cross-tenant read: tenant ids with a lapsed hold, nothing else.
+    const tenants = await prisma.library_reservations.groupBy({
+      by: ['tenant_id'],
       where: {
         target_kind: { not: null },
         status: 'active',
         expiry_date: { lte: now },
       },
-      orderBy: { expiry_date: 'asc' },
-      take: Math.min(Math.max(limit, 1), 100),
+      orderBy: { _min: { expiry_date: 'asc' } },
+      take: LIBRARY_EXPIRY_SWEEP.maxTenantsPerRun,
     });
     let released = 0;
-    for (const reservation of due) {
-      const ctx = {
-        actor: {
-          tenantId: reservation.tenant_id,
-          userId: LIBRARY_SYSTEM_ACTOR_ID,
-        },
-        organizationId: reservation.organization_id as string,
-        intentId: derivedIntentId(reservation.id, 'expire'),
-      };
-      const done = await prisma.$transaction(async (tx) => {
-        const ok = await releaseReservation(tx, ctx, reservation, 'expired');
-        if (ok) {
-          await appendLibraryAudit(
-            tx,
-            ctx,
-            'library.reservation.expired',
-            'library_reservation',
-            reservation.id,
-          );
-        }
-        return ok;
-      });
-      if (done) released += 1;
+    for (const { tenant_id: tenantId } of tenants) {
+      if (Date.now() - started > LIBRARY_EXPIRY_SWEEP.timeBudgetMs) break;
+      released += await expireTenantReservations(
+        prisma,
+        tenantId,
+        now,
+        perTenant,
+      );
     }
     return released;
   });
 }
 
+/**
+ * Who the hold is for, and whether a desk role is acting for them. A borrower
+ * reserving for themselves ("self-service") gets the tighter hold ceiling.
+ */
 async function borrowerForReservation(
   prisma: PrismaService,
   actor: LibraryActor,
   organizationId: string,
   dto: CreateReservationDto,
-): Promise<LibraryBorrowerRef> {
+): Promise<{ borrower: LibraryBorrowerRef; selfService: boolean }> {
   const who = await resolveLibraryBorrowerActor(prisma, actor, organizationId);
   if (who.delegated && dto.borrower_id) {
     const borrower = {
@@ -302,8 +407,9 @@ async function borrowerForReservation(
       actor.tenantId,
       borrower.type,
       organizationId,
+      'library.reservation.create',
     );
-    return borrower;
+    return { borrower, selfService: false };
   }
   if (!who.own) {
     throw new ForbiddenException('No borrower record for this account');
@@ -311,9 +417,14 @@ async function borrowerForReservation(
   // Self-service is pinned to the verified caller; a named borrower that is
   // not the caller is indistinguishable from a missing one.
   if (dto.borrower_id && dto.borrower_id !== who.own.id) {
-    throw new NotFoundException('Borrower not found');
+    throw libraryNotFound(
+      'library.reservation.create',
+      actor,
+      'Borrower not found',
+      'STANDING_MISS',
+    );
   }
-  return who.own;
+  return { borrower: who.own, selfService: !who.delegated };
 }
 
 export function reserveLibraryTarget(
@@ -350,7 +461,13 @@ export function reserveLibraryTarget(
             },
             select: { organization_id: true, expires_at: true },
           });
-    if (!target) throw new NotFoundException('Reservation target not found');
+    if (!target) {
+      throw libraryNotFound(
+        'library.reservation.create',
+        actor,
+        'Reservation target not found',
+      );
+    }
     const organizationId = target.organization_id;
     const ctx = { actor, organizationId, intentId: dto.intent_id };
     const intent = libraryIntent(
@@ -373,7 +490,7 @@ export function reserveLibraryTarget(
     // A retry returns the reservation it made even after the hold has lapsed.
     const first = await intent.replay();
     if (first !== null) return first;
-    const borrower = await borrowerForReservation(
+    const { borrower, selfService } = await borrowerForReservation(
       prisma,
       actor,
       organizationId,
@@ -385,9 +502,18 @@ export function reserveLibraryTarget(
       licenceExpiresAt:
         'expires_at' in target ? (target.expires_at as Date) : undefined,
       now: new Date(),
+      maxHoldDays: selfService
+        ? LIBRARY_HOLD_CEILING_DAYS.SELF_SERVICE
+        : LIBRARY_HOLD_CEILING_DAYS.DESK,
     });
     if (!terms.ok) {
       if (terms.reason === 'LICENCE_EXPIRED') throw licenceExpired();
+      if (terms.reason === 'EXPIRY_TOO_FAR') {
+        throw libraryUnprocessable(
+          'LIBRARY.RESERVATION.EXPIRY_TOO_FAR',
+          'A hold cannot end that far ahead. Choose an earlier end date.',
+        );
+      }
       throw libraryUnprocessable(
         'LIBRARY.RESERVATION.EXPIRY_NOT_FUTURE',
         'A reservation must end in the future.',
@@ -629,7 +755,13 @@ export function cancelLibraryReservation(
         ),
       },
     });
-    if (!reservation) throw new NotFoundException('Reservation not found');
+    if (!reservation) {
+      throw libraryNotFound(
+        'library.reservation.cancel',
+        actor,
+        'Reservation not found',
+      );
+    }
     const organizationId = reservation.organization_id as string;
     const who = await resolveLibraryBorrowerActor(
       prisma,
@@ -642,7 +774,12 @@ export function cancelLibraryReservation(
         ? reservation.student_id === who.own.id
         : reservation.staff_id === who.own.id);
     if (!who.delegated && !ownsIt) {
-      throw new NotFoundException('Reservation not found');
+      throw libraryNotFound(
+        'library.reservation.cancel',
+        actor,
+        'Reservation not found',
+        'STANDING_MISS',
+      );
     }
     const ctx = { actor, organizationId, intentId };
     return runLibraryIntent(

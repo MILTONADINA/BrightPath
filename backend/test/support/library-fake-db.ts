@@ -17,6 +17,13 @@ import { Prisma } from '@prisma/client';
  * transaction, so concurrent transactions that interleave at an await never undo
  * each other's writes).
  *
+ * Row locks are modelled too (an UPDATE and `SELECT ... FOR UPDATE` lock the row
+ * until the transaction ends, a waiter blocks, and a wait that would close a cycle
+ * is a deadlock - SQLSTATE 40P01 - raised on the waiter), because the order in which
+ * a unit of work takes its locks is a correctness property: a cancel and a loan that
+ * take the same two rows in opposite orders deadlock on the real database, and a
+ * fake with no lock waits cannot show it. `stats.deadlocks` counts them.
+ *
  * It ALSO models what Prisma itself refuses, because a fake that is more
  * permissive than the client hides real failures: a `null` filter on a REQUIRED
  * scalar column is a PrismaClientValidationError (the real client answers
@@ -133,6 +140,69 @@ function assertDataAcceptedByPrisma(
 }
 
 // ---------------------------------------------------------------------------
+// Row locks with deadlock detection.
+// ---------------------------------------------------------------------------
+class FakeTxn {
+  readonly held = new Set<FakeRow>();
+  waitingOn: FakeTxn | null = null;
+}
+const lockOwner = new WeakMap<FakeRow, FakeTxn>();
+const lockWaiters = new WeakMap<FakeRow, Array<() => void>>();
+
+export const FAKE_STATS = { deadlocks: 0 };
+
+/** What PrismaPg reports for SQLSTATE 40P01 (the shape pg-error.util understands). */
+function deadlockError() {
+  FAKE_STATS.deadlocks += 1;
+  return new Prisma.PrismaClientKnownRequestError(
+    'Raw query failed. Code: `40P01`. Message: `deadlock detected`',
+    {
+      code: 'P2010',
+      clientVersion: 'test',
+      meta: {
+        driverAdapterError: {
+          cause: {
+            originalCode: '40P01',
+            originalMessage: 'deadlock detected',
+          },
+        },
+      },
+    },
+  );
+}
+
+async function lockRow(txn: FakeTxn | undefined, row: FakeRow): Promise<void> {
+  if (!txn) return; // autocommit: the statement holds nothing afterwards
+  for (;;) {
+    const owner = lockOwner.get(row);
+    if (!owner || owner === txn) {
+      lockOwner.set(row, txn);
+      txn.held.add(row);
+      return;
+    }
+    // Waiting for `owner` closes a cycle if `owner` (transitively) waits for us.
+    for (let at: FakeTxn | null = owner; at; at = at.waitingOn) {
+      if (at === txn) throw deadlockError();
+    }
+    txn.waitingOn = owner;
+    await new Promise<void>((resolve) => {
+      const waiting = lockWaiters.get(row) ?? [];
+      waiting.push(resolve);
+      lockWaiters.set(row, waiting);
+    });
+    txn.waitingOn = null;
+  }
+}
+
+function releaseLocks(txn: FakeTxn): void {
+  for (const row of txn.held) {
+    lockOwner.delete(row);
+    for (const wake of lockWaiters.get(row)?.splice(0) ?? []) wake();
+  }
+  txn.held.clear();
+}
+
+// ---------------------------------------------------------------------------
 // Row matching (the Prisma where operators the services use).
 // ---------------------------------------------------------------------------
 function fakeMatch(row: FakeRow, where: FakeRow | undefined): boolean {
@@ -211,7 +281,7 @@ class FakeTable {
     }
   }
 
-  api = (undo: Array<() => void>) => {
+  api = (undo: Array<() => void>, txn?: FakeTxn) => {
     const model = this.model;
     const pick = (row: FakeRow, select?: FakeRow) =>
       select
@@ -298,9 +368,16 @@ class FakeTable {
       updateMany: async ({ where, data }: FakeRow) => {
         assertWhereAcceptedByPrisma(model, where);
         assertDataAcceptedByPrisma(model, data, false);
-        const hits = this.rows.filter((r) => fakeMatch(r, where));
-        hits.forEach((r) => apply(r, data));
-        return { count: hits.length };
+        // UPDATE locks each candidate row (waiting for its holder), then re-checks
+        // the predicate against the row as the holder left it.
+        let count = 0;
+        for (const row of this.rows.filter((r) => fakeMatch(r, where))) {
+          await lockRow(txn, row);
+          if (!fakeMatch(row, where)) continue;
+          apply(row, data);
+          count += 1;
+        }
+        return { count };
       },
       count: async ({ where }: FakeRow = {}) => {
         assertWhereAcceptedByPrisma(model, where);
@@ -534,28 +611,39 @@ export function createFakeLibraryDb(
   for (const [name, rows] of Object.entries(seed))
     T[name as keyof typeof T].rows.push(...rows);
 
-  const client = (undo: Array<() => void>) => {
+  const client = (undo: Array<() => void>, txn?: FakeTxn) => {
     const c: FakeRow = {};
     for (const name of Object.keys(T))
-      c[name] = T[name as keyof typeof T].api(undo);
-    // Raw SQL is only used to lock rows; report the borrower as live when it exists.
+      c[name] = T[name as keyof typeof T].api(undo, txn);
+    // Raw SQL is only used to lock one row (`SELECT id FROM public.<table> WHERE id
+    // = $1 AND tenant_id = $2 [AND organization_id = $3] FOR UPDATE`): lock it for
+    // the rest of the transaction and report it when it exists (a borrower must
+    // also be live).
     c.$queryRaw = async (sql: any) => {
       const [id, tenant, org] = sql.values ?? [];
-      const table = /public\.staff/.test(sql.strings.join('?'))
+      const text = sql.strings.join('?');
+      const table = /public\.staff/.test(text)
         ? T.staff
-        : /public\.students/.test(sql.strings.join('?'))
+        : /public\.students/.test(text)
           ? T.students
-          : null;
+          : /public\.library_reservations/.test(text)
+            ? T.library_reservations
+            : /public\.library_loans/.test(text)
+              ? T.library_loans
+              : /public\.library_losses/.test(text)
+                ? T.library_losses
+                : null;
       if (!table) return [];
-      return table.rows.some(
+      const row = table.rows.find(
         (r) =>
           r.id === id &&
           r.tenant_id === tenant &&
-          r.organization_id === org &&
+          (org === undefined || r.organization_id === org) &&
           r.deleted_at == null,
-      )
-        ? [{ id }]
-        : [];
+      );
+      if (!row) return [];
+      await lockRow(txn, row);
+      return [{ id }];
     };
     return c;
   };
@@ -563,11 +651,14 @@ export function createFakeLibraryDb(
   const prisma: FakeRow = client([]);
   prisma.$transaction = async (fn: (tx: FakeRow) => Promise<any>) => {
     const undo: Array<() => void> = [];
+    const txn = new FakeTxn();
     try {
-      return await fn(client(undo));
+      return await fn(client(undo, txn));
     } catch (error) {
       undo.reverse().forEach((revert) => revert());
       throw error;
+    } finally {
+      releaseLocks(txn);
     }
   };
   return { prisma, tables: T };

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   GoneException,
   NotFoundException,
@@ -6,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { LibraryCirculationService } from './library-circulation.service';
+import { LIBRARY_EXPIRY_SWEEP } from './library-reservation-cancel.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateReservationDto } from './dto/library.dto';
 
@@ -18,6 +20,7 @@ const TENANT = '7f1c9a2e-4b6d-4f8a-9c21-2a5e6d7b8c90';
 const CALLER = 'a3b8e1d2-5c4f-4a9b-8d62-1f0e9c7b6a54';
 const OWN_STUDENT = 'b1c2d3e4-6f70-4a8b-9c1d-2e3f4a5b6c7d';
 const OTHER_STUDENT = 'c2d3e4f5-7081-4b9c-8d2e-3f4a5b6c7d8e';
+const OTHER_TENANT = '1b2c3d4e-5f60-4a71-8b82-9c0d1e2f3a4b';
 const COPY = 'd3e4f5a6-8192-4ca1-9e3f-4a5b6c7d8e9f';
 const RESERVATION = 'e4f5a6b7-92a3-4db2-8f41-5b6c7d8e9f01';
 const SCHOOL_A = 'f5a6b7c8-a3b4-4ec3-9051-6c7d8e9f0a12';
@@ -48,7 +51,12 @@ describe('LibraryCirculationService', () => {
     library_copies: { findFirst: jest.fn() },
     library_licences: { findFirst: jest.fn() },
     library_intents: { findFirst: jest.fn() },
-    library_reservations: { findFirst: jest.fn(), findMany: jest.fn() },
+    library_reservations: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      count: jest.fn(),
+      groupBy: jest.fn(),
+    },
     library_fines: { findMany: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -422,39 +430,91 @@ describe('LibraryCirculationService', () => {
   });
 
   describe('claim and fine lists (INV-TENANCY-002)', () => {
-    it('lists only the claims of the caller school, bounded and newest first', async () => {
+    const claimRow = (id: string) => ({
+      id,
+      organization_id: SCHOOL_A,
+      target_kind: 'COPY',
+      target_id: COPY,
+      student_id: OWN_STUDENT,
+      staff_id: null,
+      expiry_date: new Date('2026-10-11T08:00:00.000Z'),
+      status: 'active',
+      created_at: new Date('2026-10-10T08:00:00.000Z'),
+    });
+
+    it('lists only the claims of the caller school, keyset-paged and newest first', async () => {
       roles(['librarian', SCHOOL_A]);
       prisma.library_reservations.findMany.mockResolvedValue([
-        {
-          id: RESERVATION,
-          organization_id: SCHOOL_A,
-          target_kind: 'COPY',
-          target_id: COPY,
-          student_id: OWN_STUDENT,
-          staff_id: null,
-          expiry_date: new Date('2026-10-11T08:00:00.000Z'),
-          status: 'active',
-        },
+        claimRow(RESERVATION),
       ]);
+      prisma.library_reservations.count.mockResolvedValue(1);
 
-      const rows = await service.findReservations(TENANT, CALLER, OWN_STUDENT);
-
-      expect(prisma.library_reservations.findMany).toHaveBeenCalledWith({
-        where: {
-          tenant_id: TENANT,
-          target_kind: { not: null },
-          ...schoolScope(SCHOOL_A),
-          student_id: OWN_STUDENT,
-        },
-        orderBy: { reservation_date: 'desc' },
-        take: 100,
+      const page = await service.findReservations(TENANT, CALLER, {
+        studentId: OWN_STUDENT,
       });
-      expect(rows).toEqual([
+
+      const where = {
+        tenant_id: TENANT,
+        target_kind: { not: null },
+        ...schoolScope(SCHOOL_A),
+        student_id: OWN_STUDENT,
+      };
+      expect(prisma.library_reservations.findMany).toHaveBeenCalledWith({
+        where,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 26,
+      });
+      expect(prisma.library_reservations.count).toHaveBeenCalledWith({
+        where,
+      });
+      expect(page.data).toEqual([
         expect.objectContaining({
           id: RESERVATION,
           expiry_date: '2026-10-11T08:00:00.000Z',
         }),
       ]);
+      expect(page.meta).toEqual({
+        total: 1,
+        limit: 25,
+        hasMore: false,
+        nextCursor: null,
+      });
+    });
+
+    it('declares an incomplete page with a continuation cursor and resumes from it', async () => {
+      roles(['librarian', SCHOOL_A]);
+      const ids = [RESERVATION, OTHER_STUDENT, OWN_STAFF];
+      prisma.library_reservations.findMany.mockResolvedValue(ids.map(claimRow));
+      prisma.library_reservations.count.mockResolvedValue(9);
+
+      const page = await service.findReservations(TENANT, CALLER, {
+        limit: 2,
+      });
+
+      expect(prisma.library_reservations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 3 }),
+      );
+      expect(page.data).toHaveLength(2);
+      expect(page.meta).toMatchObject({ total: 9, limit: 2, hasMore: true });
+      const cursor = page.meta.nextCursor as string;
+      expect(cursor).toEqual(expect.any(String));
+
+      prisma.library_reservations.findMany.mockResolvedValue([]);
+      await service.findReservations(TENANT, CALLER, { limit: 2, cursor });
+      expect(prisma.library_reservations.findMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          cursor: { id: OWN_STAFF },
+          skip: 0,
+        }),
+      );
+    });
+
+    it('rejects a malformed cursor before any read of claims', async () => {
+      roles(['librarian', SCHOOL_A]);
+      await expect(
+        service.findReservations(TENANT, CALLER, { cursor: 'not-a-cursor' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.library_reservations.findMany).not.toHaveBeenCalled();
     });
 
     it('DENIES the claim and fine lists to a caller without a desk role', async () => {
@@ -509,25 +569,73 @@ describe('LibraryCirculationService', () => {
   });
 
   describe('expireReservations', () => {
+    const NOW = new Date('2026-10-10T00:00:00.000Z');
+
+    it('declares its catalogue entry: a closed, cron-authorised control-plane read', () => {
+      expect(LIBRARY_EXPIRY_SWEEP).toMatchObject({
+        catalogueClass: 'CONTROL_PLANE',
+        operation: 'library.reservation.expire',
+        authority: 'CRON_SECRET',
+      });
+    });
+
+    it('discovers tenants with a lapsed hold (oldest first, bounded) and reads nothing else across tenants', async () => {
+      prisma.library_reservations.groupBy.mockResolvedValue([]);
+      await expect(service.expireReservations(NOW)).resolves.toBe(0);
+      expect(prisma.library_reservations.groupBy).toHaveBeenCalledWith({
+        by: ['tenant_id'],
+        where: {
+          target_kind: { not: null },
+          status: 'active',
+          expiry_date: { lte: NOW },
+        },
+        orderBy: { _min: { expiry_date: 'asc' } },
+        take: LIBRARY_EXPIRY_SWEEP.maxTenantsPerRun,
+      });
+      expect(prisma.library_reservations.findMany).not.toHaveBeenCalled();
+    });
+
     it.each([
       [undefined, 50],
       [500, 100],
       [0, 1],
       [7, 7],
-    ])('bounds one sweep (limit %s -> take %s)', async (limit, take) => {
+    ])(
+      'bounds one tenant batch (limit %s -> take %s) and names the tenant',
+      async (limit, take) => {
+        prisma.library_reservations.groupBy.mockResolvedValue([
+          { tenant_id: TENANT },
+          { tenant_id: OTHER_TENANT },
+        ]);
+        prisma.library_reservations.findMany.mockResolvedValue([]);
+        await expect(service.expireReservations(NOW, limit)).resolves.toBe(0);
+        for (const tenant_id of [TENANT, OTHER_TENANT]) {
+          expect(prisma.library_reservations.findMany).toHaveBeenCalledWith({
+            where: {
+              tenant_id,
+              target_kind: { not: null },
+              status: 'active',
+              expiry_date: { lte: NOW },
+            },
+            orderBy: { expiry_date: 'asc' },
+            take,
+          });
+        }
+      },
+    );
+
+    it('stops at the time budget and leaves the rest of the tenants to the next run', async () => {
+      const clock = jest.spyOn(Date, 'now');
+      clock.mockReturnValueOnce(1_000).mockReturnValue(1_000 + 46_000);
+      prisma.library_reservations.groupBy.mockResolvedValue([
+        { tenant_id: TENANT },
+        { tenant_id: OTHER_TENANT },
+      ]);
       prisma.library_reservations.findMany.mockResolvedValue([]);
-      await expect(
-        service.expireReservations(new Date('2026-10-10T00:00:00.000Z'), limit),
-      ).resolves.toBe(0);
-      expect(prisma.library_reservations.findMany).toHaveBeenCalledWith({
-        where: {
-          target_kind: { not: null },
-          status: 'active',
-          expiry_date: { lte: new Date('2026-10-10T00:00:00.000Z') },
-        },
-        orderBy: { expiry_date: 'asc' },
-        take,
-      });
+      await service.expireReservations(NOW);
+      // The first tenant is checked against the budget before it is started.
+      expect(prisma.library_reservations.findMany).not.toHaveBeenCalled();
+      clock.mockRestore();
     });
   });
 });

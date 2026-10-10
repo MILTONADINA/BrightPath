@@ -3,6 +3,7 @@ import {
   LIBRARY_CAPABILITIES,
   LIBRARY_CUSTODY_EVENTS,
   LIBRARY_CUSTODY_STATES,
+  LIBRARY_HOLD_CEILING_DAYS,
   LIBRARY_OPERATIONS,
   automaticConsequencesOf,
   classifyAppealTimeliness,
@@ -25,6 +26,7 @@ import {
   planIntentReplay,
   planLicenceTerms,
   planLoanCommit,
+  planLossCustody,
   planLossRecord,
   planLossReview,
   planReservationRelease,
@@ -56,6 +58,34 @@ const loanClaim = (
   claimant,
 });
 
+/**
+ * Which kernel decisions production code calls, and which the D2 anchors prove as
+ * CONTRACT ONLY (BP-GLOBAL-AC-012: an anchor must not claim more than it proves).
+ *
+ * Called by the library services (so a D3-D5 case exercises them through the
+ * authoritative boundary): decideCustodyTransition, deriveTitleAvailability,
+ * deriveLicenceSeats, normalizeCopyIdentifier, planCopyRegistration,
+ * planCopyRetirement, planFineAssessment, planAppealDecision, planAppealOutcome,
+ * planIntentReplay, planLicenceTerms, planLoanCommit, planLossCustody,
+ * planLossRecord, planLossReview, planReservationRelease, planReservationTerms,
+ * planReturn, planTitleRevision, the appeal-window and money helpers.
+ *
+ * CONTRACT ONLY - no production caller exists today, by design, and the anchors that
+ * name them prove the target contract a future operation must satisfy, not a
+ * behaviour of a running route:
+ *  - digitalAccessAllowed: there is no digital-access operation yet (licence seats
+ *    are claimed through a reservation; a seat check is deriveLicenceSeats). It is
+ *    the rule the file-handling profile (OWNER-EXPORT-FILE-SUCCESSORS) must call.
+ *  - classifyOverdue: no route reports overdue state; the portal derives it. It
+ *    pins that a due date alone implies no loss, fine or record block.
+ *  - isLibraryOperationAdmitted and LIBRARY_OPERATIONS admission: admission today is
+ *    the global ReleaseAdmissionGuard (every product route 503s in a release-
+ *    restricted runtime); per-operation admission is ADR-007 (proposed).
+ *  - automaticConsequencesOf: the closed table the scheduler and any future job
+ *    must obey (the one job, the expiry sweep, releases capacity only).
+ * The behaviour of every one of these AT THE ROUTE is proven by the D4/D5 cases
+ * (no automatic loss or fine on a due date; a lapsed hold frees the copy).
+ */
 describe('Library policy helper', () => {
   it('BP-LIBRARY-CATALOGUE-AC-001 changing bibliographic metadata creates no available physical copy', () => {
     const plan = planTitleRevision({
@@ -1097,5 +1127,111 @@ describe('Library policy helper contract details', () => {
       ok: false,
       reason: 'NO_APPROVED_POLICY_VERSION',
     });
+  });
+});
+
+describe('Library policy helper: derived availability, hold ceilings and loss custody', () => {
+  it('counts a RESERVED copy whose hold has lapsed as available, never beyond what is reserved', () => {
+    const counts = { AVAILABLE: 1, RESERVED: 3, ON_LOAN: 2 };
+    expect(deriveTitleAvailability(counts)).toMatchObject({
+      available: 1,
+      reserved: 3,
+      circulating: 6,
+    });
+    expect(deriveTitleAvailability(counts, 2)).toMatchObject({
+      available: 3,
+      reserved: 1,
+      onLoan: 2,
+      circulating: 6,
+    });
+    // More lapsed holds than reserved copies cannot invent availability.
+    expect(deriveTitleAvailability(counts, 99)).toMatchObject({
+      available: 4,
+      reserved: 0,
+    });
+    for (const bad of [-1, Number.NaN, 0.9]) {
+      expect(deriveTitleAvailability(counts, bad)).toMatchObject({
+        available: 1,
+        reserved: 3,
+      });
+    }
+  });
+
+  it('bounds how far ahead a hold may end, tighter for self-service, and never invents a default', () => {
+    const now = new Date('2026-05-04T08:00:00.000Z');
+    const at = (days: number) => new Date(now.getTime() + days * 86_400_000);
+    expect(LIBRARY_HOLD_CEILING_DAYS.SELF_SERVICE).toBeLessThan(
+      LIBRARY_HOLD_CEILING_DAYS.DESK,
+    );
+    const plan = (days: number, maxHoldDays?: number) =>
+      planReservationTerms({
+        kind: 'COPY',
+        expiresAt: at(days),
+        now,
+        maxHoldDays,
+      });
+    expect(plan(500)).toMatchObject({ ok: true }); // no ceiling passed: not applied
+    const self = LIBRARY_HOLD_CEILING_DAYS.SELF_SERVICE;
+    expect(plan(self, self)).toMatchObject({ ok: true });
+    expect(plan(self + 0.001, self)).toEqual({
+      ok: false,
+      reason: 'EXPIRY_TOO_FAR',
+    });
+    expect(
+      plan(LIBRARY_HOLD_CEILING_DAYS.DESK, LIBRARY_HOLD_CEILING_DAYS.DESK),
+    ).toMatchObject({
+      ok: true,
+    });
+    expect(
+      plan(LIBRARY_HOLD_CEILING_DAYS.DESK + 1, LIBRARY_HOLD_CEILING_DAYS.DESK),
+    ).toMatchObject({ reason: 'EXPIRY_TOO_FAR' });
+    // A hold in the past is refused before the ceiling is looked at.
+    expect(plan(-1, self)).toEqual({ ok: false, reason: 'EXPIRY_NOT_FUTURE' });
+  });
+
+  it('lets custody follow a corrected loss: only an unloaned copy is restored, only a lossable one is marked lost', () => {
+    const plan = (
+      priorKind: 'LOST' | 'DAMAGED',
+      newKind: 'LOST' | 'DAMAGED',
+      copyState: (typeof LIBRARY_CUSTODY_STATES)[number],
+      hasOpenLoan = false,
+    ) => planLossCustody({ priorKind, newKind, copyState, hasOpenLoan });
+    // Confirmation and same-kind corrections move nothing.
+    expect(plan('LOST', 'LOST', 'LOST')).toEqual({ action: 'NONE' });
+    expect(plan('DAMAGED', 'DAMAGED', 'AVAILABLE')).toEqual({ action: 'NONE' });
+    // LOST -> DAMAGED: the copy was not lost.
+    expect(plan('LOST', 'DAMAGED', 'LOST')).toEqual({
+      action: 'RESTORE',
+      event: 'CORRECTION',
+      from: 'LOST',
+      to: 'AVAILABLE',
+    });
+    // ... but a copy that is still out on loan is released by its return.
+    expect(plan('LOST', 'DAMAGED', 'LOST', true)).toEqual({ action: 'NONE' });
+    expect(plan('LOST', 'DAMAGED', 'AVAILABLE')).toEqual({ action: 'NONE' });
+    // DAMAGED -> LOST: marked lost by the same transition a first report uses.
+    expect(plan('DAMAGED', 'LOST', 'AVAILABLE')).toMatchObject({
+      action: 'MARK_LOST',
+      event: 'LOSS',
+    });
+    expect(plan('DAMAGED', 'LOST', 'ON_LOAN', true)).toMatchObject({
+      action: 'MARK_LOST',
+    });
+    expect(plan('DAMAGED', 'LOST', 'LOST')).toEqual({ action: 'NONE' });
+    for (const state of ['RESERVED', 'RETIRED'] as const) {
+      expect(plan('DAMAGED', 'LOST', state)).toEqual({
+        action: 'REFUSE',
+        reason: 'COPY_NOT_LOSSABLE',
+      });
+    }
+    // The transition table agrees: the restore is the ONLY CORRECTION edge.
+    for (const state of LIBRARY_CUSTODY_STATES) {
+      const decided = decideCustodyTransition(
+        { state, version: 1 },
+        { event: 'CORRECTION', expectedVersion: 1 },
+      );
+      expect(decided.outcome).toBe(state === 'LOST' ? 'APPLY' : 'REFUSE');
+    }
+    expect(LIBRARY_CUSTODY_EVENTS).toContain('CORRECTION');
   });
 });

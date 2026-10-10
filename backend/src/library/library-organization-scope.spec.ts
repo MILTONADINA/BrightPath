@@ -215,7 +215,10 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     const fineFindMany = jest.fn().mockResolvedValue([]);
     const prisma = {
       user_roles: roleRows(),
-      library_reservations: { findMany: reservationFindMany },
+      library_reservations: {
+        findMany: reservationFindMany,
+        count: jest.fn().mockResolvedValue(0),
+      },
       library_fines: { findMany: fineFindMany },
     } as unknown as PrismaService;
     const service = new LibraryCirculationService(prisma);

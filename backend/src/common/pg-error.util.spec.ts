@@ -1,5 +1,8 @@
 import {
+  PG_DEADLOCK_DETECTED,
+  PG_SERIALIZATION_FAILURE,
   PG_UNDEFINED_TABLE,
+  isTransientTransactionConflict,
   isUndefinedTableError,
   pgSqlState,
 } from './pg-error.util';
@@ -118,5 +121,107 @@ describe('isUndefinedTableError', () => {
 
   it('rejects an error object with a non-string message', () => {
     expect(isUndefinedTableError({ message: 42 })).toBe(false);
+  });
+});
+
+describe('driver-adapter error shape', () => {
+  // What PrismaPg actually produces for a raw statement (captured from a real
+  // PostgreSQL 17 deadlock): P2010 with the SQLSTATE under driverAdapterError.cause.
+  const adapterDeadlock = () =>
+    Object.assign(new Error('Raw query failed. Code: `40P01`.'), {
+      code: 'P2010',
+      meta: {
+        driverAdapterError: {
+          name: 'DriverAdapterError',
+          cause: {
+            originalCode: '40P01',
+            originalMessage: 'deadlock detected',
+            kind: 'postgres',
+            code: '40P01',
+          },
+        },
+      },
+    });
+
+  it('reads the SQLSTATE from meta.driverAdapterError.cause', () => {
+    expect(pgSqlState(adapterDeadlock())).toBe(PG_DEADLOCK_DETECTED);
+    expect(
+      pgSqlState(
+        Object.assign(new Error('x'), {
+          code: 'P2010',
+          meta: { driverAdapterError: { cause: { code: '42P01' } } },
+        }),
+      ),
+    ).toBe('42P01');
+  });
+
+  it('ignores a non-string or absent adapter cause', () => {
+    expect(
+      pgSqlState(
+        Object.assign(new Error('x'), {
+          code: 'P2010',
+          meta: { driverAdapterError: { cause: { originalCode: 40 } } },
+        }),
+      ),
+    ).toBeUndefined();
+    expect(
+      pgSqlState(
+        Object.assign(new Error('x'), {
+          code: 'P2010',
+          meta: { driverAdapterError: { cause: null } },
+        }),
+      ),
+    ).toBeUndefined();
+  });
+});
+
+describe('isTransientTransactionConflict', () => {
+  it('accepts a deadlock and a serialization failure, from every error shape', () => {
+    expect(
+      isTransientTransactionConflict(
+        Object.assign(new Error('d'), {
+          code: 'P2010',
+          meta: { code: PG_DEADLOCK_DETECTED },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      isTransientTransactionConflict(
+        Object.assign(new Error('s'), { code: PG_SERIALIZATION_FAILURE }),
+      ),
+    ).toBe(true);
+    expect(
+      isTransientTransactionConflict(
+        Object.assign(new Error('adapter'), {
+          code: 'P2010',
+          meta: { driverAdapterError: { cause: { originalCode: '40P01' } } },
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("accepts Prisma's typed write-conflict code P2034", () => {
+    expect(
+      isTransientTransactionConflict(
+        Object.assign(new Error('conflict'), { code: 'P2034' }),
+      ),
+    ).toBe(true);
+  });
+
+  it('does not treat other faults as retryable', () => {
+    for (const error of [
+      Object.assign(new Error('unique'), { code: 'P2002' }),
+      Object.assign(new Error('raw'), {
+        code: 'P2010',
+        meta: { code: '42703' },
+      }),
+      Object.assign(new Error('missing'), { code: PG_UNDEFINED_TABLE }),
+      new Error('plain'),
+      'string-throw',
+      null,
+      undefined,
+    ]) {
+      expect(isTransientTransactionConflict(error)).toBe(false);
+    }
   });
 });

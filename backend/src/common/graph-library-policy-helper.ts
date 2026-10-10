@@ -57,6 +57,7 @@ export const LIBRARY_CUSTODY_EVENTS = [
   'LOAN',
   'RETURN',
   'LOSS',
+  'CORRECTION',
   'RETIRE',
 ] as const;
 export type LibraryCustodyEvent = (typeof LIBRARY_CUSTODY_EVENTS)[number];
@@ -386,6 +387,9 @@ const CUSTODY_TRANSITIONS: Readonly<
   LOAN: { AVAILABLE: 'ON_LOAN', RESERVED: 'ON_LOAN' },
   RETURN: { ON_LOAN: 'AVAILABLE', LOST: 'AVAILABLE' },
   LOSS: { AVAILABLE: 'LOST', ON_LOAN: 'LOST' },
+  // A reviewer corrected a loss to a condition fact (DAMAGED): the copy is not
+  // lost after all and is back in circulation (see planLossCustody).
+  CORRECTION: { LOST: 'AVAILABLE' },
   RETIRE: { AVAILABLE: 'RETIRED', LOST: 'RETIRED' },
 };
 
@@ -489,11 +493,23 @@ export function reconcileCustodyClaims(
 
 export type CustodyCounts = Partial<Record<LibraryCustodyState, number>>;
 
-export function deriveTitleAvailability(counts: CustodyCounts) {
+/**
+ * `lapsedHolds` is how many RESERVED copies hold only a reservation whose time
+ * has passed: expiry releases capacity (FR-019), so until the sweep records that
+ * release such a copy counts as available, never as reserved. It is a read-side
+ * derivation; it writes nothing and a copy can be at most reserved once.
+ */
+export function deriveTitleAvailability(
+  counts: CustodyCounts,
+  lapsedHolds = 0,
+) {
   const n = (state: LibraryCustodyState) =>
     Math.max(0, Math.trunc(counts[state] ?? 0));
-  const available = n('AVAILABLE');
-  const reserved = n('RESERVED');
+  const lapsed = Number.isFinite(lapsedHolds)
+    ? Math.min(Math.max(0, Math.trunc(lapsedHolds)), n('RESERVED'))
+    : 0;
+  const available = n('AVAILABLE') + lapsed;
+  const reserved = n('RESERVED') - lapsed;
   const onLoan = n('ON_LOAN');
   return {
     available,
@@ -574,6 +590,20 @@ export function planLicenceTerms(input: {
 // Reservations: a claim on capacity, never a loan or a handover (FR-019).
 // ---------------------------------------------------------------------------
 
+/**
+ * Provisional PLATFORM safety ceilings on how far ahead a hold may end. The hold
+ * length itself is school policy (LB-07) and is never defaulted: these bound
+ * abuse (a learner holding every available copy to the year 2100), they are not
+ * the policy. An approved school policy row replaces them before any profile
+ * enables a library row (activation blocker, spec Release Status).
+ */
+export const LIBRARY_HOLD_CEILING_DAYS = {
+  /** A borrower reserving for themselves. */
+  SELF_SERVICE: 14,
+  /** A desk role reserving for a borrower. */
+  DESK: 366,
+} as const;
+
 export type ReservationTermsPlan =
   | {
       ok: true;
@@ -581,7 +611,10 @@ export type ReservationTermsPlan =
       createsLoan: false;
       physicalHandover: false;
     }
-  | { ok: false; reason: 'EXPIRY_NOT_FUTURE' | 'LICENCE_EXPIRED' };
+  | {
+      ok: false;
+      reason: 'EXPIRY_NOT_FUTURE' | 'EXPIRY_TOO_FAR' | 'LICENCE_EXPIRED';
+    };
 
 /** The hold length is school policy (LB-07): the caller states it, we only bound it. */
 export function planReservationTerms(input: {
@@ -589,9 +622,18 @@ export function planReservationTerms(input: {
   expiresAt: Date;
   licenceExpiresAt?: Date;
   now: Date;
+  /** Latest permitted hold end, in days from `now`; absent means unbounded (D2 callers only). */
+  maxHoldDays?: number;
 }): ReservationTermsPlan {
   if (input.expiresAt.getTime() <= input.now.getTime()) {
     return { ok: false, reason: 'EXPIRY_NOT_FUTURE' };
+  }
+  if (
+    input.maxHoldDays !== undefined &&
+    input.expiresAt.getTime() >
+      input.now.getTime() + input.maxHoldDays * 86_400_000
+  ) {
+    return { ok: false, reason: 'EXPIRY_TOO_FAR' };
   }
   let effective = input.expiresAt;
   if (input.kind === 'LICENCE' && input.licenceExpiresAt) {
@@ -837,6 +879,47 @@ export function planLossReview(input: {
         : input.prior.kind,
     priorEvidenceRetained: input.prior.custodyEvidence,
   };
+}
+
+export type LossCustodyPlan =
+  | { action: 'NONE' }
+  | { action: 'RESTORE'; event: 'CORRECTION'; from: 'LOST'; to: 'AVAILABLE' }
+  | { action: 'MARK_LOST'; event: 'LOSS'; from: ('AVAILABLE' | 'ON_LOAN')[] }
+  | { action: 'REFUSE'; reason: 'COPY_NOT_LOSSABLE' };
+
+/**
+ * What a loss review does to custody (FR-018): custody follows the corrected fact.
+ *  - LOST corrected to DAMAGED: the copy was not lost. With no open loan it goes
+ *    LOST -> AVAILABLE (a mistaken report on a shelf copy is not a dead end); with
+ *    an open loan nothing moves here, the borrower's return releases it (RETURN
+ *    already permits LOST -> AVAILABLE).
+ *  - DAMAGED corrected to LOST: the copy is marked lost by the same transition a
+ *    first report uses (AVAILABLE or ON_LOAN only); a reserved, retired or
+ *    already-moved copy refuses, exactly as recording a loss would.
+ *  - A confirmation, or a correction to the same kind, changes nothing.
+ * The review never creates a fine or an obligation (FR-009).
+ */
+export function planLossCustody(input: {
+  priorKind: LibraryLossKind;
+  newKind: LibraryLossKind;
+  copyState: LibraryCustodyState;
+  hasOpenLoan: boolean;
+}): LossCustodyPlan {
+  if (input.priorKind === input.newKind) return { action: 'NONE' };
+  if (input.newKind === 'DAMAGED') {
+    return input.copyState === 'LOST' && !input.hasOpenLoan
+      ? {
+          action: 'RESTORE',
+          event: 'CORRECTION',
+          from: 'LOST',
+          to: 'AVAILABLE',
+        }
+      : { action: 'NONE' };
+  }
+  if (input.copyState === 'LOST') return { action: 'NONE' };
+  return input.copyState === 'AVAILABLE' || input.copyState === 'ON_LOAN'
+    ? { action: 'MARK_LOST', event: 'LOSS', from: ['AVAILABLE', 'ON_LOAN'] }
+    : { action: 'REFUSE', reason: 'COPY_NOT_LOSSABLE' };
 }
 
 // ---------------------------------------------------------------------------

@@ -433,6 +433,14 @@ export class LibraryReservationResponseDto {
   status!: string;
 }
 
+export class LibraryReservationPageResponseDto {
+  @ApiProperty({ type: LibraryReservationResponseDto, isArray: true })
+  data!: LibraryReservationResponseDto[];
+
+  @ApiProperty({ type: LibraryCursorMetaDto })
+  meta!: LibraryCursorMetaDto;
+}
+
 export class LibraryLoanResponseDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;

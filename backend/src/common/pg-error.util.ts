@@ -17,9 +17,20 @@
 /** Postgres SQLSTATE 42P01 — undefined_table ("relation ... does not exist"). */
 export const PG_UNDEFINED_TABLE = '42P01';
 
+/** Postgres SQLSTATE 40P01 - deadlock_detected. */
+export const PG_DEADLOCK_DETECTED = '40P01';
+/** Postgres SQLSTATE 40001 - serialization_failure. */
+export const PG_SERIALIZATION_FAILURE = '40001';
+
 interface RawDbErrorShape {
   code?: unknown;
-  meta?: { code?: unknown } | null;
+  meta?: {
+    code?: unknown;
+    /** Prisma driver adapters (adapter-pg) carry the driver error here. */
+    driverAdapterError?: {
+      cause?: { originalCode?: unknown; code?: unknown } | null;
+    } | null;
+  } | null;
   message?: unknown;
 }
 
@@ -37,6 +48,11 @@ export function pgSqlState(error: unknown): string | undefined {
   const err = error as RawDbErrorShape;
   const metaCode = err.meta?.code;
   if (typeof metaCode === 'string') return metaCode;
+  // A driver adapter (the production PrismaPg) reports the same failure as
+  // P2010 with the SQLSTATE under meta.driverAdapterError.cause.
+  const adapterCause = err.meta?.driverAdapterError?.cause;
+  const adapterCode = adapterCause?.originalCode ?? adapterCause?.code;
+  if (typeof adapterCode === 'string') return adapterCode;
   if (typeof err.code === 'string' && !/^P\d{4}$/.test(err.code)) {
     return err.code;
   }
@@ -63,4 +79,18 @@ export function isUndefinedTableError(error: unknown): boolean {
     typeof err.message === 'string' &&
     /relation .*does not exist/i.test(err.message)
   );
+}
+
+/**
+ * True for a failure PostgreSQL itself says to retry: a deadlock the server broke
+ * by aborting this transaction (40P01), a serialization failure (40001) or
+ * Prisma's own typed P2034 ("write conflict or a deadlock"). The aborted
+ * transaction left no effect, so re-running the whole unit of work is safe; any
+ * other fault is NOT transient and must surface.
+ */
+export function isTransientTransactionConflict(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  if ((error as RawDbErrorShape).code === 'P2034') return true;
+  const state = pgSqlState(error);
+  return state === PG_DEADLOCK_DETECTED || state === PG_SERIALIZATION_FAILURE;
 }

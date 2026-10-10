@@ -123,6 +123,37 @@ operations require the same scope discipline as mutations.
   independently authorized reconciliation, containment, correction, rights,
   safety and recovery paths remain.
 
+## Library capabilities (BPA-LIBRARY, working labels)
+
+Feature 23 (library custody, loans, losses, fines and appeals) names ten
+operations. The dotted names are **working labels** (cross-spec convention 20), not
+entries in a permission registry: no label creates authority by itself, none is
+release-enabled, and the final names are assigned with the catalogue operation ids
+(LB-09). Until capability grants exist (feature 30), the only grant store is the
+caller's school-scoped `user_roles` row, resolved through the same ADR-006 primitive
+every module uses (`resolveActorCapabilityOrganizationScope`), so a role row for one
+school never authorizes another.
+
+| Working label | Role rows that currently hold it | Separation of duties |
+| --- | --- | --- |
+| `library.catalogue.write` | administrator, librarian | independent of copy and licence writes |
+| `library.copy.write` | administrator, librarian | retirement refused while a loan or hold is open |
+| `library.licence.write` | administrator, librarian | a title or copy never implies a digital right |
+| `library.reserve` | administrator, librarian, teacher, student | a borrower reserves only for themselves; a desk role may act for another borrower of the same school |
+| `library.loan.commit` | administrator, librarian | borrower, copy and reservation all in the caller's school |
+| `library.return.record` | administrator, librarian | a return never reads a fine or any debt |
+| `library.loss.record` | administrator, librarian | an explicit human act; no job or date creates a loss |
+| `library.loss.review` | administrator, principal, school owner, owner, org admin | the reviewer is not the recorder |
+| `library.fine.assess` | administrator, librarian | only under an approved, school-signed policy version |
+| `library.fine.decide-appeal` | principal, school owner, owner, org admin (no desk role) | the decider is not the assessor; a role label alone never decides |
+
+Appealing a fine needs no capability: standing is being the borrower of that fine, in
+its school. A caller outside the tenant, the school or the standing is answered with
+the same uniform not-found as a missing record and the denial is counted
+(`library.access.denied`, with the operation and an opaque tenant, never a request
+id). The `library.custody` rollout flag is server-evaluated per tenant and can only
+narrow what the active release profile admits.
+
 ## Changing authorization safely
 
 An authorization change requires all of the following, not merely a new enum or

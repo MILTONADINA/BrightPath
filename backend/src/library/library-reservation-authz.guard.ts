@@ -1,4 +1,4 @@
-import { ForbiddenException, Logger } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeRole } from '../auth/app-roles';
 import {
@@ -6,8 +6,7 @@ import {
   rolesEffectiveInOrganization,
 } from '../common/organization-scope.helper';
 import { LIBRARY_CAPABILITY_ROLES } from './library-organization-scope.helper';
-
-const logger = new Logger('LibraryReservationAuthz');
+import { logLibraryDenial } from './library-observability.helper';
 
 export interface LibraryBorrowerRef {
   type: 'student' | 'staff';
@@ -37,8 +36,12 @@ export async function resolveLibraryBorrowerActor(
     .map((role) => normalizeRole(role))
     .filter((role): role is NonNullable<typeof role> => role !== null);
   if (roles.length === 0) {
-    logger.warn(
-      `Library authz denied: no role in school for tenant=${actor.tenantId}`,
+    // A role row for another school contributes nothing: counted, redacted.
+    logLibraryDenial(
+      'library.borrower.resolve',
+      'CAPABILITY_MISS',
+      actor.tenantId,
+      organizationId,
     );
     throw new ForbiddenException('Caller has no role in this school');
   }

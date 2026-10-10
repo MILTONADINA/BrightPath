@@ -22,14 +22,15 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
-  Logger,
   NotFoundException,
+  ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
+import { isTransientTransactionConflict } from '../common/pg-error.util';
 import {
   decideCustodyTransition,
   deriveTitleAvailability,
@@ -38,6 +39,8 @@ import {
   planCopyRetirement,
   planIntentReplay,
   planLicenceTerms,
+  planLossCustody,
+  planLossRecord,
   planLossReview,
   planTitleRevision,
   type LibraryCustodyEvent,
@@ -55,6 +58,11 @@ import {
   resolveLibraryCapabilityScope,
   resolveLibraryWriteOrganization,
 } from './library-organization-scope.helper';
+import {
+  logLibraryDenial,
+  logLibraryOutcome,
+  type LibraryDenialReason,
+} from './library-observability.helper';
 import type {
   CreateLibraryTitleDto,
   ListLibraryTitlesQueryDto,
@@ -66,8 +74,6 @@ import type {
   ReviewLibraryLossDto,
   ReviseLibraryTitleDto,
 } from './dto/library.dto';
-
-const logger = new Logger('Library');
 
 /** Actor id recorded for transitions made by the expiry job, not a person. */
 export const LIBRARY_SYSTEM_ACTOR_ID = '00000000-0000-0000-0000-000000000000';
@@ -116,6 +122,15 @@ export const libraryConflict = (code: string, message: string) =>
 export const libraryUnprocessable = (code: string, message: string) =>
   new UnprocessableEntityException({ code, message });
 
+/** Attempts per unit of work when PostgreSQL aborts a transaction as a deadlock victim. */
+export const LIBRARY_TRANSACTION_ATTEMPTS = 2;
+export const libraryRetryLater = () =>
+  new ServiceUnavailableException({
+    code: 'LIBRARY.TRANSACTION.RETRY',
+    message:
+      'The desk was busy and nothing was recorded. Try again with the same request.',
+  });
+
 export function isUniqueViolation(error: unknown): boolean {
   return (
     error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -123,22 +138,22 @@ export function isUniqueViolation(error: unknown): boolean {
   );
 }
 
-/** Redacted operational signal: operation, outcome and opaque ids only. */
-export function logLibraryOutcome(
+// Redacted operational signals live in library-observability.helper.ts.
+export { logLibraryOutcome };
+
+/**
+ * The uniform not-found for an id outside the caller's tenant, school or
+ * standing. It is counted and logged without the id (FR-001: a redacted denial
+ * log), and answers exactly like a record that does not exist.
+ */
+export function libraryNotFound(
   operation: string,
-  outcome: string,
   actor: LibraryActor,
-  organizationId: string,
-): void {
-  logger.log(
-    JSON.stringify({
-      event: 'library.operation',
-      operation,
-      outcome,
-      tenant: actor.tenantId,
-      school: organizationId,
-    }),
-  );
+  message: string,
+  reason: LibraryDenialReason = 'SCOPE_MISS',
+): NotFoundException {
+  logLibraryDenial(operation, reason, actor.tenantId);
+  return new NotFoundException(message);
 }
 
 // ---------------------------------------------------------------------------
@@ -146,13 +161,19 @@ export function logLibraryOutcome(
 // ---------------------------------------------------------------------------
 
 export type LibraryWork<T> =
-  | { kind: 'OK'; value: T; resultRef: string }
+  /** `outcome` names a non-default result for the operational signal (e.g. a duplicate return). */
+  | { kind: 'OK'; value: T; resultRef: string; outcome?: string }
   | { kind: 'CONFLICT'; code: string; message: string };
 
-export const libraryOk = <T>(value: T, resultRef: string): LibraryWork<T> => ({
+export const libraryOk = <T>(
+  value: T,
+  resultRef: string,
+  outcome?: string,
+): LibraryWork<T> => ({
   kind: 'OK',
   value,
   resultRef,
+  ...(outcome === undefined ? {} : { outcome }),
 });
 export const libraryLost = (
   code: string,
@@ -250,37 +271,59 @@ export function libraryIntent<T>(
       LIBRARY_MIGRATION,
       async () => {
         let outcome: LibraryWork<T>;
-        try {
-          outcome = await prisma.$transaction(async (tx) => {
-            await tx.library_intents.create({
-              data: {
-                tenant_id: tenantId,
-                organization_id: ctx.organizationId,
-                intent_id: ctx.intentId,
-                operation: ctx.operation,
-                actor_id: ctx.actor.userId,
-                digest,
-              },
+        for (let attempt = 1; ; attempt += 1) {
+          try {
+            outcome = await prisma.$transaction(async (tx) => {
+              await tx.library_intents.create({
+                data: {
+                  tenant_id: tenantId,
+                  organization_id: ctx.organizationId,
+                  intent_id: ctx.intentId,
+                  operation: ctx.operation,
+                  actor_id: ctx.actor.userId,
+                  digest,
+                },
+              });
+              const result = await work(tx);
+              await tx.library_intents.updateMany({
+                where: key,
+                data: {
+                  outcome: result.kind,
+                  result_ref: result.kind === 'OK' ? result.resultRef : null,
+                  reason: result.kind === 'CONFLICT' ? result.code : null,
+                  updated_at: new Date(),
+                },
+              });
+              return result;
             });
-            const result = await work(tx);
-            await tx.library_intents.updateMany({
-              where: key,
-              data: {
-                outcome: result.kind,
-                result_ref: result.kind === 'OK' ? result.resultRef : null,
-                reason: result.kind === 'CONFLICT' ? result.code : null,
-                updated_at: new Date(),
-              },
-            });
-            return result;
-          });
-        } catch (error) {
-          if (isUniqueViolation(error)) {
-            // A concurrent request with the same intent committed first.
-            const raced = await replay();
-            if (raced !== null) return raced;
+            break;
+          } catch (error) {
+            if (isUniqueViolation(error)) {
+              // A concurrent request with the same intent committed first.
+              const raced = await replay();
+              if (raced !== null) return raced;
+              throw error;
+            }
+            if (!isTransientTransactionConflict(error)) throw error;
+            // PostgreSQL broke a deadlock (or a serialization conflict) by
+            // aborting THIS transaction: it left no effect, so the unit of work
+            // is re-run once; a second abort is surfaced as retryable.
+            if (attempt >= LIBRARY_TRANSACTION_ATTEMPTS) {
+              logLibraryOutcome(
+                ctx.operation,
+                'retry_exhausted',
+                ctx.actor,
+                ctx.organizationId,
+              );
+              throw libraryRetryLater();
+            }
+            logLibraryOutcome(
+              ctx.operation,
+              'retried',
+              ctx.actor,
+              ctx.organizationId,
+            );
           }
-          throw error;
         }
         if (outcome.kind === 'CONFLICT') {
           logLibraryOutcome(
@@ -291,7 +334,12 @@ export function libraryIntent<T>(
           );
           throw libraryConflict(outcome.code, outcome.message);
         }
-        logLibraryOutcome(ctx.operation, 'ok', ctx.actor, ctx.organizationId);
+        logLibraryOutcome(
+          ctx.operation,
+          outcome.outcome ?? 'ok',
+          ctx.actor,
+          ctx.organizationId,
+        );
         return outcome.value;
       },
     );
@@ -506,11 +554,74 @@ export const COPY_UNAVAILABLE_MESSAGE =
 // Availability: derived by counting, never stored.
 // ---------------------------------------------------------------------------
 
+/** Page and stop sizes of the lapsed-hold scan (see `lapsedHoldsByTitle`). */
+const LAPSED_HOLD_PAGE = 500;
+const LAPSED_HOLD_SCAN_CAP = 5_000;
+
+/**
+ * How many RESERVED copies of each title hold only a reservation whose time has
+ * passed. Expiry releases capacity (FR-019) but the release is a write that the
+ * sweep, or the next claim on that copy, performs; until then the copy is free for
+ * lending, so the catalogue must not show it as reserved. This is a read: it
+ * writes nothing. The scan is bounded by the page's live holds and stops at a cap,
+ * beyond which the remainder stays RESERVED (it is never shown as available wrongly).
+ */
+function lapsedHoldsByTitle(
+  client: LibraryClient,
+  tenantId: string,
+  scopeWhere: Prisma.library_copiesWhereInput,
+  titleIds: readonly string[],
+  now: Date,
+): Promise<Map<string, number>> {
+  return requireAppliedSchema(LIBRARY_FEATURE, LIBRARY_MIGRATION, async () => {
+    const lapsed = new Map<string, number>();
+    let after: string | undefined;
+    for (let scanned = 0; scanned < LAPSED_HOLD_SCAN_CAP;) {
+      const copies = await client.library_copies.findMany({
+        where: {
+          tenant_id: tenantId,
+          ...scopeWhere,
+          title_id: { in: [...titleIds] },
+          custody_state: 'RESERVED',
+        },
+        select: { id: true, title_id: true },
+        orderBy: { id: 'asc' },
+        take: LAPSED_HOLD_PAGE,
+        ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+      });
+      if (copies.length === 0) break;
+      const expired = await client.library_reservations.findMany({
+        where: {
+          tenant_id: tenantId,
+          ...(scopeWhere as Prisma.library_reservationsWhereInput),
+          target_kind: 'COPY',
+          status: 'active',
+          expiry_date: { lte: now },
+          target_id: { in: copies.map((copy) => copy.id) },
+        },
+        select: { target_id: true },
+        take: copies.length,
+      });
+      const lapsedCopies = new Set(expired.map((row) => row.target_id));
+      for (const copy of copies) {
+        if (lapsedCopies.has(copy.id)) {
+          lapsed.set(copy.title_id, (lapsed.get(copy.title_id) ?? 0) + 1);
+        }
+      }
+      scanned += copies.length;
+      if (copies.length < LAPSED_HOLD_PAGE) break;
+      after = copies[copies.length - 1].id;
+    }
+    return lapsed;
+  });
+}
+
 export function readTitleAvailability(
   client: LibraryClient,
   tenantId: string,
   scopeWhere: Prisma.library_copiesWhereInput,
   titleIds: readonly string[],
+  now: Date = new Date(),
 ) {
   return requireAppliedSchema(LIBRARY_FEATURE, LIBRARY_MIGRATION, async () => {
     const result = new Map<
@@ -536,8 +647,17 @@ export function readTitleAvailability(
       forTitle[group.custody_state as LibraryCustodyState] = group._count._all;
       counts.set(group.title_id, forTitle);
     }
+    const lapsed = counts.size
+      ? await lapsedHoldsByTitle(client, tenantId, scopeWhere, titleIds, now)
+      : new Map<string, number>();
     for (const titleId of titleIds) {
-      result.set(titleId, deriveTitleAvailability(counts.get(titleId) ?? {}));
+      result.set(
+        titleId,
+        deriveTitleAvailability(
+          counts.get(titleId) ?? {},
+          lapsed.get(titleId) ?? 0,
+        ),
+      );
     }
     return result;
   });
@@ -719,7 +839,9 @@ export function reviseLibraryTitle(
       },
       select: { id: true, organization_id: true },
     });
-    if (!found) throw titleNotFound();
+    if (!found) {
+      throw libraryNotFound('library.title.revise', actor, 'Title not found');
+    }
     const { intent_id, expected_version, ...patch } = dto;
     const plan = planTitleRevision(patch);
     if (!plan.ok) {
@@ -937,7 +1059,7 @@ export function registerLibraryCopy(
     if (!plan.ok) {
       if (plan.reason === 'DUPLICATE_IDENTIFIER')
         throw duplicateCopyIdentifier();
-      throw titleNotFound();
+      throw libraryNotFound('library.copy.register', actor, 'Title not found');
     }
     try {
       return await intent.run(async (tx) => {
@@ -1015,7 +1137,9 @@ export function retireLibraryCopy(
       },
       select: { organization_id: true },
     });
-    if (!found) throw copyNotFound();
+    if (!found) {
+      throw libraryNotFound('library.copy.retire', actor, 'Copy not found');
+    }
     const organizationId = found.organization_id;
     const ctx = { actor, organizationId, intentId: dto.intent_id };
     return runLibraryIntent(
@@ -1037,7 +1161,9 @@ export function retireLibraryCopy(
             organization_id: organizationId,
           },
         });
-        if (!copy) throw copyNotFound();
+        if (!copy) {
+          throw libraryNotFound('library.copy.retire', actor, 'Copy not found');
+        }
         // The open-loan check and the retirement are one transaction (FR-012).
         const openLoan = await tx.library_loans.findFirst({
           where: {
@@ -1175,7 +1301,13 @@ export function registerLibraryLicence(
       },
       select: { id: true },
     });
-    if (!title) throw titleNotFound();
+    if (!title) {
+      throw libraryNotFound(
+        'library.licence.register',
+        actor,
+        'Title not found',
+      );
+    }
     const terms = planLicenceTerms({
       entitlementRef: dto.entitlement_ref,
       concurrencyLimit: dto.concurrency_limit,
@@ -1233,7 +1365,13 @@ export function changeLibraryLicence(
         ...libraryRecordScopeWhere<Prisma.library_licencesWhereInput>(scope),
       },
     });
-    if (!found) throw licenceNotFound();
+    if (!found) {
+      throw libraryNotFound(
+        'library.licence.change',
+        actor,
+        'Licence not found',
+      );
+    }
     const organizationId = found.organization_id;
     const ctx = { actor, organizationId, intentId: dto.intent_id };
     const intent = libraryIntent(
@@ -1369,10 +1507,22 @@ export function recordLibraryLoss(
       },
       select: { organization_id: true },
     });
-    if (!found) throw copyNotFound();
+    if (!found) {
+      throw libraryNotFound('library.loss.record', actor, 'Copy not found');
+    }
     // A loss is only ever recorded by this explicit human operation: no job, due
-    // date or missing return reaches this function (FR-018; the kernel's
-    // planLossRecord is the proof that every other trigger is refused).
+    // date or missing return reaches this function; the kernel decision below is
+    // the gate that refuses every other trigger (FR-018).
+    const recording = planLossRecord({
+      trigger: 'HUMAN_OPERATION',
+      kind: dto.kind,
+    });
+    if (!recording.ok) {
+      throw new ForbiddenException({
+        code: `LIBRARY.LOSS.${recording.reason}`,
+        message: 'A loss is recorded only by a person.',
+      });
+    }
     const organizationId = found.organization_id;
     const ctx = { actor, organizationId, intentId: dto.intent_id };
     return runLibraryIntent(
@@ -1395,7 +1545,9 @@ export function recordLibraryLoss(
             organization_id: organizationId,
           },
         });
-        if (!copy) throw copyNotFound();
+        if (!copy) {
+          throw libraryNotFound('library.loss.record', actor, 'Copy not found');
+        }
         const loan = dto.loan_id
           ? await tx.library_loans.findFirst({
               where: {
@@ -1406,7 +1558,9 @@ export function recordLibraryLoss(
               },
             })
           : null;
-        if (dto.loan_id && !loan) throw new NotFoundException('Loan not found');
+        if (dto.loan_id && !loan) {
+          throw libraryNotFound('library.loss.record', actor, 'Loan not found');
+        }
         const loss = await tx.library_losses.create({
           data: {
             tenant_id: actor.tenantId,
@@ -1469,6 +1623,66 @@ export function recordLibraryLoss(
   });
 }
 
+/**
+ * Custody follows the corrected loss fact (FR-018, planLossCustody): a loss
+ * corrected away from LOST returns an unloaned copy to circulation, and one
+ * corrected to LOST marks the copy lost, through the same compare-and-set every
+ * transition uses. A confirmation moves nothing. Runs inside the review's
+ * transaction, so a refusal leaves no new loss version behind.
+ */
+function applyLossCustody(
+  tx: LibraryTx,
+  ctx: LibraryCtx,
+  args: {
+    lossId: string;
+    priorKind: LibraryLossKind;
+    newKind: LibraryLossKind;
+  },
+) {
+  return requireAppliedSchema(LIBRARY_FEATURE, LIBRARY_MIGRATION, async () => {
+    const scoped = {
+      tenant_id: ctx.actor.tenantId,
+      organization_id: ctx.organizationId,
+    };
+    const loss = await tx.library_losses.findFirst({
+      where: { id: args.lossId, ...scoped },
+      select: { copy_id: true },
+    });
+    const copy = loss
+      ? await tx.library_copies.findFirst({
+          where: { id: loss.copy_id, ...scoped },
+        })
+      : null;
+    if (!copy) return;
+    const openLoan = await tx.library_loans.findFirst({
+      where: { copy_id: copy.id, ...scoped, returned_at: null },
+      select: { id: true },
+    });
+    const custody = planLossCustody({
+      priorKind: args.priorKind,
+      newKind: args.newKind,
+      copyState: copy.custody_state as LibraryCustodyState,
+      hasOpenLoan: openLoan !== null,
+    });
+    if (custody.action === 'NONE') return;
+    const moved =
+      custody.action !== 'REFUSE' &&
+      (await casCopyTransition(tx, ctx, {
+        copy,
+        event: custody.event,
+        from: custody.action === 'RESTORE' ? [custody.from] : custody.from,
+        to: custody.action === 'RESTORE' ? custody.to : 'LOST',
+        reference: { kind: 'LOSS', id: args.lossId },
+      }));
+    if (!moved) {
+      throw libraryConflict(
+        'LIBRARY.LOSS.COPY_NOT_LOSSABLE',
+        'This copy cannot be marked lost right now. Release its reservation or reload it.',
+      );
+    }
+  });
+}
+
 export function reviewLibraryLoss(
   prisma: PrismaService,
   actor: LibraryActor,
@@ -1491,7 +1705,13 @@ export function reviewLibraryLoss(
       },
       select: { organization_id: true },
     });
-    if (!found) throw lossNotFound();
+    if (!found) {
+      throw libraryNotFound(
+        'library.loss.review',
+        actor,
+        'Loss record not found',
+      );
+    }
     const organizationId = found.organization_id;
     const ctx = { actor, organizationId, intentId: dto.intent_id };
     return runLibraryIntent(
@@ -1535,6 +1755,12 @@ export function reviewLibraryLoss(
         });
         if (!plan.ok) {
           if (plan.reason === 'REVIEWER_CONFLICT') {
+            logLibraryDenial(
+              'library.loss.review',
+              'SEPARATION_OF_DUTIES',
+              actor.tenantId,
+              organizationId,
+            );
             throw new ForbiddenException({
               code: 'LIBRARY.LOSS.REVIEWER_CONFLICT',
               message: 'The person who recorded a loss cannot review it.',
@@ -1581,6 +1807,11 @@ export function reviewLibraryLoss(
             },
             intent_id: dto.intent_id,
           },
+        });
+        await applyLossCustody(tx, ctx, {
+          lossId,
+          priorKind: prior.kind as LibraryLossKind,
+          newKind: plan.kind,
         });
         await appendLibraryAudit(
           tx,

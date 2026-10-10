@@ -188,7 +188,10 @@ CREATE TABLE public.library_custody_transitions (
   CONSTRAINT library_custody_transitions_target_check
     CHECK (target_kind IN ('COPY', 'LICENCE')),
   CONSTRAINT library_custody_transitions_event_check CHECK (
-    event IN ('REGISTER', 'RESERVE', 'RELEASE', 'LOAN', 'RETURN', 'LOSS', 'RETIRE')
+    event IN (
+      'REGISTER', 'RESERVE', 'RELEASE', 'LOAN', 'RETURN', 'LOSS', 'CORRECTION',
+      'RETIRE'
+    )
   ),
   CONSTRAINT library_custody_transitions_outcome_check
     CHECK (outcome IN ('COMMITTED', 'CONFLICTED')),
@@ -708,6 +711,15 @@ JOIN public.tenants t ON t.id = f.tenant_id
 WHERE f.status = 'pending'
   AND upper(btrim(t.currency)) !~ '^[A-Z]{3}$';
 
+-- DISPOSITION OF LEGACY FINES.  A pending legacy fine becomes an ASSESSED obligation
+-- under the marker policy 'legacy_policy'.  No library_fine_policy_versions row is
+-- seeded for that marker, deliberately: an appeal takes its window and its
+-- late-appeal rule from the policy row, and BrightPath invents no policy value
+-- (LB-07), so a legacy fine cannot be appealed (422 NO_APPROVED_POLICY_VERSION) until
+-- the school signs a policy version.  The legacy pay and waive routes are removed
+-- (FR-021): payment is recorded only in the finance ledger and a waiver is an appeal
+-- decision, so the fine stays visible, not collectable by a role label, and open for
+-- the school's decision.
 INSERT INTO public.library_fine_obligations (
   tenant_id, organization_id, source_kind, source_id, borrower_type,
   borrower_id, amount_minor, currency, policy_version, ledger_ref, state,

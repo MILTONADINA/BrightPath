@@ -3,9 +3,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { Prisma } from '@prisma/client';
 import {
+  decodeCreatedAtCursor,
+  createdAtCursorArgs,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import {
   libraryFineOrganizationWhere,
   libraryRecordScopeWhere,
   resolveLibraryActorScope,
+  resolveLibraryCapabilityScope,
 } from './library-organization-scope.helper';
 import {
   cancelLibraryReservation,
@@ -38,6 +44,7 @@ import type {
   CreateReservationDto,
   DecideLibraryFineAppealDto,
   FileLibraryFineAppealDto,
+  ListLibraryReservationsQueryDto,
   RecordLibraryLossDto,
   RecordLibraryReturnDto,
   ReviewLibraryLossDto,
@@ -67,30 +74,41 @@ export class LibraryCirculationService {
     return expireLibraryReservations(this.prisma, now, limit);
   }
 
-  findReservations(tenantId: string, actorUserId: string, studentId?: string) {
+  /** Keyset-paged (max 100) desk list of the school's claims, newest first. */
+  findReservations(
+    tenantId: string,
+    actorUserId: string,
+    query: ListLibraryReservationsQueryDto = {},
+  ) {
     return requireAppliedSchema(
       LIBRARY_FEATURE,
       LIBRARY_MIGRATION,
       async () => {
-        const scope = await resolveLibraryActorScope(
+        // The desk set (administrator, librarian): the same roles that commit a loan.
+        const scope = await resolveLibraryCapabilityScope(
           this.prisma,
           tenantId,
           actorUserId,
-          ['admin', 'librarian'],
+          'library.loan.commit',
         );
+        const limit = query.limit ?? 25;
+        const where: Prisma.library_reservationsWhereInput = {
+          tenant_id: tenantId,
+          target_kind: { not: null },
+          ...libraryRecordScopeWhere<Prisma.library_reservationsWhereInput>(
+            scope,
+          ),
+          ...(query.studentId ? { student_id: query.studentId } : {}),
+        };
         const rows = await this.prisma.library_reservations.findMany({
-          where: {
-            tenant_id: tenantId,
-            target_kind: { not: null },
-            ...libraryRecordScopeWhere<Prisma.library_reservationsWhereInput>(
-              scope,
-            ),
-            ...(studentId ? { student_id: studentId } : {}),
-          },
-          orderBy: { reservation_date: 'desc' },
-          take: 100,
+          where,
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          take: limit + 1,
+          ...createdAtCursorArgs(decodeCreatedAtCursor(query.cursor)),
         });
-        return rows.map(viewLibraryReservation);
+        const total = await this.prisma.library_reservations.count({ where });
+        const page = toCursorPage(rows, limit, total);
+        return { data: page.data.map(viewLibraryReservation), meta: page.meta };
       },
     );
   }

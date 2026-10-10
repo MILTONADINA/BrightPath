@@ -12,6 +12,7 @@ import {
 } from '../common/organization-tenant-guard';
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
 import type { LibraryCapability } from '../common/graph-library-policy-helper';
+import { logLibraryDenial } from './library-observability.helper';
 
 /**
  * INV-TENANCY-002 — a tenant may contain several schools. Library catalogue
@@ -70,6 +71,8 @@ export async function assertBorrowerInBookOrganization(
   tenantId: string,
   borrowerType: 'student' | 'staff',
   organizationId: string,
+  /** The BPA-LIBRARY operation, when the miss is to be counted as a denial. */
+  operation?: string,
 ): Promise<void> {
   if (!organizationId) {
     throw new ForbiddenException('Book organization scope is required');
@@ -84,7 +87,12 @@ export async function assertBorrowerInBookOrganization(
     borrowerType === 'staff'
       ? await client.staff.findFirst({ where, select: { id: true } })
       : await client.students.findFirst({ where, select: { id: true } });
-  if (!borrower) throw new NotFoundException('Borrower not found');
+  if (!borrower) {
+    if (operation) {
+      logLibraryDenial(operation, 'SCOPE_MISS', tenantId, organizationId);
+    }
+    throw new NotFoundException('Borrower not found');
+  }
 }
 
 /**
@@ -129,19 +137,30 @@ export const LIBRARY_CAPABILITY_ROLES: Readonly<
   ],
 };
 
-/** The schools in which the caller's role rows grant `capability`. */
-export function resolveLibraryCapabilityScope(
+/**
+ * The schools in which the caller's role rows grant `capability`. A caller with
+ * no role row for it is denied and the denial is counted (`library.access.denied`,
+ * the capability as the operation, no request id).
+ */
+export async function resolveLibraryCapabilityScope(
   prisma: PrismaService,
   tenantId: string,
   actorUserId: string,
   capability: LibraryCapability,
 ): Promise<ActorOrganizationScope> {
-  return resolveActorCapabilityOrganizationScope(
-    prisma,
-    tenantId,
-    actorUserId,
-    LIBRARY_CAPABILITY_ROLES[capability],
-  );
+  try {
+    return await resolveActorCapabilityOrganizationScope(
+      prisma,
+      tenantId,
+      actorUserId,
+      LIBRARY_CAPABILITY_ROLES[capability],
+    );
+  } catch (error) {
+    if (error instanceof ForbiddenException) {
+      logLibraryDenial(capability, 'CAPABILITY_MISS', tenantId);
+    }
+    throw error;
+  }
 }
 
 /**
@@ -149,7 +168,7 @@ export function resolveLibraryCapabilityScope(
  * caller's role row covers it, otherwise the one school the caller's authority
  * unambiguously names. A client-supplied school is a request, never authority.
  */
-export function resolveLibraryWriteOrganization(
+export async function resolveLibraryWriteOrganization(
   prisma: PrismaService,
   tenantId: string,
   actorUserId: string,
@@ -158,14 +177,31 @@ export function resolveLibraryWriteOrganization(
 ): Promise<string> {
   const roles = LIBRARY_CAPABILITY_ROLES[capability];
   if (requestedOrganizationId) {
-    return assertOrganizationAccessibleToActor(
-      prisma,
-      tenantId,
-      actorUserId,
-      requestedOrganizationId,
-      roles,
-    ).then(() => requestedOrganizationId);
+    try {
+      await assertOrganizationAccessibleToActor(
+        prisma,
+        tenantId,
+        actorUserId,
+        requestedOrganizationId,
+        roles,
+      );
+    } catch (error) {
+      // A named school the caller's role rows do not cover; the id is not logged.
+      if (error instanceof ForbiddenException) {
+        logLibraryDenial(capability, 'SCOPE_MISS', tenantId);
+      }
+      throw error;
+    }
+    return requestedOrganizationId;
   }
+  // No school named: the caller must hold the capability somewhere (a miss is
+  // counted here) before the one unambiguous school is chosen from their rows.
+  await resolveLibraryCapabilityScope(
+    prisma,
+    tenantId,
+    actorUserId,
+    capability,
+  );
   return resolveActorCapabilityOrganizationId(
     prisma,
     tenantId,

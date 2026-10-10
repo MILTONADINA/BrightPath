@@ -29,6 +29,7 @@ import {
   LIBRARY_FINE_LEDGER,
   UnavailableLibraryFineLedger,
 } from '../library/library-fine-transitions.helper';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import {
   LIBRARY_OPERATIONS,
   isLibraryOperationAdmitted,
@@ -177,11 +178,13 @@ describe('Library acceptance', () => {
   let app: INestApplication;
   let db: ReturnType<typeof createFakeLibraryDb>;
   let ledger: ReturnType<typeof makeLedger>;
+  let flags: { isEnabled: jest.Mock };
   let counter = 0;
   const intent = () =>
     `e0000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`;
 
   async function boot(ledgerProvider: unknown = undefined) {
+    flags = { isEnabled: jest.fn().mockResolvedValue(false) };
     ledger = makeLedger();
     db = seedDatabase();
     const moduleRef = await Test.createTestingModule({
@@ -198,6 +201,8 @@ describe('Library acceptance', () => {
         LibraryBorrowingsService,
         { provide: PrismaService, useValue: db.prisma },
         { provide: LIBRARY_FINE_LEDGER, useValue: ledgerProvider ?? ledger },
+        // The tenant's rollout flags (library.custody). Default OFF: legacy mode.
+        { provide: FeatureFlagsService, useValue: flags },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -1143,6 +1148,48 @@ describe('Library acceptance', () => {
     expect(rowsOf('library_loans')).toHaveLength(1);
     await lend(copy.id, LEARNERS[1]);
     expect(rowsOf('library_loans')).toHaveLength(2);
+  });
+
+  it('refuses the legacy counter-based circulation once the tenant runs on custody transitions', async () => {
+    const borrowBook = jest
+      .spyOn(LibraryBorrowingsService.prototype, 'borrowBook')
+      .mockResolvedValue({ id: 'legacy-borrowing' } as any);
+    const returnBook = jest
+      .spyOn(LibraryBorrowingsService.prototype, 'returnBook')
+      .mockResolvedValue({ id: 'legacy-borrowing' } as any);
+    const legacyBody = {
+      bookId: LEARNERS[1],
+      borrowerId: LEARNERS[0],
+      borrowerType: 'student',
+      dueDate: '2026-05-18',
+    };
+    const borrow = () => as(LIBRARIAN).post('/library/borrow', legacyBody);
+    const giveBack = () => as(LIBRARIAN).post(`/library/return/${LEARNERS[2]}`);
+
+    // Default OFF (the rollout flag is server-evaluated per tenant): legacy mode.
+    ok(await borrow(), 201);
+    ok(await giveBack(), 201);
+    expect(flags.isEnabled).toHaveBeenCalledWith('library.custody', TENANT);
+
+    // ON: the custody transitions are the source of truth; the legacy writes
+    // answer the single disabled-operation response and touch nothing.
+    flags.isEnabled.mockResolvedValue(true);
+    for (const res of [await borrow(), await giveBack()]) {
+      expect(refused(res, 404, 'RELEASE.OPERATION.DISABLED')).toMatchObject({
+        message: 'This operation is not available.',
+      });
+    }
+    expect(borrowBook).toHaveBeenCalledTimes(1);
+    expect(returnBook).toHaveBeenCalledTimes(1);
+    // The custody routes are unaffected by the flag (validation answers, not 404).
+    expect((await as(LIBRARIAN).post('/library/loans', {})).status).toBe(400);
+
+    // Cannot read the mode: fail closed rather than write to the wrong source of truth.
+    flags.isEnabled.mockRejectedValue(new Error('flag store down'));
+    refused(await borrow(), 503, 'LIBRARY.CIRCULATION_MODE.UNAVAILABLE');
+    refused(await giveBack(), 503, 'LIBRARY.CIRCULATION_MODE.UNAVAILABLE');
+    expect(borrowBook).toHaveBeenCalledTimes(1);
+    expect(returnBook).toHaveBeenCalledTimes(1);
   });
 });
 

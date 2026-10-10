@@ -119,30 +119,27 @@ describe('LibraryStudentController', () => {
       );
     });
 
-    it('lists reservations for the caller tenant with an optional student filter', async () => {
-      mockService.findReservations.mockResolvedValue([]);
-      await controller.findReservations(req, 's1');
+    it('lists reservations for the caller tenant with the validated cursor query', async () => {
+      mockService.findReservations.mockResolvedValue({ data: [], meta: {} });
+      const query = { studentId: 's1', limit: 10, cursor: 'c1' };
+      await controller.findReservations(query as any, req);
       expect(mockService.findReservations).toHaveBeenCalledWith(
         't1',
         'u1',
-        's1',
+        query,
       );
-      await controller.findReservations(req);
+      await controller.findReservations({} as any, req);
       expect(mockService.findReservations).toHaveBeenLastCalledWith(
         't1',
         'u1',
-        undefined,
+        {},
       );
     });
 
     it('falls back to empty identifiers when req.user is absent', async () => {
-      mockService.findReservations.mockResolvedValue([]);
-      await controller.findReservations(reqNoUser());
-      expect(mockService.findReservations).toHaveBeenCalledWith(
-        '',
-        '',
-        undefined,
-      );
+      mockService.findReservations.mockResolvedValue({ data: [], meta: {} });
+      await controller.findReservations({} as any, reqNoUser());
+      expect(mockService.findReservations).toHaveBeenCalledWith('', '', {});
     });
   });
 });

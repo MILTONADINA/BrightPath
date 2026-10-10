@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Represent every operational institution - school, college, polytechnic, TVET or university - as one ADR-006 school leaf with versioned taxonomy, policy and academic structure, and keep network, merchant, communication, appointment and registration-preparation authority separate, so a taxonomy label never enables a suite or grants access.
 **Graph tasks:** PRODUCT-D1-BPB-INSTITUTION-MODEL (spec) · PRODUCT-D2..D5-BPB-INSTITUTION-MODEL (implementation)
-**Depends on:** [Feature 61 — Full-Platform Coverage Honesty](feature-61-full-platform-coverage.md) (counts families against this taxonomy); ADR-006 school-leaf scope; the grant/revocation rows (`BP-GRANT-ISSUE-001`, `BP-GRANT-NARROW-001`, `BP-GRANT-REVOKE-001`, `BP-REVOCATION-001`); finance features for merchant/payment rows; communications features for provider dispatch; the private-file lifecycle for evidence objects
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-09](feature-09-communication-moderation.md) `PRODUCT-D3-BPA-COMMUNICATION-MODERATION` (before this feature's D4/D5); [feature-31](feature-31-record-boundaries.md) `PRODUCT-D3-BPA-RECORD-BOUNDARIES` (before this feature's D4/D5); [feature-37](feature-37-tenant-isolation.md) `PRODUCT-D3-BPA-TENANT-ISOLATION` (before this feature's D4/D5); [feature-52](feature-52-api-cohort-export.md) `PRODUCT-D3-BPB-API-COHORT-EXPORT` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): graph `requires` edges (D3 of each proved before this feature's D4/D5): [Feature 09 — Communication moderation](feature-09-communication-moderation.md), [Feature 31 — Record boundaries](feature-31-record-boundaries.md), [Feature 37 — Tenant isolation](feature-37-tenant-isolation.md), [Feature 52 — API cohort export](feature-52-api-cohort-export.md), plus GRAPH-SETUP and BLUEPRINT-SEMANTICS; informational: [Feature 61 — Full-Platform Coverage Honesty](feature-61-full-platform-coverage.md) (counts families against this taxonomy); ADR-006 school-leaf scope; the grant/revocation rows (`BP-GRANT-ISSUE-001`, `BP-GRANT-NARROW-001`, `BP-GRANT-REVOKE-001`, `BP-REVOCATION-001`); finance features for merchant/payment rows; communications features for provider dispatch; the private-file lifecycle for evidence objects
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0493-001` .. `0502-001`, `BP-BLUEPRINT-0501-ASSIGNMENT/COMMUNICATION-COMPOSE/MERCHANT-CONFIGURE-001`, `BP-TERTIARY-FACULTY-VERSION-001`, `BP-TERTIARY-DEPARTMENT-VERSION-001`, `BP-TERTIARY-UNIT-APPOINT-001`, `BP-PROFESSIONAL-REGISTRATION-PREPARE-001`; BLUEPRINT.md tertiary/TVET/polytechnic/network chapters (candidates BP-CAND-0493..0502, 0499, 0710); ADR-006, ADR-007; owner decisions LB-04, LB-06-F07, LB-08; `FIRST_SCHOOL_PORTAL_V1.md` sections 1-3
 
 ---
@@ -122,6 +122,15 @@
 - **FR-020** (BP-BLUEPRINT-0493-001, BP-BLUEPRINT-0494-001, BP-BLUEPRINT-0495-001, BP-BLUEPRINT-0496-001, BP-BLUEPRINT-0497-001, BP-BLUEPRINT-0498-001, BP-BLUEPRINT-0499-001, BP-BLUEPRINT-0500-001, BP-BLUEPRINT-0501-001, BP-BLUEPRINT-0502-001, BP-BLUEPRINT-0501-ASSIGNMENT-001, BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001, BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001, BP-TERTIARY-FACULTY-VERSION-001, BP-TERTIARY-DEPARTMENT-VERSION-001, BP-TERTIARY-UNIT-APPOINT-001, BP-PROFESSIONAL-REGISTRATION-PREPARE-001): Every query and write MUST predicate tenant, school-leaf `organization_id` and resource explicitly because Prisma uses `service_role` and bypasses RLS; role titles (dean, DVC, VC, registrar) and `organizations.type` MUST NOT be authority; every mutation MUST be DTO-validated, idempotent where effectful, audited atomically and paginated (max 100) where it lists.
 - **FR-021** (BP-BLUEPRINT-0493-001, BP-BLUEPRINT-0494-001, BP-BLUEPRINT-0495-001, BP-BLUEPRINT-0496-001, BP-BLUEPRINT-0497-001, BP-BLUEPRINT-0498-001, BP-BLUEPRINT-0499-001, BP-BLUEPRINT-0500-001, BP-BLUEPRINT-0501-001, BP-BLUEPRINT-0502-001, BP-BLUEPRINT-0501-ASSIGNMENT-001, BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001, BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001, BP-TERTIARY-FACULTY-VERSION-001, BP-TERTIARY-DEPARTMENT-VERSION-001, BP-TERTIARY-UNIT-APPOINT-001, BP-PROFESSIONAL-REGISTRATION-PREPARE-001): In the draft `FIRST_SCHOOL_PORTAL_V1` (institution type is the owner decision LB-04; the proposal is one primary or secondary day school) pre-primary, college, polytechnic, TVET and university operations stay denied at the server unless the signed profile admits them, regardless of data in the tables.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0493-001`, `BP-BLUEPRINT-0494-001`, `BP-BLUEPRINT-0495-001`, `BP-BLUEPRINT-0496-001`, `BP-BLUEPRINT-0497-001`, `BP-BLUEPRINT-0498-001`, `BP-BLUEPRINT-0499-001`, `BP-BLUEPRINT-0500-001`, `BP-BLUEPRINT-0501-001`, `BP-BLUEPRINT-0502-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0501-ASSIGNMENT-001`, `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001`, `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001`, `BP-TERTIARY-FACULTY-VERSION-001`, `BP-TERTIARY-DEPARTMENT-VERSION-001`, `BP-TERTIARY-UNIT-APPOINT-001`, `BP-PROFESSIONAL-REGISTRATION-PREPARE-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -207,16 +216,19 @@ Existing routes (`backend/src/organization`, `backend/src/university`, `backend/
 | `POST` | `/university/programmes/:id/curriculum-rule-versions` | duration, credit, grading, practical, attachment | `422` |
 | `POST` | `/organization/staff-assignments` / `.../:id/revocation` | effective-dated staff-to-leaf transition | `409`, `403` |
 | `GET` | `/organization/network/reports` | group reporting with only authorized leaves and currencies | `limit<=100` |
-| `POST` | `/communications/compositions` | compose versioned content; audience derived server-side | `400 RECIPIENTS_NOT_ACCEPTED`, `403` |
-| `POST` | `/finance/merchant-bindings` | independently authorized binding | `403`, `409`, `422 UNVERIFIED_OWNER` |
+| `POST` | `/organization/communication-compositions` | compose versioned content; audience derived server-side (controller lives in `backend/src/organization`, matching the declared anchor files) | `400 RECIPIENTS_NOT_ACCEPTED`, `403` |
+| `POST` | `/organization/merchant-bindings` / `.../:id/revocation` | independently authorized binding (maker and approver must be different principals; controller in `backend/src/organization`) | `403`, `409`, `422 UNVERIFIED_OWNER` |
 | `POST` | `/university/faculties/:id/versions` and `/university/departments/:id/versions` | immutable draft or superseding version | `409 VERSION_CONFLICT`, `422` |
 | `POST` | `/university/appointments` / `.../:id/end` | effective-dated office fact | `422 QUALIFICATION_MISSING`, `409` |
-| `POST` | `/professional-registration/cases` and `.../:id/evidence` | preparation case and evidence binding | `403` other learner, `409`, `422` |
-| `GET` | `/professional-registration/cases/:id/readiness` | labelled preparation-readiness projection | `404` |
+| `POST` | `/university/professional-registration/cases` and `.../:id/evidence` | preparation case and evidence binding (controller in `backend/src/university`, matching the declared anchor files) | `403` other learner, `409`, `422` |
+| `GET` | `/university/professional-registration/cases/:id/readiness` | labelled preparation-readiness projection | `404` |
+| `GET` | `.../taxonomy-versions`, `.../policy` history, `/tvet/accreditors/:id/vocabulary-versions`, `/university/faculties/:id/versions`, `/university/departments/:id/versions`, `/university/appointments`, `/organization/staff-assignments`, `/organization/merchant-bindings` | version and fact history for each mutable collection above | cursor pagination `limit <= 100`, predicate before count; foreign ids `404` |
 
 The legacy `/institution/primary/kcpe-*` and `/analytics/kcse/:year` routes stay behind the profile gate. DTOs reject `tenant_id`, recipient lists, provider credentials and unknown properties.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -234,6 +246,8 @@ Portal (MUI v7): institution setup under `/portal/*` (tenant/school setup is a p
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Migrations under `supabase/migrations/`; RLS on; `tenant_id` + leaf `organization_id` on every table. Proposed tables:
 
@@ -268,10 +282,10 @@ Existing data: `organizations` keeps `type` (`group`|`school`), `schools.organiz
 
 | Area | Requirement |
 |------|-------------|
-| **Performance (p95)** | Institution create under 1 s (transaction with two rows); policy publish under 300 ms; faculty/department version under 300 ms; network report page (100 rows) under 800 ms; registration readiness projection under 500 ms. |
-| **Data budget** | Setup and structure pages <= 40 KB gzipped; registration checklist <= 15 KB. |
+| **Performance (p95)** | Planning values, not approved thresholds (UX_SPEC section 9; frozen from LB-33 measurement as profile evidence, UX-BUDGET-AC-001): institution create under 1 s (transaction with two rows); policy publish under 300 ms; faculty/department version under 300 ms; network report page (100 rows) under 800 ms; registration readiness projection under 500 ms. |
+| **Data budget** | Planning values (same status): setup and structure route chunks <= 40 KB gzipped beyond the shared shell; registration checklist <= 15 KB; measured on the profile's representative low-end Android phone and network. |
 | **Scale** | A group tenant: up to 50 leaves; a university leaf: up to 20 faculties, 200 departments, 5,000 programme/module rows, 30,000 learners; versions append (bounded history per entity, paged). |
-| **Availability / RPO / RTO** | Setup and structure are low-frequency; RPO 0; assignment/revocation checks run on every protected call and must not add more than 10 ms p95 (indexed lookups). |
+| **Availability / RPO / RTO** | Setup and structure are low-frequency; acknowledged commits are durable in the primary database (a durability statement, not a platform RPO) (platform backup evidence, LB-32); assignment/revocation checks run on every protected call and add no more than 10 ms p95 (planning value; indexed lookups). Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | **Localisation** | Country, calendar, grading and language per institution policy; local currencies on merchant and reports; names with long/multi-part forms; RTL readiness. |
 | **Accessibility** | WCAG 2.2 AA. |
 | **Retention** | Versions and appointments are retained (history is the point); learner registration cases follow student-record retention (LB-08). |
@@ -282,7 +296,7 @@ Existing data: `organizations` keeps `type` (`group`|`school`), `schools.organiz
 
 - **Logs**: redacted structured logs with operation id, leaf hash, version ids, outcome; no names or evidence details.
 - **Metrics**: `institution_policy_missing_total`, `leaf_scope_denied_total`, `cross_school_projection_denied_total`, `taxonomy_change_total`, `appointment_active_total`, `merchant_binding_denied_total`, `registration_case_stale_total`, `version_conflict_total`.
-- **Alerts / SLO**: alert on any `cross_school_projection_denied` spike (possible probing) and on a taxonomy change followed by newly reachable routes (must be zero); 99.9 percent of assignment/revocation checks complete within 10 ms p95.
+- **Alerts / SLO**: page on any taxonomy change followed by a newly reachable route (threshold: one occurrence; it must be zero); ticket on `cross_school_projection_denied_total` above its 7-day baseline (the multiplier and on-call owner are OPEN under OWNER-OPS-001; recommended default: 5x the trailing 7-day hourly mean, minimum 20 per hour); SLO signal: boundary recheck latency p95 <= 10 ms (planning value).
 - **Audit**: events above, searchable.
 - **Runbook**: "Taxonomy change did not enable features (expected)", "Group admin cannot see a leaf (expected, grant it)", "Merchant binding revoked mid-payment", "Office ended but access remains (check grant)".
 - **Support tooling**: read-only effective-scope explainer for operators (where a permission came from, LMS lesson 1.1); no content access.
@@ -328,11 +342,11 @@ Existing data: `organizations` keeps `type` (`group`|`school`), `schools.organiz
 **Upstream**: ADR-006, grant rows, finance/communication/provider features, file lifecycle. **Downstream**: Feature 61 counts against this taxonomy; conduct, assets and LMS features use the leaf scope.
 
 **Open questions**
-1. Canonical institution type list and whether polytechnic/college are types or sub-types - engineering lead with owner (LB-04), before D2.
-2. Which regulators/accreditors does the first non-school deployment use? - owner (LB-04-FACTS/LB-08); none assumed.
+1. OPEN: canonical institution type list and whether polytechnic/college are types or sub-types - engineering lead with owner (LB-04), before D2. Recommended default: a closed, versioned enum (`PRE_PRIMARY`, `PRIMARY`, `SECONDARY`, `COLLEGE`, `POLYTECHNIC`, `TVET`, `UNIVERSITY`) stored as taxonomy data with an optional free-text local label, never read by authorization code.
+2. OPEN: which regulators/accreditors does the first non-school deployment use? - owner (LB-04-FACTS/LB-08), before any tertiary/TVET profile is proposed; recommended default: none seeded; each authority version is entered as reviewed data with its source document reference.
 3. Does a university tenant use one leaf per campus or per faculty? - owner topology decision; assumed per campus (operational school).
-4. How does consent for communication audiences get captured? - LB-08 consent model.
-5. Is professional registration preparation wanted for the first tertiary profile? - owner.
+4. OPEN: how does consent for communication audiences get captured? - counsel via the LB-08 consent model, before `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001` is proposed for any profile; recommended default: purpose- and channel-specific consent records owned by the communication features (Feature 09), read at audience derivation and again at dispatch.
+5. OPEN: is professional registration preparation wanted for the first tertiary profile? - owner, at the first tertiary profile proposal; recommended default: no, keep the row disabled until a named regulator checklist exists.
 
 ---
 
@@ -909,6 +923,8 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 | Waiting on owner decisions | Canonical type list and topology (LB-04, LB-06-F07), regulators and accreditors (LB-04-FACTS, LB-08), consent model for communications (LB-08), merchant ownership facts (OWNER-PROVIDER-001). |
 | Post-launch | University and TVET profiles after Feature 61 census and per-family evidence; network features after multi-school profiles. |
 
+**Activation blockers from the register (generated).** 17 of the 17 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ---
 
 ## Masterpiece Conformance
@@ -968,11 +984,12 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 
 *Critical journeys and SLO signals:* Critical journeys: create institution, publish structure version, record appointment, bind merchant; signals `institution_policy_missing`, `leaf_scope_denied`, `cross_school_projection_denied`.
 
-*Observation window:* One school term after the first non-school profile; for release 1, the first-school observation window.
+*Observation window:* for release 1, the 28-day first-school window (S3 to S3+28 with paper dual-running, OWNER-OPS-001-ONCALL); for the first non-school profile, 28 days from its go-live, and extending that to one school term is an OPEN recommendation for that profile's owner, not an approved value.
 
 *Owned follow-ups:* Per-family tertiary/TVET features, regulator integrations, network features. Owner: engineering lead; owner for regulator facts.
 
 *FIXED-NOT-LIVE rule:* nothing in this feature may be reported fixed-but-not-live without a named owner action; the owner actions are: canonical type list and topology (LB-04, LB-06-F07), regulators/accreditors (LB-04-FACTS, LB-08), communications consent (LB-08), merchant ownership (OWNER-PROVIDER-001).
 
----
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
+---

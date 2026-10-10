@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Refund, payout, recurring mandate, card tokenization, mobile payment prompt and inbound collection are different provider operations, each admitted independently by an exact provider/account/environment/country/currency decision, with stable intent and effect identity and no raw card or provider credential in any client, log or store
 **Graph tasks:** PRODUCT-D1-BPB-PROVIDER-MONEY-MESSAGES-IDENTITY (spec) · PRODUCT-D2..D5-BPB-PROVIDER-MONEY-MESSAGES-IDENTITY (implementation)
-**Depends on:** graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; PRODUCT-D3-BPA-AUTH-CEREMONIES, PRODUCT-D3-BPA-COMMUNICATION-MODERATION, PRODUCT-D3-BPA-FINANCE-COLLECTION and PRODUCT-D3-BPB-PROVIDER-CUSTODY (before D4/D5); [73 Provider custody](feature-73-provider-custody.md) supplies the provider decision, credential custody and negative-evidence rules reused here
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-05](feature-05-auth-ceremonies.md) `PRODUCT-D3-BPA-AUTH-CEREMONIES` (before this feature's D4/D5); [feature-09](feature-09-communication-moderation.md) `PRODUCT-D3-BPA-COMMUNICATION-MODERATION` (before this feature's D4/D5); [feature-19](feature-19-finance-collection.md) `PRODUCT-D3-BPA-FINANCE-COLLECTION` (before this feature's D4/D5); [feature-73](feature-73-provider-custody.md) `PRODUCT-D3-BPB-PROVIDER-CUSTODY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; PRODUCT-D3-BPA-AUTH-CEREMONIES, PRODUCT-D3-BPA-COMMUNICATION-MODERATION, PRODUCT-D3-BPA-FINANCE-COLLECTION and PRODUCT-D3-BPB-PROVIDER-CUSTODY (before D4/D5); [73 Provider custody](feature-73-provider-custody.md) supplies the provider decision, credential custody and negative-evidence rules reused here
 **Related:** BP-BLUEPRINT-0450-MANDATE-001, BP-BLUEPRINT-0450-PAYOUT-001, BP-BLUEPRINT-0450-PROMPT-001, BP-BLUEPRINT-0450-TOKENIZE-001 (candidate BP-CAND-0450); BP-INT-PROVIDER-001; SECURITY_SPEC section 1.6 (provider-owned authentication factors); INV-MONEY-001 to INV-MONEY-017, INV-CONC-002, INV-CONC-008, INV-CONC-014, INV-CONC-021, INV-AUTHZ-008, INV-TENANCY-005 to INV-TENANCY-007, INV-AUTHZ-028; OWNER-PROVIDER-001, OWNER-COMMERCIAL-001
 
 ---
@@ -81,6 +81,14 @@
 - **FR-014** (BP-BLUEPRINT-0450-MANDATE-001): Money-bearing provider effects MUST reserve an authoritative entitlement before dispatch and MUST revalidate current authority before every delayed effect (INV-AUTHZ-008).
 - **FR-015** (derived from BP-INT-PROVIDER-001 and BP-BLUEPRINT-0019-R01-AC-001, owned by feature 73; not an ac_map requirement of this feature and not separately anchored here): Messaging channels (SMS, email, WhatsApp, push) and identity factors in the communication and auth modules MUST apply the same exact-operation admission, so approval of one channel or factor never admits another.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0450-MANDATE-001`, `BP-BLUEPRINT-0450-PAYOUT-001`, `BP-BLUEPRINT-0450-PROMPT-001`, `BP-BLUEPRINT-0450-TOKENIZE-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -144,14 +152,18 @@
 |--------|----------|------|---------|
 | `POST` | `/finance/mandates` (proposed) | Capability `finance.mandate.create` | Create a recurring mandate intent |
 | `POST` | `/finance/payouts` (proposed) | Capability `finance.payout.create` plus approval | Create a payout intent |
-| `POST` | `/finance/gateway/mpesa/initiate` and sibling provider initiators (existing family) | Payer-authorized route | Send a mobile payment prompt; becomes its own admitted operation |
+| `POST` | `/finance/mpesa/initiate`, `/finance/payments/mtn/initiate`, `/finance/payments/airtel/initiate` (existing, `FinanceGatewayPaymentsController`) and `/finance/subscription-payments/mpesa/initiate` (existing, `SubscriptionPaymentInitiationController`) | Payer-authorized route | Send a mobile payment prompt; each becomes its own admitted `PROMPT` operation per provider |
+| `GET` | `/finance/mpesa/status/:checkoutRequestId` (existing) | Payer relationship or finance capability; tenant + school + intent ownership predicate | Prompt status from the backend record, never a direct provider read by the client |
+| `POST` | `/finance/stripe/create-intent` (existing) | Payer-authorized route | Card collection intent; tokenization stays a separate `TOKENIZE` operation and is not admitted by this route |
 | `POST` | `/finance/tokenization/sessions` (proposed) | Capability `finance.tokenize.start` | Start provider-hosted tokenization; return only the provider's hosted entry reference |
-| `GET` | `/finance/operations/:id` (proposed) | Yes | State and reconciliation status of one intent |
-| `GET` | `/finance/gateway-settings` (existing) | Finance roles | Redacted configuration with the admission status per operation |
+| `GET` | `/finance/operations/:id` (proposed) | Catalogue capability `finance.operation.read` or the payer/recipient relationship to that exact intent; predicates `tenant_id`, leaf `organization_id` and intent ownership; other-tenant, other-school and other-payer ids answer the same `404` as an absent id | State and reconciliation status of one intent |
+| `GET` | `/finance/settings/mpesa`, `/finance/settings/stripe`, `/finance/settings/gateways` (existing, `FinanceGatewaySettingsController` / `FinanceGatewayConfigController`) | Finance configuration capability (today role-gated) | Redacted configuration; this feature adds the admission status per operation and never returns a secret |
 
-Every endpoint has a validated DTO, Swagger decorators, regenerated OpenAPI and clients, and pages at 100 or fewer. Each effectful mutation requires `intent_id` (UUID) with the durable idempotency contract: a repeated `intent_id` with identical effect-defining inputs returns the original result, a changed input returns `409 INTENT_CONFLICT`. Rate limits: tight per payer and per tenant tier on initiation endpoints. Error codes: `OPERATION_NOT_ADMITTED` (403), `PROVIDER_ACCOUNT_MISMATCH` (403), `AUTHORITY_STALE` (409), `INTENT_CONFLICT` (409), `OUTCOME_INDETERMINATE` (202 with status link), `PROVIDER_THROTTLED` (429). Authorization predicate: tenant, school, principal, payer or recipient relationship, catalogue operation and decision currency.
+Every endpoint has a validated DTO, Swagger decorators, regenerated OpenAPI and clients, and pages at 100 or fewer. Each effectful mutation requires `intent_id` (UUID) with the durable idempotency contract: a repeated `intent_id` with identical effect-defining inputs returns the original result, a changed input returns `409 INTENT_CONFLICT`. Rate limits: every initiation and creation endpoint has its own limiter keyed on the verified principal, the payer and the tenant, with an atomic counter shared across Vercel instances that fails closed (no dispatch) when the counter store is unavailable and answers `429` with the registered retry semantics (SECURITY_SPEC 1.2). A structural limit applies regardless of numbers: at most one non-terminal `PROMPT` intent per (payer, obligation, provider account) at a time. Numeric limits are profile evidence; recommended starting values are an OPEN item under Dependencies. **Disabled versus not admitted:** an operation absent from the active release profile is refused by the release-admission layer before any domain read with the release-admission response (today `ReleaseAdmissionGuard`, `503`); an operation the profile admits but whose exact provider/account/country/currency decision does not match answers `403 OPERATION_NOT_ADMITTED`. The two are never conflated. Error codes: `OPERATION_NOT_ADMITTED` (403), `PROVIDER_ACCOUNT_MISMATCH` (403), `AUTHORITY_STALE` (409), `INTENT_CONFLICT` (409), `OUTCOME_INDETERMINATE` (202 with status link), `PROVIDER_THROTTLED` (429). Authorization predicate: tenant, school, principal, payer or recipient relationship, catalogue operation and decision currency.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -174,15 +186,17 @@ Accessibility: WCAG 2.2 AA; large touch targets; money formatted with currency s
 
 ## Data Model Requirements
 
-Migrations only; RLS on; `tenant_id` on tenant-scoped tables; reversible.
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
+Migrations only; RLS on; `tenant_id` on tenant-scoped tables; reversible. Money columns are `bigint` minor units with a `currency char(3)` column and a CHECK against the approved currency list; API DTOs carry money as decimal strings, never JSON numbers (`@db.Decimal`/minor-unit values serialise as strings, INV-MONEY-002).
 
 | Table | Key columns | Rules |
 |-------|-------------|-------|
 | `provider_operation_decisions` | `id`, `catalogue_operation_id`, `provider`, `product_version`, `country`, `currency`, `account_ref`, `environment`, `evidence_digest`, `valid_from`, `valid_to` | Shared with feature 73; operation vocabulary closed: `COLLECTION`, `REFUND`, `PAYOUT`, `MANDATE`, `TOKENIZE`, `PROMPT` |
-| `operation_intents` | `id`, `tenant_id`, `school_id`, `operation`, `intent_id`, `input_digest`, `state`, `decision_id` | Unique `(tenant_id, intent_id)`; `input_digest` binds amount, currency, payer, account |
-| `operation_effects` | `id`, `intent_ref`, `provider_ref`, `state`, `settled_amount_minor`, `currency` | Append-only transitions; monotonic provider lifecycle (INV-CONC-021) |
-| `payment_methods_tokens` | `id`, `tenant_id`, `payer_id`, `provider_token`, `brand_last4_masked` | No PAN or CVV columns exist; unique token per tenant |
-| `mandates`, `payouts` | `id`, `tenant_id`, `school_id`, `operation_effect_id`, `amount_minor`, `currency`, `status` | Money as integer minor units with currency CHECK |
+| `operation_intents` | `id`, `tenant_id`, `organization_id`, `operation`, `intent_id`, `input_digest`, `state`, `decision_id` | Unique `(tenant_id, intent_id)`; `input_digest` binds amount, currency, payer, account |
+| `operation_effects` | `id`, `tenant_id`, `organization_id`, `intent_ref`, `provider_ref`, `state`, `settled_amount_minor`, `currency` | Append-only transitions; monotonic provider lifecycle (INV-CONC-021); composite same-tenant, same-school FK to `operation_intents` (a tenant-scoped transactional table always carries `tenant_id`, CLAUDE.md rule 5) |
+| `payment_methods_tokens` | `id`, `tenant_id`, `organization_id`, `payer_id`, `provider_token`, `brand_last4_masked` | No PAN or CVV columns exist; unique token per tenant; `provider_token` encrypted at rest and never returned to a client or log |
+| `mandates`, `payouts` | `id`, `tenant_id`, `organization_id`, `operation_effect_id`, `amount_minor`, `currency`, `status` | Money as integer minor units with currency CHECK |
 
 ---
 
@@ -203,7 +217,7 @@ Budgets are proposed starting values; measured thresholds belong in release-prof
 - **Latency (server, p95)**: admission decision 100 ms; intent creation 400 ms; provider round trip bounded by explicit timeouts (default 10 s) and then indeterminate; status read 200 ms.
 - **Data budget**: payer prompt screen under 40 KB of JSON and no images; status polling no faster than every 5 s for at most 2 minutes, then slower.
 - **Scale**: up to 1,500 learners and 150 staff per school; peak around term start with up to 200 concurrent prompts per tenant; intent uniqueness enforced by the database, not by process memory.
-- **Availability and RPO/RTO**: intents and effects are durable before any provider call (marker before effect, INV-CONC-002); a restart loses no acknowledged intent; RTO equals redeploy time; reconciliation cron closes unknowns.
+- **Availability and RPO/RTO**: intents and effects are durable before any provider call (marker before effect, INV-CONC-002); a restart loses no acknowledged intent; RTO equals redeploy time; reconciliation cron closes unknowns. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - **Localisation**: English only in V1; amounts in the decision's ISO currency and exact minor units; no float; locale number formats via fixtures (BP-GLOBAL-AC-009); phone numbers in E.164.
 - **Accessibility**: WCAG 2.2 AA.
 - **Retention**: intents, effects and audit facts follow the finance retention policy (LB-08); tokens deleted on payer revocation.
@@ -256,6 +270,8 @@ Budgets are proposed starting values; measured thresholds belong in release-prof
 | Which payment or messaging providers does any profile enable (OWNER-PROVIDER-001)? | Product, finance, operations, legal owners | Before the LB-06 review (owner to confirm) |
 | Is an STK-style prompt a separate admitted operation from the inbound collection it starts? | Engineering lead with the finance owner (LB-09 catalogue) | Before the catalogue is drafted |
 | Commercial terms, fees and cost owner per provider (OWNER-COMMERCIAL-001) | Owner | Before any provider is contracted |
+| Write boundary: no task in `PRODUCT_DEVELOPMENT_TASKS.json` lists `supabase/migrations/**` or `backend/prisma/schema.prisma`, so the tables in Data Model Requirements cannot be delivered inside the current D3-D5 ceilings | Engineering lead (graph lane) | Before D3; recommended default: add a migration task for this feature, or keep D3 to the pure helper plus observe-only admission on the existing collection path until the ceiling is widened |
+| Starting rate limits before measurement | Operations owner with security review (SECURITY_SPEC 1.2) | Before any profile enables an operation; recommended defaults: 3 prompt initiations per payer per 10 minutes, 30 per tenant per minute, 10 payout or mandate creations per approver per hour |
 
 ## Testing Strategy & Quality Gates
 
@@ -425,6 +441,8 @@ Do not enable any provider operation for FIRST_SCHOOL_PORTAL_V1; do not implemen
 - [ ] graph product completion recorded; release-profile status updated (operations stay disabled)
 - [ ] negative matrix proves zero provider calls for denied operations; canary proves zero card data
 - [ ] mutation proof (revert, watch fail, restore, watch pass) retained for the separation rule
+- [ ] the "at most one non-terminal prompt per payer, obligation and account" constraint and every limiter proven under burst with a counter shared across two instances; limiter-store failure proven to dispatch nothing
+- [ ] every new tenant-scoped table (`operation_intents`, `operation_effects`, `payment_methods_tokens`, `mandates`, `payouts`) carries `tenant_id` and `organization_id` with composite same-scope FKs, proven by a cross-tenant FK insert that fails
 
 ---
 
@@ -446,6 +464,8 @@ Do not enable any provider operation for FIRST_SCHOOL_PORTAL_V1; do not implemen
 | `BP-COMMS-PROVIDER-CHANNEL-001` | Disabled in profile list C | OWNER-PROVIDER-001 |
 | `BP-INT-PROVIDER-001` | Control prerequisite, referenced and never enabled | Feature 73 and LB-06 review |
 | Post-launch | Per-operation provider admission, one provider at a time | Provider contracts, sandbox and controlled-live receipts |
+
+**Activation blockers from the register (generated).** 4 of the 4 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ## Masterpiece Conformance
 
@@ -475,3 +495,5 @@ Detected by the signals above; contained by profile gating, per-operation flags 
 - **RELEASE-READY**: artifact, migrations, configuration, runbooks and security evidence ready; profile lists the four operations disabled.
 - **PRODUCTION-COMPLETE**: deployed; operation routes verified denied in production; no provider traffic; observation window clean; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions to name: provider contracts and merchant accounts (OWNER-PROVIDER-001, OWNER-COMMERCIAL-001); LB-09 catalogue entries; any Edge Function deployment. None may be reported closed until recorded.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

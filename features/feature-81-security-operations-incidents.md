@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Prove that BrightPath can recover, scan, release-gate and manage a suspected privacy/security incident honestly: operation-specific retries and a rehearsed restore with measured RTO/RPO, untrusted device-risk signals, scans that cannot go green on nothing, releases blocked by unowned critical exceptions, and an evidence-first incident lifecycle whose deadlines come from the active jurisdiction, never from a universal number.
 **Graph tasks:** PRODUCT-D1-BPB-SECURITY-OPERATIONS-INCIDENTS (spec) · PRODUCT-D2..D5-BPB-SECURITY-OPERATIONS-INCIDENTS (implementation)
-**Depends on:** None among the feature files (this is a control lane). The incident lifecycle consumes the audit facts and tenant-containment operations of the release-authority lanes; the 0437 device rules consume feature 82 (principal and threat model) and feature 83 (telemetry inventory).
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): None among the feature files (this is a control lane). The incident lifecycle consumes the audit facts and tenant-containment operations of the release-authority lanes; the 0437 device rules consume feature 82 (principal and threat model) and feature 83 (telemetry inventory).
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0436-001`, `0437-001`, `0438-001`, `0440-001`, `BP-INCIDENT-MANAGE-001`, `BP-PRIVACY-INCIDENT-001`; BLUEPRINT.md sections 15.9, 15.10, 17.12; SECURITY_SPEC sections 2.3 and 3; INV-SEC-009, INV-SEC-017, INV-SEC-019, INV-CONC-014; owner decisions OWNER-OPS-001-ONCALL, OPS-BACKUP-001, OPS-BACKUP-002, LB-08-RIGHTS-INCIDENT, LB-26, LB-06-K11 (N/A groups); release profile FIRST_SCHOOL_PORTAL_V1 sections 3 and 4
 
 ---
@@ -88,12 +88,22 @@
 - **FR-012** (`BP-PRIVACY-INCIDENT-001`; control prerequisite; pilot-template row): The lifecycle detect/intake, triage, contain, evidence-preserve, scope/impact assess, authority/deadline decide, notify where required, remediate, restore, observe and close/learn MUST be representable. Suspected and confirmed states, unknown scope and missed or approaching deadlines MUST remain visible; no generic severity MAY decide notification.
 - **FR-013** (`BP-PRIVACY-INCIDENT-001`; control prerequisite; pilot-template row): Incident access MUST be least-privilege and time-bounded, MUST be audited, and MUST NOT widen routine platform access to school content. In release 1 the lifecycle runs as a manual, rehearsed runbook with counsel-owned fields left blank until counsel supplies them (LB-08-RIGHTS-INCIDENT); the product operation stays disabled.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0436-001`, `BP-BLUEPRINT-0437-001`, `BP-BLUEPRINT-0438-001`, `BP-BLUEPRINT-0440-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-INCIDENT-MANAGE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 006..013 | 005 |
+| `BP-PRIVACY-INCIDENT-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+
 ---
 
 ## Assumptions
 
 - FIRST_SCHOOL_PORTAL_V1 is portal-only and staff-only. `BP-INCIDENT-MANAGE-001` is a list B row decided as a manual runbook with no product operation (LB-08-RIGHTS-INCIDENT); this spec defines the product contract so enabling it later does not re-open the model.
-- RTO 4 hours and RPO 24 hours are planning values decided under delegation (OWNER-OPS-001-ONCALL) and are not owner-approved; they are claimed only under the OPS-BACKUP-002 rule. The numbers in this spec never become defaults in code.
+- RTO 4 hours and RPO 24 hours are the DECIDED (AMENDED) evidence-gated targets of OWNER-OPS-001-TARGETS, not unconditional values; they are claimed only under the OPS-BACKUP-002 rule. The numbers in this spec never become defaults in code. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - Root/jailbreak handling (0437) is a native-client concern; for a portal-only profile the native receipt groups are N/A candidates (LB-06-K11) but the server-side rule that a client claim carries no authority applies to every surface today.
 - The declared write paths for D3/D4/D5 are the existing `backend/src/backup/**` and `backend/src/security-ops/**` modules. The existing `security-ops` module is the school security officer patrol and campus-incident log (a different bounded context from the privacy/security incident lifecycle) and must not be silently reused for it; new lifecycle logic lives in the D2 policy helper and is consumed through the declared files.
 - Counsel supplies thresholds, clock origins, deadlines and recipients (LB-08); until then those fields are blank, never pre-filled.
@@ -173,7 +183,9 @@ Contract rules for any enabled incident operation: every transition is `POST /pl
 
 **Policy functions (D2 helper, pure, no I/O):** `classifyRetry(op)`, `reconcileEffect(timeline)`, `evaluateRecoveryRehearsal(receipt, targets)`, `evaluateDeviceSignal(claims, policy)`, `evaluateScanResult(result, allowlist)`, `evaluateReleaseSecurity(exceptions, proofs, signals)`, `nextIncidentStates(incident)`, `incidentClosable(incident)`.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -195,15 +207,17 @@ The existing tenant backup/restore admin page keeps a typed-confirmation dialog,
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Release 1 adds **no table**. If the incident register is enabled later it requires a migration in `supabase/migrations/` named `YYYYMMDDHHMMSS_description.sql`:
 
 | Table | Notes |
 |-------|-------|
-| `security_incidents` | control-plane class (no `tenant_id` column by design; scope rows below); `state`, `suspected_or_confirmed`, `clock_origin_at`, `deadline_basis`, `version`; RLS enabled, no client policy (service role only). |
-| `security_incident_scopes` | `incident_id`, `tenant_id`, `school_id` nullable, `data_classes`, `subject_count_bucket`; unique `(incident_id, tenant_id, school_id)`; RLS enabled. |
-| `security_incident_events` | append-only transitions with actor, reason, evidence digest, idempotency key unique per incident. |
-| `security_incident_evidence` | custody chain; content stored by reference, never inline. |
-| `security_exceptions`, `security_scan_results` | owner, expiry, recovery proof reference; artifact digest; verdict. |
+| `privacy_incidents` (renamed in the cross-spec pass: the live tenant-scoped `security_incidents` table is the physical-security incident log owned by feature 33) | control-plane class (no `tenant_id` column by design; scope rows below); `state`, `suspected_or_confirmed`, `clock_origin_at`, `deadline_basis`, `version`; RLS enabled, no client policy (service role only). |
+| `privacy_incident_scopes` | `incident_id`, `tenant_id`, `organization_id` nullable, `data_classes`, `subject_count_bucket`; unique `(incident_id, tenant_id, organization_id)`; RLS enabled. |
+| `privacy_incident_events` | append-only transitions with actor, reason, evidence digest, idempotency key unique per incident. |
+| `privacy_incident_evidence` | custody chain; content stored by reference, never inline. |
+| `security_exceptions` (owned and defined by feature 80; this feature reads it and adds the recovery-proof reference column through feature 80's migration), `security_scan_results` | owner, expiry, recovery proof reference; artifact digest; verdict. |
 
 Constraints: no `UPDATE` or `DELETE` on event and evidence rows; `deadline_basis` is `UNDECIDED` or a policy-version reference, never a number of hours; dates use `timestamptz` and tenant timezone only for display (INV-TIME-001). The migration must be reversible (down script or documented forward-only expand/contract).
 
@@ -232,7 +246,7 @@ Constraints: no `UPDATE` or `DELETE` on event and evidence rows; `deadline_basis
 | Latency | `GET /backup/status` p95 <= 500 ms; guarded `POST /backup/export` and `/backup/restore` are long-running ceremonies that return an acknowledged operation identity within 2 s and complete asynchronously with pollable state. Policy functions are pure and run in < 5 ms per call. |
 | Data budget | Tenant export streams in pages; a status poll is <= 2 KB; no screen auto-polls faster than 60 s (3G, shared data cost). |
 | Scale | Profile hard limits: 1,500 learners and 150 staff for the first school; export and restore are tested at that size plus one order of magnitude of audit rows. |
-| Availability, RPO, RTO | Planning targets RTO 4 hours and RPO 24 hours (OWNER-OPS-001-ONCALL) with a 99.5 percent school-hours availability target to be calibrated in staging; the claim is made only while OPS-BACKUP-002 conditions hold. Restore rehearsal monthly on the production-matching image. |
+| Availability, RPO, RTO | Evidence-gated targets RTO 4 hours and RPO 24 hours (OWNER-OPS-001-TARGETS) with a 99.5 percent school-hours availability target to be calibrated in staging; the claim is made only while OPS-BACKUP-002 conditions hold. Restore rehearsal monthly on the production-matching image. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Operator-facing runbooks and the (deferred) screens are English for release 1 (OWNER-UX-001); all strings are keys so later locales do not change contracts; dates shown in the school timezone, stored as UTC `timestamptz`; no locale supplies a deadline. |
 | Accessibility | Any screen meets WCAG 2.2 AA: keyboard operation, text and colour for deadline states, `aria-live` for state changes. |
 | Retention | Incident, evidence and audit retention follow counsel (LB-08); logs keep 1 day on the platform (LB-26); backup artifacts 14 days plus the weekly encrypted off-GitHub copy (OPS-BACKUP-002). |
@@ -271,7 +285,7 @@ Constraints: no `UPDATE` or `DELETE` on event and evidence rows; `deadline_basis
 
 ## Rollout, Migration & Feature Flags
 
-- **Release-profile gating:** nothing here is a user-enabled operation in FIRST_SCHOOL_PORTAL_V1 except the existing tenant backup routes; the release guard blocks the artifact on a `BLOCKED` security verdict. Incident register routes are absent in release 1.
+- **Release-profile gating:** nothing here is a user-enabled operation in FIRST_SCHOOL_PORTAL_V1. The existing tenant backup routes (`GET /backup/status`, `POST /backup/export`, `POST /backup/restore`) are not list A rows: a tenant export is a bulk disclosure of minors' data and OWNER-EXPORT-001 keeps every export disabled, so under the profile these routes have no reachable success path (`BP-RELEASE-AC-001`) and recovery for the first school uses only the operator-run, encrypted nightly dump and real-artifact restore of OPS-BACKUP-001/OPS-BACKUP-002. The hardening in FR-003 is still implemented and tested so the routes are safe when a later profile lists them (OPEN O-81-1). The release guard blocks the artifact on a `BLOCKED` security verdict. Incident register routes are absent in release 1.
 - **Migration order:** none in release 1. If the register is enabled later: expand (new tables, RLS on, no client policy) -> deploy code writing and reading them -> backfill nothing -> contract only by a later reviewed migration. Every migration is reversible or documented forward-only.
 - **Import from existing systems:** none.
 - **Flag and kill switch:** the incident register route family is guarded by the release manifest row (`BP-INCIDENT-MANAGE-001` disabled); the kill switch is the manifest, not an environment flag read by clients.
@@ -290,8 +304,9 @@ Constraints: no `UPDATE` or `DELETE` on event and evidence rows; `deadline_basis
 | Risk | Reusing the patrol-log module for the privacy lifecycle | Assumption and Blueprint Reconciliation row 6 forbid it. |
 | Risk | Scanner family list outruns the profile | Blueprint Reconciliation row 5: record N/A with a receipt. |
 | Open question | Does counsel accept the manual rights/incident path? | Owner and counsel, LB-08; due before PROFILE-R1 (2026-11-06). |
-| Open question | Are RTO 4 h / RPO 24 h approved? | Owner, OWNER-OPS-001; due PROFILE-R1. |
+| Resolved | Are RTO 4 h / RPO 24 h approved? | Decided as evidence-gated targets (OWNER-OPS-001-TARGETS, AMENDED 2026-10-07); the remaining owner work is producing the evidence (7 green nights and a real-artifact restore receipt) before any statement is made. |
 | Open question | Breach tabletop pass mark and date | Owner, by 2026-12-04. |
+| Open question | O-81-1: do the tenant-facing `/backup/*` routes enter any profile? Recommended default: no for FIRST_SCHOOL_PORTAL_V1 (denied by release admission, absent from navigation; a D4 case proves a school administrator gets the disabled-operation response); a later profile may list them only with an OWNER-EXPORT-001 purpose, limits, expiry and audit | Owner via OWNER-EXPORT-001; before PROFILE-R1 (2026-11-06) |
 
 ---
 
@@ -386,7 +401,7 @@ Constraints: no `UPDATE` or `DELETE` on event and evidence rows; `deadline_basis
 - **Copy and microcopy:** plain language at roughly grade 8, active voice, errors say what happened and what to do next ("Reload to see the latest version"), never blame the user, never expose codes or identifiers; destructive actions name the effect and require a typed confirmation where the invariants say so.
 - **Localisation and RTL readiness:** all strings are message keys with ICU plural and date formats; layouts use logical properties (start/end) so RTL scripts work; English is the only enabled locale at release 1 (OWNER-UX-001) and others are candidates, not claims; school-local dates, times and currency formats come from the tenant profile.
 - **Responsive and low bandwidth:** layouts reflow from 360 px; no horizontal page scroll; lists paginate; images are optional; no auto-refresh faster than 60 s; works on a 2-3 GB RAM Android phone over 3G within the data budget.
-- **WCAG 2.2 AA:** keyboard operation and visible focus, screen-reader names and landmarks, `aria-live` for async results, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 24 px (target 44 px), status never by colour alone, reduced-motion respected. Tested with automated axe checks in Vitest/Playwright and a manual keyboard and screen-reader pass recorded as release evidence.
+- **WCAG 2.2 AA:** keyboard operation and visible focus, screen-reader names and landmarks, `aria-live` for async results, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), status never by colour alone, reduced-motion respected. Tested with automated axe checks in Vitest/Playwright and a manual keyboard and screen-reader pass recorded as release evidence.
 
 **Feature-specific:**
 - The tenant restore dialog states in plain words what will be replaced, what cannot be undone (previously delivered messages and provider effects) and how long it takes; confirmation is the exact validated literal (INV-SEC-013).
@@ -675,10 +690,13 @@ Complete the Definition of Done. Do not implement behaviour that is not in this 
 | `BP-BLUEPRINT-0438-001`, `BP-BLUEPRINT-0440-001` | `FULL_SCOPE_PROPOSAL_UNAPPROVED` control prerequisites; the release guard enforces them for the exact artifact before any release even though no pilot row names them. |
 | `BP-INCIDENT-MANAGE-001` | List B, decided manual runbook; product operation disabled (LB-08-RIGHTS-INCIDENT), conditional on counsel accepting the matrix. |
 | `BP-PRIVACY-INCIDENT-001` | Pilot-template control prerequisite, referenced and never enabled; breach tabletop required before cutover (owner action by 2026-12-04). |
-| Waiting on owners | OWNER-OPS-001 approval of RTO/RPO, counsel matrix (LB-08), backup contact (by 2026-11-06), tabletop scoring. |
+| Tenant `/backup/*` routes | Not listed in the profile: no reachable success path in FIRST_SCHOOL_PORTAL_V1 (OWNER-EXPORT-001 keeps exports disabled; O-81-1); recovery is operator-run per OPS-BACKUP-001/002. |
+| Waiting on owners | OWNER-OPS-001-TARGETS evidence (7 green nights, real-artifact restore receipt) before any RTO/RPO statement, counsel matrix (LB-08), backup contact (by 2026-11-06), tabletop scoring. |
 | Post-launch | In-product incident register, second responder, point-in-time recovery, native device-risk policy. |
 
 Allowed claim: none beyond "specified"; no `RELEASE-READY` claim follows from this document.
+
+**Activation blockers from the register (generated).** 6 of the 6 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -695,7 +713,7 @@ Allowed claim: none beyond "specified"; no `RELEASE-READY` claim follows from th
 
 **Falsifiers - evidence that would prove this specification wrong:**
 - Counsel requires an in-product incident register or product-enforced rights workflows: the deferred operation must be enabled and the date re-baselined (LB-08 reverses-if).
-- A staging rehearsal measures RTO above 4 hours or an RPO above 24 hours, or the breach tabletop scores below pass: the planning values and the runbook are wrong.
+- A staging rehearsal measures RTO above 4 hours or an RPO above 24 hours, or the breach tabletop scores below pass: the planning values and the runbook are wrong. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - A provider cannot return a stable idempotency identity, so the original effect cannot be matched after restore: reconciliation by identity is not achievable for that provider.
 - An approved native policy needs a retained device-status field: the no-emission rule gains an inventory exception.
 - A scanner family required by BLUEPRINT 15.10 has a real target in the profile that this spec marked N/A.
@@ -731,6 +749,8 @@ A disabled profile row, release guard or kill switch contains current risk but i
 | PRODUCTION-COMPLETE | After go-live the 28-day observation window shows the heartbeat green, receipt age <= 35 days, no open unowned exception and an owned follow-up list. |
 
 **Owned follow-ups:**
-- Owner: approve RTO/RPO values at PROFILE-R1 (by 2026-11-06); name the backup contact (by 2026-11-06); run the breach tabletop (by 2026-12-04).
+- Owner: produce the OWNER-OPS-001-TARGETS evidence (7 green nights and a real-artifact restore receipt, earliest about 2026-12-01) before any RTO/RPO statement; name the backup contact (by 2026-11-06); run the breach tabletop (by 2026-12-04).
 - Counsel: fill the incident threshold, clock origin and deadline fields (LB-08).
 - Engineering: decide on the in-product register only if counsel requires it; reconcile `docs/incident-response.md`.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

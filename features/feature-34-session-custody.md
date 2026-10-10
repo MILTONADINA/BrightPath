@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Prove that native session-custody proposals stay proposals until their ADR/threat-model evidence exists, that every security parameter is a versioned approved policy rather than an inherited example, and that legacy password/factor columns are inventoried and removed or quarantined without ever copying a secret into evidence  
 **Graph tasks:** PRODUCT-D1-BPA-SESSION-CUSTODY (spec) · PRODUCT-D2..D5-BPA-SESSION-CUSTODY (implementation)  
-**Depends on:** [Feature 35 — Surface Contracts](feature-35-surface-contracts.md) (artifact and client-contract identity that custody evidence binds to)  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-05](feature-05-auth-ceremonies.md) `PRODUCT-D3-BPA-AUTH-CEREMONIES` (before this feature's D4/D5); [feature-08](feature-08-cohort-profiles.md) `PRODUCT-D3-BPA-COHORT-PROFILES` (before this feature's D4/D5); [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); [feature-36](feature-36-tenancy-lifecycle.md) `PRODUCT-D3-BPA-TENANCY-LIFECYCLE` (before this feature's D4/D5); [feature-42](feature-42-web-native-credentials.md) `PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 35 — Surface Contracts](feature-35-surface-contracts.md) (artifact and client-contract identity that custody evidence binds to)
 **Related:** PRODUCT_SPEC BP-BLUEPRINT-0153-001, BP-BLUEPRINT-0156-001, BP-LEGACY-CREDENTIAL-RETIREMENT-001; [ADR-005](../docs/architecture/ADR/ADR-005-WEB-SESSION-BFF.md); ADR-007 (A7 credential channel); SECURITY_SPEC 1.3, 1.6, 2.2; `docs/security/NATIVE_SESSION_CUSTODY_REVIEW.md`; owner decisions OPS-KEYS-001, D3-SESSION-NAT-BUDGETS, LB-06-F17, OWNER-IDENTITY-001; release profile FIRST_SCHOOL_PORTAL_V1 section 4 and 6
 
 ---
@@ -56,6 +56,14 @@
 - **FR-007** (BP-LEGACY-CREDENTIAL-RETIREMENT-001): A redacted inventory MUST record, for the nullable legacy `public.users.password_hash` and `public.users.two_factor_secret` columns and any equivalent factor field, only column presence, ACL/policy state and non-null value counts, together with a threat assessment of which principals and roles can reach the columns; it MUST NOT contain a secret value, hash, prefix or sample.
 - **FR-008** (BP-LEGACY-CREDENTIAL-RETIREMENT-001): An approved migration MUST remove or explicitly quarantine those columns (revoked privileges, no generated-client projection) and MUST be rehearsed with restore/forward-recovery, preservation evidence and a regenerated Prisma/TypeScript/Dart contract before identity or MFA activation.
 - **FR-009** (BP-LEGACY-CREDENTIAL-RETIREMENT-001): No backend reader or writer may exist for the retired fields; a test MUST fail if a non-test source file selects them or if a generated type re-exposes them.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0153-001`, `BP-BLUEPRINT-0156-001`, `BP-LEGACY-CREDENTIAL-RETIREMENT-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -114,13 +122,15 @@ Custody and parameter verification are build/readiness-time and operator-run con
 
 | Method | Endpoint | Auth | Purpose |
 |--------|----------|------|---------|
-| `GET` | `/health/ready` (existing, detailed variant) | Operator only | Reports `custody.accepted=false`, the profile version matched and the count of unbound constants; never a value |
+| `GET` | `/platform/system/health` (existing, `PlatformSystemController`, `@Roles(UserRole.PLATFORM_ADMIN)`) | Platform operator only | Adds a `custody` block: `accepted=false`, the profile version matched and the count of unbound constants; never a value. The public probes `GET /health` and `GET /health/detailed` (unauthenticated monitoring, `ReleaseAuthorityProbe`) MUST NOT gain any custody, parameter or legacy-column field; a test asserts their response keys are unchanged |
 | *(script)* | `scripts/` verifier run by `ci-local-gates.sh` | CI | Fails the build on a custody claim without evidence or a parameter without a binding |
 | *(runbook)* | operator-run inventory + rehearsal | Platform operator | Produces the redacted legacy-credential inventory and rehearsal receipt |
 
-Existing BFF routes (`/auth/session/*`) keep their ADR-005 contracts and are only read by the tests of this feature. Any readiness field added is documented in `backend/openapi.json` (CI gate `openapi-freshness`); errors use the typed error envelope, lists (none here) are bounded to 100. Operator reads are rate limited with the platform defaults; no mutation endpoint exists, so no idempotency key is introduced.
+Existing BFF routes (`/auth/session/*`) keep their ADR-005 contracts and are only read by the tests of this feature. Any readiness field added is documented in `backend/openapi.json` (CI gate `openapi-freshness`); errors use the typed error envelope, lists (none here) are bounded to 100. Operator reads are rate limited with the platform defaults; no mutation endpoint exists, so no idempotency key is introduced. A non-operator call returns 403 with the typed envelope and writes one authorization-denial log line carrying the route template, the denial reason code and a request id only (no principal, tenant, school or parameter value; INV-SEC-005, CLAUDE.md rule 8).
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -134,10 +144,13 @@ No end-user screen. The only surface is the operator readiness output and the re
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 No new tenant table. Control-plane additions, all via `supabase/migrations/` with RLS enabled and a closed catalogue class (no tenant_id, server-derived scope, independently reviewed authorization):
 
-- `security_profile_versions` (id, profile_id, version, parameters jsonb, approved_by, approved_at, supersedes) - append-only.
-- `custody_evidence_receipts` (id, claim, status, evidence_ids, created_at) - append-only; no secret-shaped column.
+- `security_profile_versions` (id, profile_id, version, parameters jsonb, evidence_max_age_seconds integer NOT NULL, approved_by, approved_at, supersedes) - append-only; UNIQUE (profile_id, version); `parameters` is validated against a closed JSON schema of named keys (unknown key = rejected, BP-JSON-EXTENSION-BOUNDARY-001).
+- `custody_evidence_receipts` (id, run_id uuid NOT NULL, claim, status, evidence_ids, evidence_digest, created_at) - append-only; UNIQUE (claim, evidence_digest) and UNIQUE (run_id) so a replayed or concurrent run converges on one row; no secret-shaped column.
+- Both tables: RLS enabled with no policy for `anon`/`authenticated` (deny-all to client roles); written only by the backend operator path; an UPDATE/DELETE trigger raises (append-only enforced in the database, not only in code).
 
 Legacy credential retirement migration (reversible, rehearsed):
 | Step | Rule |
@@ -159,7 +172,7 @@ Legacy credential retirement migration (reversible, rehearsed):
 
 **Offline**: online-only. No part of this feature runs on a device or queues intent. The native offline identity model that a refresh-only design would require (offline identity lease, network recovery) is explicitly part of the missing evidence, not of this feature.
 
-**Abuse limits**: login and ceremony budgets are per submitted identifier plus a coarse per-address ceiling and a global ceiling, configurable by environment variable; planning values (5 per 15 minutes per identifier, 60 per minute per address, 300 per minute global) are replaced by the LB-34 staging measurement.
+**Abuse limits**: login and ceremony budgets are per submitted identifier plus a coarse per-address ceiling and a global ceiling, configurable by environment variable; planning values (5 per 15 minutes per identifier, 60 per minute per address, 300 per minute global) are replaced by the LB-34 staging measurement. BFF ceremony budgets are the decided AUTH-CEREMONY-LIFETIMES values (AMENDED 2026-10-07), not configuration choices: recovery link 1800 s, setup link 259200 s (equal to the 72 h invitation expiry), `BFF_CEREMONY_ISSUE_LIMIT` 3 per account and purpose per 3600 s, `BFF_CEREMONY_CLAIM_ATTEMPTS` 3, and verification 3 per 900 s; staging may move them only within the bounds that decision names (recovery up to 3600 s, claim attempts up to 5, never setup above the invitation expiry, never verification above 5 per 15 minutes).
 
 ---
 
@@ -170,7 +183,7 @@ Legacy credential retirement migration (reversible, rehearsed):
 | Latency | Verdict and parameter-comparison functions are pure and run inside the existing readiness budget: p95 under 50 ms server time, no network call. The inventory and rehearsal are operator-run and have no user-facing latency budget. |
 | Bundle / device | No portal bundle, Flutter binary or device cost: nothing in this feature ships to a client. Measured on the named 2-3 GB Android phone: unchanged baseline (a regression check, not a new budget). |
 | Scale | Control-plane tables hold tens of rows (profile versions, receipts); no per-tenant or per-school scaling dimension. |
-| Availability / RPO / RTO | Readiness degrades to "custody unverified" without taking the API down; an unavailable evidence store fails activation closed, never open. RPO/RTO of the control-plane tables follows the platform backup policy (OWNER-OPS-001: 24 h RPO, 4 h RTO for the first release). |
+| Availability / RPO / RTO | Readiness degrades to "custody unverified" without taking the API down; an unavailable evidence store fails activation closed, never open. RPO/RTO of the control-plane tables follows the platform backup policy (OWNER-OPS-001: 24 h RPO, 4 h RTO for the first release). Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Operator text is English only (profile section 7); evidence values are locale-free ISO dates and integers. |
 | Accessibility | Operator output is plain text/JSON readable by a screen reader; no colour-only status. |
 | Retention | Receipts are append-only and retained for the life of the release evidence; they hold no personal data, so no erasure path is needed. Legacy credential values are never retained by this feature. |
@@ -180,8 +193,8 @@ Legacy credential retirement migration (reversible, rehearsed):
 ## Observability & Operations
 
 - **Signals**: `custody_claim_verdict_total{verdict}`, `security_parameter_unbound_total`, `legacy_credential_columns_present` (gauge, 0/1 per column), `custody_evidence_receipt_age_seconds`. Labels carry no tenant, school or principal identifiers.
-- **Logs**: structured, redacted; secret-shaped substrings are dropped by the shared redaction helper and their drop is counted, never echoed.
-- **Alerts / SLO**: page the owner when `security_parameter_unbound_total > 0` in a production-candidate artifact, when a receipt older than the freshness window backs an activation, or when the legacy columns are present after the retirement migration is recorded applied.
+- **Logs**: structured, redacted; secret-shaped substrings are dropped by the secret-pattern redaction helper (new work specified in feature 20; `common/pii-mask.util.ts` masks phone numbers only) and their drop is counted, never echoed.
+- **Alerts / SLO**: page the owner when `security_parameter_unbound_total > 0` in a production-candidate artifact, when a receipt older than the approved profile's `evidence_max_age_seconds` backs an activation (a profile without that field refuses activation), or when the legacy columns are present after the retirement migration is recorded applied.
 - **Audit events**: as listed in Security; written transactionally with the verdict they describe (BP-AUDIT-ATOMICITY-001).
 - **Runbook entries**: "custody verdict failed", "unbound constant", "legacy column reappeared after restore"; each names the owner action and the rollback.
 - **Support tooling**: the redacted inventory command and the receipt verifier; no tool prints a value.
@@ -253,7 +266,7 @@ Legacy credential retirement migration (reversible, rehearsed):
 
 ## DevSecOps & Supply Chain
 
-**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
+**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
 
 **STRIDE:** Spoofing - provider subject binding unchanged; Tampering - append-only evidence and migration receipts; Repudiation - audited verdicts; Information disclosure - the central risk: secrets in evidence, handled by refusal not redaction; Denial of service - budgets keyed per identifier so one account guess cannot lock a school; Elevation - cookie plus Bearer ambiguity denied.
 **ASVS/API Top 10:** ASVS V2/V3 (authentication and session management), V8 (data protection); API2 (broken authentication), API8 (security misconfiguration - unbound constants).
@@ -437,6 +450,7 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 | BP-LEGACY-CREDENTIAL-RETIREMENT-001 (control) | Required before identity activation in staging and production (OWNER-IDENTITY-001, Blueprint 4.7) | Waiting on: redacted live inventory (no live Supabase until dev/testing complete) |
 | Native Bearer custody for Flutter | Post-launch | Separate feature; ADR needed |
 
+**Activation blockers from the register (generated).** 3 of the 3 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -462,3 +476,5 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 3. **Completion path.** Critical journeys: portal sign-in/refresh/logout with no script-readable credential; operator inventory and rehearsal. SLO signals: zero unbound constants, zero legacy columns present after the retirement receipt. Observation window: with the controlled release (28 days from go-live). Owned follow-ups: live inventory (blocked on staging project), LB-34 budget calibration, native custody ADR (post-launch).
    - IMPLEMENTED: every anchor exists and passes in its canonical check; VERIFIED: independent run of the canonical battery with mutation proofs; CODE-CONVERGED: two fresh-process exact-repeat zeros against the unchanged anchor (MASTERPIECE_WORKFLOW); RELEASE-READY and PRODUCTION-COMPLETE: only through the profile receipts, the observation window and the named owner actions - never inferred from tests.
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

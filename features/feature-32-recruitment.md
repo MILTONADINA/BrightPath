@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** A school hires through a versioned requisition, a data-minimised application, structured interviews and a recorded human decision, then an immutable offer and a single idempotent conversion into employment, so no tool ranks or rejects people automatically, no protected data is collected without authority and no hiring step creates access, payee or roles by side effect.
 **Graph tasks:** PRODUCT-D1-BPA-RECRUITMENT (spec) · PRODUCT-D2..D5-BPA-RECRUITMENT (implementation)
-**Depends on:** [BPA-EMPLOYMENT-RELATIONSHIPS](feature-17-employment-relationships.md) (employment terms and the employment record created by conversion); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, audit atomicity, legal matrix and file custody); [BPA-IDENTITY-RELATIONSHIPS](feature-21-identity-relationships.md) (invitation and person/principal binding)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [BPA-EMPLOYMENT-RELATIONSHIPS](feature-17-employment-relationships.md) (employment terms and the employment record created by conversion); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, audit atomicity, legal matrix and file custody); [BPA-IDENTITY-RELATIONSHIPS](feature-21-identity-relationships.md) (invitation and person/principal binding)
 **Related:** Feature 30 BPA-PRINCIPAL-CAPABILITIES (grants stay separate from hiring) and feature 29 BPA-PAYROLL (payee created once) are related, not prerequisites; BP-RECRUITMENT-CRITERIA-001 (AC-001, AC-002), BP-RECRUITMENT-DATA-MINIMIZATION-001 (AC-001, AC-002), BP-RECRUITMENT-HUMAN-DECISION-001 (AC-001, AC-002), BP-RECRUITMENT-ASSESSMENT-RIGHTS-001, BP-EMPLOYMENT-OFFER-001, BP-EMPLOYMENT-CONVERSION-001; BP-CAND-0219, 0223..0228; BP-LEGAL-001 (referenced); SHIPPING_SCOPE_DECISION item 5; CLAUDE.md rules 5, 6, 8; ADR-006; OWNER-FILE-001 and OWNER-INVITE-001 (referenced)
 
 ---
@@ -93,6 +93,15 @@
 - **FR-017** (BP-RECRUITMENT-HUMAN-DECISION-001): Stale evidence or criteria, an unauthorized or conflicted reviewer and conflicting concurrent decisions MUST refuse without overwriting the prior record; replay returns the same result.
 - **FR-018** (BP-RECRUITMENT-HUMAN-DECISION-001): Accessible notice, appeal and correction MUST retain the original evidence and decision; recording a decision MUST NOT issue or accept an offer, convert employment, create grants or dispatch a notification.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-EMPLOYMENT-CONVERSION-001`, `BP-EMPLOYMENT-OFFER-001`, `BP-RECRUITMENT-CRITERIA-001`, `BP-RECRUITMENT-DATA-MINIMIZATION-001`, `BP-RECRUITMENT-HUMAN-DECISION-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-RECRUITMENT-ASSESSMENT-RIGHTS-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -166,14 +175,18 @@ Recruitment data is employment-sensitive personal data of non-members (applicant
 
 ## API Requirements
 
-Proposed operations (no recruitment route exists today; `catalogue_operation_id` by LB-09; all disabled in FIRST_SCHOOL_PORTAL_V1). DTOs are class-validator validated, unknown fields rejected, `intent_id` + bound `idempotency_key` on every mutation, lists paginate at most 100 per page, public intake is rate limited and abuse-controlled.
+Proposed operations (no recruitment route exists today; `catalogue_operation_id` by LB-09; all disabled in FIRST_SCHOOL_PORTAL_V1). DTOs are class-validator validated with `whitelist` and `forbidNonWhitelisted` and length bounds that fit their columns, unknown fields rejected; every mutation carries the `Idempotency-Key` header (SECURITY_SPEC; `X-Idempotency-Key` only for legacy clients) plus a body `intent_id`, both bound to operation, actor/scope and semantic digest (a reused key with a different digest answers `409` with no effect); lists are cursor-paginated at most 100 per page with declared completeness; compensation amounts are exact decimal strings with an ISO 4217 currency code on the wire (`compensation_min`, `compensation_max`, `currency`), never JSON numbers, and `min <= max` is validated server-side.
+
+Staff operations use the ADR-005 BFF session (opaque HttpOnly cookie plus CSRF contract; no provider token in browser JavaScript). Applicants have no BrightPath login in any current profile, so the "applicant credential" below is defined as follows (recommended default, OPEN item 5 under Dependencies): a one-purpose applicant capability token issued once per application at submission, bound to `(tenant_id, organization_id, application_id)` and to the operations correct, withdraw, read-own-status, appeal and offer response; at least 128 bits of entropy, stored only as a hash, never placed in a URL path or query string that reaches server logs (delivered in the confirmation screen and exchanged by `POST` body), expiring at the end of the declared applicant-rights retention period or on withdrawal, revocable by staff, and rate limited per token and per trusted-proxy IP. It never creates a BFF session, account or principal.
 
 | Operation | Method and path (proposed) | Auth / predicate | Result and errors |
 |---|---|---|---|
-| Publish requisition | `POST /recruitment/requisitions/:id/publish` | `recruitment.requisition.publish` + tenant + school | 200 publication; 422 incomplete (`recruitment.requisition_incomplete`); 409 stale draft; 403 conflicted |
+| Publish requisition | `POST /recruitment/requisitions/:id/publish` | `recruitment.requisition.publish` + tenant + school | 200 publication; 422 incomplete (`RECRUITMENT.REQUISITION.INCOMPLETE`); 409 stale draft; 403 conflicted |
 | Supersede requisition | `POST /recruitment/requisitions/:id/supersede` | same | new version; prior retained |
-| List requisitions | `GET /recruitment/requisitions` | scope | paginated |
-| Submit application | `POST /recruitment/requisitions/:id/applications` | public + abuse controls; requisition must be published | 201 application identity; 409 replay mismatch; 422 unexpected field/file (`recruitment.field_not_permitted`); 410 withdrawn requisition |
+| List requisitions | `GET /recruitment/requisitions` | `recruitment.application.review` or `recruitment.requisition.publish` + tenant + school | cursor-paginated, `limit` <= 100 |
+| List published requisitions (public) | `GET /recruitment/public/requisitions` | anonymous; returns only published, open requisitions of schools whose profile enables intake | cursor-paginated, `limit` <= 100; no reviewer, conflict or compensation-authority fields |
+| Application inbox / reviewer packet | `GET /recruitment/requisitions/:id/applications`, `GET /recruitment/applications/:id/packet` | `recruitment.application.review` + tenant + school + not conflicted | cursor-paginated, `limit` <= 100; packet projects only permitted fields; protected evidence only with `recruitment.protected-evidence.read` and a sensitive-read audit receipt |
+| Submit application | `POST /recruitment/requisitions/:id/applications` | public + abuse controls (anonymous bucket by normalized trusted-proxy IP plus requisition, atomic counters shared across Vercel instances, fail closed on counter-store failure, sizes calibrated by LB-34); requisition must be published; request body capped (no file bytes, only capability references) | 201 application identity plus the applicant capability token (once); 409 replay mismatch; 422 unexpected field/file (`RECRUITMENT.APPLICATION.FIELD_NOT_PERMITTED`); 410 withdrawn requisition; 429 rate limited with `Retry-After` |
 | Correct / withdraw application | `POST /recruitment/applications/:id/corrections`, `.../withdrawals` | applicant credential | appends version |
 | Record interview score | `POST /recruitment/applications/:id/assessments` | `recruitment.interview.score` + criterion version | rejects different criterion version |
 | Manage background check | `POST /recruitment/applications/:id/checks`, `.../checks/:cid/disputes` | restricted capability | dispute flag excludes source |
@@ -182,9 +195,11 @@ Proposed operations (no recruitment route exists today; `catalogue_operation_id`
 | Offer lifecycle | `POST /recruitment/offers`, `.../accept`, `.../reject`, `.../withdraw` | capability or candidate credential | one versioned outcome; delivery separate |
 | Complete conversion | `POST /recruitment/offers/:id/conversion` | `recruitment.conversion.complete` | 201/200 employment; abandoned state; reconcile by `intent_id` |
 
-Errors use the single error envelope (feature 25). Applicant reads return non-disclosing 404 for others' records.
+Errors use the single error envelope ([Feature 53 — API DTO and errors](feature-53-api-dto-errors.md)) with registered `ErrorCode` values in the repository's `DOMAIN.CATEGORY.SPECIFIC` form (`backend/src/common/errors/error-codes.ts`). Applicant reads return non-disclosing 404 for others' records, and an invalid, expired or revoked applicant token answers the same body as an unknown application. Authorization denials are logged with operation id, reason code and opaque scope hashes only, never applicant identifiers, contact data or request bodies (CLAUDE.md rule 8).
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -198,10 +213,12 @@ Accessibility: WCAG 2.2 AA; keyboard-complete; screen-reader tested; 4.5:1 contr
 
 ## Data Model Requirements
 
-Tenant-scoped (`tenant_id`, employer `school_id`), RLS enabled, migrations only under `supabase/migrations/` (reversible, expand/contract).
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
-- `recruitment_requisitions(id, tenant_id, school_id, version, parent_id, status, purpose, essential_criteria jsonb(schema-validated), location, terms_ref, compensation_min/max numeric(20,4)+currency, reviewer_ids, conflict_declarations, outreach_channels, published_at, published_by)`
-- `recruitment_applications(id, tenant_id, school_id, requisition_id, requisition_version, version, parent_id, applicant_ref, fields jsonb(allowlisted), file_refs, status)`; `applicant_identities(id, tenant_id, contact_hash, person_id null)` - never merged by contact.
+Tenant-scoped: every table below carries `tenant_id` and the employer leaf `organization_id` (ADR-006; the same leaf column name used by the other feature specs, not a separate `school_id`), with composite foreign keys so a child row cannot reference a parent in another leaf; RLS enabled; migrations only under `supabase/migrations/` (reversible, expand/contract). Column lists below omit those two columns where not shown, but they are required on every table.
+
+- `recruitment_requisitions(id, tenant_id, organization_id, version, parent_id, status, purpose, essential_criteria jsonb(schema-validated), location, terms_ref, compensation_min/max numeric(20,4) (Prisma `@db.Decimal`, serialized as strings) + currency char(3), reviewer_ids, conflict_declarations, outreach_channels, published_at, published_by)`
+- `recruitment_applications(id, tenant_id, organization_id, requisition_id, requisition_version, version, parent_id, applicant_ref, fields jsonb(allowlisted), file_refs, status)`; `applicant_identities(id, tenant_id, organization_id, contact_hash, person_id null)` - never merged by contact; `applicant_capabilities(application_id, token_hash, scopes, expires_at, revoked_at)` - token hash only, unique on `token_hash`.
 - `recruitment_criteria_versions`, `recruitment_assessments(application_id, interviewer_id, criterion_version, scores, notes_minimised)`; `recruitment_accommodations` (separate table, separate audience)
 - `recruitment_checks(application_id, basis, verified_source, status, dispute_state, audience)`
 - `recruitment_decisions(id, application_id, application_version, requisition_version, evidence_digest, reviewer_id, conflict_receipt, outcome, reasons jsonb, supersedes_id)`; `recruitment_notices_appeals`
@@ -232,7 +249,7 @@ Tenant-scoped (`tenant_id`, employer `school_id`), RLS enabled, migrations only 
 
 **Scale.** A school of up to 150 staff posts a handful of requisitions at a time; applications per requisition bounded by a profile limit with explicit closed state; public intake rate-limited per requisition and per source.
 
-**Availability / RPO / RTO.** Server RPO per LB-32; intake unavailability shows a clear retry message and never silently drops a submission (response loss resolves by idempotency).
+**Availability / RPO / RTO.** Server RPO per LB-32; intake unavailability shows a clear retry message and never silently drops a submission (response loss resolves by idempotency). Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 
 **Localisation.** English-only UI in V1; applicant form keyed for later languages and scripts; names stored as given (long, multi-part, mixed script); dates local; RTL-ready layout.
 
@@ -293,7 +310,7 @@ Tenant-scoped (`tenant_id`, employer `school_id`), RLS enabled, migrations only 
 | Public intake abuse | Rate limits, abuse controls, size caps |
 | Employment-law differences per country | No defaults; approved profile only |
 
-**Open questions.** (1) Where does the public applicant surface live (marketing vs portal)? Owner, OWNER-UX-001 and route classification. (2) Which fields have lawful authority in the first employer-country? Counsel, LB-08. (3) Are applicants supported at all in the first release? Owner (profile says no). (4) Amend graph write paths for the recruitment module: engineering lead.
+**Open questions.** (1) Where does the public applicant surface live (marketing vs portal)? Owner, OWNER-UX-001 and route classification. (2) Which fields have lawful authority in the first employer-country? Counsel, LB-08. (3) Are applicants supported at all in the first release? Owner (profile says no). (4) Amend graph write paths for the recruitment module: engineering lead. (5) OPEN: the applicant credential model (owner with OWNER-IDENTITY-001 / OWNER-INVITE-001 and a threat-model review before any intake is enabled); recommended default: the one-purpose hashed applicant capability token defined under API Requirements, with no applicant account or session. (6) OPEN: abuse control for anonymous intake beyond rate limits (challenge provider or none); owner with the provider lane; recommended default: no third-party challenge provider in the first enabling profile, rate limits plus body caps plus a per-requisition application ceiling with an explicit closed state.
 
 ---
 
@@ -326,7 +343,7 @@ Tenant-scoped (`tenant_id`, employer `school_id`), RLS enabled, migrations only 
 
 ## Code Quality & Consistency
 
-Layering: controller (DTO + Swagger) -> service -> helpers (`recruitment-requisition.helper`, `recruitment-application.helper`, `recruitment-decision.helper`, `recruitment-offer.helper`, `recruitment-conversion.helper`), services at most 200 lines, controllers 150. Errors via `DomainException` with registered codes (`recruitment.requisition_incomplete`, `recruitment.field_not_permitted`, `recruitment.reviewer_conflicted`, `recruitment.offer_conflict`). Reuse: `staff-core-create.helper.ts`, `staff-provisioning-context.helper.ts`, `staff-organization-scope.helper.ts`, `common/organization-scope.helper.ts`, `common/natural-key-lock.helper.ts`, `common/interceptors/idempotency.interceptor.ts`, `common/guards/app-throttler.guard.ts` for public intake, the existing portal staff page layout components. Portal files at most 300 lines. Generated code untouched. Consistent with features 29 (payee/payroll), 30 (grants), 26 (audit atomicity, legal matrix).
+Layering: controller (DTO + Swagger) -> service -> helpers (`recruitment-requisition.helper`, `recruitment-application.helper`, `recruitment-decision.helper`, `recruitment-offer.helper`, `recruitment-conversion.helper`), services at most 200 lines, controllers 150. Errors via `DomainException` with registered codes in the repository format (`RECRUITMENT.REQUISITION.INCOMPLETE`, `RECRUITMENT.APPLICATION.FIELD_NOT_PERMITTED`, `RECRUITMENT.DECISION.REVIEWER_CONFLICTED`, `RECRUITMENT.OFFER.CONFLICT`). Reuse: `staff-core-create.helper.ts`, `staff-provisioning-context.helper.ts`, `staff-organization-scope.helper.ts`, `common/organization-scope.helper.ts`, `common/natural-key-lock.helper.ts`, `common/interceptors/idempotency.interceptor.ts`, `common/guards/app-throttler.guard.ts` for public intake, the existing portal staff page layout components. Portal files at most 300 lines. Generated code untouched. Consistent with features 29 (payee/payroll), 30 (grants), 26 (audit atomicity, legal matrix).
 
 ---
 
@@ -371,7 +388,7 @@ BLUEPRINT.md 8.2 (Recruitment and hiring candidate, lines 1858-1884) and 8.1 (st
 | C1 | BLUEPRINT.md 8.2 item 3: screening "may calculate transparent factual criteria" | Risk of drift into ranking | Allowed only as factual calculation shown to a human; no score/rank/recommend column; a calculation cannot commit a decision (AC-001/002 of HUMAN-DECISION) | Resolved |
 | C2 | BLUEPRINT.md 8.2 item 1 "approved outreach channels" | No outreach provider admitted in V1; messages disabled (LB-07-COMMS) | Channels are recorded on the requisition only; sending is a separate admitted operation | Resolved (LB-07-COMMS) |
 | C3 | Release profile: applicants have no logins and HR records are not collected in V1 | Recruitment rows exist in full scope | All six rows disabled/absent in V1; spec retained | Resolved (profile sections 2 and 5) |
-| C4 | PRODUCT_SPEC `BP-RECRUITMENT-DATA-MINIMIZATION-AC-002`: "prospective applicant can submit" | No applicant identity model, route class or credential exists | Applicant-scoped credential and public intake route are specified here; route classification is OPEN | OPEN (OWNER-UX-001; ROUTE_CLASSIFICATION.md update) |
+| C4 | PRODUCT_SPEC `BP-RECRUITMENT-DATA-MINIMIZATION-AC-002`: "prospective applicant can submit" | No applicant identity model, route class or credential exists | A recommended applicant capability token and the public intake operations are specified under API Requirements; the credential model (open question 5) and route classification remain OPEN | OPEN (OWNER-UX-001; ROUTE_CLASSIFICATION.md update) |
 | C5 | BLUEPRINT.md 8.1: hiring "never automatically creates system access" | `staff` creation helpers in the repo provision staff context | Conversion must call employment creation only; provisioning of access stays in grants/invitations | OPEN until D3 lands (decision OWNER-INVITE-001 / OWNER-GRANT-001) |
 | C6 | Same criterion text appears in `BP-BLUEPRINT-0224-R01-AC-001` under BP-LEGAL-001 (feature 26) | Duplicate acceptance binding | Proved once here under DATA-MINIMIZATION-AC-001; feature 26 binds the legal-matrix side | Resolved |
 | C7 | Graph write paths are the staff module; recruitment module is new | Anchors outside write paths | Declared `new_paths`; catalogue boundary amendment | OPEN (catalogue reconciliation of decision anchors `PRODUCT-D3-BPA-RECRUITMENT::decision` and `PRODUCT-D4-BPA-RECRUITMENT::decision` in PRODUCT_DEVELOPMENT_PLAN.md; owner: engineering lead) |
@@ -381,7 +398,6 @@ BLUEPRINT.md 8.2 (Recruitment and hiring candidate, lines 1858-1884) and 8.1 (st
 ## Acceptance Criteria (Gherkin)
 
 ### US-32.1 — Publish or supersede one versioned requisition
-
 
 #### Scenario: BP-RECRUITMENT-CRITERIA-AC-001: Publish a requisition only when versioned job purpose, essential criteria, location/terms
 
@@ -407,7 +423,6 @@ BLUEPRINT.md 8.2 (Recruitment and hiring candidate, lines 1858-1884) and 8.1 (st
 
 ### US-32.2 — Submit a data-minimised application
 
-
 #### Scenario: BP-RECRUITMENT-DATA-MINIMIZATION-AC-001: Without field-specific necessity/timing/reviewer/fairness authority, protected traits, photo
 
 *   **Given** no field-specific necessity, timing, reviewer or fairness authority exists for protected traits, photograph, family or health data, credit or social-media fields
@@ -432,7 +447,6 @@ BLUEPRINT.md 8.2 (Recruitment and hiring candidate, lines 1858-1884) and 8.1 (st
 
 ### US-32.3 — Interviews and background checks preserve accommodations and dispute rights
 
-
 #### Scenario: BP-RECRUITMENT-ASSESSMENT-RIGHTS-AC-001: Interviewers use the same approved criterion version and minimized notes
 
 *   **Given** two interviewers, an approved criterion version and a background source that the applicant disputes
@@ -445,7 +459,6 @@ BLUEPRINT.md 8.2 (Recruitment and hiring candidate, lines 1858-1884) and 8.1 (st
 ---
 
 ### US-32.4 — Only an authorized human records a source-linked decision
-
 
 #### Scenario: BP-RECRUITMENT-HUMAN-DECISION-AC-001: A completeness or factual calculation cannot auto-rank, recommend
 
@@ -472,7 +485,6 @@ BLUEPRINT.md 8.2 (Recruitment and hiring candidate, lines 1858-1884) and 8.1 (st
 
 ### US-32.5 — Offers keep immutable terms and truthful delivery states
 
-
 #### Scenario: BP-EMPLOYMENT-OFFER-AC-001: Race accept/withdraw/reject with lost response
 
 *   **Given** an issued offer with versioned terms
@@ -486,7 +498,6 @@ BLUEPRINT.md 8.2 (Recruitment and hiring candidate, lines 1858-1884) and 8.1 (st
 ---
 
 ### US-32.6 — Accepted hiring converts to employment exactly once
-
 
 #### Scenario: BP-EMPLOYMENT-CONVERSION-AC-001: Retry onboarding after ambiguous response and changed authority
 
@@ -621,6 +632,7 @@ Generated from `PRODUCT_REQUIREMENT_REGISTER.csv` and `FIRST_SCHOOL_PORTAL_V1.md
 | `BP-RECRUITMENT-DATA-MINIMIZATION-001` | ATOMIC_REQUIREMENT | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
 | `BP-RECRUITMENT-HUMAN-DECISION-001` | ATOMIC_REQUIREMENT | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
 
+**Activation blockers from the register (generated).** 6 of the 6 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -663,3 +675,5 @@ Detection: refusal metrics, protected-evidence audience alerts, conversion-aband
 - Owner (OWNER-FILE-001): decide whether applicants may upload files.
 - Engineering lead: amend graph write paths for the recruitment module and tests; add the route classification for the applicant surface.
 - School hiring lead: provide the approved job, employment and outreach policy and reviewer/conflict rules.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

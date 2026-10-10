@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Turn the UX and accessibility principles (WCAG 2.2 AA, plain language, recoverable errors, high-impact confirmation, honest performance aids, locale rendering and design-versus-release evidence) into executable, cross-surface release criteria so that a screen cannot be called done by a mockup, a green component test or developer success alone  
 **Graph tasks:** PRODUCT-D1-BPA-UX-ACCESSIBILITY (spec) · PRODUCT-D2..D5-BPA-UX-ACCESSIBILITY (implementation)  
-**Depends on:** [Feature 41 — UX Journeys](feature-41-ux-journeys.md) (journey-level state models consume these criteria); [Feature 35 — Surface Contracts](feature-35-surface-contracts.md) (MUI vs Flutter structure)  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-01](feature-01-academic-publication.md) `PRODUCT-D3-BPA-ACADEMIC-PUBLICATION` (before this feature's D4/D5); [feature-11](feature-11-country-profiles.md) `PRODUCT-D3-BPA-COUNTRY-PROFILES` (before this feature's D4/D5); [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); [feature-25](feature-25-native-offline-journeys.md) `PRODUCT-D3-BPA-NATIVE-OFFLINE-JOURNEYS` (before this feature's D4/D5); [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); [feature-31](feature-31-record-boundaries.md) `PRODUCT-D3-BPA-RECORD-BOUNDARIES` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 41 — UX Journeys](feature-41-ux-journeys.md) (journey-level state models consume these criteria); [Feature 35 — Surface Contracts](feature-35-surface-contracts.md) (MUI vs Flutter structure)
 **Related:** PRODUCT_SPEC BP-UX-ACCESSIBILITY-001, BP-UX-ATTENDANCE-RESEARCH-001, BP-UX-DESIGN-RELEASE-GATES-001, BP-UX-DRAFT-FILE-001, BP-UX-EFFECT-CONFIRMATION-001, BP-UX-ERROR-RECOVERY-001, BP-UX-FORM-INPUT-001, BP-UX-LOCALE-RENDERING-001, BP-UX-OUTCOME-OBSERVATION-001, BP-UX-PERFORMANCE-SEMANTICS-001, BP-UX-PLAIN-CONTENT-001, BP-UX-RESPONSIVE-LAYOUT-001, BP-UX-THEME-CONTRACT-001; BP-GLOBAL-AC-008 and -009; BLUEPRINT.md section 13 (BP-CAND-0367..0379); UX_SPEC sections 1-11; owner decisions OWNER-UX-001 (Q1, Q2), OWNER-FILE-001, LB-18, J-C23, LB-26; release profile FIRST_SCHOOL_PORTAL_V1 sections 4, 6 and 7
 
 ---
@@ -74,6 +74,14 @@
 - **FR-016** (BP-UX-PLAIN-CONTENT-001): Single-part names, non-Western addresses and configurable family labels MUST remain valid; plain-language errors MUST avoid blame; emergency text MUST NOT insert unsupported safety facts.
 - **FR-017** (BP-UX-RESPONSIVE-LAYOUT-001): At each approved portal, tablet and phone width and text scale, data MUST remain reachable without hidden horizontal loss, hover-only action or undersized touch targets; the PWA exposes only its supported journey subset (none in the first profile).
 - **FR-018** (BP-UX-THEME-CONTRACT-001): Semantic theme values (status, focus) MUST stay changeable subject to contrast and cross-script proof on MUI v7 and Flutter; a mockup hex value MUST NOT override readability or freeze an unsupported palette; the API carries semantic status values, never colours.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-UX-ACCESSIBILITY-001`, `BP-UX-ATTENDANCE-RESEARCH-001`, `BP-UX-DESIGN-RELEASE-GATES-001`, `BP-UX-DRAFT-FILE-001`, `BP-UX-EFFECT-CONFIRMATION-001`, `BP-UX-ERROR-RECOVERY-001`, `BP-UX-FORM-INPUT-001`, `BP-UX-LOCALE-RENDERING-001`, `BP-UX-OUTCOME-OBSERVATION-001`, `BP-UX-PERFORMANCE-SEMANTICS-001`, `BP-UX-PLAIN-CONTENT-001`, `BP-UX-RESPONSIVE-LAYOUT-001`, `BP-UX-THEME-CONTRACT-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -146,17 +154,22 @@ No new business endpoint. Backend contracts that the UX criteria depend on:
 | Semantic status values in responses | `interceptors/response.interceptor.ts` | Status, never colours |
 | Bounded, stable pagination with row identity | `keyset-pagination.helper.ts`, `materialization-limit.helper.ts` | Lists <= 100; no silent truncation |
 | Storage lifecycle state | `storage-object.ts` | `quarantined`, `scanned`, `authorized`, `attached` are distinct states |
-| `GET /health/ready` and signal endpoints | existing | Feed outcome observation |
+| `GET /health`, `GET /health/detailed` (public probes, no operator data) and `GET /platform/system/health` (operator only); there is no `GET /health/ready` | existing | Feed outcome observation |
 
-Error codes added to the registry include `RECONCILE_REQUIRED` (unknown provider outcome), `CONFIRMATION_STALE` 409, `VALIDATION_FAILED` 400 with `fields[]`. Authorization predicate unchanged. Mutations keep `intent_id`/idempotency per OWNER-API-001; public/auth endpoints are rate limited.
+Error codes added to the registry `backend/src/common/errors/error-codes.ts` (enum, `DOMAIN.CATEGORY.SPECIFIC` values) include `UX_RECONCILE_REQUIRED = 'UX.OUTCOME.RECONCILE_REQUIRED'` (unknown provider outcome, `202`/`409` per operation), `UX_CONFIRMATION_STALE = 'UX.CONFIRMATION.STALE'` (`409`) and the existing `VALIDATION_FIELD_REQUIRED` / `VALIDATION_FIELD_INVALID` (`VALIDATION.FIELD_REQUIRED`, `VALIDATION.FIELD_INVALID`, `400`) reused rather than duplicated, returned with `fields[]`, each `{path, code}` and never the submitted value.
 
----
+**Confirmation binding mechanism (no separate token endpoint).** An effectful high-impact operation exposes a read-only preview projection that returns `effect_digest` = SHA-256 over the canonical JSON of the exact subject id, amount in minor units with ISO 4217 currency, effect kind and the resource version shown to the user. The mutation DTO carries `confirmed_effect_digest`; the service recomputes the digest from current server state inside the commit transaction, after a fresh authorization check, and returns `409 UX.CONFIRMATION.STALE` with no effect on mismatch. The digest is also part of the idempotency semantic digest, so a replay under the same `Idempotency-Key` with a different confirmed digest is a conflict, not a replay. A local biometric or modal label never substitutes for this server check. Authorization predicate unchanged. Mutations keep `intent_id`/idempotency per OWNER-API-001; public/auth endpoints are rate limited.
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
 Applies to every enabled screen.
 
 **Portal (MUI v7)** at 360, 768 and 1280 px and up to 200 percent text scale: skip link, landmark structure, one `h1` per page, labelled controls, visible focus ring token, status chips with icon + text, dialogs trapping and returning focus, tables with sticky identifier column and no hover-only actions, `aria-live` for async results.
+Interactive targets are at least 48 x 48 CSS px (UX_SPEC section 7); the WCAG 2.2 SC 2.5.8 floor of 24 x 24 CSS px is permitted only as a recorded, evidenced exception per control (inline text links, dense data-grid cells with a 48 px row action alternative).
 **Native (Flutter Material 3 / Cupertino)**: 48 dp targets, `Semantics` labels, text scale to 200 percent, reduced motion, RTL mirroring, one-hand reachable primary actions, gloves-friendly spacing for attendance.
 
 States for every view: **loading** (skeleton with accessible busy state), **empty** (what to do next), **error** (typed next action, work preserved), **offline** (explicit; nothing saved in the online-only portal), **denied** (neutral). Charts always have a table or text equivalent. Destructive actions use exact-literal confirmation reachable by keyboard.
@@ -165,9 +178,12 @@ States for every view: **loading** (skeleton with accessible busy state), **empt
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 No tenant business table. Evidence and registry additions are control-plane (closed catalogue class, RLS on, append-only), via `supabase/migrations/`:
 - `ux_evidence_records` (journey_id, kind [`WIREFLOW_REVIEW`|`USABILITY_SESSION`|`DEPLOYED_SYNTHETIC`|`OBSERVATION_WINDOW`], artifact_digest, device, locale, result, recorded_at) - append-only; no personal data.
-- `error_code_registry` (code, http_status, user_key, next_action) - versioned; mirrored into generated TypeScript and Dart.
+- No `error_code_registry` table: the single source of truth for error codes is the `ErrorCode` enum in `backend/src/common/errors/error-codes.ts` plus a code-side `{code -> http_status, user_key, next_action}` map, published through OpenAPI and generated into TypeScript and Dart (CLAUDE.md rule 10). A database copy would be a second, drift-prone source and is not created.
+- `ux_evidence_records` authorization contract: written only by the release-evidence tooling under a dedicated least-privilege database role (never by a tenant-facing NestJS route and never by browser or native code), read only by the release owner's evidence viewer; the closed catalogue class and its independent authorization review are recorded before the migration lands (OPEN in Dependencies).
 - Design tokens remain code (theme files), not data. Client-side: Flutter ARB files (`app_am`, `app_ar`, `app_en`, `app_fr`, `app_ha` exist) and portal i18n languages; fonts bundled and licensed per locale (Flutter `fonts:` entries are currently commented out).
 
 ---
@@ -191,7 +207,7 @@ No tenant business table. Evidence and registry additions are control-plane (clo
 | Performance | No numeric budget approved; thresholds frozen from measurement on the named low-end Android phone over a profile no better than Lighthouse "Slow 4G" (about 1.6 Mbps, 150 ms RTT); content-hashed, long-cache static assets instead of a service worker. |
 | Device | Phone: new Android in production this year, at most 3 GB RAM (Android Go class), Chrome; desktop: current Chrome/Edge on Windows 10/11. |
 | Scale | Lists up to 100 rows per page; registers up to 50 learners per class commit. |
-| Availability / RPO / RTO | UX evidence tooling is not on the request path; platform RPO 24 h / RTO 4 h. Unsaved input is lost on device or tab loss and the UI says so. |
+| Availability / RPO / RTO | UX evidence tooling is not on the request path; platform RPO 24 h / RTO 4 h. Unsaved input is lost on device or tab loss and the UI says so. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | English at launch; locale activation requires reviewed fonts, strings, direction and formats plus a translation receipt; Arabic and Ethiopic scripts are the first proof cases. |
 | Accessibility | WCAG 2.2 AA on every enabled screen; native equivalents; reduced motion; text scale to 200 percent. |
 | Retention | Usability evidence retained with release evidence; no personal data. |
@@ -202,7 +218,7 @@ No tenant business table. Evidence and registry additions are control-plane (clo
 
 - **Signals**: Core Web Vitals (LCP, INP, CLS) from synthetic runs and the named phone (not real-user analytics: product analytics are off, LB-26); `ux_form_input_loss_total`, `ux_error_unknown_outcome_total`, `ux_confirmation_stale_denied_total`, deployed-journey synthetic pass rate and latency.
 - **Logs/traces**: redacted; no field values or draft contents.
-- **Alerts / SLO**: alert when a deployed-journey synthetic fails, when stale confirmations spike, or when unknown-outcome errors exceed threshold; SLO for each critical journey is set after measurement.
+- **Alerts / SLO**: page when a deployed-journey synthetic fails 2 consecutive runs (runs every 15 minutes); ticket when `ux_form_input_loss_total` > 0 in any hour (must be impossible by construction); ticket when `ux_confirmation_stale_denied_total` exceeds 5 percent of confirmed high-impact submissions over 1 hour, or `ux_error_unknown_outcome_total` exceeds 1 percent of provider-backed submissions over 1 hour (provisional, frozen with the LB-24 measurement); SLO for each critical journey is set after measurement.
 - **Audit**: confirmations and evidence records as listed.
 - **Runbooks**: "accessibility regression on a critical journey", "unknown provider outcome shown to users", "rollback of a UX change".
 - **Support tooling**: the evidence viewer and the synthetic dashboard; no session replay (kept off).
@@ -251,7 +267,9 @@ No tenant business table. Evidence and registry additions are control-plane (clo
 1. Which Android model is the named phone? Owner: owner (OWNER-UX-001 action), due 2026-11-06 (provisional by 2026-10-30).
 2. Numeric performance budgets. Owner: frozen from measurement (LB-24) before the stage date 2026-11-28.
 3. Second language and iOS Safari. Owner: owner via OWNER-UX-001 options B/C; post-launch.
-4. Whether any asset-only service worker is added (J-C23 allows only the retirement worker).
+4. Whether any asset-only service worker is added (J-C23 allows only the retirement worker). Owner: owner; default: none.
+5. OPEN: closed-catalogue classification and independent authorization review for the control-plane table `ux_evidence_records` (CLAUDE.md rule 5). Owner: security owner; due before its migration; default: release-tooling write role only, no tenant route.
+6. Resolved in the 2026-10-09 cross-spec sweep: touch-target policy follows UX_SPEC section 7 (48 x 48 CSS px on web, 48 dp on native) in every feature spec; the WCAG 2.2 24 px floor is allowed only as a recorded exception. No spec in the series states 44 px any more.
 
 ---
 
@@ -279,7 +297,7 @@ No tenant business table. Evidence and registry additions are control-plane (clo
 
 ## DevSecOps & Supply Chain
 
-**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
+**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
 
 **STRIDE:** Spoofing - confirmations bound to the authenticated principal; Tampering - signed/bound confirmation payloads; Repudiation - audited confirmations; Information disclosure - opaque pre-auth errors, no field values in logs, cleared caches; Denial of service - bounded list sizes and draft sizes; Elevation - no client-held authority.
 **ASVS/API Top 10:** ASVS V5 (validation), V7 (error handling and logging), V13/V14; API3, API4, API8.
@@ -300,10 +318,10 @@ No tenant business table. Evidence and registry additions are control-plane (clo
 
 - **Design system:** MUI v7 components with `sx`/`styled()` and semantic tokens (status, focus, surface); Flutter Material 3 with Cupertino parity; no Tailwind; no portal UI inside Flutter.
 - **Information architecture:** navigation shows only enabled operations; headings and landmarks are consistent; breadcrumb on deep pages; one primary action per view.
-- **Copy and microcopy:** plain language, no blame ("We could not save this yet. Your answers are still here."), exact consequence on confirmations ("Record a payment of KES 12,000 for Amina Otieno?"), no "success" text for pending work, no colour-only meaning.
+- **Copy and microcopy:** plain language, no blame ("We could not save this yet. Your answers are still here."), exact consequence on confirmations ("Record a payment of {currency} {amount} for {learner}?"; amounts and currency always come from the record, never from a literal, CLAUDE.md rule 7), no "success" text for pending work, no colour-only meaning.
 - **Localisation/RTL:** strings externalised; English at launch; Arabic and Ethiopic are the first proof cases with reviewed fonts; mixed-direction identifiers isolated; single-part names and non-Western addresses valid; configurable family labels.
 - **Responsive and low-bandwidth:** layouts at 360, 768, 1280 px; no hover-only actions; content-hashed assets; lists of at most 100 rows; images avoided; no service worker caching.
-- **WCAG 2.2 AA checks:** keyboard operability and visible focus, focus return after dialogs, screen-reader names and live regions, 4.5:1 text and 3:1 non-text contrast, 24 px minimum target on web and 48 dp on native, reflow at 320 px, reduced motion; tested with axe in Playwright, a scripted keyboard-only run, NVDA/VoiceOver sampling and TalkBack on the named phone.
+- **WCAG 2.2 AA checks:** keyboard operability and visible focus, focus return after dialogs, screen-reader names and live regions, 4.5:1 text and 3:1 non-text contrast, 48 x 48 CSS px targets on web (UX_SPEC section 7; 24 px only as a recorded exception) and 48 dp on native, reflow at 320 px, reduced motion; tested with axe in Playwright, a scripted keyboard-only run, NVDA/VoiceOver sampling and TalkBack on the named phone.
 
 ---
 
@@ -474,7 +492,7 @@ BLUEPRINT.md spans: section 13 (UX and service design; BP-CAND-0367 to 0379), se
 
 ## Test Coverage Map
 
-Rows follow `features/anchors/BPA-UX-ACCESSIBILITY.json` exactly: one row per `ac_map` entry of each graph task. "existing" marks a case already present in the live repository whose full name is quoted verbatim and covers the criterion's core (extend it where the criterion adds sub-cases); "new" marks a case the owning task must add RED-first under the quoted full name (describe + test title).
+Rows follow `features/anchors/BPA-UX-ACCESSIBILITY.json` exactly: one row per `ac_map` entry of each graph task. "existing" marks a case already present in the live repository whose full name is quoted verbatim and covers the criterion's core (extend it where the criterion adds sub-cases); "new" marks a case the owning task must add RED-first under the quoted full name (describe + test title). Files that do not exist in the repository today and are created by their owning task: `backend/src/common/graph-ux-accessibility-policy-helper.ts` and `backend/src/common/graph-ux-accessibility-policy-helper.spec.ts` (D2, declared write paths), `backend/src/common/graph-ux-accessibility-acceptance.spec.ts` (D5), and the D3 portal/Playwright/Flutter test files listed under `new_paths` in the anchors file.
 
 | Scenario | Task | Requirement | AC | Executable anchor |
 |----------|------|-------------|----|-------------------|
@@ -607,6 +625,8 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 
 ## Release Status
 
+FIRST_SCHOOL_PORTAL_V1 is a DRAFT, unapproved proposal (activation state `NOT_LISTED`); "applies" below means the control is a blocking gate for any screen that profile would enable once approved and admitted through the ADR-007 envelope, not that any screen is enabled today.
+
 | Row | FIRST_SCHOOL_PORTAL_V1 | Status |
 |-----|------------------------|--------|
 | BP-UX-ACCESSIBILITY-001 (control) | Applies to every enabled screen (WCAG 2.2 AA, `BP-GLOBAL-AC-008`) | Blocking gate; waiting on LB-24 evidence |
@@ -617,6 +637,7 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 | BP-UX-LOCALE-RENDERING-001 (control) | English only; other locales inactive | Post-launch, needs translation receipt |
 | BP-UX-DRAFT-FILE-001 (control) | Uploads not enabled (OWNER-FILE-001); N/A with denial proof | Post-launch |
 
+**Activation blockers from the register (generated).** 13 of the 13 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -642,3 +663,5 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 3. **Completion path.** Critical journeys: sign in, record attendance, enter and approve a grade, issue an invoice, record a manual payment, view a report. SLO signals: synthetic journey pass rate and latency (thresholds frozen from measurement), zero critical accessibility defects. Observation window: the 28-day controlled-release window. Owned follow-ups: device purchase, LB-24 measurement, locale packs and translation receipts (post-launch).
    - IMPLEMENTED: every anchor exists and passes in its canonical check; VERIFIED: independent run of the canonical battery with mutation proofs; CODE-CONVERGED: two fresh-process exact-repeat zeros against the unchanged anchor (MASTERPIECE_WORKFLOW); RELEASE-READY and PRODUCTION-COMPLETE: only through the profile receipts, the observation window and the named owner actions - never inferred from tests.
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

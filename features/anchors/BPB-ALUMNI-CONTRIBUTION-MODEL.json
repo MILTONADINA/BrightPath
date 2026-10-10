@@ -141,6 +141,12 @@
   "PRODUCT-D4-BPB-ALUMNI-CONTRIBUTION-MODEL": [
    "apps/portal/src/tests/pages/alumni/AlumniDonations.test.tsx",
    "apps/portal/src/tests/pages/alumni/AlumniTabContent.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-ALUMNI-CONTRIBUTION-MODEL": [
+   "backend/src/common/graph-alumni-contribution-model-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-ALUMNI-CONTRIBUTION-MODEL": [
+   "backend/src/common/graph-alumni-contribution-model-acceptance.spec.ts"
   ]
  }
 }

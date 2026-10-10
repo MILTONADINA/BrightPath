@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Course and class forums exist as exactly-anchored, non-active-by-default records whose topics and replies are versioned, safely rendered rich text with attributable transitions, so that no forum is unscoped or silently live and no counter, title or stored markup can grant access or run code
 **Graph tasks:** PRODUCT-D1-BPB-LMS-FORUM-MODEL (spec) · PRODUCT-D2..D5-BPB-LMS-FORUM-MODEL (implementation)
-**Depends on:** BPA-ACADEMIC-STRUCTURE and BPA-LEARNER-MEMBERSHIP (course offering, class, enrolment relationships); BPA-COMMUNICATION-MODERATION (moderation and safeguarding primitives); BPA-PRINCIPAL-CAPABILITIES (capability checks)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): BPA-ACADEMIC-STRUCTURE and BPA-LEARNER-MEMBERSHIP (course offering, class, enrolment relationships); BPA-COMMUNICATION-MODERATION (moderation and safeguarding primitives); BPA-PRINCIPAL-CAPABILITIES (capability checks)
 **Related:** PRODUCT_SPEC BP-BLUEPRINT-0650, 0651, 0652 (each with its -AC-001); BLUEPRINT.md §23 spans BP-SPAN-1111, 1113, 1115; ADR-006, ADR-007; LB-08; siblings BPB-LMS-DISCUSSION-UNLOCKING (operations), BPB-LMS-CONTENT
 
 ---
@@ -51,6 +51,15 @@
 - **FR-002** (BP-BLUEPRINT-0651-001; atomic requirement; BP-BLUEPRINT-0651-AC-001): A topic MUST be versioned rich text that is safely parsed and rendered, and its author, audience and relationship version MUST be bound at creation. Pin/unpin and lock/unlock MUST be attributable transitions requiring a current scoped capability, not mutable Booleans. View and reply counters MUST remain bounded telemetry and MUST NOT grant content access; a spoofed author audience MUST NOT confer access.
 - **FR-003** (BP-BLUEPRINT-0652-001; control prerequisite; BP-BLUEPRINT-0652-AC-001): Replies and endorsed answers MUST have distinct moderation, safeguarding and appeal states. A teacher title MUST NOT endorse an answer or reveal a safeguarding report; each requires its distinct current capability and the protected evidence partition. Blocking, deletion/retention, safeguarding, harassment/abuse and appeal behaviors MUST be approved before activation.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0650-001`, `BP-BLUEPRINT-0651-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0652-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -75,7 +84,7 @@
 - Counter overflow or inflated view counts by a script: counters are clamped to the declared bound and rate-limited; they never feed any authorization or completion decision.
 - Reply to a deleted/retention-purged parent: refused with a typed error; lineage placeholder shown.
 - Endorsed answer whose author loses the class relationship: endorsement stays as history; the projection follows the current-audience rule.
-- Disabled operation (profile lists none): 403/404 at the server.
+- Disabled operation (profile lists none of these rows): the single registered disabled-operation response (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target code `RELEASE.OPERATION.DISABLED`, status fixed by feature 53, OPEN O-53-4) before any domain read; no side effect and no existence leak.
 
 ## Success Criteria
 
@@ -117,11 +126,11 @@
 
 ## API Requirements
 
-NestJS, capability-guarded, class-validator DTOs, Swagger decorators, lists capped at 100, `Idempotency-Key` on mutations, disabled operations deny at the server.
+NestJS, capability-guarded, class-validator DTOs, Swagger decorators, lists capped at 100, `Idempotency-Key` plus a stable `intent_id` on mutations, disabled operations deny at the server. Only `POST /lms/forums` and `POST /lms/forums/:forumId/posts` exist in `backend/openapi.json` today (verified 2026-10-09); every other row is **proposed** and is added through DTOs, Swagger decorators and a regenerated OpenAPI document.
 
 | Method | Path | Purpose | Notes |
 |--------|------|---------|-------|
-| `POST` | `/lms/forums` | Create a draft forum | 400 `FORUM_ANCHOR_INVALID` for none/both/cross-school; always yields a draft. |
+| `POST` | `/lms/forums` | Create a draft forum | 400 `FORUM_ANCHOR_INVALID` only for a structurally invalid request (no anchor or both anchors); an anchor id that is foreign, cross-school, archived-for-the-caller or nonexistent answers the uniform 404 so the response never confirms that another school's class or offering exists (INV-AUTHZ-025); always yields a draft. |
 | `POST` | `/lms/forums/:id/review`, `/publish`, `/suspend`, `/close`, `/supersede`, `/correct` | Lifecycle transitions | Reason and base version required; replay returns the existing outcome; invalid transition 409. |
 | `GET` | `/lms/forums` | List active forums for the caller | Draft/withdrawn never returned to participants; `limit` at most 100. |
 | `POST` | `/lms/forums/:id/topics` | Create a topic version | Body is a schema-validated rich-text document; author audience from the server. |
@@ -130,9 +139,13 @@ NestJS, capability-guarded, class-validator DTOs, Swagger decorators, lists capp
 | `POST` | `/lms/replies/:id/endorse`, `/endorse/revoke` | Endorsement transitions | Distinct capability; exact reply version. |
 | `GET` | `/lms/topics/:id` | Read a topic | Visibility decided by current relationship and moderation state; counters returned as telemetry only. |
 
-Existing `POST /lms/forums` and `POST /lms/forums/:forumId/posts` migrate onto these resources. Error codes: `FORUM_ANCHOR_INVALID`, `FORUM_NOT_ACTIVE`, `TOPIC_LOCKED`, `CAPABILITY_REQUIRED`. Error bodies never echo content.
+Existing `POST /lms/forums` and `POST /lms/forums/:forumId/posts` migrate onto these resources; until then they are denied in FIRST_SCHOOL_PORTAL_V1 and may not remain a second write path once the replacing rows are admitted. Error codes: `FORUM_ANCHOR_INVALID`, `FORUM_NOT_ACTIVE`, `TOPIC_LOCKED`, `CAPABILITY_REQUIRED` (working labels, registered in `backend/src/common/errors/error-codes.ts` in its `DOMAIN.CATEGORY.SPECIFIC` form before an anchor asserts them). Error bodies never echo content.
 
----
+**Bounds and rate limits (provisional values per SECURITY_SPEC 1.2; the profile replaces them with measured values).** Rich-text documents are rejected above the profile's size and depth bounds; until the profile sets them the recommended defaults are 64 KiB serialized document, nesting depth 8 and 200 nodes per document (OPEN item below), checked by the DTO before parsing so an oversized body costs no parse work. Counters live in the shared `PostgresThrottlerStorage` and fail closed; over-limit answers `429` with `Retry-After`. Per principal: topic and reply creation `@Throttle({ long: { limit: 10, ttl: 60_000 } })`; lifecycle and moderation transitions `@Throttle({ long: { limit: 20, ttl: 60_000 } })`; reads use the global tiers of `backend/src/app.module.ts`. View-counter increments are deduplicated per principal and topic per 10 minutes, so a script cannot inflate them.
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -147,6 +160,8 @@ Portal (MUI v7) pages `DiscussionForums` and `ForumDetail`; no native screen is 
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Migrations in `supabase/migrations/`, reversible, RLS enabled, `tenant_id` and `organization_id` on every table.
 
@@ -179,9 +194,9 @@ Generic timestamps are server instants and never authority for publication.
 
 - **Performance:** no numeric latency, bundle, memory or battery budget is approved yet (OWNER-UX-001 question 1: thresholds are frozen from measurement, not set in advance). This feature supplies the measurement cases and records the numbers it obtains on the named low-end Android phone (new, at most 3 GB RAM, current Chrome) and on a constrained mobile profile no better than Lighthouse "Slow 4G" (about 1.6 Mbps, 150 ms round trip); any threshold it proposes is a versioned profile value, not a constant in code.
 - **Scale and bounds:** every list endpoint paginates with a hard maximum of 100 per page; no unbounded result set; page tokens are opaque and tenant-scoped. Per-school record volumes are measured in the first school, not assumed here.
-- **Availability and RPO/RTO:** no new availability promise. Effectful mutations use durable idempotent intents so a retry after a lost response reconciles to the original outcome; the recovery point for committed records follows the platform backup contract and states no tighter figure than the platform evidences.
+- **Availability and RPO/RTO:** no new availability promise. Effectful mutations use durable idempotent intents so a retry after a lost response reconciles to the original outcome; the recovery point for committed records follows the platform backup contract and states no tighter figure than the platform evidences. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - **Localisation:** English only in release 1 (OWNER-UX-001); text is externalised so later locales need no code change; dates are school-local with the stored timezone/calendar version; no currency is involved.
-- **Accessibility:** WCAG 2.2 AA on every enabled screen; keyboard and screen-reader operable; touch targets at least 44 px; text alternatives and captions where media exist.
+- **Accessibility:** WCAG 2.2 AA on every enabled screen; keyboard and screen-reader operable; touch targets at least 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception); text alternatives and captions where media exist.
 - **Data retention:** no retention period is invented here. Retention, legal hold and deletion plans come from the counsel-approved matrix (LB-08); this feature only requires that purge executes an approved plan, honors holds and reports completed and excepted copy outcomes.
 - **Feature-specific:** topic lists and reply lists page at no more than 100 rows; the rich-text editor must stay usable on the named low-end phone (measured, thresholds frozen from measurement); document size and nesting depth are bounded by profile values.
 
@@ -195,7 +210,7 @@ Generic timestamps are server instants and never authority for publication.
 - **Runbook entries:** one entry per signal giving detection, containment, the authorized correction path and the user-visible state; support staff read opaque ids and states only and never see protected evidence without the separate capability.
 - **Kill switch:** release admission (ADR-007) disables the operation at the server; the runbook states how to restrict the tenant without deleting records.
 - **Metrics:** `forum_scope_denied`, `content_quarantined`, `moderation_transition_denied` (by reason), lifecycle transition counts, renderer-dropped-node counts (to detect hostile input).
-- **Alerts:** repeated hostile-payload rejections from one principal raise a support ticket; a quarantine spike for one forum notifies the moderator role.
+- **Alerts:** hostile-payload rejections from one principal above 5 in 10 minutes raise a support ticket, and more than 10 quarantines in one forum within 1 hour notify the moderator role (recommended defaults until the runbook owner sets thresholds before activation; OPEN item below).
 
 ---
 
@@ -230,7 +245,7 @@ Generic timestamps are server instants and never authority for publication.
 - **Downstream:** BPB-LMS-DISCUSSION-UNLOCKING (operations over these records), BPB-LMS-ANALYTICS-RECOGNITION, BPB-LMS-OFFLINE-EXPERIENCE.
 - **Owner decisions:** LB-08 (safeguarding, retention, privacy), LB-07 (moderation policy), LB-04 (actors), OWNER-UX-001 (device and accessibility).
 - **Risks:** (1) legacy forum content is raw `TEXT` that may contain HTML and must be re-parsed; mitigated by a conversion that drops unknown nodes and a diff report. (2) A school may expect forums live immediately; mitigated by the draft-first design and an explicit publish step. (3) Rich-text editor accessibility.
-- **Open questions:** (OPEN, decision ids `LB-08` and `DECISION::BP-BLUEPRINT-0652-001`, counsel) blocking, retention and safeguarding handling; (OPEN, decision id `LB-07`) appeal windows; (OPEN, decision id `DECISION::BP-BLUEPRINT-0651-001`, engineering) the exact allowlist of rich-text nodes.
+- **Open questions:** (OPEN, decision ids `LB-08` and `DECISION::BP-BLUEPRINT-0652-001`, counsel) blocking, retention and safeguarding handling; (OPEN, decision id `LB-07`) appeal windows; (OPEN, decision id `DECISION::BP-BLUEPRINT-0651-001`, engineering) the exact allowlist of rich-text nodes; (OPEN, same decision id, engineering, before D3) document size, depth and node bounds, recommended default 64 KiB / depth 8 / 200 nodes; (OPEN, OWNER-OPS-001, before activation) hostile-payload and quarantine alert thresholds, recommended default more than 5 rejections per principal in 10 minutes and more than 10 quarantines per forum per hour; (OPEN, release-profile approver via LB-34, before activation) the provisional rate limits in API Requirements.
 
 ---
 
@@ -263,7 +278,7 @@ Generic timestamps are server instants and never authority for publication.
 - **SAST/DAST.** Add the feature's invariants to `.claude/semgrep/brightpath-invariants.yml` (not to one-off scripts) and keep the ratchet non-increasing; the authenticated DAST profile covers the enabled routes only, and disabled routes are asserted to deny.
 - **Rules to add.** Flag `dangerouslySetInnerHTML` and raw HTML rendering of forum content in the portal, flag `$queryRaw` forum reads lacking `tenant_id`, and flag any lifecycle write that sets `active` outside the publish transition.
 - **Secrets.** None in code, tests or fixtures; provider and signing material live only in the matching environment secret store with per-environment keys and rotation; test doubles use synthetic values; the Supabase service role never reaches a client.
-- **Dependencies.** This feature adds no new runtime dependency by design. Any proposed addition needs licence, maintenance and CVE review, a lockfile change in the same PR and an SBOM entry; the signed-release workflow (ADR-007) includes the change.
+- **Dependencies.** This feature adds no new runtime dependency by design. Any proposed addition needs licence, maintenance and CVE review, a lockfile change in the same PR and an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`); the signed-release workflow (ADR-007) includes the change.
 - **Least privilege.** The backend uses `service_role`, so authorization is code-level; worker principals (retention, reconciliation) receive only their own capability; no operator routine access to school content.
 
 ---
@@ -287,7 +302,7 @@ Generic timestamps are server instants and never authority for publication.
 - **Copy and microcopy.** Plain language; every error says what happened and what to do next, never blames the user, never echoes submitted content and never confirms that a hidden object exists. English only in release 1 (OWNER-UX-001); strings are externalised for later locales; no hard-coded date formats (school-local dates and times with the school's timezone).
 - **Localisation and RTL readiness.** Logical CSS properties (`marginInlineStart`), no text baked into images, expansion room for longer translations, bidirectional text isolated in user content.
 - **Responsive and low bandwidth.** Mobile-first layouts, no layout shift on the named low-end phone, content-hashed long-cache assets (no service worker business caching in release 1), media opt-in with a data-cost note, no auto-playing media.
-- **WCAG 2.2 AA checks and how they are tested.** Keyboard-only walkthrough of each enabled screen; screen-reader names and roles via component tests (`getByRole`) and the existing `apps/portal/e2e/accessibility.spec.ts` pattern for enabled routes; contrast against theme tokens; touch targets at least 44 px; focus management after dialogs; error summaries with programmatic focus; no timing traps (an authoritative timer always has an accessible announcement and an accommodation route).
+- **WCAG 2.2 AA checks and how they are tested.** Keyboard-only walkthrough of each enabled screen; screen-reader names and roles via component tests (`getByRole`) and the existing `apps/portal/e2e/accessibility.spec.ts` pattern for enabled routes; contrast against theme tokens; touch targets at least 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception); focus management after dialogs; error summaries with programmatic focus; no timing traps (an authoritative timer always has an accessible announcement and an accommodation route).
 - **Copy examples.** "Draft. Only you and reviewers can see this forum." "Publish forum" requires a confirmation that names the audience. Hostile markup is shown as plain text, never executed. The editor exposes only allowed formatting.
 
 ---
@@ -440,6 +455,8 @@ Do not implement behavior that is not in this spec. If the spec is wrong, stop a
 - [ ] a mutation test shows that removing the draft default, the anchor check, the allowlist renderer or the capability check makes the named anchor fail
 - [ ] the hostile rich-text corpus is part of the portal and backend test suites
 - [ ] no authorization predicate reads counters, claimed audiences or role titles
+- [ ] a foreign or cross-school anchor id answers the same 404 as a nonexistent id (existence-oracle test); only a missing or double anchor answers 400
+- [ ] rich-text size/depth/node bounds and provisional rate limits are enforced before parsing, with shared fail-closed counters
 - [ ] every table this feature adds or extends has `tenant_id` and `organization_id` (backfilled, required) and the legacy `is_pinned`, `is_locked`, `is_resolved`, `is_best_answer` and counter columns are read nowhere on the enabled path
 
 ---
@@ -459,10 +476,12 @@ Do not implement behavior that is not in this spec. If the spec is wrong, stop a
 
 ## Release Status
 
-- **FIRST_SCHOOL_PORTAL_V1 (draft profile):** none of this feature's requirement rows is listed. The profile's 141 pilot-template atomic rows are partitioned 46 enabled (list A), 45 owner-decision candidates (list B) and 50 disabled (list C); the 614 `FULL_SCOPE_PROPOSAL_UNAPPROVED` rows, which hold every `BP-BLUEPRINT-06xx` LMS row cited here, stay disabled. The profile cohort is staff only (no learner or guardian access), web portal only, and online-only (LB-18).
+- **FIRST_SCHOOL_PORTAL_V1 (draft profile):** none of this feature's requirement rows is listed. The profile's 141 pilot-template atomic rows are partitioned 46 proposed ENABLED (draft, unapproved) (list A), 45 owner-decision candidates (list B) and 50 disabled (list C); the 614 `FULL_SCOPE_PROPOSAL_UNAPPROVED` rows, which hold every `BP-BLUEPRINT-06xx` LMS row cited here, stay disabled. The profile cohort is staff only (no learner or guardian access), web portal only, and online-only (LB-18).
 - **Waiting on owner decisions:** the rows become candidates only through a later release profile that names its learner and guardian actors (LB-04, LB-08), its file policy (OWNER-FILE-001 option C and the D3-FILE-FORMATS scanner policy) and each provider (OWNER-PROVIDER-001 decided Option A, Resend email only; any other provider needs a reopened decision and a separate profile). The decisions of 2026-10-07 were made under the owner's delegation and are not owner-approved until the owner signs the receipts.
-- **Post-launch:** this feature is implemented as dormant, non-activating contracts and server primitives. Nothing here may be reachable in the first-school build; disabled routes answer 403/404 at the server (`BP-RELEASE-AC-001`) and knowing a URL does not bypass that.
+- **Post-launch:** this feature is implemented as dormant, non-activating contracts and server primitives. Nothing here may be reachable in the first-school build; disabled routes answer the single registered disabled-operation response at the server (today `503 RELEASE_AUTHORITY_UNAVAILABLE`; target `RELEASE.OPERATION.DISABLED`, feature 53 OPEN O-53-4; `BP-RELEASE-AC-001`) and knowing a URL does not bypass that.
 - **Rows in this feature:** `BP-BLUEPRINT-0650`, `0651`, `0652` (full-scope proposal, disabled). Disabled-until: a profile names learner actors, moderation roles and the approved moderation, safeguarding and retention policies.
+
+**Activation blockers from the register (generated).** 3 of the 3 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ## Masterpiece Conformance
 
@@ -485,12 +504,14 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 - **Production signals:** forum_scope_denied, content_quarantined and moderation_transition_denied.
 - **Recovery control:** Quarantine the affected content, retain minimal evidence and route current moderators/appeals without exposing safeguarding records.
 - **Verification statement (plan):** Cross forum anchors, inject rich text, spoof teacher title and mutate pin/lock/endorsed-answer state; assert explicit capability transitions, current audiences and separate abuse/appeal evidence.
-- **Detected:** the signals above plus the D5 acceptance cases (`backend/src/common/graph-lms-forum-model-acceptance.spec.ts`). **Contained:** release-profile gating and the ADR-007 kill switch deny the operation at the server; disabled routes answer 403/404. **Reversed:** remove the operation from the profile; retained records are never dropped; compensating records (supersession, correction) repair state without rewriting history.
+- **Detected:** the signals above plus the D5 acceptance cases (`backend/src/common/graph-lms-forum-model-acceptance.spec.ts`). **Contained:** release-profile gating and the ADR-007 kill switch deny the operation at the server; disabled routes answer the single registered disabled-operation response (`RELEASE.OPERATION.DISABLED`, feature 53 OPEN O-53-4; today `503 RELEASE_AUTHORITY_UNAVAILABLE`). **Reversed:** remove the operation from the profile; retained records are never dropped; compensating records (supersession, correction) repair state without rewriting history.
 
 **3. Completion path.**
 - **IMPLEMENTED:** D2 policy-input boundary, D3 server primitives and D4 journey code merged through a PR to `dev`.
 - **VERIFIED:** every anchor in the Test Coverage Map is green in its canonical check on the exact tree (canonical backend battery, portal tests, OpenAPI freshness).
 - **CODE-CONVERGED:** the frozen zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor (MASTERPIECE_WORKFLOW).
 - **RELEASE-READY:** not claimable for `FIRST_SCHOOL_PORTAL_V1` (rows not listed). It becomes possible only when a later release profile lists the rows and the artifact, migration, configuration, recovery, security and operational evidence for that profile are ready.
-- **PRODUCTION-COMPLETE:** only after deployment of such a profile, with the critical journey and the signals above healthy through the observation window and follow-ups owned.
+- **PRODUCTION-COMPLETE:** only after deployment of such a profile, with the critical journey and the signals above healthy through the observation window and follow-ups owned. For FIRST_SCHOOL_PORTAL_V1 the honest outcome is the verified absence of these operations: the disabled-route denial check stays green and no forum route, navigation entry or job is reachable through the 28-day observation window counted from S3 (OWNER_DECISIONS_2026-10-07).
 - **FIXED-NOT-LIVE until then, with named owner actions:** (a) the owner signs the profile receipts and approves a later profile that lists these rows; (b) the school names the actors and policy values it owns (LB-04, LB-07); (c) counsel approves the privacy, consent and retention values (LB-08); (d) where a file or provider is involved, the owner decisions OWNER-FILE-001 / OWNER-PROVIDER-001 are reopened for that profile. Nothing here is called deployed or closed before those actions.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

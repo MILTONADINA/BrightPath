@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Run admission as a chain of distinct, versioned, human-decided transitions (evidence request, review, decision, capacity reservation, offer, response, correction, withdrawal, expiry, appeal) and keep public lead capture and optional analytics separate from it, so that no score, notification, payment prompt, lead or device clock ever admits, rejects, enrols or identifies anyone.
 **Graph tasks:** PRODUCT-D1-BPA-ADMISSIONS (spec) · PRODUCT-D2..D5-BPA-ADMISSIONS (implementation)
-**Depends on:** [feature-05-auth-ceremonies.md](feature-05-auth-ceremonies.md) (graph: PRODUCT-D3-BPA-AUTH-CEREMONIES supplies the application-submit and identity ceremonies this chain starts from); graph tasks PRODUCT-D3-BPA-COMMUNICATION-MODERATION (delivery), PRODUCT-D3-BPA-DURABLE-PROCESS (audit/outbox, files), PRODUCT-D3-BPA-FINANCE-COLLECTION (application-fee obligations) and PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY; GRAPH-SETUP and BLUEPRINT-SEMANTICS.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-05](feature-05-auth-ceremonies.md) `PRODUCT-D3-BPA-AUTH-CEREMONIES` (before this feature's D4/D5); [feature-09](feature-09-communication-moderation.md) `PRODUCT-D3-BPA-COMMUNICATION-MODERATION` (before this feature's D4/D5); [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); [feature-19](feature-19-finance-collection.md) `PRODUCT-D3-BPA-FINANCE-COLLECTION` (before this feature's D4/D5); [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [feature-05-auth-ceremonies.md](feature-05-auth-ceremonies.md) (graph: PRODUCT-D3-BPA-AUTH-CEREMONIES supplies the application-submit and identity ceremonies this chain starts from); graph tasks PRODUCT-D3-BPA-COMMUNICATION-MODERATION (delivery), PRODUCT-D3-BPA-DURABLE-PROCESS (audit/outbox, files), PRODUCT-D3-BPA-FINANCE-COLLECTION (application-fee obligations) and PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY; GRAPH-SETUP and BLUEPRINT-SEMANTICS.
 **Related:** PRODUCT_SPEC: BP-BLUEPRINT-0190-001, BP-APPLICATION-EVIDENCE-REQUEST-001, BP-APPLICATION-REVIEW-001, BP-ADMISSION-DECIDE-001, BP-ADMISSION-CAPACITY-RESERVE-001, BP-ADMISSION-OFFER-ISSUE-001, BP-OFFER-RESPOND-001, BP-APPLICATION-CORRECT-001, BP-APPLICATION-WITHDRAW-001, BP-APPLICATION-EXPIRE-001, BP-APPLICATION-APPEAL-001, BP-LEAD-001, BP-LEAD-CAPTURE-001, BP-LEAD-CONVERSION-IDENTITY-001, BP-LEAD-FOLLOWUP-001, BP-PRODUCT-ANALYTICS-001. ADR-006, ADR-007. OWNER_DECISIONS_2026-10-07 LB-04, LB-05, LB-06-F01 (learner onboarding path), LB-08-INTERIM (lead form paused), LB-07-COMMS, OWNER-FILE-001.
 
 ---
@@ -161,6 +161,17 @@
 - **FR-020** (INV-SEC-005, INV-SEC-020, INV-SEC-014): Pre-authentication lead and application ceremonies MUST be opaque (no existence leak), isolated and abuse-bounded; logs, audit facts and telemetry MUST NOT carry applicant identity, contact data or evidence content.
 - **FR-021** (Blueprint 7.2 / BP-CAND-0200): Every authoritative submission, review, decision, offer response and reservation MUST commit its state version, idempotency result and required audit/outbox fact atomically; multi-step or external work MUST use explicit pending/indeterminate/recovery states, never an admission outcome.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-ADMISSION-CAPACITY-RESERVE-001`, `BP-ADMISSION-OFFER-ISSUE-001`, `BP-APPLICATION-APPEAL-001`, `BP-APPLICATION-CORRECT-001`, `BP-APPLICATION-EVIDENCE-REQUEST-001`, `BP-APPLICATION-EXPIRE-001`, `BP-APPLICATION-REVIEW-001`, `BP-APPLICATION-WITHDRAW-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-ADMISSION-DECIDE-001`, `BP-LEAD-CAPTURE-001`, `BP-LEAD-FOLLOWUP-001`, `BP-OFFER-RESPOND-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+| `BP-BLUEPRINT-0190-001`, `BP-LEAD-CONVERSION-IDENTITY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-LEAD-001`, `BP-PRODUCT-ANALYTICS-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+
 ---
 
 ## Assumptions
@@ -259,9 +270,11 @@ Proposed operations (`catalogue_operation_id` assigned by LB-09; none exists tod
 | `POST` | `/leads/{id}/follow-ups` | BP-LEAD-FOLLOWUP-001 | `RecordFollowUpDto` (`channel`, `disposition`) | 422 `OPTED_OUT`, `WRONG_RECIPIENT`; failures recorded truthfully |
 | `GET` | `/admissions/applications`, `/leads` | all | cursor pagination `limit` <= 100, `LIVE_KEYSET` | 400 bad cursor |
 
-Authorization predicate for every authenticated row: authenticated principal (staff capability or applicant authority), exact capability, `tenant_id` + leaf `organization_id`, resource relationship, then fresh evidence/capacity/policy/custody facts at commit. The pre-auth lead route is rate-limited by an abuse budget calibrated for shared NAT (LB-34) and returns generic bodies. DTOs use class-validator and Swagger decorators; OpenAPI and generated clients are regenerated through the pinned scripts.
+Authorization predicate for every authenticated row: authenticated principal (staff capability or applicant authority), exact capability, `tenant_id` + leaf `organization_id`, resource relationship, then fresh evidence/capacity/policy/custody facts at commit. The pre-auth lead route is rate-limited by an abuse budget calibrated for shared NAT (LB-34) and returns generic bodies. Until the LB-34 measurement is recorded, the budget is the existing `POST /contact` limit (`@Throttle({ long: { ttl: 3600000, limit: 3 } })`, 3 per hour per normalised trusted-proxy address) plus 5 per day per normalised contact hash and a global ceiling of 200 per hour, held in the shared Postgres-native `rate-limit.service.ts` budgets and failing closed when the store is unavailable; an over-budget submission returns the same generic acknowledgement shape with HTTP 429 and `Retry-After`, never a body that reveals whether the contact exists. Authenticated admission mutations use a per-principal named throttle of 30 per minute and the capacity-reservation route 10 per minute per principal (provisional, SECURITY_SPEC 1.2). DTOs use class-validator and Swagger decorators; OpenAPI and generated clients are regenerated through the pinned scripts.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -282,6 +295,8 @@ Accessibility: WCAG 2.2 AA, accessible notice for decisions/appeals, no colour-o
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Migrations only, RLS on every new table, `tenant_id` and leaf `organization_id` on each school-scoped table; lead tables are a closed catalogue class with server-derived scope.
 
 | Table (proposed) | Key columns and constraints |
@@ -290,7 +305,7 @@ Migrations only, RLS on every new table, `tenant_id` and leaf `organization_id` 
 | `admission_evidence_requests`, `admission_evidence_items` | purpose, deadline policy ref, file custody ref, verification state separate from receipt |
 | `admission_reviews` | reviewer, conflict declaration, source versions |
 | `admission_decisions` / `_versions` | outcome, reasons[], base versions, immutable; unique one current decision per application |
-| `admission_capacity_reservations` | `programme_id`, `period_id`, `offer_id`, `state`, `expires_at`; partial unique index enforcing `active reservations <= capacity` through the authoritative write (no counter column) |
+| `admission_capacity_reservations` | `programme_id`, `period_id`, `offer_id`, `state`, `expires_at`; capacity is enforced through the authoritative write, not a counter column: each active reservation holds one `slot_no` in `1..capacity_version.capacity`, with a CHECK on the range and a partial unique index on (`tenant_id`, `organization_id`, `programme_id`, `period_id`, `slot_no`) WHERE `state = 'RESERVED'`, so the database itself refuses a second holder of the last slot (a plain partial unique index cannot express a count limit); `capacity_version_id` is stored so a later capacity change never silently invalidates or over-admits existing reservations |
 | `admission_offers` / `_versions` / `admission_offer_responses` | terms version, `expires_at`, `local_deadline`, response identity; unique one current response |
 | `admission_corrections`, `admission_withdrawals`, `admission_appeals` | append-only, provenance, reviewer independence check |
 | `leads`, `lead_follow_ups`, `lead_conversions` | purpose, channel, minimum fields, assigned owner, disposition; unique conversion per lead lineage |
@@ -321,7 +336,7 @@ Budgets are planning values; thresholds are versioned profile evidence measured 
 | Portal / phone | Lazy-loaded admissions routes; queue pages fetch <= 100 rows, no evidence file bytes on list pages; usable on 2-3 GB RAM Android over 3G-class latency for the later applicant surface. |
 | Scale | Planning ceiling per school: 3,000 applications/year, 1,500 offers, 5,000 leads/year; reservation arbitration in one transaction per programme-period. |
 | Concurrency | Capacity by database constraint/serializable write; offer response unique per offer; decision unique per application; lead conversion unique per lead (INV-CONC-001/030). |
-| Availability / RPO / RTO | Online-only; RPO = last acknowledged commit; an outage never silently queues a decision or response. |
+| Availability / RPO / RTO | Online-only; acknowledged commits are durable in the primary database (a durability statement, not a platform RPO); an outage never silently queues a decision or response. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | English-only UI in the draft profile; deadlines shown in the school-local timezone resolved once (INV-TIME-003); names and addresses use no country-specific formats as defaults. |
 | Accessibility | WCAG 2.2 AA; accessible notice for decisions and appeals. |
 | Retention | Application, decision, offer and lead retention periods are counsel-set (LB-08); history is retained; leads have a purpose-bound retention; nothing is invented here. |
@@ -333,7 +348,7 @@ Budgets are planning values; thresholds are versioned profile evidence measured 
 - **Logs:** structured, redacted; operation id, intent id, outcome code, tenant/leaf hashes; no applicant identity, contact data or evidence content.
 - **Metrics:** transition counts and latency; refusal counters by reason (`CAPACITY_EXHAUSTED`, `STALE_EVIDENCE`, `CONFLICT_DECLARED`, `OFFER_EXPIRED`, `OUTSIDE_APPROVED_CRITERIA`, `OPTED_OUT`); pending/indeterminate state age; notification-failure count; lead abuse-budget rejections.
 - **Traces:** spans for capacity arbitration, evidence/policy version reads and identity checks.
-- **Alerts / SLO impact:** page on any `enrolled` state reached without a decision/offer/acceptance chain (invariant breach), on capacity above limit, on indeterminate admission states older than the policy threshold and on audit-write failure; thresholds and runbook owner from OWNER-OPS-001, none invented.
+- **Alerts / SLO impact:** page on any `enrolled` state reached without a decision/offer/acceptance chain (invariant breach), on capacity above limit, on indeterminate admission states older than the policy threshold and on audit-write failure; thresholds and runbook owner from OWNER-OPS-001. Until OWNER-OPS-001 sets them, the provisional defaults are: invariant breaches (enrolled without chain, capacity above limit, audit-write failure) page at the first occurrence; an indeterminate admission state older than 15 minutes raises a ticket and older than 24 hours pages; more than 10 lead abuse-budget rejections per hour from one address bucket raises a ticket (recorded as OPEN below).
 - **Audit events:** as listed under Security; searchable by authorized audit search.
 - **Runbook entries:** "last place double-booked" (stop offers, reconcile reservations, restore prior capacity), "wrong decision notified" (correction through versioned path), "indeterminate admission", "lead abuse burst", "analytics event emitted while disabled".
 - **Support tooling:** read-only application/offer timeline for authorized purpose; support staff see state metadata, never evidence content or reasons.
@@ -383,6 +398,7 @@ Budgets are planning values; thresholds are versioned profile evidence measured 
 | Tertiary admissions (inquiry, equivalency, waitlist, `university_applications`) | out-of-family | BPB-TERTIARY-ADMISSION-PROGRESSION; BP-CAND-0545 keeps gaps open |
 | Does the school want public lead capture at all in the first window? | open question | owner: LB-08 lead purpose and retention; default: paused |
 | Which admission states does the school's policy use? | open question | owner: school via LB-07; default: only the transitions the school's written policy names |
+| OPEN: provisional throttle and alert values (API Requirements, Observability) | open question | owner: technical owner with the operations owner (OWNER-OPS-001, LB-34), due before any profile enables an admission or lead row; recommended default: keep the stated values, lower never raise after measurement |
 
 ---
 
@@ -455,7 +471,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 **Secrets and keys.** No secret, token or provider credential in code, tests, fixtures, logs or migrations (INV-SEC-001, gate [16]); test data is synthetic; any new configuration is read from the environment through the validated config module, and rotation follows OWNER-OPS-001 / OPS-KEYS-001. Notification and storage credentials belong to the communication and file-custody features; none is introduced here.
 
-**Dependencies and supply chain.** No new runtime dependency is introduced; any addition needs a licence check (INV-SEC-016), a pinned lockfile entry, CVE policy review, and appears in the SBOM / signed-release impact assessment of the release-trust work (ADR-007). Generated clients (`backend/openapi.json`, `packages/shared`, `packages/dart-sdk`) are regenerated only through the pinned scripts and never hand-edited.
+**Dependencies and supply chain.** No new runtime dependency is introduced; any addition needs a licence check (INV-SEC-016), a pinned lockfile entry, CVE policy review, and appears in the SBOM (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) / signed-release impact assessment of the release-trust work (ADR-007). Generated clients (`backend/openapi.json`, `packages/shared`, `packages/dart-sdk`) are regenerated only through the pinned scripts and never hand-edited.
 
 **Least privilege.** The backend uses `service_role` and bypasses RLS, so least privilege is enforced in code: capability + tenant + school-leaf + resource predicates on every query, no caller-selected scope, no role-rank authority. Admission tables get an INSERT/UPDATE grant only for the backend service role; lead tables have no tenant client grant; no direct client grant on any table.
 
@@ -516,7 +532,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 - Decision and appeal notices are accessible documents with plain-language summaries and the current version identifier.
 - "Pending, not admitted" and "evidence changed" states are announced and never conveyed by colour alone.
-- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 24x24 CSS px (touch targets >= 44 px on phones), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
+- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
 
 ---
 
@@ -1124,6 +1140,8 @@ Do not implement behaviour not in this spec. Update living references and the gr
 
 FIRST_SCHOOL_PORTAL_V1 (draft, unapproved) keeps `BP-ADMISSION-DECIDE-001`, `BP-OFFER-RESPOND-001`, `BP-LEAD-CAPTURE-001` and `BP-LEAD-FOLLOWUP-001` in list B (OWNER-DECISION candidates, disabled; LB-05 confirms admissions stay disabled); `BP-LEAD-001` and `BP-PRODUCT-ANALYTICS-001` are control prerequisites never enabled; the other ten requirements are full-scope proposal rows with no reachable success path. Rows waiting on owner decisions: the school's admission policy (LB-07), the lead purpose, data, basis and retention (LB-08 / LB-08-INTERIM), the file decision for evidence (OWNER-FILE-001) and the applicant-actor profile (LB-04 revision). Post-launch: all sixteen rows in a later profile that adds applicant and guardian actors, with finance, communication and file prerequisites. Until then the routes, navigation and jobs are absent or denied at the server, and the marketing contact form stays paused.
 
+**Activation blockers from the register (generated).** 16 of the 16 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ---
 
 ## Masterpiece Conformance
@@ -1195,5 +1213,7 @@ Requirement -> acceptance criterion -> decision -> implementation boundary -> in
 - Counsel: lawful basis and retention for applicant (minor) data and for leads; lead purpose (LB-08, LB-08-INTERIM).
 - Owner: merge the marketing PR that pauses the contact form before the release guard reaches main (by 2026-10-30); decide the applicant/guardian actor profile (LB-04).
 - Engineering: place the admission state machine beside enrolment, gate the legacy `/contact` route and migrate nothing from `support_tickets`.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
 ---

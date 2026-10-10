@@ -340,6 +340,12 @@
  "new_paths": {
   "PRODUCT-D4-BPA-WORK-AND-LEAVE": [
    "apps/portal/src/tests/pages/staff/LeaveManagement.test.tsx"
+  ],
+  "PRODUCT-D2-BPA-WORK-AND-LEAVE": [
+   "backend/src/common/graph-work-and-leave-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-WORK-AND-LEAVE": [
+   "backend/src/common/graph-work-and-leave-acceptance.spec.ts"
   ]
  }
 }

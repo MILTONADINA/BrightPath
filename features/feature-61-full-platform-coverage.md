@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Keep the whole African education roadmap (54 countries, pre-primary to postgraduate, TVET) accounted for and refuse every availability or completion claim that a pilot profile cannot prove, so unfinished families stay visibly open instead of silently dropped.
 **Graph tasks:** PRODUCT-D1-BPB-FULL-PLATFORM-COVERAGE (spec) · PRODUCT-D2..D5-BPB-FULL-PLATFORM-COVERAGE (implementation)
-**Depends on:** [Feature 62 — Institution Model](feature-62-institution-model.md) (institution taxonomy and ADR-006 leaf rule the census counts against); the signed release-profile and operation-catalogue work under ADR-007 (LB-09, owned outside this feature) decides what is enabled
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 62 — Institution Model](feature-62-institution-model.md) (institution taxonomy and ADR-006 leaf rule the census counts against); the signed release-profile and operation-catalogue work under ADR-007 (LB-09, owned outside this feature) decides what is enabled
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0766-001`, `BP-BLUEPRINT-0767-001`; BLUEPRINT.md section 26.5; `CLAUDE.md` Product Vision and rule 7; ADR-006, ADR-007; `SHIPPING_SCOPE_DECISION.md`; `FIRST_SCHOOL_PORTAL_V1.md` sections 1 and 3; owner decisions LB-04, LB-05 (2026-10-07)
 
 ---
@@ -40,7 +40,7 @@
 
 ### Functional Requirements
 
-- **FR-001** (BP-BLUEPRINT-0766-001): The reconciliation register (`BLUEPRINT_RECONCILIATION.json`, `PRODUCT_REQUIREMENT_REGISTER.csv`) MUST keep every roadmap family as an individually addressable row whose state is exactly one of `EVIDENCED`, `ENABLED_IN_PROFILE`, `DISABLED_RUNTIME` or `LATER_TRANCHE`; moving a family to `LATER_TRANCHE` or `DISABLED_RUNTIME` MUST NOT delete the row, its source spans or its outstanding outcome and evidence.
+- **FR-001** (BP-BLUEPRINT-0766-001): The reconciliation register (`BLUEPRINT_RECONCILIATION.json`, `PRODUCT_REQUIREMENT_REGISTER.csv`) MUST keep every roadmap family as an individually addressable row whose state is exactly one of `EVIDENCED`, `ENABLED_IN_PROFILE`, `DISABLED_RUNTIME` or `LATER_TRANCHE`; moving a family to `LATER_TRANCHE` or `DISABLED_RUNTIME` MUST NOT delete the row, its source spans or its outstanding outcome and evidence. The state is recorded in the census fixture read by the helper, never by hand-editing register cells: a change to `PRODUCT_REQUIREMENT_REGISTER.csv` or `BLUEPRINT_RECONCILIATION.json` goes only through the governed graph rebind.
 - **FR-002** (BP-BLUEPRINT-0766-001): The policy helper (`backend/src/common/graph-full-platform-coverage-policy-helper.ts`) MUST be a pure, deterministic function from (register rows, active profile rows) to `{ gate, openReasons[], counts }` where `counts` includes `unmapped_required_outcome` and `missing_country_institution_evidence`, the two signals named by the source candidates BP-CAND-0766 and BP-CAND-0767.
 - **FR-003** (BP-BLUEPRINT-0766-001): A family whose state is not `EVIDENCED` or `ENABLED_IN_PROFILE` MUST have no reachable success path: its routes, navigation entries and jobs are absent or answer a denial at the server, and knowing a URL does not bypass that (`BP-RELEASE-AC-001`). The institution-level controllers in `backend/src/institution/` MUST refuse a level (pre-primary, primary, junior secondary, secondary) that the active profile has not admitted.
 - **FR-004** (BP-BLUEPRINT-0766-001): No document, endpoint response, marketing text or UI label MAY state that a family, institution type, country, language or provider is available unless the active approved profile enables that exact row; a roadmap mention is a census cell, never an availability claim.
@@ -48,6 +48,14 @@
 - **FR-006** (BP-BLUEPRINT-0767-001): The full-platform completion gate and a profile gate MUST be two separate evaluations. A profile result (for example `FIRST_SCHOOL_PORTAL_V1`, one school, one country) MUST NOT satisfy, reduce or close the full-platform gate; the gate is `CLOSED` only when every required cell has retained evidence.
 - **FR-007** (BP-BLUEPRINT-0766-001, BP-BLUEPRINT-0767-001): Any coverage read exposed by the backend MUST be platform-operator only, tenant-data-free and derived server-side; it MUST NOT accept a caller-chosen profile, tenant or country and MUST NOT include school content, learner data or secrets.
 - **FR-008** (BP-BLUEPRINT-0766-001, BP-BLUEPRINT-0767-001): Named countries, languages, curricula, regulators and providers in discovery documents MUST be treated as candidates (`CLAUDE.md` rule 7); the helper counts them as census cells and never as activation defaults.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0766-001`, `BP-BLUEPRINT-0767-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -115,7 +123,9 @@ No new business endpoint is required for closure. The two operations below are p
 
 Cross-cutting API rules: every list is paginated (max 100); responses are DTO-validated and documented in `backend/openapi.json`; the existing per-level institution routes (`/institution/pre-primary/*`, `/institution/primary/*`, `/institution/junior-secondary/*`, `/institution/secondary/*`) keep their DTOs and add a profile-admission refusal with a stable error code. No endpoint accepts a profile id, tenant id or country as a trusted input.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -127,6 +137,8 @@ No new end-user screen. The portal shows nothing for a family that the active pr
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 No new table and no migration. The register (`PRODUCT_REQUIREMENT_REGISTER.csv`), the reconciliation ledger and the signed manifest are repository/manifest artifacts, not tenant data.
 
@@ -151,7 +163,7 @@ If a later decision stores census evidence in the database, that table needs an 
 | **Performance** | `GET /platform/coverage/census` p95 under 300 ms server time for a full census page (100 rows) on the production tier; the helper is a pure function over at most a few thousand cells and completes in under 50 ms in a Jest run. |
 | **Payload / data budget** | Pages are capped at 100 rows (about 30 KB gzipped). The operator view loads one page at a time; no client-side download of the whole census. Phone budgets do not apply (operator desktop surface). |
 | **Scale** | Required cells: 9 institution types x 54 countries x the capability-family list (hundreds of families) is bounded in the low hundreds of thousands of cells; evaluated by counting per family and per country rather than materialising every cell in the request path. |
-| **Availability / RPO / RTO** | The census is derived from repository artifacts, so RPO is zero (git) and a failed read has no effect on any school journey. The operation is non-critical: it may be unavailable without affecting attendance, grades or finance. |
+| **Availability / RPO / RTO** | The census is derived from repository artifacts, so the census is recomputable from git (no data-loss window of its own) and a failed read has no effect on any school journey. The operation is non-critical: it may be unavailable without affecting attendance, grades or finance. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | **Localisation** | Operator-facing English only; country names are canonical country codes plus English display names. No school-facing locale. |
 | **Accessibility** | WCAG 2.2 AA on the operator table; gate state by text and icon-with-label. |
 | **Retention** | No tenant data. Evaluation results are not persisted; the register history is git history. |
@@ -175,7 +187,7 @@ If a later decision stores census evidence in the database, that table needs an 
 | Failure | Detection | User-visible behaviour | Reconciliation / recovery |
 |---------|-----------|------------------------|---------------------------|
 | Register row deleted by mistake | `SPEC-CASE requirement-trace` and the `required_cells` drop alert | Release reviewer sees a failed trace | Restore the row from git; the family returns as `LATER_TRANCHE`, never silently `EVIDENCED` |
-| Pilot profile mis-cited as full coverage | Claim-wording check in CI over docs and marketing strings | Build fails with the offending string | Replace the string with the allowed release claim of the profile |
+| Pilot profile mis-cited as full coverage | Marketing pages and metadata: the existing mechanical check gate `[21]` under `INV-TRUTH-027` (provider, price, country, curriculum, institution-type and dated-teaser vocabulary against the draft profile ceiling). Docs, OpenAPI descriptions and portal strings are not covered by gate `[21]`; D5 adds an acceptance case that scans `backend/openapi.json` descriptions and the generated coverage responses for the same vocabulary, and any wider CI check is added as a semgrep rule under a cited clause (no gate without a clause, gate `[41]`) | Build fails with the offending string | Replace the string with the allowed release claim of the profile |
 | Duplicate request for the same census page | Idempotent read | Same page returned | None needed (pure read) |
 | Concurrent register edit during evaluation | Evaluation stamps the register digest | Response carries `registerDigest`; a mismatch with the next read is shown as stale | Re-read; gate is recomputed from the new digest |
 | `ReleaseAdmissionGuard` closed (503) | HTTP 503 `RELEASE_AUTHORITY_UNAVAILABLE` | Operator sees an explicit "release authority not available" state | Wait for the signed envelope; nothing is cached or faked |
@@ -198,7 +210,7 @@ If a later decision stores census evidence in the database, that table needs an 
 
 | Risk | Mitigation |
 |------|------------|
-| Census becomes a marketing artifact that overstates reach | Only the helper's `ENABLED_IN_PROFILE`/`EVIDENCED` rows may feed any public string; claim-wording check in CI |
+| Census becomes a marketing artifact that overstates reach | Only the helper's `ENABLED_IN_PROFILE`/`EVIDENCED` rows may feed any public string; marketing claims are mechanically checked by gate `[21]` (`INV-TRUTH-027`); other surfaces by the D5 vocabulary scan and review |
 | The institution-type or country list is incomplete (no canonical list yet) | OPEN question below; the helper treats a missing list as a failure |
 | Counting every cell makes the gate permanently OPEN and discourages use | Intentional: the gate reports progress by counts, not by a boolean alone |
 | Overlap with Feature 62 on taxonomy | Taxonomy is owned by Feature 62; this feature only counts against it |
@@ -285,7 +297,7 @@ Standard gates for every task of this feature: `docker info` first (a dead daemo
 - `backend/src/institution/services/institution-stats.service.ts` for per-level reads
 - `docs/architecture/BLUEPRINT_RECONCILIATION.json` as the source register
 
-**Naming and errors.** Error envelope with a registered code (`RELEASE_AUTHORITY_UNAVAILABLE`, new `PROFILE_LEVEL_NOT_ADMITTED`); family ids exactly as in the register; file names `kebab-case`; no abbreviations of country codes.
+**Naming and errors.** Error envelope with a registered code (`RELEASE_AUTHORITY_UNAVAILABLE`, new `PROFILE.LEVEL.NOT_ADMITTED`); family ids exactly as in the register; file names `kebab-case`; no abbreviations of country codes.
 
 **File-size caps.** Services <= 200 lines, controllers <= 150: extract the admission decision into a `-guard.ts`/`-helper.ts` file rather than growing `institution-stats.service.ts`.
 
@@ -445,7 +457,7 @@ Implement Feature 61 (BPB-FULL-PLATFORM-COVERAGE) from @features/feature-61-full
 Scope: the policy helper in backend/src/common, profile-admission refusal in the four institution-level controllers, and the read-only census operations. Do not add tables. Do not edit docs/product/PRODUCT_SPEC.md semantics; D1 only records trace.
 
 Map every Gherkin scenario in the Test Coverage Map to its anchor in features/anchors/BPB-FULL-PLATFORM-COVERAGE.json; a case marked "new" is written in the named declared file (or the listed new path) with exactly the anchor case name.
-Order: migrations and Prisma schema -> DTOs and policy helpers (D2) -> services (D3) -> controllers, portal and native surfaces (D4) -> acceptance cases (D5).
+Order: DTOs and policy helpers (D2) -> services (D3) -> controller admission and the optional operator view (D4) -> acceptance cases (D5). There is no migration and no Prisma schema change in this feature; if one appears, stop: it needs a closed catalogue class decision first.
 Run the canonical backend verification (docker info first, then `node scripts/canonical-backend-verification.mjs run` and `check`), regenerate backend/openapi.json plus the TypeScript and Dart projections through the pinned scripts, and update the living reference docs named in this file.
 Do not implement behavior that is not in this spec. A disabled row must have no reachable success path in the active release profile.
 ```
@@ -457,7 +469,7 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 ## Definition of Done
 
 - [ ] every anchor in the Test Coverage Map implemented and passing in its canonical check (`CANONICAL-SPECIFICATION-V1` for D1, `CANONICAL-BACKEND-V1` or the surface recipe for D2-D5)
-- [ ] migrations applied and reversible; Prisma schema, `backend/openapi.json` and generated TypeScript/Dart clients regenerated through the pinned scripts and the whole diff reviewed
+- [ ] no migration or Prisma schema change exists for this feature (none is designed); `backend/openapi.json` and generated TypeScript/Dart clients regenerated through the pinned scripts and the whole diff reviewed
 - [ ] isolation / authorization negative tests pass (cross-tenant, cross-school, cross-resource, stale-grant, group-root-without-leaf)
 - [ ] UX states (loading, empty, error, offline/online-only, denied) and accessibility verified on the surfaces this feature touches; docs and living reference updated
 - [ ] graph product completion recorded; release-profile status updated and no surface claims a row the active profile has not enabled
@@ -484,6 +496,8 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 | Coverage read operations (proposed) | Not in list A; operator-only, post-launch. Today everything answers 503 in production through `ReleaseAdmissionGuard` until the ADR-007 envelope exists. |
 | Waiting on owner decisions | Canonical country census list (LB-04-FACTS, LB-08); per-profile cells `BP_GLOBAL_AC_001..012` (still `PENDING`). |
 | Post-launch | Census evidence storage, per-country evidence rows, the operator census view. |
+
+**Activation blockers from the register (generated).** 2 of the 2 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -529,11 +543,12 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 
 *Critical journeys and SLO signals:* Critical journey: an operator reads the census and every non-admitted level refuses; signals are `unmapped_required_outcome`, `missing_country_institution_evidence`, `coverage_required_cells` and `profile_admission_denied_total`.
 
-*Observation window:* One school term (about 12 weeks) after first-school activation, or the observation window the release profile names if longer.
+*Observation window:* the owner-decided 28-day observation window of the first-school release (S3 to S3+28, with paper dual-running and the exit review; OWNER_DECISIONS_2026-10-07), or a longer window if a later release profile names one; this spec does not set its own window.
 
 *Owned follow-ups:* Canonical country census list; census evidence storage decision; operator view (post-launch). Owner: engineering lead, with the product owner for the list.
 
 *FIXED-NOT-LIVE rule:* nothing in this feature may be reported fixed-but-not-live without a named owner action; the owner actions are: the owner supplies the canonical country and institution-type list (LB-04-FACTS/LB-08) and signs the release-profile receipts (PROFILE-R1/R2).
 
----
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
+---

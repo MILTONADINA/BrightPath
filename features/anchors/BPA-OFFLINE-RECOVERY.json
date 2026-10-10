@@ -62,5 +62,12 @@
    }
   ]
  },
- "new_paths": {}
+ "new_paths": {
+  "PRODUCT-D2-BPA-OFFLINE-RECOVERY": [
+   "backend/src/common/graph-offline-recovery-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-OFFLINE-RECOVERY": [
+   "backend/src/common/graph-offline-recovery-acceptance.spec.ts"
+  ]
+ }
 }

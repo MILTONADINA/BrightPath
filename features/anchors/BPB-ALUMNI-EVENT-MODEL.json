@@ -216,6 +216,12 @@
   "PRODUCT-D4-BPB-ALUMNI-EVENT-MODEL": [
    "apps/portal/src/tests/pages/alumni/AlumniDialogs.test.tsx",
    "apps/portal/src/tests/pages/events/EventAttendeesPage.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-ALUMNI-EVENT-MODEL": [
+   "backend/src/common/graph-alumni-event-model-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-ALUMNI-EVENT-MODEL": [
+   "backend/src/common/graph-alumni-event-model-acceptance.spec.ts"
   ]
  }
 }

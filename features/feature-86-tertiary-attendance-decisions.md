@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Turn committed tertiary attendance into decisions only through approved, versioned, noticed and appealable policy: no percentage automatically bars, warns or ranks anyone; advisory notices follow current audience and disclosure authority; absence evidence stays partitioned from health data; late arrival, exceptions, SMS/USSD check-in and any capture method are separately configured and evidenced; and every boundary failure is verified before each operation is enabled.
 **Graph tasks:** PRODUCT-D1-BPB-TERTIARY-ATTENDANCE-DECISIONS (spec) · PRODUCT-D2..D5-BPB-TERTIARY-ATTENDANCE-DECISIONS (implementation)
-**Depends on:** Feature 85 (attendance capture) supplies committed attendance and denominators; feature 88 (registration) and feature 87 (examination) supply the exam and programme rules consumed by eligibility; feature 83 (telemetry) supplies the analytics and disclosure rules. Graph prerequisites below cover record boundaries and cohort export. Graph prerequisites (other feature lanes): `PRODUCT-D3-BPA-RECORD-BOUNDARIES`, `PRODUCT-D3-BPB-API-COHORT-EXPORT`.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-31](feature-31-record-boundaries.md) `PRODUCT-D3-BPA-RECORD-BOUNDARIES` (before this feature's D4/D5); [feature-52](feature-52-api-cohort-export.md) `PRODUCT-D3-BPB-API-COHORT-EXPORT` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): Feature 85 (attendance capture) supplies committed attendance and denominators; feature 88 (registration) and feature 87 (examination) supply the exam and programme rules consumed by eligibility; feature 83 (telemetry) supplies the analytics and disclosure rules. Graph prerequisites below cover record boundaries and cohort export. Graph prerequisites (other feature lanes): `PRODUCT-D3-BPA-RECORD-BOUNDARIES`, `PRODUCT-D3-BPB-API-COHORT-EXPORT`.
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0530-001`, `0531-001`, `0532-001`, `0533-001`, `0538-001`, `0539-001`, `0540-001`, `0541-001`, `0542-001`, `0543-001`; BLUEPRINT.md section 19.5 (Attendance Percentage Calculation, Warnings and Enforcement, Special Considerations, Candidate Attendance Projections, Integration with Exam Registration, African Context, Acceptance and recovery boundary); INV-TRUTH-008, INV-TRUTH-013, INV-AUTHZ-021, INV-AUTHZ-023, INV-AUTHZ-025, INV-CONC-002, INV-TIME-006; owner decisions LB-04, LB-07-ATTENDANCE, LB-08; release profile FIRST_SCHOOL_PORTAL_V1 sections 2 and 3
 
 ---
@@ -122,6 +122,52 @@
 - **FR-010** (`BP-BLUEPRINT-0542-001`; control prerequisite; full-scope proposal, outside the pilot subset): Activation of a capture method (including biometric) MUST be preceded by dated selected-cohort prevalence and coercion evidence, measured false accept and reject, demographic bias, an accessible fallback, hardware lifecycle and support, offline trust, breach recovery and total cost; provider marketing and device presence are not proof; missing or stale evidence keeps only that dependent method unavailable, records the exact missing evidence and preserves the approved accessible non-biometric path; no necessity or proxy-reduction claim is made without measurement.
 - **FR-011** (`BP-BLUEPRINT-0543-001`; control prerequisite; full-scope proposal, outside the pilot subset): Before any tertiary registration, capacity, timetable or attendance operation is enabled, independent evidence MUST cover wrong tenant, school, learner or offering; stale catalogue or policy; invalid prerequisite waiver or appeal authority; same key with different payload; last-seat and waitlist races; add, drop and swap interruption; room, staff and cohort reservation races; cancelled or corrected sessions during projection; zero or incomplete denominators; offline queue exhaustion, schema or key interruption and device loss; duplicate or conflicting roster replay; and provider or evidence outage. Each states the expected authoritative result or denial, safe signal, containment and recovery; a rendered timetable, percentage or notification is never conformance proof.
 
+### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
+
+PRODUCT_SPEC section 6 makes each `BP-GLOBAL-AC-0NN` cell of `PRODUCT_REQUIREMENT_REGISTER.csv` binding per requirement: `APPLIES` (A) creates an evidence obligation that this feature MUST discharge for that requirement, and `PENDING` (P) blocks approval and activation of the named profile until a competent decision settles applicability. This file asserts no `N/A`; a bare "where applicable" is not traceability (`BP-GLOBAL-AC-013`). Cells are copied from the register and MUST be re-copied if the register changes through a governed rebind.
+
+| Requirement | Kind | Profile | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 012 | 013 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `BP-BLUEPRINT-0530-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0531-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0532-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0533-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0538-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0539-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0540-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0541-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0542-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0543-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+
+Where each criterion is discharged in this file (the evidence for every A cell is the named section plus its Test Coverage Map anchors; a requirement is not VERIFIED while any of its A cells lacks evidence):
+
+| Criterion | Discharged in |
+|---|---|
+| `BP-GLOBAL-AC-001` | API Requirements; Acceptance Criteria |
+| `BP-GLOBAL-AC-002` | API Requirements (DTO validation, bounds); Security, Privacy & Offline |
+| `BP-GLOBAL-AC-003` | Data Ownership & Isolation; Testing Strategy (security row) |
+| `BP-GLOBAL-AC-004` | API Requirements (idempotency); Failure Modes & Recovery |
+| `BP-GLOBAL-AC-005` | Security, Privacy & Offline (offline boundary); Screen Requirements |
+| `BP-GLOBAL-AC-006` | Non-Functional Requirements (localisation); Data Model Requirements |
+| `BP-GLOBAL-AC-007` | Security, Privacy & Offline; Compliance & Data Governance |
+| `BP-GLOBAL-AC-008` | UX Content, Design System & Accessibility |
+| `BP-GLOBAL-AC-009` | UX Content, Design System & Accessibility (localisation); Non-Functional Requirements |
+| `BP-GLOBAL-AC-010` | Rollout, Migration & Feature Flags |
+| `BP-GLOBAL-AC-011` | Observability & Operations |
+| `BP-GLOBAL-AC-012` | Testing Strategy & Quality Gates (mutation proof) |
+| `BP-GLOBAL-AC-013` | this table |
+
+PENDING cells (`BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012`) are recorded as an OPEN item in Dependencies, Risks & Open Questions; no profile may activate an atomic requirement of this feature while one of its cells is PENDING, and a control prerequisite with a PENDING cell cannot be cited as satisfied by any dependent row being activated. PENDING never relaxes implementation: every section named above is still built and tested to its strictest reading, so the evidence exists when the cell is settled.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0530-001`, `BP-BLUEPRINT-0532-001`, `BP-BLUEPRINT-0539-001`, `BP-BLUEPRINT-0541-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0531-001`, `BP-BLUEPRINT-0533-001`, `BP-BLUEPRINT-0538-001`, `BP-BLUEPRINT-0540-001`, `BP-BLUEPRINT-0542-001`, `BP-BLUEPRINT-0543-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -168,7 +214,7 @@
 | Rule | Requirement |
 |------|-------------|
 | **Authorization leaf** | A tertiary institution is one ADR-006 school leaf: `organizations.type` stays `school` with exactly one same-tenant `schools` profile; faculty, department, programme, course, section and cohort are data inside that leaf, never new authorization leaf types. |
-| **Predicates** | Every backend query and mutation carries explicit `tenant_id` AND the leaf `school_id` AND the resource id (INV-TENANCY-001, INV-TENANCY-002, INV-TENANCY-004). Prisma uses `service_role` and bypasses RLS, so RLS can never repair an unscoped query. |
+| **Predicates** | Every backend query and mutation carries explicit `tenant_id` AND the ADR-006 leaf `organization_id` AND the resource id (INV-TENANCY-001, INV-TENANCY-002, INV-TENANCY-004). Prisma uses `service_role` and bypasses RLS, so RLS can never repair an unscoped query. |
 | **Current table gap** | The existing `university_*` exam tables, `course_offerings`, `course_enrollments` and `student_course_enrollments` carry `tenant_id` only. The existing `POST /university/course-offerings` states that offerings have no school key and require tenant-wide authority. This feature adds the school key and composite same-leaf foreign keys through migration; until then those operations stay disabled. |
 | **Who may act** | Capability and relationship, not title: a department title, role rank (INV-AUTHZ-001) or a rendered screen never authorises a transition. Each operation names its capability owner (INV-AUTHZ-011) and is absent from the release manifest until admitted (INV-AUTHZ-028). |
 | **Conflict of interest** | Reviewers, graders, invigilators and approvers are conflict-checked against the exact learner or subject at decision time; a conflicted actor is refused and the refusal is audited. |
@@ -215,12 +261,20 @@ Proposed operations, none in the FIRST_SCHOOL_PORTAL_V1 manifest.
 | Request / decide academic exception | `POST /tertiary/attendance/exceptions`, `/:id/decision` | Requester and approver distinct; exception capability; expiry required |
 | SMS/USSD check-in | provider webhooks `POST /integrations/{provider}/attendance` | Provider authentication, account and cost authority, identity binding, replay key; evidence only |
 | Method activation evidence | admin-only, release process | Evidence completeness check before the manifest row can be created |
+| File / decide appeal | `POST /tertiary/attendance/appeals` (target: eligibility decision, excuse decision, exception decision or notice) and `POST /tertiary/attendance/appeals/:id/decision` | Learner or recorded representative files; the appeal reviewer holds the appeal capability and is neither the original decider nor conflicted; `intent_id`, `baseVersion`; an open appeal keeps the dependent exam-eligibility state `APPEALED`, never silently `INELIGIBLE` |
+| Decision history | `GET /tertiary/attendance/eligibility-decisions/:id/history` | Decision-maker, appeal reviewer, learner (own) or audit capability; append-only chain with supersedes links; `limit <= 100` |
+| Notice deliveries | `GET /tertiary/attendance/notices/:id/deliveries` | Notice capability; per-channel delivery state and denial reason code; no message body beyond the wording key |
+| Restricted excuse evidence | `GET /tertiary/attendance/excuses/:id/evidence` | Health-evidence reviewer capability only; every read audited; any other caller gets `404` |
 
-Errors: `POLICY_MISSING`, `PENDING_EVIDENCE`, `STATE_CONFLICT`, `IDEMPOTENCY_CONFLICT`, `NOT_AUTHORISED` (404/403 opacity), `EXCEPTION_EXPIRED`, `OPERATION_NOT_ENABLED`. All mutations are idempotent; lists paginate (`limit <= 100`); provider webhooks are throttled and authenticated; DTOs are validated.
+Errors: `POLICY_MISSING`, `PENDING_EVIDENCE`, `STATE_CONFLICT`, `IDEMPOTENCY_CONFLICT`, `NOT_AUTHORISED` (404/403 opacity), `EXCEPTION_EXPIRED`, `RELEASE.OPERATION.DISABLED`. All mutations are idempotent; lists paginate (`limit <= 100`); provider webhooks are throttled and authenticated; DTOs are validated.
 
 **Policy functions (D2 helper, pure):** `percentageCreatesNothing(projection)`, `noticeAdmitted(notice, audience, channel)`, `excuseOutcomeVisibility(viewer, excuse)`, `lateStateFor(policy, arrival)`, `engagementPublishable(model, cohort)`, `examEligibilityState(decision, rule)`, `exceptionAdmissible(exception, approver, now)`, `featurePhonePresence(checkIn)`, `methodActivationBlockers(evidence)`, `boundaryCasesComplete(operation, cases)`.
 
----
+**Rate-limit contract (SECURITY_SPEC 1.2; applies to every operation above).** Limits are keyed by the verified principal, `tenant_id` and `catalogue_operation_id` (anonymous or pre-principal routes by normalized trusted-proxy IP plus route), never by the caller-controlled `X-BrightPath-Surface` header. Counters are atomic and shared across Vercel instances; a counter-store failure fails closed with `503` and never resets a caller to zero. An exceeded limit answers `429` with `Retry-After` and the shared error envelope, and its body never reveals whether an account, case or resource exists. Numeric values stated in this file are provisional planning values; the enforced numbers are the ones LB-34 calibrates for a school behind one shared NAT and records in the release profile, and a load/abuse test MUST show legitimate catch-up succeeds while one actor cannot exhaust another actor's budget. Each `429` increments a per-operation counter (no identifiers in labels).
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -242,7 +296,9 @@ Portal (MUI v7) staff screens under `/portal/tertiary/attendance/decisions` and 
 
 ## Data Model Requirements
 
-Release 1 adds no table. Enabling the lane requires migrations in `supabase/migrations/` (reversible, RLS enabled, `tenant_id` AND `school_id`, composite same-leaf keys):
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
+Release 1 adds no table. Enabling the lane requires migrations in `supabase/migrations/` (reversible, RLS enabled, `tenant_id` AND `organization_id`, composite same-leaf keys):
 
 | Table | Key rules |
 |-------|-----------|
@@ -253,6 +309,7 @@ Release 1 adds no table. Enabling the lane requires migrations in `supabase/migr
 | `attendance_late_policies` | absent row means no late semantics |
 | `engagement_indicators` | model version, purpose, cohort size, contestation |
 | `academic_exceptions` | `requested_by`, `approved_by` check `<>`; `expires_at NOT NULL`; `supersedes_id` |
+| `attendance_decision_appeals` | `target_kind`, `target_id`, `filed_by`, `reviewer_id`, `outcome`, `reasons`, `base_version`; CHECK `reviewer_id` differs from the target's decider; append-only outcome versions |
 | `feature_phone_checkins` | provider, account binding, replay key unique; evidence only |
 | `capture_method_activation_evidence`, `boundary_case_records` | evidence references and expiry |
 
@@ -281,7 +338,7 @@ Constraints: no `attendance_percentage` column is a source of truth (the existin
 | Latency | Projection read p95 <= 600 ms; decision write p95 <= 800 ms; eligibility check inside registration p95 <= 150 ms; notice issue p95 <= 500 ms (delivery asynchronous). |
 | Data budget | Summaries <= 20 KB per learner view; no inline evidence. |
 | Scale | Per institution 5,000 learners x 8 offerings; recomputation of projections after a session correction completes within 5 minutes for 50,000 records. |
-| Availability, RPO, RTO | Decisions authoritative; notice delivery eventual; planning RPO per OWNER-OPS-001. |
+| Availability, RPO, RTO | Decisions authoritative; notice delivery eventual; platform recovery is the OWNER-OPS-001-TARGETS evidence-gated target only, and no RPO/RTO figure is stated for this lane before that evidence exists. |
 | Localisation | Notice wording localised per enabled locale only (none claimed); multi-script names; school-local time and calendars; no locale supplies a threshold. |
 | Accessibility | WCAG 2.2 AA; plain-language notices; screen-reader order; SMS text under provider length limits with a full web equivalent. |
 | Retention | Per legal matrix. |
@@ -293,7 +350,8 @@ Constraints: no `attendance_percentage` column is a source of truth (the existin
 - **Plan-declared production signals (SOURCE-BP-CAND-0530 to -0543):** `attendance_denominator_incomplete`, `eligibility_review_age`, `disclosure_denied`.
 - **Logs:** request id, route template, status, duration, release SHA, opaque ids; never percentages, reasons or evidence.
 - **Metrics (bounded labels):** `eligibility_decisions_total{state}`, `eligibility_pending_age_seconds`, `notice_delivery_total{channel,state}`, `notice_denied_total{reason}`, `exceptions_active`, `exceptions_expired_total`, `engagement_suppressed_total{reason}`, `feature_phone_rejected_total{reason}`, `boundary_cases_missing{operation}`.
-- **Alerts:** denominator incomplete for a registration window, decisions older than the review age, disclosure denials spike, boundary cases missing for an enabled operation.
+- **Alerts:** denominator incomplete for any learner in an open registration window (ticket at window open, page 48 h before close); eligibility decisions `PENDING` or `UNDER_REVIEW` older than the policy review age (recommended default until policy: 5 school days); disclosure denials above the per-school threshold (recommended default: 10 per hour); any enabled operation with a missing boundary case (must be zero; blocks release). Thresholds are owner values (OWNER-OPS-001); the defaults apply until set.
+- **Authorization denials:** `tertiary_attendance_authz_denied_total{operation, reason_class}`; denial log lines carry operation id, reason class and hashed scope only, never learner, exam or percentage.
 - **Audit search:** by learner (restricted), exam, decision and actor.
 - **Runbooks:** correct a decision after a session correction, withdraw a notice, expire an exception, disable SMS/USSD.
 - **Support tooling:** read-only decision timeline; no row edits.
@@ -337,8 +395,14 @@ Constraints: no `attendance_percentage` column is a source of truth (the existin
 | Risk | Existing engagement/at-risk indicator treated as a decision input | Kept separate; approval and cohort rules before any tertiary use. |
 | Risk | Stored percentage used as eligibility | Deprecated; derive projections with denominator. |
 | Risk | SMS/USSD cost and SIM-swap | Separate provider, cost and identity decisions; disabled. |
-| Open question | Is a tertiary profile planned? | Owner, LB-04 reversal. |
-| Open question | Academic policy for eligibility, grace and exceptions | Institution and owner; blocks enablement. |
+| Open question | Is a tertiary profile planned? | Owner, LB-04 reversal; default: no tertiary profile, every operation absent; review at the first post-launch profile planning. |
+| Open question | Academic policy for eligibility, grace and exceptions | Institution and owner; blocks enablement. Default: no rule, so every eligibility check on the attendance dimension answers `PENDING`/`POLICY_MISSING`, never `INELIGIBLE`; no grace or late conversion. Due before any tertiary profile. |
+| Open question | Appeal windows, reviewer pool and representative rules for attendance decisions | Institution academic board via the owner; default: appeals accepted with no expiry until the window is set, reviewer must differ from decider; due before any tertiary profile. |
+| Open question | Alert thresholds above | OWNER-OPS-001 on-call owner; recommended defaults apply until set; due before release-ready. |
+
+**OPEN (global acceptance applicability):** the register holds PENDING cells for `BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012` on this feature's requirements (see Requirements, Global acceptance contract). Owner: product owner with the competent reviewer per PRODUCT_SPEC section 6. Recommended default: activate no atomic requirement of this feature, and cite no control prerequisite of it as satisfied for a dependent row, until each cell is APPLIES (with evidence) or `N/A:<decision-receipt-ref>`; never infer N/A from a feature being disabled. Due: before any profile proposes enabling a requirement of this feature.
+
+**OPEN (graph write scope):** `graph_scope_policy.py` admits a product change only when its path is in the task's exact `write_paths` ("proposal exceeds current graph-declared scope"), and those lists name existing files only. Outside them today: no anchor file declared by full path (every `new_paths` anchor file of this feature is already in its task write paths); every new implementation file named under Code Quality & Consistency that is not in a write path; and the `supabase/migrations/<timestamp>_*.sql` files the Data Model Requirements need (no D3 task of any feature declares a migration path). `new_paths` in `features/anchors/BPB-TERTIARY-ATTENDANCE-DECISIONS.json` satisfies `check_specs.py` but does not widen graph scope. Owner: graph owner. Recommended default: a governed GRAPH-TASKS rebind adds each exact path to the owning D2-D5 task before that task starts; until then the task cannot be marked IMPLEMENTED, and no criterion may be satisfied by putting its logic or test into an unrelated existing file. Due: before PRODUCT-D2-BPB-TERTIARY-ATTENDANCE-DECISIONS starts.
 
 ---
 
@@ -435,7 +499,7 @@ Constraints: no `attendance_percentage` column is a source of truth (the existin
 - **Copy and microcopy:** plain language at roughly grade 8, active voice, errors say what happened and what to do next ("Reload to see the latest version"), never blame the user, never expose codes or identifiers; destructive actions name the effect and require a typed confirmation where the invariants say so.
 - **Localisation and RTL readiness:** all strings are message keys with ICU plural and date formats; layouts use logical properties (start/end) so RTL scripts work; English is the only enabled locale at release 1 (OWNER-UX-001) and others are candidates, not claims; school-local dates, times and currency formats come from the tenant profile.
 - **Responsive and low bandwidth:** layouts reflow from 360 px; no horizontal page scroll; lists paginate; images are optional; no auto-refresh faster than 60 s; works on a 2-3 GB RAM Android phone over 3G within the data budget.
-- **WCAG 2.2 AA:** keyboard operation and visible focus, screen-reader names and landmarks, `aria-live` for async results, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 24 px (target 44 px), status never by colour alone, reduced-motion respected. Tested with automated axe checks in Vitest/Playwright and a manual keyboard and screen-reader pass recorded as release evidence.
+- **WCAG 2.2 AA:** keyboard operation and visible focus, screen-reader names and landmarks, `aria-live` for async results, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), status never by colour alone, reduced-motion respected. Tested with automated axe checks in Vitest/Playwright and a manual keyboard and screen-reader pass recorded as release evidence.
 
 **Feature-specific:**
 - Notices: "Your attendance record for COURSE shows 12 of 14 recorded sessions. This is not a decision about your exams. If you think a record is wrong, you can ask for a review." Never a bare percentage and never a threat.
@@ -742,11 +806,14 @@ Complete the Definition of Done. Do not implement behaviour that is not in this 
 
 ## Definition of Done
 
-- [ ] every anchor in the Test Coverage Map implemented and passing in its canonical check (`CANONICAL-SPECIFICATION-V1` for D1, `CANONICAL-BACKEND-V1` for D2/D4/D5, `CANONICAL-MULTISURFACE-V1` for D3)
+- [ ] every anchor in the Test Coverage Map implemented and passing in its canonical check (`CANONICAL-SPECIFICATION-V1` for D1, `CANONICAL-BACKEND-V1` for D2, `CANONICAL-MULTISURFACE-V1` for D3, D4 and D5, as declared in `PRODUCT_DEVELOPMENT_TASKS.json`)
 - [ ] migrations applied and reversible; OpenAPI + generated clients regenerated through the pinned scripts (`cd backend && npm run swagger:export`), whole diff reviewed
 - [ ] isolation / authorization negative tests pass (wrong tenant, wrong school leaf, wrong resource, stale role rank, revoked grant)
 - [ ] UX states + accessibility verified (loading, empty, error, denied, conflict, offline/online-only); docs and living reference updated
 - [ ] graph product completion recorded; release-profile status updated; no claim beyond the Release Status section
+- [ ] mutation proofs recorded: wire a percentage directly to `INELIGIBLE`, add a 15-minute grace default, let the requester approve their own exception, deliver a notice to an enrolment-inferred guardian; each makes its anchor fail and is restored
+- [ ] appeal, decision-history, notice-delivery and restricted-evidence operations implemented with their denial (404 opacity) and pagination tests
+- [ ] `bash scripts/ci-local-gates.sh` green and the canonical backend receipt `check` current for the exact tree; every `BP-GLOBAL-AC` A cell has evidence
 
 ---
 
@@ -772,6 +839,8 @@ Complete the Definition of Done. Do not implement behaviour that is not in this 
 | Post-launch | Entire lane. |
 
 Allowed claim: none.
+
+**Activation blockers from the register (generated).** 10 of the 10 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -828,3 +897,5 @@ A disabled profile row, release guard or kill switch contains current risk but i
 - Engineering: deprecate the stored attendance percentage as a decision source; keep school notification behaviour behind its rows.
 - Owner: tertiary institution decision; academic policy values; provider decisions.
 - Counsel: guardian disclosure for adult learners; engagement profiling.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

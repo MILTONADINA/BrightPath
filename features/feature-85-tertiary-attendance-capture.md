@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Capture course attendance for tertiary offerings as versioned course sessions with explicit unmarked state, policy-defined attendance units, and capture signals (manual, QR, NFC, biometric) that stay separate from the committed attendance decision, with each secondary method individually gated, replay-safe and correctable by a human, and with no universal eligibility threshold.
 **Graph tasks:** PRODUCT-D1-BPB-TERTIARY-ATTENDANCE-CAPTURE (spec) · PRODUCT-D2..D5-BPB-TERTIARY-ATTENDANCE-CAPTURE (implementation)
-**Depends on:** Feature 88 (registration: offering, programme and period versions) supplies the roster and timetable; feature 86 (attendance decisions) consumes the committed attendance; feature 83 (telemetry) forbids biometric and device data in analytics. Graph prerequisites below cover academic publication and record boundaries. Graph prerequisites (other feature lanes): `PRODUCT-D3-BPA-ACADEMIC-PUBLICATION`, `PRODUCT-D3-BPA-RECORD-BOUNDARIES`.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-01](feature-01-academic-publication.md) `PRODUCT-D3-BPA-ACADEMIC-PUBLICATION` (before this feature's D4/D5); [feature-31](feature-31-record-boundaries.md) `PRODUCT-D3-BPA-RECORD-BOUNDARIES` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): Feature 88 (registration: offering, programme and period versions) supplies the roster and timetable; feature 86 (attendance decisions) consumes the committed attendance; feature 83 (telemetry) forbids biometric and device data in analytics. Graph prerequisites below cover academic publication and record boundaries. Graph prerequisites (other feature lanes): `PRODUCT-D3-BPA-ACADEMIC-PUBLICATION`, `PRODUCT-D3-BPA-RECORD-BOUNDARIES`.
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0517-001`, `0519-001`, `0520-001`, `0521-001`, `0522-001`, `0523-001`, `0525-001`, `0526-001`, `0527-001`, `0528-001`; BLUEPRINT.md section 19.5 (Tertiary Attendance Management); SECURITY_SPEC 2.3 and 2.6; INV-TIME-001, INV-TIME-004, INV-TIME-006, INV-CONC-002, INV-AUTHZ-004, INV-CONTRACT-014; owner decision LB-07-ATTENDANCE (school defaults: no default-present, complete registers, append-only correction), OWNER-UX-001 Q2, LB-04; release profile FIRST_SCHOOL_PORTAL_V1 sections 3 and 4
 
 ---
@@ -105,6 +105,15 @@
 - **FR-011** (`BP-BLUEPRINT-0527-001`; atomic requirement; full-scope proposal, outside the pilot subset): A QR challenge MUST be short-lived, session- and offering-bound and issued by an authorised lecturer; the enrolled learner's authenticated app returns a one-use response; NestJS checks expiry, replay, tenant, school, session, enrolment and risk; a typed check-in signal enters review and MUST NOT overwrite a lecturer correction; knowing or photographing the code is not proof of presence; a valid unexpired challenge for another offering, tenant, school or session, or from an unauthorised issuer, MUST NOT record presence.
 - **FR-012** (`BP-BLUEPRINT-0528-001`; control prerequisite; full-scope proposal, outside the pilot subset): A registered, attested NFC reader submits a one-use, session-bound card signal; NestJS validates reader, card-to-principal mapping, enrolment, scope and replay; offline reader batches keep device, sequence and tamper evidence and are reconciled rather than trusted by arrival order; lost or shared cards have immediate revoke and correction paths; reader attestation removal, tamper evidence, repeated sequence, forged card linkage or same-session challenge reuse commits no mark and retains attributable rejected or pending evidence.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0517-001`, `BP-BLUEPRINT-0520-001`, `BP-BLUEPRINT-0522-001`, `BP-BLUEPRINT-0526-001`, `BP-BLUEPRINT-0528-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0519-001`, `BP-BLUEPRINT-0521-001`, `BP-BLUEPRINT-0523-001`, `BP-BLUEPRINT-0525-001`, `BP-BLUEPRINT-0527-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -151,7 +160,7 @@
 | Rule | Requirement |
 |------|-------------|
 | **Authorization leaf** | A tertiary institution is one ADR-006 school leaf: `organizations.type` stays `school` with exactly one same-tenant `schools` profile; faculty, department, programme, course, section and cohort are data inside that leaf, never new authorization leaf types. |
-| **Predicates** | Every backend query and mutation carries explicit `tenant_id` AND the leaf `school_id` AND the resource id (INV-TENANCY-001, INV-TENANCY-002, INV-TENANCY-004). Prisma uses `service_role` and bypasses RLS, so RLS can never repair an unscoped query. |
+| **Predicates** | Every backend query and mutation carries explicit `tenant_id` AND the ADR-006 leaf `organization_id` AND the resource id (INV-TENANCY-001, INV-TENANCY-002, INV-TENANCY-004). Prisma uses `service_role` and bypasses RLS, so RLS can never repair an unscoped query. |
 | **Current table gap** | The existing `university_*` exam tables, `course_offerings`, `course_enrollments` and `student_course_enrollments` carry `tenant_id` only. The existing `POST /university/course-offerings` states that offerings have no school key and require tenant-wide authority. This feature adds the school key and composite same-leaf foreign keys through migration; until then those operations stay disabled. |
 | **Who may act** | Capability and relationship, not title: a department title, role rank (INV-AUTHZ-001) or a rendered screen never authorises a transition. Each operation names its capability owner (INV-AUTHZ-011) and is absent from the release manifest until admitted (INV-AUTHZ-028). |
 | **Conflict of interest** | Reviewers, graders, invigilators and approvers are conflict-checked against the exact learner or subject at decision time; a conflicted actor is refused and the refusal is audited. |
@@ -189,19 +198,25 @@ Proposed operations (none is in the FIRST_SCHOOL_PORTAL_V1 manifest; `catalogue_
 | Read published sessions | `GET /tertiary/attendance/sessions` | Learner or lecturer relationship; paginated (`limit <= 100`); only current published version |
 | Correct / cancel session | `POST /tertiary/attendance/sessions/:id/corrections` | Session policy transition; retains prior versions |
 | Open roster | `GET /tertiary/attendance/sessions/:id/roster` | Assigned lecturer; roster and policy version stamped |
-| Submit capture signal | `POST /tertiary/attendance/sessions/:id/signals` | Method-gated; wrong method answers `403 OPERATION_NOT_ENABLED`; stores evidence only |
+| Submit capture signal | `POST /tertiary/attendance/sessions/:id/signals` | Method-gated; a method that is not enabled answers the same disabled-operation response as every other unadmitted operation (see "Disabled response" below); stores evidence only |
 | Commit attendance | `POST /tertiary/attendance/sessions/:id/records` | Attendance capability; `baseVersion`; roster/policy version; operation identity; receipt time server-set |
 | Correct attendance | `POST /tertiary/attendance/records/:id/corrections` | Reason required; appends superseding version |
 | QR challenge / response | `POST /tertiary/attendance/sessions/:id/qr-challenges`, `/qr-responses` | Lecturer issuer; learner response one-use, session-bound |
 | NFC reader batch | `POST /tertiary/attendance/nfc/batches` | Attested reader; sequence and tamper evidence; quarantine on gaps |
-| Biometric enrolment/match | `/tertiary/attendance/biometrics/**` | **Disabled**: all return `503 OPERATION_NOT_ENABLED` until every prerequisite is approved |
+| Biometric enrolment/match | `/tertiary/attendance/biometrics/**` | **Disabled**: all return the single registered disabled-operation response (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target code `RELEASE.OPERATION.DISABLED`, status fixed by feature 53, OPEN O-53-4) until every prerequisite is approved |
 | Remarks | `PUT /tertiary/attendance/records/:id/remark` | Purpose, audience and retention bound |
 
-Errors: `STATE_CONFLICT`, `VERSION_CONFLICT`, `IDEMPOTENCY_CONFLICT`, `ROSTER_STALE`, `POLICY_STALE`, `OPERATION_NOT_ENABLED`, `NOT_AUTHORISED` (404/403 opacity). Throttling per device, reader and principal; QR challenge issuance rate limited. DTOs validated (`whitelist`, `forbidNonWhitelisted`); every list paginates (`limit <= 100`).
+Errors: `STATE_CONFLICT`, `VERSION_CONFLICT`, `IDEMPOTENCY_CONFLICT`, `ROSTER_STALE`, `POLICY_STALE`, `RELEASE.OPERATION.DISABLED`, `NOT_AUTHORISED` (404/403 opacity). Throttling per device, reader and principal; QR challenge issuance rate limited. DTOs validated (`whitelist`, `forbidNonWhitelisted`); every list paginates (`limit <= 100`).
+
+**Idempotency on every effectful operation (independent audit addition):** every `POST`/`PUT` in the table above (batch draft and publish, session correction, signal submission, attendance commit and correction, QR challenge issue and response, NFC batch, remark write) MUST carry a client-generated `Idempotency-Key` (SECURITY_SPEC 1.5) bound to principal, operation, target resource and a canonical payload digest: the same key and payload returns the original committed result; the same key with a different payload returns `409 IDEMPOTENCY_CONFLICT`; an NFC batch is additionally keyed by `(reader_id, sequence)`. No mutation in this feature is exempt.
+**Disabled response (one convention):** an operation that is not admitted by the active release profile is refused before any domain read by the release-admission layer with one registered code and one status for the whole lane; today `ReleaseAdmissionGuard` answers `503 RELEASE_AUTHORITY_UNAVAILABLE`, and the per-operation code used in this spec is `RELEASE.OPERATION.DISABLED`, registered once with the status that feature 53 fixes (OPEN O-53-4; recommended 404-class non-disclosing, with 503 kept only for a release-authority outage), never a mix of `403` and `503`. A disabled operation never reveals whether the session, learner or reader exists.
+**Rate limits:** each limiter (per principal for commit and QR response, per lecturer and session for QR issuance, per reader for NFC batches) uses an atomic counter shared across Vercel instances, fails closed on counter-store failure and answers `429` with the registered retry semantics (SECURITY_SPEC 1.2); numeric limits are measured profile evidence for the tertiary profile, not invented here.
 
 **Policy functions (D2 helper, pure):** `attendanceActivation(flags)`, `attendanceUnit(policy, learnerRegistration)`, `migrationScopeSafe(proposal)`, `sessionVersionValid(session, offering, assignment)`, `signalMayBecomeDecision(signal)`, `batchPublicationOutcome(request, existing)`, `biometricActivationAllowed(prereqs)`, `captureMethodGate(method, approvals)`, `qrResponseAdmissible(challenge, response, learner)`, `nfcSignalAdmissible(batch, reader, card)`.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -222,13 +237,15 @@ Native (Material 3 / Cupertino) lecturer app is the primary surface for roster c
 
 ## Data Model Requirements
 
-Release 1 adds no table. The reconciliation (`BP-BLUEPRINT-0520-001`) must precede any migration: decide whether `attendance_records`/`attendance_entries` become the course-attendance aggregate (adding session, school and evidence concepts) or are left to school attendance with a separate course aggregate, and record that decision. Whichever is chosen, migrations in `supabase/migrations/` must be reversible, enable RLS, and carry `tenant_id` AND `school_id`:
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
+Release 1 adds no table. The reconciliation (`BP-BLUEPRINT-0520-001`) must precede any migration: decide whether `attendance_records`/`attendance_entries` become the course-attendance aggregate (adding session, school and evidence concepts) or are left to school attendance with a separate course aggregate, and record that decision. Whichever is chosen, migrations in `supabase/migrations/` must be reversible, enable RLS, and carry `tenant_id` AND `organization_id`:
 
 | Table | Key rules |
 |-------|-----------|
-| `course_sessions` | `(tenant_id, school_id)`; FK to offering with composite `(tenant_id, school_id, id)`; `starts_at`, `ends_at` `timestamptz`; `local_date` `date`; `timezone`, `calendar_version`; `duration_minutes` generated from the interval (not stored independently); lifecycle `version`; `supersedes_id` |
-| `course_session_batches` | unique `(tenant_id, school_id, idempotency_key)` |
-| `course_attendance` | unique `(session_id, registration_id)`; `state` default `unmarked`; `roster_version`, `policy_version`, `base_version`, `operation_id`; `received_at` set by the database |
+| `course_sessions` | `(tenant_id, organization_id)`; FK to offering with composite `(tenant_id, organization_id, id)`; `starts_at`, `ends_at` `timestamptz`; `local_date` `date`; `timezone`, `calendar_version`; `duration_minutes` generated from the interval (not stored independently); lifecycle `version`; `supersedes_id` |
+| `course_session_batches` | unique `(tenant_id, organization_id, idempotency_key)` |
+| `course_attendance` | unique `(session_id, registration_id)`; `state` default `unmarked`; `roster_version`, `policy_version`, `base_version`, `intent_id`; `received_at` set by the database |
 | `attendance_capture_signals` | append-only; method, risk, outcome; no foreign key that can overwrite `course_attendance` |
 | `attendance_qr_challenges`, `attendance_nfc_readers`, `_cards`, `_batches` | expiry and attestation columns; unique `(reader_id, sequence)` |
 | `attendance_remarks` | purpose class, audience, retention, version |
@@ -259,10 +276,10 @@ Constraints: no stored attendance percentage as a source of truth (derive from n
 | Data budget | Roster payload <= 60 KB for 300 learners (no photos by default); delta sync after first load; QR challenges < 1 KB. |
 | Device and network | Meets the profile budget on a current obtainable low-end Android phone (2-3 GB RAM) over 3G with a 2 s p95 time-to-roster after first install; offline roster preload bounded and versioned. |
 | Scale | Per institution: up to 5,000 learners, 400 concurrent sessions in the peak hour; QR challenge issuance and NFC batch intake rate limited per session. |
-| Availability, RPO, RTO | Commit is authoritative; lost responses reconcile by operation identity; planning RPO per OWNER-OPS-001; capture degrades to manual when other methods fail. |
+| Availability, RPO, RTO | Commit is authoritative; lost responses reconcile by operation identity; planning RPO per OWNER-OPS-001; capture degrades to manual when other methods fail. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Multi-script names, long names, RTL, school-local calendars and time zones; session labels are display text. |
 | Accessibility | WCAG 2.2 AA; screen reader roster navigation; accessible alternative for every capture method. |
-| Retention | Per legal matrix; no defaults. |
+| Retention | Per legal matrix (LB-08); until it exists the lane cannot be enabled. Recommended defaults for the matrix proposal (OPEN, see Dependencies): committed attendance and corrections retained with the academic record; capture signals and QR responses 90 days after the session unless attached to an open correction or appeal; NFC batch raw evidence 90 days; rejected or quarantined evidence 180 days; biometric templates never collected. |
 
 ---
 
@@ -271,7 +288,8 @@ Constraints: no stored attendance percentage as a source of truth (derive from n
 - **Plan-declared production signals (SOURCE-BP-CAND-0517 to -0528):** `capture_signal_rejected`, `roster_conflict`, `accessible_fallback_used`.
 - **Logs:** request id, route template, status, duration, release SHA, opaque ids; no learner names, no signal payloads.
 - **Metrics (bounded labels):** `attendance_commits_total{result}`, `attendance_conflicts_total{kind}`, `capture_signals_total{method,outcome}`, `qr_responses_rejected_total{reason}`, `nfc_batches_quarantined_total`, `session_publication_conflicts_total`, `offline_intents_pending`, `roster_open_seconds`.
-- **Alerts:** conflict-rate spike, rejection-rate spike for a method, quarantined NFC batches, stale pending intents beyond the profile limit.
+- **Alerts:** conflict-rate spike, rejection-rate spike for a method, quarantined NFC batches, stale pending intents beyond the profile limit, denial-rate spike. Recommended starting thresholds until the tertiary profile measures its own (falsifiable: each has a synthetic-fault staging test that must fire it): attendance commit conflict rate > 5% of commits over 15 min; any method rejection rate > 20% over 15 min with >= 20 signals; any NFC batch quarantined (ticket, not page); native pending intent older than 24 h; authorization denials > 50 per operation per 15 min.
+- **Authorization denials:** every denial (wrong tenant, wrong school leaf, wrong offering, missing capability, disabled method) is logged as `attendance.authz_denied{operation, reason_class}` with request id and route template only; never learner, session, card or reader identifiers, and never the request body (CLAUDE.md rule 8). The count feeds a per-operation denial-rate alert.
 - **Audit search:** by session, record, reader and actor.
 - **Runbooks:** revoke a reader or card, reopen a session for correction, reconcile an offline roster, disable a capture method.
 - **Support tooling:** read-only evidence timeline for authorised staff.
@@ -315,7 +333,9 @@ Constraints: no stored attendance percentage as a source of truth (derive from n
 | Risk | Proxy attendance via QR/NFC | One-use, session-bound, risk review, human correction. |
 | Risk | Biometric creep via vendor SDK | Disabled; SDK absent from dependencies; telemetry forbidden. |
 | Risk | Offline queue storing arbitrary writes | Allowlisted operation only (CLAUDE.md rule 6). |
-| Open question | Aggregate reconciliation (extend `attendance_records` or new aggregate) | Engineering decision recorded before any migration. |
+| Open question | Aggregate reconciliation (extend `attendance_records` or new aggregate) | OPEN: engineering lead with domain review, before D3 starts. Recommended default: a separate course-attendance aggregate (`course_sessions` / `course_attendance`) beside the school-day register, because the school-day register is list A in FIRST_SCHOOL_PORTAL_V1 and must not be destabilised by a disabled lane. |
+| Open question | Write boundary: no task in `PRODUCT_DEVELOPMENT_TASKS.json` lists `supabase/migrations/**` or `backend/prisma/schema.prisma`, so the tables in Data Model Requirements cannot be delivered inside the current D3-D5 write ceilings | OPEN: engineering lead (graph lane), before D3. Recommended default: add a migration task for this feature, sequenced after the aggregate reconciliation decision; until then D3 implements only pure policy and denial behaviour. |
+| Open question | Signal and evidence retention periods | OPEN: accountable owner under LB-08 (OWNER-LEGAL-001); recommended defaults listed in Non-Functional Requirements (Retention). |
 | Open question | Is a tertiary profile planned? | Owner, LB-04 reversal, post-launch. |
 
 ---
@@ -415,7 +435,7 @@ Constraints: no stored attendance percentage as a source of truth (derive from n
 - **Copy and microcopy:** plain language at roughly grade 8, active voice, errors say what happened and what to do next ("Reload to see the latest version"), never blame the user, never expose codes or identifiers; destructive actions name the effect and require a typed confirmation where the invariants say so.
 - **Localisation and RTL readiness:** all strings are message keys with ICU plural and date formats; layouts use logical properties (start/end) so RTL scripts work; English is the only enabled locale at release 1 (OWNER-UX-001) and others are candidates, not claims; school-local dates, times and currency formats come from the tenant profile.
 - **Responsive and low bandwidth:** layouts reflow from 360 px; no horizontal page scroll; lists paginate; images are optional; no auto-refresh faster than 60 s; works on a 2-3 GB RAM Android phone over 3G within the data budget.
-- **WCAG 2.2 AA:** keyboard operation and visible focus, screen-reader names and landmarks, `aria-live` for async results, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 24 px (target 44 px), status never by colour alone, reduced-motion respected. Tested with automated axe checks in Vitest/Playwright and a manual keyboard and screen-reader pass recorded as release evidence.
+- **WCAG 2.2 AA:** keyboard operation and visible focus, screen-reader names and landmarks, `aria-live` for async results, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), status never by colour alone, reduced-motion respected. Tested with automated axe checks in Vitest/Playwright and a manual keyboard and screen-reader pass recorded as release evidence.
 
 **Feature-specific:**
 - The roster uses "Unmarked" as an explicit state with a distinct, accessible style; there is no bulk "present" shortcut.
@@ -710,6 +730,10 @@ Complete the Definition of Done. Do not implement behaviour that is not in this 
 - [ ] migrations applied and reversible; OpenAPI + generated clients regenerated through the pinned scripts (`cd backend && npm run swagger:export`), whole diff reviewed
 - [ ] isolation / authorization negative tests pass (wrong tenant, wrong school leaf, wrong resource, stale role rank, revoked grant)
 - [ ] UX states + accessibility verified (loading, empty, error, denied, conflict, offline/online-only); docs and living reference updated
+- [ ] every mutating operation proves idempotency (same key + payload returns the original result; same key + changed payload returns `409 IDEMPOTENCY_CONFLICT`) and every limiter returns `429` under burst with a counter shared across two instances
+- [ ] in a FIRST_SCHOOL_PORTAL_V1 build every `/tertiary/attendance/**` route answers the single registered disabled response before any domain read, and no tertiary screen or navigation entry renders
+- [ ] the static guard (semgrep rule) rejecting literal attendance thresholds/grace constants is added to `.claude/semgrep/brightpath-invariants.yml` and proven by mutation
+- [ ] authorization-denial logs inspected in a test: no learner, session, card or reader identifier and no body appears
 - [ ] graph product completion recorded; release-profile status updated; no claim beyond the Release Status section
 
 ---
@@ -737,6 +761,8 @@ Complete the Definition of Done. Do not implement behaviour that is not in this 
 | Post-launch | Entire lane. |
 
 Allowed claim: none.
+
+**Activation blockers from the register (generated).** 10 of the 10 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -793,3 +819,5 @@ A disabled profile row, release guard or kill switch contains current risk but i
 - Engineering: record the aggregate reconciliation decision; deprecate the stored percentage.
 - Owner: tertiary institution-type decision; any biometric necessity case.
 - Native lane: allowlisted roster intent contract and device measurements.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

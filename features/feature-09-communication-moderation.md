@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Messages, announcements and notices reach only current, authorized recipients through independently admitted channels with truthful per-recipient outcomes, while blocking, reporting, evidence preservation, triage, restriction, appeal, restoration and emergency communication are separate capabilities that no role label, priority flag or provider acceptance can substitute.  
 **Graph tasks:** PRODUCT-D1-BPA-COMMUNICATION-MODERATION (spec) · PRODUCT-D2..D5-BPA-COMMUNICATION-MODERATION (implementation)  
-**Depends on:** [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 15 — Durable Process](feature-15-durable-process.md); [Feature 21 — Identity Relationships](feature-21-identity-relationships.md); [Feature 30 — Principal Capabilities](feature-30-principal-capabilities.md)  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 15 — Durable Process](feature-15-durable-process.md); [Feature 21 — Identity Relationships](feature-21-identity-relationships.md); [Feature 30 — Principal Capabilities](feature-30-principal-capabilities.md)
 **Related:** PRODUCT_SPEC requirements BP-COMMS-BLOCK-001, BP-COMMS-REPORT-001, BP-COMMS-PREFERENCE-001 (parent BP-COMMS-GOV-001), BP-COMMS-PROVIDER-CHANNEL-001, BP-COMMS-READ-ACK-001 (parent BP-COMMS-DELIVERY-001), BP-COMMS-EMERGENCY-001, BP-COMMS-MODERATE/TRIAGE/RESTRICT/APPEAL/RESTORE-001, BP-COMMS-EVIDENCE-PRESERVE-001, BP-COMMS-MESSAGE-LIFECYCLE-001, BP-COMMS-RECIPIENT-LINK-001 and the disclosure, localization, telemetry, verification, voice and WhatsApp controls; BLUEPRINT.md chapter 10 (10.1 to 10.7), 12.6, 12.7, 16.4, 17.7; ADR-003, ADR-005, ADR-007; owner decisions LB-07-COMMS, OWNER-PROVIDER-001, LB-04, LB-06-F15, LB-08; CLAUDE.md rules 3, 7 and 8
 
 ---
@@ -98,6 +98,17 @@
 - **FR-023**: Message and audience acceptance, with its audit and outbox rows, MUST commit durably before dispatch; dispatch workers claim with lease and compare-and-set, use operation-specific retry and reconciliation, and recheck every mutable gate (relationship, preference, quiet hours, budget, entitlement, block, restriction) before the effect.
 - **FR-024**: Every send, block, report, moderation step, preference change and emergency action MUST be authorized by an explicit capability plus current relationship, resource and purpose (never a role label); the legacy `communication_role_permissions` role matrix MUST NOT be the authority.
 - **FR-025**: Rich content MUST pass an allowlisted versioned sanitizer; attachments MUST use the file lifecycle of [Feature 15](feature-15-durable-process.md), never a public or provider URL.
+- **FR-026** (all 21 rows; `BP-GLOBAL-AC-013`): Register applicability differs per row and MUST be honoured: the six atomic rows `BP-COMMS-BLOCK-001`, `BP-COMMS-EMERGENCY-001`, `BP-COMMS-PREFERENCE-001`, `BP-COMMS-PROVIDER-CHANNEL-001`, `BP-COMMS-READ-ACK-001` and `BP-COMMS-REPORT-001` have `BP_GLOBAL_AC_005` (offline/degraded states) and `BP_GLOBAL_AC_006` (school timezone, exact money for channel cost) `PENDING` and every other cell `APPLIES`; the remaining fifteen rows have `BP_GLOBAL_AC_001` to `012` `PENDING` and `013` `APPLIES`. A `PENDING` cell blocks activation of its row; the implementation MUST still meet AC-001 to AC-012 (notably AC-004 one `intent_id` per send/dispatch/moderation step, AC-006 quiet hours evaluated in the school timezone and cost as exact minor units with currency, AC-007 minimised previews, AC-011 signals with owner, threshold and runbook, AC-012 mutation proof) so the LB-06 review can mark them `APPLIES` or `N/A:<decision-receipt-ref>` without rework.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-COMMS-BLOCK-001`, `BP-COMMS-EMERGENCY-001`, `BP-COMMS-PREFERENCE-001`, `BP-COMMS-PROVIDER-CHANNEL-001`, `BP-COMMS-READ-ACK-001`, `BP-COMMS-REPORT-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+| `BP-COMMS-EMAIL-DISCLOSURE-001`, `BP-COMMS-LOCALIZATION-001`, `BP-COMMS-MESSAGE-LIFECYCLE-001`, `BP-COMMS-SMS-DISCLOSURE-001`, `BP-COMMS-TELEMETRY-BOUNDARY-001`, `BP-COMMS-VERIFICATION-001`, `BP-COMMS-VOICE-CONTACT-001`, `BP-COMMS-WHATSAPP-CUSTODY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-COMMS-EVIDENCE-PRESERVE-001`, `BP-COMMS-MODERATE-001`, `BP-COMMS-MODERATION-APPEAL-001`, `BP-COMMS-MODERATION-RESTORE-001`, `BP-COMMS-MODERATION-RESTRICT-001`, `BP-COMMS-MODERATION-TRIAGE-001`, `BP-COMMS-RECIPIENT-LINK-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -208,7 +219,9 @@ All operations are NestJS-only with class-validator DTOs and OpenAPI; mutations 
 
 Rate limits: send 60/min per principal; report 10/min; moderation 60/min; dispatch 10/min; emergency 5/min; preference 30/min. Emergency and every paid channel are separately admitted per profile and absent otherwise.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -220,12 +233,14 @@ Portal under `/portal/communication/*` (React 18 + MUI v7). Native (Material 3) 
 - **Preferences**: per channel and purpose with plain explanation of mandatory notices; changes show effective time and what is suppressed.
 - **Delivery status**: shows Sent, Delivered (only when the provider supports it), Read (only on acknowledgement), Failed, Being confirmed; never "Read" from push or provider acceptance.
 - **Emergency console**: separate route, distinct visual identity, two-person confirmation, cancel and fallback list; accessible, localized templates; no ordinary compose path leads here.
-- **Accessibility**: WCAG 2.2 AA; status by text and icon; live-region announcements for new messages; RTL mirroring tested; focus management in dialogs; touch targets >= 44 px; screen-reader labels for all icon buttons; error messages in plain language.
+- **Accessibility**: WCAG 2.2 AA; status by text and icon; live-region announcements for new messages; RTL mirroring tested; focus management in dialogs; touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception); screen-reader labels for all icon buttons; error messages in plain language.
 - **Performance**: thread lists virtualized beyond 100 rows; no content in the service worker; images/files only through the file lifecycle.
 
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 New tables via `supabase/migrations/YYYYMMDDHHMMSS_*.sql`, each with `tenant_id` and `organization_id`, RLS with `USING` and `WITH CHECK` for non-bypass roles, indexes and a restore path. Existing prototype tables (`messages`, `message_recipients`, `conversations`, `communications`, `communication_role_permissions`, `message_approvals`, `message_opt_ins`, `notifications`) are not extended in place; data is not migrated automatically.
 
@@ -241,7 +256,7 @@ New tables via `supabase/migrations/YYYYMMDDHHMMSS_*.sql`, each with `tenant_id`
 | `comm_moderation_steps` | `case_id`, `kind` (TRIAGE, DECISION, RESTRICTION, APPEAL, OUTCOME, RESTORATION), `actor`, `capability`, `conflict_checked_at`, `reasons` | append-only; `appeal reviewer <> decision actor` |
 | `comm_evidence_holds` | `target_ref`, `purpose`, `legal_hold`, `expires_at`, `content_ref` | blocks purge and destruction by edit/retract |
 | `comm_emergency_incidents` and `comm_emergency_steps` | `authority_refs`, `confirmations`, `exception_reason`, `state`, `after_action_ref` | two confirmations or exception row required |
-| `comm_outbox` / `comm_jobs` | `operation_id`, `generation`, `lease_expires_at` | CAS completion |
+| `comm_outbox` / `comm_jobs` | `effect_id`, `catalogue_operation_id`, `generation`, `lease_expires_at` | CAS completion |
 | `comm_locale_packs` | `language`, `template_key`, `version`, `reviewed_by`, `state` | critical and recovery templates required before enablement |
 
 Money columns (cost) use `Decimal` with currency; verify `@db.Date` versus `@db.Timestamptz` on the correct model before writing a time predicate; JSON is limited to validated provider evidence.
@@ -286,7 +301,7 @@ Provisional targets, frozen from measurement per OWNER-UX-001 (not waivers):
 | Portal budget (2-3 GB RAM Android, 3G-class link) | messaging route code-split <= 80 KB gzip over the shell; virtualized thread; no media preloading; interactive within the frozen LB-24 budget. |
 | Scale | per school 1,500 learners, 150 staff; up to 20,000 messages/day with 1:N audiences; dispatch workers bounded by lease size and provider rate limits; outbox backlog age alerted. |
 | Concurrency | read-ack, block, preference and edit are idempotent and serialize on version; dispatch claims by generation CAS. |
-| Availability, RPO/RTO | RTO 4 h, RPO 24 h (OWNER-OPS-001); message and audience acceptance durable before dispatch; emergency path has a manual fallback independent of app availability. |
+| Availability, RPO/RTO | RTO 4 h, RPO 24 h (OWNER-OPS-001); message and audience acceptance durable before dispatch; emergency path has a manual fallback independent of app availability. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | English first; enabling a language needs complete critical and recovery templates, reviewed by context-competent reviewers, RTL mirroring and fonts (Arabic, Ethiopic, Latin), plural/number/date tests, text scaling, screen-reader semantics and safe fallback; no automatic translation; no embedded phone, currency or payment provider assumptions. |
 | Accessibility | WCAG 2.2 AA; emergency flows additionally support non-visual and low-literacy fallbacks. |
 | Retention | per approved policy; evidence holds and legal hold override expiry; no default period invented. |
@@ -298,7 +313,10 @@ Provisional targets, frozen from measurement per OWNER-UX-001 (not waivers):
 - **Logs** (redacted): operation id, `catalogue_operation_id`, `request_id`, `intent_id`, `effect_id`, tenant, school, channel, state transition, provider outcome code, denial reason category; never bodies, recipient numbers, evidence or provider payload values.
 - **Metrics**: `comm_message_state_total{state}`, `comm_dispatch_state_total{channel,state}`, `comm_outbox_oldest_age_seconds`, `comm_indeterminate_age_seconds`, `comm_suppressed_total{reason}`, `comm_provider_callback_rejected_total{reason}`, `comm_cost_minor_total{currency,channel}`, `moderation_open_age_seconds`, `moderation_conflict_blocked_total`, `emergency_incident_open_seconds`, `comm_denied_total{reason}`; bounded cardinality.
 - **Traces**: send accept, dispatch effect and callback with the operation identity; audit write as child span.
-- **Alerts and SLO**: page on any emergency incident open past the stop condition, on indeterminate operations older than the threshold, on callback signature failures, and on dispatch without durable acceptance (impossible by construction); ticket on outbox age, cost spike per channel and moderation backlog age.
+- **Alerts and SLO** (proposed thresholds, confirmed per communication profile; owner: the on-call role named by OWNER-OPS-001 or its successor):
+  - Page: any emergency incident open past its declared stop condition; any `comm_indeterminate_age_seconds` above 1 hour for a paid channel or 24 hours for email/in-app; `comm_provider_callback_rejected_total` above 5 percent of callbacks or 20 rejections in 15 minutes; any dispatch without durable acceptance (must be zero; impossible by construction, alarmed anyway).
+  - Ticket: `comm_outbox_oldest_age_seconds` above 10 minutes for ordinary messages (2 minutes for an admitted emergency channel); `comm_cost_minor_total` per channel per day above 150 percent of the trailing 7-day median or above the profile's daily budget; `moderation_open_age_seconds` above 2 school days for untriaged reports or above the policy's decision deadline; `comm_denied_total` above 3 times the trailing 7-day hourly median for one tenant (possible enumeration).
+  - Objective: 99.5 percent of in-app send-accept requests per school-hours day succeed or return a typed refusal within the p95 budget below.
 - **Audit**: events listed under Security; moderation case reads are audited by a separate authority.
 - **Runbook**: provider outage and channel degradation; false emergency alert; unreachable recipients (manual fallback); evidence request under legal hold; suspected moderator abuse; mistaken broadcast; cost overrun and budget cutoff.
 - **Support tooling**: support sees operation ids, states and ages, never content or numbers.
@@ -354,6 +372,7 @@ Provisional targets, frozen from measurement per OWNER-UX-001 (not waivers):
 | Moderation policy: categories, reporting duties, appeal bodies, retention | Counsel and school (LB-08, LB-07) | with the legal matrix |
 | Emergency authority holders, alternates, templates and legal basis | School leadership and counsel | before any emergency profile |
 | Consent basis for SMS/email by country | Counsel per country | with country profile evidence |
+| OPEN: alert thresholds and the moderation triage deadline listed under Observability & Operations. Recommended defaults: the values stated there (1 h / 24 h indeterminate age, 10 min outbox age, 2 school days untriaged) | Engineering lead with the safeguarding lead | before the first communication profile |
 
 ---
 
@@ -482,7 +501,7 @@ Communication screens are used by teachers and administrators under time pressur
 | Keyboard operability and visible focus | Vitest + Testing Library keyboard walk; Playwright tab order when e2e exists |
 | Screen reader names, roles, live regions | axe checks in Vitest; manual NVDA and TalkBack pass on the main flow |
 | Contrast and non-color meaning | token contrast table check; status always has text or icon |
-| Touch targets >= 24 px (target 44 px) | component spec assertion; manual check on the selected low-end Android phone |
+| Touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception) | component spec assertion; manual check on the selected low-end Android phone |
 | Text scaling to 200% and reflow at 320 px | Playwright viewport tests |
 | Error identification and recovery | scenario tests assert message text and focus placement |
 
@@ -619,6 +638,7 @@ BLUEPRINT.md chapter 10 (lines 2233 to 2376) defines ordinary communication cont
 *   **When** an abusive report is filed, a conflicted moderator tries to open the case, and an appeal then succeeds
 *   **Then** an abusive report is not a finding
 *   **And** conflicted moderators cannot access the case, subject/reporter data stays minimized, and successful appeal restores the appropriate version without deleting held evidence
+*   **And** "the appropriate version" is tested as: the most recent message version that the upheld appeal outcome names, projected through the current audience and purpose rules (FR-009); a version the outcome does not name, or an audience the current rules exclude, is not restored
 
 #### Scenario: BP-BLUEPRINT-0479-R01-AC-001: Mark a message high priority and attempt emergency broadcast
 *   **Covers:** `BP-COMMS-BLOCK-001` / `BP-BLUEPRINT-0479-R01-AC-001` (owner BP-COMMS-BLOCK-001)
@@ -648,6 +668,7 @@ BLUEPRINT.md chapter 10 (lines 2233 to 2376) defines ordinary communication cont
 *   **When** an abusive report is filed, a conflicted moderator tries to open the case, and an appeal then succeeds
 *   **Then** an abusive report is not a finding
 *   **And** conflicted moderators cannot access the case, subject/reporter data stays minimized, and successful appeal restores the appropriate version without deleting held evidence
+*   **And** "the appropriate version" is tested as: the most recent message version that the upheld appeal outcome names, projected through the current audience and purpose rules (FR-009); a version the outcome does not name, or an audience the current rules exclude, is not restored
 
 #### Scenario: BP-BLUEPRINT-0479-R02-AC-001: Mark a message high priority and attempt emergency broadcast
 *   **Covers:** `BP-COMMS-REPORT-001` / `BP-BLUEPRINT-0479-R02-AC-001` (owner BP-COMMS-REPORT-001)
@@ -1320,6 +1341,8 @@ Do not authorize by role; do not map read to delivered; do not persist or log re
 | Waiting on owner decisions | LB-07-COMMS follow-up for a communication profile, OWNER-PROVIDER-001 (per-country providers), LB-08 (consent basis, moderation policy, retention), emergency authority and legal basis | |
 | Post-launch | Per-channel profile increments; emergency workflow last | Each channel needs its own provider, legal, privacy, accessibility, cost and outcome evidence. |
 
+**Activation blockers from the register (generated).** 21 of the 21 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ---
 
 ## Masterpiece Conformance
@@ -1390,7 +1413,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 | VERIFIED | All 270 anchors green on the exact tree through the canonical backend battery; state-machine and callback-ordering suites pass; mutation proofs recorded. |
 | CODE-CONVERGED | Frozen zero anchor plus two fresh-process repeats with no finding in communication, messages and notifications code. |
 | RELEASE-READY | For a communication profile only: provider contracts and sandbox isolation, counsel consent basis, moderation policy and emergency authority named, signed profile listing the admitted operations, accessibility evidence for each enabled language. Not achievable under FIRST_SCHOOL_PORTAL_V1. |
-| PRODUCTION-COMPLETE | Deployed under a communication profile; send, delivery-state, moderation and emergency journeys healthy through the observation window; outbox age, indeterminate age and cost signals owned by the on-call role. Not applicable to the first profile. |
+| PRODUCTION-COMPLETE | Deployed under a communication profile; send, delivery-state, moderation and emergency journeys healthy through an observation window of at least 28 days from that profile's activation (the OWNER-OPS-001 convention) with zero read states set without acknowledgement, zero blind resends and every `PENDING` cell of FR-026 settled; outbox age, indeterminate age and cost signals owned by the on-call role. Not applicable to the first profile. |
 
 **Owned follow-ups (nothing is `FIXED-NOT-LIVE` without a named owner action)**
 
@@ -1398,3 +1421,5 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - Owner: select channels and providers for the first communication profile and sign provider agreements (OWNER-PROVIDER-001 follow-up); no SMS, WhatsApp or push provider exists in V1.
 - School leadership and counsel: name emergency authorities, alternates, templates and legal basis before any emergency profile.
 - Product owner: schedule the communication profile after FIRST_SCHOOL_PORTAL_V1; until then no communication success path is claimed.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

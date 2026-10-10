@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Before any specialist department outcome can be admitted, its atomic row must carry an explicit applicability decision and independent adverse-case evidence; a blanket production denial is never accepted as proof that a valid success path works.  
 **Graph tasks:** PRODUCT-D1-BPA-DEPARTMENT-ACCEPTANCE (spec) · PRODUCT-D2..D5-BPA-DEPARTMENT-ACCEPTANCE (implementation)  
-**Depends on:** [Feature 13 — Department Policy](feature-13-department-policy.md); [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 15 — Durable Process](feature-15-durable-process.md)  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): graph edges (from `PRODUCT_DEVELOPMENT_TASKS.json` `requires`): [Feature 15 — Durable Process](feature-15-durable-process.md) (PRODUCT-D3-BPA-DURABLE-PROCESS) and [Feature 26 — Native Session Custody](feature-26-native-session-custody.md) (PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY: audit atomicity and the legal/data-class matrix), plus GRAPH-SETUP and BLUEPRINT-SEMANTICS; informational inputs without a graph edge: [Feature 13 — Department Policy](feature-13-department-policy.md), [Feature 14 — Domain Persistence](feature-14-domain-persistence.md)
 **Related:** PRODUCT_SPEC requirement BP-BLUEPRINT-0171-001 (source candidate BP-CAND-0171); BLUEPRINT.md 5.3 "Evidence required before activation"; PLATFORM_INVARIANTS_SPEC (INV-VERIFY clauses); ADR-007; verification battery `docs/audit/VERIFICATION.md`; sibling [Feature 13 — Department Policy](feature-13-department-policy.md)
 
 ---
@@ -37,6 +37,16 @@
 - **FR-002**: The acceptance validator MUST classify every department row as `EVIDENCED`, `APPLICABILITY_PENDING` or `REJECTED` and MUST list each missing evidence category by name; a row with any pending category MUST NOT be admitted to a release profile.
 - **FR-003**: Adverse cases MUST cover, at minimum: wrong tenant, sibling school, wrong resource or relationship, role-title confusion, stale or revoked authority, duplicate or concurrent transition, offline restart or conflict where enabled, sensitive-field disclosure, file/provider/money failure, correction or appeal, retention or deletion, and rehearsed manual recovery (BLUEPRINT.md 5.3).
 - **FR-004**: A success-path proof and an adverse-case proof MUST be separate artifacts; a denial test cannot satisfy the success-path obligation, and vice versa.
+- **FR-005**: The validator MUST receive the implementation author of each row as an input (`DepartmentAtomicRow.implementation_authors`, taken from the commit/receipt identities of the D3/D4 change, never from a free-text field) and MUST mark any evidence item whose author is in that set `NOT_INDEPENDENT`; a row whose only evidence for a category is `NOT_INDEPENDENT` stays `APPLICABILITY_PENDING` for that category.
+- **FR-006**: The required adverse-category list and the verdict rule MUST be owned by one normative clause in `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` (a `NEW-CLAUSE`, id assigned when written, in the `INV-VERIFY` family) written before or in the same commit as the D2 helper; the helper exports the list as a frozen constant whose JSDoc cites that clause id, and any gate that runs the validator cites the clause (gate [41], no gate without a clause).
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0171-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -86,7 +96,7 @@ This gate handles specification and test metadata, not school data, but the modu
 
 ## Key Entities
 
-- **DepartmentAtomicRow**: a future specialist outcome identified by requirement id and `catalogue_operation_id`.
+- **DepartmentAtomicRow**: a future specialist outcome identified by requirement id and `catalogue_operation_id`, with `implementation_authors` (commit/receipt identities of its D3/D4 change) and `target_profile` (the release profile it is proposed for, or none).
 - **ApplicabilityRow**: per global criterion decision `APPLIES | NOT_APPLICABLE | PENDING`, with a receipt reference for `NOT_APPLICABLE`.
 - **AdverseCaseCategory**: one of the required categories (wrong tenant, sibling school, resource/relationship, role-title confusion, stale or revoked authority, duplicate or concurrent transition, offline restart or conflict, sensitive disclosure, file/provider/money failure, correction or appeal, retention or deletion, manual recovery).
 - **EvidenceItem**: `{category, test anchor, digest, author, independence flag, success_or_adverse}`.
@@ -100,21 +110,25 @@ No public HTTP endpoint. The contract is an internal pure function and CI comman
 
 | Surface | Contract |
 |---------|----------|
-| `assertDepartmentAcceptance(rows: DepartmentAtomicRow[], evidence: EvidenceItem[], register: ApplicabilityRow[]): AcceptanceVerdict[]` in `backend/src/common/graph-department-acceptance-policy-helper.ts` | Deterministic, side-effect free, no network or database access; throws only on malformed input (typed `ValidationError`). |
+| `assertDepartmentAcceptance(rows: DepartmentAtomicRow[], evidence: EvidenceItem[], register: ApplicabilityRow[]): AcceptanceVerdict[]` in `backend/src/common/graph-department-acceptance-policy-helper.ts` (new file, declared D2 write path) | Deterministic, side-effect free, no network or database access. Incomplete evidence is never an exception: it is returned as a verdict with reason codes. Malformed input (unknown category, duplicate row key, wildcard or family-level id, missing receipt reference field) throws a `DomainException` with a registered `ErrorCode` (`VALIDATION.DEPARTMENT_ACCEPTANCE.MALFORMED_INPUT`) and the offending row key, never partial output. |
 | CI invocation | A script wrapper prints the verdict table and exits non-zero if any row targeted for admission is not `EVIDENCED`. |
 | OpenAPI | Unchanged. If a future operator report is wanted, it is a separate operation with its own AC. |
 
-Idempotency is inherent (pure). Error codes are typed (`MISSING_APPLICABILITY`, `DENIAL_ONLY_EVIDENCE`, `MISSING_ADVERSE_CATEGORY`, `STALE_EVIDENCE`, `NOT_INDEPENDENT`). Pagination does not apply to the function; any rendered report is capped at 100 rows per page.
+Idempotency is inherent (pure). Verdict reason codes (returned in `AcceptanceVerdict.reasons`, not thrown) are a closed enum: `MISSING_APPLICABILITY`, `NOT_APPLICABLE_WITHOUT_RECEIPT`, `DENIAL_ONLY_EVIDENCE`, `MISSING_SUCCESS_PATH`, `MISSING_ADVERSE_CATEGORY`, `STALE_EVIDENCE`, `NOT_INDEPENDENT`. Pagination does not apply to the function; any rendered report is capped at 100 rows per page.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
-No portal or native screen. The only human interface is the CI/review report (plain text table) that lists each row, its verdict and the missing categories in plain language. The existing portal departments screen is untouched by this feature.
+No portal or native screen. The only human interface is the CI/review report (plain text table) that lists each row, its verdict and the missing categories in plain language. The existing portal departments screen is untouched by this feature. Report states that MUST exist: no rows targeted ("No department row is proposed for admission; nothing to check."), all evidenced, some pending/rejected (one line per missing category), malformed input (one typed error naming the row key; no verdict table printed).
 
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 No database table. The evidence matrix is version-controlled data:
 
@@ -154,9 +168,9 @@ No database table. The evidence matrix is version-controlled data:
 
 ## Observability & Operations
 
-- **Logs**: the CI job prints one structured line per row (`operation_id`, verdict, missing categories) without test source text.
+- **Logs**: the CI job prints one structured line per row (`catalogue_operation_id`, verdict, missing categories) without test source text.
 - **Metrics**: counts per verdict and per missing category are written to the run summary, to track whether the same category is repeatedly missing.
-- **Alerts**: the gate failing on `main` for an admitted row blocks promotion (no paging; ticket).
+- **Alerts**: the gate failing on `dev` or `main` for any row with `target_profile` set blocks the `dev` -> `main` promotion PR (required status check; no paging); a row that was `EVIDENCED` and becomes `APPLICABILITY_PENDING` through a stale digest opens a ticket for the release-authority lane within the same CI run.
 - **Audit**: verdict history is part of the retained run evidence.
 - **Runbook**: "A category was added to the required list" (re-run, expect mass pending); "Evidence digest changed" (re-review).
 - **Support tooling**: none; this is an engineering control.
@@ -178,7 +192,7 @@ No database table. The evidence matrix is version-controlled data:
 
 ## Rollout, Migration & Feature Flags
 
-- **Gating**: purely additive CI gate; it runs in report-only mode for one cycle, then becomes blocking for any row targeted for admission.
+- **Gating**: purely additive CI gate; it runs in report-only mode until the first department row is proposed for a release profile (`target_profile` set), and is blocking from that commit onward for every row with `target_profile` set; switching modes is a reviewed commit that cites the owning clause.
 - **Migration**: none (no schema); no backfill.
 - **Import**: existing rows start as `APPLICABILITY_PENDING` for every unmet category; no automatic upgrade to `EVIDENCED`.
 - **Flag and kill switch**: report-only versus blocking is a CI configuration, changed by a reviewed commit; there is no production flag.
@@ -200,6 +214,8 @@ No database table. The evidence matrix is version-controlled data:
 |---------------|-------|-----|
 | Who is the independent reviewer set for evidence (LB-06-K14 treats shared parent sessions as non-independent)? | Product owner | before the first family profile |
 | Which categories become `NOT_APPLICABLE` receipt groups for an online-only profile? | Product owner (LB-06-K11 receipt groups) | with the LB-06 subset review |
+| OPEN: the owning clause (FR-006) lives in `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`, which is not a declared write path of D2-D5; who writes it? | Engineering lead (write-path reconciliation, same item as Blueprint Reconciliation C5) | before D2 starts. Recommended default: the D1 specification change adds the `NEW-CLAUSE` text (D1 already owns specification documents), and D2 cites its id |
+| OPEN: does `NOT_INDEPENDENT` compare individual identities only, or also agent sessions sharing a parent (LB-06-K14)? | Product owner | before the first family profile. Recommended default: treat any evidence produced in the same agent session tree or by the same human as the implementation as `NOT_INDEPENDENT` |
 
 ---
 
@@ -211,11 +227,18 @@ Test pyramid for this feature. Every acceptance criterion has at least one execu
 |-------|--------------------|-------|-----------------|
 | Unit | D2 helper: the acceptance validator (verdicts, typed errors, determinism, required-category list); fixtures for incomplete rows; register parser. | D2 policy-helper spec; DTO specs; pure helpers | `pnpm --filter backend test -- <file>` |
 | Integration (real PostgreSQL) | The departments service tests are the exemplar adverse seeds executed against real PostgreSQL in the canonical run; the validator itself touches no database. | D3 service specs plus the Docker-backed canonical run | `node scripts/canonical-backend-verification.mjs run` |
-| Contract (OpenAPI / generated clients) | Every new or changed operation appears in `backend/openapi.json`; the TypeScript and Dart projections regenerate with no unexplained diff; a DTO change without regeneration fails. | `backend/openapi.json`, `packages/shared`, `packages/dart-sdk` | `npm run swagger:export` and the `openapi-freshness` CI gate |
+| Contract (OpenAPI / generated clients) | No operation is added or changed, so `backend/openapi.json` and the generated projections MUST show a zero diff after export; any diff fails the feature. | `backend/openapi.json`, `packages/shared`, `packages/dart-sdk` | `npm run swagger:export` and the `openapi-freshness` CI gate (expected: no change) |
 | End-to-end (Playwright) | Not applicable: development-time gate with no user journey. | `apps/portal/e2e` (only when the operation is enabled in a profile) | `pnpm --filter @brightpath/portal exec playwright test --project=chromium <spec>` |
 | Device (Flutter integration) | Not applicable: no native surface. | `apps/flutter/integration_test` | `cd apps/flutter && flutter test integration_test` |
 | Load / performance | Validator over the full register under 2 s; two fresh-process runs byte-identical; no k6 load test. | k6 scripts under `k6/` or `load-tests/` | `k6 run <script>`; thresholds frozen from LB-24 measurement |
 | Security (authz, IDOR, isolation negatives) | Evidence laundering fixtures (denial-only, stale digest, self-authored, wildcard family-level rows) must be rejected; reports leak ids and category names only. | D5 acceptance spec plus D3/D4 negative cases | canonical backend run; pentest profile on a non-production target only |
+
+**What each implementation anchor must prove (so a D3/D4 anchor cannot be satisfied by an unrelated departments test)**
+
+- D2 (`graph-department-acceptance-policy-helper.spec.ts`): fixture rows for each reason code produce exactly that verdict and reason; the complete fixture is `EVIDENCED`; output is deep-equal across two invocations with shuffled input order.
+- D3 (`departments.service.spec.ts`): the departments module is expressed as one exemplar `DepartmentAtomicRow` whose evidence manifest (a typed constant in the spec listing the existing and newly added service-level test titles per category) is passed through `assertDepartmentAcceptance`; with the manifest limited to the legacy tests the verdict is `APPLICABILITY_PENDING` naming at least `sibling school`, `stale or revoked authority` and `duplicate or concurrent transition`; the task adds those service-level adverse tests (two tenants, two sibling leaves, real PostgreSQL in the canonical run) and the verdict for the service-level categories then clears. Removing any one added test from the manifest re-opens exactly its category.
+- D4 (`departments.controller.spec.ts`): the same manifest extended with controller-level cases (wrong tenant and unknown id answer the same body, role-title confusion is denied, a denial-only manifest is `DENIAL_ONLY_EVIDENCE`) produces the named verdicts; a manifest with only `403/404` tests is never `EVIDENCED`.
+- D5 (`graph-department-acceptance-acceptance.spec.ts`): end-to-end over a register fixture with every reason code plus the complete row; the mutation targets below each fail it.
 
 **Coverage and mutation expectations**
 
@@ -307,18 +330,16 @@ There is no end-user interface. The human-facing artifact is the CI/review repor
 **Localisation, responsive and low-bandwidth**
 
 - English is the only enabled UI language in the first profile (OWNER-UX-001); strings live in translation keys so that additional locales (including right-to-left Arabic with mirrored layout, Ethiopic and Latin font coverage, plural/number/date formats) are added only with human review (BLUEPRINT.md 12.3). Text expansion of 40% must not clip.
-- Responsive from a 360 px phone width to desktop; route-level code splitting; no image or font beyond the shell; list views paginate at 25; the service worker is off for the first profile so no content is cached on the device.
+- Not applicable to a CI text report beyond: the report is ASCII/UTF-8 plain text, sorted, and readable in a terminal and in a pull-request comment; no portal route, chunk or service-worker change is made.
 
 **WCAG 2.2 AA verification** (how each is tested)
 
 | Check | How |
 |-------|-----|
-| Keyboard operability and visible focus | Vitest + Testing Library keyboard walk; Playwright tab order when e2e exists |
-| Screen reader names, roles, live regions | axe checks in Vitest; manual NVDA and TalkBack pass on the main flow |
-| Contrast and non-color meaning | token contrast table check; status always has text or icon |
-| Touch targets >= 24 px (target 44 px) | component spec assertion; manual check on the selected low-end Android phone |
-| Text scaling to 200% and reflow at 320 px | Playwright viewport tests |
-| Error identification and recovery | scenario tests assert message text and focus placement |
+| Keyboard operability, focus, touch targets, reflow, screen-reader roles | Not applicable: this feature ships no interactive UI (no portal, native or PWA change), so no Vitest/axe/TalkBack evidence is required or claimed. |
+| Non-color meaning | D2 test asserts every verdict line carries the verdict word and reason code as text (no ANSI colour required to understand it). |
+| Error identification and recovery | D2 test asserts each reason code renders the registered copy below, naming the missing category and the next action. |
+| Plain-text readability in a PR comment | D5 test asserts the report is a Markdown table with a header row and no line longer than the table row itself (no wrapped prose inside cells). |
 
 ---
 
@@ -342,7 +363,7 @@ Updated in the same change set (a feature is not done while any item is stale):
 - `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`: the clause that owns the required-category list and cites the gate.
 - `docs/audit/VERIFICATION.md`: add the validator command to the verification battery.
 - `docs/architecture/PREFLIGHT_CHECKLIST.md`: reference the acceptance gate for department phases.
-- `backend/openapi.json` and the Swagger summaries/descriptions for every operation; error codes listed per operation.
+- `backend/openapi.json`: unchanged (no operation); the new `ErrorCode` entry `VALIDATION.DEPARTMENT_ACCEPTANCE.MALFORMED_INPUT` is registered in the shared error-code catalogue.
 - Release notes entry that states the profile status truthfully (disabled/absent versus enabled) and never claims capability the profile does not enable.
 
 ---
@@ -421,9 +442,9 @@ Run the canonical backend verification and prove each rule by mutation (revert, 
 ## Definition of Done
 
 - [ ] every anchor implemented and passing in its canonical check
-- [ ] migrations applied and reversible; OpenAPI + generated clients regenerated
-- [ ] isolation / authorization negative tests pass
-- [ ] UX states + accessibility verified; docs and living reference updated
+- [ ] no migration (N/A, recorded); `swagger:export` produces a zero diff and the `openapi-freshness` gate is green
+- [ ] isolation / authorization negative tests pass (two tenants and two sibling leaves in the D3/D4 departments adverse cases)
+- [ ] report states (no rows, evidenced, pending/rejected, malformed) verified by the D2/D5 anchors; no interactive UI, so no WCAG UI evidence is claimed; docs and living reference updated
 - [ ] graph product completion recorded; release-profile status updated
 - [ ] the validator reports every missing category by name and is byte-identical across two fresh-process runs
 - [ ] a denial-only fixture is rejected; a complete fixture is accepted
@@ -450,6 +471,8 @@ Run the canonical backend verification and prove each rule by mutation (revert, 
 | Department family operations | Disabled and absent | The gate has nothing to admit in V1; its first use is the first specialist profile. |
 | Waiting on owner decisions | LB-06 subset review and receipt groups (K11); independence rule (K14) | The gate's own approval follows the same path. |
 | Post-launch | Becomes blocking for each family row at admission time | Per-row evidence recorded in the retained run directory. |
+
+**Activation blockers from the register (generated).** 1 of the 1 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -505,3 +528,5 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 
 - Owner: appoint independent reviewers and the receipt groups for N/A categories (LB-06-K11, LB-06-K14).
 - Release-authority lane: connect the validator verdict to the ADR-007 admission step when ADR-007 is accepted.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

@@ -121,7 +121,11 @@
   ],
   "PRODUCT-D5-BPA-OFFLINE-BOUNDARIES": [
    "apps/flutter/integration_test/native_offline_boundary_test.dart",
-   "apps/portal/e2e/pwa-offline-boundary.spec.ts"
+   "apps/portal/e2e/pwa-offline-boundary.spec.ts",
+   "backend/src/common/graph-offline-boundaries-acceptance.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-OFFLINE-BOUNDARIES": [
+   "backend/src/common/graph-offline-boundaries-policy-helper.spec.ts"
   ]
  }
 }

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Replace "sync any table" with a closed, typed operation catalogue: every offline promise names its exact journey and loss boundary, every executable operation has one catalogue identity that a signed, validated release manifest must admit, and a minimal trusted bootstrap keeps working when everything else is unavailable  
 **Graph tasks:** PRODUCT-D1-BPA-TYPED-OFFLINE (spec) · PRODUCT-D2..D5-BPA-TYPED-OFFLINE (implementation)  
-**Depends on:** [Feature 35 — Surface Contracts](feature-35-surface-contracts.md) (artifact identity and client-contract projections); ADR-007 acceptance (TRUST-R1/R2) gates activation; [Feature 34 — Session Custody](feature-34-session-custody.md) for the credential-channel dimension  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); [feature-57](feature-57-api-sync.md) `PRODUCT-D3-BPB-API-SYNC` (before this feature's D4/D5); [feature-73](feature-73-provider-custody.md) `PRODUCT-D3-BPB-PROVIDER-CUSTODY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 01, 02, 05, 14, 15, 18, 19, 21, 30, 31, 36, 37, 42, 52, 73. Functional context (informative, not graph edges): [Feature 35 — Surface Contracts](feature-35-surface-contracts.md) (artifact identity and client-contract projections); ADR-007 acceptance (TRUST-R1/R2) gates activation; [Feature 34 — Session Custody](feature-34-session-custody.md) for the credential-channel dimension
 **Related:** PRODUCT_SPEC BP-BLUEPRINT-0017-001, BP-RELEASE-MANIFEST-001, BP-RELEASE-OPERATIONS-001, BP-RELEASE-TCB-001 (parents BP-RELEASE-ACTIVATION-001, BP-RELEASE-MANIFEST-001); ADR-007 (sections 3, 4, 7, 9; A1-A7); BLUEPRINT.md 1.5, 2.11, 14.2; OFFLINE_SYNC.md; owner decisions LB-18, J-C23, OWNER-API-001, LB-10-D10-1..D10-9, J-C02, J-C11; CLAUDE.md rule 6; release profile FIRST_SCHOOL_PORTAL_V1 sections 3, 6 and 10
 
 ---
@@ -69,6 +69,17 @@
 - **FR-011** (BP-RELEASE-TCB-001): The minimal bootstrap/meta-control trusted computing base (schema validator, signature/key-registry reader, monotonic admission-state store, atomic activator, operation gate, exact-artifact identity probe, clock/effective-window source, durable audit and disable path) MUST be content-addressed and independently admitted by a boot policy that does not depend circularly on the manifest it is deciding.
 - **FR-012** (BP-RELEASE-TCB-001): Bootstrap, health, version-policy, lead, authentication, callback, reconciliation and emergency-disable routes MUST NOT be implicitly public or exempt; each has an explicit catalogue class and least-privilege boot/admission rule.
 - **FR-013** (BP-RELEASE-TCB-001): If the key registry, clock, state store or audit receipt is unavailable or inconsistent, new activation MUST fail closed while already-initiated reconciliation and the approved containment path remain possible; an unknown key, insufficient quorum or older monotonic generation MUST deny activation.
+- **FR-014** (all four rows; `BP-GLOBAL-AC-013`): Register applicability differs per row and MUST be honoured: `BP-BLUEPRINT-0017-001` has `BP_GLOBAL_AC_001` to `012` `PENDING`; `BP-RELEASE-MANIFEST-001`, `BP-RELEASE-OPERATIONS-001` and `BP-RELEASE-TCB-001` have `BP_GLOBAL_AC_001` to `006`, `008` and `009` `PENDING` and `007`, `010`, `011`, `012`, `013` `APPLIES`. The `APPLIES` cells are binding now: AC-007 (minimised, redacted manifest and receipt data), AC-010 (mixed-version coexistence, rollback and feature-disable paths rehearsed against the real topology), AC-011 (signals with owner, threshold and runbook) and AC-012 (mutation proof; content-addressed production build). Each `PENDING` cell blocks activation of its row until the LB-06 review records `APPLIES` or `N/A:<decision-receipt-ref>`.
+- **FR-015** (BP-RELEASE-MANIFEST-001, BP-RELEASE-TCB-001): Release-control operations (manifest admission, activation, emergency disable, rollback) MUST be operator-only catalogue operations bound to the BFF session credential channel (ADR-007-A7), rate-limited on the shared `short` throttler tier, idempotent by `intent_id` with a `ZERO_OR_ONE` effect class, and audited atomically; the emergency disable MUST stay available when the throttler store, key registry or manifest store is unavailable (pre-admitted local policy).
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0017-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-RELEASE-MANIFEST-001`, `BP-RELEASE-OPERATIONS-001`, `BP-RELEASE-TCB-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
 
 ---
 
@@ -112,7 +123,7 @@ Catalogue and manifest records are control-plane data (closed catalogue class, n
 | **Read scope** | Offline pull datasets are partitioned by principal, tenant, leaf school, dataset and schema/profile version; the server filters by the caller's scope and the partition. |
 | **Write scope** | Every typed operation revalidates authority at effect time (not only at queue time) with explicit tenant plus school/resource predicates. |
 | **Cross-tenant** | Foreign tenant/school ids return 404 and never reveal existence; the existing sync authorization (`sync-upsert-authz`, `sync-delete-authz`, `sync-tenant-scope.helper`) remains the floor. |
-| **Implementation** | Verdict logic lives in `backend/src/common/graph-typed-offline-policy-helper.ts` (non-activating); the sync/offline controllers call it. |
+| **Implementation** | Verdict logic lives in the new file `backend/src/common/graph-typed-offline-policy-helper.ts` (created by D2 with its spec; non-activating); the sync/offline controllers call it. The D3 contract tests are new files declared in the anchor `new_paths`: `scripts/check-release-operation-catalogue.test.mjs`, `scripts/check-release-manifest-validation.test.mjs`, `scripts/check-release-tcb.test.mjs`, `apps/flutter/test/offline/offline_envelope_contract_test.dart` and `apps/flutter/test/offline/revoked_entitlement_replay_test.dart` (the `apps/flutter/test/offline/` directory does not exist yet). |
 
 ---
 
@@ -140,9 +151,11 @@ Existing generic routes are inventoried and then mapped or denied; typed replace
 | `GET` | `/sync/conflicts/:table/:id` | Reconciliation read; remains available under TCB fault |
 | `GET/POST` | `/lms/offline/packs`, `/lms/pwa/install` | Inventory; mapped or denied |
 
-Conventions: validated DTOs; lists <= 100; typed error envelope with registered codes (for example `RELEASE_AUTHORITY_UNAVAILABLE` 503, `SYNC_CONFLICT` 409, `OPERATION_NOT_ENABLED`); mutation effect class declared `NONE`, `ZERO_OR_ONE` or a finite bounded graph (OWNER-API-001); rate limits on public and authentication classes; authorization predicate = operation entry + principal capability + tenant/school/resource relationship + effect-time revalidation.
+Conventions: validated DTOs; lists <= 100; typed error envelope with registered codes (for example `RELEASE_AUTHORITY_UNAVAILABLE` 503, `SYNC_CONFLICT` 409, `RELEASE.OPERATION.DISABLED`); mutation effect class declared `NONE`, `ZERO_OR_ONE` or a finite bounded graph (OWNER-API-001); rate limits on public and authentication classes; authorization predicate = operation entry + principal capability + tenant/school/resource relationship + effect-time revalidation.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -156,6 +169,8 @@ No new screen. Behavior of existing screens:
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Control-plane via `supabase/migrations/` (RLS on, append-only, no tenant_id):
 - `release_operation_catalogue` (catalogue_operation_id PK, artifact_member, requirement_id, acceptance_ids, scope_kind, data_class, effect_class, authn_class, dependencies, gates, audit_policy, recovery_path, digest).
@@ -188,7 +203,7 @@ Client (Flutter): Drift/SQLite tables partitioned by principal, tenant, school, 
 | Scale | Roughly 1,800 operation nodes in the source inventory; the first release compiles only its release set and dependency closure (ADR-007-A2). |
 | Device | Outbox replay measured on the named 2-3 GB Android phone over a 3G profile; foreground/manual recovery path always available. |
 | Data budget | Per-journey item/byte limits are part of the envelope; sync pull uses incremental cursors with an overlap margin and tombstones. |
-| Availability / RPO / RTO | Failing closed is the availability stance; RPO for unsynced device data is device-loss bounded and stated; platform RPO 24 h / RTO 4 h. |
+| Availability / RPO / RTO | Failing closed is the availability stance; RPO for unsynced device data is device-loss bounded and stated; platform RPO 24 h / RTO 4 h. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Typed error messages are keys with localisable text; English at launch. |
 | Accessibility | Offline and conflict states announced and keyboard reachable. |
 | Retention | Receipts and manifests are retained as release evidence; queued intents are purged or exported on logout per policy. |
@@ -199,7 +214,7 @@ Client (Flutter): Drift/SQLite tables partitioned by principal, tenant, school, 
 
 - **Metrics** (no tenant labels): `operation_gate_denied_total{class,reason}`, `catalogue_unmapped_binding_total`, `manifest_admission_total{result}`, `tcb_fault_total{component}`, `outbox_pending_age_seconds`, `outbox_conflict_total`, `revocation_denied_before_effect_total`.
 - **Logs/traces**: redacted; operation id and reason, never payload.
-- **Alerts / SLO**: page on any unmapped binding in a production-candidate build, on TCB fault, on a growing `indeterminate` outbox, on any generic-sync write reaching the service.
+- **Alerts / SLO** (owner and on-call per OWNER-OPS-001): block the build and page on any `catalogue_unmapped_binding_total` > 0 in a production-candidate build; page on any `tcb_fault_total` increment; page on any generic-sync write reaching the service (must be zero); when native offline journeys exist, warn when any `indeterminate` outbox item is older than 24 hours or `outbox_pending_age_seconds` p95 exceeds the journey envelope's declared freshness bound, and page when indeterminate items grow for 3 consecutive hours; `revocation_denied_before_effect_total` is reviewed weekly and any effect after revocation is an incident.
 - **Audit**: transactional with the transition (BP-AUDIT-ATOMICITY-001).
 - **Runbooks**: "emergency disable", "manifest rollback", "key registry unreachable", "indeterminate outbox", "queued intent after revocation".
 - **Support tooling**: operator catalogue viewer and receipt verifier; no payload viewer.
@@ -272,7 +287,7 @@ Client (Flutter): Drift/SQLite tables partitioned by principal, tenant, school, 
 
 ## DevSecOps & Supply Chain
 
-**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
+**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
 
 **STRIDE:** Spoofing - signed manifests and provider authentication; Tampering - digests, monotonic generation, content-addressed TCB; Repudiation - transition receipts; Information disclosure - payload-free logs, partitioned local stores; Denial of service - fail closed with preserved disable path, bounded queues; Elevation - no self-chosen root, no wildcard authority.
 **ASVS/API Top 10:** ASVS V1/V4 (architecture, access control), V13 (API); API1 (BOLA), API5 (function-level authz), API9 (improper inventory - the catalogue is the inventory), API10 (unsafe consumption of providers).
@@ -291,12 +306,12 @@ Client (Flutter): Drift/SQLite tables partitioned by principal, tenant, school, 
 
 ## UX Content, Design System & Accessibility
 
-- **Copy:** "You are offline. This change is saved on this device and will upload when you are online." / "This action is no longer allowed for your account. Your draft is kept; contact your administrator." / "We could not confirm the result. We are checking it; do not enter it again."
+- **Copy:** portal (FIRST_SCHOOL_PORTAL_V1, online-only): "You are offline. Nothing was saved. Unsaved input on this device will be lost." Native only, when a profile admits that journey's envelope: "You are offline. This change is saved on this device and will upload when you are online." (the portal MUST NEVER show this native wording) / "This action is no longer allowed for your account. Your draft is kept; contact your administrator." / "We could not confirm the result. We are checking it; do not enter it again."
 - **Components:** MUI v7 `Alert` with icon and text; Material 3 banners and list tiles on native; status never conveyed by colour alone.
 - **Navigation:** only enabled operations appear; a deep link to a disabled operation lands on a neutral "not available" page.
 - **Localisation/RTL:** error keys localisable; layouts mirror; English at launch.
 - **Low-bandwidth:** incremental pulls, small payloads, no auto-download of large packs on mobile data without consent.
-- **WCAG 2.2 AA:** live-region announcements for state changes, keyboard focus return after conflict dialogs, 4.5:1 contrast, 24 px/48 dp targets; tested with axe, keyboard-only runs and TalkBack.
+- **WCAG 2.2 AA:** live-region announcements for state changes, keyboard focus return after conflict dialogs, 4.5:1 contrast, 48 x 48 CSS px / 48 dp targets (24 px only as a recorded exception); tested with axe, keyboard-only runs and TalkBack.
 
 ---
 
@@ -618,7 +633,7 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 - [ ] catalogue totality proven by deleting one mapping per operation class (build fails) and restoring it
 - [ ] generic sync routes mapped to typed operations or denied; portal queue and stale service worker retired with the LB-18 evidence test
 - [ ] TCB fault matrix (8 components x remove, corrupt, deny, skew, lose response) run with the disable path verified
-- [ ] all 13 functional requirements (FR-001..FR-013) and all Success Criteria (SC-001..SC-005) satisfied
+- [ ] all 15 functional requirements (FR-001..FR-015) and all Success Criteria (SC-001..SC-005) satisfied
 - [ ] Test Coverage Map complete: 19 requirement/criterion rows x 5 graph tasks = 95 anchors, none renamed
 
 ---
@@ -649,6 +664,7 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 | BP-BLUEPRINT-0017-001 (control) | Applies as a boundary: no enabled journey has an offline portion | Offline rows (BP-OFFLINE-PRELOAD/INTENT/PULL/SEND/CONFLICT/REPAIR-001) are Disabled (list C) |
 | Native offline journeys | Post-launch | Separate features and a native profile |
 
+**Activation blockers from the register (generated).** 4 of the 4 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -671,6 +687,8 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
    - Production signal: `operation_gate_denied_total`, `catalogue_unmapped_binding_total`, `manifest_admission_total`, `tcb_fault_total`, `outbox_pending_age_seconds`, `revocation_denied_before_effect_total`.
    - Detect, contain, reverse: Per-operation catalogue state; global emergency disable independent of the key registry; deny-by-default for generic sync; reverse by re-admitting the previous compatible manifest; forward recovery rehearsed past the point of no return.
 
-3. **Completion path.** Critical journeys: manifest admission, direct call to an unlisted route, revoked-then-delayed operation, TCB fault with disable, portal with no service worker or local business data. SLO signals: zero unmapped bindings in the release artifact, zero generic-table writes, 100 percent of revoked delayed operations denied before effect. Observation window: the controlled release window. Owned follow-ups: TRUST-R1/R2, D10 decisions, native envelope values.
+3. **Completion path.** Critical journeys: manifest admission, direct call to an unlisted route, revoked-then-delayed operation, TCB fault with disable, portal with no service worker or local business data. SLO signals: zero unmapped bindings in the release artifact, zero generic-table writes, 100 percent of revoked delayed operations denied before effect. Observation window: the 28-day controlled-release observation window from S3 (OWNER_DECISIONS_2026-10-07, OWNER-OPS-001), during which the three SLO signals above must hold at zero violations. Owned follow-ups: TRUST-R1/R2, D10 decisions, native envelope values.
    - IMPLEMENTED: every anchor exists and passes in its canonical check; VERIFIED: independent run of the canonical battery with mutation proofs; CODE-CONVERGED: two fresh-process exact-repeat zeros against the unchanged anchor (MASTERPIECE_WORKFLOW); RELEASE-READY and PRODUCTION-COMPLETE: only through the profile receipts, the observation window and the named owner actions - never inferred from tests.
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

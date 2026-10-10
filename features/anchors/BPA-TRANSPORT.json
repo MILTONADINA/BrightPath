@@ -197,6 +197,12 @@
    "apps/flutter/test/features/transport/transport_incident_journey_test.dart",
    "apps/portal/src/pages/transport/TransportRouteManagement.test.tsx",
    "apps/portal/src/pages/transport/TransportFleet.test.tsx"
+  ],
+  "PRODUCT-D2-BPA-TRANSPORT": [
+   "backend/src/common/graph-transport-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-TRANSPORT": [
+   "backend/src/common/graph-transport-acceptance.spec.ts"
   ]
  }
 }

@@ -2285,6 +2285,12 @@
    "backend/src/messages/message-group.record-boundary.spec.ts",
    "backend/src/students/learner-projection-partition.record-boundary.spec.ts",
    "backend/src/students/transfer-internal.record-boundary.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-RECORD-BOUNDARIES": [
+   "backend/src/common/graph-record-boundaries-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-RECORD-BOUNDARIES": [
+   "backend/src/common/graph-record-boundaries-acceptance.spec.ts"
   ]
  }
 }

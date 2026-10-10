@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Make security a per-journey lifecycle contract: every enabled journey inventories its assets, actors, subjects and threats before it is admitted, every trust boundary denies on its own, and authority is always the current principal, tenant, school, resource, purpose and entitlement evaluated by NestJS, never a role rank, cached claim, local biometric, valid TLS or signed URL, and never a wildcard for public, provider or support access.
 **Graph tasks:** PRODUCT-D1-BPB-SECURITY-PRINCIPAL-THREAT (spec) · PRODUCT-D2..D5-BPB-SECURITY-PRINCIPAL-THREAT (implementation)
-**Depends on:** Feature 81 (device-risk rule and release-blocking verdict) and feature 83 (telemetry field inventory) are consumed; the credential ceremonies and session custody are owned by the auth lanes named in the graph prerequisites below. Graph prerequisites (other feature lanes): `PRODUCT-D3-BPA-AUTH-CEREMONIES`, `PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS`.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-05](feature-05-auth-ceremonies.md) `PRODUCT-D3-BPA-AUTH-CEREMONIES` (before this feature's D4/D5); [feature-42](feature-42-web-native-credentials.md) `PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): Feature 81 (device-risk rule and release-blocking verdict) and feature 83 (telemetry field inventory) are consumed; the credential ceremonies and session custody are owned by the auth lanes named in the graph prerequisites below. Graph prerequisites (other feature lanes): `PRODUCT-D3-BPA-AUTH-CEREMONIES`, `PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS`.
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0416-001` to `0421-001`, `BP-NATIVE-LOCAL-AUTH-001`, `BP-NATIVE-SECURITY-AC-001`; BLUEPRINT.md sections 15, 15.1, 15.2, 15.3; SECURITY_SPEC sections 1.3, 1.6, 2.1 to 2.6; ADR-005 (web session BFF), ADR-006 (school authorization scope), ADR-007 (release authority); INV-AUTHZ-001, INV-AUTHZ-011, INV-AUTHZ-016, INV-AUTHZ-017, INV-AUTHZ-022, INV-AUTHZ-028, INV-SEC-004, INV-SEC-011, INV-SEC-012; owner decisions OWNER-IDENTITY-001, LB-06-K11, LB-10 (trust) of 2026-10-07; release profile FIRST_SCHOOL_PORTAL_V1 sections 3 and 4
 
 ---
@@ -89,6 +89,15 @@
 - **FR-013** (`BP-NATIVE-LOCAL-AUTH-001`; control prerequisite; pilot-template row): The approved fallback or recovery path MUST name its assurance, online/offline boundary, rate limit and safeguarding and accessibility behaviour. Root, jailbreak and emulator signals are fallible risk inputs under an approved threat and privacy policy, never automatic denial and never an analytics event (feature 81 owns the rule; this feature owns the authority consequence).
 - **FR-014** (`BP-NATIVE-LOCAL-AUTH-001`; control prerequisite; pilot-template row; the certificate, distribution and root clauses are the shared text of its acceptance `BP-NATIVE-SECURITY-AC-001` and are owned by `BP-NATIVE-TRANSPORT-TRUST-001` and `BP-NATIVE-DISTRIBUTION-001`, not new obligations of local authentication): Android and iOS target-artifact tests MUST cover valid and invalid hostname and chain, expired, rotated or compromised trust material, first-install offline and store outage, every biometric branch, root false positive and negative with privacy controls, wrong signing, channel or store link, update rollback, old-client return, local unsynced data and emergency recovery. No invalid certificate, local-presence result, device-risk signal or distribution metadata MAY manufacture server authority, telemetry permission or availability (`BP-NATIVE-SECURITY-AC-001`).
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0416-001`, `BP-BLUEPRINT-0417-001`, `BP-BLUEPRINT-0418-001`, `BP-BLUEPRINT-0419-001`, `BP-BLUEPRINT-0420-001`, `BP-BLUEPRINT-0421-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-NATIVE-LOCAL-AUTH-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+
 ---
 
 ## Assumptions
@@ -163,16 +172,18 @@
 | Check a permission preflight | `POST /auth/roles/permissions/check` | Existing; tighten | Caller evaluates only itself unless blanket-admin; fail closed on unknown role or missing entity type; response is advisory and never authority for the effect route. |
 | Re-authenticate for step-up | `POST /auth/identity/:userId/reauth` | Existing | Caller only; requires a genuine provider-signed fresh proof; single-use; bound to the exact session. |
 | MFA enrolment, verify, backup codes | `/security/mfa/**` | Existing | `MfaPolicyGuard`: password-only bearer is not MFA; proof bound to session and factor version. |
-| Start, end, log support impersonation | `POST /auth/impersonation/start`, `/:sessionId/end`, `/:sessionId/log-action`, `GET /auth/impersonation/logs|stats` | Existing; tighten | Platform capability + mandatory reason and **mandatory expiry**; time-bound; audited; returns `403 SUPPORT_ELEVATION_EXPIRED` after expiry. |
+| Start, end, log support impersonation | `POST /auth/impersonation/start`, `/:sessionId/end`, `/:sessionId/log-action`, `GET /auth/impersonation/logs|stats` | Existing; tighten. Not listed in FIRST_SCHOOL_PORTAL_V1, so under that profile every route answers the single registered disabled-operation response (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target code `RELEASE.OPERATION.DISABLED`, status fixed by feature 53, OPEN O-53-4) with a D3 negative test; the tightening below is still required because the code exists | Platform capability + mandatory reason and **mandatory expiry** no later than the configured maximum (OPEN; recommended default 60 minutes); `Idempotency-Key` on start and end; time-bound; audited; start emits the support-elevation alert; returns `403 SUPPORT_ELEVATION_EXPIRED` after expiry. |
 | Provider auth hook | `POST /internal/auth-hooks/login-attempt` | Existing | Dedicated secret guard (fails closed when unset); never a public wildcard. |
 | BFF session create, refresh, revoke | same-origin `/api/**` | Existing (ADR-005) | Opaque HttpOnly cookie + CSRF; `BP-SESSION-*` rows. |
-| Release admission | build/runtime guard | Gate | Operation absent from the manifest or without capability owner answers typed `503 OPERATION_NOT_ENABLED`. |
+| Release admission | build/runtime guard | Gate | Operation absent from the manifest or without capability owner answers the single registered disabled-operation response (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target code `RELEASE.OPERATION.DISABLED`, status fixed by feature 53, OPEN O-53-4). |
 
 Error contract: `401 UNAUTHENTICATED`, `403 FORBIDDEN` for lacking authority on a resource the caller may know exists, `404` for resource opacity (INV-AUTHZ-025), `403 STEP_UP_REQUIRED` (machine-readable `MFA_REQUIRED` or `REAUTH_REQUIRED`), `403 SUPPORT_ELEVATION_EXPIRED`, `409` on stale version, `422` validation, `429` throttled. All bodies are typed and free of protected identifiers. DTOs are class-validator classes with `whitelist` and `forbidNonWhitelisted`; list endpoints (impersonation logs) paginate with `limit <= 100`. Every sensitive mutation is idempotent. Auth ceremonies are throttled per identity and per source (INV-SEC-014).
 
 **Policy functions (D2 helper, pure):** `evaluateJourneyAdmission(inventory, boundaries)`, `authorityFromSnapshot(snapshot, operation)`, `localPresenceGrantsNothing(result)`, `elevationValid(elevation, now, session)`, `supportElevationValid(elevation, now)`, `callbackContractSatisfied(request, contract)`, `nativeSignalAuthority(signals)`.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -191,6 +202,8 @@ Portal (MUI v7, `sx` or `styled()`) screens touched by this feature are denial a
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 No new table is required for the policy functions. Migrations required by this spec (in `supabase/migrations/`, reversible, RLS enabled, `tenant_id` on tenant-scoped rows):
 
@@ -225,7 +238,7 @@ Constraints: dates are `timestamptz`; no column stores a biometric template or a
 | Latency | Authorization snapshot read adds p95 <= 25 ms to a request on the pooled connection; a denial is not slower than an allow; step-up verification p95 <= 800 ms excluding the provider. |
 | Data budget | Session and CSRF mechanics add no payload beyond cookie headers; no per-request permission list is sent to the client. |
 | Scale | First school: up to 150 staff principals; platform: thousands of grants per tenant without per-request N+1 queries. |
-| Availability, RPO, RTO | Authorization is on the critical path of sign-in; a read-path failure fails closed (deny) and never open; the database outage runbook covers it. |
+| Availability, RPO, RTO | Authorization is on the critical path of sign-in; a read-path failure fails closed (deny) and never open; the database outage runbook covers it. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Denial and step-up copy is keyed (English at release 1); no copy discloses existence of a resource. |
 | Accessibility | WCAG 2.2 AA for step-up and denial dialogs; screen-reader announcement of expiry. |
 | Retention | Session handles expire per the AUTH-CEREMONY-LIFETIMES decision; inventory versions retained with the release evidence. |
@@ -237,7 +250,7 @@ Constraints: dates are `timestamptz`; no column stores a biometric template or a
 - **Plan-declared production signals (SOURCE-BP-CAND-0416 to -0421):** redacted `authorization_denied` and `support_grant_expired` counters, with recovery by revoking compromised sessions or grants and an independently authorised identity-recovery ceremony; the metrics below realise them.
 - **Logs:** request id, route template, status, duration, release SHA, opaque tenant and user ids; denial reason codes; never tokens, cookies, factor material or the resource id in clear.
 - **Metrics:** `authz_denials_total{reason}` (bounded reasons), `step_up_required_total`, `elevation_expired_total`, `callback_rejected_total{provider}`, `release_admission_refusals_total`, `session_revocations_total`.
-- **Alerts:** spike in cross-tenant denials (possible probing), any admission of an operation with no capability owner, impersonation session without expiry, callback rejection burst.
+- **Alerts:** page (threshold: one occurrence) on any admission of an operation with no capability owner and on any impersonation session without expiry; ticket on cross-tenant/cross-school denial spikes and callback-rejection bursts above the thresholds recorded under Dependencies, Risks & Open Questions (OPEN, OWNER-OPS-001; recommended default 5x the trailing 7-day hourly mean, minimum 20 per hour). Signals use bounded reason labels only (no tenant or user labels).
 - **Audit search:** operator and school administrator through `BP-AUDIT-SEARCH-001`.
 - **Runbook entries:** revoke all sessions for a principal, end an elevation, rotate the auth-hook secret, investigate a denial spike.
 - **Support tooling:** impersonation is the only support entry and is itself time-bound and audited.
@@ -253,7 +266,7 @@ Constraints: dates are `timestamptz`; no column stores a biometric template or a
 | Lost response on step-up | Single-use proof consumed | "Try again" starts a new proof | New proof; no duplicate effect. |
 | Duplicate callback | Idempotency key | Same result | None. |
 | Concurrent grant edit | Version / base check | Conflict message | Reload and retry. |
-| Revoked access mid-flow | Per-request check | Next action denies | Re-grant if appropriate. |
+| Revoked access mid-flow | Per-request check | Next action denies | A new grant only through the separately authorized grant operation (`BP-GRANT-ISSUE-001`), audited; never by restoring a cached snapshot. |
 | Device lost (native) | Revocation + sealed-key invalidation | Lock on next contact | Reinstall and re-authenticate. |
 | Support elevation clock skew | Server clock only | Expiry evaluated on server time | None client-side. |
 
@@ -279,7 +292,9 @@ Constraints: dates are `timestamptz`; no column stores a biometric template or a
 | Risk | Name collision between canonical principal and head-teacher principal module | Assumption 2; D3/D4 anchors reference auth specs for authority. |
 | Risk | Pending migration `session_reauth_proofs` not applied | Gate: step-up scenarios count only after applied. |
 | Risk | Null-expiry impersonation exists today | Migration above; closes gap before go-live. |
-| Open question | Does the first school need TOTP MFA for administrators? | Owner, OWNER-IDENTITY-001 (recommendation: enable for operator and school administrator); due PROFILE-R1. |
+| Decided (not open) | TOTP MFA for platform-operator and school-administrator principals defined by live grants | OWNER-IDENTITY-001 and LB-06-F08 are DECIDED, AMENDED (2026-10-07); effective after receipt R1; reversal rule: if principal-scoped MFA is not proved on staging by 2026-11-28, tenant-wide MFA or a moved date, never MFA-off. |
+| Open question | OPEN: maximum support-elevation duration and who approves a start | Owner via OWNER-OPS-001, before any profile lists support impersonation; recommended default: at most 60 minutes per elevation, one active elevation per operator, a mandatory reason from a closed list plus free text, start alerts the second administrator of the target tenant, and no renewal without a new start. |
+| Open question | OPEN: alert thresholds for denial spikes and callback-rejection bursts | Owner via OWNER-OPS-001 / OPS-ALERTING-001, before PROFILE-R1; recommended default: ticket when cross-tenant or cross-school denials exceed 5x the trailing 7-day hourly mean (minimum 20 per hour); page on any admission of an operation without a capability owner and on any impersonation row without `expires_at` (threshold: one). |
 | Open question | Native profile timing | Post-launch; owner decision LB-06-K11 receipts. |
 
 ---
@@ -366,7 +381,7 @@ Constraints: dates are `timestamptz`; no column stores a biometric template or a
 
 **Feature-specific:**
 - `roles.guard.ts` is already 491 lines: new authorisation logic goes into a separate `-guard.ts` or `-helper.ts` file declared in the task write paths rather than growing it further.
-- One typed error code per denial class; reuse `MFA_REQUIRED`; add `SUPPORT_ELEVATION_EXPIRED` and `OPERATION_NOT_ENABLED` once.
+- One typed error code per denial class; reuse `MFA_REQUIRED`; add `SUPPORT_ELEVATION_EXPIRED` once and reuse the shared `RELEASE.OPERATION.DISABLED` (feature 53).
 
 ---
 
@@ -377,7 +392,7 @@ Constraints: dates are `timestamptz`; no column stores a biometric template or a
 - **Copy and microcopy:** plain language at roughly grade 8, active voice, errors say what happened and what to do next ("Reload to see the latest version"), never blame the user, never expose codes or identifiers; destructive actions name the effect and require a typed confirmation where the invariants say so.
 - **Localisation and RTL readiness:** all strings are message keys with ICU plural and date formats; layouts use logical properties (start/end) so RTL scripts work; English is the only enabled locale at release 1 (OWNER-UX-001) and others are candidates, not claims; school-local dates, times and currency formats come from the tenant profile.
 - **Responsive and low bandwidth:** layouts reflow from 360 px; no horizontal page scroll; lists paginate; images are optional; no auto-refresh faster than 60 s; works on a 2-3 GB RAM Android phone over 3G within the data budget.
-- **WCAG 2.2 AA:** keyboard operation and visible focus, screen-reader names and landmarks, `aria-live` for async results, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 24 px (target 44 px), status never by colour alone, reduced-motion respected. Tested with automated axe checks in Vitest/Playwright and a manual keyboard and screen-reader pass recorded as release evidence.
+- **WCAG 2.2 AA:** keyboard operation and visible focus, screen-reader names and landmarks, `aria-live` for async results, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), status never by colour alone, reduced-motion respected. Tested with automated axe checks in Vitest/Playwright and a manual keyboard and screen-reader pass recorded as release evidence.
 
 **Feature-specific:**
 - Step-up modal copy: "Confirm it is you to continue" with the method named; never "biometric verified" language that implies server confirmation.
@@ -633,11 +648,14 @@ Complete the Definition of Done. Do not implement behaviour that is not in this 
 |------|----------------------------------|
 | `BP-BLUEPRINT-0416-001` to `0421-001` | `FULL_SCOPE_PROPOSAL_UNAPPROVED` control prerequisites: no row of their own is enabled, but their evidence is the engineering contract that the list A rows `BP-PRINCIPAL-BIND-001`, `BP-SESSION-*` and `BP-GRANT-*` depend on. |
 | `BP-NATIVE-LOCAL-AUTH-001`, `BP-NATIVE-SECURITY-AC-001` | Pilot-template control prerequisite and N/A candidate for a portal-only profile; needs its N/A decision receipt (LB-06-K11). |
-| Waiting on owners | OWNER-IDENTITY-001 (MFA for operator and administrator), TRUST-R1 and TRUST-R2 (ADR-007 acceptance), native threat-model ADR. |
+| Waiting on owners | Receipt R1 that makes the DECIDED OWNER-IDENTITY-001 / LB-06-F08 MFA rows effective, TRUST-R1 and TRUST-R2 (ADR-007 acceptance), native threat-model ADR, support-elevation duration and alert thresholds (OWNER-OPS-001). |
 | Known code gaps to close before go-live | Null-expiry impersonation; pending `session_reauth_proofs` migration; transitional browser session. |
+| Support impersonation routes | Not listed in FIRST_SCHOOL_PORTAL_V1: absent or denied by release admission; enabling them needs a profile row plus the OWNER-OPS-001 duration and approval decision. |
 | Post-launch | Native profile, passkeys, OAuth, certificate pinning. |
 
 Allowed claim: none beyond "specified".
+
+**Activation blockers from the register (generated).** 7 of the 7 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -694,3 +712,5 @@ A disabled profile row, release guard or kill switch contains current risk but i
 - Owner: OWNER-IDENTITY-001 answer on MFA; TRUST-R1 and TRUST-R2 receipts.
 - Engineering: close the null-expiry gap and the transitional browser-session blocker before go-live; split `roles.guard.ts`.
 - Post-launch: native threat-model ADR and native profile.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

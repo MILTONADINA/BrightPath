@@ -7,8 +7,8 @@
 **Created:** 2026-10-09
 **Input:** No legacy upload or public-URL path can bypass the private file lifecycle, a verified upload is promoted to an immutable version the upload capability cannot touch before it is scanned or attached, and an issued document is a backend-generated, content-addressed projection that no upload or scan status can create
 **Graph tasks:** PRODUCT-D1-BPB-API-FILE-ISSUANCE (spec) · PRODUCT-D2..D5-BPB-API-FILE-ISSUANCE (implementation)
-**Depends on:** [Feature 51 — API Authority](feature-51-api-authority.md), [Feature 53 — API DTO Strictness](feature-53-api-dto-errors.md) and [Feature 56 — API Replay](feature-56-api-replay.md) (file transfer is a replay class); the D3-FILE quarantine and scan work; [Feature 52 — API Cohort and Export](feature-52-api-cohort-export.md) shares the content-addressed artifact store
-**Related:** PRODUCT_SPEC `BP-BLUEPRINT-0399-001`, `BP-BLUEPRINT-0402-IMMUTABLE-001`, `BP-BLUEPRINT-0405-001` and their acceptance criteria; BLUEPRINT.md 14.7 and Chapter 2 file custody; `BP-FILE-AC-001`; OWNER-FILE-001, D3-FILE-FORMATS and D3-FILE-BACKFILL (all DECIDED 2026-10-07: no private file operations in release 1); OWNER-EXPORT-001; INV-STORAGE-006; ADR-005 and ADR-006
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); [feature-52](feature-52-api-cohort-export.md) `PRODUCT-D3-BPB-API-COHORT-EXPORT` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 51 — API Authority](feature-51-api-authority.md), [Feature 53 — API DTO Strictness](feature-53-api-dto-errors.md) and [Feature 56 — API Replay](feature-56-api-replay.md) (file transfer is a replay class); the D3-FILE quarantine and scan work; [Feature 52 — API Cohort and Export](feature-52-api-cohort-export.md) shares the content-addressed artifact store
+**Related:** PRODUCT_SPEC `BP-BLUEPRINT-0399-001`, `BP-BLUEPRINT-0402-IMMUTABLE-001`, `BP-BLUEPRINT-0405-001` and their acceptance criteria; BLUEPRINT.md 14.7 and Chapter 2 file custody; `BP-FILE-AC-001`; OWNER-FILE-001, D3-FILE-FORMATS and D3-FILE-BACKFILL (all DECIDED 2026-10-07: no private file operations in release 1); OWNER-EXPORT-001; INV-STORAGE-001, INV-STORAGE-002, INV-STORAGE-003; ADR-005 and ADR-006
 
 ---
 
@@ -58,6 +58,15 @@
 - **FR-009** (BP-BLUEPRINT-0405-001): Issuance MUST bind one complete frozen source set (source digest, template, locale, hash); a source change during generation MUST yield either one complete source-bound version or a typed conflict, never mixed-source bytes, and a correction MUST produce a linked issue that retains the prior artifact.
 - **FR-010** (BP-BLUEPRINT-0405-001): Generation, verification and issuance MUST be distinct, observable states with age (`REQUESTED`, `SOURCE_FROZEN`, `GENERATING`, `VERIFIED`, `ISSUED`, plus typed `CONFLICT`/`FAILED`); an interruption before verification issues nothing and recovers by retrying the same frozen generation or producing a linked corrected issue.
 - **FR-011** (BP-BLUEPRINT-0405-001): No upload, quarantine or scan status (including `USABLE`) MAY establish issuance or issuer authority, and a generated document MUST NOT acquire truth merely because an object-store upload or scan succeeded.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0399-001`, `BP-BLUEPRINT-0402-IMMUTABLE-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0405-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -141,9 +150,11 @@ Existing routes in scope: `POST /files/upload-url`, `POST /files/confirm`, `GET 
 | `DELETE` | `/files/:id` | Delete/tombstone | Tombstoned path can never be re-confirmed |
 | `ANY` | `/storage/*` legacy | Closed | Typed profile-disabled outcome until migrated |
 
-Responses are operation DTOs (Feature 53); errors are typed (for example `FILE.LIFECYCLE.REQUIRED`, `FILE.RESERVATION.INVALID`, `FILE.DIGEST.CONFLICT`, `FILE.QUARANTINED`, `DOCUMENT.SOURCE.CONFLICT`; names OPEN, LB-11). Pagination: file lists at most 100 per page, keyset, scoped before count. Idempotency: reserve, confirm, promote, scan, attach and issue are `FILE_TRANSFER` or `STATE_TRANSITION` replay classes (Feature 56); a repeated confirm returns the same result. Rate limits: per principal and tenant on reserve and read; expensive scan and generation are queued with budgets. Authorization predicate: capability per step plus tenant/school/resource.
+Responses are operation DTOs (Feature 53); errors are typed (for example `FILE.LIFECYCLE.REQUIRED`, `FILE.RESERVATION.INVALID`, `FILE.DIGEST.CONFLICT`, `FILE.QUARANTINED`, `DOCUMENT.SOURCE.CONFLICT`; names OPEN, LB-11). Pagination: file lists at most 100 per page, keyset, scoped before count. Idempotency: reserve, confirm, promote, scan, attach and issue are `FILE_TRANSFER` or `STATE_TRANSITION` replay classes (Feature 56); a repeated confirm returns the same result. Rate limits: uploads and reads carry their own abuse model (SECURITY_SPEC 1.2). Today `files.controller.ts` declares no `@Throttle` on `upload-url`/`confirm` and relies only on the global provisional throttlers, so each lifecycle route MUST declare an explicit named throttle keyed on the verified principal plus tenant (never the `X-BrightPath-Surface` header), with counters in the shared `PostgresThrottlerStorage` and a fail-closed outcome when the counter store is unavailable. Provisional planning values until the LB-33/LB-34 measurement is recorded in the enabling profile: reserve 10 per minute per principal and 200 per hour per tenant; confirm 10 per minute per principal; content read 60 per minute per principal; a per-tenant open-reservation quota of 50 and a per-tenant byte quota set by the enabling profile (a reservation that would exceed it is refused with a typed quota code before any capability is issued). Over-limit answers 429 with the typed envelope and `Retry-After`, without revealing whether the file exists. Expensive scan and generation are queued with per-tenant concurrency budgets (default 2 concurrent jobs per tenant). Authorization predicate: capability per step plus tenant/school/resource.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -160,13 +171,15 @@ Portal (MUI) for later profiles; none is shown in V1 (files disabled).
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Migrations only (`supabase/migrations/YYYYMMDDHHMMSS_description.sql`), RLS enabled, `tenant_id` on every tenant-scoped table.
 
 | Table / change | Fields and rules |
 |----------------|------------------|
 | `file_upload_intents` (pending in the repository) | id, tenant_id, school/resource id, caller id, purpose, category, expected size/type, expires_at, consumed_at; unique consume |
 | `files` (extend) | state enum (adds `CONFLICT`), `staging_object_ref`, `verified_digest`, `verified_bytes`, `verified_version`, `promoted_object_ref` (immutable bucket/prefix), `promoted_digest`, `scan_policy_version`, `scan_result`, `attached_to`, tombstone fields; check `promoted_digest = verified_digest` before `SCAN_PENDING` |
-| `issued_documents` (new) | id, tenant_id, school_id, subject/record ref, purpose, state, source_digest, template_id/version, locale, artifact_digest, issuer_key_id, supersedes_id, state_changed_at; unique (tenant_id, purpose, source_digest, template_version) |
+| `issued_documents` (new) | id, tenant_id NOT NULL, organization_id NOT NULL (the ADR-006 leaf school), subject/record ref, purpose, state, source_digest, template_id/version, locale, artifact_digest, issuer_key_id, supersedes_id (FK to the same tenant's row), state_changed_at `@db.Timestamptz`; unique (tenant_id, purpose, source_digest, template_version); RLS enabled with tenant- and school-scoped SELECT policies for non-bypass roles and no client INSERT/UPDATE/DELETE policy; rows in `ISSUED` are immutable (a trigger refuses UPDATE of artifact_digest/source_digest; correction inserts a new row with `supersedes_id`) |
 | Storage | Separate private buckets: staging (client-writable by capability) and issued/promoted (no client write grant); all buckets private; no `getPublicUrl` anywhere |
 | Legacy rows | Label `legacy-preinspection-unscanned` remains; unreachable in release 1; reset to `quarantined` at the re-entry gate (D3-FILE-BACKFILL) |
 
@@ -200,10 +213,10 @@ Down-migrations drop only added columns/tables. Verify column types (`@db.Timest
 | Latency | Reserve and confirm each p95 under 400 ms server time; promotion, scan and generation are asynchronous jobs with a visible state, not request-bound. Budgets provisional until LB-33. |
 | Data budget | Transfer sizes bounded by the category ceiling (not widened by this feature); the UI shows the allowed size before upload; progress is resumable only when `API-FILE-002` closes. On the constrained mobile profile (3G, 2-3 GB RAM Android) the client streams and never buffers a whole file in memory. |
 | Scale | V1 has no files. For a later profile: up to 1,500 learners and 150 staff; per-tenant quota on reservations and bytes; GC and scan sweeps run in bounded batches (15-minute sweep, 10-minute stale claim are the recorded unactivated constants). |
-| Availability, RPO, RTO | Object store and database must agree: an acknowledged confirmation is durable; a lost staging object is reported, not recreated; backups include files rows and promoted objects, and a restore never resurrects tombstoned or revoked objects or claims unsynced bytes recovered. |
+| Availability, RPO, RTO | Object store and database must agree: an acknowledged confirmation is durable; a lost staging object is reported, not recreated; backups include files rows and promoted objects, and a restore never resurrects tombstoned or revoked objects or claims unsynced bytes recovered. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Filenames preserved in any script but sanitized for storage and disposition; messages are keys plus safe text. |
 | Accessibility | Upload and issuance states announced; keyboard operable; WCAG 2.2 AA. |
-| Data retention | Retention per category and legal hold set by LB-08 (OPEN); `EXPIRED`/`REJECTED` objects are purged within a bounded window; issued documents retained per their legal schedule. |
+| Data retention | Retention per category and legal hold set by LB-08 (OPEN); `EXPIRED`/`REJECTED` objects are purged by the 15-minute sweep after the 10-minute stale-claim window and in every case within 24 h of entering that state (alerted above); issued documents retained per their legal schedule. |
 
 ---
 
@@ -213,7 +226,7 @@ Down-migrations drop only added columns/tables. Verify column types (`@db.Timest
 |---------|-------------|
 | Logs | Request id, route template, file state transition, outcome code; never filenames, paths, digests of personal files beyond opaque ids, or URLs. |
 | Metrics | `file_state_total` by state, `file_quarantine_age_seconds`, `file_scan_pending_age_seconds`, `file_promotion_conflict_total`, `legacy_path_denied_total`, `document_issuance_age_seconds` by state, `document_source_conflict_total`. Bounded cardinality. |
-| Alerts | Any promotion conflict; quarantine or generation age above class threshold (the stuck source-frozen/generating signal required by `BP-BLUEPRINT-0482-R01-AC-001`); any non-zero `legacy_path_denied_total` after the closure date indicates a client still calling an old path. |
+| Alerts | Any promotion conflict (page); `file_quarantine_age_seconds` or `file_scan_pending_age_seconds` p99 above 3,600 s, or any `document_issuance_age_seconds` in `SOURCE_FROZEN`/`GENERATING` above 1,800 s (ticket, provisional until LB-33 measurement); `EXPIRED`/`REJECTED` objects older than 24 h not yet purged (ticket); (the stuck source-frozen/generating signal required by `BP-BLUEPRINT-0482-R01-AC-001`); any non-zero `legacy_path_denied_total` after the closure date indicates a client still calling an old path. |
 | SLO impact | Time-to-`USABLE` and time-to-`ISSUED` objectives set from measurement (LB-33). |
 | Audit | See Security; read disclosure receipts are retained before bytes are granted. |
 | Runbook | "Object stuck in quarantine", "Promotion digest conflict", "Generation stuck", "Legacy path still called", and the irreversible-delivery statement for incident response. |
@@ -270,7 +283,7 @@ Down-migrations drop only added columns/tables. Verify column types (`@db.Timest
 | R-4 | Export and issued-document lifecycles drift | Shared artifact store, separate state machines, cross-reference tests with Feature 52 |
 | R-5 | Public links persisted in old rows | Legacy rows labelled and unreachable; re-entry gate |
 
-**Open questions.** (1) Which immutability option the later profile selects, owner: security and operations owners, due before any file row is enabled. (2) Names for typed file/document codes (LB-11). (3) Whether `issued_documents` and the export record share a table (OWNER-EXPORT-001 follow-up). (4) PATH-GAP for module specs outside `files`/`storage`.
+**Open questions.** (0) OPEN — rate-limit, quota and age-alert values in API Requirements and Observability are provisional engineering defaults; owner: technical owner with the security owner, due with the LB-33/LB-34 staging measurement before any file row is enabled; recommended default: keep the stated values and lower, never raise, them if the false-positive budget allows. (1) Which immutability option the later profile selects, owner: security and operations owners, due before any file row is enabled. (2) Names for typed file/document codes (LB-11). (3) Whether `issued_documents` and the export record share a table (OWNER-EXPORT-001 follow-up). (4) PATH-GAP for module specs outside `files`/`storage`.
 
 ---
 
@@ -313,7 +326,7 @@ Down-migrations drop only added columns/tables. Verify column types (`@db.Timest
 ## Code Quality & Consistency
 
 - **Layering.** controller -> service (`files.service.ts`, `files-upload.service.ts`, `files-storage.service.ts`) -> helpers (`file-confirmation.helper.ts`, `path-safety.helper.ts`, `files-storage-gc.helper.ts`); promotion and issuance logic in new `-helper.ts` files to respect caps.
-- **Error envelope.** Typed lifecycle codes via `DomainException`; legacy denial returns the profile-disabled code, not a 404.
+- **Error envelope.** Typed lifecycle codes via `DomainException`; legacy denial returns the shared profile-disabled code `RELEASE.OPERATION.DISABLED` (status fixed by feature 53, OPEN O-53-4); clients key on the code, not the status.
 - **Reuse.** Existing: `files/*`, `storage/*`, `common/storage-object.ts`, `common/safe-content-type.ts`, `common/multer-limits.ts`, `files-cron.controller.ts`, `common/natural-key-lock.helper.ts`.
 - **Naming.** States in upper snake case; buckets `staging`/`promoted`; spec files beside units.
 - **File-size caps.** Services at most 200 lines, controllers at most 150; `files.service.ts` and `storage-files.service.ts` must not grow, extract instead.
@@ -378,7 +391,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1: files and exports are disabled (li
 
 ## Acceptance Criteria (Gherkin)
 
-
 ### US-54.1 — Legacy upload and public-URL paths are closed
 
 #### Scenario: Direct call to each legacy multipart or public-URL publication path (BP-BLUEPRINT-0399-AC-001; requirement BP-BLUEPRINT-0399-001)
@@ -389,7 +401,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1: files and exports are disabled (li
 *   **And** none returns a world-readable URL
 *   **And** none bypasses reservation, quarantine, scan or attachment
 *   **And** each is refused with a typed denial (profile-disabled in release 1) rather than by storing or publishing anything
-
 
 ### US-54.2 — A verified upload cannot be swapped by a live staging capability
 
@@ -407,7 +418,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1: files and exports are disabled (li
 *   **When** I replay and overwrite the still-live staging capability after scan
 *   **Then** the promoted immutable version read or attached by the application is byte-identical to the verified bytes
 
-
 ### US-54.3 — Issued documents are generated, versioned and content-addressed
 
 #### Scenario: Source result changes during generation and generation is interrupted (BP-BLUEPRINT-0405-AC-001; requirement BP-BLUEPRINT-0405-001)
@@ -419,7 +429,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1: files and exports are disabled (li
 *   **And** no partial or mixed-source document is issued
 *   **And** recovery retries the same frozen generation or produces a linked corrected issue
 *   **And** no scan or quarantine status establishes issuance
-
 
 ---
 
@@ -472,7 +481,6 @@ Respect CLAUDE.md: tenant plus school/resource predicates inside the query, DTO 
 Do not implement behavior not in this spec. Anything marked OPEN stays denied or disabled until its decision id is answered.
 ```
 
-
 ---
 
 ## Definition of Done
@@ -514,6 +522,7 @@ Do not implement behavior not in this spec. Anything marked OPEN stays denied or
 | `BP-REPORT-CARD-ISSUE-001` / `-REISSUE-001` | List B, disabled unless a term ends inside the observation window and three trigger conditions hold (OWNER-EXPORT-001). |
 | Legacy-path closure | Release blocker for any profile that enables a file operation; V1 is protected by release admission and private buckets. |
 
+**Activation blockers from the register (generated).** 3 of the 3 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -572,3 +581,5 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - Scanner policy and formats (D3-FILE-FORMATS): owner decision before any file row is enabled.
 - Legacy handler migration in assignment, LMS and document modules: module features; FIXED-NOT-LIVE for those handlers until closed.
 - Backfill contingency and bucket `list()` eTag check (G-23): cutover domain.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

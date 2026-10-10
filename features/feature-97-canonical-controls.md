@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Keep the unapproved pilot outcome hypothesis `BP-PILOT-OUTCOME-001` visibly unapproved, claim-free and non-activating until its measurement protocol, independent recomputation and competent-owner approvals exist; the controlled V1 release makes no value, efficacy, adoption or time-saving claim
 **Graph tasks:** PRODUCT-D1-CANONICAL-CONTROLS (spec) · PRODUCT-D2..D5-CANONICAL-CONTROLS (implementation)
-**Depends on:** No other feature file must ship first. Graph prerequisites: `GRAPH-SETUP`, `BLUEPRINT-SEMANTICS`, and D1 before D2 to D5. Consumes decisions `OWNER-OUTCOME-001` (DECIDED) and `OWNER-PILOT-001` (superseded); reuses the existing fail-closed `ReleaseAdmissionGuard` (`INV-AUTHZ-028`)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): No other feature file must ship first. Graph prerequisites: `GRAPH-SETUP`, `BLUEPRINT-SEMANTICS`, and D1 before D2 to D5. Consumes decisions `OWNER-OUTCOME-001` (DECIDED) and `OWNER-PILOT-001` (superseded); reuses the existing fail-closed `ReleaseAdmissionGuard` (`INV-AUTHZ-028`)
 **Related:** `BP-PILOT-OUTCOME-001` / `BP-PILOT-OUTCOME-AC-001` (`PRODUCT_SPEC.md` section 1.1), `BP-TRUTH-001` / `BP-TRUTH-AC-001`, `BP-GLOBAL-AC-001` to `BP-GLOBAL-AC-013`, `OWNER-OUTCOME-001`, `OWNER-UX-001` option N, `SHIPPING_SCOPE_DECISION.md`, `FIRST_SCHOOL_PORTAL_V1.md` (group C6, not referenced), `INV-TRUTH-017`, `INV-AUTHZ-028`, `INV-VERIFY-012`, `INV-VERIFY-024`, ADR-007 (Proposed)
 
 > **What this feature is, and is not.** The graph bucket `CANONICAL-CONTROLS` owns exactly one requirement:
@@ -100,6 +100,14 @@
 - **FR-015** (BP-PILOT-OUTCOME-001): This feature MUST NOT collect, store, transmit or derive any pilot measurement data. Any future collection needs its own approved data inventory, legal basis, consent where required, retention and telemetry decision (`OWNER-LEGAL-001`, `OWNER-TELEMETRY-001`), and measurement inputs MUST be de-identified and tenant/school scoped.
 - **FR-016** (BP-PILOT-OUTCOME-001): Every controlling check in this feature MUST be proven able to fail by mutation, MUST assert it scanned or evaluated something non-vacuous, and MUST NOT rely on an implementation-authored assertion or a source-text match as sole proof (`BP-GLOBAL-AC-012`, `INV-VERIFY-012`, `INV-VERIFY-024`).
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-PILOT-OUTCOME-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+
 ---
 
 ## Assumptions
@@ -174,6 +182,10 @@ This feature owns no tenant data. There is no tenant, school or learner row to r
 | OpenAPI | `backend/openapi.json` MUST NOT change because of this feature. A diff there signals scope creep. |
 | Error codes | The helper throws no HTTP errors; it returns a typed result and rejects malformed input with a typed validation failure. |
 
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
+
 ## Screen Requirements
 
 **No screen, route, navigation item, dashboard card or deep link** is created for this feature (portal, PWA or native). An unapproved capability must not be presented as available (`BP-TRUTH-AC-001`, `INV-TRUTH-017`).
@@ -187,6 +199,8 @@ This feature owns no tenant data. There is no tenant, school or learner row to r
 | Accessibility | Not applicable to a surface that does not exist. If a future measurement surface is approved, WCAG 2.2 AA and native equivalents apply (`BP-GLOBAL-AC-008`), and measurement must not become coercive monitoring of learners or staff. |
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 **No table, column, RLS policy or migration** is added. Nothing is created under `supabase/migrations/`. The protocol is a typed, versioned policy input held in code and governed documents, not business data.
 
@@ -218,7 +232,7 @@ This feature has no runtime endpoint or client surface, so most budgets are "non
 | Latency | No operation, so no p95 budget. The policy helper is a synchronous pure function over at most 9 fields and a bounded receipt list; evaluation MUST complete in under 5 ms on the CI runner and MUST NOT perform I/O. |
 | Bundle, data and memory | The helper is backend-only. It MUST NOT be imported by `apps/portal`, `apps/marketing`, `apps/flutter` or `packages/*`, so there is zero bundle, data-cost, cold-start or memory effect on a 2-3 GB RAM Android phone over 3G. Importing it into a client needs a new reviewed requirement. |
 | Scale | No records per school or tenant. Input size is capped (maximum 9 protocol fields, maximum 64 receipts, evidence references of fixed shape) and over-limit input is rejected fail-closed (`BP-GLOBAL-AC-002`). |
-| Availability, RPO, RTO | No effect. Nothing is persisted, so RPO is not applicable and the helper adds no dependency to any request path. The existing release-admission guard keeps its present behavior. |
+| Availability, RPO, RTO | No effect. Nothing is persisted, so RPO is not applicable and the helper adds no dependency to any request path. The existing release-admission guard keeps its present behavior. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Blockers and dispositions are machine codes, not user-facing sentences. Any later user-facing wording goes through the locale review of `BP-AFR-LOCALE-001` and assumes no English or Western-format defaults (`BP-GLOBAL-AC-009`). |
 | Accessibility | No UI. If a measurement surface is ever approved, WCAG 2.2 AA is the minimum (`BP-GLOBAL-AC-008`). |
 | Data retention | No data retained. Approval receipts are governed documents kept with the register history. |
@@ -654,11 +668,13 @@ Do not claim any outcome, efficacy or time-saving result anywhere. Do not mark t
 
 | Row | State |
 |-----|-------|
-| Enabled in `FIRST_SCHOOL_PORTAL_V1` | None. The hypothesis is group C6, "not referenced"; the controlled release claims no outcome. The release-admission guard and the unchanged profile are the only V1-facing effects. |
+| Enabled (or proposed ENABLED) in the draft `FIRST_SCHOOL_PORTAL_V1` | None. The hypothesis is group C6, "not referenced"; the controlled release claims no outcome. The release-admission guard and the unchanged profile are the only V1-facing effects. |
 | Register row | `PILOT_TEMPLATE_UNAPPROVED`, `CONTROL_PREREQUISITE`, `ROADMAP_CANDIDATE`; 8 `PENDING` and 5 `APPLIES` cells. |
 | Waiting on owner decisions | `OWNER-OUTCOME-001` holds the V1 posture. A claim-bearing study would need the discovery sample, baseline, primary and guardrail metrics, targets, confidence and missingness rule, and falsification and stop rule, approved first. `PENDING-BOUND-EDITS` rebind R1 (target 2026-11-13) removes the stale `OWNER-UX-001` option N text. |
 | Post-launch | Possible only through a separate reviewed owner decision with its own cells, after the evidence in `PRODUCT_SPEC.md` section 1.1 exists. Nothing here selects a shipping pilot or narrows the full shipping scope. |
 | Open items | OPEN 6: no graph task owns an executable copy scan for `BP-TRUTH-001` on marketing and portal text (decision id `OWNER-OUTCOME-001`). |
+
+**Activation blockers from the register (generated).** 1 of the 1 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -707,3 +723,5 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 - Name an owner for the executable copy scan of marketing and portal text (OPEN item 6 / OQ-1) - owner: engineering lead with the surface feature owners.
 - Land the governed rebind R1 (target 2026-11-13) that removes the stale `OWNER-UX-001` option N text - owner: product owner.
 - Independent semantic review of the helper's names, digest binding and route denylist (OQ-2) - owner: independent reviewer lane.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

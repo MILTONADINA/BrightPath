@@ -587,5 +587,12 @@
    }
   ]
  },
- "new_paths": {}
+ "new_paths": {
+  "PRODUCT-D2-BPB-TERTIARY-REGISTRATION": [
+   "backend/src/common/graph-tertiary-registration-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-TERTIARY-REGISTRATION": [
+   "backend/src/common/graph-tertiary-registration-acceptance.spec.ts"
+  ]
+ }
 }

@@ -191,6 +191,12 @@
   "PRODUCT-D4-BPB-LMS-ASSIGNMENT-MODEL": [
    "apps/portal/src/pages/lms/AssignmentsDashboard.test.tsx",
    "apps/portal/src/pages/lms/AssignmentSubmissions.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-LMS-ASSIGNMENT-MODEL": [
+   "backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-LMS-ASSIGNMENT-MODEL": [
+   "backend/src/common/graph-lms-assignment-model-acceptance.spec.ts"
   ]
  }
 }

@@ -220,6 +220,12 @@
   "PRODUCT-D4-BPA-ACADEMIC-STRUCTURE": [
    "apps/portal/src/pages/academic/AssessmentDefinitionForm.test.tsx",
    "apps/portal/src/pages/academic/AssessmentPolicyManager.test.tsx"
+  ],
+  "PRODUCT-D2-BPA-ACADEMIC-STRUCTURE": [
+   "backend/src/common/graph-academic-structure-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-ACADEMIC-STRUCTURE": [
+   "backend/src/common/graph-academic-structure-acceptance.spec.ts"
   ]
  }
 }

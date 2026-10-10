@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** A school administrator can enrol a roster in a bounded batch whose every learner keeps an independent outcome, and can revoke an unused staff invitation so that revoke/accept races, stale links and look-alike identities never create a grant, membership or identity link.
 **Graph tasks:** PRODUCT-D1-BPB-WORKFLOW-IDENTITY-ENROLMENT (spec) · PRODUCT-D2..D5-BPB-WORKFLOW-IDENTITY-ENROLMENT (implementation)
-**Depends on:** [feature-94](feature-94-workflow-contract.md) (transition contract, identifiers, typed errors); BPA-IDENTITY-RELATIONSHIPS, BPA-AUTH-CEREMONIES (BFF ceremonies, ADR-005), BPA-LEARNER-MEMBERSHIP and BPA-PRINCIPAL-CAPABILITIES (grants/ceilings) as graph features owned by other lanes.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-04](feature-04-admissions.md) `PRODUCT-D3-BPA-ADMISSIONS` (before this feature's D4/D5); [feature-05](feature-05-auth-ceremonies.md) `PRODUCT-D3-BPA-AUTH-CEREMONIES` (before this feature's D4/D5); [feature-14](feature-14-domain-persistence.md) `PRODUCT-D3-BPA-DOMAIN-PERSISTENCE` (before this feature's D4/D5); [feature-21](feature-21-identity-relationships.md) `PRODUCT-D3-BPA-IDENTITY-RELATIONSHIPS` (before this feature's D4/D5); [feature-22](feature-22-learner-membership.md) `PRODUCT-D3-BPA-LEARNER-MEMBERSHIP` (before this feature's D4/D5); [feature-31](feature-31-record-boundaries.md) `PRODUCT-D3-BPA-RECORD-BOUNDARIES` (before this feature's D4/D5); [feature-36](feature-36-tenancy-lifecycle.md) `PRODUCT-D3-BPA-TENANCY-LIFECYCLE` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [feature-94](feature-94-workflow-contract.md) (transition contract, identifiers, typed errors); BPA-IDENTITY-RELATIONSHIPS, BPA-AUTH-CEREMONIES (BFF ceremonies, ADR-005), BPA-LEARNER-MEMBERSHIP and BPA-PRINCIPAL-CAPABILITIES (grants/ceilings) as graph features owned by other lanes.
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0472-001`, `BP-INVITATION-REVOKE-001` (with `BP-BLUEPRINT-0469-R03-AC-001`), `BP-INVITATION-ISSUE-001`, `BP-INVITATION-ACCEPT-001`, `BP-ENROLMENT-CREATE-001`, `BP-PROGRESSION-WITHDRAW-001`; BLUEPRINT.md sections 17.2 and 17.3; owner decisions OWNER-INVITE-001, OWNER-GRANT-001, OWNER-IDENTITY-001, LB-06-F01, LB-06-ACCOUNT-STATUS, OWNER-API-001, OWNER-FILE-001; ADR-005, ADR-006; FIRST_SCHOOL_PORTAL_V1 list A rows 10-12 and 21-22.
 
 ---
@@ -62,6 +62,44 @@
 - **FR-010** (`BP-INVITATION-REVOKE-001`): Audit and notice for revocation MUST record invitation id, actor, school, intended-grant id, time and reason class only; they MUST NOT contain the invitee address, display name or token, and logs MUST redact the same.
 - **FR-011** (`BP-INVITATION-REVOKE-001`): Revocation MUST re-check the actor's current authority and delegation ceiling (the school administrator may revoke only grants they may themselves issue; never an administrator or operator invitation) and MUST be rate-limited and idempotent by `intent_id`.
 - **FR-012** (`BP-INVITATION-REVOKE-001`): Staff-only scope: guardian and student invitations are not in release 1 (`BP-GUARDIAN-LINK-001` disabled); the revoke operation MUST refuse any invitation whose class is not enabled in the active profile.
+
+### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
+
+PRODUCT_SPEC section 6 makes each `BP-GLOBAL-AC-0NN` cell of `PRODUCT_REQUIREMENT_REGISTER.csv` binding per requirement: `APPLIES` (A) creates an evidence obligation that this feature MUST discharge for that requirement, and `PENDING` (P) blocks approval and activation of the named profile until a competent decision settles applicability. This file asserts no `N/A`; a bare "where applicable" is not traceability (`BP-GLOBAL-AC-013`). Cells are copied from the register and MUST be re-copied if the register changes through a governed rebind.
+
+| Requirement | Kind | Profile | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 012 | 013 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `BP-BLUEPRINT-0472-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-INVITATION-REVOKE-001` | atomic | `PILOT_TEMPLATE_UNAPPROVED` | A | A | A | A | P | A | A | A | A | A | A | A | A |
+
+Where each criterion is discharged in this file (the evidence for every A cell is the named section plus its Test Coverage Map anchors; a requirement is not VERIFIED while any of its A cells lacks evidence):
+
+| Criterion | Discharged in |
+|---|---|
+| `BP-GLOBAL-AC-001` | API Requirements; Acceptance Criteria |
+| `BP-GLOBAL-AC-002` | API Requirements (DTO validation, bounds); Security, Privacy & Offline |
+| `BP-GLOBAL-AC-003` | Data Ownership & Isolation; Testing Strategy (security row) |
+| `BP-GLOBAL-AC-004` | API Requirements (idempotency); Failure Modes & Recovery |
+| `BP-GLOBAL-AC-005` | Security, Privacy & Offline (offline boundary); Screen Requirements |
+| `BP-GLOBAL-AC-006` | Non-Functional Requirements (localisation); Data Model Requirements |
+| `BP-GLOBAL-AC-007` | Security, Privacy & Offline; Compliance & Data Governance |
+| `BP-GLOBAL-AC-008` | UX Content, Design System & Accessibility |
+| `BP-GLOBAL-AC-009` | UX Content, Design System & Accessibility (localisation); Non-Functional Requirements |
+| `BP-GLOBAL-AC-010` | Rollout, Migration & Feature Flags |
+| `BP-GLOBAL-AC-011` | Observability & Operations |
+| `BP-GLOBAL-AC-012` | Testing Strategy & Quality Gates (mutation proof) |
+| `BP-GLOBAL-AC-013` | this table |
+
+PENDING cells (`BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012`) are recorded as an OPEN item in Dependencies, Risks & Open Questions; no profile may activate an atomic requirement of this feature while one of its cells is PENDING, and a control prerequisite with a PENDING cell cannot be cited as satisfied by any dependent row being activated. PENDING never relaxes implementation: every section named above is still built and tested to its strictest reading, so the evidence exists when the cell is settled.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0472-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-INVITATION-REVOKE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 006..013 | 005 |
 
 ---
 
@@ -125,20 +163,24 @@ Existing routes are shown with their target change. Names marked (proposed) are 
 
 | Method | Endpoint | Auth / predicate | DTO and response | Errors, idempotency, limits |
 |--------|----------|------------------|------------------|-----------------------------|
-| `GET` | `/api/v1/invitations` | Admin/operator within ceiling; tenant + school predicate | Paged (<= 100) list of invitations without token or e-mail beyond what the actor already sees | Throttled; typed error envelope |
-| `POST` | `/api/v1/invitations/:id/revoke` (proposed; replaces `:id/cancel`, `:id/resend`) | Re-checks actor authority and ceiling; tenant + school + invitation predicate | Body: `intent_id`, `base_version`, `reason_class`; 200 returns `{invitation_id, status:"revoked", version}` | 404-shaped generic for unknown/foreign; 409 `INVITATION.NOT_REVOCABLE` generic; idempotent by `intent_id`; rate limited per actor and per IP |
-| `POST` | `/api/v1/onboarding/invitations` | Issue within delegation ceiling (feature scope: revocation interaction) | Returns invitation id and expiry only; token goes only to the single mail operation | Delivery failure leaves no active invitation effect that bypasses revoke |
-| `GET` | `/api/v1/onboarding/invitation/:token` | Public preview, pre-principal class | Generic valid/invalid answer; never reveals revoked vs expired vs swapped | Heavily throttled; constant-time-ish compare of keyed hash |
-| `POST` | `/api/v1/onboarding/invitation/accept` | Pre-principal ceremony via BFF (ADR-005) | Verified provider subject + token; revalidates inviter authority and scope; CAS on invitation version | Revoked/expired/replayed/swapped-subject return the same generic failure; no principal/grant created |
-| `POST` | `/api/v1/enrollments/batches` (proposed) | School administrator; tenant + school + period predicate | Validate pass (no effect); returns per-item validation list and `batch_id`; <= 1,500 items; DTO caps | 400 on > 1,500 or malformed; idempotent by `idempotency_key` |
-| `POST` | `/api/v1/enrollments/batches/:batchId/commit` (proposed) | Same predicate; re-evaluates authority and policy per item | Starts/resumes processing; returns state counts | Restartable; each item at most once; replay returns the same effect ids |
-| `GET` | `/api/v1/enrollments/batches/:batchId` and `/items` (proposed) | Creator's school administrators only | State, counts and paged items (<= 100) with outcome, code, effect id | Stable-snapshot total only if completeness is claimed (`BP-PAGE-COMPLETENESS-001`) |
-| `POST` | `/api/v1/enrollments/batches/:batchId/cancel` (proposed) | Same | Stops further items; committed items remain | Idempotent; never rolls back committed items |
+| `GET` | `/invitations` | Admin/operator within ceiling; tenant + school predicate | Paged (<= 100) list of invitations without token or e-mail beyond what the actor already sees | Throttled; typed error envelope |
+| `POST` | `/invitations/:id/revoke` (proposed; replaces `:id/cancel`, `:id/resend`) | Re-checks actor authority and ceiling; tenant + school + invitation predicate | Body: `intent_id`, `base_version`, `reason_class`; 200 returns `{invitation_id, status:"revoked", version}` | 404-shaped generic for unknown/foreign; 409 `INVITATION.NOT_REVOCABLE` generic; idempotent by `intent_id`; rate limited per actor and per IP |
+| `POST` | `/onboarding/invitations` | Issue within delegation ceiling (feature scope: revocation interaction) | Returns invitation id and expiry only; token goes only to the single mail operation | Delivery failure leaves no active invitation effect that bypasses revoke |
+| `GET` | `/onboarding/invitation/:token` (current; target: `POST /onboarding/invitation/preview` with the token in the body) | Public preview, pre-principal class | Generic valid/invalid answer; never reveals revoked vs expired vs swapped | Heavily throttled; constant-time compare of the keyed hash (`crypto.timingSafeEqual` over equal-length digests); the token MUST NOT appear in any request path or query once the target route ships (see Security) |
+| `POST` | `/onboarding/invitation/accept` | Pre-principal ceremony via BFF (ADR-005) | Verified provider subject + token; revalidates inviter authority and scope; CAS on invitation version | Revoked/expired/replayed/swapped-subject return the same generic failure; no principal/grant created |
+| `POST` | `/enrollments/batches` (proposed) | School administrator; tenant + school + period predicate | Validate pass (no effect); returns per-item validation list and `batch_id`; <= 1,500 items; DTO caps | 400 on > 1,500 or malformed; idempotent by `idempotency_key` |
+| `POST` | `/enrollments/batches/:batchId/commit` (proposed) | Same predicate; re-evaluates authority and policy per item | Starts/resumes processing; returns state counts | Restartable; each item at most once; replay returns the same effect ids |
+| `GET` | `/enrollments/batches/:batchId` and `/items` (proposed) | Creator's school administrators only | State, counts and paged items (<= 100) with outcome, code, effect id | Stable-snapshot total only if completeness is claimed (`BP-PAGE-COMPLETENESS-001`) |
+| `POST` | `/enrollments/batches/:batchId/cancel` (proposed) | Same | Stops further items; committed items remain | Idempotent; never rolls back committed items |
 
 **Current-state delta (verified):** the public invitation preview returns username, display name, e-mail, role, status and expiry; `POST /enrollments/bulk` returns only `{count}` after a Serializable verify-then-write with a 100-item DTO cap; `POST /invitations/:id/cancel` soft-cancels by setting `status = cancelled`; `POST /invitations/:id/resend` re-emails the same token and extends expiry by 7 days; `user_invitations_v2.invitation_token` is stored in plain text. This feature changes all four (per-item outcomes up to 1,500, `revoked` state with version CAS, revoke-and-reissue, hashed tokens with 72-hour expiry).
 **Error codes (extend `ErrorCode`):** `INVITATION.NOT_REVOCABLE`, `INVITATION.INVALID` (single generic code for revoked/expired/replayed/swapped), `ENROLMENT.BATCH.ITEM_REJECTED`, `ENROLMENT.BATCH.CAPACITY_CHANGED`, `ENROLMENT.BATCH.DUPLICATE_LEARNER_NUMBER`, plus `WORKFLOW.*` from feature 94.
 
----
+**Rate-limit contract (SECURITY_SPEC 1.2; applies to every operation above).** Limits are keyed by the verified principal, `tenant_id` and `catalogue_operation_id` (anonymous or pre-principal routes by normalized trusted-proxy IP plus route), never by the caller-controlled `X-BrightPath-Surface` header. Counters are atomic and shared across Vercel instances; a counter-store failure fails closed with `503` and never resets a caller to zero. An exceeded limit answers `429` with `Retry-After` and the shared error envelope, and its body never reveals whether an account, case or resource exists. Numeric values stated in this file are provisional planning values; the enforced numbers are the ones LB-34 calibrates for a school behind one shared NAT and records in the release profile, and a load/abuse test MUST show legitimate catch-up succeeds while one actor cannot exhaust another actor's budget. Each `429` increments a per-operation counter (no identifiers in labels).
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -152,7 +194,9 @@ Existing routes are shown with their target change. Names marked (proposed) are 
 
 ## Data Model Requirements
 
-`user_invitations_v2` (existing; expand): add `token_hash bytea not null` (keyed HMAC, key id in `token_key_version smallint`), `intended_grant jsonb` (role, scope, effective dates), `version integer not null default 1`, `revoked_at timestamptz`, `revoked_by uuid`, `revocation_reason text` (class only), status check constraint (`pending|accepted|revoked|expired`), partial unique index on `(tenant_id, lower(email)) where status = 'pending'`. Contract step: drop `invitation_token` after cutover; at cutover every pending invitation is cancelled and legacy plaintext tokens are erased (OWNER-INVITE-001). RLS stays enabled; backend predicates tenant + school regardless.
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
+Invitation store (cross-spec reconciliation 2026-10-09): the one invitation table is `identity_invitations`, owned and migrated by feature 21 (BPA-IDENTITY-RELATIONSHIPS, which owns issue and accept: `id`, `tenant_id`, `organization_id`, `token_hash`, `capability_ceiling_ref`, `intended_contact_digest`, `state`, `expires_at`, `issued_by`, `consumed_at`); this feature adds only its revocation columns through that migration and does not expand the legacy `user_invitations_v2`, whose pending rows are expired and whose plaintext tokens are erased at cutover. Revocation columns on `identity_invitations`: `token_key_version smallint` (key id of the keyed HMAC), `version integer not null default 1`, `revoked_at timestamptz`, `revoked_by uuid`, `revocation_reason text` (class only), status check constraint (`pending|accepted|revoked|expired`), with feature 21's unique pending index per (tenant, leaf, contact digest). Contract step for the legacy tables: drop `user_invitations_v2.invitation_token` after cutover; at cutover every pending invitation is cancelled and legacy plaintext tokens are erased (OWNER-INVITE-001). RLS stays enabled; backend predicates tenant + school regardless.
 `learner_batches` (new, tenant-scoped transactional): `id`, `tenant_id`, `organization_id` (leaf school), `academic_period_id`, `created_by`, `intent_id`, `idempotency_key char(64)`, `request_fingerprint char(64)`, `state`, `total_items <= 1500` (check), counters per outcome, `contract_version`, timestamps; unique `(tenant_id, created_by, idempotency_key)`. Alternative: extend `bulk_import_jobs` (already has `owner_token`, `next_row`, per-row `bulk_import_row_effects`); D3 chooses one and records it.
 `learner_batch_items` (new): `(tenant_id, batch_id, item_index)` pk; `item_id uuid`, `learner_number`, `outcome`, `error_code`, `policy_version`, `capacity_snapshot jsonb`, `effect_id uuid unique`, `student_id`, `enrollment_id`; unique `(tenant_id, batch_id, learner_number)`; RLS enabled, no browser grants.
 History tables (`enrollment_history`, attendance, grades, invoices) are append-only from this feature's perspective; no UPDATE of historical rows is introduced. Migrations are reversible and named `YYYYMMDDHHMMSS_*.sql` under `supabase/migrations/`.
@@ -166,6 +210,7 @@ History tables (`enrollment_history`, attendance, grades, invoices) are append-o
 **Audit events (same transaction):** `invitation.issued|revoked|accepted|rejected`, `learner_batch.validated|committed_item|completed_with_failures|cancelled`, ids and classes only.
 **Offline:** online-only. No offline portion in FIRST_SCHOOL_PORTAL_V1; the portal offline mutation queue is disabled and purged (LB-18); unsaved pasted rows are lost on tab loss and the UI says so. No native/offline queue exists for either operation.
 **Session boundary:** all portal calls go through the same-origin `/api` BFF (ADR-005); the accept ceremony is BFF-mediated; no provider token in browser JavaScript.
+**Invitation token in URLs:** today the preview route carries the token in its path, so it can reach server and proxy access logs, Vercel request logs, browser history and `Referer`. The token MUST NOT be written to any log, trace, metric label or error report (redact `/onboarding/invitation/*` path segments at the logger and at the Vercel log drain), the accept page MUST send `Referrer-Policy: no-referrer`, and the target contract moves the token out of the path (OPEN item 3). A seeded-canary test proves the token string is absent from logs and telemetry after preview, accept and revoke.
 
 ---
 
@@ -176,7 +221,7 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 - **Throughput:** a 1,500-item batch is processed in bounded chunks (<= 100 items per Serializable transaction) by a durable, restartable worker; total duration and per-chunk p95 are measured on the staging project and recorded; the portal never blocks on a single long request.
 - **Scale:** 1,500 active enrolments and 150 staff per school (profile limits); invitation table small (hundreds); batch items retained for the audit retention class of the enrolment records.
 - **Phone budget:** the batch entry screen is desktop-first (Chrome/Edge); the outcome list and invitations list must render on a low-end Android over 3G with <= 100 rows per page; measured data cost per page recorded.
-- **Availability / RPO-RTO:** server holds every acknowledged commit (RPO as set by OWNER-OPS-001: 24 h target, not guarantee); a worker crash is recovered by lease reclaim and restart; unsaved pasted input is lost with the tab.
+- **Availability / RPO-RTO:** server holds every acknowledged commit (platform recovery is the OWNER-OPS-001-TARGETS evidence-gated target only (RTO 4 h / RPO 24 h claimable only while the backup heartbeat is green (<= 26 h since last success), a real-artifact restore receipt on the production topology is <= 35 days old and paper registers run until PITR is live); until that evidence exists no RTO/RPO figure is stated to a school or in release documents); a worker crash is recovered by lease reclaim and restart; unsaved pasted input is lost with the tab.
 - **Localisation:** English only in V1; learner names are free text with long and multi-part forms and non-Latin scripts; dates in the school timezone/calendar from LB-04.
 - **Accessibility:** WCAG 2.2 AA; **Retention:** invitation hashes and revocation facts retained as audit records per the LB-08 retention class; expired plain invitations purged by schedule.
 
@@ -186,7 +231,8 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 
 - **Logs/traces:** `invitation_id`, `batch_id`, `item_index`, outcome class, error code, `request_id`; never names, e-mails, tokens or learner numbers beyond what is necessary (hash the learner number in logs).
 - **Metrics:** `invitation_revoke_total{result}`, `invitation_accept_failure_total{class}`, `learner_batch_item_total{outcome}`, `learner_batch_age_seconds`, `learner_batch_indeterminate_open`.
-- **Alerts:** a spike in generic accept failures after a revoke wave (user confusion, wrong target), items stuck `processing` beyond the lease, rising `indeterminate`. Thresholds are measured; owner and runbook named.
+- **Alerts:** a spike in generic accept failures after a revoke wave (user confusion, wrong target), items stuck `processing` beyond the lease, rising `indeterminate`. Thresholds are measured; recommended defaults are in OPEN question 4; owner and runbook named.
+- **Authorization denials:** `invitation_authz_denied_total{operation, reason_class}` and `learner_batch_authz_denied_total{reason_class}`; denial log lines carry operation id and reason class only.
 - **Runbooks:** "wrong invitation sent" (revoke, re-issue, confirm by call-back for the bootstrap invitation), "batch stalled/restart", "duplicate learner number conflict".
 - **Support tooling:** operator can see invitation status counts for the control plane but no school content; school administrator sees own-school items only.
 
@@ -205,13 +251,12 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 | Revoked access mid-flow (admin demoted during batch) | Authority re-check at each item commit | Batch stops with Denied; completed items retained | Re-authorize and resume or cancel; denial logged without identifiers |
 | Provider (Supabase Auth) outage during accept | Provider call fails | Generic "try again later" | No binding is created; invitation remains pending until expiry; retry is idempotent |
 
-
 ---
 
 ## Rollout, Migration & Feature Flags
 
 - **Release-profile gating:** invitation revoke is list A row 12 of FIRST_SCHOOL_PORTAL_V1 (enabled only after owner approval and R1/R2 receipts); the learner batch rows are the LB-06-F01 additions (new catalogue ids by LB-09); `BP-BLUEPRINT-0472-001` is a full-scope control prerequisite and stays disabled outside the profile.
-- **Migration order:** (1) expand `user_invitations_v2` (add columns nullable) and create batch tables; (2) deploy dual-read of token (hash first); (3) cutover: cancel all pending invitations and erase plaintext tokens in one governed step inside the LB-31 quarantine receipt; (4) contract: drop `invitation_token`. Each step reversible until step 4.
+- **Migration order:** (1) add the revocation columns to feature 21's `identity_invitations` (nullable) and create batch tables; (2) route revoke to `identity_invitations` only (legacy `user_invitations_v2` rows are never revocable targets once cutover starts); (3) cutover: cancel all pending invitations and erase plaintext tokens in one governed step inside the LB-31 quarantine receipt; (4) contract: drop the legacy `user_invitations_v2.invitation_token`. Each step reversible until step 4.
 - **Data import:** the existing roster is entered through this batch (no file, no history, no balances); the school keeps paper for earlier periods and the agreement says so (LB-06-F01).
 - **Flag / kill-switch:** operations are disabled by absence from the signed/approved profile (server-side); no client flag. A containment switch that stops batch workers and invitation accept is the tenant restriction operation (`BP-TENANT-RESTRICT-001`).
 - **Rollback:** additive migrations; if the batch is faulty, cancel batches (committed items remain, corrected by withdraw/re-enrol); if hashed-token cutover fails before step 4, plaintext lookup remains readable by the backend only.
@@ -225,9 +270,15 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 - **Risk: token storage migration leaves legacy plaintext** - mitigated by the cutover erase step and a DB scan test.
 - **Risk: batch fan-out and Serializable retries under load** - mitigated by <= 100 per transaction and measured calibration (LB-33/LB-34).
 - **OPEN question 1:** does revocation send any message to the invitee? Default: none (minimum data); owner decision id OWNER-INVITE-001 follow-up, owner: product, due before LB-20.
-- **OPEN question 2:** composite batch row vs a separate enrolment batch row - decision id LB-06-F01 (independent reviewer rules once).
+- **OPEN question 2:** composite batch row vs a separate enrolment batch row - decision id LB-06-F01 (independent reviewer rules once); due before D3; default: composite row as specified here.
+- **OPEN question 3:** invitation link format. Recommended default: the e-mailed link carries the token in the URL fragment (`/accept#t=<token>`, never sent to the server by the browser), the portal reads it and calls `POST /onboarding/invitation/preview` and `.../accept` with the token in the body; the legacy path route is removed at the same cutover that cancels pending invitations (OWNER-INVITE-001). Owner: product with security review (OWNER-INVITE-001 follow-up); due before LB-20.
+- **OPEN question 4:** alert thresholds (recommended defaults until measured: generic accept failures above 5 per invitation per hour or 3x the trailing 7-day rate; any batch item `processing` beyond 2 lease periods; any `indeterminate` item older than 1 hour). Owner: OWNER-OPS-001 on-call owner; due before release-ready.
 
-- **OPEN question (write boundary):** the declared D3-D5 write ceilings of this feature cover only `backend/src/enrollments`, `backend/src/onboarding`, `backend/src/students` and seven `apps/portal/src` files, plus the D2/D5 spec files named in `new_paths`. No task in `PRODUCT_DEVELOPMENT_TASKS.json` or `PRODUCT_TASK_BOUNDARIES.json` lists `supabase/migrations/**` or `backend/prisma/schema.prisma`, and generated contract files are tracked separately (`GENERATED_CONTRACT_PATHS.json`). The tables, columns and routes proposed in this spec (`learner_batches`, `learner_batch_items`, the `user_invitations_v2` token-hash and version columns) therefore cannot be delivered inside the current boundary. Before D3 starts the engineering lead must either widen the ceiling or add a migration task for this feature, or reduce the data model to what the ceiling permits. Owner: engineering lead (graph lane); no owner-decision id exists (this is a boundary revision, not a queue item).
+- **OPEN question (write boundary):** the declared D3-D5 write ceilings of this feature cover only `backend/src/enrollments`, `backend/src/onboarding`, `backend/src/students` and seven `apps/portal/src` files, plus the D2/D5 spec files named in `new_paths`. No task in `PRODUCT_DEVELOPMENT_TASKS.json` or `PRODUCT_TASK_BOUNDARIES.json` lists `supabase/migrations/**` or `backend/prisma/schema.prisma`, and generated contract files are tracked separately (`GENERATED_CONTRACT_PATHS.json`). The tables, columns and routes proposed in this spec (`learner_batches`, `learner_batch_items`, the `identity_invitations` revocation and version columns) therefore cannot be delivered inside the current boundary. Before D3 starts the engineering lead must either widen the ceiling or add a migration task for this feature, or reduce the data model to what the ceiling permits. Owner: engineering lead (graph lane); no owner-decision id exists (this is a boundary revision, not a queue item).
+
+**OPEN (global acceptance applicability):** the register holds PENDING cells for `BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012` on this feature's requirements (see Requirements, Global acceptance contract). Owner: product owner with the competent reviewer per PRODUCT_SPEC section 6. Recommended default: activate no atomic requirement of this feature, and cite no control prerequisite of it as satisfied for a dependent row, until each cell is APPLIES (with evidence) or `N/A:<decision-receipt-ref>`; never infer N/A from a feature being disabled. Due: before any profile proposes enabling a requirement of this feature.
+
+**OPEN (graph write scope):** `graph_scope_policy.py` admits a product change only when its path is in the task's exact `write_paths` ("proposal exceeds current graph-declared scope"), and those lists name existing files only. Outside them today: `apps/portal/src/pages/students/useStudentBatchActions.test.ts` (D4); every new implementation file named under Code Quality & Consistency that is not in a write path; and the `supabase/migrations/<timestamp>_*.sql` files the Data Model Requirements need (no D3 task of any feature declares a migration path). `new_paths` in `features/anchors/BPB-WORKFLOW-IDENTITY-ENROLMENT.json` satisfies `check_specs.py` but does not widen graph scope. Owner: graph owner. Recommended default: a governed GRAPH-TASKS rebind adds each exact path to the owning D2-D5 task before that task starts; until then the task cannot be marked IMPLEMENTED, and no criterion may be satisfied by putting its logic or test into an unrelated existing file. Due: before PRODUCT-D2-BPB-WORKFLOW-IDENTITY-ENROLMENT starts.
 
 ---
 
@@ -244,7 +295,6 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 | Security | wrong tenant / school / resource, stale or revoked authority, role-label-only claims, replay with changed payload, PII-in-logs scan | negative cases inside the D3/D4/D5 specs | `INV-AUTHZ-*` and `INV-VERIFY-*` clauses; semgrep ratchet |
 
 **Mandatory gates before any "fixed" claim:** `docker info` first (a dead daemon gives a false green), then `node scripts/canonical-backend-verification.mjs run` and, immediately before reporting, `node scripts/canonical-backend-verification.mjs check`; `bash scripts/ci-local-gates.sh` (includes the `tsc` gate, which matters because ts-jest is transpile-only); lint with zero warnings; god-file caps (service <= 200, controller <= 150, portal src <= 300, flutter lib <= 200 lines); `bash scripts/semgrep-invariants-ratchet.sh` (count may not exceed `.semgrep-baseline`); `node scripts/check-migration-only-ddl.mjs` for migrations; the mutation proof (revert, watch fail, restore, watch pass) is the conformance proof for each controlling guard.
-
 
 ---
 
@@ -289,7 +339,7 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 - **Microcopy rules:** plain language, say what happened and what to do next, no internal ids or stack text, no blame; error text maps from the registered error code; destructive actions state their consequence before confirm.
 - **Localisation / RTL:** strings externalised; English only in FIRST_SCHOOL_PORTAL_V1; layout uses logical properties so right-to-left scripts and long, multi-part names do not break; dates, numbers and currency formatted per locale from exact values.
 - **Responsive / low bandwidth:** works at phone width with a 16px gutter and no horizontal page scroll; lists paged (<= 100); no large images; skeletons instead of spinners that block; data cost per screen measured on the reference constrained network.
-- **WCAG 2.2 AA checks and how tested:** keyboard-only path through every action (Playwright/Vitest user-event), visible focus, focus return after dialogs, programmatic names and roles for icon buttons, status/error announced via live regions, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 24px (44px on native), no motion-only cues; automated axe pass in the component tests plus a manual screen-reader pass recorded in the PR.
+- **WCAG 2.2 AA checks and how tested:** keyboard-only path through every action (Playwright/Vitest user-event), visible focus, focus return after dialogs, programmatic names and roles for icon buttons, status/error announced via live regions, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), no motion-only cues; automated axe pass in the component tests plus a manual screen-reader pass recorded in the PR.
 
 ---
 
@@ -335,7 +385,6 @@ Note: the reconciliation ledger names `BP-INVITATION-ISSUE-001` as the primary r
 | BR-04 | 3816-3820 batch with exception and appeal | FIRST_SCHOOL_PORTAL_V1 section 9: no atomic onboarding row existed; LB-06-F01 adds batch rows that also enrol | OPEN: whether the composite batch row is accepted or split into a separate enrolment batch row. Decision id: LB-06-F01 (DECIDED path; reviewer ruling pending). |
 | BR-05 | 3796-3802: revoked/expired/replayed/swapped fail "generically" | The public preview `GET /onboarding/invitation/:token` returns username, display name, e-mail, role, `status` and `expires_at` (verified in `invitation-preview.helper.ts`), so revoked/expired states and the full invitee address are visible to any token holder | Resolved: preview and accept return one generic outcome for every non-pending state; for a pending invitation preview returns school name, role label and a masked address only (FR-009). |
 | BR-06 | 3816-3820: transfers close/create explicit scope; Blueprint 17.3 lists admissions chain | Release profile disables admissions (`BP-APPLICATION-SUBMIT-001`, `BP-ADMISSION-DECIDE-001`, `BP-OFFER-RESPOND-001`) | Resolved: out of scope here; the batch uses the "existing learner record" prerequisite of `BP-ENROLMENT-CREATE-001`. |
-
 
 ---
 
@@ -443,7 +492,7 @@ Run the canonical backend verification (`docker info` first, then `node scripts/
 Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint Reconciliation stays unimplemented (the operation stays absent or denied at the server) until its decision id is DECIDED.
 ```
 
-**Reference updates for this feature:** `features/reference/api.md` (revoke, batch routes, error codes), `features/reference/data-model.md` (`user_invitations_v2` columns, `learner_batches`, `learner_batch_items`), `features/reference/behavior.md` (revoke/accept ordering, batch outcome semantics).
+**Reference updates for this feature:** `backend/openapi.json` and the generated projections (revoke, batch routes, error codes; regenerated, never hand-edited), `docs/database-schema.md` (`identity_invitations` revocation columns, `learner_batches`, `learner_batch_items`), `docs/architecture/RBAC.md` (revoke and batch capabilities, delegation ceiling) and `docs/architecture/ROUTE_CLASSIFICATION.md` (batch and invitation routes). Revoke/accept ordering and batch outcome semantics live in this file; no `features/reference/` directory exists and none is created.
 
 ---
 
@@ -455,10 +504,12 @@ Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint R
 - [ ] isolation / authorization negative tests pass (wrong tenant, wrong school, wrong resource, stale or revoked authority, role-label-only claim)
 - [ ] UX states (loading, empty, error, offline or online-only, denied, conflict, stale) and accessibility (WCAG 2.2 AA) verified for every enabled screen; list pages capped at 100 rows
 - [ ] each mutation of the listed transitions proven by the mutation drill: remove one controlling guard, watch the named anchor fail, restore, watch it pass
-- [ ] docs and living reference updated (API, data model, behaviour) in the same PR
+- [ ] docs and living reference updated in the same PR (`docs/database-schema.md`, `docs/architecture/RBAC.md`, `docs/architecture/ROUTE_CLASSIFICATION.md`, regenerated OpenAPI)
 - [ ] graph product completion recorded for D2..D5; release-profile status updated (see Release Status); no release claim made beyond that status
 - [ ] legacy plaintext `invitation_token` values erased at cutover and proven absent by a database scan test
 - [ ] mutation drill: drop the CAS version predicate on accept, watch `BP-INVITATION-REVOKE-AC-001` anchors fail, restore, watch pass
+- [ ] seeded-canary test proves the invitation token never appears in logs, traces, metric labels, error reports or `Referer` after preview, accept and revoke
+- [ ] `bash scripts/ci-local-gates.sh` green and the canonical backend receipt `check` current for the exact tree; every `BP-GLOBAL-AC` A cell has evidence
 
 ---
 
@@ -480,6 +531,7 @@ Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint R
 - `BP-BLUEPRINT-0472-001` and the 0469-R03 criterion are full-scope control wording; they are exercised in staging evidence but claim nothing beyond the profile.
 - Post-launch: guardian/student invitations, multi-tenant accounts, file import, progression batches.
 
+**Activation blockers from the register (generated).** 2 of the 2 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -530,3 +582,5 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 - Decide whether revocation notifies the invitee (OWNER-INVITE-001 follow-up) - owner: product.
 - Confirm the bootstrap invitation by call-back and sign PROFILE-R1/R2 - owner: accountable owner.
 - Cut over production Supabase (LB-31) and run the governed cancel-and-erase step - owner: owner + operations.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Native offline journeys (attendance and other admitted daily operations) fail, retry and recover through one generated error envelope and registry, so no 409, 401, timeout, lost response or provider-degraded state ever deletes work, leaks internals or invites a duplicate effect.
 **Graph tasks:** PRODUCT-D1-BPA-NATIVE-OFFLINE-JOURNEYS (spec) · PRODUCT-D2..D5-BPA-NATIVE-OFFLINE-JOURNEYS (implementation)
-**Depends on:** [BPB-API-SYNC](feature-57-api-sync.md) (outbound operation contract and conflict primitives); [BPA-TYPED-OFFLINE](feature-39-typed-offline.md) (allowlisted operation records); [BPA-RECORD-BOUNDARIES](feature-31-record-boundaries.md) (feature 31, attendance commit semantics); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, session and push/event catch-up); [BPB-API-DTO-ERRORS](feature-53-api-dto-errors.md) (strict DTO and operation-only responses); and, because the graph joins their D3 primitives into the native offline journeys, [BPA-ACADEMIC-PUBLICATION](feature-01-academic-publication.md) (grade and report states), [BPA-COMMUNICATION-MODERATION](feature-09-communication-moderation.md) (message states), [BPA-FINANCE-COLLECTION](feature-19-finance-collection.md) (payment and settlement states), [BPB-API-COHORT-EXPORT](feature-52-api-cohort-export.md) (export states) and [BPB-TERTIARY-TIMETABLE](feature-89-tertiary-timetable.md) (timetable states)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-01](feature-01-academic-publication.md) `PRODUCT-D3-BPA-ACADEMIC-PUBLICATION` (before this feature's D4/D5); [feature-09](feature-09-communication-moderation.md) `PRODUCT-D3-BPA-COMMUNICATION-MODERATION` (before this feature's D4/D5); [feature-19](feature-19-finance-collection.md) `PRODUCT-D3-BPA-FINANCE-COLLECTION` (before this feature's D4/D5); [feature-31](feature-31-record-boundaries.md) `PRODUCT-D3-BPA-RECORD-BOUNDARIES` (before this feature's D4/D5); [feature-39](feature-39-typed-offline.md) `PRODUCT-D3-BPA-TYPED-OFFLINE` (before this feature's D4/D5); [feature-52](feature-52-api-cohort-export.md) `PRODUCT-D3-BPB-API-COHORT-EXPORT` (before this feature's D4/D5); [feature-57](feature-57-api-sync.md) `PRODUCT-D3-BPB-API-SYNC` (before this feature's D4/D5); [feature-89](feature-89-tertiary-timetable.md) `PRODUCT-D3-BPB-TERTIARY-TIMETABLE` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [BPB-API-SYNC](feature-57-api-sync.md) (outbound operation contract and conflict primitives); [BPA-TYPED-OFFLINE](feature-39-typed-offline.md) (allowlisted operation records); [BPA-RECORD-BOUNDARIES](feature-31-record-boundaries.md) (feature 31, attendance commit semantics); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, session and push/event catch-up); [BPB-API-DTO-ERRORS](feature-53-api-dto-errors.md) (strict DTO and operation-only responses); and, because the graph joins their D3 primitives into the native offline journeys, [BPA-ACADEMIC-PUBLICATION](feature-01-academic-publication.md) (grade and report states), [BPA-COMMUNICATION-MODERATION](feature-09-communication-moderation.md) (message states), [BPA-FINANCE-COLLECTION](feature-19-finance-collection.md) (payment and settlement states), [BPB-API-COHORT-EXPORT](feature-52-api-cohort-export.md) (export states) and [BPB-TERTIARY-TIMETABLE](feature-89-tertiary-timetable.md) (timetable states)
 **Related:** BP-ERROR-CONTRACT-001 with BP-ERROR-CONTRACT-AC-001 and Blueprint-derived BP-BLUEPRINT-0314-R02, 0364-R01, 0371-R01, 0388, 0389, 0390 acceptance; BP-IDENTIFIER-CONTRACT-001; OWNER-API-001; ADR-005, ADR-007; CLAUDE.md rules 3, 6, 9, 10; API_DESIGN_SPEC.md; UX_SPEC.md; FIRST_SCHOOL_PORTAL_V1 sections 4 and 6
 
 ---
@@ -65,6 +65,14 @@
 - **FR-007** (BP-ERROR-CONTRACT-001): Unauthorized, revoked, disabled, unsupported-version and provider-degraded responses MUST render different safe actions; interface-online, push and provider acceptance MUST NOT stand in for backend reachability, authenticated read or settlement.
 - **FR-008** (BP-ERROR-CONTRACT-001): Validation and pre-authentication errors MUST retain entered work and MUST NOT reveal whether an account exists; an unknown provider or payment outcome MUST offer reconciliation and MUST NOT show a charge-again or retry-the-effect prompt.
 - **FR-009** (BP-ERROR-CONTRACT-001): After a lost response, both generated clients MUST retain the same `intent_id`, server-issued `effect_id` set and reconciliation identity and MUST prohibit a new request key; retry advice MUST NOT repeat a possibly completed effect (payment and provider messages stay indeterminate until authenticated reconciliation is conclusive).
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-ERROR-CONTRACT-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
 
 ---
 
@@ -138,9 +146,13 @@ Registry-driven; paths below are the current neighbours of the offline surface a
 | Preload | `GET /offline/preload` | cursor page | validation, rate limit | capability |
 | Status / reconciliation read | by `intent_id` | intent state, effect ids, reconciliation | not-found (non-disclosing), indeterminate | owner principal + scope |
 
-Every list endpoint is paginated at most 100 per page. Every public/auth endpoint is rate limited. DTOs are validated (class-validator); unknown fields rejected. OpenAPI is generated from NestJS; the Dart and TypeScript projections must preserve status, code, safe details, catalogue type, intent/effect/reconciliation identities and retry policy. Idempotent replay returns the one existing result/status; it is not a duplicate-conflict error.
+**Closed table allowlist (independent audit addition).** The current `POST /sync/:table`, `POST /sync/record/:table` and `PATCH/DELETE /sync/record/:table/:id` routes (`SyncController`, `SyncRecordController`) take the target table from the path. On the target contract the path segment MUST resolve through the generated, closed operation-record allowlist to exactly one `catalogue_operation_id` before any database access; an unlisted `:table`, a listed table whose operation is not admitted by the active profile, or a payload that does not match that operation's generated DTO MUST be refused with the registered code, and the server MUST never derive a Prisma model or SQL identifier from the path text. A generic table write is the "arbitrary HTTP mutation" CLAUDE.md rule 6 forbids.
 
----
+Every list endpoint is paginated at most 100 per page. Every public/auth endpoint is rate limited, and offline replay has its own abuse model (SECURITY_SPEC 1.2): sync routes use a per-principal, per-device and per-tenant limiter with an atomic counter shared across Vercel instances that fails closed (no write) on counter-store failure and answers the registered rate-limit code with a `retry_after`, sized so that a device returning with its maximum queue completes catch-up within the profile window while a flooding client cannot exhaust the tenant budget. DTOs are validated (class-validator); unknown fields rejected. OpenAPI is generated from NestJS; the Dart and TypeScript projections must preserve status, code, safe details, catalogue type, intent/effect/reconciliation identities and retry policy. Idempotent replay returns the one existing result/status; it is not a duplicate-conflict error.
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -157,9 +169,11 @@ Every list endpoint is paginated at most 100 per page. Every public/auth endpoin
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 - Existing: `idempotency_keys` (tenant-scoped, digest-bound) and sync tables; no new business table is mandated by this feature.
 - Registry is a build artifact (generated from the NestJS source of truth and published in `backend/openapi.json`); it is not edited by hand in either client.
-- Device (Drift/SQLite, not Postgres): `offline_intent(intent_id PK, owner_principal, tenant_id, school_id, operation_id, state, attempt_count, first_seen_at_server_time, last_error_code, last_error_correlation, payload_ref, effect_ids, reconciliation_id)`; no request headers, no bearer token, no provider URL.
+- Device (Drift/SQLite, not Postgres): `offline_intent(intent_id PK, owner_principal, tenant_id, organization_id, catalogue_operation_id, state, attempt_count, first_seen_at_server_time, last_error_code, last_error_correlation, payload_ref, effect_ids, reconciliation_id)`; no request headers, no bearer token, no provider URL. The database file holding queued payloads is encrypted at rest with a key held by the platform-backed secure adapter of the native session authority (feature 26; the exact representation is the pending custody ADR), is readable only while that principal's session is unlocked, and is purged or quarantined on sign-out, principal switch, revocation or profile withdrawal. Queue length per principal and device, automatic attempts per intent and maximum intent age before attention are profile values with recommended defaults in OPEN question 2.
 - Server: where an operation needs a durable reconciliation record, it is tenant-scoped (`tenant_id`, school scope), RLS-enabled, with a migration under `supabase/migrations/`; error codes are never stored as free text.
 
 ---
@@ -198,7 +212,7 @@ Every list endpoint is paginated at most 100 per page. Every public/auth endpoin
 
 - **Logs:** structured with `code`, `correlation_id`, operation class and outcome; no payloads, tokens or private identifiers.
 - **Metrics:** `error_response_total{code,operation_class}`, `offline_intent_attention_total{reason}`, `offline_intent_age_seconds` histogram, `reconciliation_pending_total`, `registry_unknown_code_total` (client-reported only if telemetry is approved; browser diagnostics are off for V1).
-- **Alerts:** unknown or unregistered code returned by the server (should be zero); a registry/OpenAPI digest mismatch against either client projection; sustained rise in attention states; indeterminate outcomes older than the profile threshold.
+- **Alerts:** unknown or unregistered code returned by the server (must be zero; any occurrence opens an incident); a registry/OpenAPI digest mismatch against either client projection; sustained rise in attention states; indeterminate outcomes older than the profile threshold.
 - **SLO impact:** error rate and reconciliation latency per enabled journey; thresholds come from measurement.
 - **Runbooks:** "unknown error code in the field", "attention backlog after outage", "reconcile indeterminate provider outcome".
 - **Support tooling:** lookup by correlation id returning the redacted envelope and intent state; no payload viewing.
@@ -243,7 +257,7 @@ Every list endpoint is paginated at most 100 per page. Every public/auth endpoin
 | Attention backlog frightens users | Plain-language next actions; counts; support route |
 | Unknown future codes crash old apps | Typed unavailable fallback for unknown codes |
 
-**Open questions.** (1) Final envelope field names and namespacing (OWNER-API-001 / LB-11, release-authority lane). (2) Retry and age thresholds (profile evidence). (3) Whether the first native profile includes payment settlement at all (owner; profile says none).
+**Open questions.** (1) Final envelope field names and namespacing (OWNER-API-001 / LB-11, release-authority lane). (2) Retry, queue and age thresholds: owner operations with UX (OWNER-UX-001, profile evidence), before any native profile enables a journey; recommended defaults until measured: at most 500 queued intents per principal per device (the 501st is refused locally with a visible message, never silently dropped), at most 8 automatic attempts per intent with exponential backoff from 5 s capped at 15 min plus full jitter, an intent unresolved for 72 h moves to attention, an indeterminate provider outcome older than 30 min raises the reconciliation alert. (3) Whether the first native profile includes payment settlement at all (owner; profile says none).
 
 ---
 
@@ -366,7 +380,6 @@ These scenarios prove the server-side registry and the generated-client compatib
 
 ### US-25.2 — Unresolved offline work is never deleted by an error
 
-
 #### Scenario: BP-BLUEPRINT-0314-R02-AC-001: A 409, 401, timeout or exhausted retry budget cannot delete an unresolved intent
 
 *   **Given** an attendance commit intent queued on the device with work preserved
@@ -390,7 +403,6 @@ These scenarios prove the server-side registry and the generated-client compatib
 
 ### US-25.3 — Unauthorized, revoked, disabled, unsupported and provider-degraded states differ
 
-
 #### Scenario: BP-BLUEPRINT-0364-R01-AC-001: Unauthorized, revoked, disabled, unsupported-version and provider-degraded responses render
 
 *   **Given** a native offline journey using an allowlisted operation record, the generated error registry in force and a backend that can return every registered error class
@@ -405,7 +417,6 @@ These scenarios prove the server-side registry and the generated-client compatib
 ---
 
 ### US-25.4 — A lost response keeps one intent, effect and reconciliation identity
-
 
 #### Scenario: BP-BLUEPRINT-0390-AC-001: Make the provider succeed while the response is lost
 
@@ -488,6 +499,8 @@ Do not implement behavior not in this spec.
 - [ ] both generated clients decode every registry class plus unknown, malformed, oversized, stale-version, proxy-HTML, timeout and lost-response fixtures (round-trip contract test)
 - [ ] mutation proof: removing the "never delete on status" rule, the redaction step or the identity-retention rule makes the matching anchor fail
 - [ ] no hand-written duplicate of the registry exists in `apps/portal`, `apps/flutter` or `packages/*` (checked by the semgrep ratchet)
+- [ ] a negative test proves an unlisted `:table`, an unadmitted operation and a DTO-mismatched payload on every `/sync/*` write route are refused before any database access, and no Prisma model name is derived from the path
+- [ ] sync limiter proven: maximum-queue catch-up succeeds within the window while a flood beyond the per-device budget is refused, with a counter shared across two instances; the device intent store is proven unreadable after sign-out
 
 ---
 
@@ -520,6 +533,7 @@ Generated from `PRODUCT_REQUIREMENT_REGISTER.csv` and `FIRST_SCHOOL_PORTAL_V1.md
 |---|---|---|---|
 | `BP-ERROR-CONTRACT-001` | CONTROL_PREREQUISITE | PILOT_TEMPLATE_UNAPPROVED | Control prerequisite, referenced and never enabled |
 
+**Activation blockers from the register (generated).** 1 of the 1 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -560,3 +574,5 @@ Detection: `registry_unknown_code_total`, OpenAPI/projection digest mismatch, at
 - Engineering lead: measure retry and age thresholds on a current, obtainable low-end Android device before any native profile.
 - Owner: confirm that forced-update activation stays disabled until the signed app-support policy exists.
 - Engineering lead: confirm at graph reconciliation that BP-CAND-0314's acceptance stays bound here while repair semantics stay in BPB-API-SYNC.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

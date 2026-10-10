@@ -237,5 +237,12 @@
    }
   ]
  },
- "new_paths": {}
+ "new_paths": {
+  "PRODUCT-D2-BPB-LMS-CONTENT": [
+   "backend/src/common/graph-lms-content-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-LMS-CONTENT": [
+   "backend/src/common/graph-lms-content-acceptance.spec.ts"
+  ]
+ }
 }

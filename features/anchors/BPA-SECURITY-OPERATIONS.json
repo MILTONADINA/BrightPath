@@ -141,6 +141,12 @@
   "PRODUCT-D3-BPA-SECURITY-OPERATIONS": [
    "backend/src/security-ops/facility-work-orders.service.spec.ts",
    "backend/src/security-ops/security-visitor-entries.service.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-SECURITY-OPERATIONS": [
+   "backend/src/common/graph-security-operations-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-SECURITY-OPERATIONS": [
+   "backend/src/common/graph-security-operations-acceptance.spec.ts"
   ]
  }
 }

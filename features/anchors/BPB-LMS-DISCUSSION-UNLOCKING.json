@@ -391,6 +391,12 @@
   "PRODUCT-D4-BPB-LMS-DISCUSSION-UNLOCKING": [
    "apps/portal/src/pages/lms/DiscussionForums.test.tsx",
    "apps/portal/src/pages/lms/ForumDetail.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-LMS-DISCUSSION-UNLOCKING": [
+   "backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-LMS-DISCUSSION-UNLOCKING": [
+   "backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts"
   ]
  }
 }

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Every NestJS operation rejects unknown, over-limit, mass-assigned and cross-field-invalid input before persistence and returns only its operation DTO, so no client can smuggle authority or read more than the operation promises
 **Graph tasks:** PRODUCT-D1-BPB-API-DTO-ERRORS (spec) · PRODUCT-D2..D5-BPB-API-DTO-ERRORS (implementation)
-**Depends on:** [Feature 51 — API Authority](feature-51-api-authority.md) (credential intake and principal derivation precede DTO validation); the D2 policy-input boundary of this feature ships first
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-25](feature-25-native-offline-journeys.md) `PRODUCT-D3-BPA-NATIVE-OFFLINE-JOURNEYS` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 51 — API Authority](feature-51-api-authority.md) (credential intake and principal derivation precede DTO validation); the D2 policy-input boundary of this feature ships first
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0387-001` / `BP-BLUEPRINT-0387-AC-001`; BLUEPRINT.md section 14.3 and 14.4; CLAUDE.md rules 8, 9 and 10; OWNER-API-001 (identifier, error and pagination contract); `API_DESIGN_SPEC.md`; ADR-005 and ADR-006 (authority fields are server derived); `BP-ERROR-CONTRACT-001` and `BP-IDENTIFIER-CONTRACT-001` (control prerequisites, owner-pending)
 
 ---
@@ -47,13 +47,21 @@
 - **FR-007** (BP-BLUEPRINT-0387-001): A validation failure MUST be a distinct typed failure (stable namespaced code, correlation id, safe field paths) that is not conflated with unauthenticated, unauthorized, not-found, conflict, rate limit or internal failure, and MUST NOT echo rejected values, stack traces, provider internals or existence signals.
 - **FR-008** (BP-BLUEPRINT-0387-001): `backend/openapi.json` and the generated TypeScript and Dart projections MUST be regenerated in the same change as any DTO change, using the pinned generation scripts, and the freshness gate MUST pass.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0387-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
 
 - Feature 51 (API authority) keeps credential intake and principal derivation in front of validation: an unauthenticated request is rejected before DTO validation reveals field-level detail (BLUEPRINT.md 14.1 and `BP-BLUEPRINT-0383-001`).
 - The typed error envelope itself (`BP-ERROR-CONTRACT-001`, OWNER-API-001) is a control prerequisite owned by the release-authority lane (LB-11); this feature consumes it and adds the validation-specific codes. Until the registry exists the existing `HttpExceptionFilter` shape (`success:false`, `data:null`, `meta`) is the interim carrier and is NOT claimed as the final contract.
-- Scope of "every route" for the first-school profile is the enabled list-A operation set of FIRST_SCHOOL_PORTAL_V1; disabled routes are denied at the server and are not made DTO-strict by this feature unless they are touched.
+- Scope of "every route" for the first-school profile is the proposed-ENABLED list-A operation set of FIRST_SCHOOL_PORTAL_V1; disabled routes are denied at the server and are not made DTO-strict by this feature unless they are touched.
 - The D3 write set is the `auth` and `common` backend modules; DTO classes for other modules are brought under the same invariant by their own features and are verified here only through the shared controller-contract invariant test.
 
 ## Edge Cases
@@ -117,7 +125,9 @@ This feature adds no new business endpoint. It constrains the shape of every ena
 | Rate limits | Validation failures count toward the existing abuse budget of the route (see Feature 55); they must not become a cheap oracle. |
 | Authorization predicate | Not a DTO concern; see Feature 51 and the per-module features. |
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -131,6 +141,8 @@ Primarily a contract feature. The portal (MUI) and Flutter (Material 3) surfaces
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 No new table is required by this feature.
 
@@ -164,7 +176,7 @@ No new table is required by this feature.
 | Latency | Validation adds at most 5 ms p95 per request at the 100-item collection bound on the CI runner and must not perform I/O; a rejected request is cheaper than an accepted one. Provisional until LB-33 measurement. |
 | Body and data budget | Request body limit is declared per route class and enforced before parsing work; responses carry only DTO fields, which is also the data-cost budget on the constrained mobile profile (3G, 2-3 GB RAM Android): no unbounded arrays, page size at most 100. |
 | Scale | First-school profile: up to 1,500 active enrolments and 150 staff accounts (FIRST_SCHOOL_PORTAL_V1 section 9); every collection bound is sized to those figures, not to unbounded input. |
-| Availability, RPO, RTO | No state. Validation must keep working when Supabase, Redis or a provider is down; a validation failure is never converted into a 5xx by a dependency outage. |
+| Availability, RPO, RTO | No state. Validation must keep working when Supabase, Redis or a provider is down; a validation failure is never converted into a 5xx by a dependency outage. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Messages are keys plus safe text; field paths are ASCII identifiers; user content is preserved in any script and counted in code points consistently (BP-GLOBAL-AC-009). |
 | Accessibility | Typed field errors map to inline, announced errors (WCAG 2.2 AA, BP-GLOBAL-AC-008). |
 | Data retention | Rejected payloads are not retained anywhere (not in logs, Sentry extras, audit or idempotency tables). |
@@ -177,7 +189,7 @@ No new table is required by this feature.
 |---------|-------------|
 | Logs | One redacted line per rejection: request id, method, route template, status, stable validation code, field path count; never values, never bodies (LB-26 field list). |
 | Metrics | `validation_rejected_total` labelled by operation class and code only (bounded cardinality; no tenant or user label). |
-| Alerts | A sustained rise of one code for one route class pages the owner as a probable client regression or probing; threshold set from measurement in staging (LB-33). |
+| Alerts | A sustained rise of one code for one route class pages the owner as a probable client regression or probing; threshold set from measurement in staging (LB-33) with owner per OPS-ALERTING-001; recommended default until measured: ticket when one code on one route class exceeds 3x its trailing 7-day hourly median and at least 50 rejections in an hour, page when `VALIDATION.FIELD.AUTHORITY_REJECTED` exceeds 20 in 10 minutes from one principal (probing). |
 | Audit | No business audit fact for a rejection; the operational signal is the trace. Authorization denials elsewhere log without protected identifiers (CLAUDE.md rule 8). |
 | Runbook | Entry "validation failures spike": check release SHA, regenerate-client freshness, recent DTO change; rollback is a revert of the DTO change plus regenerated projections. |
 | Verification evidence | Mutation proof (revert, watch fail, restore, watch pass) retained per anchor; the canonical backend verification receipt bound to the exact tree, not a green CI run alone. |
@@ -228,7 +240,7 @@ No new table is required by this feature.
 | R-3 | Whitelist silently strips in some controllers that override the pipe | Invariant test scans for local pipes that disable forbid-non-whitelisted |
 | R-4 | Validation codes diverge before the registry exists | Codes are declared in one module and re-exported; registry migration is mechanical |
 
-**Open questions.** (1) 400 vs 422 vs 413 mapping, owner: product/technical owner, decision OWNER-API-001 follow-up. (2) Whether non-list-A routes get a deprecation date for strictness, owner: product owner, due at the LB-06 review. (3) PATH-GAP for UI test files, owner: graph catalogue reconciliation.
+**Open questions.** (1) OPEN: 400 vs 422 vs 413 mapping; owner: product/technical owner, decision OWNER-API-001 follow-up; due before the LB-11 registry is frozen (TRUST-R1). Recommended default: 400 for every DTO/cross-field validation failure, 413 only when the body-size limit is exceeded before parsing, no 422 for validation. (2) OPEN: whether non-list-A routes get a deprecation date for strictness; owner: product owner; due at the LB-06 review. Recommended default: a non-list-A route becomes DTO-strict in the same change that admits it to any profile, never later. (3) OPEN: PATH-GAP for UI test files; owner: graph catalogue reconciliation (engineering lead); due before D4 starts. Recommended default: add `apps/portal/src/**/*.test.tsx` for the touched form and one Flutter widget test path to the D4 write set. (4) OPEN O-53-4: the one registered response for a profile-disabled or unadmitted operation. Today `ReleaseAdmissionGuard` answers a blanket `503` with the unregistered code `RELEASE_AUTHORITY_UNAVAILABLE`, and sibling specs used `403`, `404`, `403/404` and `503 OPERATION_NOT_ENABLED`; 503 is shared with provider degradation, so clients MUST discriminate by the registered `code`, never by HTTP status. The cross-spec sweep of 2026-10-09 normalised every spec to the working code `RELEASE.OPERATION.DISABLED` (DOMAIN.CATEGORY.SPECIFIC, registered once in `backend/src/common/errors/error-codes.ts` by this feature) and to `RELEASE.AUTHORITY.UNAVAILABLE` for an authority outage. Owner: BPB-API-DTO-ERRORS (this feature) with the ADR-007 lane and the product/technical owner (OWNER-API-001 follow-up); due before TRUST-R2 (2026-11-16), carried over from feature 41's former O-41-1. Recommended default: 404-class non-disclosing `RELEASE.OPERATION.DISABLED` for an operation the signed profile does not admit (knowing a URL reveals nothing, BP-RELEASE-AC-001), and `503 RELEASE.AUTHORITY.UNAVAILABLE` only while the release authority itself is unavailable (the current blanket containment).
 
 ---
 
@@ -262,7 +274,7 @@ No new table is required by this feature.
 
 **OWASP mapping.** API Top 10: API3 Broken Object Property Level Authorization (mass assignment, excessive data exposure), API4 Unrestricted Resource Consumption, API8 Security Misconfiguration (pipe settings), API9 Improper Inventory (DTO/OpenAPI freshness). ASVS V5 (validation, sanitization), V13 (API).
 
-**SAST/DAST/semgrep.** Add or confirm a rule in `.claude/semgrep/brightpath-invariants.yml` flagging a controller `@Body()` typed as `any`/inline object and any `ValidationPipe` override that disables `whitelist` or `forbidNonWhitelisted`; findings may never exceed `.semgrep-baseline`. DAST: staging fuzz of the enabled list-A routes (LB-34).
+**SAST/DAST/semgrep.** Add or confirm a rule in `.claude/semgrep/brightpath-invariants.yml` flagging a controller `@Body()` typed as `any`/inline object and any `ValidationPipe` override that disables `whitelist` or `forbidNonWhitelisted`; findings may never exceed `.semgrep-baseline`. DAST: staging fuzz of the proposed-ENABLED list-A routes (LB-34).
 
 **Secrets.** No secrets in DTO examples or Swagger examples; examples use synthetic data. **Dependencies.** No new runtime dependency; `class-validator` and `class-transformer` already pinned in `backend/package.json`; any version change goes through the Dependabot policy (monthly, at most 2). **SBOM / signed release.** No change to the SBOM; the DTO set is part of the tested artifact bound by the release decision (ADR-007, proposed). **Least privilege.** Validation runs before any database role is used; service_role is not touched by a rejected request.
 
@@ -336,7 +348,6 @@ No contradiction with owner decisions of 2026-10-07 or with FIRST_SCHOOL_PORTAL_
 
 ## Acceptance Criteria (Gherkin)
 
-
 ### US-53.1 — Hostile input is rejected before any write
 
 #### Scenario: Hostile payload is rejected before persistence and only the operation DTO is returned (BP-BLUEPRINT-0387-AC-001; requirement BP-BLUEPRINT-0387-001)
@@ -350,7 +361,6 @@ No contradiction with owner decisions of 2026-10-07 or with FIRST_SCHOOL_PORTAL_
 *   **And** no service, repository, audit, idempotency, outbox or provider call runs and no row is written
 *   **And** a valid request to the same operation succeeds and its body contains exactly the fields of the response DTO and no persistence column outside it
 *   **And** the failure body contains no stack trace, Prisma text or identifier of another principal
-
 
 ---
 
@@ -388,7 +398,6 @@ Respect CLAUDE.md: tenant plus school/resource predicates inside the query, DTO 
 Do not implement behavior not in this spec. Anything marked OPEN stays denied or disabled until its decision id is answered.
 ```
 
-
 ---
 
 ## Definition of Done
@@ -423,11 +432,14 @@ Do not implement behavior not in this spec. Anything marked OPEN stays denied or
 
 | Row / control | Status |
 |---------------|--------|
-| `BP-BLUEPRINT-0387-001` (DTO strictness, control prerequisite) | Referenced control for every enabled list-A row; not itself an enabled row. All twelve profile cells `PENDING`; waits on the independent subset review (LB-06) and owner approval of FIRST_SCHOOL_PORTAL_V1. |
+| `BP-BLUEPRINT-0387-001` (DTO strictness, control prerequisite) | Referenced control for every proposed-ENABLED list-A row; not itself an enabled row. All twelve profile cells `PENDING`; waits on the independent subset review (LB-06) and owner approval of FIRST_SCHOOL_PORTAL_V1. |
 | `BP-ERROR-CONTRACT-001` | Waiting on OWNER-API-001 receipt and LB-11 registry. |
 | OpenAPI-generated TypeScript projection gate | Waiting on the generation lane; activation blocker per BLUEPRINT.md 14.3. |
 | Native (Flutter) rendering of typed failures | Post-launch: the first-school profile is portal-only. |
 
+**Global-criterion applicability (BP-GLOBAL-AC-013).** Register cells read on 2026-10-09 from `PRODUCT_REQUIREMENT_REGISTER.csv`: `BP-BLUEPRINT-0387-001` (FULL_SCOPE_PROPOSAL_UNAPPROVED): PENDING cells BP-GLOBAL-AC-001, 002, 003, 004, 005, 006, 007, 008, 009, 010, 011, 012. A `PENDING` cell blocks activation of its row in any profile. Before a profile may enable a row of this feature, every PENDING cell of that row MUST be resolved to `APPLIES` with the evidence named in this spec or to `N/A:<decision-receipt-ref>` (for example an RG-* receipt group of OWNER_DECISIONS_2026-10-07, effective only once TRUST-R2 has landed); a bare `N/A`, a family-level inheritance or an omitted cell is not acceptable. This spec does not resolve any cell; the register changes only through the governed rebind.
+
+**Activation blockers from the register (generated).** 1 of the 1 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -476,10 +488,12 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 | VERIFIED | Every anchor passes in its canonical check on the exact tree: backend battery run then check (Docker daemon verified first), coverage gate 99/99/99/81, `tsc --noEmit`, lint, OpenAPI freshness, the semgrep ratchet, and the retained revert-fail-restore-pass mutation log for each guard named in the Success Criteria. |
 | CODE-CONVERGED | The frozen zero anchor plus two qualifying fresh-process exact repeats against the unchanged, content-addressed anchor are valid (MASTERPIECE_WORKFLOW); the sweep counter proves this state only. |
 | RELEASE-READY | The exact artifact (tree hash plus catalogue digest) carries regenerated `backend/openapi.json` and projections that pass freshness; the staging smoke test (LB-30) exercises the list-A hostile-payload suite; the runbook entry "validation failures spike" is present; the signed profile decision (ADR-007) admits the operations. |
-| PRODUCTION-COMPLETE | Reached only together with the enabled list-A rows: the artifact is deployed, hostile-payload probes in the observation window return typed 4xx with zero writes, `validation_rejected_total` is stable, and every follow-up has an owner. This feature has no row of its own to enable. |
+| PRODUCTION-COMPLETE | Reached only together with the list-A rows once they are actually enabled (today proposed ENABLED in a draft, unapproved profile): the artifact is deployed, hostile-payload probes in the observation window return typed 4xx with zero writes, `validation_rejected_total` is stable, and every follow-up has an owner. This feature has no row of its own to enable. |
 
 **Owned follow-ups and FIXED-NOT-LIVE.** Nothing here may be called FIXED-NOT-LIVE without a named owner action:
 
 - LB-11 registry and envelope (release-authority lane): owner Milton Adina (owner), receipt TRUST-R1; status mapping 400/422/413 (OWNER-API-001 follow-up).
 - OpenAPI-generated TypeScript projection gate (generation lane) before D5 can close: until then D5 evidence is limited to the Dart-covered freshness check, so closure is FIXED-NOT-LIVE.
 - PATH-GAP catalogue reconciliation for UI test paths: owner, graph lane.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

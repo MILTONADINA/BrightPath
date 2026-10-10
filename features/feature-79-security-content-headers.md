@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Every endpoint takes only bounded, validated, mass-assignment-proof input and parameterized queries, every output context uses its own reviewed encoder or sanitizer, files follow the quarantine lifecycle, and the headers on the real deployed Vercel/CDN responses, errors included, are restrictive, minimal and proven on the exact deployed domains
 **Graph tasks:** PRODUCT-D1-BPB-SECURITY-CONTENT-HEADERS (spec) · PRODUCT-D2..D5-BPB-SECURITY-CONTENT-HEADERS (implementation)
-**Depends on:** graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; [73 Provider custody](feature-73-provider-custody.md) for the file quarantine lifecycle and provider-origin decisions; [80 Security keys and supply chain](feature-80-security-keys-supply-chain.md) for the build and deployment verification that carries header evidence; domain and DNS decision LB-29 for HSTS scope
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; [73 Provider custody](feature-73-provider-custody.md) for the file quarantine lifecycle and provider-origin decisions; [80 Security keys and supply chain](feature-80-security-keys-supply-chain.md) for the build and deployment verification that carries header evidence; domain and DNS decision LB-29 for HSTS scope
 **Related:** BP-BLUEPRINT-0422-001, BP-BLUEPRINT-0423-001, BP-BLUEPRINT-0424-001 (candidates BP-CAND-0422 to BP-CAND-0424); SECURITY_SPEC sections 1.1 and 1.4; INV-SEC-002, INV-SEC-004, INV-SEC-005, INV-SEC-008, INV-CONTRACT-009, INV-CONTRACT-011, INV-STORAGE-003, INV-VERIFY-035, INV-AUTHZ-028; OWNER-FILE-001, LB-26, LB-27, LB-29
 
 ---
@@ -61,6 +61,17 @@
 - **FR-012** (BP-BLUEPRINT-0424-001): A broad unused provider origin, a missing sensitive cache control, an empty or malformed security header value or a policy that differs between environments without justification MUST fail the release response-policy evidence.
 - **FR-013** (BP-BLUEPRINT-0424-001): Error responses MUST use the typed error envelope and MUST NOT include stack traces, internal paths or provider payloads; they MUST carry the same security headers and `no-store` as successful sensitive responses.
 - **FR-014** (BP-BLUEPRINT-0422-001): Every list endpoint MUST be paginated at 100 or fewer; every body, upload and query size MUST have an explicit cap.
+- **FR-015** (BP-BLUEPRINT-0422-001): The global `express.json({ limit: '10mb' })` in `backend/src/app-setup.ts` is a transport ceiling, not a per-endpoint cap. Each route inventory entry MUST declare its own body cap; the recommended default is 1 MB for JSON bodies with any larger cap justified per route in the inventory (OPEN item 6 below), every string field carries `@MaxLength`, every array `@ArrayMaxSize`, and nested objects `@ValidateNested` with `@Type`; a request over its route cap answers 413 before any domain logic runs.
+- **FR-016** (BP-BLUEPRINT-0422-001): Public, authentication and upload operations MUST be rate-limited by application counters that are atomic and shared across Vercel instances (today `ThrottlerModule` with `PostgresThrottlerStorage` and the provisional `short` 5/1 s, `medium` 30/10 s and `long` 120/60 s tiers in `backend/src/app.module.ts`); counter-storage failure MUST fail closed for authentication and upload operations and never reset a caller to zero; the numeric limits are provisional until LB-34 records measured shared-NAT demand (SECURITY_SPEC section 1.2).
+- **FR-017** (BP-BLUEPRINT-0422-001, BP-BLUEPRINT-0423-001, BP-BLUEPRINT-0424-001): All three rows are `CONTROL_PREREQUISITE` rows whose register cells `BP_GLOBAL_AC_001` to `BP_GLOBAL_AC_012` are `PENDING` and `BP_GLOBAL_AC_013` is `APPLIES`. Under `BP-GLOBAL-AC-013` a `PENDING` cell blocks activation: no row of this feature may be reported `RELEASE-READY` until the LB-06 review replaces each cell with `APPLIES` or `N/A:<decision-receipt-ref>`. Until then the implementation MUST satisfy the cells as if they applied (in particular AC-002 malicious-input rejection without partial effect, AC-003 isolation, AC-007 redaction, AC-008 WCAG 2.2 AA, AC-011 signals with owner and runbook, and AC-012 mutation proof of every controlling check).
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0422-001`, `BP-BLUEPRINT-0423-001`, `BP-BLUEPRINT-0424-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -139,9 +150,11 @@ No new business endpoints. Changes are cross-cutting and contractual.
 | `GET /health` and admin checks | Never expose secrets or internals; same headers |
 | OpenAPI | Every DTO and bound published; `openapi-freshness` gate passes |
 
-Error codes: `VALIDATION_FAILED` (400, field-level details without echoing hostile values), `FIELD_NOT_ALLOWED` (400), `PAYLOAD_TOO_LARGE` (413), `UNSUPPORTED_CONTENT_TYPE` (415), `REDIRECT_NOT_ALLOWED` (400), `FILE_NOT_USABLE` (409). Rate limits: public and auth endpoints throttled; upload endpoints on the medium tier. Idempotency: file confirmation and reservation follow the durable idempotency contract. Authorization predicate: tenant, school, principal, capability and (for files) object ownership.
+Error codes: `VALIDATION_FAILED` (400, field-level details without echoing hostile values), `FIELD_NOT_ALLOWED` (400), `PAYLOAD_TOO_LARGE` (413), `UNSUPPORTED_CONTENT_TYPE` (415), `REDIRECT_NOT_ALLOWED` (400), `FILE_NOT_USABLE` (409). Rate limits: public and auth endpoints throttled on the `short` tier plus a per-operation abuse model (FR-016); upload reservation on the `medium` tier keyed by verified principal and tenant, never by the caller-controlled `X-BrightPath-Surface` header; a 429 carries `Retry-After` and reveals no account or resource existence. Idempotency: file confirmation and reservation follow the durable idempotency contract. Authorization predicate: tenant, school, principal, capability and (for files) object ownership.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -157,14 +170,18 @@ Portal (MUI v7). This feature adds no screens; it changes how existing ones rend
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Mostly none. Where state is needed it is added by migration.
 
 | Table | Key columns | Rules |
 |-------|-------------|-------|
 | `files` / `documents` (existing) | `lifecycle_state`, `detected_mime`, `safe_name`, `content_digest` | Shared with feature 73; detected type stored beside the client label |
-| `redirect_allowlist` (control-plane) | `id`, `surface`, `origin`, `path_prefix`, `valid_from`, `valid_to` | Exact match; no wildcards |
+| `redirect_allowlist` (control-plane) | `id`, `surface`, `origin`, `path_prefix`, `valid_from`, `valid_to` | Exact match; no wildcards; `UNIQUE (surface, origin, path_prefix, valid_from)` |
 | `response_policy_evidence` | `id`, `artifact_id`, `environment`, `url`, `status`, `headers_digest`, `result`, `captured_at` | Append-only; release gate reads it |
 | `sanitizer_policies` (control-plane) | `id`, `version`, `allowed_tags`, `allowed_attrs`, `allowed_schemes` | Versioned; stored content records the version used |
+
+Rules for every new table above (CLAUDE.md rule 5): created only through `supabase/migrations/YYYYMMDDHHMMSS_<description>.sql`; RLS enabled with no `anon` or `authenticated` policy (backend service role only); none carries `tenant_id` because each is a global control-plane table, so each MUST be entered in the closed catalogue class `CONTROL_PLANE` (closed catalogue class proposed by feature 14, BPA-DOMAIN-PERSISTENCE, pending approval) (proposed class name: no closed catalogue class vocabulary exists yet in CLAUDE.md rule 5, PLATFORM_INVARIANTS_SPEC or RBAC.md, so the name is fixed when the class catalogue is approved) with an independently reviewed authorization contract (operator capability, two-person review for `redirect_allowlist` and `sanitizer_policies` changes) before the migration merges; omission of `tenant_id` is never an implicit wildcard. `response_policy_evidence` is append-only (no `UPDATE`/`DELETE` grant; enforced by a trigger that raises on update or delete). Each migration ships a tested down-script or a documented forward-fix, and is applied in expand-then-contract order so the previous artifact keeps working during rollback.
 
 ---
 
@@ -185,7 +202,7 @@ Budgets are proposed; measured thresholds are profile evidence on a low-end Andr
 - **Latency (server, p95)**: DTO validation adds under 5 ms per request; sanitizer under 20 ms for 50 KB rich text; header policy evaluation is offline (build and release time), adding no runtime latency.
 - **Data budget**: CSP and security headers add under 2 KB per response; no extra round trips (no report-only beacon storm: violation reports are sampled and rate-limited).
 - **Scale**: inventory covers all controllers (several hundred handlers); upload caps per category (value from the file policy, OWNER-FILE-001); at most 150 staff and 1,500 enrolments in the first school.
-- **Availability and RPO/RTO**: header policy ships with the artifact, so a bad policy is rolled back by redeploy; no stored state is required for enforcement; RTO equals redeploy.
+- **Availability and RPO/RTO**: header policy ships with the artifact, so a bad policy is rolled back by redeploy; no stored state is required for enforcement; RTO equals redeploy. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - **Localisation**: error messages are catalogue keys; sanitizers handle Unicode (normalization, bidi controls, homoglyph-aware URL checks) and right-to-left scripts; filenames in any script are preserved safely in display and normalized in storage keys.
 - **Accessibility**: WCAG 2.2 AA for error and upload UI.
 - **Retention**: response-policy evidence retained with the release record; rejected uploads purged on the file sweep schedule.
@@ -193,7 +210,13 @@ Budgets are proposed; measured thresholds are profile evidence on a low-end Andr
 ## Observability & Operations
 
 - **Logs/metrics/traces**: structured redacted logs with correlation id and rejection class; metrics `input_rejected_total` by class (`unknown_field`, `bounds`, `type`), `upload_rejected_total` by reason, `redirect_refused_total`, `csp_violation_reports_total` (sampled), `header_policy_check_result` by environment.
-- **Alerts and SLO**: alert on a spike in `unknown_field` rejections (probing), on any CSP violation from a first-party script, on `header_policy_check_result` failing after deploy, and on a sensitive route response lacking `no-store`.
+- **Alerts and SLO** (thresholds proposed; owner and on-call per OWNER-OPS-001, solo operator in school hours):
+  - `unknown_field` rejections above 20 per principal or per normalized client IP in 5 minutes, or above 5 times the trailing 7-day hourly median for the tenant: warning to the operator (probing).
+  - Any CSP violation report whose blocked source is a first-party origin: page within 15 minutes in school hours.
+  - `header_policy_check_result` = fail for any environment after a deploy: block promotion automatically and page.
+  - Any sampled sensitive-route response without `Cache-Control: no-store`: release evidence fails; in production it pages.
+  - `upload_rejected_total` above 10 percent of upload attempts in one hour (when uploads are enabled): warning.
+  - These signals feed the profile journey objective of OWNER-OPS-001 (99.5 percent of school-hours probe intervals over the 28-day observation window); this feature adds no new user-facing SLO of its own.
 - **Audit events**: as listed.
 - **Runbook entries** (owner: security and operations): update the header policy and re-run the evidence check; add a provider origin for a profile; respond to an XSS report; rotate to a new sanitizer version; handle a misdelivered CDN cache.
 - **Support tooling**: a release dashboard of the last evidence capture per environment and the diff against the policy.
@@ -240,10 +263,13 @@ Budgets are proposed; measured thresholds are profile evidence on a low-end Andr
 | Telemetry hosts to keep in CSP (LB-26) | Product, privacy, security, operations owners | Before step 6 |
 | Is an asset-only service worker kept (OWNER-UX-001)? | Owner | Before the PWA decision |
 | Choice of rich-text sanitizer library and version policy | Engineering lead with independent review | Before D3 |
+| OPEN 6: per-route JSON body cap default. Recommended default: 1 MB, with each larger cap justified in the route inventory | Engineering lead with security review | Before step 3 (inventory becomes blocking) |
+| OPEN 7: CSP violation reporting destination. Recommended default: no `report-uri`/`report-to` in V1 production (LB-26 keeps browser diagnostics off); report-only collection runs in staging only, through a backend route throttled on the `short` tier that stores directive and blocked-origin class only | Owner with LB-26 | Before step 5 |
+| OPEN 8: closed catalogue class for the three control-plane tables (`CONTROL_PLANE` (closed catalogue class proposed by feature 14, BPA-DOMAIN-PERSISTENCE, pending approval)), and its reviewer | Engineering lead with independent reviewer | Before the first migration of this feature |
 
 ## Testing Strategy & Quality Gates
 
-- **Unit (Jest)**: `graph-security-content-headers-policy-helper.spec.ts` covers header-set evaluation (CSP parsing, wildcard and unsafe directives, provider-origin allowlist, HSTS rules, `nosniff`, referrer, permissions, cache controls, empty or malformed values), the redirect matcher, encoder selection and the authority-field rejection rule, with table-driven hostile corpora.
+- **Unit (Jest)**: the new file `backend/src/common/graph-security-content-headers-policy-helper.spec.ts` (created by D2 beside the new helper) covers header-set evaluation (CSP parsing, wildcard and unsafe directives, provider-origin allowlist, HSTS rules, `nosniff`, referrer, permissions, cache controls, empty or malformed values), the redirect matcher, encoder selection and the authority-field rejection rule, with table-driven hostile corpora.
 - **Integration (real PostgreSQL, Docker battery)**: strict validation through the real Nest app for a route sample, parameterized-query proof with hostile filters, upload lifecycle states, and tenant/school predicates.
 - **Contract**: route inventory against `backend/openapi.json`; every handler with input has a DTO; OpenAPI freshness gate; generated clients fresh.
 - **End-to-end (Playwright)**: render hostile content in the portal and assert no script executes; assert exactly one CSP on portal responses; assert error pages carry the headers; run against the preview deployment.
@@ -269,7 +295,7 @@ Budgets are proposed; measured thresholds are profile evidence on a low-end Andr
 
 - **Layering**: controller (DTO binding only) to service to helper; encoders and the header evaluator are pure functions in `graph-security-content-headers-policy-helper.ts`; existing `escapeHtml`, `safeContentType`, `multer-limits`, `ssrf-guard` and `pii-mask.util` remain the single homes for their concerns.
 - **Errors**: the shared typed error envelope and `HttpExceptionFilter`; new codes registered; validation errors do not echo hostile values. Code names in this spec are working labels; each MUST be registered in `backend/src/common/errors/error-codes.ts` following its existing `DOMAIN.CATEGORY.SPECIFIC` convention (for example `AUTH.TOKEN.EXPIRED`), and the generated clients must pick them up.
-- **Reuse (named)**: global `ValidationPipe` in `app-setup.ts`, `ResponseInterceptor`, `HttpExceptionFilter`, `content/documents-upload.service`, `common/storage-object`, the portal `cspPolicy.ts` and `csrf.ts`; do not create a second sanitizer or a second header source.
+- **Reuse (named)**: global `ValidationPipe` in `backend/src/app-setup.ts`, `ResponseInterceptor`, `HttpExceptionFilter`, `backend/src/content/documents-upload.service.ts`, `backend/src/common/storage-object.ts`, `backend/src/common/multer-limits.ts`, `backend/src/common/ssrf-guard.ts`, the portal `apps/portal/src/lib/security/cspPolicy.ts` (with its test `apps/portal/src/tests/lib/security/cspPolicy.test.ts`) and `apps/portal/src/lib/csrf.ts`; do not create a second sanitizer or a second header source.
 - **Naming and caps**: kebab-case helpers, service 200 lines, controller 150, portal 300; over-cap logic extracted to declared helper files.
 - **Generated code**: untouched.
 - **Consistency**: error codes and audit event names match features 73, 78 and 79's siblings; one header source per surface.
@@ -395,6 +421,9 @@ Amend INV-SEC-002 and its gate [29] together before narrowing the CSP. Do not ad
 - [ ] route inventory test blocking and green; zero unsafe raw queries; every `Prisma.raw` on the allowlist
 - [ ] deployed-response evidence captured for the exact artifact and passing; mutation proof shows a broad origin or missing `no-store` fails it
 - [ ] exactly one effective portal CSP; INV-SEC-002 and gate `[29]` amended together
+- [ ] every route inventory entry declares a body cap (FR-015); the rate-limit tiers are recorded with LB-34 measured values and a fail-closed storage test (FR-016)
+- [ ] the three control-plane tables have RLS on, no client policy, an approved `CONTROL_PLANE` (closed catalogue class proposed by feature 14, BPA-DOMAIN-PERSISTENCE, pending approval) catalogue entry and a rehearsed rollback
+- [ ] every `PENDING` global cell of FR-017 replaced by `APPLIES` or `N/A:<decision-receipt-ref>` in the register before any RELEASE-READY claim
 
 ---
 
@@ -415,6 +444,8 @@ Amend INV-SEC-002 and its gate [29] together before narrowing the CSP. Do not ad
 | `BP-BLUEPRINT-0422-001`, `0423-001`, `0424-001` | Not listed in A, B or C (full-scope control prerequisites); the underlying hygiene applies to every enabled row and is evidence for LB-24, LB-25 and LB-34 | LB-06 review of control-prerequisite cells; LB-29 for HSTS; LB-26 for the CSP origin set |
 | Uploads | Disabled (OWNER-FILE-001 option A recommended) | OWNER-FILE-001 |
 | Post-launch | HSTS preload, nonce-based CSP, rich-text editing features | Domain lifecycle approval; sanitizer selection |
+
+**Activation blockers from the register (generated).** 3 of the 3 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ## Masterpiece Conformance
 
@@ -441,5 +472,7 @@ Detected by the signals and gates above; contained by report-only CSP rollout, t
 - **VERIFIED**: anchors pass in the canonical battery on the exact tree with mutation proofs; the route inventory gate is green.
 - **CODE-CONVERGED**: frozen zero anchor plus two unchanged fresh-process repeats.
 - **RELEASE-READY**: the exact artifact's deployed-response evidence passes in staging on the exact domains; migrations, runbooks and security evidence ready.
-- **PRODUCTION-COMPLETE**: deployed; production header capture passes; no first-party CSP violations; observation window clean; follow-ups owned.
+- **PRODUCTION-COMPLETE**: deployed; production header capture passes on every deploy inside the 28-day observation window that starts at S3 (OWNER_DECISIONS_2026-10-07, OWNER-OPS-001); zero first-party CSP violations and zero sensitive responses without `no-store` in that window; every `PENDING` global cell of FR-017 settled; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions to name: domain and DNS configuration (LB-29); HSTS preload decision; telemetry host decision (LB-26); any Vercel project header setting change made in the dashboard rather than the repository. None may be reported closed until recorded.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

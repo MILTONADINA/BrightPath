@@ -1651,6 +1651,12 @@
    "apps/portal/src/pages/grades/GradesManager.test.tsx",
    "apps/flutter/test/features/grades/grade_entry_offline_test.dart",
    "apps/portal/e2e/grades-unpublished-canary.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-ACADEMIC-PUBLICATION": [
+   "backend/src/common/graph-academic-publication-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-ACADEMIC-PUBLICATION": [
+   "backend/src/common/graph-academic-publication-acceptance.spec.ts"
   ]
  }
 }

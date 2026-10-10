@@ -396,6 +396,12 @@
    "scripts/client-contract-symmetry.test.mjs",
    "scripts/check-release-artifact-set.test.mjs",
    "scripts/check-release-coexistence.test.mjs"
+  ],
+  "PRODUCT-D2-BPA-SURFACE-CONTRACTS": [
+   "backend/src/common/graph-surface-contracts-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-SURFACE-CONTRACTS": [
+   "backend/src/common/graph-surface-contracts-acceptance.spec.ts"
   ]
  }
 }

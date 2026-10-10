@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** If tenant outbound webhooks are ever admitted, destinations and secrets are verified with SSRF and DNS-rebinding protection on every attempt, events are dispatched signed from a durable leased outbox with bounded retry, and inbound provider callbacks stay a separate, independently authenticated contract
 **Graph tasks:** PRODUCT-D1-BPB-PROVIDER-WEBHOOK-DELIVERY (spec) · PRODUCT-D2..D5-BPB-PROVIDER-WEBHOOK-DELIVERY (implementation)
-**Depends on:** graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; PRODUCT-D3-BPA-COHORT-PROFILES (before D4/D5); [73 Provider custody](feature-73-provider-custody.md) for provider decisions and secret custody; [75 Provider money, messages and identity](feature-75-provider-money-messages-identity.md) for the inbound settlement contract that this feature must not be confused with
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-08](feature-08-cohort-profiles.md) `PRODUCT-D3-BPA-COHORT-PROFILES` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; PRODUCT-D3-BPA-COHORT-PROFILES (before D4/D5); [73 Provider custody](feature-73-provider-custody.md) for provider decisions and secret custody; [75 Provider money, messages and identity](feature-75-provider-money-messages-identity.md) for the inbound settlement contract that this feature must not be confused with
 **Related:** BP-BLUEPRINT-0459-001, BP-BLUEPRINT-0460-001, BP-BLUEPRINT-0461-001, BP-BLUEPRINT-0462-001; candidate family BP-INT-WEBHOOK-001 (historical alias BP-INTEGRATION-WEBHOOK-001); SECURITY_SPEC section 1.1; INV-CONC-002, INV-CONC-009, INV-CONC-014, INV-CONC-016, INV-CONC-021, INV-SEC-005, INV-TENANCY-007, INV-AUTHZ-028; OWNER-PROVIDER-001, LB-08
 
 ---
@@ -69,6 +69,46 @@
 - **FR-011** (BP-BLUEPRINT-0462-001): Before activation of any provider or webhook operation, independent tests MUST cover wrong environment/account/tenant, credential/key rotation, signature canonicalization, replay, SSRF, duplicate/reordered/late callbacks, callback-before-request, timeout after effect, partial batch, rate/quota exhaustion, provider outage, disable/re-enable, subscription/profile revocation, privacy deletion, migration and manual recovery.
 - **FR-012** (BP-BLUEPRINT-0462-001): Those tests MUST exercise the exact allowed sandbox (and, where required, a controlled live account) without causing unauthorized real effects, and every expected denial and reconciliation MUST be independently recorded.
 - **FR-013** (BP-BLUEPRINT-0459-001): Listing and history endpoints MUST be tenant- and school-scoped, paged at 100 or fewer, and MUST never return secrets or full payloads.
+
+### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
+
+PRODUCT_SPEC section 6 makes each `BP-GLOBAL-AC-0NN` cell of `PRODUCT_REQUIREMENT_REGISTER.csv` binding per requirement: `APPLIES` (A) creates an evidence obligation that this feature MUST discharge for that requirement, and `PENDING` (P) blocks approval and activation of the named profile until a competent decision settles applicability. This file asserts no `N/A`; a bare "where applicable" is not traceability (`BP-GLOBAL-AC-013`). Cells are copied from the register and MUST be re-copied if the register changes through a governed rebind.
+
+| Requirement | Kind | Profile | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 012 | 013 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `BP-BLUEPRINT-0459-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0460-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0461-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0462-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+
+Where each criterion is discharged in this file (the evidence for every A cell is the named section plus its Test Coverage Map anchors; a requirement is not VERIFIED while any of its A cells lacks evidence):
+
+| Criterion | Discharged in |
+|---|---|
+| `BP-GLOBAL-AC-001` | API Requirements; Acceptance Criteria |
+| `BP-GLOBAL-AC-002` | API Requirements (DTO validation, bounds); Security, Privacy & Offline |
+| `BP-GLOBAL-AC-003` | Data Ownership & Isolation; Testing Strategy (security row) |
+| `BP-GLOBAL-AC-004` | API Requirements (idempotency); Failure Modes & Recovery |
+| `BP-GLOBAL-AC-005` | Security, Privacy & Offline (offline boundary); Screen Requirements |
+| `BP-GLOBAL-AC-006` | Non-Functional Requirements (localisation); Data Model Requirements |
+| `BP-GLOBAL-AC-007` | Security, Privacy & Offline; Compliance & Data Governance |
+| `BP-GLOBAL-AC-008` | UX Content, Design System & Accessibility |
+| `BP-GLOBAL-AC-009` | UX Content, Design System & Accessibility (localisation); Non-Functional Requirements |
+| `BP-GLOBAL-AC-010` | Rollout, Migration & Feature Flags |
+| `BP-GLOBAL-AC-011` | Observability & Operations |
+| `BP-GLOBAL-AC-012` | Testing Strategy & Quality Gates (mutation proof) |
+| `BP-GLOBAL-AC-013` | this table |
+
+PENDING cells (`BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012`) are recorded as an OPEN item in Dependencies, Risks & Open Questions; no profile may activate an atomic requirement of this feature while one of its cells is PENDING, and a control prerequisite with a PENDING cell cannot be cited as satisfied by any dependent row being activated. PENDING never relaxes implementation: every section named above is still built and tested to its strictest reading, so the evidence exists when the cell is settled.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0459-001`, `BP-BLUEPRINT-0460-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0461-001`, `BP-BLUEPRINT-0462-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -138,11 +178,16 @@
 | `PATCH` | `/integrations/webhooks/:id` (proposed) | Same | Enable, disable or change allowed events |
 | `DELETE` | `/integrations/webhooks/:id` (proposed) | Same | Revoke; stops pending deliveries |
 | `GET` | `/integrations/webhooks`, `/integrations/webhooks/:id/deliveries` (proposed) | Yes | Paged, redacted lists |
+| `POST` | `/integrations/webhooks/:id/deliveries/replay` (proposed) | Capability `webhook.replay` (separate from configure) | Re-enqueue a bounded range (<= 100 deliveries per call) of `FAILED` deliveries under their original event and delivery identity after re-checking subscription, profile and destination; never creates a new event id |
 | `POST` | `/platform/webhooks/:id/test` (existing) | Platform role | Prototype probe; subject to FR-001 and FR-004 |
 
 Every endpoint has a validated DTO (HTTPS-only URL, bounded event list), Swagger decorators, regenerated OpenAPI and clients, and 100-row paging. Mutations take `intent_id` for the durable idempotency contract. Rate limits: per tenant for configure/verify/rotate; verification ceremonies bounded to a few per hour. Error codes: `WEBHOOK_DESTINATION_NOT_PUBLIC` (422), `WEBHOOK_VERIFICATION_FAILED` (422), `WEBHOOK_DISABLED` (409), `WEBHOOK_NOT_ADMITTED` (403), `WEBHOOK_PAYLOAD_TOO_LARGE` (413). The secret is never part of any response except the one-time create/rotate response. Authorization predicate: tenant, school, principal, catalogue operation, subscription ownership.
 
----
+**Rate-limit contract (SECURITY_SPEC 1.2; applies to every operation above).** Limits are keyed by the verified principal, `tenant_id` and `catalogue_operation_id` (anonymous or pre-principal routes by normalized trusted-proxy IP plus route), never by the caller-controlled `X-BrightPath-Surface` header. Counters are atomic and shared across Vercel instances; a counter-store failure fails closed with `503` and never resets a caller to zero. An exceeded limit answers `429` with `Retry-After` and the shared error envelope, and its body never reveals whether an account, case or resource exists. Numeric values stated in this file are provisional planning values; the enforced numbers are the ones LB-34 calibrates for a school behind one shared NAT and records in the release profile, and a load/abuse test MUST show legitimate catch-up succeeds while one actor cannot exhaust another actor's budget. Each `429` increments a per-operation counter (no identifiers in labels).
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -161,14 +206,18 @@ Existing test button; shows the true status, never a faked 200; blocked-destinat
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Migrations only, RLS on, `tenant_id` on tenant-scoped tables, reversible.
 
 | Table | Key columns | Rules |
 |-------|-------------|-------|
-| `webhook_subscriptions` | `id`, `tenant_id`, `school_id`, `url`, `events`, `status`, `verified_at`, `current_key_id` | HTTPS-only CHECK; unique per tenant and URL |
+| `webhook_subscriptions` | `id`, `tenant_id`, `organization_id`, `url`, `events`, `status`, `verified_at`, `current_key_id`, `version`, `intent_id` | HTTPS-only CHECK; unique per tenant and URL; unique `(tenant_id, intent_id)` for create replay; `version` for compare-and-set edits |
+| `webhook_verification_challenges` | `id`, `subscription_id`, `tenant_id`, `challenge_digest`, `expires_at`, `consumed_at` | Challenge stored as a digest only; single use; expiry required |
+| `webhook_event_types` | `event_type`, `schema_version`, `payload_contract_ref`, `approved_by`, `data_classes` | Control-plane catalogue class (no `tenant_id`, closed class, server-derived scope, independent review); a type with no approved data-class decision cannot be subscribed |
 | `webhook_signing_keys` | `id`, `subscription_id`, `tenant_id`, `secret_encrypted`, `state`, `valid_until` | No plaintext column; previous key valid only to `valid_until` |
-| `webhook_outbox` | `id` (event id), `tenant_id`, `event_type`, `schema_version`, `payload_digest`, `payload_ref`, `created_at`, `expires_at` | Immutable; retention-bounded |
-| `webhook_deliveries` | `id`, `outbox_id`, `subscription_id`, `tenant_id`, `attempt`, `lease_owner`, `lease_expires_at`, `status`, `resolved_addr_class`, `indeterminate` | Unique `(outbox_id, subscription_id)` for the logical delivery; attempts are rows or counters, never new identities |
+| `webhook_outbox` | `id` (event id), `tenant_id`, `organization_id`, `event_type`, `schema_version`, `payload_digest`, `payload_ref`, `created_at`, `expires_at` | Immutable; retention-bounded; inserted in the same transaction as the originating business change |
+| `webhook_deliveries` | `id`, `outbox_id`, `subscription_id`, `tenant_id`, `organization_id`, `attempt`, `lease_owner`, `lease_expires_at`, `status`, `resolved_addr_class`, `indeterminate` | Unique `(outbox_id, subscription_id)` for the logical delivery; attempts are rows or counters, never new identities |
 
 ---
 
@@ -190,7 +239,7 @@ Budgets are proposed; measured thresholds belong in release-profile evidence (LB
 - **Retry policy (published)**: bounded attempts (proposed 8) with exponential backoff and jitter up to 24 h, then a terminal `FAILED` state with operator replay; 4xx other than 408/429 stop retrying; 5xx, 408, 429, timeouts and connection errors retry.
 - **Data budget**: the management screen loads under 30 KB; the history list is paged.
 - **Scale**: first school up to 150 staff and a handful of subscriptions; design for 50 subscriptions per tenant, 10 events per second per tenant, per-destination concurrency of 1 to 3 and a tenant-level quota with backpressure.
-- **Availability and RPO/RTO**: outbox rows are durable before acknowledgment of the originating business action; worker loss is recovered by lease expiry (no event loss, duplicates possible and documented); RTO equals redeploy.
+- **Availability and RPO/RTO**: outbox rows are durable before acknowledgment of the originating business action; worker loss is recovered by lease expiry (no event loss, duplicates possible and documented); RTO equals redeploy. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - **Localisation**: payloads are language-neutral machine data; timestamps are UTC ISO 8601; school-local rendering only in the portal history view.
 - **Accessibility**: WCAG 2.2 AA.
 - **Retention**: outbox payloads and delivery history are retained for a bounded period (value from LB-08), then purged; tenant deletion purges immediately.
@@ -246,6 +295,13 @@ Budgets are proposed; measured thresholds belong in release-profile evidence (LB
 | Data classes permitted in payloads | Counsel (LB-08) | Before any event type is enabled |
 | Retention for outbox payloads and history | Counsel and operations | Before activation |
 | Extend write paths to the platform webhook probe and the SSRF guard (Blueprint row 7)? | Engineering lead (graph scope extension) | Before D3 starts |
+| OPEN: the implementation files this spec requires are outside every declared write set: the delivery worker `backend/src/queues/processors/webhook.processor.ts` (only its spec is in `new_paths`), a webhooks controller/service/DTOs under `backend/src/integrations/` (D3 write paths list existing files only) and the migration. Recommended default: a governed rebind adds `backend/src/queues/processors/webhook.processor.ts`, `backend/src/integrations/integrations-webhooks.controller.ts`, `backend/src/integrations/integrations-webhooks.service.ts`, `backend/src/integrations/dto/webhook-subscription.dto.ts` and the migration to the D3/D4 write paths; until then D3 cannot be marked IMPLEMENTED and no anchor may be satisfied by placing webhook logic in an unrelated existing file | Graph owner | Before D3 starts |
+
+**OPEN (global acceptance applicability):** the register holds PENDING cells for `BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012` on this feature's requirements (see Requirements, Global acceptance contract). Owner: product owner with the competent reviewer per PRODUCT_SPEC section 6. Recommended default: activate no atomic requirement of this feature, and cite no control prerequisite of it as satisfied for a dependent row, until each cell is APPLIES (with evidence) or `N/A:<decision-receipt-ref>`; never infer N/A from a feature being disabled. Due: before any profile proposes enabling a requirement of this feature.
+
+**OPEN (graph write scope):** `graph_scope_policy.py` admits a product change only when its path is in the task's exact `write_paths` ("proposal exceeds current graph-declared scope"), and those lists name existing files only. Outside them today: `backend/src/queues/processors/webhook.processor.spec.ts` (D3), `backend/src/integrations/dto/webhook-subscription.dto.ts`, `backend/src/integrations/integrations-webhooks.controller.ts`, `backend/src/integrations/integrations-webhooks.service.ts`, `backend/src/queues/processors/webhook.processor.ts`; every new implementation file named under Code Quality & Consistency that is not in a write path; and the `supabase/migrations/<timestamp>_*.sql` files the Data Model Requirements need (no D3 task of any feature declares a migration path). `new_paths` in `features/anchors/BPB-PROVIDER-WEBHOOK-DELIVERY.json` satisfies `check_specs.py` but does not widen graph scope. Owner: graph owner. Recommended default: a governed GRAPH-TASKS rebind adds each exact path to the owning D2-D5 task before that task starts; until then the task cannot be marked IMPLEMENTED, and no criterion may be satisfied by putting its logic or test into an unrelated existing file. Due: before PRODUCT-D2-BPB-PROVIDER-WEBHOOK-DELIVERY starts.
+
+---
 
 ## Testing Strategy & Quality Gates
 
@@ -409,6 +465,9 @@ Do not enable any webhook for FIRST_SCHOOL_PORTAL_V1; do not implement behavior 
 - [ ] graph product completion recorded; release-profile status updated (all rows remain disabled in V1)
 - [ ] SSRF matrix, lease-expiry crash test and callback/webhook separation test pass with mutation proofs
 - [ ] plaintext webhook secrets removed from settings JSON and encryption at rest proven
+- [ ] the write-path OPEN item (worker, controller, service, DTOs, migration) is resolved by a governed rebind before D3 is marked IMPLEMENTED
+- [ ] replay re-uses the original event and delivery identity (mutation: mint a new event id on replay and watch the anchor fail); revocation stops pending deliveries before the next attempt
+- [ ] `bash scripts/ci-local-gates.sh` green and the canonical backend receipt `check` current for the exact tree; every `BP-GLOBAL-AC` A cell has evidence
 
 ---
 
@@ -430,6 +489,8 @@ Do not enable any webhook for FIRST_SCHOOL_PORTAL_V1; do not implement behavior 
 | `BP-PAYMENT-CALLBACK-001` | Disabled in profile list C | OWNER-PROVIDER-001 |
 | `POST /platform/webhooks/:id/test` | Must be denied by release admission | `ReleaseAdmissionGuard` deployment (LB-12) |
 | Post-launch | Tenant webhooks, event catalogue, replay tooling | Dedicated accepted outcome and acceptance set |
+
+**Activation blockers from the register (generated).** 4 of the 4 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ## Masterpiece Conformance
 
@@ -459,3 +520,5 @@ Detected by the signals above; contained by the profile gate, global/tenant flag
 - **RELEASE-READY**: artifact, migrations (including secret relocation with a backed-up rollback), configuration and runbooks ready.
 - **PRODUCTION-COMPLETE**: deployed; webhook routes verified denied; settings JSON contains no plaintext secret; observation window clean; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions to name: ReleaseAdmissionGuard deployment (LB-12), data-class decision for payloads (LB-08), Edge Function retention decision for inbound callbacks. None may be reported closed until recorded.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

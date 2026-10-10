@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** One platform-backed authority holds native provider credentials with no reusable access token or duplicate durable copy, and the durability controls that every session, event, file and effect depends on (atomic audit, one identifier taxonomy, scoped isolation, cursor catch-up, push as a wake hint, capability-bounded file transfer, legal and operational gating) are specified once and proved so that no later feature can lose, duplicate, leak or over-claim.
 **Graph tasks:** PRODUCT-D1-BPA-NATIVE-SESSION-CUSTODY (spec) · PRODUCT-D2..D5-BPA-NATIVE-SESSION-CUSTODY (implementation)
-**Depends on:** [BPA-SURFACE-CONTRACTS](feature-35-surface-contracts.md) (surface and generated-client contract); [BPA-WEB-NATIVE-CREDENTIALS](feature-42-web-native-credentials.md) (web BFF and native credential ceremonies); [BPA-DURABLE-PROCESS](feature-15-durable-process.md) (durable jobs, outbox, file capability custody); [BPA-TENANT-ISOLATION](feature-37-tenant-isolation.md) (scope predicates); [BPB-SECURITY-PRINCIPAL-THREAT](feature-82-security-principal-threat.md) and [BPB-SECURITY-KEYS-SUPPLY-CHAIN](feature-80-security-keys-supply-chain.md) (native local authentication and transport trust, pending ADRs)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-35](feature-35-surface-contracts.md) `PRODUCT-D3-BPA-SURFACE-CONTRACTS` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 35. Functional context (informative, not graph edges): [BPA-SURFACE-CONTRACTS](feature-35-surface-contracts.md) (surface and generated-client contract); [BPA-WEB-NATIVE-CREDENTIALS](feature-42-web-native-credentials.md) (web BFF and native credential ceremonies); [BPA-DURABLE-PROCESS](feature-15-durable-process.md) (durable jobs, outbox, file capability custody); [BPA-TENANT-ISOLATION](feature-37-tenant-isolation.md) (scope predicates); [BPB-SECURITY-PRINCIPAL-THREAT](feature-82-security-principal-threat.md) and [BPB-SECURITY-KEYS-SUPPLY-CHAIN](feature-80-security-keys-supply-chain.md) (native local authentication and transport trust, pending ADRs)
 **Related:** BP-NATIVE-PROVIDER-CUSTODY-001, BP-AUDIT-ATOMICITY-001, BP-BLUEPRINT-0011-001, BP-EVENT-FEED-READ-001, BP-PUSH-WAKE-001, BP-FILE-TRANSFER-001, BP-FILE-REVOCATION-BOUNDARY-001, BP-IDENTIFIER-CONTRACT-001, BP-LEGAL-001, BP-OPS-READINESS-001 (60 acceptance entries incl. BP-GATE-AC-001 under two requirements); ADR-002, ADR-003, ADR-005, ADR-007; owner decisions OWNER-IDENTITY-001, OWNER-FILE-001, OWNER-API-001, OWNER-OPS-001, LB-08, LB-26, LB-28; CLAUDE.md rules 3, 5, 6, 8 and the recurring correctness invariants
 
 ---
@@ -122,6 +122,55 @@
 - **FR-028** (BP-PUSH-WAKE-001): A wrong, stale or reused device token (another tenant or environment) MUST receive no wake event; logout and provider invalid-token feedback MUST remove the binding.
 - **FR-029** (BP-PUSH-WAKE-001): Provider accepted, push wake and authenticated read MUST be three different states; callback reordering MUST NOT skip eligibility or invent acknowledgement; duplicate, out-of-order or missing push and provider outage MUST NOT skip catch-up.
 
+### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
+
+PRODUCT_SPEC section 6 makes each `BP-GLOBAL-AC-0NN` cell of `PRODUCT_REQUIREMENT_REGISTER.csv` binding per requirement: `APPLIES` (A) creates an evidence obligation that this feature MUST discharge for that requirement, and `PENDING` (P) blocks approval and activation of the named profile until a competent decision settles applicability. This file asserts no `N/A`; a bare "where applicable" is not traceability (`BP-GLOBAL-AC-013`). Cells are copied from the register and MUST be re-copied if the register changes through a governed rebind.
+
+| Requirement | Kind | Profile | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 012 | 013 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `BP-AUDIT-ATOMICITY-001` | control | `PILOT_TEMPLATE_UNAPPROVED` | P | P | P | P | P | P | A | P | P | A | A | A | A |
+| `BP-BLUEPRINT-0011-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EVENT-FEED-READ-001` | atomic | `PILOT_TEMPLATE_UNAPPROVED` | A | A | A | A | P | A | A | A | A | A | A | A | A |
+| `BP-FILE-REVOCATION-BOUNDARY-001` | control | `PILOT_TEMPLATE_UNAPPROVED` | A | A | A | A | P | P | A | P | P | A | A | A | A |
+| `BP-FILE-TRANSFER-001` | atomic | `PILOT_TEMPLATE_UNAPPROVED` | A | A | A | A | P | P | A | A | A | A | A | A | A |
+| `BP-IDENTIFIER-CONTRACT-001` | control | `PILOT_TEMPLATE_UNAPPROVED` | P | P | P | P | P | P | A | P | P | A | A | A | A |
+| `BP-LEGAL-001` | control | `PILOT_TEMPLATE_UNAPPROVED` | P | P | P | P | P | P | A | P | P | A | A | A | A |
+| `BP-NATIVE-PROVIDER-CUSTODY-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-OPS-READINESS-001` | control | `PILOT_TEMPLATE_UNAPPROVED` | P | P | P | P | P | P | A | P | P | A | A | A | A |
+| `BP-PUSH-WAKE-001` | atomic | `PILOT_TEMPLATE_UNAPPROVED` | A | A | A | A | P | P | A | A | A | A | A | A | A |
+
+Where each criterion is discharged in this file (the evidence for every A cell is the named section plus its Test Coverage Map anchors; a requirement is not VERIFIED while any of its A cells lacks evidence):
+
+| Criterion | Discharged in |
+|---|---|
+| `BP-GLOBAL-AC-001` | API Requirements; Acceptance Criteria |
+| `BP-GLOBAL-AC-002` | API Requirements (DTO validation, bounds); Security, Privacy & Offline |
+| `BP-GLOBAL-AC-003` | Data Ownership & Isolation; Testing Strategy (security row) |
+| `BP-GLOBAL-AC-004` | API Requirements (idempotency); Failure Modes & Recovery |
+| `BP-GLOBAL-AC-005` | Security, Privacy & Offline (offline boundary); Screen Requirements |
+| `BP-GLOBAL-AC-006` | Non-Functional Requirements (localisation); Data Model Requirements |
+| `BP-GLOBAL-AC-007` | Security, Privacy & Offline; Compliance & Data Governance |
+| `BP-GLOBAL-AC-008` | UX Content, Design System & Accessibility |
+| `BP-GLOBAL-AC-009` | UX Content, Design System & Accessibility (localisation); Non-Functional Requirements |
+| `BP-GLOBAL-AC-010` | Rollout, Migration & Feature Flags |
+| `BP-GLOBAL-AC-011` | Observability & Operations |
+| `BP-GLOBAL-AC-012` | Testing Strategy & Quality Gates (mutation proof) |
+| `BP-GLOBAL-AC-013` | this table |
+
+PENDING cells (`BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012`) are recorded as an OPEN item in Dependencies, Risks & Open Questions; no profile may activate an atomic requirement of this feature while one of its cells is PENDING, and a control prerequisite with a PENDING cell cannot be cited as satisfied by any dependent row being activated. PENDING never relaxes implementation: every section named above is still built and tested to its strictest reading, so the evidence exists when the cell is settled.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-AUDIT-ATOMICITY-001`, `BP-IDENTIFIER-CONTRACT-001`, `BP-LEGAL-001`, `BP-OPS-READINESS-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+| `BP-BLUEPRINT-0011-001`, `BP-NATIVE-PROVIDER-CUSTODY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-EVENT-FEED-READ-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 006..013 | 005 |
+| `BP-FILE-REVOCATION-BOUNDARY-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007, 010..013 | 005..006, 008..009 |
+| `BP-FILE-TRANSFER-001`, `BP-PUSH-WAKE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+
 ---
 
 ## Assumptions
@@ -204,22 +253,26 @@ Controls expressed as target operation classes and platform contracts (paths pro
 | Operation / contract | Current neighbour / proposal | Authorization predicate | Notes |
 |---|---|---|---|
 | Native session exchange / refresh | `POST /auth/session/login`, native auth ceremony + principal binding via NestJS | provider proof + NestJS principal binding | Native direct provider Auth is allowed only for Flutter; never for business data |
-| Session revoke / list | BFF session endpoints (web); native equivalent | owner principal | Revocation effective at next protected boundary |
-| Event feed read | proposed `GET /events/feed?cursor=` | principal + scope; cursor validated | `200` events or `410`-class full-resync outcome; no counts across scope |
-| Device token register / unregister | proposed `POST /devices/push-tokens`, `DELETE ...` | principal + tenant + environment | Logout and provider invalid-token feedback unbind |
+| Session revoke / list | BFF session endpoints (web); native: proposed `GET /auth/sessions` and `POST /auth/sessions/{id}/revoke` on the shared NestJS principal-session model (credential intake stays surface-specific) | owner principal + tenant; revoking another principal's session needs the step-up capability of OWNER-IDENTITY-001 | Revocation effective at the next protected boundary; list returns device class and last-seen only, never a token or handle; cursor pagination <= 100 |
+| Event feed read | current `GET /events?after=<cursor>` (`backend/src/events/events.controller.ts`, `EventFeedQueryDto`, `events.service.ts`, `event-feed-cursor.service.ts`, `event-feed-query.helper.ts`) - extend, do not add a second feed; the `/events` prefix is shared with school-calendar routes in `backend/src/misc/misc-events*.controller.ts`, so no new static `/events/<word>` route may be added without a route-collision test | principal + tenant + resource set; cursor authenticated and bound to tenant and principal | `200` page (<= 100 hints, each naming a resource to refetch). Current and target behaviour for a cursor behind the retention watermark, or a tampered, foreign-scope, future or malformed cursor: the same `200` body shape with `resync_required: true` and a fresh anchor cursor (`EventFeedResponseDto`), so the client performs an authoritative bounded resync; no count, scope hint or distinguishable error is returned. Any change to this wire contract is an OpenAPI-versioned change with both generated projections |
+| Device token register / unregister | current `POST /notifications/device-token` (`notification-broadcast.controller.ts`, `@SkipRoles`) - migrate onto the bound contract; proposed unregister `DELETE /notifications/device-token/{binding_id}` | principal + tenant + environment | Registration is idempotent per (principal, tenant, environment, token digest); logout and provider invalid-token feedback unbind; the token is stored as provider-required only and never logged |
 | Push wake send (internal) | queue/outbox worker | system actor re-validates authority | Minimum content only |
-| File reserve / confirm / read | proposed `POST /files/reservations`, `.../confirm`, `GET /files/:id/capability` or proxy `GET /files/:id/content` | reservation/read decision; purpose + object + caller | Proxy re-checks at each boundary; direct capability bounded by expiry |
+| File reserve / confirm / read | current `POST /files/upload-url` and `POST /files/confirm` (`backend/src/files/files.controller.ts`) are the neighbours to migrate; proposed `POST /files/reservations`, `.../confirm`, `GET /files/:id/capability` or proxy `GET /files/:id/content` (file custody owned by BPA-DURABLE-PROCESS) | reservation/read decision; purpose + object + caller | Proxy re-checks at each boundary; direct capability bounded by expiry; no route returns a bucket path |
 | Idempotent mutation envelope | every effectful operation | intent + key + digest | Declares `NONE`, `ZERO_OR_ONE` or bounded graph |
-| Status / reconciliation | `GET /intents/:intent_id` | owner principal | Returns effect graph outcome |
+| Status / reconciliation | proposed (no route exists today) `GET /intents/:intent_id` | owner principal + tenant + the intent's scope; a foreign or unknown intent answers the same `404` | Returns the declared effect-graph outcome including `INDETERMINATE`; never creates an effect |
 | Legal matrix / readiness evidence | control-plane read | audit/ops capability | No write path for tenants |
 
 Errors use the single error envelope (feature 25). Stable idempotent replay returns the existing result. OpenAPI is generated from NestJS; the Dart projection carries identifiers unchanged.
 
----
+**Rate-limit contract (SECURITY_SPEC 1.2; applies to every operation above).** Limits are keyed by the verified principal, `tenant_id` and `catalogue_operation_id` (anonymous or pre-principal routes by normalized trusted-proxy IP plus route), never by the caller-controlled `X-BrightPath-Surface` header. Counters are atomic and shared across Vercel instances; a counter-store failure fails closed with `503` and never resets a caller to zero. An exceeded limit answers `429` with `Retry-After` and the shared error envelope, and its body never reveals whether an account, case or resource exists. Numeric values stated in this file are provisional planning values; the enforced numbers are the ones LB-34 calibrates for a school behind one shared NAT and records in the release profile, and a load/abuse test MUST show legitimate catch-up succeeds while one actor cannot exhaust another actor's budget. Each `429` increments a per-operation counter (no identifiers in labels).
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
-**Native (Flutter, Material 3 / Cupertino).** *Sign-in and recovery screens* (existing `features/auth/screens`: login, MFA required, password change, identity unavailable) show loading, error (identity-opaque), offline ("sign-in needs a connection"), denied and locked states; the app never displays a token. *Session locked / repair state* after revocation or principal switch with the explicit lock/repair/loss vocabulary. *Notification permission* prompt explaining wake hints in plain language. *File transfer sheet*: progress, pause, "resume needs a connection", failure with no claim of confirmation. Accessibility: 48 dp targets, TalkBack/VoiceOver labels, text scaling, no colour-only state; low-end Android memory profile measured.
+**Native (Flutter, Material 3 / Cupertino).** *Sign-in and recovery screens* (existing `apps/flutter/lib/features/auth/screens`: login, MFA required, password change, identity unavailable) show loading, error (identity-opaque), offline ("sign-in needs a connection"), denied and locked states; the app never displays a token. *Session locked / repair state* after revocation or principal switch with the explicit lock/repair/loss vocabulary. *Notification permission* prompt explaining wake hints in plain language. *File transfer sheet*: progress, pause, "resume needs a connection", failure with no claim of confirmation. Accessibility: 48 dp targets, TalkBack/VoiceOver labels, text scaling, no colour-only state; low-end Android memory profile measured.
 
 **Portal (MUI v7).** Operator/admin read views: audit search (existing list-A operation), release readiness evidence view (operator), legal-matrix status view; states loading, empty, error with correlation id, denied, offline. WCAG 2.2 AA.
 
@@ -229,11 +282,13 @@ Errors use the single error envelope (feature 25). Stable idempotent replay retu
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Tenant-scoped (`tenant_id`, applicable school), RLS enabled, migrations only under `supabase/migrations/` (reversible, expand/contract).
 
 - Existing server-only identity authority tables: `bff_session_principals`, `bff_sessions`, `bff_session_handle_history`, `bff_session_events` (web), `user_sessions`, `session_reauth_proofs`, `trusted_devices`; `idempotency_keys`; `audit_logs`, `security_audit_events`; `realtime_events`, `realtime_event_retention`.
 - Required properties: `idempotency_keys` bind (catalogue type, intent, principal, tenant/resource scope, canonical digest); effect-graph nodes with stable ids and max shape; outbox/job table with `lease_generation`, `claimed_by`, compare-and-set completion; event table with monotonic scoped sequence, retention horizon and full-resync marker; device-token table with principal, tenant, environment, provider feedback state; file reservation/object tables (state machine RESERVED, CONFIRMED, QUARANTINED, USABLE, REJECTED, CLEANUP) with no client-visible path; `legal_matrix_entries` and `release_receipts` as control-plane catalogue classes (no `tenant_id` by design, closed class, server-derived scope, independent review per INV-AUTHZ-028).
-- Device (Drift/SQLite): operation records with `owner_principal`, `tenant_id`, `school_id`, `intent_id`, state; NO token, header or provider URL columns; credentials only in the platform-backed secure adapter.
+- Device (Drift/SQLite): operation records with `owner_principal`, `tenant_id`, `organization_id`, `intent_id`, state; NO token, header or provider URL columns; credentials only in the platform-backed secure adapter.
 - Audit atomicity is a transactional rule (same transaction), not an extra table.
 
 ---
@@ -258,7 +313,7 @@ Tenant-scoped (`tenant_id`, applicable school), RLS enabled, migrations only und
 
 **Scale.** V1 limits (1 tenant, 1 school, up to 150 staff) bound devices and events; design supports many instances (Vercel serverless) with durable cursor history.
 
-**Availability / RPO / RTO.** RTO/RPO are profile values proved by restore drill (BP-OPS-READINESS-001); audit failure fails closed; events survive instance restart.
+**Availability / RPO / RTO.** RTO/RPO are profile values proved by restore drill (BP-OPS-READINESS-001); audit failure fails closed; events survive instance restart. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 
 **Localisation.** English-only UI in V1; message keys; dates in school timezone; RTL-ready layouts.
 
@@ -271,8 +326,8 @@ Tenant-scoped (`tenant_id`, applicable school), RLS enabled, migrations only und
 ## Observability & Operations
 
 - **Logs:** structured, redacted (no tokens, private ids, payloads); correlation id on every request.
-- **Metrics:** `audit_atomic_failure_total`, `job_lease_expired_total`, `job_cas_conflict_total`, `idempotency_conflict_total{reason}`, `event_feed_lag_seconds`, `event_full_resync_total`, `push_binding_removed_total`, `file_capability_denied_total`, `proxy_boundary_cutoff_total`, `readiness_receipt_missing` (gauge).
-- **Alerts:** protected mutation without audit fact (page, should be zero); orphaned job past lease; cursor scope-swap attempts; push invalid-token spike; proxy stream not cut at declared boundary; backup restore drill failure; synthetic indeterminate payment and callback-authentication failure raise distinct redacted owned alerts (sandbox or green UI cannot yield a live readiness receipt).
+- **Metrics:** `authz_denied_total{operation, reason_class}` (closed reason classes; no principal, tenant, device or resource id in labels or denial log lines), `audit_atomic_failure_total`, `job_lease_expired_total`, `job_cas_conflict_total`, `idempotency_conflict_total{reason}`, `event_feed_lag_seconds`, `event_full_resync_total`, `push_binding_removed_total`, `file_capability_denied_total`, `proxy_boundary_cutoff_total`, `readiness_receipt_missing` (gauge).
+- **Alerts:** protected mutation without audit fact (page; must be zero, any occurrence is an invariant breach); orphaned job past lease; cursor scope-swap attempts; push invalid-token spike; proxy stream not cut at declared boundary; backup restore drill failure; synthetic indeterminate payment and callback-authentication failure raise distinct redacted owned alerts (sandbox or green UI cannot yield a live readiness receipt).
 - **SLOs:** per enabled journey from OWNER-OPS-001/LB-33; thresholds from measurement.
 - **Runbooks:** "audit store unavailable", "stuck job claim", "event feed full resync", "revoke compromised device", "capability leak response", "restore and verify".
 - **Support tooling:** correlation-id lookup; readiness evidence dashboard for the operator; no school-content access.
@@ -322,8 +377,13 @@ Tenant-scoped (`tenant_id`, applicable school), RLS enabled, migrations only und
 | Push treated as truth | Wake-hint-only contract; no payload rendering |
 | Over-claiming recall | Copy and incident procedure state the boundary |
 | Legal evidence guessed | Control-plane matrix with approver/effective date; no defaults |
+| The event-feed cursor key is derived from `SUPABASE_JWT_SECRET` (`event-feed-cursor.service.ts`): a provider secret is reused for a second purpose and every JWT-secret rotation silently invalidates all cursors | OPEN: recommended default is a dedicated cursor MAC key in the secret store, rotated on the OPS-KEYS-001 cadence with a two-key overlap window so rotation yields `resync_required: true` and an authoritative resync rather than an error; owner with security review before any native profile |
 
-**Open questions.** (1) Approved at-rest session representation: threat-model/ADR owner (BPB-SECURITY-PRINCIPAL-THREAT). (2) Whether any event feed or push class is enabled in the first native profile: owner. (3) Per-boundary exposure limits for the file proxy: profile evidence. (4) Retention horizon for events: counsel/LB-08. (5) Hosting/domain receipts: LB-28/LB-29.
+**Open questions.** (1) Approved at-rest session representation: threat-model/ADR owner (BPB-SECURITY-PRINCIPAL-THREAT); due before the native release profile is proposed; default: native stays disabled. (2) Whether any event feed or push class is enabled in the first native profile: owner; due with the native profile; default: none. (3) Per-boundary exposure limits for the file proxy: profile evidence; due before any file read is enabled; recommended default: 1 MiB or 30 s per boundary, whichever is first. (4) Retention horizon for events: counsel/LB-08; due with the legal matrix (target 2026-11-13); default: full resync beyond the watermark, no promised horizon. (5) Hosting/domain receipts: LB-28/LB-29; due before release-ready. (6) Native session list/revoke paths above are proposals pending LB-09 catalogue ids; owner: engineering lead with feature 42; due before D3.
+
+**OPEN (global acceptance applicability):** the register holds PENDING cells for `BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012` on this feature's requirements (see Requirements, Global acceptance contract). Owner: product owner with the competent reviewer per PRODUCT_SPEC section 6. Recommended default: activate no atomic requirement of this feature, and cite no control prerequisite of it as satisfied for a dependent row, until each cell is APPLIES (with evidence) or `N/A:<decision-receipt-ref>`; never infer N/A from a feature being disabled. Due: before any profile proposes enabling a requirement of this feature.
+
+**OPEN (graph write scope):** `graph_scope_policy.py` admits a product change only when its path is in the task's exact `write_paths` ("proposal exceeds current graph-declared scope"), and those lists name existing files only. Outside them today: `backend/src/common/graph-event-feed-cursor.spec.ts` (D3), `backend/src/common/graph-file-revocation-boundary.spec.ts` (D3), `backend/src/common/graph-file-transfer-capability.spec.ts` (D3), `backend/src/common/graph-identifier-contract.spec.ts` (D3), `backend/src/common/graph-legal-matrix-gate.spec.ts` (D3), `backend/src/common/graph-ops-readiness-gate.spec.ts` (D3), `backend/src/common/graph-push-wake.spec.ts` (D3), `apps/flutter/test/core/api/file_transfer_capability_test.dart` (D4), `apps/flutter/test/core/auth/native_provider_custody_test.dart` (D4), `apps/flutter/test/core/notifications/push_wake_catchup_test.dart` (D4), `apps/flutter/test/core/realtime/event_feed_catchup_test.dart` (D4), `backend/src/common/graph-file-revocation-boundary.journey.spec.ts` (D4), `backend/src/common/graph-identifier-contract.journey.spec.ts` (D4), `backend/src/common/graph-legal-matrix-gate.journey.spec.ts` (D4), `backend/src/common/graph-ops-readiness-gate.journey.spec.ts` (D4), `apps/flutter/integration_test/native_session_custody_test.dart` (D5); every new implementation file named under Code Quality & Consistency that is not in a write path; and the `supabase/migrations/<timestamp>_*.sql` files the Data Model Requirements need (no D3 task of any feature declares a migration path). `new_paths` in `features/anchors/BPA-NATIVE-SESSION-CUSTODY.json` satisfies `check_specs.py` but does not widen graph scope. Owner: graph owner. Recommended default: a governed GRAPH-TASKS rebind adds each exact path to the owning D2-D5 task before that task starts; until then the task cannot be marked IMPLEMENTED, and no criterion may be satisfied by putting its logic or test into an unrelated existing file. Due: before PRODUCT-D2-BPA-NATIVE-SESSION-CUSTODY starts.
 
 ---
 
@@ -456,7 +516,6 @@ BLUEPRINT.md sections 1.2-1.9 (topology, hosting, durable asynchronous behavior,
 
 ### US-26.1 — Native provider credentials have one protected authority and no reusable access token at rest
 
-
 #### Scenario: BP-NATIVE-PROVIDER-CUSTODY-AC-001: For the proposed refresh-only design, inspect platform storage after login, refresh
 
 *   **Given** a build of the native app with the proposed refresh-only credential design
@@ -469,7 +528,6 @@ BLUEPRINT.md sections 1.2-1.9 (topology, hosting, durable asynchronous behavior,
 ---
 
 ### US-26.2 — Audit and business state commit atomically; irreversible effects keep a durable pre-attempt fact
-
 
 #### Scenario: BP-AUDIT-WRITE-AC-001: Injected audit-write failure at each boundary proves rollback-before-effect or durable pre-attempt
 
@@ -540,7 +598,6 @@ BLUEPRINT.md sections 1.2-1.9 (topology, hosting, durable asynchronous behavior,
 
 ### US-26.3 — One identifier taxonomy makes every retry the same intent
 
-
 #### Scenario: BP-IDENTIFIER-CONTRACT-AC-001: Contract/schema and behavioral mutation tests swap/reuse/omit each identifier
 
 *   **Given** an effectful operation whose catalogue entry declares its effect cardinality, and the generated TypeScript and Dart clients
@@ -591,7 +648,6 @@ BLUEPRINT.md sections 1.2-1.9 (topology, hosting, durable asynchronous behavior,
 
 ### US-26.4 — Scoped backend data stays isolated despite the service-role RLS bypass
 
-
 #### Scenario: BP-BLUEPRINT-0011-AC-001: Remove tenant, school or resource predicates separately from reads/counts/writes
 
 *   **Given** the backend running as `service_role` (RLS bypassed) and two tenants with sibling schools
@@ -603,7 +659,6 @@ BLUEPRINT.md sections 1.2-1.9 (topology, hosting, durable asynchronous behavior,
 ---
 
 ### US-26.5 — Events are caught up from a durable scoped cursor; push is only a wake hint
-
 
 #### Scenario: BP-EVENT-FEED-READ-AC-001: Multi-instance publication, cursor tamper/scope swap, duplicate/order gap
 
@@ -714,7 +769,6 @@ BLUEPRINT.md sections 1.2-1.9 (topology, hosting, durable asynchronous behavior,
 
 ### US-26.6 — File bytes move only through the exact one-purpose capability; revocation boundaries are stated honestly
 
-
 #### Scenario: BP-FILE-REVOCATION-BOUNDARY-AC-001: Tests revoke or narrow authority before issue, after direct-capability issue/before fetch
 
 *   **Given** a direct capability and a NestJS proxy stream for the same object, and a revocation or narrowing of authority
@@ -816,7 +870,6 @@ BLUEPRINT.md sections 1.2-1.9 (topology, hosting, durable asynchronous behavior,
 ---
 
 ### US-26.7 — No capability activates without lawful, jurisdiction-specific evidence
-
 
 #### Scenario: BP-GATE-AC-001: Missing, expired, contradictory, sandbox-only, unhealthy (under BP-LEGAL-001)
 
@@ -935,7 +988,6 @@ BLUEPRINT.md sections 1.2-1.9 (topology, hosting, durable asynchronous behavior,
 ---
 
 ### US-26.8 — Operational readiness is proved on the exact artifact, not inferred from green components
-
 
 #### Scenario: BP-GATE-AC-001: Missing, expired, contradictory, sandbox-only, unhealthy (under BP-OPS-READINESS-001)
 
@@ -1371,6 +1423,8 @@ Native stays disabled until the at-rest representation is approved and proved on
 - [ ] removing any single scope predicate or audit-atomicity rule makes its anchor fail; sibling-school fixture catches each
 - [ ] proxy boundary tests show cutoff at the next declared boundary and no UI claim of recalling delivered bytes
 - [ ] no artifact is labelled release-ready without the signing/domain/provider/legal/activation receipts (script check)
+- [ ] the existing `GET /events`, `POST /notifications/device-token` and `POST /files/upload-url`/`confirm` routes are migrated onto (or gated behind) the contracts above, with a route-collision test for the shared `/events` prefix; no second event feed or device-token store exists
+- [ ] `bash scripts/ci-local-gates.sh` green including Flutter gates [40] and [58], and the canonical backend receipt `check` current for the exact tree; every authorization denial logged by operation and reason class only; every `BP-GLOBAL-AC` A cell has evidence
 
 ---
 
@@ -1392,7 +1446,7 @@ Native stays disabled until the at-rest representation is approved and proved on
 
 | Row | Standing in FIRST_SCHOOL_PORTAL_V1 | Evidence |
 |---|---|---|
-| `BP-AUDIT-ATOMICITY-001`, `BP-IDENTIFIER-CONTRACT-001`, `BP-LEGAL-001`, `BP-OPS-READINESS-001`, `BP-FILE-REVOCATION-BOUNDARY-001` (only if exports or files are enabled) | Control prerequisites: "referenced, never enabled"; they govern the enabled list-A operations (`BP-AUDIT-WRITE-001`, row 44) | Profile section 3 control list |
+| `BP-AUDIT-ATOMICITY-001`, `BP-IDENTIFIER-CONTRACT-001`, `BP-LEGAL-001`, `BP-OPS-READINESS-001`, `BP-FILE-REVOCATION-BOUNDARY-001` (only if exports or files are enabled) | Control prerequisites: "referenced, never enabled"; they govern the proposed-ENABLED list-A operations (`BP-AUDIT-WRITE-001`, row 44) | Profile section 3 control list |
 | `BP-BLUEPRINT-0011-001` (service-role isolation) | Full-scope control prerequisite, not in the profile's control list; the same property is exercised by the pre-release two-tenant, two-sibling-leaf isolation evidence (`BP-AUTHORITY-AC-002`, LB-21) | Profile section 1, LB-21; register |
 | `BP-EVENT-FEED-READ-001`, `BP-PUSH-WAKE-001` | **Disabled** (list C) | Profile section 3C |
 | `BP-FILE-TRANSFER-001` | **Disabled** (list B, no uploads) | Profile 3B; OWNER-FILE-001 |
@@ -1417,6 +1471,7 @@ Generated from `PRODUCT_REQUIREMENT_REGISTER.csv` and `FIRST_SCHOOL_PORTAL_V1.md
 | `BP-OPS-READINESS-001` | CONTROL_PREREQUISITE | PILOT_TEMPLATE_UNAPPROVED | Control prerequisite, referenced and never enabled |
 | `BP-PUSH-WAKE-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Disabled (list C) |
 
+**Activation blockers from the register (generated).** 10 of the 10 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -1461,3 +1516,5 @@ Detection: missing-audit-fact alert (zero), orphaned/duplicate job alerts, curso
 - Owner (OWNER-OPS-001): SLOs, restore drill schedule, observation window length.
 - Owner (OWNER-FILE-001): whether any file or export capability is enabled after V1.
 - Engineering lead: amend declared write paths for the new common specs and Flutter tests; schedule consolidation of the three native token stores.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

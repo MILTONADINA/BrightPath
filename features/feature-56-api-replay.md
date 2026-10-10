@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** A retried, raced or crashed effectful request returns the one existing result or effect, an external effect is reserved before it is attempted and stays reconcilable after revocation, and clients replay only as each operation explicitly allows
 **Graph tasks:** PRODUCT-D1-BPB-API-REPLAY (spec) · PRODUCT-D2..D5-BPB-API-REPLAY (implementation)
-**Depends on:** [Feature 51 — API Authority](feature-51-api-authority.md) (principal, tenant and school scope bound into the request identity); [Feature 53 — API DTO Strictness](feature-53-api-dto-errors.md) (the key and intent fields are validated before a reservation); the LB-11 operation catalogue and error registry
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 51 — API Authority](feature-51-api-authority.md) (principal, tenant and school scope bound into the request identity); [Feature 53 — API DTO Strictness](feature-53-api-dto-errors.md) (the key and intent fields are validated before a reservation); the LB-11 operation catalogue and error registry
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0391-001`, `BP-BLUEPRINT-0392-001`, `BP-BLUEPRINT-0393-001` and their acceptance criteria; BLUEPRINT.md 14.4, 14.5 and 14.8; BP-GLOBAL-AC-004 and BP-GLOBAL-AC-005; OWNER-API-001; OWNER-PROVIDER-001 (email is the only external effect in V1); ADR-005 (session generation) and ADR-007 (operation catalogue, proposed); INV-CONC-002
 
 ---
@@ -76,6 +76,44 @@
 - **FR-009** (BP-BLUEPRINT-0392-001): Each operation MUST declare a typed replay semantic (`CREATE`, `AGGREGATE_REPLACE`, `APPEND`, `STATE_TRANSITION`, `FILE_TRANSFER`, `PROVIDER_EFFECT`) with its own policy for duplicate, retry and reconcile; a generic retry-all-POSTs interceptor or transport MUST NOT exist, and the transport method alone MUST never select a replay behavior.
 - **FR-010** (BP-BLUEPRINT-0393-001): The server MUST publish, through OpenAPI and the generated catalogue, a per-operation client replay policy (`NEVER`, `AFTER_REFRESH`, `AFTER_DELAY`, `RECONCILE_BEFORE_RETRY`) and MUST answer a timeout-after-possible-effect with an indeterminate/reconciliation identity, never a generic gateway failure or permission to repeat.
 - **FR-011** (BP-BLUEPRINT-0393-001): A refresh-and-replay after 401, or a retry after a timeout, MUST proceed only if the generated policy allows it and the principal, scope, body digest, operation, intent, idempotency binding and session generation are unchanged; otherwise the client queries the original intent and reconciles. The existing generic Axios and Flutter 401/timeout replay is NONCONFORMING and MUST be replaced or fail closed before any effectful client operation is activated (client replacement is tracked under Out of Scope).
+
+### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
+
+PRODUCT_SPEC section 6 makes each `BP-GLOBAL-AC-0NN` cell of `PRODUCT_REQUIREMENT_REGISTER.csv` binding per requirement: `APPLIES` (A) creates an evidence obligation that this feature MUST discharge for that requirement, and `PENDING` (P) blocks approval and activation of the named profile until a competent decision settles applicability. This file asserts no `N/A`; a bare "where applicable" is not traceability (`BP-GLOBAL-AC-013`). Cells are copied from the register and MUST be re-copied if the register changes through a governed rebind.
+
+| Requirement | Kind | Profile | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 012 | 013 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `BP-BLUEPRINT-0391-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0392-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0393-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+
+Where each criterion is discharged in this file (the evidence for every A cell is the named section plus its Test Coverage Map anchors; a requirement is not VERIFIED while any of its A cells lacks evidence):
+
+| Criterion | Discharged in |
+|---|---|
+| `BP-GLOBAL-AC-001` | API Requirements; Acceptance Criteria |
+| `BP-GLOBAL-AC-002` | API Requirements (DTO validation, bounds); Security, Privacy & Offline |
+| `BP-GLOBAL-AC-003` | Data Ownership & Isolation; Testing Strategy (security row) |
+| `BP-GLOBAL-AC-004` | API Requirements (idempotency); Failure Modes & Recovery |
+| `BP-GLOBAL-AC-005` | Security, Privacy & Offline (offline boundary); Screen Requirements |
+| `BP-GLOBAL-AC-006` | Non-Functional Requirements (localisation); Data Model Requirements |
+| `BP-GLOBAL-AC-007` | Security, Privacy & Offline; Compliance & Data Governance |
+| `BP-GLOBAL-AC-008` | UX Content, Design System & Accessibility |
+| `BP-GLOBAL-AC-009` | UX Content, Design System & Accessibility (localisation); Non-Functional Requirements |
+| `BP-GLOBAL-AC-010` | Rollout, Migration & Feature Flags |
+| `BP-GLOBAL-AC-011` | Observability & Operations |
+| `BP-GLOBAL-AC-012` | Testing Strategy & Quality Gates (mutation proof) |
+| `BP-GLOBAL-AC-013` | this table |
+
+PENDING cells (`BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012`) are recorded as an OPEN item in Dependencies, Risks & Open Questions; no profile may activate an atomic requirement of this feature while one of its cells is PENDING, and a control prerequisite with a PENDING cell cannot be cited as satisfied by any dependent row being activated. PENDING never relaxes implementation: every section named above is still built and tested to its strictest reading, so the evidence exists when the cell is settled.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0391-001`, `BP-BLUEPRINT-0392-001`, `BP-BLUEPRINT-0393-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -147,7 +185,7 @@ No new business endpoint is introduced. The contract applies to every effectful 
 
 | Concern | Requirement |
 |---------|-------------|
-| Request fields | `Idempotency-Key` (accepted as `X-Idempotency-Key` today) header; `intent_id` and `request_id` per the identifier contract; the body is validated by Feature 53 before any reservation. |
+| Request fields | `Idempotency-Key` header (the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`); `intent_id` and `request_id` per the identifier contract; the body is validated by Feature 53 before any reservation. |
 | Responses | First execution: operation DTO. Replay of a completed intent: the original status and body, flagged by a response header such as `Idempotent-Replay: true`. In progress: `409` with a typed in-progress code and retry-after. Same key, different digest: `409`/typed conflict code with no detail of the first payload. Indeterminate: typed indeterminate code carrying the reconciliation identity (never a bare 502/504). |
 | Error codes | `IDEMPOTENCY.KEY.CONFLICT`, `IDEMPOTENCY.REQUEST.IN_PROGRESS`, `IDEMPOTENCY.EFFECT.INDETERMINATE`, `IDEMPOTENCY.KEY.UNSUPPORTED`, `IDEMPOTENCY.STORAGE.UNAVAILABLE` (registered with LB-11; names OPEN). |
 | Reconciliation read | `GET` of an intent/effect status by reconciliation identity, authorized as a narrow reconciliation capability, tenant and resource scoped; returns state only, never a payload not already owned by the caller. |
@@ -157,7 +195,11 @@ No new business endpoint is introduced. The contract applies to every effectful 
 | Authorization predicate | Capability for the operation, tenant and school/resource predicate on every lookup, effect-time recheck; reconciliation capability for status reads. |
 | OpenAPI | Each operation publishes its replay policy extension; `backend/openapi.json` and the generated projections are regenerated together. |
 
----
+**Rate-limit contract (SECURITY_SPEC 1.2; applies to every operation above).** Limits are keyed by the verified principal, `tenant_id` and `catalogue_operation_id` (anonymous or pre-principal routes by normalized trusted-proxy IP plus route), never by the caller-controlled `X-BrightPath-Surface` header. Counters are atomic and shared across Vercel instances; a counter-store failure fails closed with `503` and never resets a caller to zero. An exceeded limit answers `429` with `Retry-After` and the shared error envelope, and its body never reveals whether an account, case or resource exists. Numeric values stated in this file are provisional planning values; the enforced numbers are the ones LB-34 calibrates for a school behind one shared NAT and records in the release profile, and a load/abuse test MUST show legitimate catch-up succeeds while one actor cannot exhaust another actor's budget. Each `429` increments a per-operation counter (no identifiers in labels).
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -172,6 +214,8 @@ Portal (MUI) only for V1; native screens are post-launch.
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Extension of `idempotency_keys` (migration `YYYYMMDDHHMMSS_idempotency_operation_identity.sql`, expand first):
 
@@ -216,7 +260,7 @@ Constraints: unique (tenant_id, key); check `retain_until >= created_at`; cleanu
 | Latency | Reservation plus lookup adds at most 15 ms p95 on the database tier for a hot key; a replay hit is faster than first execution. Budgets are provisional until LB-33 measurement. |
 | Data budget | The replay header and indeterminate response add under 1 KiB; no client-side payload copy; reconciliation reads return state only. |
 | Scale | V1: up to 1,500 learners and 150 staff; key volume is bounded by effectful operations per day plus the retention window; the cleanup job runs in bounded batches. Cold start must not depend on in-memory state. |
-| Availability, RPO, RTO | The durable record is as available as the primary database; RPO equals the database RPO (acknowledged commits are durable); loss of the idempotency table on restore must be detected and the retention floor re-established before enabling effectful operations. |
+| Availability, RPO, RTO | The durable record is as available as the primary database; RPO equals the database RPO (acknowledged commits are durable); loss of the idempotency table on restore must be detected and the retention floor re-established before enabling effectful operations. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Messages are keys plus safe text; no date or number in an identity; timestamps in UTC with the school timezone applied at the edge (BP-GLOBAL-AC-006). |
 | Accessibility | Pending/indeterminate/conflict states are announced and reachable by keyboard (WCAG 2.2 AA). |
 | Data retention | `retain_until` is the retention contract; the replay window value is a named configuration, not a constant. |
@@ -229,7 +273,7 @@ Constraints: unique (tenant_id, key); check `retain_until >= created_at`; cleanu
 |---------|-------------|
 | Logs | Redacted: request id, route template, operation class, outcome (`first`, `replayed`, `in_progress`, `conflict`, `indeterminate`), no key, no body, no principal identifier beyond opaque ids (LB-26). |
 | Metrics | `idempotency_conflict_total`, `duplicate_suppressed_total`, `indeterminate_age_seconds` (max and p95) by operation class; reservation failure rate; cleanup refusals. |
-| Alerts | Any indeterminate age above its class threshold; a spike in conflicts for one class; reservation storage failures. Thresholds are set from staging measurement (LB-33). |
+| Alerts | Any indeterminate age above its class threshold; a spike in conflicts for one class; any reservation storage failure (page: the interceptor fails closed, so failures block effectful operations); any duplicate-effect detection (must be zero; page). Thresholds are set from staging measurement (LB-33); recommended defaults are in Open question (5). |
 | SLO impact | Duplicate-effect count target is zero; indeterminate age target is bounded per class. |
 | Audit | See Security. |
 | Runbook | "Indeterminate effect": observe the original intent, reconcile authenticated provider status, prohibit new initiation until resolved or explicitly contained. "Replay-window change": raise the retention floor first, then the window. |
@@ -286,7 +330,11 @@ Constraints: unique (tenant_id, key); check `retain_until >= created_at`; cleanu
 | R-4 | Clients keep generic 401/timeout replay | Server publishes policy; client replacement tracked as a blocker, effectful client operations stay inactive |
 | R-5 | Reconciliation capability abused as a back door | Narrow, audited, read-and-contain only, never initiate |
 
-**Open questions.** (1) Replay-window value and its owner (profile owner with LB-33), due before any effectful operation is admitted. (2) Final error-code names (LB-11). (3) Whether `intent_id` is client- or server-minted per operation class (OWNER-API-001 follow-up). (4) PATH-GAP for client and UI test files (graph catalogue reconciliation).
+**Open questions.** (1) Replay-window value and its owner (profile owner with LB-33), due before any effectful operation is admitted; default until decided: keep today's horizon as the floor and admit no operation whose offline or provider replay window could exceed it (V1 is online-only, so the window is the client retry window). (2) Final error-code names (LB-11); due with the LB-09 catalogue freeze; default: the names listed under API Requirements. (3) Whether `intent_id` is client- or server-minted per operation class (OWNER-API-001 follow-up); due before D3; recommended default: client-minted UUID for every operation a client may retry, server-minted only for server-initiated jobs. (4) PATH-GAP for client and UI test files (graph catalogue reconciliation); owner: graph owner; due before D4. (5) Indeterminate-age alert thresholds per class (LB-33 measurement); recommended default until measured: ticket when any `PROVIDER_EFFECT` intent is indeterminate for more than 15 minutes, page at 4 hours or on any indeterminate payment-class intent older than 1 hour, ticket for any other class older than 24 hours; owner: OWNER-OPS-001 on-call owner; due before release-ready.
+
+**OPEN (global acceptance applicability):** the register holds PENDING cells for `BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012` on this feature's requirements (see Requirements, Global acceptance contract). Owner: product owner with the competent reviewer per PRODUCT_SPEC section 6. Recommended default: activate no atomic requirement of this feature, and cite no control prerequisite of it as satisfied for a dependent row, until each cell is APPLIES (with evidence) or `N/A:<decision-receipt-ref>`; never infer N/A from a feature being disabled. Due: before any profile proposes enabling a requirement of this feature.
+
+**OPEN (graph write scope):** `graph_scope_policy.py` admits a product change only when its path is in the task's exact `write_paths` ("proposal exceeds current graph-declared scope"), and those lists name existing files only. Outside them today: no anchor file declared by full path (every `new_paths` anchor file of this feature is already in its task write paths); every new implementation file named under Code Quality & Consistency that is not in a write path; and the `supabase/migrations/<timestamp>_*.sql` files the Data Model Requirements need (no D3 task of any feature declares a migration path). `new_paths` in `features/anchors/BPB-API-REPLAY.json` satisfies `check_specs.py` but does not widen graph scope. Owner: graph owner. Recommended default: a governed GRAPH-TASKS rebind adds each exact path to the owning D2-D5 task before that task starts; until then the task cannot be marked IMPLEMENTED, and no criterion may be satisfied by putting its logic or test into an unrelated existing file. Due: before PRODUCT-D2-BPB-API-REPLAY starts.
 
 ---
 
@@ -331,7 +379,7 @@ Constraints: unique (tenant_id, key); check `retain_until >= created_at`; cleanu
 
 - **Layering.** `IdempotencyInterceptor` (transport glue) -> `idempotency-fingerprint.helper.ts` (digest) -> state-transition helper (new, extracted) -> repository; effect-time recheck lives in a guard/helper beside `release-admission.guard.ts`; the sync runners keep their per-table logic in `sync-upsert.runners.ts`.
 - **Error envelope.** Replay outcomes use the registered `IDEMPOTENCY.*` codes via `DomainException`; no free-text 409 messages in new code.
-- **Reuse.** Existing: `common/interceptors/idempotency.interceptor.ts`, `common/idempotency-fingerprint.helper.ts`, `common/interceptors/durable-effect-reconciliation.error.ts`, `common/natural-key-lock.helper.ts`, `common/provisioning-saga.helper.ts`, `sync/sync-upsert.service.ts`, `sync/sync-grade-replay-equality.ts`.
+- **Reuse.** Existing: `common/interceptors/idempotency.interceptor.ts`, `common/idempotency-fingerprint.helper.ts`, `common/durable-effect-reconciliation.error.ts`, `common/natural-key-lock.helper.ts`, `common/provisioning-saga.helper.ts`, `sync/sync-upsert.service.ts`, `sync/sync-grade-replay-equality.ts`.
 - **Naming.** Replay classes in upper snake case; client policies `NEVER|AFTER_REFRESH|AFTER_DELAY|RECONCILE_BEFORE_RETRY`; helper files `-helper.ts`.
 - **File-size caps.** Backend services at most 200 lines and controllers at most 150; the interceptor is already large (594 lines), so it should shrink or stay flat and never grow (extract the state machine to a helper).
 - **Generated code.** The replay-policy extension is emitted by the OpenAPI export and generation scripts, never hand-written into `packages/*`.
@@ -396,7 +444,6 @@ No contradiction with owner decisions of 2026-10-07: OWNER-API-001 Option A limi
 
 ## Acceptance Criteria (Gherkin)
 
-
 ### US-56.1 — One intent, one durable result
 
 #### Scenario: Racing identical and different semantic requests under one key (BP-BLUEPRINT-0391-AC-001; requirement BP-BLUEPRINT-0391-001)
@@ -417,7 +464,6 @@ No contradiction with owner decisions of 2026-10-07: OWNER-API-001 Option A limi
 *   **And** recovery after a kill before commit leaves no partial business, audit or idempotency state
 *   **And** the completion record was persisted before any response was released
 
-
 ### US-56.2 — External effects are reserved first and stay reconcilable
 
 #### Scenario: Revocation between authorization and the external-effect boundary (BP-BLUEPRINT-0391-FRESH002-AC-002; requirement BP-BLUEPRINT-0391-001)
@@ -428,7 +474,6 @@ No contradiction with owner decisions of 2026-10-07: OWNER-API-001 Option A limi
 *   **And** the reserved intent and effect are retained
 *   **And** only a narrowly authorized, authenticated reconciliation of the original intent is admitted
 *   **And** no replacement initiation is ever started
-
 
 ### US-56.3 — Identity is retained beyond the replay window
 
@@ -441,7 +486,6 @@ No contradiction with owner decisions of 2026-10-07: OWNER-API-001 Option A limi
 *   **And** after permitted cleanup the old request cannot silently create a new effect
 *   **And** retention and restore are measured against the admitted configuration and no duration is invented
 
-
 ### US-56.4 — Replay follows the operation, not the HTTP method
 
 #### Scenario: Replay of create, replace, append and provider effects over one transport method (BP-BLUEPRINT-0392-AC-001; requirement BP-BLUEPRINT-0392-001)
@@ -450,7 +494,6 @@ No contradiction with owner decisions of 2026-10-07: OWNER-API-001 Option A limi
 *   **Then** each follows its own declared semantic policy
 *   **And** no method-wide retry of POST occurs
 *   **And** a provider effect is reconciled before any retry
-
 
 ### US-56.5 — Clients retry only as the generated policy says
 
@@ -462,7 +505,6 @@ No contradiction with owner decisions of 2026-10-07: OWNER-API-001 Option A limi
 *   **Then** the client queries the original intent or replays only as the exact generated policy allows
 *   **And** a replay happens only with unchanged principal, scope, body digest, operation, intent, idempotency binding and session generation G
 *   **And** an indeterminate effect returns a reconciliation identity, never a generic gateway failure
-
 
 ---
 
@@ -529,7 +571,6 @@ Respect CLAUDE.md: tenant plus school/resource predicates inside the query, DTO 
 Do not implement behavior not in this spec. Anything marked OPEN stays denied or disabled until its decision id is answered.
 ```
 
-
 ---
 
 ## Definition of Done
@@ -543,6 +584,8 @@ Do not implement behavior not in this spec. Anything marked OPEN stays denied or
 - [ ] mutation proof (revert, watch fail, restore, watch pass) is retained for each control named in the Success Criteria
 - [ ] every OPEN item has a recorded decision id or stays denied/disabled; nothing here is claimed ENABLED or released
 - [ ] the replay window is a named configuration value (not the 24h constant), and the generic client 401/timeout replay stays recorded as a release blocker
+- [ ] kill-before-commit, kill-after-commit-before-response and kill-after-provider-initiation tests pass on two instances against real PostgreSQL; cross-tenant and cross-principal replay of the same key returns a conflict, never the first response
+- [ ] `bash scripts/ci-local-gates.sh` green and the canonical backend receipt `check` current for the exact tree; every `BP-GLOBAL-AC` A cell has evidence
 
 ---
 
@@ -569,6 +612,7 @@ Do not implement behavior not in this spec. Anything marked OPEN stays denied or
 | Operation catalogue and error registry | Waiting on LB-09/LB-11 and ADR-007 acceptance. |
 | Native offline replay and client transport replacement | Post-launch / blocked on the client features; not part of the portal-only first-school release. |
 
+**Activation blockers from the register (generated).** 3 of the 3 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -620,10 +664,12 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 | VERIFIED | Every anchor passes in its canonical check on the exact tree: backend battery run then check (Docker daemon verified first), coverage gate 99/99/99/81, `tsc --noEmit`, lint, OpenAPI freshness, the semgrep ratchet, and the retained revert-fail-restore-pass mutation log for each guard named in the Success Criteria. |
 | CODE-CONVERGED | The frozen zero anchor plus two qualifying fresh-process exact repeats against the unchanged, content-addressed anchor are valid (MASTERPIECE_WORKFLOW); the sweep counter proves this state only. |
 | RELEASE-READY | Migration (expand step) applied and reversible, replay-window configuration named and reviewed, operation catalogue and registry present (LB-09/LB-11, ADR-007 accepted), staging fault-injection run (kill before commit, after commit, after provider initiation) green on the exact artifact, runbooks present, restore of the idempotency table rehearsed (LB-32). |
-| PRODUCTION-COMPLETE | Reached with the first enabled effectful list-A operation: the artifact is deployed, duplicate-effect count stays zero and indeterminate age stays within class thresholds through the observation window, and follow-ups (client transport replacement, native replay) have named owners. |
+| PRODUCTION-COMPLETE | Reached with the first effectful list-A operation that is actually enabled (today all are proposed ENABLED in a draft, unapproved profile): the artifact is deployed, duplicate-effect count stays zero and indeterminate age stays within class thresholds through the observation window, and follow-ups (client transport replacement, native replay) have named owners. |
 
 **Owned follow-ups and FIXED-NOT-LIVE.** Nothing here may be called FIXED-NOT-LIVE without a named owner action:
 
 - Replay-window value and retention floor: owner Milton Adina with LB-33; required before any effectful operation is admitted.
 - Client transport replacement (Axios and Flutter 401/timeout replay): client-transport features; effectful client operations stay inactive until done (FIXED-NOT-LIVE for the client half).
 - Operation catalogue and ADR-007 acceptance: release-authority lane, owner receipts TRUST-R1/TRUST-R2.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

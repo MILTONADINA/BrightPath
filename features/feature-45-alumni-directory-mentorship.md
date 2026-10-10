@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Alumni can be found, matched and mentored only through fields and purposes they individually published, with counts and filters that cannot reveal who is hidden, mentor relationships created by human safeguarding review rather than an algorithm, and success stories published only by a separate verified editorial authority.
 **Graph tasks:** PRODUCT-D1-BPB-ALUMNI-DIRECTORY-MENTORSHIP (spec) · PRODUCT-D2..D5-BPB-ALUMNI-DIRECTORY-MENTORSHIP (implementation)
-**Depends on:** BPB-ALUMNI-PROFILE-CONSENT (private-by-default profile, field-level publication grants, purpose grants, relationship versions); BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION (alumni identity binding and eligibility); BPA-IDENTITY-RELATIONSHIPS and BPA-TENANT-ISOLATION (relationship and scope predicates); consents module (withdrawal propagation); BPB-API-FILE-ISSUANCE for any media object grant (files are disabled in the first release).
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): BPB-ALUMNI-PROFILE-CONSENT (private-by-default profile, field-level publication grants, purpose grants, relationship versions); BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION (alumni identity binding and eligibility); BPA-IDENTITY-RELATIONSHIPS and BPA-TENANT-ISOLATION (relationship and scope predicates); consents module (withdrawal propagation); BPB-API-FILE-ISSUANCE for any media object grant (files are disabled in the first release).
 **Related:** PRODUCT_SPEC requirements BP-BLUEPRINT-0714-001 to BP-BLUEPRINT-0719-001 (BLUEPRINT.md sections 24.4 Alumni Directory and 24.5 Mentorship Programs; candidates BP-CAND-0714 to BP-CAND-0719); BP-COMMUNITY-CAPABILITY-001; ADR-005, ADR-006, ADR-007; owner decisions LB-04, LB-05, LB-08, LB-07-COMMS, OWNER-FILE-001, OWNER-EXPORT-001; release profile FIRST_SCHOOL_PORTAL_V1 (all alumni rows outside list A).
 
 ---
@@ -83,6 +83,15 @@
 - **FR-007** (BP-BLUEPRINT-0718-001): Mentorship programme measures (connections, meeting frequency, learner feedback, authorised outcome measures) MUST be collected only under a separately approved event inventory with purpose, denominator, nonresponse semantics, retention and kill switch. Without a current inventory, counters and free text MUST remain uncollected; missing purpose or incomplete observations MUST NOT become an inferred successful mentorship; withdrawal stops the affected collection and projection. *Verified by:* BP-BLUEPRINT-0718-AC-001.
 - **FR-008** (BP-BLUEPRINT-0719-001): Publishing an alumni success story MUST require separate verified editorial/marketing authority: claim verification, subject authority or other lawful basis, exact approved subject/media fields, audience, expiry, and withdrawal/correction. Mentorship participation grants no editorial or media permission; withdrawal or correction denies new disclosure and retains permitted provenance. *Verified by:* BP-BLUEPRINT-0719-AC-001.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0714-001`, `BP-BLUEPRINT-0715-001`, `BP-BLUEPRINT-0717-001`, `BP-BLUEPRINT-0719-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0716-001`, `BP-BLUEPRINT-0718-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -100,7 +109,7 @@
 - An alumnus loses the relationship needed for a purpose while a communication is queued: the dequeue check denies it and records the denial.
 - An account is compromised: operator suspends discovery; every projection, cache and queued message applies the restriction at the next boundary.
 - Two filters each pass the minimum cohort but their intersection falls below it: the intersection is suppressed or denied by the same policy.
-- Export requested while exports are disabled (OWNER-EXPORT-001): 404 as absent; when later enabled, the export applies the same disclosure policy and withdrawal state at generation and at download.
+- Export requested while exports are disabled (OWNER-EXPORT-001): the single registered disabled-operation response (`RELEASE.OPERATION.DISABLED`, recommended 404-class and non-disclosing, feature 53 OPEN O-53-4); when later enabled, the export applies the same disclosure policy and withdrawal state at generation and at download.
 - A mentor-mentee pair has a conflict discovered after approval: the relationship is suspended, the pair is reassigned, and communication access is revoked without deleting the safeguarding evidence.
 - A mentee turns 18 or a guardian withdraws consent mid-relationship: eligibility is re-evaluated and the relationship ends or is re-consented per policy.
 - A success story subject withdraws: new disclosure is denied immediately, caches expire per policy and the provenance is retained.
@@ -167,7 +176,9 @@ All operations are NestJS with class-validator DTOs (`forbidNonWhitelisted`), Sw
 
 Error contract: 400 validation (unknown filter field), 401, 404 (cross-scope or unpublished; also the response for a lookup of a hidden person), 409 (stale version), 422 (ineligible learner, conflict flag), 429. Response bodies never include match counts that differ from the disclosure policy. The existing `GET /alumni` list/search is deprecated behind the release guard for directory use and is re-pointed to the directory operation.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -184,7 +195,9 @@ Portal (MUI v7) for staff roles; any alumnus or learner screen is a later profil
 
 ## Data Model Requirements
 
-Migration `supabase/migrations/YYYYMMDDHHMMSS_alumni_directory_mentorship.sql` (reversible; RLS on; `tenant_id` + leaf `organization_id` on every row; composite same-tenant FKs).
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
+Migration `supabase/migrations/<timestamp>_alumni_directory_mentorship.sql` (new; named per the `YYYYMMDDHHMMSS_description.sql` rule; deliverable only once the write-boundary OPEN item is resolved; reversible; RLS on; `tenant_id` + leaf `organization_id` on every row; composite same-tenant FKs).
 
 | Table | Key columns | Constraints |
 |-------|-------------|-------------|
@@ -212,7 +225,7 @@ Directory entries are computed at query time from `alumni_field_grants` (owned b
 
 **Offline.** Online-only. Directory, contact, communication effects and mentorship transitions require current server authorization; no offline cache of directory data is approved. The portal queue is disabled (LB-18). Cross-school lookup, consent withdrawal, intersecting-filter inference, duplicate identity, stale relationship, device loss and backup/restore each define expected denial/result, signal, containment and recovery in the acceptance suite.
 
-**Abuse controls.** Per-principal throttle on directory endpoints, bounded filter cardinality, constant-time-class responses for hidden-vs-absent, no raw error text, denial logs with opaque ids.
+**Abuse controls.** Per-principal and per-tenant limiters on every directory, count and lookup endpoint, using an atomic counter shared across Vercel instances that fails closed (no result) on counter-store failure and answers `429` with the registered retry semantics (SECURITY_SPEC 1.2); a differencing-attack budget counts distinct filter combinations per principal per day and denies further narrowing once exhausted (numeric value is a disclosure-policy value, OPEN item (d)); bounded filter cardinality enforced by the DTO (at most 6 filter fields per query and at most 20 values per field, unknown filter fields rejected with 400); constant-time-class responses for hidden-vs-absent; no raw error text; denial logs with opaque ids.
 
 ---
 
@@ -276,7 +289,7 @@ Directory entries are computed at query time from `alumni_field_grants` (owned b
 - **Upstream.** BPB-ALUMNI-PROFILE-CONSENT, BPA-IDENTITY-RELATIONSHIPS (guardian/age rules), BPB-API-FILE-ISSUANCE (media), ADR-007.
 - **Downstream.** BPB-ALUMNI-JOBS-COMMUNITY (recruitment filter, newsletters), BPB-ALUMNI-OUTCOMES-INTERNATIONAL (aggregates need the same disclosure policy).
 - **Risks.** (1) Disclosure policy too weak for small cohorts (mitigation: inference-oracle suite as release gate, conservative defaults); (2) mentorship involving minors without guardian identity (mitigation: learner access disabled until LB-08 decisions); (3) free-text disclosures (mitigation: safeguarding routing, not analytics); (4) cached projections outliving withdrawals (mitigation: no offline cache, bounded server cache).
-- **Open questions.** (a) Suppression technique and minimum-cohort values: owner with counsel, post-launch; (b) age and guardian rules for mentee eligibility: LB-08 legal matrix; (c) whether mentorship is offered to learners at all in the first alumni profile: owner decision.
+- **Open questions.** (a) Suppression technique and minimum-cohort values: owner with counsel, before any profile enables the directory (the directory stays disabled until decided); recommended default: deny mode (no rows and no count) for any result set or count below 10 people, applied identically to rows, counts, exports and errors; (b) age and guardian rules for mentee eligibility: LB-08 legal matrix; (c) whether mentorship is offered to learners at all in the first alumni profile: owner decision. (d) Differencing budget and withdrawal propagation bound: owner with counsel; recommended defaults: at most 50 distinct filter combinations per principal per day; every boundary enforces a withdrawal within 60 seconds (server cache TTL at most 60 s, no client cache), measured by `withdrawal_propagation_lag` with an alert when any boundary exceeds it. (e) Write boundary: no D3-D5 task lists `supabase/migrations/**`, `backend/prisma/schema.prisma` or the new `backend/src/mentorship/**` module in its write paths (`PRODUCT_DEVELOPMENT_TASKS.json`), so the tables and the mentorship module described here cannot be delivered inside the current ceilings; owner: engineering lead (graph lane), before D3; recommended default: add a migration task and widen D3/D4 to `backend/src/mentorship/**`, or host the mentorship operations under `backend/src/alumni/**` until the ceiling changes.
 
 ---
 
@@ -300,7 +313,7 @@ Directory entries are computed at query time from `alumni_field_grants` (owned b
 - **Standards mapping.** OWASP ASVS (V4 access control, V8 data protection, V13 API) and OWASP API Security Top 10 (API1 object-level authorization, API3 property-level authorization, API5 function-level authorization, API6 sensitive business flows) are mapped per operation in the STRIDE table below.
 - **Static analysis.** Semgrep invariants in `.claude/semgrep/brightpath-invariants.yml` run as a ratchet (`scripts/semgrep-invariants-ratchet.sh`; `.semgrep-baseline` may never grow); new invariant checks are added there rather than as one-off scripts; the PreToolUse guards (`god-files-guard`, `guard-invariants`, `guard-dangerous-bash`) are not bypassed.
 - **Secrets.** Never in code, fixtures or logs; provider keys live only in the matching secret store with rotation owned by OPS-KEYS-001; supabase-js write results (`{ error }`, never thrown) are checked wherever loss would leave money, auth or entitlement state inconsistent.
-- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry.
+- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`).
 - **Least privilege.** Prisma connects as `service_role` and bypasses RLS, so every query carries explicit tenant, school and resource predicates; RLS is enabled on every new table as independent defence; clients make no direct Supabase business calls.
 | Threat (STRIDE) | Operation | Control | Test |
 |-----------------|-----------|---------|------|
@@ -531,6 +544,8 @@ Record the round in scripts/masterpiece/state.json with spec_clauses; never hand
 - [ ] graph product completion recorded; release-profile status updated
 - [ ] inference-oracle property suite passes and is mutation-proved against the disclosure policy
 - [ ] legacy contact-field search and `is_contactable` reads removed, proved by a grep gate and a negative test
+- [ ] directory limiters and the differencing budget return `429`/deny under burst with a counter shared across two instances; limiter-store failure returns no rows
+- [ ] withdrawal propagation measured at every boundary (lookup, search, count, export, cache, queued message) within the approved bound, with the alert proven by a synthetic delayed-cache test
 
 ---
 
@@ -557,6 +572,8 @@ Record the round in scripts/masterpiece/state.json with spec_clauses; never hand
 | Success stories | Post-launch; needs editorial authority and file capabilities | Files disabled. |
 | Suppression technique and thresholds | **Waiting on owner/counsel** (LB-08) | OPEN item 5. |
 | Native app / PWA | Out of profile | |
+
+**Activation blockers from the register (generated).** 6 of the 6 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -610,3 +627,5 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 
 - FIXED-NOT-LIVE rule: repository work is never called live while the disclosure thresholds, safeguarding policy or profile row are undecided.
 - Owner actions: supply suppression policy and mentee eligibility with counsel (LB-08), name the safeguarding lead, approve file capabilities if story media is ever enabled.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Staff employment terms, planned schedules, observed time, timesheets, leave and performance are separate, versioned records, none of which can silently become absence, misconduct, pay or an adverse decision, and the optional capture channels (manual, QR, card, location, biometric) each need their own admission with biometrics and location off by default.
 **Graph tasks:** PRODUCT-D1-BPA-WORK-AND-LEAVE (spec) · PRODUCT-D2..D5-BPA-WORK-AND-LEAVE (implementation)
-**Depends on:** BPA-EMPLOYMENT-RELATIONSHIPS (employment relationship, effective-dated versions, school assignment); BPA-EMPLOYMENT-PROTECTED-DECISIONS (hiring, discipline, termination, protected decisions that performance and time data must not trigger); BPA-PAYROLL (payroll cohorts that consume approved inputs); BPA-RECRUITMENT; BPA-PRINCIPAL-CAPABILITIES and BPA-IDENTITY-RELATIONSHIPS (capabilities and person/principal binding); BPA-TENANT-ISOLATION; BPB-API-FILE-ISSUANCE for any leave evidence file (files are disabled in release 1).
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): BPA-EMPLOYMENT-RELATIONSHIPS (employment relationship, effective-dated versions, school assignment); BPA-EMPLOYMENT-PROTECTED-DECISIONS (hiring, discipline, termination, protected decisions that performance and time data must not trigger); BPA-PAYROLL (payroll cohorts that consume approved inputs); BPA-RECRUITMENT; BPA-PRINCIPAL-CAPABILITIES and BPA-IDENTITY-RELATIONSHIPS (capabilities and person/principal binding); BPA-TENANT-ISOLATION; BPB-API-FILE-ISSUANCE for any leave evidence file (files are disabled in release 1).
 **Related:** PRODUCT_SPEC requirements BP-EMPLOYMENT-CHANGE-001, -WORK-SCHEDULE-001, -TIME-EVIDENCE-001, -CLOCK-MANUAL-001, -CLOCK-QR-001, -CLOCK-CARD-001, -CLOCK-LOCATION-001, -CLOCK-BIOMETRIC-001, -TIMESHEET-APPROVE-001, -LEAVE-001, -PERFORMANCE-001 and BP-PAYROLL-TIME-INPUT-001 (BLUEPRINT.md sections 8.1 and 8.3; candidates BP-CAND-0219, 0229, 0230, 0231, 0232); ADR-005, ADR-006, ADR-007; BP-UX-WORKFLOW-SURFACE-001 (HR prototypes cannot be enabled by navigation or role); owner decisions LB-04, LB-05, OWNER-FILE-001, LB-08; release profile FIRST_SCHOOL_PORTAL_V1 (data classes: HR records not collected; no HR/leave row in list A).
 
 ---
@@ -117,6 +117,15 @@
 - **FR-014** (BP-EMPLOYMENT-PERFORMANCE-001): The employee MUST be able to inspect the permitted evidence, submit a retained response or accommodation request, and appeal a reasoned, conflict-checked assessment. Wrong employee, school or purpose, conflicts, stale criteria or evidence and concurrent corrections MUST refuse or return an explicit reviewable conflict; replay MUST preserve one assessment and a correction MUST link prior versions; pay, promotion, discipline and termination effects require their separate admitted human decisions. *Verified by:* BP-EMPLOYMENT-PERFORMANCE-AC-001, BP-EMPLOYMENT-PERFORMANCE-AC-002.
 - **FR-015** (BP-PAYROLL-TIME-INPUT-001): Payroll time input MUST admit only a versioned approved work or leave input into a frozen payroll cohort under the exact calculation policy: unapproved clock data MUST NOT directly change pay, conflicting schedule, timesheet or leave versions MUST be rejected, and later corrections MUST be attributable payroll adjustments. *Verified by:* BP-PAYROLL-TIME-INPUT-AC-001.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-EMPLOYMENT-CHANGE-001`, `BP-EMPLOYMENT-CLOCK-BIOMETRIC-001`, `BP-EMPLOYMENT-CLOCK-CARD-001`, `BP-EMPLOYMENT-CLOCK-LOCATION-001`, `BP-EMPLOYMENT-CLOCK-MANUAL-001`, `BP-EMPLOYMENT-CLOCK-QR-001`, `BP-EMPLOYMENT-LEAVE-001`, `BP-EMPLOYMENT-PERFORMANCE-001`, `BP-EMPLOYMENT-TIMESHEET-APPROVE-001`, `BP-EMPLOYMENT-WORK-SCHEDULE-001`, `BP-PAYROLL-TIME-INPUT-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-EMPLOYMENT-TIME-EVIDENCE-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -209,7 +218,9 @@ NestJS operations with class-validator DTOs (`forbidNonWhitelisted`), Swagger de
 
 Error contract: 400 (unknown field such as `supporting_document_url`, `leave_days_default`), 401, 404 (cross-scope), 409 (stale base, insufficient balance, double decision), 422 (unapproved source, conflicting versions, missing criteria), 429. Today's separate `reject` and `deny` routes are merged into one decision operation.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -227,6 +238,8 @@ Portal (MUI v7) for staff and managers; native screens are a later profile (BLUE
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Migration `supabase/migrations/YYYYMMDDHHMMSS_work_time_leave.sql` (reversible; RLS on; `tenant_id` + leaf `organization_id` on every row; composite same-tenant FKs; server-clock `timestamptz`; school-local dates verified against the correct model type).
 
 | Table | Key columns | Constraints |
@@ -239,7 +252,7 @@ Migration `supabase/migrations/YYYYMMDDHHMMSS_work_time_leave.sql` (reversible; 
 | `leave_policy_versions` | types, accrual rules, eligibility, evidence rules, notice | employer-supplied; no code defaults |
 | `leave_requests` / `_versions` / `_decisions` | `staff_id`, `leave_type_ref`, `period`, `state`, `decided_by`, `reason` | one effective decision per version (CAS); requester <> decider |
 | `leave_evidence` | `leave_request_id`, `category`, `evidence_ref` | restricted partition; separate RLS policy; no URL column |
-| `leave_balance_ledger` | `staff_id`, `leave_type_ref`, `entry_type`, `days`, `operation_id`, `request_id` | append-only; unique (`staff_id`, `operation_id`); balance is a SUM, not a stored mutable remaining |
+| `leave_balance_ledger` | `staff_id`, `leave_type_ref`, `entry_type`, `days numeric(6,2)` (exact; half-days allowed only where the policy version says so; never floating point), `intent_id`, `leave_request_version_id` | append-only; unique (`tenant_id`, `staff_id`, `intent_id`); balance is a SUM, not a stored mutable remaining |
 | `performance_criteria_versions`, `performance_assessments` / `_versions`, `_responses`, `_appeals` | criteria ref, sources, assessor, reason, state | assessor <> subject; no FK to pay, discipline or termination tables |
 | `payroll_time_inputs` | `cohort_id`, `source_timesheet_version_id`, `source_leave_version_id`, `adjusts_id` | source must be APPROVED; unique per cohort and staff |
 | `manual_emergency_leave_records` | minimum identity, dates, `reconciled_request_id` | reconciled exactly once |
@@ -272,8 +285,7 @@ Legacy `staff_leave_requests` (`reason` free text, `supporting_document_url`, st
 - **Retention.** Retention periods are legal values supplied by counsel (LB-08); this specification fixes no period.
 - **Feature-specific.** Leave decision plus ledger entry is one transaction with a conditional guard (`remaining >= days`) so balance never goes negative under at least 50 parallel requests; balance reads are a ledger SUM with an index on (`staff_id`, `leave_type_ref`).
 - **Time.** All instants are server `timestamptz`; school-local days come from the tenant's IANA timezone and calendar; QR/card device skew is recorded, not trusted.
-- **Scale.** The first profile is 150 staff accounts at most; designs must also scale to group tenants with many sibling leaves.
-- **Retention.** Time, leave, assessment and payroll-input retention are legal values from counsel (LB-08); biometric and location data (if ever enabled) have the shortest retention and are purged on capability disablement.
+- **Retention (channel-specific).** Biometric and location data (if ever enabled) have the shortest retention of any class here and are purged when the capability is disabled; all other periods are the LB-08 values above.
 
 ---
 
@@ -325,7 +337,11 @@ Legacy `staff_leave_requests` (`reason` free text, `supporting_document_url`, st
 - **Upstream.** BPA-EMPLOYMENT-RELATIONSHIPS, BPA-EMPLOYMENT-PROTECTED-DECISIONS, BPA-PAYROLL, BPA-PRINCIPAL-CAPABILITIES, file issuance for evidence, ADR-007.
 - **Downstream.** BPA-PAYROLL consumes approved inputs; BPA-RECRUITMENT and protected decisions must not read assessments or absence automatically.
 - **Risks.** (1) Jurisdiction-specific labour rules unknown (mitigation: policy-version model, no defaults, counsel input); (2) monitoring creep (mitigation: capabilities default off, CHECK constraints, impact assessment ids); (3) leave evidence leakage (mitigation: restricted partition, minimum projection, access audit); (4) HR prototype routes reachable by role (mitigation: absence at server and BP-UX-WORKFLOW-SURFACE-AC-001 test); (5) migration of hard-coded balances mistaken for policy (mitigation: `LEGACY` provenance, no entitlement claim).
-- **Open questions.** (a) Employer leave and working-time policy values per school: no existing owner decision covers them; nearest are LB-08 (legal matrix) and the LB-07 school-policy questionnaire, which would need an HR section; (b) whether QR/card capture is ever wanted at a day school: owner; (c) accessible alternative and impact assessment ownership: counsel/owner; (d) separation-of-duties exceptions for one-person offices: owner.
+- **Open questions** (each OPEN; none blocks release 1 because the whole feature is disabled there).
+  - (a) Employer leave and working-time policy values per school. Owner: school owner with counsel (LB-08; proposed new HR section of the LB-07 questionnaire). Due: before any profile enables a leave or time row. Recommended default: no leave type, accrual or balance exists until the school supplies a signed policy version; legacy balances migrate with `LEGACY` provenance and are shown as "not confirmed by policy".
+  - (b) Whether QR/card capture is ever wanted at a day school. Owner: product owner. Due: before step 7 of the rollout order. Recommended default: not built; manual entry plus human-approved timesheets only.
+  - (c) Accessible alternative and impact assessment ownership. Owner: counsel and product owner (LB-08). Due: before any capture channel other than manual is enabled. Recommended default: location and biometric stay off permanently unless both ids exist (CHECK constraint).
+  - (d) Separation-of-duties exceptions for one-person offices. Owner: product owner with the school. Due: before leave or timesheet approval is enabled. Recommended default: no self-approval exception; a second approver from the group root or the platform-assisted manual procedure is required, and the exception (if ever allowed) is a recorded, audited policy version, never a silent merge.
 
 ---
 
@@ -348,7 +364,7 @@ Legacy `staff_leave_requests` (`reason` free text, `supporting_document_url`, st
 - **Standards mapping.** OWASP ASVS (V4 access control, V8 data protection, V13 API) and OWASP API Security Top 10 (API1 object-level authorization, API3 property-level authorization, API5 function-level authorization, API6 sensitive business flows) are mapped per operation in the STRIDE table below.
 - **Static analysis.** Semgrep invariants in `.claude/semgrep/brightpath-invariants.yml` run as a ratchet (`scripts/semgrep-invariants-ratchet.sh`; `.semgrep-baseline` may never grow); new invariant checks are added there rather than as one-off scripts; the PreToolUse guards (`god-files-guard`, `guard-invariants`, `guard-dangerous-bash`) are not bypassed.
 - **Secrets.** Never in code, fixtures or logs; provider keys live only in the matching secret store with rotation owned by OPS-KEYS-001; supabase-js write results (`{ error }`, never thrown) are checked wherever loss would leave money, auth or entitlement state inconsistent.
-- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry.
+- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`).
 - **Least privilege.** Prisma connects as `service_role` and bypasses RLS, so every query carries explicit tenant, school and resource predicates; RLS is enabled on every new table as independent defence; clients make no direct Supabase business calls.
 | Threat (STRIDE) | Operation | Control | Test |
 |-----------------|-----------|---------|------|
@@ -717,8 +733,12 @@ Record the round in scripts/masterpiece/state.json with spec_clauses; never hand
 | Payroll time input | Disabled (BPA-PAYROLL) | |
 | QR / card / location / biometric capture | Disabled and off by default | Needs impact assessment (LB-08). |
 | Staff exit in V1 | Grant revocation (row 14) plus session revocation (row 9) | Not an HR operation. |
-| Employer policy values | **Waiting on owner and counsel** | OPEN item 2. |
+| Employer policy values | **Waiting on owner and counsel** | Open question (a) under Dependencies, Risks & Open Questions. |
 | Native app / PWA | Out of profile | |
+
+**Global-criterion applicability (BP-GLOBAL-AC-013).** Register cells read on 2026-10-09 from `PRODUCT_REQUIREMENT_REGISTER.csv`: `BP-EMPLOYMENT-CHANGE-001`, `BP-EMPLOYMENT-CLOCK-BIOMETRIC-001`, `BP-EMPLOYMENT-CLOCK-CARD-001`, `BP-EMPLOYMENT-CLOCK-LOCATION-001`, `BP-EMPLOYMENT-CLOCK-MANUAL-001`, `BP-EMPLOYMENT-CLOCK-QR-001`, `BP-EMPLOYMENT-LEAVE-001`, `BP-EMPLOYMENT-PERFORMANCE-001`, `BP-EMPLOYMENT-TIME-EVIDENCE-001`, `BP-EMPLOYMENT-TIMESHEET-APPROVE-001`, `BP-EMPLOYMENT-WORK-SCHEDULE-001`, `BP-PAYROLL-TIME-INPUT-001` (FULL_SCOPE_PROPOSAL_UNAPPROVED): PENDING cells BP-GLOBAL-AC-001, 002, 003, 004, 005, 006, 007, 008, 009, 010, 011, 012. A `PENDING` cell blocks activation of its row in any profile. Before a profile may enable a row of this feature, every PENDING cell of that row MUST be resolved to `APPLIES` with the evidence named in this spec or to `N/A:<decision-receipt-ref>` (for example an RG-* receipt group of OWNER_DECISIONS_2026-10-07, effective only once TRUST-R2 has landed); a bare `N/A`, a family-level inheritance or an omitted cell is not acceptable. This spec does not resolve any cell; the register changes only through the governed rebind.
+
+**Activation blockers from the register (generated).** 12 of the 12 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -779,3 +799,5 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 
 - FIXED-NOT-LIVE rule: repository work is never called live while employer policy values, labour/privacy authority or the profile row is missing.
 - Owner actions: supply employer leave and working-time policy; decide whether any capture channel is wanted; commission impact assessments with counsel (LB-08) before any location or biometric enablement; name approvers and separation-of-duties exceptions.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Keep a school's clinical work (visits, medication orders and administration, screening, referral, emergency action, clinic billing) as separate, professionally authorized, versioned records so that no general learner view, finance view or software default can reveal a diagnosis or medication reason, invent a dose, or claim that care happened.
 **Graph tasks:** PRODUCT-D1-BPA-CLINICAL (spec) · PRODUCT-D2..D5-BPA-CLINICAL (implementation)
-**Depends on:** Graph-declared: GRAPH-SETUP and BLUEPRINT-SEMANTICS only (PRODUCT-D1..D5-BPA-CLINICAL form a chain). Functional prerequisites from other series files: learner membership (BPA-LEARNER-MEMBERSHIP), guardian custody/consent facts (BPA-IDENTITY-RELATIONSHIPS), record boundaries (BPA-RECORD-BOUNDARIES), finance collection for obligations (BPA-FINANCE-COLLECTION), file custody for any attachment (BPB-API-FILE-ISSUANCE). Clinical authority itself is never borrowed from them.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): Graph-declared: GRAPH-SETUP and BLUEPRINT-SEMANTICS only (PRODUCT-D1..D5-BPA-CLINICAL form a chain). Functional prerequisites from other series files: learner membership (BPA-LEARNER-MEMBERSHIP), guardian custody/consent facts (BPA-IDENTITY-RELATIONSHIPS), record boundaries (BPA-RECORD-BOUNDARIES), finance collection for obligations (BPA-FINANCE-COLLECTION), file custody for any attachment (BPB-API-FILE-ISSUANCE). Clinical authority itself is never borrowed from them.
 **Related:** PRODUCT_SPEC: BP-CLINICAL-CARE-BOUNDARY-001, BP-HEALTH-ENCOUNTER-001, BP-HEALTH-MEDICATION-ORDER-001, BP-HEALTH-MEDICATION-ADMINISTER-001, BP-HEALTH-EMERGENCY-ACTION-001, BP-HEALTH-SCREENING-001, BP-HEALTH-REFERRAL-001, BP-HEALTH-BILLING-001 (scenario BP-CAND-0163). ADR-006, ADR-007. OWNER_DECISIONS_2026-10-07 LB-04 (planning default: no clinic), LB-08 (legal matrix). Blueprint department row `BP-DEPT-HEALTH-001`.
 
 ---
@@ -108,10 +108,19 @@
   - Acceptance `BP-HEALTH-REFERRAL-AC-001`: A referral cannot publish the whole health record, claim the external clinician received it or grant unrelated care access; dispatch outcome and professional follow-up remain distinct.
 - **FR-008** (BP-HEALTH-BILLING-001): The platform MUST create an authorized financial obligation from a clinical service without exposing diagnosis or treatment reason to finance. An encounter MUST NOT silently charge a payer; an approved item, currency, payer authority and minimum financial fields MUST be required; billing state MUST NOT prove clinical outcome.
   - Acceptance `BP-HEALTH-BILLING-AC-001`: A health encounter cannot silently charge a payer; approved item/currency/payer authority and minimum financial fields are required, and billing state never proves clinical outcome.
-- **FR-009** (BP-RELEASE-AC-001): While the release profile does not enable a clinical operation (none of the eight requirements is in FIRST_SCHOOL_PORTAL_V1), the operation MUST have no reachable success path: routes, navigation and jobs are absent or answer a typed denial at the server. The existing `/clinic-visits` routes are legacy and MUST be gated the same way before any real learner data is entered. Today the temporary `ReleaseAdmissionGuard` already answers 503 on every product operation in production/Vercel runtimes except two tenant-data-free probes; that is containment, not the future ADR-007 envelope.
+- **FR-009** (BP-RELEASE-AC-001): While the release profile does not enable a clinical operation (none of the eight requirements is in FIRST_SCHOOL_PORTAL_V1), the operation MUST have no reachable success path: routes, navigation and jobs are absent or answer a typed denial at the server. The existing `/clinic-visits` routes are legacy and MUST be gated the same way before any real learner data is entered, and so MUST the second live write path to the same row: the generic offline sync envelope (`POST /sync/:table` and `POST|PATCH|DELETE /sync/record/:table[/:id]` with `table = clinic_visits`, served by `backend/src/sync/sync-clinic.runner.ts`, `sync-upsert.service.ts` and the `ALLOWED_SYNC_TABLES` list in `sync-helper.service.ts`), which today upserts `diagnosis`, `treatment` and `prescription` from a device payload. `clinic_visits` MUST be removed from every offline/sync allowlist; replacing the generic envelope with generated per-operation records is owned by [Feature 57 — API Sync](feature-57-api-sync.md) (FR-008), and no clinical operation may appear in that generated allowlist while this family is online-only. Today the temporary `ReleaseAdmissionGuard` already answers 503 on every product operation in production/Vercel runtimes except two tenant-data-free probes; that is containment, not the future ADR-007 envelope.
 - **FR-010** (INV-TENANCY-001, ADR-006): Every clinical query and write MUST carry explicit `tenant_id` and the learner's school leaf `organization_id` and predicate the learner and resource; Prisma `service_role` bypasses RLS, so RLS is never the isolation boundary.
 - **FR-011** (INV-CONC-002, INV-CONC-008, INV-CONC-014): Every mutating clinical operation MUST declare `ZERO_OR_ONE` effect cardinality, bind `idempotency_key` to the operation, actor/scope, `intent_id` and effect digest, and an indeterminate dispatch (referral, billing) MUST remain non-repeatable until reconciled.
 - **FR-012** (INV-SEC-005, INV-TRUTH-015): Logs, audit facts, errors and telemetry MUST NOT carry diagnoses, medication names, free text or learner identifiers; unknown clinical state MUST be displayed as unknown, never as "no allergy" or "not treated".
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-CLINICAL-CARE-BOUNDARY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-HEALTH-BILLING-001`, `BP-HEALTH-EMERGENCY-ACTION-001`, `BP-HEALTH-ENCOUNTER-001`, `BP-HEALTH-MEDICATION-ADMINISTER-001`, `BP-HEALTH-MEDICATION-ORDER-001`, `BP-HEALTH-REFERRAL-001`, `BP-HEALTH-SCREENING-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -148,7 +157,7 @@
 - **SC-002**: A search over every general learner profile, finance, report, export and event projection finds no diagnosis, medication reason, insurance or clinical free text field (mutation proof: add the field to a general projection and watch the D3 and D5 anchors fail).
 - **SC-003**: Replaying one administration intent N times yields exactly one administration event and one audit fact.
 - **SC-004**: An order cannot be satisfied by an administration, nurse visit or parent message; the administration refusal reasons are typed and counted.
-- **SC-005**: With the release profile lacking these operations, the inventory test finds no reachable success path and the legacy `/clinic-visits` routes are denied by the release gate.
+- **SC-005**: With the release profile lacking these operations, the inventory test finds no reachable success path: the legacy `/clinic-visits` routes are denied by the release gate, and a `POST /sync/clinic_visits` or `POST /sync/record/clinic_visits` request (any payload, valid staff session) is refused with zero rows written (route probe plus a row-count assertion on `clinic_visits`).
 - **SC-006**: Second tenant and sibling-leaf actors cannot read or write any clinical record of the first (two tenants, two sibling leaves in test).
 
 ---
@@ -200,7 +209,9 @@ Proposed operations (none exists today with these semantics; `catalogue_operatio
 
 Authorization predicate for every row: authenticated principal, exact clinical capability, `tenant_id` + learner leaf `organization_id`, learner relationship, fresh consent/assent, then the operation's own authority (prescriber, break-glass window, payer authority). Rate limits: authenticated default plus a stricter per-actor bucket on order, administration and emergency endpoints (calibrated by LB-34). DTOs use class-validator and Swagger decorators; OpenAPI and generated clients are regenerated through the pinned scripts.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -220,6 +231,8 @@ Accessibility: WCAG 2.2 AA, status not by colour alone, large touch targets for 
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Migrations only, RLS on every new table, `tenant_id` and leaf `organization_id` on each (school-scoped transactional data). Clinical content columns live in tables with a restricted read grant, not in general student or finance tables.
 
@@ -245,7 +258,7 @@ Existing `clinic_visits` (diagnosis, treatment, prescription, referred_to, vital
 
 **Audit events (atomic, redacted):** encounter created/corrected, order recorded/superseded, administration recorded/refused, emergency action, screening held/recorded, referral issued/updated/unconfirmed, charge created, every clinical read by a purpose capability, every break-glass use. A missing audit write blocks the mutation (BP-AUDIT-WRITE-001).
 
-**Offline:** none in the draft profile. All clinical operations are online-only because administration and ordering must be checked against the current order/consent at commit; a queued administration could duplicate a dose. A later native profile may keep only an unsent local draft and must queue only allowlisted, key-bound operation records with explicit conflict and indeterminate states; the app remains supplemental to manual care at all times (CLAUDE.md rule 6).
+**Offline:** none in the draft profile. Current-state gap: the generic sync envelope already accepts `clinic_visits` writes from devices (see FR-009); until it is removed from the allowlist that path is an unapproved offline clinical write and is in scope for the release-gate proof. All clinical operations are online-only because administration and ordering must be checked against the current order/consent at commit; a queued administration could duplicate a dose. A later native profile may keep only an unsent local draft and must queue only allowlisted, key-bound operation records with explicit conflict and indeterminate states; the app remains supplemental to manual care at all times (CLAUDE.md rule 6).
 
 ---
 
@@ -259,7 +272,7 @@ Budgets are planning values; thresholds are versioned profile evidence measured 
 | Portal / phone | Lazy-loaded clinical routes; no clinical data in the shared app shell or service-worker caches; usable on 2-3 GB RAM Android over 3G-class latency for the later native surface. |
 | Scale | Planning ceiling per school: 1,500 learners, 30,000 encounters/year, 60,000 administrations/year; indexes on `(tenant_id, organization_id, learner_id, created_at)`. |
 | Concurrency | Encounter correction by `base_version`; administration unique per `(order_id, intent_id)` plus safe-interval guard serialized in the database (INV-CONC-001). |
-| Availability / RPO / RTO | Online-only; RPO = last acknowledged commit; outage never blocks manual emergency care (the app is explicitly supplemental). |
+| Availability / RPO / RTO | Online-only; acknowledged commits are durable in the primary database (a durability statement, not a platform RPO); outage never blocks manual emergency care (the app is explicitly supplemental). Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | English-only UI in the draft profile; units and protocol labels come from the approved protocol version, not from a locale default; dates in school timezone resolved once. |
 | Accessibility | WCAG 2.2 AA; medication and allergy states never conveyed by colour alone. |
 | Retention | Clinical retention periods are professional/legal values from the legal matrix (LB-08); none assumed. Corrected versions and refusals are retained as history. |
@@ -317,6 +330,8 @@ Budgets are planning values; thresholds are versioned profile evidence measured 
 | `health`, `medical-records`, `immunizations` modules and portal pages are outside this feature's write paths | risk | sweep for the same disclosure rule as a follow-up graph item; do not claim coverage |
 | Consent and custody facts are not yet verified inputs (BPA-IDENTITY-RELATIONSHIPS) | upstream dependency | typed interface with contract-test fakes; family stays disabled |
 | Native nurse surface needs a native release profile and offline custody design | dependency | out of scope here (BPA-NATIVE-OFFLINE-JOURNEYS, BPA-NATIVE-SESSION-CUSTODY) |
+| Generic sync envelope (`/sync/:table`, `/sync/record/:table`) writes `clinic_visits` clinical columns from device payloads (`sync-clinic.runner.ts`) | risk | FR-009/SC-005: deny now through the release gate and remove `clinic_visits` from `ALLOWED_SYNC_TABLES`; the replacement allowlist is owned by Feature 57; the sync files are outside this feature's declared write paths, so the removal is recorded as a Feature 57 obligation, not claimed here |
+| OPEN: declared D3-D5 write paths list only the existing `backend/src/clinic-visits` files plus the D2/D5 specs; none lists `supabase/migrations`, `backend/prisma/schema.prisma`, `backend/openapi.json`, `packages/*`, new `clinical-*` controller/service/helper files or `backend/src/sync/*`, yet this spec requires versioned tables, a restricted grant, new routes and regenerated clients | open question | owner: engineering lead (write-path reconciliation through the task catalogue, same mechanism as [Feature 15](feature-15-durable-process.md) C1); due before D3 starts. Recommended default: add those paths to D3/D4. Until reconciled, anchors in the declared files are placement, not evidence that the prototype satisfies a criterion, and no D3 state may be reported VERIFIED |
 | Do clinical charges flow through the finance collection feature or a separate ledger? | open question | owner: product owner with BPA-FINANCE-COLLECTION; default through finance obligations with minimum fields |
 | Does emergency action have a statutory notification duty in the school's country? | open question | owner: counsel (LB-08); the software never reports automatically (Blueprint 12.7) |
 
@@ -382,7 +397,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 **Secrets and keys.** No secret, token or provider credential in code, tests, fixtures, logs or migrations (INV-SEC-001, gate [16]); test data is synthetic; any new configuration is read from the environment through the validated config module, and rotation follows OWNER-OPS-001 / OPS-KEYS-001. Referral dispatch credentials (if a later profile adds a provider) belong to the provider-custody feature; none is introduced here.
 
-**Dependencies and supply chain.** No new runtime dependency is introduced; any addition needs a licence check (INV-SEC-016), a pinned lockfile entry, CVE policy review, and appears in the SBOM / signed-release impact assessment of the release-trust work (ADR-007). Generated clients (`backend/openapi.json`, `packages/shared`, `packages/dart-sdk`) are regenerated only through the pinned scripts and never hand-edited.
+**Dependencies and supply chain.** No new runtime dependency is introduced; any addition needs a licence check (INV-SEC-016), a pinned lockfile entry, CVE policy review, and appears in the SBOM (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) / signed-release impact assessment of the release-trust work (ADR-007). Generated clients (`backend/openapi.json`, `packages/shared`, `packages/dart-sdk`) are regenerated only through the pinned scripts and never hand-edited.
 
 **Least privilege.** The backend uses `service_role` and bypasses RLS, so least privilege is enforced in code: capability + tenant + school-leaf + resource predicates on every query, no caller-selected scope, no role-rank authority. Clinical tables get a restricted read grant for the backend role only; no direct client grant; general read paths use views/DTOs that exclude clinical columns.
 
@@ -400,7 +415,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 - `backend/src/common/dto/pagination.dto.ts` (cursor lists capped at 100)
 - Existing `consents` module as the source of consent facts (read-only interface)
 
-**Declared write-path footprint of the D3 task** (from `PRODUCT_DEVELOPMENT_TASKS.json`; nothing outside these paths may change): `backend/src/clinic-visits/` (8 files); `backend/src/clinic-visits/dto/` (3 files).
+**Declared write-path footprint of the D3 task** (from `PRODUCT_DEVELOPMENT_TASKS.json`; nothing outside these paths may change until the OPEN write-path reconciliation in Dependencies, Risks & Open Questions adds the migration, schema, OpenAPI, generated-client and new clinical module paths this spec requires): `backend/src/clinic-visits/` (8 files); `backend/src/clinic-visits/dto/` (3 files).
 
 **New code to add:**
 
@@ -440,7 +455,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 - Medication and allergy states are text plus icon, never colour alone; blocking checks are announced with an explanation.
 - Order and administration forms use pickers for units and protocols; no free-text dosage field exists.
-- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 24x24 CSS px (touch targets >= 44 px on phones), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
+- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
 
 ---
 
@@ -661,6 +676,8 @@ Do not implement behaviour not in this spec. Update living references and the gr
 - [ ] mutation proof: add a clinical field to a general projection, make administration ignore the order version, drop the duplicate-dose guard; each makes its anchor fail and is restored
 - [ ] UX states (loading, empty, error, denied, conflict, unknown-not-none, online-only) and WCAG 2.2 AA verified; no clinical placeholder appears on general screens
 - [ ] audit facts atomic with every mutation; logs and telemetry carry no clinical content
+- [ ] `POST /sync/clinic_visits` and `/sync/record/clinic_visits` refused with zero rows written, and `clinic_visits` absent from every offline/sync allowlist (cross-checked with Feature 57)
+- [ ] write-path reconciliation recorded in the task catalogue before D3 starts (or the affected anchors stay labelled as placement)
 - [ ] docs and living reference updated; graph product completion recorded; release-profile status updated (still disabled for FIRST_SCHOOL_PORTAL_V1)
 
 ---
@@ -692,6 +709,8 @@ Do not implement behaviour not in this spec. Update living references and the gr
 | `BP-HEALTH-SCREENING-001` | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in FIRST_SCHOOL_PORTAL_V1 (full-scope proposal row, disabled; no reachable success path) |
 
 FIRST_SCHOOL_PORTAL_V1 (draft, unapproved) enables none of these rows: all eight are full-scope proposal rows and the planning default school has no clinic; health data is excluded from the V1 data classes. Rows waiting on owner decisions: the school's clinical authority and safety policy (LB-07), the legal matrix for children's health data and retention (LB-08), the file decision for any attachment (OWNER-FILE-001) and the native surface decision (OWNER-UX-001). Post-launch: all eight rows, with consent/custody and finance prerequisites, in a later profile for a school that runs a clinic. Until then the routes, navigation and jobs are absent or denied at the server, including the legacy `/clinic-visits` routes.
+
+**Activation blockers from the register (generated).** 8 of the 8 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -747,6 +766,8 @@ Requirement -> acceptance criterion -> decision -> implementation boundary -> in
 - School clinical lead: clinical authority, safety checks and protocol versions (LB-07) - due before any profile enabling the family.
 - Counsel: lawful basis, consent/assent, in-country/registration rules and retention for children's health data (LB-08).
 - Owner: decide the surface for clinicians (portal now, native later) with OWNER-UX-001.
-- Engineering: gate the legacy `/clinic-visits` routes and sweep the `health`, `medical-records` and `immunizations` modules for the same disclosure rule before any real data.
+- Engineering: gate the legacy `/clinic-visits` routes and the `/sync/*` `clinic_visits` envelope, and sweep the `health`, `medical-records` and `immunizations` modules for the same disclosure rule before any real data.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
 ---

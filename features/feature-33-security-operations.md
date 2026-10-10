@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Give security staff separate, minimised records for visitor entry/exit, assigned guard rounds, restricted incident evidence and facilities work orders, so that no record infers danger, fabricates a completed physical round or replaces the school's physical access, evacuation and emergency procedures  
 **Graph tasks:** PRODUCT-D1-BPA-SECURITY-OPERATIONS (spec) · PRODUCT-D2..D5-BPA-SECURITY-OPERATIONS (implementation)  
-**Depends on:** [Feature 36 — Tenancy Lifecycle](feature-36-tenancy-lifecycle.md) (tenant and school-leaf scope) and [Feature 37 — Tenant Isolation](feature-37-tenant-isolation.md) (scoped reads and audit); candidate-family gate of BLUEPRINT.md section 5.1 must be approved before activation  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 36 — Tenancy Lifecycle](feature-36-tenancy-lifecycle.md) (tenant and school-leaf scope) and [Feature 37 — Tenant Isolation](feature-37-tenant-isolation.md) (scoped reads and audit); [Feature 54 — API File Issuance](feature-54-api-file-issuance.md) and [Feature 73 — Provider Custody](feature-73-provider-custody.md) for any incident evidence attachment (disabled in release 1, OWNER-FILE-001); candidate-family gate of BLUEPRINT.md section 5.1 must be approved before activation
 **Related:** PRODUCT_SPEC BP-SECURITY-VISITOR-ENTRY-001, BP-SECURITY-ROUND-001, BP-SECURITY-INCIDENT-001, BP-FACILITY-WORK-ORDER-001, BP-SECURITY-OPERATION-PRIVACY-001; BLUEPRINT.md 5.1-5.3 (BP-DEPT-SECURITY-001, BP-CAND-0167); ADR-006; SECURITY_SPEC 3; owner decisions LB-04, LB-08, LB-18; release profile FIRST_SCHOOL_PORTAL_V1 (not listed)
 
 ---
@@ -81,6 +81,15 @@
 - **FR-014** (BP-SECURITY-VISITOR-ENTRY-001): Registering a visitor MUST NOT create a user, role, session, invitation or tenant permission, and MUST NOT open a door or satisfy a physical entry procedure; the entry records that staff performed the procedure, not that the visitor is cleared.
 - **FR-015** (BP-SECURITY-VISITOR-ENTRY-001): Exit, expiry (auto-close after the configured day boundary) and corrections MUST append auditable history entries keeping the minimum data; a correction never deletes the original entry, and reads are limited to the school's security capability holders.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-FACILITY-WORK-ORDER-001`, `BP-SECURITY-INCIDENT-001`, `BP-SECURITY-ROUND-001`, `BP-SECURITY-VISITOR-ENTRY-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-SECURITY-OPERATION-PRIVACY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -96,7 +105,7 @@
 - Visitor registered with no identity document where the procedure requires one: the entry is refused with a typed validation error that preserves the entered fields.
 - Visitor still on site after the day boundary: the entry auto-expires and is shown as "expired, not confirmed departed" - never as departed.
 - Round synced with `round_time` more than 5 minutes ahead of server time: rejected with `SYNC.ROUND_TIME_AHEAD` (existing contract); the client may retry with the corrected time.
-- Two officers replay the same round id: the second is refused unless privileged; a replay never re-owns the row.
+- Two officers replay the same round id: the second officer's replay is refused with `ROUND_NOT_ASSIGNED` (no exception for supervisors or administrators, who read but never write observations on another officer's behalf); a replay never re-owns the row.
 - GPS permission denied or no fix: the observation is accepted with `location_present=false`, and completion rules decide the round state.
 - Incident reporter removed from the school: reporter access ends; evidence remains for current actors and the legal retention clock continues.
 - Security report mentions a location under maintenance: the link is informational and carries no access.
@@ -141,7 +150,7 @@ Scope is always tenant plus leaf school (ADR-006); the school is derived from th
 
 ## API Requirements
 
-Existing prototype routes under `/security-ops` (rounds, incidents) remain the base; additions are proposed and are not advertised until admitted (ADR-007). All endpoints: `SupabaseGuard` + `RolesGuard` today, replaced by catalogue-bound capability checks; DTOs validated with class-validator; Swagger decorated; lists bounded to 100 (`limit` default 25, `page` max 100000 as today); typed error envelope; mutations carry `id` (client UUID) as the `intent_id`, replay-safe; rate limits via the platform throttler.
+Existing prototype routes under `/security-ops` (rounds, incidents) remain the base; additions are proposed and are not advertised until admitted (ADR-007). All endpoints: `SupabaseGuard` + `RolesGuard` today, replaced by catalogue-bound capability checks; DTOs validated with class-validator; Swagger decorated; lists bounded to 100 (`limit` default 25; today's offset `page` parameter, max 100000, is current-state only: every new or reshaped list uses keyset `cursor` pagination with `has_more`/`next_cursor` per API_DESIGN_SPEC); typed error envelope; mutations carry `id` (client UUID) as the `intent_id`, replay-safe; rate limits via the platform throttler.
 
 | Method | Endpoint | Auth / capability | Purpose |
 |--------|----------|-------------------|---------|
@@ -159,7 +168,9 @@ Existing prototype routes under `/security-ops` (rounds, incidents) remain the b
 
 Round create request (existing, extended): `{ "id": "<uuid>", "checkpoint": "Gate A", "captured_at": "<iso>", "location_present": false, "status": "clear" }`. Error codes: `SYNC.ROUND_TIME_AHEAD`, `ROUND_NOT_ASSIGNED`, `OBSERVATION_DUPLICATE_RECONCILED`, `INCIDENT_ACCESS_ENDED`, `WORK_ORDER_EVIDENCE_REQUIRED`. Cross-scope access: 404.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -172,15 +183,17 @@ States for every view: **loading** skeleton; **empty** ("No rounds assigned toda
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 All via `supabase/migrations/`, RLS enabled, `tenant_id` and leaf `organization_id` on every table. Existing prototype tables: `visitor_logs` (stores visitor_id_type, visitor_id_number, visitor_phone, visitor_email: over-collection), `security_rounds` (no assignment, no provenance), `security_incidents` (witnesses, persons_involved, attachments inline), `gate_passes`.
 
 | Table (new/changed) | Key columns | Rules |
 |---------------------|-------------|-------|
 | `security_visitor_entries` | id, tenant_id, organization_id, name, purpose, host, entered_at, exited_at, expired_at, retention_class | Minimum identity by procedure; no auth link; append-only `security_visitor_entry_events` for corrections |
 | `security_round_assignments` | id, tenant_id, organization_id, officer_id, window, required_checkpoints | Unique (round, officer) |
-| `security_round_observations` | id (client uuid), round_id, checkpoint, captured_at, synced_at, location_present, late | Unique (tenant_id, id); completion computed, never stored as truth |
+| `security_round_observations` | id (client uuid), tenant_id, organization_id, round_id, officer_id, checkpoint, captured_at, synced_at, location_present, late | Unique (tenant_id, id); completion computed, never stored as truth |
 | `security_incidents` (changed) | add retention_class, legal_hold; move persons/witnesses/attachments to restricted partitions | RLS limits to actor set |
-| `security_incident_actors` | incident_id, principal_id, role, effective_from, effective_to | Read gate |
+| `security_incident_actors` | tenant_id, organization_id, incident_id, principal_id, role, effective_from, effective_to | Read gate |
 | `facility_work_orders` | id, tenant_id, organization_id, type, assignee, approver, evidence_required, safety_decision_id | Separate safety decision row |
 
 Migration: expand (new tables, dual-write), backfill with minimization (drop ID number/phone/email unless a procedure binds them; quarantine first), contract after one release. Reversible; no value copied into receipts.
@@ -207,10 +220,10 @@ Migration: expand (new tables, dual-write), backfill with minimization (drop ID 
 | Data budget | Observation payload under 1 KB; a day of rounds under 100 KB per officer. |
 | Device | Cold start and queue replay measured on a 2-3 GB RAM Android phone over a 3G profile; no foreground blocking while replaying. |
 | Scale | Per school: up to 500 visitor entries per day, 50 rounds per day with up to 30 checkpoints, 20 incidents per month. |
-| Availability / RPO / RTO | Follows platform targets (RPO 24 h, RTO 4 h for the first release); the manual procedure is the availability fallback by design. |
+| Availability / RPO / RTO | Follows platform targets (RPO 24 h, RTO 4 h for the first release); the manual procedure is the availability fallback by design. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Strings externalised; English first, others only with a reviewed translation receipt; local time zone display with UTC storage. |
 | Accessibility | WCAG 2.2 AA; no colour-only status; screen-reader order follows the checkpoint order. |
-| Retention | Visitor entries: school-configured (default 12 months, counsel to set); incidents per legal matrix with legal hold; observations 12 months. |
+| Retention | Visitor entries, incident evidence and round observations each carry a retention class whose period comes from the LB-08 legal matrix; no period is a code default. OPEN (Dependencies, Open question 5): the recommended planning value submitted to counsel is 12 months for visitor entries and round observations. |
 
 ---
 
@@ -218,7 +231,7 @@ Migration: expand (new tables, dual-write), backfill with minimization (drop ID 
 
 - **Metrics** (no school, learner or officer labels): `security_round_observation_total{late,location_present}`, `security_round_incomplete_total`, `security_visitor_entry_total`, `security_incident_access_denied_total`, `security_outbox_pending_age_seconds` (native).
 - **Logs/traces**: redacted; visitor names, incident text and checkpoint labels are never logged; request ids correlate to audit rows.
-- **Alerts / SLO**: alert on a spike of denied incident reads, on observation replay failures above threshold, and on any outbound call from these modules.
+- **Alerts / SLO**: page on any outbound call from these modules (invariant, must be 0) and on any round stored as complete without a qualifying observation per checkpoint (must be 0); ticket on denied incident reads and on observation replay failures. Thresholds and owner come from OPS-ALERTING-001/OWNER-OPS-001 (OPEN, Open question 6); recommended defaults: denied incident reads > 5 per principal per hour, replay failure ratio > 2% of replays over 1 hour, `security_outbox_pending_age_seconds` > 24 h.
 - **Audit**: as listed; written in the same transaction as the effect.
 - **Runbook entries**: "round shows incomplete after sync", "visitor over-collection discovered", "incident evidence access question", "outage during drill - manual procedure".
 - **Support tooling**: operator can view counts and states, never evidence content.
@@ -266,6 +279,9 @@ Migration: expand (new tables, dual-write), backfill with minimization (drop ID 
 2. Visitor retention period and which identity fields a school may require. Owner: school/counsel via LB-08 legal matrix; open.
 3. The write set of this feature excludes `backend/src/security/` (visitors, gate passes) and `backend/src/maintenance/`; visitor and work-order anchors therefore use new files under `backend/src/security-ops/`. Owner: graph owner to confirm or widen the write set.
 4. Section 5.1 family contract (users, non-goals, operators, retention, fallback, owner) is not yet approved by the responsible owner.
+5. OPEN: retention periods for visitor entries, round observations and incident evidence. Owner: counsel via LB-08; due before any profile enables a security row. Recommended planning value: 12 months for visitor entries and observations, incident evidence per legal matrix with legal hold; no real data is collected before counsel's value exists.
+6. OPEN: alert thresholds and on-call owner for the signals in Observability & Operations. Owner: OWNER-OPS-001 / OPS-ALERTING-001; due before any profile enables a security row. Recommended defaults are stated in Observability & Operations.
+7. OPEN: incident evidence attachments need the backend-issued one-purpose file capability (BPB-API-FILE-ISSUANCE, quarantine-first lifecycle in BPB-PROVIDER-CUSTODY), which OWNER-FILE-001 keeps disabled in release 1. Until a profile enables files, incident evidence is text and typed references only and no attachment column or upload route exists. Owner: OWNER-FILE-001.
 
 ---
 
@@ -292,7 +308,7 @@ Migration: expand (new tables, dual-write), backfill with minimization (drop ID 
 
 ## DevSecOps & Supply Chain
 
-**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
+**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
 
 **STRIDE (per operation family):** Spoofing - officer id always from the session, never the body; Tampering - append-only visitor/incident event tables, observation unique key; Repudiation - audit with actor, device-captured time and sync time; Information disclosure - capability separation, restricted partitions, 404 on foreign scope; Denial of service - bounded lists (<=100), throttler, bounded observation payloads; Elevation of privilege - independent capabilities, delegation ceiling, no role-title implication.
 **ASVS/API Top 10:** API1 (BOLA) per-resource scope; API3 (excessive data exposure) minimum fields and projections; API5 (function-level authz) capability checks; API6 (sensitive business flows) no automatic external reporting.
@@ -316,7 +332,7 @@ Migration: expand (new tables, dual-write), backfill with minimization (drop ID 
 - **Microcopy:** plain language, no blame: "Saved on this device. It will upload when you are online." Outage panel: "The app cannot confirm this. Follow your school's manual procedure." Never "All clear" or "Evacuation complete".
 - **Localisation/RTL:** strings externalised; English first; layouts mirror for RTL; checkpoint labels are free text in the school's language.
 - **Responsive / low-bandwidth:** single-column phone layout, no images, payload under 1 KB per observation, queue indicator never blocks capture.
-- **WCAG 2.2 AA checks:** keyboard order, screen-reader labels per checkpoint, 4.5:1 contrast, 48 dp/24 px targets, text scale 200 percent, focus return after dialogs; tested with axe in Playwright and with TalkBack on the named phone.
+- **WCAG 2.2 AA checks:** keyboard order, screen-reader labels per checkpoint, 4.5:1 contrast, 48 dp / 48 x 48 CSS px targets (24 px only as a recorded exception), text scale 200 percent, focus return after dialogs; tested with axe in Playwright and with TalkBack on the named phone.
 
 ---
 
@@ -325,7 +341,7 @@ Migration: expand (new tables, dual-write), backfill with minimization (drop ID 
 - **Data classes:** visitor name (personal), optional document number/phone (collected only if the procedure names them), incident persons/witnesses (sensitive), round observation (staff operational), work order (operational).
 - **Minimisation:** stop collecting visitor ID number, phone and email by default; no learner identifiers in rounds; no GPS trail.
 - **Lawful basis and consent:** school as controller; basis and notices per the LB-08 legal matrix (open); visitors are informed at the gate by the school's procedure, not by the app.
-- **Retention/deletion:** per class (visitor 12 months default, counsel to set; incident per legal matrix and legal hold; observations 12 months); deletion by server-enforced expiry, tombstoned.
+- **Retention/deletion:** per retention class with periods set by counsel in the LB-08 matrix (planning value proposed to counsel: 12 months for visitor entries and observations; incident evidence per legal matrix and legal hold); until counsel sets a value no real visitor or incident data is collected; deletion by server-enforced expiry, tombstoned.
 - **Subject access/export:** school administrator handles requests manually in the first release (BP-RIGHTS-* handled manually, LB-08); the product supplies retrievable records but no export operation is enabled.
 - **Cross-border:** hosting per LB-28 (Vercel, Supabase); no processor outside the subprocessor list.
 - **Audit trail:** as in Security; incident evidence reads are audited.
@@ -502,12 +518,12 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 
 ## Out of Scope
 
-- Boarding custody, leave and roll call (separate department family).
 - Transport boarding/alighting and custody transitions (see [Feature 38](feature-38-transport.md)).
 - Physical access control integration (doors, turnstiles), CCTV, alarm and emergency-services integration: never an application effect here.
 - Weapon or threat assessment, behavioral risk scoring, automatic reporting to authorities.
 - Gate passes for learner exit (outside the five requirements; existing prototype remains disabled).
 - Maintenance procurement, inventory and cost tracking.
+- Incident evidence file upload, scanning and signed read URLs (see [Feature 54](feature-54-api-file-issuance.md) and [Feature 73](feature-73-provider-custody.md); disabled by OWNER-FILE-001 in release 1).
 - Generic offline sync retirement (see [Feature 39](feature-39-typed-offline.md)).
 - Security operations recovery and incident management as an organizational process (see [Feature 81 — Security Operations, Recovery and Incident Management](feature-81-security-operations-incidents.md)).
 - Boarding custody, leave and roll call (see [Feature 06 — Boarding](feature-06-boarding.md)).
@@ -525,6 +541,9 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 | BP-FACILITY-WORK-ORDER-001 | Not listed | Post-launch; waiting on design decision Open question 1 |
 | BP-SECURITY-OPERATION-PRIVACY-001 (control) | Applies as a boundary: no security operation is reachable | Enforced by absence plus denial proof |
 
+**Global-criterion applicability (BP-GLOBAL-AC-013).** Register cells read on 2026-10-09 from `PRODUCT_REQUIREMENT_REGISTER.csv`: `BP-FACILITY-WORK-ORDER-001`, `BP-SECURITY-INCIDENT-001`, `BP-SECURITY-OPERATION-PRIVACY-001`, `BP-SECURITY-ROUND-001`, `BP-SECURITY-VISITOR-ENTRY-001` (FULL_SCOPE_PROPOSAL_UNAPPROVED): PENDING cells BP-GLOBAL-AC-001, 002, 003, 004, 005, 006, 007, 008, 009, 010, 011, 012. A `PENDING` cell blocks activation of its row in any profile. Before a profile may enable a row of this feature, every PENDING cell of that row MUST be resolved to `APPLIES` with the evidence named in this spec or to `N/A:<decision-receipt-ref>` (for example an RG-* receipt group of OWNER_DECISIONS_2026-10-07, effective only once TRUST-R2 has landed); a bare `N/A`, a family-level inheritance or an omitted cell is not acceptable. This spec does not resolve any cell; the register changes only through the governed rebind.
+
+**Activation blockers from the register (generated).** 5 of the 5 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -550,3 +569,5 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 3. **Completion path.** Critical journeys (when enabled): record a round offline then sync, register and exit a visitor, record an incident and review it as a current actor. SLO signals: p95 write latency, zero fabricated completions, zero cross-scope reads. Observation window: set by the enabling profile (not launched in FIRST_SCHOOL_PORTAL_V1). Owned follow-ups: section 5.1 family contract approval, retention values from LB-08, work-order design decision, widening or confirming the write set.
    - IMPLEMENTED: every anchor exists and passes in its canonical check; VERIFIED: independent run of the canonical battery with mutation proofs; CODE-CONVERGED: two fresh-process exact-repeat zeros against the unchanged anchor (MASTERPIECE_WORKFLOW); RELEASE-READY and PRODUCTION-COMPLETE: only through the profile receipts, the observation window and the named owner actions - never inferred from tests.
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

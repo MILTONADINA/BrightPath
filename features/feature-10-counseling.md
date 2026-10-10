@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Counseling referral, confidential case notes, support plans, disclosure and safeguarding evidence are separate partitions with minimum-status projections, so no role label, referrer or hidden risk score can reach professional case content.  
 **Graph tasks:** PRODUCT-D1-BPA-COUNSELING (spec) · PRODUCT-D2..D5-BPA-COUNSELING (implementation)  
-**Depends on:** [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 15 — Durable Process](feature-15-durable-process.md); [Feature 13 — Department Policy](feature-13-department-policy.md); [Feature 12 — Department Acceptance](feature-12-department-acceptance.md)  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 15 — Durable Process](feature-15-durable-process.md); [Feature 13 — Department Policy](feature-13-department-policy.md); [Feature 12 — Department Acceptance](feature-12-department-acceptance.md)
 **Related:** PRODUCT_SPEC requirements BP-COUNSEL-CASE-PRIVACY-001, BP-COUNSEL-REFERRAL-001, BP-COUNSEL-CASE-NOTE-001, BP-COUNSEL-SUPPORT-PLAN-001, BP-COUNSEL-DISCLOSE-001, BP-COUNSEL-SAFEGUARDING-EVIDENCE-001 (source scenario BP-CAND-0162); BLUEPRINT.md sections 5.1 to 5.3 (`BP-DEPT-COUNSEL-001`); ADR-006 (school scope), ADR-007 (release authority); FIRST_SCHOOL_PORTAL_V1 section 2 (counsellors out of V1); owner decisions LB-04, LB-06-F15, LB-08; CLAUDE.md rules 3 and 8
 
 ---
@@ -83,6 +83,15 @@
 - **FR-008**: Every counseling read, write and denial MUST emit an audit fact that carries category, scope and purpose but no note text, risk label or learner free text (INV-AUTHZ audit minimization; `BP-AUDIT-WRITE-001`).
 - **FR-009**: Until an accepted release profile enables a counseling operation, its routes, navigation, SDK operations and jobs MUST be absent from the production artifact (owner decision LB-06-F15), and the guard MUST still deny a compiled-but-not-enabled operation.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-COUNSEL-CASE-NOTE-001`, `BP-COUNSEL-DISCLOSE-001`, `BP-COUNSEL-REFERRAL-001`, `BP-COUNSEL-SAFEGUARDING-EVIDENCE-001`, `BP-COUNSEL-SUPPORT-PLAN-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-COUNSEL-CASE-PRIVACY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -150,7 +159,9 @@ Counseling data is the most sensitive staff-entered class in the platform. Scope
 
 ## API Requirements
 
-All operations are NestJS-only, DTO-validated (class-validator), documented in OpenAPI, and published to clients only through the generated projections. Every list is paginated (default 25, max 100, keyset cursor). Mutations are effectful and require an `Idempotency-Key`/`intent_id` bound to the caller and operation (ADR-005/OWNER-API-001). Auth failures return `401`; missing capability or scope returns `404` where existence must not leak, otherwise `403`; stale base returns `409`; policy/lawful-basis failure returns `422`.
+Paths below are relative to the global `/api/v1` prefix set in `backend/src/app-setup.ts` (the portal reaches them through the same-origin `/api` BFF of ADR-005).
+
+All operations are NestJS-only, DTO-validated (class-validator), documented in OpenAPI, and published to clients only through the generated projections. Every list is paginated (default 25, max 100, keyset cursor). Mutations are effectful and require the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`; Postgres `idempotency_keys`, 24 h dedup horizon, tenant-bound key) plus a body `intent_id` bound to the caller and operation (ADR-006 point 6, OWNER-API-001). The header is the request contract; the per-table unique index on `intent_id` is the database backstop that keeps one logical effect after the 24 h horizon. The same `intent_id` replayed with different effect-defining content returns `409 COUNSELING.INTENT.CONFLICT`, never a second effect or a silent success. Auth failures return `401`; missing capability or scope returns `404` where existence must not leak, otherwise `403`; stale base returns `409`; policy/lawful-basis failure returns `422`.
 
 | Method | Path | DTO | Response | Authorization predicate |
 |--------|------|-----|----------|--------------------------|
@@ -161,13 +172,23 @@ All operations are NestJS-only, DTO-validated (class-validator), documented in O
 | `GET` | `/counseling/cases/{caseId}/notes` | `PageQueryDto` | `200 Page<CaseNoteVersionDto>` | `counseling.note.read` plus assignment |
 | `POST` | `/counseling/cases/{caseId}/support-plan/actions` | `ShareSupportActionDto {action, recipient_principal_id, consent_ref, intent_id}` | `201 SupportActionDto` (no case detail) | `counseling.plan.write` plus assignment plus recipient relationship |
 | `DELETE` | `/counseling/cases/{caseId}/support-plan/actions/{actionId}/share` | none | `204` | `counseling.plan.write`; also invoked by the consent/assignment-change job |
-| `POST` | `/counseling/cases/{caseId}/disclosures` | `RequestDisclosureDto {reason, recipient, lawful_basis_code, fields[], intent_id}` | `201 DisclosureDecisionDto` or `422` | `counseling.disclose.authorize` (distinct from every other counseling capability); the active policy version must list the basis and states whether requester and authorizer must differ (OPEN, LB-08) |
+| `POST` | `/counseling/cases/{caseId}/disclosures` | `RequestDisclosureDto {reason, recipient, lawful_basis_code, fields[], intent_id}` | `201 DisclosureRequestDto {id, state: PENDING}` or `422` (missing element, unlisted basis, emergency label without basis) | `counseling.disclose.request` plus current assignment (requesting never authorizes; the decision row below needs the distinct `counseling.disclose.authorize`); the active policy version must list the basis and states whether requester and authorizer must differ (OPEN, LB-08) |
+| `POST` | `/counseling/referrals/{referralId}/case` | `OpenCaseDto {assignee_principal_id, intent_id}` | `201 CaseSummaryDto` | `counseling.case.open` (triage capability, not a role label); one case per referral (`409` on a second open) |
+| `POST` | `/counseling/cases/{caseId}/assignments` | `ReassignCaseDto {from_principal_id, to_principal_id, reason_code, intent_id}` | `201 CaseAssignmentDto` | `counseling.case.reassign`; closes the prior interval and opens the new one in one transaction; never inherited by an administrator role |
+| `PUT` | `/counseling/cases/{caseId}/support-plan` | `UpsertSupportPlanDto {goals[], base_version?, intent_id}` | `200 SupportPlanDto` | `counseling.plan.write` plus assignment; stale `base_version` returns `409` |
+| `POST` | `/counseling/cases/{caseId}/safety-actions` | `SafetyActionDto {action_code, recipient_principal_id, intent_id}` | `201 SafetyActionDto` | `counseling.safety.act` plus assignment; not suppressed by consent or share revocation (FR-006), audited |
+| `POST` | `/counseling/cases/{caseId}/disclosures/{disclosureId}/decision` | `DecideDisclosureDto {decision: APPROVE\|REJECT, policy_reason_code, intent_id}` | `200 DisclosureDecisionDto` | `counseling.disclose.authorize`; decided record is immutable; `decided_by <> requested_by` when the policy version requires separation of duty |
+| `GET` | `/counseling/cases/{caseId}/safeguarding-holds` | `PageQueryDto` | `200 Page<HoldDto>` | `counseling.safeguarding.read` plus assignment; referrers and administrators receive `404` |
 | `POST` | `/counseling/cases/{caseId}/safeguarding-holds` | `PlaceHoldDto {purpose, retention_authority_ref, intent_id}` | `201 HoldDto` | `counseling.safeguarding.hold` plus assignment |
 | `POST` | `/counseling/cases/{caseId}/safeguarding-holds/{holdId}/release` | `ReleaseHoldDto {authority_ref}` | `200` | `counseling.safeguarding.release`; denied while a legal hold exists |
 
-Rate limits: referral creation 20/min per principal; note and plan writes 60/min per principal; disclosure 10/min per principal. Legacy `/counseling/sessions`, `/counseling/welfare-records` and `/counseling/statistics` are NOT part of this contract and MUST be absent from a release artifact unless re-specified (see Blueprint Reconciliation C1 and C4).
+Rate limits (enforced by `AppThrottlerGuard`, `429` with `Retry-After`): referral creation 20/min per principal; note, plan, safety-action and assignment writes 60/min per principal; disclosure request and decision 10/min per principal; hold place/release 10/min per principal; every `GET` 120/min per principal. There is no note `DELETE` or `PATCH` route: note versions are append-only, so a delete attempt returns `404`/`405` from the router and is audited as a denial when it reaches the guard.
 
----
+Error codes are registered in `backend/src/common/errors/error-codes.ts` (no counseling code exists there today) before use: enum members with `DOMAIN.CATEGORY.SPECIFIC` values: `COUNSELING.CASE.NOT_FOUND` (404, existence-hiding), `COUNSELING.VERSION.CONFLICT` (409), `COUNSELING.INTENT.CONFLICT` (409), `COUNSELING.DISCLOSURE.INCOMPLETE` (422), `COUNSELING.LAWFUL_BASIS.UNLISTED` (422), `COUNSELING.POLICY.ABSENT` (422, dependent operation disabled), `COUNSELING.LEGAL_HOLD.ACTIVE` (409), `COUNSELING.SEPARATION_OF_DUTY.VIOLATED` (403). Legacy `/counseling/sessions`, `/counseling/welfare-records` and `/counseling/statistics` are NOT part of this contract and MUST be absent from a release artifact unless re-specified (see Blueprint Reconciliation C1 and C4).
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -177,18 +198,20 @@ Portal (React 18 + MUI v7, `sx`/`styled` only, no Tailwind) under `/portal/couns
 - **My referrals** (teacher): table with status chip only; no notes column, no risk icon.
 - **Case workspace** (assigned professional): tabs Notes, Support plan, Disclosures, Safeguarding. Notes tab shows version history with author and time; amend creates a new version. Each tab has its own denied state.
 - **Disclosure dialog**: required reason, recipient, lawful basis (select from the active policy version), field checklist; submit disabled until all four are present. Rejected state shows the stated policy reason without any case content.
-- **Accessibility**: WCAG 2.2 AA; status is conveyed by text and icon, not color alone; focus returns to the trigger after dialogs; error summary is announced; touch targets at least 44 px; screen-reader labels for every icon action. English only for V1-style profiles; text expansion for other locales must not clip.
+- **Accessibility**: WCAG 2.2 AA; status is conveyed by text and icon, not color alone; focus returns to the trigger after dialogs; error summary is announced; touch targets at least 48 x 48 CSS px (UX_SPEC section 7); screen-reader labels for every icon action. English only for V1-style profiles; text expansion for other locales must not clip.
 - **Performance**: list views are paginated at 25 rows; no case content is prefetched or cached in the service worker or IndexedDB.
 
 ---
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 New tables are created only through `supabase/migrations/YYYYMMDDHHMMSS_*.sql`, each with `tenant_id uuid not null`, `organization_id uuid not null`, RLS enabled with `USING` and `WITH CHECK` policies written for non-bypass roles, required indexes, and a rollback/restore path (BP-BLUEPRINT-0037-AC-001). Existing `counseling_sessions` and `welfare_records` stay legacy inventory and are not extended.
 
 | Table | Key columns | Constraints |
 |-------|-------------|-------------|
-| `counseling_referrals` | `id`, `tenant_id`, `organization_id`, `learner_id`, `referrer_principal_id`, `category_code`, `reason_short`, `status`, `intent_id`, `created_at` | unique `(tenant_id, organization_id, referrer_principal_id, intent_id)`; FK to learner in same school; status check constraint |
+| `counseling_referrals` | `id`, `tenant_id`, `organization_id`, `learner_id`, `referrer_principal_id`, `category_code`, `reason_short_encrypted`, `status`, `intent_id`, `created_at` | unique `(tenant_id, organization_id, referrer_principal_id, intent_id)`; FK to learner in same school; status check constraint |
 | `counseling_cases` | `id`, `tenant_id`, `organization_id`, `referral_id`, `lifecycle_state`, `policy_version_id` | one case per referral |
 | `counseling_case_assignments` | `case_id`, `professional_principal_id`, `effective_from`, `effective_to`, `assigned_by` | no overlap per (case, professional); closed by reassignment |
 | `counseling_case_note_versions` | `id`, `case_id`, `version`, `prev_version_id`, `author_principal_id`, `body_encrypted`, `created_at` | append-only (no UPDATE/DELETE grant); unique `(case_id, version)` |
@@ -197,7 +220,7 @@ New tables are created only through `supabase/migrations/YYYYMMDDHHMMSS_*.sql`, 
 | `counseling_safeguarding_holds` | `id`, `case_id`, `purpose`, `retention_authority_ref`, `expires_at`, `legal_hold boolean`, `released_at` | release blocked while `legal_hold` |
 | `counseling_policy_versions` | `id`, `tenant_id`, `organization_id`, `lawful_bases`, `retention_rules`, `reporting_duties`, `approved_by_ref` | immutable once approved |
 
-Note bodies are stored encrypted with a per-tenant key (`EncryptionService`); Decimal, date and timestamp column types follow the `schema.prisma` of the new models (verify `@db.Date` versus `@db.Timestamptz` on the correct model before any date predicate).
+Note bodies, support-action text and the referral short reason are stored encrypted with the existing `EncryptionService` (AES-256-GCM, one platform key derived from `ENCRYPTION_KEY` by PBKDF2; it is **not** per-tenant today, and per-tenant key separation is an OPEN item in Dependencies). Every new non-assignment table (`counseling_cases`, `counseling_case_assignments`, `counseling_case_note_versions`, `counseling_support_actions`, `counseling_disclosures`, `counseling_safeguarding_holds`) also carries `tenant_id` and `organization_id` so that each query predicates scope without a join; Decimal, date and timestamp column types follow the `schema.prisma` of the new models (verify `@db.Date` versus `@db.Timestamptz` on the correct model before any date predicate).
 
 ---
 
@@ -217,7 +240,7 @@ Note bodies are stored encrypted with a per-tenant key (`EncryptionService`); De
 
 **PII classes**: counseling content is the highest staff-entered class; learners are minors. Referral reason is short free text and may contain special-category data, so it is encrypted at rest and excluded from logs, telemetry, search and exports.
 
-**Audit events** (each atomic with the business write per `BP-AUDIT-WRITE-001`): `counseling.referral.created`, `counseling.case.read.denied`, `counseling.note.version.appended`, `counseling.plan.shared`, `counseling.plan.share.revoked`, `counseling.disclosure.decided`, `counseling.hold.placed`, `counseling.hold.released`.
+**Audit events** (each atomic with the business write per `BP-AUDIT-WRITE-001`): `counseling.referral.created`, `counseling.case.read.denied`, `counseling.note.version.appended`, `counseling.plan.shared`, `counseling.plan.share.revoked`, `counseling.disclosure.requested`, `counseling.disclosure.decided`, `counseling.hold.placed`, `counseling.hold.released`.
 
 **Offline**: online-only. Counseling content is never stored in Drift/SQLite, the service worker, IndexedDB or localStorage; a first native counseling profile needs its own threat model (shared devices, device loss) and an explicit profile row before any local copy is allowed. Unsaved typed text is lost on tab loss and the UI says so.
 
@@ -237,7 +260,7 @@ Numbers below are **provisional engineering targets**; OWNER-UX-001 sets no nume
 | Phone browser (2-3 GB RAM Android, 3G-class link) | Referral form interactive within the frozen LB-24 budget; no layout shift on error states; forms must remain usable at 200% text scale. |
 | Scale | Per school: up to 1,500 learners, 5,000 referrals and 50,000 note versions retained; per tenant 10x that. Query plans use the `(tenant_id, organization_id, ...)` indexes; no sequential scan on case or note tables at that size. |
 | Concurrency | 50 concurrent replays of one referral intent produce one row; concurrent amendments of one note serialize on `(case_id, version)` and the loser receives `409`. |
-| Availability, RPO/RTO | Inherits OWNER-OPS-001 (RTO 4 h, RPO 24 h). Counseling writes are acknowledged only after commit; an unacknowledged write is retried by the client with the same intent id. |
+| Availability, RPO/RTO | Inherits OWNER-OPS-001 (RTO 4 h, RPO 24 h). Counseling writes are acknowledged only after commit; an unacknowledged write is retried by the client with the same intent id. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | English first. Case notes are stored as entered (UTF-8, any script, RTL preserved); validation never assumes first/last names (BP-LOCALE-NAMES-001). Dates are school-local civil dates versus instants (BP-BLUEPRINT-0033-AC-001). Enabled additional locales require reviewed critical and recovery content. |
 | Accessibility | WCAG 2.2 AA; keyboard-complete dialogs; no color-only status; error messages in plain language that do not blame the referrer or learner. |
 | Data retention | Only per approved `counseling_policy_versions`; no default retention period is invented; legal hold overrides expiry. |
@@ -246,10 +269,10 @@ Numbers below are **provisional engineering targets**; OWNER-UX-001 sets no nume
 
 ## Observability & Operations
 
-- **Structured logs** (redacted): `operation_id`, `catalogue_operation_id`, `request_id`, `intent_id`, `tenant_id`, `organization_id`, outcome code, decision-reason category, duration. Never note text, plan text, reason text, learner name or free-text fields; the PII mask utility is applied at the logger.
-- **Metrics**: `counseling_referral_created_total`, `counseling_denied_total{operation,reason_category}`, `counseling_note_version_conflicts_total`, `counseling_disclosure_decisions_total{decision}`, `counseling_hold_active_gauge`, request latency histograms per operation.
+- **Structured logs** (redacted): `catalogue_operation_id`, `request_id`, `intent_id`, `tenant_id`, `organization_id`, outcome code, decision-reason category, duration. Never note text, plan text, reason text, learner name or free-text fields; the PII mask utility is applied at the logger.
+- **Metrics**: `counseling_access_without_assignment_total` (case-content read that reached a service without a current assignment; must stay 0), `counseling_referral_created_total`, `counseling_denied_total{operation,reason_category}`, `counseling_note_version_conflicts_total`, `counseling_disclosure_decisions_total{decision}`, `counseling_hold_active_gauge`, request latency histograms per operation.
 - **Traces**: one span per operation with the transaction boundary; audit write is a child span so an audit failure is visible.
-- **Alerts and SLO impact**: page on any non-zero `counseling_access_without_assignment_total` (should be impossible); ticket on sustained denial spikes by one principal (probe pattern) and on audit-write failure rate > 0; availability SLO inherits the platform critical-journey definition when a profile enables the journey.
+- **Alerts and SLO impact**: page on any non-zero `counseling_access_without_assignment_total` (must be zero by construction); ticket when one principal accrues >= 20 counseling denials within 10 minutes (probe pattern) or a school's denials exceed 3x its trailing 7-day median for one hour and on audit-write failure rate > 0; availability SLO inherits the platform critical-journey definition when a profile enables the journey.
 - **Audit events**: those listed under Security, each atomic with the business write; search is restricted to the school administrator for operation metadata only and never returns case content.
 - **Runbook entries**: wrong-recipient disclosure; mistaken referral; case reassignment after a professional leaves; hold release request under legal hold; suspected unauthorized read (containment, access-log review by a separate authority).
 - **Support tooling**: support staff can see operation outcomes and ids but have no read of case content; any exceptional disclosure to support is itself audited by a separate authority.
@@ -299,6 +322,8 @@ Numbers below are **provisional engineering targets**; OWNER-UX-001 sets no nume
 | Who is the accountable professional owner for case work (a named human)? OWNER-DOC-001-Q1 is already decided but names only the accountable *product* owner, so this question has no decision id yet | Product owner, through the profile row that adds counseling (decision id to be assigned there) | before activation |
 | Is a school-level counselor role needed at all in the first specialist profile? | Product owner | profile planning after V1 |
 | Retention and legal-hold periods for notes and safeguarding evidence | Counsel and school | with the matrix |
+| OPEN: per-tenant (or per-school) encryption key separation for counseling content. `EncryptionService` derives one platform key from `ENCRYPTION_KEY`; key separation, rotation and crypto-shredding on tenant exit need an ADR. Recommended default: platform key now with an `encryption_key_version` column on every encrypted table so a later per-tenant envelope key can re-encrypt in place; no counseling profile activates before the ADR decides | Security owner (ADR, with OPS-KEYS-001) | before any counseling profile |
+| OPEN: retention of operational logs and denial audit facts that reference counseling operations (they carry no content, but carry tenant/school ids). Recommended default: follow the platform audit retention, never shorter than the case retention the counsel matrix sets | Counsel and security owner (LB-08) | with the matrix |
 
 ---
 
@@ -359,7 +384,7 @@ Test pyramid for this feature. Every acceptance criterion has at least one execu
 **Secrets, dependencies and release integrity**
 
 - No secret in code, tests, fixtures, logs or OpenAPI examples; test identities are isolated fixtures (INV-SEC rules). Keys and tokens live only in the matching secret store and rotate on the OPS-KEYS-001 cadence; this feature adds no new secret class unless stated in the feature-specific bullets above.
-- No new runtime dependency is expected. If one is proposed it needs a recorded licence check, maintenance status, CVE review against the CVE policy, an exact pinned lockfile entry, and an SBOM line; the portal uses MUI only (no Tailwind), and no WebView or desktop Flutter target is added.
+- No new runtime dependency is expected. If one is proposed it needs a recorded licence check, maintenance status, CVE review against the CVE policy, an exact pinned lockfile entry, and an SBOM line (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`); the portal uses MUI only (no Tailwind), and no WebView or desktop Flutter target is added.
 - SBOM and signed release: the change ships inside the exact artifact set bound by the release manifest (ADR-007); it adds no unsigned artifact, and a disabled operation is absent from the artifact (LB-06-F15).
 - Least privilege: backend `service_role` is used only through tenant/school/resource-scoped queries; any new database role or grant is listed in the migration and reviewed; browser code receives no provider token (ADR-005).
 
@@ -423,7 +448,7 @@ Counseling screens are used by teachers who want to help without knowing case de
 | Keyboard operability and visible focus | Vitest + Testing Library keyboard walk; Playwright tab order when e2e exists |
 | Screen reader names, roles, live regions | axe checks in Vitest; manual NVDA and TalkBack pass on the main flow |
 | Contrast and non-color meaning | token contrast table check; status always has text or icon |
-| Touch targets >= 24 px (target 44 px) | component spec assertion; manual check on the selected low-end Android phone |
+| Touch targets >= 48 x 48 CSS px (UX_SPEC section 7; WCAG 2.2 SC 2.5.8 floor of 24 px only as a recorded exception) | component spec assertion; manual check on the selected low-end Android phone |
 | Text scaling to 200% and reflow at 320 px | Playwright viewport tests |
 | Error identification and recovery | scenario tests assert message text and focus placement |
 
@@ -642,6 +667,8 @@ Run the canonical backend verification (`node scripts/canonical-backend-verifica
 | Activation | Waiting on owner decisions | LB-08 (counsel: confidentiality exceptions, reporting, retention), a later specialist-staff profile, ADR-007 acceptance and the LB-06 subset review. |
 | Post-launch | Full-scope target | Native counseling surfaces and guardian-facing status are separate later rows. |
 
+**Activation blockers from the register (generated).** 6 of the 6 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ---
 
 ## Masterpiece Conformance
@@ -703,3 +730,5 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - Owner/counsel (LB-08): confidentiality exceptions, mandatory-reporting duties, retention and legal-hold periods for the first specialist profile.
 - Product owner (through the future counseling profile row; OWNER-DOC-001-Q1 covers only the product owner): name the accountable professional owner for case work.
 - Product owner: decide whether and when a counseling profile is added after FIRST_SCHOOL_PORTAL_V1; until then the status is `FIXED-NOT-LIVE`-equivalent only for the specification, and no counseling success path is claimed.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

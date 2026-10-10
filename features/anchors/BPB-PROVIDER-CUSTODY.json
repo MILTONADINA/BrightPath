@@ -340,6 +340,12 @@
   "new_paths": {
     "PRODUCT-D4-BPB-PROVIDER-CUSTODY": [
       "apps/portal/src/integrations/integration-oauth-boundary.test.ts"
+    ],
+    "PRODUCT-D2-BPB-PROVIDER-CUSTODY": [
+      "backend/src/common/graph-provider-custody-policy-helper.spec.ts"
+    ],
+    "PRODUCT-D5-BPB-PROVIDER-CUSTODY": [
+      "backend/src/common/graph-provider-custody-acceptance.spec.ts"
     ]
   }
 }

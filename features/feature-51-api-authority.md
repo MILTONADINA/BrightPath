@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** One honest HTTP inventory derived from NestJS/OpenAPI, portal business traffic only through the same-origin opaque-session BFF, and ambiguous or spoofed credentials rejected before any credential is chosen or any effect runs
 **Graph tasks:** PRODUCT-D1-BPB-API-AUTHORITY (spec) · PRODUCT-D2..D5-BPB-API-AUTHORITY (implementation)
-**Depends on:** ADR-005 session BFF and the existing `bff-*` intake helpers; ADR-006 school authorization scope; the LB-09/LB-11 operation catalogue (inventory is keyed by it once it exists)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-04](feature-04-admissions.md) `PRODUCT-D3-BPA-ADMISSIONS` (before this feature's D4/D5); [feature-08](feature-08-cohort-profiles.md) `PRODUCT-D3-BPA-COHORT-PROFILES` (before this feature's D4/D5); [feature-11](feature-11-country-profiles.md) `PRODUCT-D3-BPA-COUNTRY-PROFILES` (before this feature's D4/D5); [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); [feature-19](feature-19-finance-collection.md) `PRODUCT-D3-BPA-FINANCE-COLLECTION` (before this feature's D4/D5); [feature-37](feature-37-tenant-isolation.md) `PRODUCT-D3-BPA-TENANT-ISOLATION` (before this feature's D4/D5); [feature-39](feature-39-typed-offline.md) `PRODUCT-D3-BPA-TYPED-OFFLINE` (before this feature's D4/D5); [feature-42](feature-42-web-native-credentials.md) `PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): ADR-005 session BFF and the existing `bff-*` intake helpers; ADR-006 school authorization scope; the LB-09/LB-11 operation catalogue (inventory is keyed by it once it exists)
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0380-001`, `BP-BLUEPRINT-0381-BFF-001`, `BP-BLUEPRINT-0383-001` and their acceptance criteria; BLUEPRINT.md section 14 introduction, 14.1 (including the ambiguity sentence) and 14.2; CLAUDE.md rules 3, 4, 8 and 10; ADR-005 decisions 1, 2, 5, 6, 7; ADR-007 (proposed); INV-AUTHZ-028; FIRST_SCHOOL_PORTAL_V1 section 4 (surface) and section 10 (BFF session switch D3-SESSION)
 
 ---
@@ -57,6 +57,14 @@
 - **FR-008** (BP-BLUEPRINT-0383-001): Cookie plus Bearer presented together, a spoofed or mismatched `Origin`, spoofed `Forwarded`/`X-Forwarded-*`/`Host` values and an omitted CSRF value on an effectful BFF route MUST be rejected before credential selection and before any mutation; headers MUST be coherent and single-valued in both raw and parsed form.
 - **FR-009** (BP-BLUEPRINT-0383-001): CORS, cookie scope and trusted origins MUST be bound to the exact deployed origin and profile configuration; wildcard-with-credentials, inferred origins (from Host or forwarded headers) and a cookie shared between unrelated `vercel.app` sites MUST NOT be accepted.
 - **FR-010** (BP-BLUEPRINT-0383-001, supporting control derived from ADR-005 decision 7 and the existing intake guard; not wording of the requirement): The BFF intake guard MUST run before the global policy guards so that account suspension, forced password change, mandatory MFA and subscription revocation are enforced on the canonical principal before any business effect; an arbitrary principal-shaped object on the request MUST NOT be trusted.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0380-001`, `BP-BLUEPRINT-0381-BFF-001`, `BP-BLUEPRINT-0383-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -134,7 +142,9 @@ No new business endpoint. The contract applies to every route and to the generat
 | Rate limits | Failed intake attempts count toward per-origin and per-session abuse budgets without locking out a victim identifier or a shared NAT (Feature 55). |
 | Authorization predicate | Capability plus tenant and school/resource predicate after intake. |
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -150,15 +160,17 @@ Portal (MUI) only; native screens are unaffected in the portal-only profile.
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 No new table is required. The existing BFF session family is used unchanged:
 
 | Table | Role |
 |-------|------|
-| `bff_sessions` | Keyed hash of the opaque handle, encrypted provider material, generation, expiry, status |
+| `bff_sessions` (column contract owned by feature 42, BPA-WEB-NATIVE-CREDENTIALS; summarised here) | Keyed hash of the opaque handle, encrypted provider material, generation, expiry, status |
 | `bff_session_principals` | Principal binding for a session |
 | `bff_session_handle_history` | Rotated handle hashes to reject replay of a retired handle |
-| `bff_session_events` | Append-only lifecycle events |
-| `bff_login_attempts` | Attempt accounting for abuse controls |
+| `bff_session_events` | Append-only lifecycle events (contract owned by feature 42) |
+| `bff_login_attempts` | Attempt accounting for abuse controls (contract owned by feature 42) |
 
 Requirements: RLS enabled on all (backend-only, browser roles have no grants); plaintext handle never stored; migrations only through `supabase/migrations/YYYYMMDDHHMMSS_description.sql`; generated Supabase types are not hand-edited. The inventory report is generated, not stored. If route-evidence facts are persisted later, the table is a global control-plane class and needs a closed catalogue class and independent authorization review (CLAUDE.md rule 5).
 
@@ -190,7 +202,7 @@ Requirements: RLS enabled on all (backend-only, browser roles have no grants); p
 | Latency | Intake (cookie lookup, CSRF check, canonical principal) adds at most 20 ms p95 on a warm instance; Origin/Fetch Metadata/CSRF checks are in-memory. Provisional until LB-33 measurement. |
 | Data budget | No additional payload: the CSRF value is a header; no extra round trip for the cookie. The inventory report is a build/CI artifact, not a runtime cost. |
 | Scale | V1: 150 staff accounts, up to 1,500 learners; session table growth bounded by active sessions and the retained handle-history window; cleanup of expired sessions in bounded batches. |
-| Availability, RPO, RTO | If the session store is unavailable, protected routes fail closed (no principal) while public health routes stay up; session records are covered by the backup and restore plan (LB-32), and a restore must not resurrect revoked sessions. |
+| Availability, RPO, RTO | If the session store is unavailable, protected routes fail closed (no principal) while public health routes stay up; session records are covered by the backup and restore plan (LB-32), and a restore must not resurrect revoked sessions. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Failure messages are keys plus safe text; no locale assumption in intake. |
 | Accessibility | Session-ended and denied states are announced and keyboard reachable (WCAG 2.2 AA). |
 | Data retention | Session events and handle history follow the retention schedule in LB-08 (OPEN); secrets are deleted on revocation and expiry. |
@@ -203,7 +215,7 @@ Requirements: RLS enabled on all (backend-only, browser roles have no grants); p
 |---------|-------------|
 | Logs | Request id, route template, credential mode, outcome and reason code only; never cookies, tokens, CSRF values, Origin values from attackers beyond a bounded flag, or IPs (LB-26 drops the client IP). |
 | Metrics | `auth_intake_denied_total` by reason code and route class; `ambiguous_credential_total`; session-store latency and error rate. Bounded cardinality, no user label. |
-| Alerts | Spike in CSRF/Origin denials after a deploy (probable misconfiguration); session-store failures; any canary detection in logs. |
+| Alerts | Page when CSRF/Origin/Fetch-Metadata denials exceed 5 percent of unsafe cookie requests over 10 minutes with at least 20 denials (probable misconfiguration, typically within an hour of a deploy); page on session-store error rate above 1 percent over 5 minutes; page on any credential-canary detection in logs, error reports or caches (zero tolerance). Thresholds are provisional until LB-33 staging measurement and OWNER-OPS-001 alert ownership confirm them. |
 | SLO impact | Intake errors count against availability of protected routes; target set from staging measurement (LB-33). |
 | Audit | See Security. |
 | Runbook | "Mass 403 after deploy": check configured origin value, rewrite order, cookie attributes and key rotation overlap; rollback is a revert of the config change. "Suspected token exposure": revoke sessions, rotate keys with the overlap procedure. |
@@ -259,7 +271,7 @@ Requirements: RLS enabled on all (backend-only, browser roles have no grants); p
 | R-4 | Header normalisation differences between Vercel and local tests | HTTP-level tests with raw headers; staging smoke test |
 | R-5 | Native Bearer path regresses while focusing on the portal | Preserved-native-intake test stays in the suite |
 
-**Open questions.** (1) Final typed code names (LB-11). (2) SameSite policy value for the session cookie (ADR-005 "explicitly reviewed", owner: security owner). (3) Whether the inventory report is a tool output or an operator-visible page (OWNER-OPS-001). (4) PATH-GAP for portal and Flutter test files (graph catalogue reconciliation).
+**Open questions.** (1) Final typed code names (LB-11). (2) **OPEN O-51-1:** SameSite policy value for the session cookie (ADR-005 "explicitly reviewed", owner: security owner, before D3-SESSION). Recommended default: keep `SameSite=Lax`, which is what `BFF_SESSION_STORAGE_SPEC.md` names as the implementation candidate and what `bff-http-policy.helper.ts` emits today, with Origin + Fetch Metadata + `x-bp-csrf` still mandatory on every unsafe request (SameSite is defence in depth, never the CSRF control); a D3 unit case asserts the exact issued and cleared `Set-Cookie` attributes (`__Host-` prefix, `Path=/`, `Secure`, `HttpOnly`, `SameSite=Lax`, no `Domain`) so a silent change fails. (3) Whether the inventory report is a tool output or an operator-visible page (OWNER-OPS-001). (4) PATH-GAP for portal and Flutter test files (graph catalogue reconciliation).
 
 ---
 
@@ -270,7 +282,7 @@ Requirements: RLS enabled on all (backend-only, browser roles have no grants); p
 | Unit | `BffHttpPolicy` (origin, fetch mode, single-valued headers, CSRF derivation and rotation, cookie issue/clear), inventory fact separation, credential-mode classifier (`BFF_COOKIE`, `NATIVE_BEARER`, `NONE`, ambiguous). |
 | Integration (real PostgreSQL) | HTTP-level composition of the real guard chain: intake before global guards; suspension, forced password change, mandatory MFA and subscription revocation enforced on the cookie principal; `bff_sessions` family behavior. |
 | Contract (OpenAPI / generated clients) | `backend/openapi.json` fresh; inventory report generated from it matches the controller graph; Cookie/Bearer security schemes documented. |
-| End-to-end (Playwright) | Portal sign-in then one safe read and one unsafe write through `/api`; a seeded canary token is absent from storage and caches. Not anchorable today (PATH-GAP); verified manually in staging (LB-30). |
+| End-to-end (Playwright) | Portal sign-in then one safe read and one unsafe write through `/api`; a seeded canary token is absent from `localStorage`, `sessionStorage`, IndexedDB, Cache Storage, service-worker registrations, URLs and response bodies. Not anchorable in the graph today (PATH-GAP), so it is NOT left to a manual check: a new Playwright spec `apps/portal/e2e/bff-credential-canary.spec.ts` (new file, outside the anchors until the catalogue reconciliation declares the path) is authored in D4, run against the staging artifact (LB-30) and its run log retained as RELEASE-READY evidence; RELEASE-READY is not claimed without that log. |
 | Device (Flutter integration) | Native Bearer intake unchanged. Not anchorable (PATH-GAP); native profile disabled. |
 | Load / performance | Intake p95 under 20 ms warm (provisional until LB-33); session-store lookup indexed. |
 | Security | CSRF/Origin/Fetch-Metadata mutation matrix, cookie plus Bearer, spoofed Host/Forwarded, header duplication, retired-handle replay, cross-session CSRF value. |
@@ -367,7 +379,6 @@ No contradiction with owner decisions of 2026-10-07 or FIRST_SCHOOL_PORTAL_V1 (p
 
 ## Acceptance Criteria (Gherkin)
 
-
 ### US-51.1 — The route inventory never overstates what is true
 
 #### Scenario: Swagger-declared route with a violating handler (BP-BLUEPRINT-0380-AC-001; requirement BP-BLUEPRINT-0380-001)
@@ -378,7 +389,6 @@ No contradiction with owner decisions of 2026-10-07 or FIRST_SCHOOL_PORTAL_V1 (p
 *   **And** behavior evidence is not current for it
 *   **And** release-completion evidence is not current for it
 *   **And** no field of the entry implies the route works or is released
-
 
 ### US-51.2 — Portal business traffic uses the BFF only
 
@@ -395,7 +405,6 @@ No contradiction with owner decisions of 2026-10-07 or FIRST_SCHOOL_PORTAL_V1 (p
 *   **And** the same-origin safe read without Origin remains permitted
 *   **And** a credential-canary inspection of browser state and routes finds no provider token
 
-
 ### US-51.3 — Ambiguous credentials fail closed
 
 #### Scenario: Cookie plus Bearer, spoofed Origin or Forwarded headers and missing CSRF (BP-BLUEPRINT-0383-AC-001; requirement BP-BLUEPRINT-0383-001)
@@ -406,7 +415,6 @@ No contradiction with owner decisions of 2026-10-07 or FIRST_SCHOOL_PORTAL_V1 (p
 *   **Then** each request is rejected before any credential is selected
 *   **And** no principal is derived and no mutation occurs
 *   **And** the configured exact origin is never replaced by a header-inferred one
-
 
 ---
 
@@ -456,7 +464,6 @@ Respect CLAUDE.md: tenant plus school/resource predicates inside the query, DTO 
 Do not implement behavior not in this spec. Anything marked OPEN stays denied or disabled until its decision id is answered.
 ```
 
-
 ---
 
 ## Definition of Done
@@ -498,6 +505,7 @@ Do not implement behavior not in this spec. Anything marked OPEN stays denied or
 | Native Bearer intake | Preserved by tests; native release is post-launch and its profile stays disabled. |
 | ADR-007 signed release authority | Proposed, not accepted; no `ENABLED` claim is possible before it. |
 
+**Activation blockers from the register (generated).** 3 of the 3 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -548,7 +556,7 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 | VERIFIED | Every anchor passes in its canonical check on the exact tree: backend battery run then check (Docker daemon verified first), coverage gate 99/99/99/81, `tsc --noEmit`, lint, OpenAPI freshness, the semgrep ratchet, and the retained revert-fail-restore-pass mutation log for each guard named in the Success Criteria. |
 | CODE-CONVERGED | The frozen zero anchor plus two qualifying fresh-process exact repeats against the unchanged, content-addressed anchor are valid (MASTERPIECE_WORKFLOW); the sweep counter proves this state only. |
 | RELEASE-READY | Exact artifact deployed to staging with the `/api` rewrite ahead of the SPA fallback and cookies preserved (LB-30), BFF session switch (D3-SESSION) done, browser Supabase session, offline queue and stale service worker removed (LB-18), canary sweep clean, cutover rehearsed (LB-31), ADR-007 accepted. |
-| PRODUCTION-COMPLETE | Reached with the enabled list-A rows: production artifact deployed, intake denial rates and session-store health normal through the observation window, no canary detections, staff sign-in succeeded at cutover, and follow-ups are owned. |
+| PRODUCTION-COMPLETE | Reached with the list-A rows once they are actually enabled (today proposed ENABLED in a draft, unapproved profile): production artifact deployed, intake denial rates and session-store health normal through the observation window, no canary detections, staff sign-in succeeded at cutover, and follow-ups are owned. |
 
 **Owned follow-ups and FIXED-NOT-LIVE.** Nothing here may be called FIXED-NOT-LIVE without a named owner action:
 
@@ -556,3 +564,5 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - SameSite policy value for the session cookie: security owner (ADR-005 "explicitly reviewed").
 - Browser session, offline queue and service-worker removal (LB-18): portal offline features; FIXED-NOT-LIVE until done.
 - Vercel routing and domain (LB-28, LB-29) and staging (LB-30): owner actions with dates in the owner-decisions record.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

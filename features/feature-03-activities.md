@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Let a school schedule activities and events, record a learner's consented participation, record a result, and separately publish recognition or media, so that no recorded fact ever publishes a learner identity or implies merit, ability or conduct.
 **Graph tasks:** PRODUCT-D1-BPA-ACTIVITIES (spec) · PRODUCT-D2..D5-BPA-ACTIVITIES (implementation)
-**Depends on:** Graph-declared: GRAPH-SETUP and BLUEPRINT-SEMANTICS only (PRODUCT-D1..D5-BPA-ACTIVITIES form a chain). Functional prerequisites that ship from other series files: learner membership/enrolment (BPA-LEARNER-MEMBERSHIP), guardian custody and consent facts (BPA-IDENTITY-RELATIONSHIPS), file/media custody (BPB-API-FILE-ISSUANCE, BPB-WORKFLOW-FILES-OFFLINE-JOBS), transport (BPA-TRANSPORT) and communication delivery (BPA-COMMUNICATION-MODERATION). This feature may not borrow any of their authority.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): Graph-declared: GRAPH-SETUP and BLUEPRINT-SEMANTICS only (PRODUCT-D1..D5-BPA-ACTIVITIES form a chain). Functional prerequisites that ship from other series files: learner membership/enrolment (BPA-LEARNER-MEMBERSHIP), guardian custody and consent facts (BPA-IDENTITY-RELATIONSHIPS), file/media custody (BPB-API-FILE-ISSUANCE, BPB-WORKFLOW-FILES-OFFLINE-JOBS), transport (BPA-TRANSPORT) and communication delivery (BPA-COMMUNICATION-MODERATION). This feature may not borrow any of their authority.
 **Related:** PRODUCT_SPEC: BP-ACTIVITY-PARTICIPATION-001, BP-ACTIVITY-EVENT-SCHEDULE-001, BP-ACTIVITY-PARTICIPATION-RECORD-001, BP-ACTIVITY-ACHIEVEMENT-RECORD-001, BP-ACTIVITY-MEDIA-PUBLISH-001, BP-ACTIVITY-RECOGNITION-PUBLISH-001 (scenario BP-CAND-0161). ADR-006 (school leaf scope), ADR-007 (operation catalogue), OWNER_DECISIONS_2026-10-07 LB-04 (no activities in the first cohort) and LB-07-COMMS, OWNER-FILE-001 (no uploads in V1). Blueprint department row `BP-DEPT-ACTIVITY-001`.
 
 ---
@@ -90,6 +90,15 @@
 - **FR-008** (INV-TENANCY-001, ADR-006): Every query and write MUST carry an explicit `tenant_id` and the school leaf `organization_id` and MUST predicate every applicable scope plus the activity/learner resource; Prisma runs as `service_role` and bypasses RLS, so RLS MUST NOT be treated as the isolation boundary.
 - **FR-009** (INV-CONC-002, INV-CONC-008, API-OP-AC-001): Every mutating operation MUST declare `ZERO_OR_ONE` effect cardinality, bind its `idempotency_key` to the `catalogue_operation_id`, actor/scope, `intent_id` and effect-defining digest, and reserve the marker before the effect it guards.
 - **FR-010** (INV-SEC-004, INV-SEC-005): No client-supplied role, scope, consent state or audience MUST be treated as authority, and logs, audit facts and error bodies MUST NOT carry learner names, images or consent free text.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-ACTIVITY-ACHIEVEMENT-RECORD-001`, `BP-ACTIVITY-EVENT-SCHEDULE-001`, `BP-ACTIVITY-MEDIA-PUBLISH-001`, `BP-ACTIVITY-PARTICIPATION-RECORD-001`, `BP-ACTIVITY-RECOGNITION-PUBLISH-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-ACTIVITY-PARTICIPATION-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -178,7 +187,9 @@ Proposed operations (none exists today; `catalogue_operation_id` assigned by LB-
 
 Authorization predicate for every row: authenticated principal, exact capability, `tenant_id` + leaf `organization_id`, resource relationship (activity assignment / participation / result), then fresh consent/custody/scan facts for the two publication operations. Rate limits: staff mutations on the standard authenticated throttle with a stricter per-actor bucket on the two publication operations (calibrated by LB-34). Every DTO uses class-validator and Swagger decorators; `backend/openapi.json` and the Dart/TypeScript projections are regenerated through the pinned scripts.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -196,6 +207,8 @@ Accessibility: WCAG 2.2 AA, keyboard-complete dialogs, status chips with text (n
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Migrations only (`supabase/migrations/YYYYMMDDHHMMSS_*.sql`), RLS enabled on every new table, `tenant_id` and leaf `organization_id` on each (school-scoped transactional tables; no control-plane exception applies).
 
@@ -237,7 +250,7 @@ Budgets below are planning values; thresholds are versioned profile evidence mea
 | Phone / network | Pages usable on a 2-3 GB RAM Android phone over 3G-class latency in the portal (no native surface in the draft profile); a lost response is recoverable by replaying the same `intent_id`. |
 | Scale | Planning ceiling per school: 100 activities, 1,500 learners, 20,000 participation rows per year, 200,000 result versions retained; per-tenant list queries use `(tenant_id, organization_id, ...)` indexes. |
 | Concurrency | Schedule edits use optimistic `base_version`; participation uses a unique key plus `intent_id`; two simultaneous publications of the same result converge to one `PUBLISHED` row (INV-CONC-030). |
-| Availability / RPO / RTO | Online-only, inherits the portal and backend targets of the release profile (RPO = last acknowledged commit); an outage blocks publication, never silently queues one. |
+| Availability / RPO / RTO | Online-only, inherits the portal and backend targets of the release profile (acknowledged commits are durable in the primary database (a durability statement, not a platform RPO)); an outage blocks publication, never silently queues one. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | English-only UI in the draft profile; names are long/multi-part safe; event times are stored with the school timezone resolved once (INV-TIME-003) and displayed in school-local time; no locale-specific honorific or ranking assumptions. |
 | Accessibility | WCAG 2.2 AA on every screen; status never by colour alone; forms keyboard-complete. |
 | Retention | Results and withdrawn recognitions are retained as history (no cascade delete); published media references end at withdrawal; retention periods are LB-08 legal-matrix values, none assumed here. |
@@ -290,12 +303,14 @@ Budgets below are planning values; thresholds are versioned profile evidence mea
 |------|------|--------------------|
 | Consent and custody facts do not exist as verified inputs yet (BPA-IDENTITY-RELATIONSHIPS) | upstream dependency | publication and participation stay disabled until the typed interface exists; contract-test with fakes |
 | File custody, scan and signed-URL issuance not enabled in V1 | upstream dependency | media operation depends on OWNER-FILE-001 and BPB-API-FILE-ISSUANCE |
-| Legacy role-array guards reachable by `patron`, `games_master` etc. | risk | replace by capability checks; keep a reachability test (INV-AUTHZ-002) |
+| Legacy role-array guards (`ACTIVITIES_OPERATOR_ROLES`, `ACTIVITIES_MANAGER_ROLES`, `ACTIVITIES_READ_ROLES` in `activities-access.ts`) admit `ADMIN`, `PRINCIPAL`, `TEACHER`, `SENIOR_MASTER`, `GAMES_MASTER`, `PATRON` and, for reads, `STUDENT` and `PARENT` by role label | risk | replace by capability checks; keep a reachability test (INV-AUTHZ-002) |
 | Public recognition reveals a minor | risk (high impact) | default-off, minimized projection, commit-time consent read, withdrawal runbook |
 | Legacy `photos` JSON already holds images | risk | inventory and quarantine before any migration; no publication from legacy rows |
 | School policy values (eligibility, recognition) unknown | open question | owner: school principal via LB-07; due before any profile enabling the family |
 | Does a later profile give guardians a view of their child's participation? | open question | owner: OWNER-TOPOLOGY / LB-04 revision; due with the guardian-actor profile |
 | Do sports fixtures and house points count as "results" under BP-ACTIVITY-ACHIEVEMENT-RECORD-001? | open question | owner: product owner; default no (they stay legacy scoring until specified) |
+| OPEN: alert thresholds and on-call owner for refusal spikes, audit-write failures and publication latency | open question | owner: OWNER-OPS-001 / OPS-ALERTING-001, due before any profile enables an activity operation. Recommended defaults: page on any publication committed without a consent-read span and on any public projection without a `PUBLISHED` record (both invariants, must be 0); page when audit-write failures exceed 0 in a 5-minute window; ticket when publication p95 exceeds 800 ms for 15 minutes |
+| Activities recognition and LMS recognition (Feature 63, `recognition_awards`) are separate projections today | risk (duplicate concept) | both MUST share the same consent-at-commit, minimization and attributable-withdrawal rules; a later consolidation is a design change recorded in both specs, never a silent merge |
 
 ---
 
@@ -360,7 +375,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 **Secrets and keys.** No secret, token or provider credential in code, tests, fixtures, logs or migrations (INV-SEC-001, gate [16]); test data is synthetic; any new configuration is read from the environment through the validated config module, and rotation follows OWNER-OPS-001 / OPS-KEYS-001. Image fetch/serve credentials belong to the file-custody feature; this feature stores only references.
 
-**Dependencies and supply chain.** No new runtime dependency is introduced; any addition needs a licence check (INV-SEC-016), a pinned lockfile entry, CVE policy review, and appears in the SBOM / signed-release impact assessment of the release-trust work (ADR-007). Generated clients (`backend/openapi.json`, `packages/shared`, `packages/dart-sdk`) are regenerated only through the pinned scripts and never hand-edited.
+**Dependencies and supply chain.** No new runtime dependency is introduced; any addition needs a licence check (INV-SEC-016), a pinned lockfile entry, CVE policy review, and appears in the SBOM (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) / signed-release impact assessment of the release-trust work (ADR-007). Generated clients (`backend/openapi.json`, `packages/shared`, `packages/dart-sdk`) are regenerated only through the pinned scripts and never hand-edited.
 
 **Least privilege.** The backend uses `service_role` and bypasses RLS, so least privilege is enforced in code: capability + tenant + school-leaf + resource predicates on every query, no caller-selected scope, no role-rank authority. Publication tables get an INSERT/UPDATE grant only for the backend service role; no direct client grant.
 
@@ -418,7 +433,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 - Dialogs for publish, withdraw and correction are keyboard-complete with focus return; status chips (`Not published`, `Published`, `Withdrawn`) carry text.
 - The consent-changed blocking error is announced through a live region and states the next step.
-- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 24x24 CSS px (touch targets >= 44 px on phones), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
+- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
 
 ---
 
@@ -623,6 +638,7 @@ Do not implement behaviour not in this spec. Update the living references and th
 - Attendance at an activity session beyond the participation record (the shared attendance journey is feature-01-academic-publication).
 - Native (Flutter) coordinator screens and native offline queues.
 - Any claim of country, institution-type, language or provider availability.
+- LMS badges and course recognition (see [Feature 63 — LMS Analytics and Recognition](feature-63-lms-analytics-recognition.md)); this feature covers activity results only.
 
 ---
 
@@ -638,6 +654,10 @@ Do not implement behaviour not in this spec. Update the living references and th
 | `BP-ACTIVITY-RECOGNITION-PUBLISH-001` | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in FIRST_SCHOOL_PORTAL_V1 (full-scope proposal row, disabled; no reachable success path) |
 
 FIRST_SCHOOL_PORTAL_V1 (draft, unapproved) enables none of these rows: all six are full-scope proposal rows and the planning default school is staff-only with no extra-curricular claims. Rows waiting on owner decisions: the school's safeguarding, eligibility, consent, media and publication policy (LB-07 / LB-08), the file-custody decision for media (OWNER-FILE-001) and the surface decision for coordinators (OWNER-UX-001). Post-launch: all six rows, together with the consent/custody and file prerequisites, in a later profile that adds guardian and learner actors. Until then the corresponding routes, navigation and jobs are absent or denied at the server.
+
+**Global-criterion applicability (BP-GLOBAL-AC-013).** Register cells read on 2026-10-09 from `PRODUCT_REQUIREMENT_REGISTER.csv`: `BP-ACTIVITY-ACHIEVEMENT-RECORD-001`, `BP-ACTIVITY-EVENT-SCHEDULE-001`, `BP-ACTIVITY-MEDIA-PUBLISH-001`, `BP-ACTIVITY-PARTICIPATION-001`, `BP-ACTIVITY-PARTICIPATION-RECORD-001`, `BP-ACTIVITY-RECOGNITION-PUBLISH-001` (FULL_SCOPE_PROPOSAL_UNAPPROVED): PENDING cells BP-GLOBAL-AC-001, 002, 003, 004, 005, 006, 007, 008, 009, 010, 011, 012. A `PENDING` cell blocks activation of its row in any profile. Before a profile may enable a row of this feature, every PENDING cell of that row MUST be resolved to `APPLIES` with the evidence named in this spec or to `N/A:<decision-receipt-ref>` (for example an RG-* receipt group of OWNER_DECISIONS_2026-10-07, effective only once TRUST-R2 has landed); a bare `N/A`, a family-level inheritance or an omitted cell is not acceptable. This spec does not resolve any cell; the register changes only through the governed rebind.
+
+**Activation blockers from the register (generated).** 6 of the 6 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -694,5 +714,7 @@ Requirement -> acceptance criterion -> decision -> implementation boundary -> in
 - Counsel: legal basis, consent model and retention for minors' images and recognition (LB-08).
 - Owner: decide whether file custody is enabled for any profile (OWNER-FILE-001).
 - Engineering: gate the legacy `/activities/**` routes and stop writing `activity_assessments.photos` before any real learner data is entered.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
 ---

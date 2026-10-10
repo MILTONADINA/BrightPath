@@ -1533,7 +1533,11 @@
    "backend/src/common/graph-ops-readiness-gate.journey.spec.ts"
   ],
   "PRODUCT-D5-BPA-NATIVE-SESSION-CUSTODY": [
-   "apps/flutter/integration_test/native_session_custody_test.dart"
+   "apps/flutter/integration_test/native_session_custody_test.dart",
+   "backend/src/common/graph-native-session-custody-acceptance.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-NATIVE-SESSION-CUSTODY": [
+   "backend/src/common/graph-native-session-custody-policy-helper.spec.ts"
   ]
  }
 }

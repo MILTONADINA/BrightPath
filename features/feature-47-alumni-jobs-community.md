@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Alumni can discover moderated job postings through a reviewed external hand-off without the platform promising hiring or hosting applications, receive newsletters and reminders only for the exact purpose and frequency they consented to, and reach community spaces only through moderated services or clearly labelled external links with an owner and an exit.
 **Graph tasks:** PRODUCT-D1-BPB-ALUMNI-JOBS-COMMUNITY (spec) · PRODUCT-D2..D5-BPB-ALUMNI-JOBS-COMMUNITY (implementation)
-**Depends on:** BPB-ALUMNI-PROFILE-CONSENT (purpose and channel consent, audience grants); BPB-ALUMNI-DIRECTORY-MENTORSHIP (recruitment filter and disclosure policy); BPA-COMMUNICATION-MODERATION (accepted moderated forum/messaging service to reuse); BPB-PROVIDER-MONEY-MESSAGES-IDENTITY and BPB-PROVIDER-CUSTODY (email/SMS/WhatsApp provider gates and credential custody); BPB-API-FILE-ISSUANCE (media object grants; files disabled in release 1); BPA-TENANT-ISOLATION.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): BPB-ALUMNI-PROFILE-CONSENT (purpose and channel consent, audience grants); BPB-ALUMNI-DIRECTORY-MENTORSHIP (recruitment filter and disclosure policy); BPA-COMMUNICATION-MODERATION (accepted moderated forum/messaging service to reuse); BPB-PROVIDER-MONEY-MESSAGES-IDENTITY and BPB-PROVIDER-CUSTODY (email/SMS/WhatsApp provider gates and credential custody); BPB-API-FILE-ISSUANCE (media object grants; files disabled in release 1); BPA-TENANT-ISOLATION.
 **Related:** PRODUCT_SPEC requirements BP-BLUEPRINT-0720-001 to BP-BLUEPRINT-0725-001 (BLUEPRINT.md sections 24.6 Career Services, 24.7 Alumni Communication, 24.9 African context; candidates BP-CAND-0720 to BP-CAND-0725); BP-COMMUNITY-CAPABILITY-001; ADR-005, ADR-006, ADR-007; owner decisions LB-04, LB-05, LB-07-COMMS (OWNER-COMMS-001), OWNER-PROVIDER-001, OWNER-IDENTITY-001, OWNER-FILE-001, LB-08; release profile FIRST_SCHOOL_PORTAL_V1 (no alumni, messaging or provider row in list A).
 
 ---
@@ -84,6 +84,15 @@
 - **FR-008** (BP-BLUEPRINT-0724-001): News, forum and gallery features MUST reuse an accepted moderated communication/forum service and the object/media grants (or an approved equivalent contract); otherwise the capability MUST remain unavailable. A forum or gallery MUST NOT be exposed unmoderated. *Verified by:* BP-BLUEPRINT-0724-AC-001.
 - **FR-009** (BP-BLUEPRINT-0725-001): A link to an external community MUST be published only with a responsible owner, a privacy and moderation notice and an exit path; otherwise publication MUST be refused. Facebook, LinkedIn and WhatsApp are provider candidates, not approved identity or data-exchange channels, and the platform MUST NOT endorse provider safety by brand. *Verified by:* BP-BLUEPRINT-0725-AC-001.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0720-001`, `BP-BLUEPRINT-0721-001`, `BP-BLUEPRINT-0722-001`, `BP-BLUEPRINT-0725-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0723-001`, `BP-BLUEPRINT-0724-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -158,16 +167,19 @@ NestJS operations with class-validator DTOs (`forbidNonWhitelisted`), Swagger de
 | `POST` | `/alumni/jobs` | Draft a posting (title, company, description, destination, audience, expiry) | `Idempotency-Key` + `intent_id`; text bounds | tenant + leaf + `alumni.job.post` |
 | `POST` | `/alumni/jobs/{id}/moderation` | Moderator decision with reason | `intent_id`; CAS | `alumni.job.moderate`; not the poster |
 | `GET` | `/alumni/jobs` | Keyset-paged discovery (limit <= 100, default 25) | n/a; throttled | audience + purpose |
-| `GET` | `/alumni/jobs/{id}/handoff` | Return the reviewed notice and a short-lived hand-off token | single-use token; re-validates destination | viewer in audience |
+| `GET` | `/alumni/jobs/{id}/handoff-notice` | Read the reviewed notice version for the posting (no side effect, no token) | read-only | viewer in audience |
+| `POST` | `/alumni/jobs/{id}/handoffs` | Issue a single-use, short-lived hand-off token after re-validating the destination; writes the `alumni.handoff.issued` audit fact | `intent_id`; BFF CSRF contract (ADR-005); per-principal rate limit | viewer in audience |
 | `POST` | `/alumni/jobs/{id}/reports` | Report abuse | `intent_id`; rate limited | any viewer in audience |
 | `POST` | `/alumni/newsletters` / `/{id}/approve` | Compose and approve content | `intent_id` | `alumni.newsletter.compose` / `approve` |
 | `PUT` | `/alumni/me/communication-consents/{purpose}` | Grant or withdraw a purpose consent with frequency | `intent_id` | alumnus relationship |
-| `POST` | `/alumni/communications/dispatch` | Server job entry for dispatch (not client callable) | checks consent, frequency, quiet hours, cost approval at send | internal service role with scope |
+| (no HTTP route) | durable dispatch job | Dispatch runs only as a durable process (BPA-DURABLE-PROCESS) started by an approved newsletter or reminder, never as a routable endpoint: no controller, no OpenAPI operation, no generated-client method | job key = (`newsletter_id` or `reminder_id`, recipient, purpose); re-checks consent, frequency, quiet hours and cost approval at send | job principal carries the tenant and leaf of the approving actor; a route probe asserts no `/alumni/communications/dispatch` path exists |
 | `POST` | `/alumni/community-links` | Publish an external link with owner, notices, exit | `intent_id`; validates fields | `alumni.community.link` |
 
-Error contract: 400 (unknown field such as `cv`, `application_status`), 401, 404 (cross-scope or out-of-audience), 409 (stale version), 422 (missing owner/notice/exit, unvalidated destination, missing cost approval), 429. No endpoint accepts a CV or application payload; hosted application routes do not exist.
+State-changing operations are never `GET` (the BFF CSRF contract of ADR-005 covers only unsafe methods). Rate limits use the named throttler tiers (`short`/`medium`/`long`, `backend/src/app.module.ts`) plus per-principal buckets on post, report, consent change and hand-off issue; values are calibrated by LB-34 and are profile evidence, and a `429` carries `Retry-After`. Error contract: 400 (unknown field such as `cv`, `application_status`), 401, 404 (cross-scope or out-of-audience), 409 (stale version), 422 (missing owner/notice/exit, unvalidated destination, missing cost approval), 429. No endpoint accepts a CV or application payload; hosted application routes do not exist.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -183,6 +195,8 @@ Portal (MUI v7) for staff roles; alumnus-facing screens are a later profile.
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Migration `supabase/migrations/YYYYMMDDHHMMSS_alumni_jobs_community.sql` (reversible; RLS on; `tenant_id` + leaf `organization_id` on every row; composite same-tenant FKs; server-clock `timestamptz`).
 
@@ -274,7 +288,7 @@ No forum or gallery tables are created by this feature; they appear only through
 - **Upstream.** BPB-ALUMNI-PROFILE-CONSENT, BPA-COMMUNICATION-MODERATION, provider features (BPB-PROVIDER-MONEY-MESSAGES-IDENTITY), file issuance for media, ADR-007.
 - **Downstream.** BPB-ALUMNI-OUTCOMES-INTERNATIONAL (employment outcomes use voluntary data only), BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION (event invitations and thank-you use the same consent regime).
 - **Risks.** (1) Phishing destinations (mitigation: validation, moderation, reports, single-use hand-off token); (2) consent confusion across purposes (mitigation: closed enum, send-time check, separate UI toggles); (3) provider cost overrun (mitigation: cost-owner approval, caps); (4) moderation capacity at a small school (mitigation: capability stays off until staffed); (5) brand endorsement (mitigation: notice and owner on every link).
-- **Open questions.** (a) Whether a BrightPath-hosted application lifecycle is ever wanted: owner, separate contract; (b) marketing-mail consent regime and provider for newsletters: LB-08 and an OWNER-PROVIDER-001 amendment; (c) quiet-hours and frequency values: school policy; (d) which moderated forum service to reuse: BPA-COMMUNICATION-MODERATION owner.
+- **Open questions.** (0) OPEN, engineering lead, before D3 starts: the declared write paths do not include `supabase/migrations`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/*`, yet this spec adds the `alumni_job_*`, consent, newsletter and community-link tables and new routes; recommended default: add them to D3/D4 through the task catalogue (same mechanism as [Feature 15](feature-15-durable-process.md) C1); until then anchors are placement, not evidence. (a) Whether a BrightPath-hosted application lifecycle is ever wanted: owner, separate contract; (b) marketing-mail consent regime and provider for newsletters: LB-08 and an OWNER-PROVIDER-001 amendment; (c) quiet-hours and frequency values: school policy; (d) which moderated forum service to reuse: BPA-COMMUNICATION-MODERATION owner.
 
 ---
 
@@ -297,7 +311,7 @@ No forum or gallery tables are created by this feature; they appear only through
 - **Standards mapping.** OWASP ASVS (V4 access control, V8 data protection, V13 API) and OWASP API Security Top 10 (API1 object-level authorization, API3 property-level authorization, API5 function-level authorization, API6 sensitive business flows) are mapped per operation in the STRIDE table below.
 - **Static analysis.** Semgrep invariants in `.claude/semgrep/brightpath-invariants.yml` run as a ratchet (`scripts/semgrep-invariants-ratchet.sh`; `.semgrep-baseline` may never grow); new invariant checks are added there rather than as one-off scripts; the PreToolUse guards (`god-files-guard`, `guard-invariants`, `guard-dangerous-bash`) are not bypassed.
 - **Secrets.** Never in code, fixtures or logs; provider keys live only in the matching secret store with rotation owned by OPS-KEYS-001; supabase-js write results (`{ error }`, never thrown) are checked wherever loss would leave money, auth or entitlement state inconsistent.
-- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry.
+- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`).
 - **Least privilege.** Prisma connects as `service_role` and bypasses RLS, so every query carries explicit tenant, school and resource predicates; RLS is enabled on every new table as independent defence; clients make no direct Supabase business calls.
 | Threat (STRIDE) | Operation | Control | Test |
 |-----------------|-----------|---------|------|
@@ -327,7 +341,7 @@ OWASP API: API1 (object scope), API3 (property whitelist), API6 (sensitive flows
 ## UX Content, Design System & Accessibility
 
 - **Components.** MUI v7 `Card` list, `Chip` (moderation state), `Dialog` (hand-off notice), `Switch` group (consents), `Stepper` (link publish).
-- **Microcopy.** "You are leaving BrightPath. BrightPath does not collect your CV or track your application."; "Posted by a verified graduate. BrightPath has not checked this employer."; "We will only send this kind of message: Newsletter, at most once a month."; "Stopped. Messages already waiting will not be sent."; "This community is run by Mr. A. Okoro. Read its privacy and moderation notice. You can leave at any time: <exit steps>."; errors: "Add who runs this community before publishing."
+- **Microcopy.** "You are leaving BrightPath. BrightPath does not collect your CV or track your application."; "Posted by a verified graduate. BrightPath has not checked this employer."; "We will only send this kind of message: Newsletter, at most once a month."; "Stopped. Messages already waiting will not be sent."; "This community is run by <owner display name>. Read its privacy and moderation notice. You can leave at any time: <exit steps>."; errors: "Add who runs this community before publishing."
 - **Navigation.** Alumni > Jobs, Communications, Community; routes exist only when admitted.
 - **Localisation/RTL.** English only; frequency and quiet-hours shown in the school timezone; logical CSS properties.
 - **Low bandwidth.** 25 postings per page; no images or logos in release 1.
@@ -527,6 +541,8 @@ Record the round in scripts/masterpiece/state.json with spec_clauses; never hand
 - [ ] graph product completion recorded; release-profile status updated
 - [ ] no social sign-in, share button or provider SDK added: external community links are plain outbound links with owner, notice and exit
 - [ ] dispatch send-time re-check proved by a withdrawal-between-enqueue-and-send test and mutation proof
+- [ ] no state-changing `GET` exists (hand-off token issue is `POST` under the CSRF contract) and no HTTP route exposes dispatch (route probe)
+- [ ] write-path reconciliation recorded in the task catalogue before D3 starts
 
 ---
 
@@ -554,6 +570,8 @@ Record the round in scripts/masterpiece/state.json with spec_clauses; never hand
 | External community links | Post-launch | Needs owner, notice, exit. |
 | Social sign-in or share integrations | **Not added** | Outbound links only (0725); OAuth off (OWNER-IDENTITY-001); browser OAuth removal is owned by feature 42. |
 | Native app / PWA | Out of profile | |
+
+**Activation blockers from the register (generated).** 6 of the 6 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -607,3 +625,5 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 
 - FIXED-NOT-LIVE rule: repository work is never called live while provider scope, marketing consent regime, moderation staffing or the profile row is undecided.
 - Owner actions: ratify the external hand-off choice, amend OWNER-PROVIDER-001 if newsletters or SMS are wanted, name the moderator, decide the moderated forum service.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

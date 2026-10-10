@@ -91,6 +91,12 @@
   "PRODUCT-D4-BPB-LMS-FORUM-MODEL": [
    "apps/portal/src/pages/lms/DiscussionForums.test.tsx",
    "apps/portal/src/pages/lms/ForumDetail.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-LMS-FORUM-MODEL": [
+   "backend/src/common/graph-lms-forum-model-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-LMS-FORUM-MODEL": [
+   "backend/src/common/graph-lms-forum-model-acceptance.spec.ts"
   ]
  }
 }

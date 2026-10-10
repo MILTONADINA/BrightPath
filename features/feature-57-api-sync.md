@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Define the server contract for offline-capable journeys - preload a named dataset, retain one typed intent, send it exactly once, pull bounded cursor pages, resolve declared conflicts and repair local state - so no generic table envelope, timestamp win or reachable Wi-Fi ever erases, duplicates or misreports a user's work.
 **Graph tasks:** PRODUCT-D1-BPB-API-SYNC (spec) · PRODUCT-D2..D5-BPB-API-SYNC (implementation)
-**Depends on:** [Feature 56 — Durable Idempotency and Replay](feature-56-api-replay.md) (reservation and `INDETERMINATE` semantics every send relies on); [Feature 53 — API DTO Strictness](feature-53-api-dto-errors.md) (strict DTO and error envelope); [Feature 51 — API Authority](feature-51-api-authority.md) (principal, tenant and school scope in the replay tuple); the LB-09 operation catalogue (ADR-007); this feature feeds [Feature 25](feature-25-native-offline-journeys.md), [Feature 27](feature-27-offline-boundaries.md), [Feature 28](feature-28-offline-recovery.md) and [Feature 58](feature-58-asset-stock-journeys.md)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 56 — Durable Idempotency and Replay](feature-56-api-replay.md) (reservation and `INDETERMINATE` semantics every send relies on); [Feature 53 — API DTO Strictness](feature-53-api-dto-errors.md) (strict DTO and error envelope); [Feature 51 — API Authority](feature-51-api-authority.md) (principal, tenant and school scope in the replay tuple); the LB-09 operation catalogue (ADR-007); this feature feeds [Feature 25](feature-25-native-offline-journeys.md), [Feature 27](feature-27-offline-boundaries.md), [Feature 28](feature-28-offline-recovery.md) and [Feature 58](feature-58-asset-stock-journeys.md)
 **Related:** PRODUCT_SPEC offline rows `BP-OFFLINE-PRELOAD/INTENT/PULL/SEND/CONFLICT/REPAIR-001` and the control rows `BP-OFFLINE-APPROVAL-DRAFT/DOCUMENT-CUSTODY/FOREGROUND-RECOVERY/JOURNEY-ADMISSION/STATUS-UX/STORAGE-ARCHITECTURE/UNSUPPORTED-TRANSPORT/VERIFICATION-001`, with Blueprint-derived acceptance BP-BLUEPRINT-0018, 0069, 0070, 0185, 0303, 0308, 0310-0315, 0318, 0320, 0322, 0406-0408, 0483, 0484, 0623, 0673, 0674; BLUEPRINT.md 11.1 offline chapters; `API_DESIGN_SPEC.md` section 4 (sync protocol); `INV-AUTHZ-004`; CLAUDE.md rule 6; ADR-005/007; owner decisions LB-18, OWNER-API-001, OWNER-UX-001; `FIRST_SCHOOL_PORTAL_V1.md` section 6 (online-only)
 
 ---
@@ -120,6 +120,15 @@
 - **FR-028** (BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, BP-OFFLINE-INTENT-001, BP-OFFLINE-JOURNEY-ADMISSION-001, BP-OFFLINE-PRELOAD-001, BP-OFFLINE-PULL-001, BP-OFFLINE-REPAIR-001, BP-OFFLINE-SEND-001, BP-OFFLINE-STATUS-UX-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001, BP-OFFLINE-UNSUPPORTED-TRANSPORT-001, BP-OFFLINE-VERIFICATION-001): Every sync, preload, pull and conflict operation MUST predicate tenant, school leaf and resource explicitly because Prisma uses `service_role` and bypasses RLS; the principal and scope come from the verified session, never the body; DTOs are validated (strict, whitelisted) and `backend/openapi.json` plus both client projections are regenerated; lists are paginated (max 100) and effectful sends implement the durable idempotency contract.
 - **FR-029** (BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, BP-OFFLINE-INTENT-001, BP-OFFLINE-JOURNEY-ADMISSION-001, BP-OFFLINE-PRELOAD-001, BP-OFFLINE-PULL-001, BP-OFFLINE-REPAIR-001, BP-OFFLINE-SEND-001, BP-OFFLINE-STATUS-UX-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001, BP-OFFLINE-UNSUPPORTED-TRANSPORT-001, BP-OFFLINE-VERIFICATION-001): The portal is online-only in `FIRST_SCHOOL_PORTAL_V1` (LB-18): the generic portal offline queue (`apps/portal/src/lib/offline/queue-manager.ts`, `useOffline.ts`, `offline-replay.ts`) and the stale service worker MUST be disabled and purged before activation, every `BP-OFFLINE-*` row is disabled, and the server MUST refuse offline operations that the signed profile does not list.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-OFFLINE-APPROVAL-DRAFT-001`, `BP-OFFLINE-DOCUMENT-CUSTODY-001`, `BP-OFFLINE-FOREGROUND-RECOVERY-001`, `BP-OFFLINE-JOURNEY-ADMISSION-001`, `BP-OFFLINE-STATUS-UX-001`, `BP-OFFLINE-STORAGE-ARCHITECTURE-001`, `BP-OFFLINE-UNSUPPORTED-TRANSPORT-001`, `BP-OFFLINE-VERIFICATION-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-OFFLINE-CONFLICT-001`, `BP-OFFLINE-INTENT-001`, `BP-OFFLINE-PRELOAD-001`, `BP-OFFLINE-PULL-001`, `BP-OFFLINE-REPAIR-001`, `BP-OFFLINE-SEND-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..005, 007..013 | 006 |
+
 ---
 
 ## Assumptions
@@ -203,11 +212,13 @@ Existing routes (`backend/src/sync`, `backend/src/offline`): `POST /sync/:table`
 | `GET` | `/sync/datasets/:datasetId/pull?cursor=` | bounded cursor page with tombstones | `403 CURSOR_PARTITION`, `409 RETENTION_GAP` with `fullResync` instruction, `400 CURSOR_TAMPERED` |
 | `GET` | `/sync/conflicts/:conflictId` | authored vs server versions | `404` |
 | `POST` | `/sync/conflicts/:conflictId/resolution` | versioned domain resolution under current authority | `403` stale resolver, `409` concurrent |
-| `POST` | `/sync/repair-advisories` | acknowledge a client repair/reset with disclosed unsynced count | `201` |
+| `POST` | `/sync/repair-advisories` | acknowledge a client repair/reset with disclosed unsynced count (`Idempotency-Key` + `intent_id`, `ZERO_OR_ONE`; a replay returns the first advisory) | `201`, `409` same key with different content |
 
 Server responses never include provider credentials, stack traces or private identifiers (error envelope owned by Feature 53/25). The legacy `/sync/:table`, `/sync/record/:table` and `/sync/offline-pack` stay denied by the profile and are removed after migration. DTOs reject unknown properties, `table`, `tenant_id` and any credential field.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -225,11 +236,13 @@ Native (Flutter, Material 3) is the offline surface; portal is online-only and s
 
 ## Data Model Requirements
 
-Server-side tables (RLS on; `tenant_id` and leaf `organization_id` on each); client stores are Drift/SQLite and are specified in the native features.
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
+Server-side tables (RLS on; `tenant_id` and leaf `organization_id` on each tenant-scoped table; `sync_journey_descriptors` is the one exception, see its row); client stores are Drift/SQLite and are specified in the native features.
 
 | Table | Purpose and constraints |
 |-------|-------------------------|
-| `sync_journey_descriptors` | versioned descriptor per operation; immutable versions; effective window |
+| `sync_journey_descriptors` | versioned descriptor per operation; immutable versions; effective window. Closed global catalogue class (definitions derived from the signed release profile and operation catalogue, never tenant data, so no `tenant_id`), independently reviewed per CLAUDE.md rule 5 and `INV-AUTHZ-028`; RLS read-only for non-service roles; writes only through the governed catalogue/profile path, never a product endpoint |
 | `sync_authorization_leases` | principal, partition, `issued_at`, `expires_at`, `revoked_at`, relationship/assignment version; monotonic; revocation by server event |
 | `sync_intents` | `intent_id`, `catalogue_operation_id`, principal, tenant, leaf, semantic digest, base version, device id, device sequence, state, result ref; `unique(tenant_id, intent_id)`; `unique(tenant_id, device_id, device_sequence)` |
 | `sync_intent_results` | per-intent outcome history (append-only), effect references |
@@ -238,7 +251,7 @@ Server-side tables (RLS on; `tenant_id` and leaf `organization_id` on each); cli
 | `sync_conflicts`, `sync_conflict_resolutions` | authored/server versions (both retained), class, resolver, version; append-only |
 | `sync_repair_advisories` | client-reported repair/reset with unsynced counts and RPO text |
 
-Existing: `offline_packs` and pack-download tables (LMS offline packs) are reconciled to dataset descriptors; the `ALLOWED_SYNC_TABLES` constant (`attendance_records`, `grades`, `clinic_visits`, `security_rounds`, `students`, `classes`) is replaced by the operation allowlist from the signed catalogue; `students`/`classes` are read-only datasets, never write targets. Backfill: none required for intents (no historic server-side queue); change-log is built forward from migration time with a bootstrap snapshot per dataset. Migrations are expand/contract and reversible until the legacy routes are removed.
+Existing: `offline_packs` and pack-download tables (LMS offline packs) are reconciled to dataset descriptors; the `ALLOWED_SYNC_TABLES` constant (`attendance_records`, `grades`, `clinic_visits`, `security_rounds`, `students`, `classes`) is replaced by the operation allowlist from the signed catalogue; `students`/`classes` are read-only datasets, never write targets. `clinic_visits` (clinical content: diagnosis, treatment, prescription via `sync-clinic.runner.ts`) MUST NOT appear in the generated allowlist: [Feature 07 — Clinical](feature-07-clinical.md) specifies every clinical operation as online-only, so no clinical record type is offline-admissible until that feature and a native profile admit one with duplicate-dose protection; `security_rounds` and `grades` likewise enter only when their owning feature publishes a journey descriptor. Until the generic routes are retired, the release gate must refuse `clinic_visits` writes with zero rows changed. Backfill: none required for intents (no historic server-side queue); change-log is built forward from migration time with a bootstrap snapshot per dataset. Migrations are expand/contract and reversible until the legacy routes are removed.
 
 ---
 
@@ -256,10 +269,10 @@ Existing: `offline_packs` and pack-download tables (LMS offline packs) are recon
 
 | Area | Requirement |
 |------|-------------|
-| **Performance (p95)** | Intent batch of 100 under 1.5 s; pull page (100 rows) under 400 ms; preload page under 600 ms; status read under 150 ms; lease renew under 200 ms. |
+| **Performance (p95)** | Planning values, not approved thresholds (UX_SPEC section 9; OWNER-UX-001 Q1: thresholds are frozen from measurement and recorded as versioned profile evidence; a measured value above a planning value is a profile decision, never a silent pass): intent batch of 100 under 1.5 s; pull page (100 rows) under 400 ms; preload page under 600 ms; status read under 150 ms; lease renew under 200 ms. |
 | **Phone / network budget** | Pull page <= 30 KB gzipped; intent batch <= 30 KB; delta pulls only after bootstrap; resumable pages; foreground reconciliation completes on a 2-3 GB RAM Android over 3G (about 400 kbit/s, 400 ms RTT) within the profile's measured threshold. |
-| **Scale** | Per school: 150 staff devices, change-log growth bounded by retention watermark; at most 1,000 pending intents per device; reconnect bursts of 150 devices handled by the sync throttle class (shared NAT budget, LB-34). |
-| **Availability / RPO / RTO** | Server commits RPO 0; unsynced device data RPO = whatever the device holds (stated per journey, measured); sync outage never blocks online journeys. |
+| **Scale** | Planning values (capacity limits of FIRST_SCHOOL_PORTAL_V1 section 9; LB-33/LB-34 calibrate): per school: 150 staff devices, change-log growth bounded by retention watermark; at most 1,000 pending intents per device; reconnect bursts of 150 devices handled by the sync throttle class (shared NAT budget, LB-34). |
+| **Availability / RPO / RTO** | Acknowledged server commits are durable in the primary database; unsynced device data RPO = whatever the device holds (stated per journey, measured); sync outage never blocks online journeys. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | **Localisation** | School-local time for receipt/observation text; strings externalised; RTL readiness. |
 | **Accessibility** | WCAG 2.2 AA; status announcements. |
 | **Retention** | Change-log retention window per profile (none invented); results retained for reconciliation window; intents archived after final state. |
@@ -270,7 +283,7 @@ Existing: `offline_packs` and pack-download tables (LMS offline packs) are recon
 
 - **Logs**: redacted structured logs: operation id, intent id hash, result class, partition hash; never payloads or identifiers.
 - **Metrics**: `sync_intent_pending_age_seconds`, `sync_intent_result_total{result}`, `sync_cursor_denied_total`, `sync_retention_gap_total`, `sync_conflict_open_total`, `sync_lease_expired_total`, `sync_unsupported_version_total`, `sync_descriptor_mismatch_total`, `sync_repair_advisory_total`.
-- **Alerts / SLO**: alert on rising `sync_intent_pending_age` p95, `cursor_denied` spikes (probing), and any accepted request carrying a generic table envelope (must be zero); SLO: 99.5 percent of intents reach a non-indeterminate state within the reconcile window after connectivity returns.
+- **Alerts / SLO**: page on any (count > 0) accepted request carrying a generic table envelope or a `clinic_visits` record type; warn on `sync_intent_pending_age_seconds` p95 and `sync_cursor_denied_total` above thresholds set under OPS-ALERTING-001 (OPEN: owner values, recommended defaults for a first native profile: pending-age p95 above 900 s for 15 minutes; more than 10 cursor denials per device in 10 minutes, treated as probing). SLO target (planning value until the native profile records it): 99.5 percent of intents reach a non-indeterminate state within the reconcile window, defined as 15 minutes of authenticated backend reachability after connectivity returns (OPEN: measured and approved in the native profile with LB-33/LB-34).
 - **Audit**: events above.
 - **Runbook**: "Stuck indeterminate intents", "Retention gap storm after outage", "Cursor denied spike", "Lease revoked mass event".
 - **Support tooling**: school administrator sees per-device queue counts and states (no payload); operators see aggregates.
@@ -319,12 +332,13 @@ Existing: `offline_packs` and pack-download tables (LMS offline packs) are recon
 **Upstream**: Features 51, 53, 56, LB-09 catalogue, LB-34 budgets. **Downstream**: Features 25, 27, 28, 58 and every offline-capable native journey.
 
 **Open questions**
-1. Which operations are offline-capable in the first native profile (attendance only)? - owner via OWNER-UX-001 and LB-18 reversal; assumed attendance only.
+1. Which operations are offline-capable in the first native profile (attendance only)? - owner via OWNER-UX-001 and LB-18 reversal; assumed attendance only; due before any native profile draft (no native profile exists for the first school, D3.6).
 2. Lease duration and change-log retention values - profile evidence from measurement (LB-33/LB-34); none invented.
 3. Is a PWA offline profile ever wanted? - owner (OWNER-UX-001); assumed no.
-4. Should unresolved indeterminate intents block logout? - UX decision with the native team.
+4. Should unresolved indeterminate intents block logout? - UX decision with the native team, before the first native profile is drafted. Recommended default: logout is never blocked (shared devices), but it shows the count of unsynced and indeterminate intents, keeps them in the principal's encrypted partition and requires an explicit confirmation; nothing is sent or purged by logout.
 5. Exact catalogue ids for each journey - LB-09.
 6. Who anchors the client half of `STATUS-UX`, `STORAGE-ARCHITECTURE`, `FOREGROUND-RECOVERY`, `DOCUMENT-CUSTODY` and the service-worker policy (`BP-BLUEPRINT-0674`)? - engineering lead: either extend the native/portal feature scopes (Features 25, 27, 40, 41) or widen this feature's graph write paths; until decided those criteria cannot be reported VERIFIED.
+7. OPEN, engineering lead, before D3 starts: the declared write paths of D3-D5 are `backend/src/offline/**` and `backend/src/sync/**`, without `supabase/migrations`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/*`, yet this spec adds eight server tables, per-operation endpoints and regenerated TypeScript and Dart projections. Recommended default: add them through the task catalogue (same mechanism as [Feature 15](feature-15-durable-process.md) C1); until then anchors are placement, not evidence, and no D3 state is reported VERIFIED.
 
 ---
 
@@ -1192,6 +1206,8 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 - [ ] graph product completion recorded; release-profile status updated and no surface claims a row the active profile has not enabled
 - [ ] the four required mutants (timestamp cursor, missing partition, discard-on-conflict, duplicate operation identity) each fail the matrix and are recorded
 - [ ] route probe proves no client-chosen table name is accepted by any reachable sync route
+- [ ] `clinic_visits` absent from the generated offline allowlist and refused by every reachable sync route with zero rows written (cross-checked with Feature 07)
+- [ ] write-path reconciliation (open question 7) recorded in the task catalogue before D3 starts
 - [ ] two-device and process-kill cases preserve the declared RPO (server half; client half cross-referenced to Features 25/27/28)
 
 ---
@@ -1217,6 +1233,8 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 | Control rows `APPROVAL-DRAFT`, `DOCUMENT-CUSTODY`, `FOREGROUND-RECOVERY`, `JOURNEY-ADMISSION`, `STATUS-UX`, `STORAGE-ARCHITECTURE`, `UNSUPPORTED-TRANSPORT`, `VERIFICATION` | Not enabled operations; they govern any future offline admission. In V1 their effect is the negative: no offline portion, no service worker business data, honest claims. |
 | Waiting on owner decisions | Which journey is offline-capable first and its evidence cohort (OWNER-UX-001, Feature 28), reversal of LB-18 for a native profile, lease and retention values (measurement), catalogue ids (LB-09). |
 | Post-launch | Native attendance offline first; other journeys one at a time. |
+
+**Activation blockers from the register (generated).** 14 of the 14 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -1274,11 +1292,12 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 
 *Critical journeys and SLO signals:* Critical journeys: preload, save intent, send, pull, resolve conflict, repair; signals as listed; 99.5 percent of intents non-indeterminate within the reconcile window.
 
-*Observation window:* One school term after the first offline-enabled native profile.
+*Observation window:* 28 days from go-live of the profile that first enables this (the OWNER-OPS-001-ONCALL convention: S3 to S3+28 with paper dual-running for FIRST_SCHOOL_PORTAL_V1); extending it to one school term after the first offline-enabled native profile is an OPEN recommendation for that profile's owner, not an approved value.
 
 *Owned follow-ups:* Further offline journeys one at a time, PWA decision, catalogue ids. Owner: engineering lead; product owner for journey selection.
 
 *FIXED-NOT-LIVE rule:* nothing in this feature may be reported fixed-but-not-live without a named owner action; the owner actions are: journey selection and LB-18 reversal for native (OWNER-UX-001), lease/retention values from measurement, catalogue ids (LB-09).
 
----
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
+---

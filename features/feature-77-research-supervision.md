@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** University research proposals, supervisor assignment, ethics and safety gating, draft custody, thesis examination, corrections, approval, publication provenance and capstone projects are separate, versioned authorities that never imply one another, never default to example numbers, and never let a delivery or label failure manufacture an academic outcome
 **Graph tasks:** PRODUCT-D1-BPB-RESEARCH-SUPERVISION (spec) · PRODUCT-D2..D5-BPB-RESEARCH-SUPERVISION (implementation)
-**Depends on:** graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; cohort-profile and tertiary-model features for programme rules (not yet enabled); [73 Provider custody](feature-73-provider-custody.md) for the quarantine-first file lifecycle used for drafts; communication features for consented reminders
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; cohort-profile and tertiary-model features for programme rules (not yet enabled); [73 Provider custody](feature-73-provider-custody.md) for the quarantine-first file lifecycle used for drafts; communication features for consented reminders
 **Related:** BP-BLUEPRINT-0595-001 to BP-BLUEPRINT-0609-001 (candidates BP-CAND-0595 to BP-CAND-0609); candidate families BP-RESEARCH-001, BP-TVET-COMPETENCY-001, BP-TERTIARY-MODEL-001, BP-TRANSCRIPT-001; INV-AUTHZ-001, INV-AUTHZ-018, INV-AUTHZ-023, INV-CONC-002, INV-CONC-008, INV-CONC-019, INV-TRUTH-015, INV-TIME-001, INV-TENANCY-001, INV-TENANCY-002, INV-AUTHZ-028; ADR-006
 
 ---
@@ -149,8 +149,17 @@
 - **FR-019** (BP-BLUEPRINT-0607-001): Reminders for policy-defined due work MUST be durable, tied to the exact approved due-work rule and a consented recipient; changed consent or wrong purpose MUST deny dispatch; provider failure MUST remain a delivery failure and MUST NOT create an academic noncompliance or missed-milestone finding.
 - **FR-020** (BP-BLUEPRINT-0608-001): Capstone and project requirements MUST be independently versioned; missing ethics, safety, privacy, IP, accessibility or integrity authority MUST block the affected activity regardless of an "undergraduate" label; duration and examiner requirements MUST come from the rule, not from semester/year or internal-examiner examples.
 - **FR-021** (BP-BLUEPRINT-0609-001): A capstone learner MUST progress through versioned proposal, effective supervisor assignment, permitted research/development, exact report submission and presentation; a missing predecessor authority MUST leave the step pending; only the authorized assessment result MAY contribute to a grade or award, and only through the exact published award rule.
-- **FR-022** (BP-BLUEPRINT-0595-001): Every read and write MUST carry explicit tenant, organization/department and school predicates and a relationship check (supervisor, examiner, panel, student, registrar scope); role rank MUST NOT grant access.
+- **FR-022** (BP-BLUEPRINT-0595-001): Every read and write MUST carry explicit `tenant_id` and ADR-006 leaf `organization_id` (the school) predicates plus the resource's faculty/department/programme attribute where the operation names it, and a relationship check (supervisor, examiner, panel, student, registrar scope); role rank MUST NOT grant access.
 - **FR-023** (BP-BLUEPRINT-0600-001): Calendar intervals (defence, deadlines) MUST be stored with the school timezone and compared as school-local days (INV-TIME-001).
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0595-001`, `BP-BLUEPRINT-0596-001`, `BP-BLUEPRINT-0598-001`, `BP-BLUEPRINT-0600-001`, `BP-BLUEPRINT-0601-001`, `BP-BLUEPRINT-0606-001`, `BP-BLUEPRINT-0608-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0597-001`, `BP-BLUEPRINT-0599-001`, `BP-BLUEPRINT-0602-001`, `BP-BLUEPRINT-0603-001`, `BP-BLUEPRINT-0604-001`, `BP-BLUEPRINT-0605-001`, `BP-BLUEPRINT-0607-001`, `BP-BLUEPRINT-0609-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -192,8 +201,8 @@
 
 | Rule | Requirement |
 |------|-------------|
-| **Tenant, organization and school scope** | Every row carries `tenant_id` and the applicable organization (faculty, department, programme) and school scope; every query predicates all applicable scopes. Organization scope is not tenant scope (INV-TENANCY-002). |
-| **Relationship authority** | Access follows relationships: student sees own project; supervisor sees assigned students; examiner sees only the appointed submission and only for the appointment purpose; panel sees the proposal versions under review; registrar and graduate board by scope. Deans and chairs see only their faculty or department. |
+| **Tenant and school scope (ADR-006)** | Every row carries `tenant_id` and the leaf `organization_id` of the tertiary institution (one school leaf per institution); every query predicates both. Organization scope is not tenant scope (INV-TENANCY-002). Faculty, department and programme are resource attributes inside the leaf (`faculty_id`, `department_id`, `programme_id` columns), never authorization scopes: ADR-006 decision 9 forbids additional administrative nesting by implication, so no faculty- or department-level role row, inherited grant or nested scope is created by this feature. |
+| **Relationship authority** | Access follows relationships: student sees own project; supervisor sees assigned students; examiner sees only the appointed submission and only for the appointment purpose; panel sees the proposal versions under review; registrar and graduate board by their school-scoped capability. Deans and chairs see only projects whose `faculty_id`/`department_id` matches a verified, effective-dated academic appointment of theirs: a relationship-derived resource predicate inside the leaf, not a nested authorization scope. OPEN (architecture lane, before any tertiary profile; decision id `DECISION::BP-BLUEPRINT-0595-001`): if a tertiary institution needs faculty-level delegation or inherited authority, a later ADR per ADR-006 decision 9 must define inheritance, conflict, revocation, query and adversarial isolation rules first; recommended default: no nesting, appointment-based resource predicates only. |
 | **Roles and capabilities** | Separate capabilities for propose, assign supervisor, review proposal, approve ethics, appoint examiner, record defence, issue result, record publication. The student cannot self-approve; the supervisor cannot be the sole examiner; role rank grants nothing. |
 | **Separation of duties** | Proposal reviewer, ethics approver and examiner are distinct from the supervisor for the same project where the programme rule says so; approvals bind designated reviewer and live window (INV-AUTHZ-018, INV-AUTHZ-023). |
 | **Purpose partition** | Draft access, participant data access and examiner access are separate purposes with separate grants; no ambient inheritance. |
@@ -241,9 +250,11 @@
 | `POST` | `/university/research/:id/publications` (proposed) | Student, supervisor | Record an external publication |
 | `GET` | `/university/dvc/pending/research`, `/thesis` (existing family) | DVC | Paged pending lists |
 
-Every endpoint has a validated DTO and Swagger decorators; regenerated OpenAPI and clients; lists page at 100 or fewer. Effectful mutations require `intent_id` with the durable idempotency contract; submissions and corrections additionally carry `base_version` and `content_digest`. Rate limits: submissions and reviews on the medium tier. Error codes: `AUTHORITY_MISSING` (403, names the missing decision), `SUPERVISOR_NOT_ELIGIBLE` (409), `CAPACITY_EXCEEDED` (409), `CONFLICT_OF_INTEREST` (409), `ETHICS_SCOPE_REVOKED` (409), `VERSION_CONFLICT` (409), `EXAMINER_NOT_ELIGIBLE` (409), `OUTCOME_NOT_ISSUED` (409). Authorization predicate: tenant, organization, school, relationship, capability, purpose, version.
+Every endpoint has a validated DTO and Swagger decorators; regenerated OpenAPI and clients; lists page at 100 or fewer. Effectful mutations require `intent_id` with the durable idempotency contract; submissions and corrections additionally carry `base_version` and `content_digest`. Rate limits: submissions and reviews on the medium tier. Error codes: `AUTHORITY_MISSING` (403, names the missing decision), `SUPERVISOR_NOT_ELIGIBLE` (409), `CAPACITY_EXCEEDED` (409), `CONFLICT_OF_INTEREST` (409), `ETHICS_SCOPE_REVOKED` (409), `VERSION_CONFLICT` (409), `EXAMINER_NOT_ELIGIBLE` (409), `OUTCOME_NOT_ISSUED` (409). Authorization predicate: tenant, leaf `organization_id`, resource attributes (faculty/department/programme where named), relationship, capability, purpose, version. The `medium` tier is the existing named throttler in `backend/src/app.module.ts`; per-route values are calibrated by LB-34 and a `429` carries `Retry-After`.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -264,7 +275,9 @@ Accessibility: WCAG 2.2 AA, accessible appeal path, plain-language reasons, no c
 
 ## Data Model Requirements
 
-Migrations only; RLS on; `tenant_id` and organization scope on every table; reversible. Existing `research_projects` and `thesis_submissions` are extended or superseded through expand/contract; the supervisor identity is unified.
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
+Migrations only; RLS on; `tenant_id` and the leaf `organization_id` on every table (omitted from the column lists below for brevity but mandatory, with composite same-tenant, same-leaf foreign keys); faculty/department/programme are attribute columns, not scope; reversible. Existing `research_projects` and `thesis_submissions` are extended or superseded through expand/contract; the supervisor identity is unified.
 
 | Table | Key columns | Rules |
 |-------|-------------|-------|
@@ -300,7 +313,7 @@ Budgets are proposed; measured thresholds are profile evidence (LB-24, LB-33).
 - **Latency (server, p95)**: eligibility and capacity decisions 300 ms; submission acceptance 1 s excluding upload; dashboards 500 ms per page of at most 100 rows.
 - **Data budget**: research timeline under 60 KB of JSON; drafts downloaded on demand with authority recheck; low-end Android browser over 3G must load the student timeline.
 - **Scale**: per tertiary tenant up to 500 postgraduate and 5,000 capstone students, 300 supervisors, 100 concurrent submissions at deadline; capacity checks serialize per supervisor only.
-- **Availability and RPO/RTO**: submissions, results and approvals are durable before acknowledgment; RPO per LB-32; RTO equals redeploy; deadline-day load is rehearsed.
+- **Availability and RPO/RTO**: submissions, results and approvals are durable before acknowledgment; no RPO or RTO figure is claimed by this feature: platform targets are evidence-gated by OWNER-OPS-001 (stated only while the backup heartbeat is green and a real-artifact restore receipt is at most 35 days old) and backup/restore evidence is LB-32; deadline-day load is rehearsed before any tertiary profile.
 - **Localisation**: English only in V1; reasons and vocabularies are catalogue keys per programme version; school-local calendar and timezone (INV-TIME-001); right-to-left readiness; names with long and multi-part forms.
 - **Accessibility**: WCAG 2.2 AA; accommodation recorded for defences.
 - **Retention**: examined versions, results and audit facts retained per the academic records policy (LB-07, LB-08); draft objects follow IP classification; participant data is not stored.
@@ -308,7 +321,7 @@ Budgets are proposed; measured thresholds are profile evidence (LB-24, LB-33).
 ## Observability & Operations
 
 - **Logs/metrics/traces**: redacted structured logs with correlation id, tenant, organization, project id, version and outcome; metrics `research_authority_denied_total` by missing authority, `supervisor_capacity_conflict_total`, `submission_replay_total`, `version_conflict_total`, `review_pending_age_seconds`, `reminder_delivery_failed_total` (separate from academic findings).
-- **Alerts and SLO**: alert on any collection write after ethics revocation (must be zero), on review receipts pending beyond the programme deadline, and on submission error rate at deadline.
+- **Alerts and SLO**: alert on any collection write after ethics revocation (must be zero), on review receipts pending beyond the programme deadline, and on submission `5xx` plus `INDETERMINATE` rate in the 24 hours before a programme deadline above the OPS-ALERTING-001 threshold (OPEN: owner value; recommended default: above 1 percent of submissions over any 15-minute window). No threshold is a code constant.
 - **Audit events**: as listed.
 - **Runbook entries** (owner: registrar operations and engineering): recover a lost examiner receipt; reassign an examiner; reopen after a wrongly issued result (new version, never edit); deadline-day surge; revoke ethics urgently.
 - **Support tooling**: read-only audited view of a project's authority chain and version lineage.
@@ -352,6 +365,8 @@ Budgets are proposed; measured thresholds are profile evidence (LB-24, LB-33).
 | Open question | Owner | Proposed due |
 |---------------|-------|--------------|
 | May the `academic/research-projects.*` prototype be brought under D3's write paths or must the university module wrap it? | Engineering lead (graph scope) | Before D3 starts |
+| Write-path reconciliation: the declared D3-D5 write paths do not include `supabase/migrations`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/*`, yet this spec adds twelve tables, unifies the supervisor identity and adds routes and regenerated clients. Recommended default: add them through the task catalogue (same mechanism as [Feature 15](feature-15-durable-process.md) C1); until then anchors are placement, not evidence, and no D3 state is reported VERIFIED | Engineering lead | Before D3 starts |
+| Faculty/department-level delegated authority for tertiary institutions (ADR-006 decision 9 forbids implied nesting) | Architecture lane (later ADR) | Before any tertiary profile |
 | Research ethics/data/IP policy and conflict-of-interest rules for the first tertiary school | Academic board and counsel (LB-07, LB-08) | Before any tertiary profile |
 | Programme rules: qualification, workload, frequency, vocabulary, external examination, viva | Registrar and programme boards | Before activation |
 | Is publication provenance verified by BrightPath ever, or always user-asserted? | Product owner | Before the publication capability ships |
@@ -650,7 +665,7 @@ Implement Feature 77 from @features/feature-77-research-supervision.md on branch
 
 Follow layer order: D2 pure policy helper (backend/src/common/graph-research-supervision-policy-helper.ts + spec) -> D3 university module services and DTOs -> D4 API contract, OpenAPI and portal university pages -> D5 acceptance spec.
 Map every Gherkin scenario in the Test Coverage Map to its anchor; make each anchor exist and pass in its canonical check (Docker-backed backend battery; run then check `node scripts/canonical-backend-verification.mjs`).
-Rules: each authority is separate and deny-before-effect; no defaults from Blueprint examples; immutable versions with provenance; idempotent exact-byte submission; atomic per-supervisor capacity; tenant, organization and school predicates plus relationship checks on every query; DTO + Swagger; migrations only; no hand-edited generated clients; keep services under 200 lines.
+Rules: each authority is separate and deny-before-effect; no defaults from Blueprint examples; immutable versions with provenance; idempotent exact-byte submission; atomic per-supervisor capacity; tenant_id and leaf organization_id predicates plus relationship checks on every query (faculty/department are resource attributes, never nested scopes, ADR-006 decision 9); DTO + Swagger; migrations only; no hand-edited generated clients; keep services under 200 lines.
 Resolve the OPEN write-path item before touching academic/research-projects.*. Do not enable any tertiary research row for FIRST_SCHOOL_PORTAL_V1; do not implement behavior not in this spec.
 ```
 
@@ -665,6 +680,8 @@ Resolve the OPEN write-path item before touching academic/research-projects.*. D
 - [ ] graph product completion recorded; release-profile status updated (rows stay disabled outside a tertiary profile)
 - [ ] concurrency test proves zero capacity overruns; replay tests prove zero lost or duplicated versions
 - [ ] canonical supervisor identity migrated; plain `document_url` and `grade` writes retired or contained
+- [ ] every new table carries `tenant_id` and the leaf `organization_id` with composite same-leaf keys; no faculty- or department-level authorization scope or role row exists (schema review plus a sibling-leaf and cross-department negative test)
+- [ ] write-path reconciliation recorded in the task catalogue before D3 starts
 
 ---
 
@@ -686,6 +703,8 @@ Resolve the OPEN write-path item before touching academic/research-projects.*. D
 | `BP-BLUEPRINT-0595-001` to `0609-001` (15 rows) | Disabled (`FULL_SCOPE_PROPOSAL_UNAPPROVED`); tertiary institutions are out of the profile | A tertiary profile; programme rules; ethics/IP policy; independent review |
 | `BP-RESEARCH-001` family | Not listed in any V1 list; candidate only | Owner decision on a tertiary cohort |
 | Post-launch | Research supervision, examination, capstones, publication records | Per-rule decisions and per-capability enablement |
+
+**Activation blockers from the register (generated).** 15 of the 15 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ## Masterpiece Conformance
 
@@ -716,3 +735,5 @@ Detected by the signals above; contained by the profile gate, per-capability fla
 - **RELEASE-READY**: artifact, migrations (supervisor identity unification, legacy import), configuration and runbooks ready; profile lists all rows disabled.
 - **PRODUCTION-COMPLETE**: deployed; research routes verified denied in the first-school profile; no unexpected traffic; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions to name: academic board and counsel decisions on ethics, IP and conflict rules (LB-07, LB-08); programme rules per tertiary school; graph scope extension for the academic module prototype. None may be reported closed until recorded.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

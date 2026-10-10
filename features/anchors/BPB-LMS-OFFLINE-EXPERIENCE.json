@@ -268,7 +268,11 @@
   ],
   "PRODUCT-D5-BPB-LMS-OFFLINE-EXPERIENCE": [
    "apps/portal/e2e/lms-offline-boundary.spec.ts",
-   "apps/portal/e2e/lms-accessibility.spec.ts"
+   "apps/portal/e2e/lms-accessibility.spec.ts",
+   "backend/src/common/graph-lms-offline-experience-acceptance.spec.ts"
+  ],
+  "PRODUCT-D2-BPB-LMS-OFFLINE-EXPERIENCE": [
+   "backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts"
   ]
  }
 }

@@ -967,6 +967,12 @@
    "backend/src/platform/platform-tenant-deletion-plan.service.spec.ts",
    "backend/src/platform/platform-tenant-domain.service.spec.ts",
    "backend/src/platform/platform-tenant-slug.service.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-TENANCY-LIFECYCLE": [
+   "backend/src/common/graph-tenancy-lifecycle-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-TENANCY-LIFECYCLE": [
+   "backend/src/common/graph-tenancy-lifecycle-acceptance.spec.ts"
   ]
  }
 }

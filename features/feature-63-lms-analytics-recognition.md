@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Show teachers and learners transparent, contestable participation indicators, human-reviewed support cues and separately approved badges, without inferring content quality, labelling anyone "at risk" automatically or ranking learners.
 **Graph tasks:** PRODUCT-D1-BPB-LMS-ANALYTICS-RECOGNITION (spec) · PRODUCT-D2..D5-BPB-LMS-ANALYTICS-RECOGNITION (implementation)
-**Depends on:** [Feature 64 — LMS Assignment Journey](feature-64-lms-assignment-journey.md) and [Feature 65 — LMS Assignment Model](feature-65-lms-assignment-model.md) (the participation facts); the consent and analytics-collection rows (`BP-ANALYTICS-EVENT-001`, `BP-PRODUCT-ANALYTICS-001`, LB-26 telemetry) which stay off in the first-school release
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-83](feature-83-security-privacy-telemetry.md) `PRODUCT-D3-BPB-SECURITY-PRIVACY-TELEMETRY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 64 — LMS Assignment Journey](feature-64-lms-assignment-journey.md) and [Feature 65 — LMS Assignment Model](feature-65-lms-assignment-model.md) (the participation facts); the consent and analytics-collection rows (`BP-ANALYTICS-EVENT-001`, `BP-PRODUCT-ANALYTICS-001`, LB-26 telemetry) which stay off in the first-school release
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0669-001`, `BP-BLUEPRINT-0670-001`, `BP-BLUEPRINT-0671-001`; BLUEPRINT.md "Tracking Student Engagement", "Teacher Dashboard", "Student Dashboard" (lines 6580-6615); ADR-005/006; owner decisions LB-26 (telemetry), LB-08 (legal/privacy), OWNER-OUTCOME-001; `LMS_LESSONS_CANVAS_BLACKBOARD_2026-10-09.md` (concepts only)
 
 ---
@@ -54,7 +54,7 @@
 - **FR-002** (BP-BLUEPRINT-0669-001): The system MUST NOT compute, store or publish a "quality", "engagement quality", rank, percentile-of-peers or sentiment value from message quantity, message content or activity volume unless an approved, contestable model with retained evidence and bias evaluation exists; without it such a field is absent, not zero.
 - **FR-003** (BP-BLUEPRINT-0669-001): Every indicator MUST be contestable: an authorized person can record a contest against a value, a human reviews it with an outcome, and the review never changes authoritative academic state (marks, attendance, enrolment) by itself.
 - **FR-004** (BP-BLUEPRINT-0669-001): Collection MUST be minimised to an allowlist of fields; a non-allowlisted field is denied and counted (`analytics_field_denied`), and on policy withdrawal the affected collection and projections stop and copies are deleted or reconciled under policy.
-- **FR-005** (BP-BLUEPRINT-0670-001): A support cue MUST carry explainable reason codes, the sources used, the source completeness and a limits statement; it starts in state `SUGGESTED` and moves through `UNDER_REVIEW` to `CONFIRMED_BY_HUMAN` or `DISMISSED` only by an authorized human action recorded with actor and time.
+- **FR-005** (BP-BLUEPRINT-0670-001): A support cue MUST carry explainable reason codes, the sources used, the source completeness and a limits statement; it starts in state `SUGGESTED` and moves through `UNDER_REVIEW` to `CONFIRMED_BY_HUMAN` or `DISMISSED` only by an authorized human action recorded with actor and time. The review outcome `NEEDS_INFO` keeps (or moves) the cue in `UNDER_REVIEW` and records the request; only `CONFIRM` reaches `CONFIRMED_BY_HUMAN` and only `DISMISS` reaches `DISMISSED`.
 - **FR-006** (BP-BLUEPRINT-0670-001): Low or incomplete engagement MUST NOT automatically create an at-risk state, a high-impact decision input (suspension, grade change, placement, referral, fee action) or a notification to a learner or guardian; a cue is never the sole basis of a decision.
 - **FR-007** (BP-BLUEPRINT-0670-001): The existing automatic risk labelling (`computeAtRiskStudents` producing `riskLevel`, `POST /analytics/risk/calculate-bulk` creating `risk_alerts`, `GET /analytics/advanced/students-at-risk`) MUST be replaced or relabelled so that no automatic output is presented as an at-risk finding; alerts become review-required cues.
 - **FR-008** (BP-BLUEPRINT-0671-001): A badge or recognition MUST exist only as a separately approved definition (criteria, audience, alt text and accessible rendering, correction rule, privacy/consent contract, effective window). A mutable boolean such as `is_public` or an "optional" flag MUST NOT activate publication.
@@ -62,6 +62,15 @@
 - **FR-010** (BP-BLUEPRINT-0671-001): Correction MUST append a new award version and retain the prior award and the history of audiences that were permitted to see it; deletion MUST NOT erase prior history unless a lawful erasure process says so.
 - **FR-011** (BP-BLUEPRINT-0669-001, BP-BLUEPRINT-0670-001, BP-BLUEPRINT-0671-001): Every read and write MUST predicate tenant, school leaf and resource (class/offering/student) explicitly; staff see only learners in their own assignment; learners see only their own recognition; DTOs are validated and `backend/openapi.json` is regenerated; lists are paginated (max 100).
 - **FR-012** (BP-BLUEPRINT-0669-001, BP-BLUEPRINT-0670-001): Analytics collection and cues are online-only server projections; there is no offline cache of cues, indicators or contests. Product analytics providers and session replay stay off (LB-26).
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0669-001`, `BP-BLUEPRINT-0671-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0670-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -140,7 +149,9 @@ Existing read routes in `backend/src/analytics` (`GET /analytics/advanced/studen
 
 Retired or relabelled: `GET /analytics/academic/top-performers` (ranking) is removed from learner-visible surfaces; `students-at-risk` returns cues, not risk levels. No endpoint accepts a tenant id, school id or audience list from the client as authority.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -155,15 +166,17 @@ Portal (MUI v7) in `apps/portal/src/pages/analytics/*` and `apps/portal/src/page
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 New tables (migrations under `supabase/migrations/`; RLS on; `tenant_id` and school-leaf `organization_id` on each):
 
 | Table | Key columns | Constraints |
 |-------|-------------|-------------|
-| `participation_indicator_definitions` | `id`, tenant, leaf, `code`, `version_no`, `inputs jsonb`, `window`, `formula_ref`, `permitted_use`, `approved_by`, `effective_from`, `effective_to` | `unique(tenant_id, code, version_no)`; immutable once approved |
+| `participation_indicator_definitions` | `id`, tenant, leaf, `code`, `version_no`, `inputs jsonb`, `window`, `formula_ref`, `permitted_use`, `approved_by`, `effective_from`, `effective_to` | `unique(tenant_id, organization_id, code, version_no)`; immutable once approved |
 | `participation_indicator_values` | `id`, tenant, leaf, `definition_id`, `student_id`, `window_start`, `window_end`, `value numeric`, `completeness jsonb` | `completeness` not null; no column named quality/rank/score |
 | `participation_contests` | `id`, tenant, leaf, `value_id`, `raised_by`, `reason`, `state`, `reviewed_by`, `outcome` | state check constraint |
 | `support_cues` | `id`, tenant, leaf, `student_id`, `reason_codes text[]`, `sources jsonb`, `limits text`, `state`, `reviewed_by`, `reviewed_at` | state in (`SUGGESTED`,`UNDER_REVIEW`,`CONFIRMED_BY_HUMAN`,`DISMISSED`); confirm requires `reviewed_by` not null |
-| `recognition_definitions` | `id`, tenant, leaf, `code`, `version_no`, `criteria`, `audience`, `alt_text`, `correction_rule`, `consent_ref`, `approved_by`, `window` | alt text not null; approval required before use |
+| `recognition_definitions` | `id`, tenant, leaf, `code`, `version_no`, `criteria`, `audience`, `alt_text`, `correction_rule`, `consent_ref`, `approved_by`, `window` | `unique(tenant_id, organization_id, code, version_no)`; alt text not null; approval required before use; approver differs from any awarding actor |
 | `recognition_awards` | `id`, tenant, leaf, `definition_id`, `student_id`, `version_no`, `supersedes_id`, `intent_id`, `state` | `unique(tenant_id, intent_id)`; append-only |
 | `recognition_audience_history` | `award_id`, `audience`, `from`, `to` | append-only |
 
@@ -185,10 +198,10 @@ Existing: `risk_alerts` (no school column, boolean flags `is_acknowledged`/`is_r
 
 | Area | Requirement |
 |------|-------------|
-| **Performance (p95)** | Indicator page (100 rows) under 600 ms; cue queue page under 400 ms; award publish under 400 ms. Aggregations run DB-side with bounded keyset pages (existing scan uses 500-row pages); no unbounded `findMany`. |
-| **Data budget** | Teacher panel under 40 KB gzipped per page; learner recognition view under 15 KB (phone, 3G). |
+| **Performance (p95)** | Planning values pending measurement on the reference low-end Android phone and constrained network (UX_SPEC section 9, OWNER-UX-001); they are test targets, not approved budgets: indicator page (100 rows) under 600 ms; cue queue page under 400 ms; award publish under 400 ms. Aggregations run DB-side with bounded keyset pages (existing scan uses 500-row pages); no unbounded `findMany`. |
+| **Data budget** | Planning values (same status as above): teacher panel under 40 KB gzipped per page; learner recognition view under 15 KB (phone, 3G). |
 | **Scale** | Per school up to 1,500 learners; indicator recomputation is incremental per window and finishes within a nightly job; cues are bounded (top 100 per page, total count always disclosed). |
-| **Availability / RPO / RTO** | Non-critical read projections; RPO 0 for reviews and awards (transactional); a failed projection never blocks assignment or grading journeys. |
+| **Availability / RPO / RTO** | Non-critical read projections; reviews and awards are durable at the acknowledged commit (RPO = last acknowledged transaction; platform restore targets per OWNER-OPS-001 proposed RPO 24 h / RTO 4 h); a failed projection never blocks assignment or grading journeys. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | **Localisation** | School-local time windows; labels in English first; numerals per locale; badge text alternatives translatable. |
 | **Accessibility** | WCAG 2.2 AA; no information by colour alone; reduced motion. |
 | **Retention** | Indicator values and cues follow a short school-set retention (default none invented); awards and corrections follow the student-record schedule (LB-08). |
@@ -199,7 +212,7 @@ Existing: `risk_alerts` (no school column, boolean flags `is_acknowledged`/`is_r
 
 - **Logs**: redacted; indicator and cue ids, definition versions, counts; never learner names, free-text reasons or values.
 - **Metrics**: `analytics_field_denied_total`, `indicator_completeness_missing_ratio`, `support_cue_review_age_seconds`, `recognition_correction_age_seconds`, `participation_contest_open_total`.
-- **Alerts / SLO**: alert when cues stay `SUGGESTED` longer than the school-set review window; alert on any non-zero count of responses containing forbidden fields (quality, rank, riskLevel). SLO: indicator page p95 within budget 99 percent of requests.
+- **Alerts / SLO**: ticket when cues stay `SUGGESTED` longer than the school-set review window (OPEN, Open question 5; recommended default 5 school days); page on any non-zero count of responses containing forbidden fields (quality, rank, riskLevel), an invariant that MUST be 0. SLO (planning value until a profile records it, owner OWNER-OPS-001): indicator page p95 within budget for 99 percent of requests over 28 days.
 - **Audit**: events above; searchable by operator and school administrator.
 - **Runbook**: "Forbidden analytics field detected" - stop collection of the field, reconcile copies, record in the incident register.
 - **Support tooling**: administrator review queue; no learner-level data in operator dashboards.
@@ -244,10 +257,11 @@ Existing: `risk_alerts` (no school column, boolean flags `is_acknowledged`/`is_r
 **Upstream**: Features 64/65 (facts), consent rows, LB-26/LB-08 decisions. **Downstream**: report-card and pastoral features may read confirmed cues only.
 
 **Open questions**
-1. Which participation indicators are permitted for a school? - owner via LB-07-ACADEMIC/LB-08, before D3.
-2. Minimum cohort size for suppression - school policy value.
+1. OPEN: which participation indicators are permitted for a school? - owner via LB-07-ACADEMIC/LB-08, before D3. Recommended default: raw counts labelled as counts only (submissions on time, materials opened, forum posts), each with definition and completeness.
+2. OPEN: minimum cohort size for suppression - school policy value with counsel (LB-08); due before D3. Recommended default: suppress any aggregate describing fewer than 5 learners, applied identically to report and export.
 3. Is recognition wanted in release 2 at all? - owner decision (OWNER-OUTCOME-001 asks whether any efficacy claim is made).
-4. Who reviews cues in a school with no pastoral lead? - school policy.
+4. OPEN: who reviews cues in a school with no pastoral lead? - school policy (LB-07); due before cues are enabled. Recommended default: the class teacher holding the review capability for that leaf; never the same person as the sole source of a high-impact decision.
+5. OPEN: cue review window before the stale-cue alert - school policy (LB-07) with alert owner OWNER-OPS-001; due before cues are enabled. Recommended default: 5 school days.
 
 ---
 
@@ -262,7 +276,7 @@ Anchor mix for this feature: JEST-CASE x10, SPEC-CASE x3, VITEST-CASE x2.
 | Contract (OpenAPI + generated TypeScript/Dart clients) | OpenAPI for the new indicator, cue and recognition operations; response-shape test over every analytics route proves no forbidden field; both client projections regenerated and freshness-checked. |
 | End-to-end (Playwright, portal) | Playwright (portal): teacher opens participation panel (definition popover, completeness chip, contest dialog), reviews a cue (Confirm/Dismiss), approves a recognition definition; no rank column anywhere. |
 | Device (Flutter integration_test) | Flutter integration test for the learner recognition screen only when learner access is enabled by a profile; not part of the first-school release. |
-| Load / performance (k6) | k6: indicator page (100 rows) 30 rps and cue queue 20 rps for 5 minutes; p95 within budget; nightly projection job completes within its window for 1,500 learners. |
+| Load / performance (k6) | k6 at planning load (recalibrated by LB-33 measurement): indicator page (100 rows) 30 rps and cue queue 20 rps for 5 minutes; p95 within budget; nightly projection job completes within its window for 1,500 learners. |
 
 **Security and isolation negative cases (each is a required test):**
 
@@ -556,6 +570,10 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 | Waiting on owner decisions | Permitted indicators and cohort size (LB-07/LB-08), consent model for recognition (LB-08), whether recognition is wanted (OWNER-OUTCOME-001). |
 | Post-launch | Indicators and cues first (staff only), recognition last (needs learner access). |
 
+**Global-criterion applicability (BP-GLOBAL-AC-013).** Register cells read on 2026-10-09 from `PRODUCT_REQUIREMENT_REGISTER.csv`: `BP-BLUEPRINT-0669-001`, `BP-BLUEPRINT-0670-001`, `BP-BLUEPRINT-0671-001` (FULL_SCOPE_PROPOSAL_UNAPPROVED): PENDING cells BP-GLOBAL-AC-001, 002, 003, 004, 005, 006, 007, 008, 009, 010, 011, 012. A `PENDING` cell blocks activation of its row in any profile. Before a profile may enable a row of this feature, every PENDING cell of that row MUST be resolved to `APPLIES` with the evidence named in this spec or to `N/A:<decision-receipt-ref>` (for example an RG-* receipt group of OWNER_DECISIONS_2026-10-07, effective only once TRUST-R2 has landed); a bare `N/A`, a family-level inheritance or an omitted cell is not acceptable. This spec does not resolve any cell; the register changes only through the governed rebind.
+
+**Activation blockers from the register (generated).** 3 of the 3 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ---
 
 ## Masterpiece Conformance
@@ -601,11 +619,12 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 
 *Critical journeys and SLO signals:* Critical journeys: read participation, review cue, publish/correct recognition; signals as above; cue review age within the school-set window.
 
-*Observation window:* One school term after enablement.
+*Observation window:* 28 days from go-live of the profile that first enables this (the OWNER-OPS-001-ONCALL convention: S3 to S3+28 with paper dual-running for FIRST_SCHOOL_PORTAL_V1); extending it to one school term after enablement is an OPEN recommendation for that profile's owner, not an approved value.
 
 *Owned follow-ups:* Contestable model requirement if schools want scoring; guardian visibility; consent UI. Owner: product owner.
 
 *FIXED-NOT-LIVE rule:* nothing in this feature may be reported fixed-but-not-live without a named owner action; the owner actions are: LB-08 consent/legal matrix, OWNER-OUTCOME-001 decision on any efficacy claim, school policy values for indicators and cohort size.
 
----
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
+---

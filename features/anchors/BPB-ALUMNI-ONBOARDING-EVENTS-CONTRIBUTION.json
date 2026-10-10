@@ -341,6 +341,12 @@
   "PRODUCT-D4-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
    "apps/portal/src/tests/pages/alumni/AlumniDialogs.test.tsx",
    "apps/portal/src/tests/pages/events/EventAttendeesPage.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
+   "backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
+   "backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts"
   ]
  }
 }

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Country support is an evidenced, versioned profile rather than a continental default: research, device envelope, phone/address/name/label rules and recovery behavior are selected per exact country profile, and a design proposal can never be labelled enabled or release-ready.  
 **Graph tasks:** PRODUCT-D1-BPA-COUNTRY-PROFILES (spec) · PRODUCT-D2..D5-BPA-COUNTRY-PROFILES (implementation)  
-**Depends on:** [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 15 — Durable Process](feature-15-durable-process.md); [Feature 24 — Locale Policy](feature-24-locale-policy.md); [Feature 36 — Tenancy Lifecycle](feature-36-tenancy-lifecycle.md)  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-08](feature-08-cohort-profiles.md) `PRODUCT-D3-BPA-COHORT-PROFILES` (before this feature's D4/D5); [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); [feature-39](feature-39-typed-offline.md) `PRODUCT-D3-BPA-TYPED-OFFLINE` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 15 — Durable Process](feature-15-durable-process.md); [Feature 24 — Locale Policy](feature-24-locale-policy.md); [Feature 36 — Tenancy Lifecycle](feature-36-tenancy-lifecycle.md)
 **Related:** PRODUCT_SPEC requirements BP-COUNTRY-PROFILE-EVIDENCE-001 (parent), BP-COUNTRY-RESEARCH-001, BP-JOURNEY-RESEARCH-001, BP-TARGET-PROFILE-PROPOSAL-001, BP-DEVICE-PERFORMANCE-EVIDENCE-001, BP-LOCALE-CONTACT-001, BP-LOCALE-NAMES-001, BP-LOCALE-DEMOGRAPHICS-001, BP-RELEASE-RECOVERY-001; BLUEPRINT.md 12.1 to 12.4, 13.1, 13.8, 14.2; ADR-007; FIRST_SCHOOL_PORTAL_V1 section 1 and 7; owner decisions LB-04, OWNER-UX-001-Q1, LB-08, LB-10-D10-6; CLAUDE.md rule 7
 
 ---
@@ -64,6 +64,15 @@
 - **FR-009**: A country profile MUST be a versioned record keyed by ISO 3166-1 alpha-2 code plus a profile version, listing institution types, locale and script, timezone and calendar policy, phone/address/name rule sets, currency set, device and network envelope, and the evidence references that support each; absent evidence keeps the dependent claim unavailable (BP-COUNTRY-PROFILE-EVIDENCE-001).
 - **FR-010**: A tenant MUST select one exact profile version through an authorized operation; selecting a country MUST NOT activate any operation, provider or language (named candidates are not defaults).
 - **FR-011**: Money MUST always carry an explicit currency and exact decimals; a country default MAY assist entry only after user or profile confirmation and MUST NOT reinterpret stored values. Civil dates MUST remain school-local civil dates versus instants (BP-BLUEPRINT-0033).
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-COUNTRY-RESEARCH-001`, `BP-DEVICE-PERFORMANCE-EVIDENCE-001`, `BP-JOURNEY-RESEARCH-001`, `BP-LOCALE-CONTACT-001`, `BP-LOCALE-DEMOGRAPHICS-001`, `BP-LOCALE-NAMES-001`, `BP-TARGET-PROFILE-PROPOSAL-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-RELEASE-RECOVERY-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
 
 ---
 
@@ -146,7 +155,9 @@ All operations are NestJS-only with class-validator DTOs and OpenAPI; lists are 
 
 The existing `PATCH /settings/tenants` (timezone, currency, free-form settings) keeps its caller-tenant-from-JWT rule, rejects an unvalidated IANA timezone or non-canonical currency, and MUST NOT accept country-specific regular expressions in free-form `settings`. Rate limits: validate endpoints 60/min per principal; select/update 10/min. No research, journey or device-envelope write endpoint exists: those are repository evidence records validated in CI (see Documentation).
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -163,6 +174,8 @@ Portal only for this feature (React 18 + MUI v7). Existing pages `CountryPresetP
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 New tables via `supabase/migrations/YYYYMMDDHHMMSS_*.sql` with RLS (`USING` and `WITH CHECK` written for non-bypass roles), indexes and a restore path; the legacy `country_presets` table stays as inventory (global, no `tenant_id`; it is read only for seeding a proposal and is never treated as an evidenced profile).
 
 | Table | Key columns | Constraints |
@@ -172,7 +185,7 @@ New tables via `supabase/migrations/YYYYMMDDHHMMSS_*.sql` with RLS (`USING` and 
 | `tenant_label_sets` | `tenant_id`, `organization_id`, `label_set`, `values jsonb`, `purpose_ref`, `version` | purpose required; versioned |
 | `contact_identities` (or existing contact columns) | canonical value, `kind`, verified_at | unique within the owning namespace; display never stored as identity |
 
-Rule sets inside `rules jsonb` are an allowed versioned extension only because they carry a validator and migration cases (BP-JSON-EXTENSION-BOUNDARY-AC-001); amounts, status and authority are relational columns. Names are stored as entered in a single `full_name` text plus optional `display_name`; no `first_name`/`last_name` requirement. Verify the column type (`@db.Date` versus `@db.Timestamptz`) on the correct Prisma model before any civil-date predicate.
+Rule sets inside `rules jsonb` are an allowed versioned extension only because they carry a validator and migration cases (BP-JSON-EXTENSION-BOUNDARY-AC-001); amounts, status and authority are relational columns. Names are stored as entered in a single `full_name` text plus optional `display_name`; no `first_name`/`last_name` requirement. **Live-schema gap (verified 2026-10-09 in `backend/prisma/schema.prisma`):** `students`, `guardians`, `public_users` and `transport_drivers` declare `first_name` and `last_name` as required `VarChar(100)` (and `idx_students_search` indexes them), so a single-part name cannot be stored without inventing a surname and a long name over 100 characters is truncated or refused. The migration MUST be expand/contract: (1) add a nullable `full_name text` (no length cap below 1,000 characters, no ASCII folding) and make `last_name` nullable; (2) backfill `full_name` from the stored parts exactly as stored, never re-splitting or re-casing; (3) dual-write and switch reads and search to `full_name` with a locale-aware display collation; (4) contract only after the byte-identical round-trip fixtures pass on every model. Those four models sit outside this feature's declared write paths, so the migration is owned jointly with [Feature 24 — Locale Policy](feature-24-locale-policy.md) and the learner/guardian owners (see Dependencies, OPEN item O-11-1). Verify the column type (`@db.Date` versus `@db.Timestamptz`) on the correct Prisma model before any civil-date predicate.
 
 ---
 
@@ -207,7 +220,7 @@ Provisional targets, frozen from measurement on the selected low-end Android pho
 | Cold start and memory | measured per BP-DEVICE-PERFORMANCE-EVIDENCE-001 for startup, interaction, memory, storage, battery and sync; foreground recovery works with background work denied. |
 | Scale | 54 country codes x up to 20 versions in the catalogue; tenant selections grow with tenants; rule evaluation is O(rules) and in-process cached per profile version. |
 | Concurrency | concurrent profile selection for one school serializes on `(tenant_id, organization_id)`; loser gets `409`. |
-| Availability, RPO/RTO | inherits OWNER-OPS-001 (RTO 4 h, RPO 24 h); control-plane outage is never treated as healthy. |
+| Availability, RPO/RTO | inherits OWNER-OPS-001: RTO 4 h and RPO 24 h are evidence-gated targets only, claimable only while the backup heartbeat is green (no more than 26 h since the last success) and a real-artifact restore receipt is no more than 35 days old; before that evidence exists no RPO/RTO statement is made to the school or in any document. Control-plane outage is never treated as healthy. |
 | Localisation | UI English first; keys versioned; enabling a language needs complete critical journeys, reviewed recovery content, Arabic RTL mirroring, Arabic/Ethiopic/Latin fonts, plural/number/date tests, text scaling, screen-reader semantics and safe fallback; machine translation alone is not evidence. Calendars: school-local civil dates with DST/offset history; non-Gregorian calendars are policy data, not hard-coded. Currency: explicit code and exact decimals. |
 | Accessibility | WCAG 2.2 AA. |
 | Retention | profile versions and selections retained as history; evidence records retained with the digest chain. |
@@ -219,7 +232,7 @@ Provisional targets, frozen from measurement on the selected low-end Android pho
 - **Logs** (redacted): operation id, tenant, school, profile `{code, version}`, rule id that rejected (never the value), outcome.
 - **Metrics**: `contact_validation_rejected_total{profile,rule}`, `profile_selection_total`, `profile_invalid_or_expired_total`, `profile_rollback_refused_total`, validate latency histograms, per-profile rejection rate (a spike for one country signals a wrong rule set).
 - **Traces**: validate and select operations with a child span for rule-set load.
-- **Alerts and SLO**: page on `profile_invalid_or_expired_total` > 0 in production (a profile outage denies operations); ticket on rejection-rate anomalies per country; the control-plane outage alert is not suppressed by a healthy-looking portal.
+- **Alerts and SLO**: page on `profile_invalid_or_expired_total` > 0 in production (a profile outage denies operations); ticket when one profile's `contact_validation_rejected_total` rate over 24 h exceeds twice its trailing 7-day rate with at least 20 rejections (provisional threshold, recalibrated from staging measurement and recorded as profile evidence); the control-plane outage alert is not suppressed by a healthy-looking portal.
 - **Audit**: events under Security; profile publication is operator-only and audited.
 - **Runbook**: wrong rule set published (publish a new version, never edit); profile compromise game-day (BP-RELEASE-AC-010); suspend and restore; rollback refused.
 - **Support tooling**: support sees profile code, version and rule id; never values.
@@ -270,6 +283,7 @@ Provisional targets, frozen from measurement on the selected low-end Android pho
 | Exact low-end phone for measurement | Owner (OWNER-UX-001-Q1) | bought by 2026-11-06 |
 | Whether the first school needs international guardian numbers | School via owner | with LB-07 policy |
 | Counsel position on cross-border processing per country | Counsel (LB-08) | 2026-10-30 memo |
+| O-11-1 OPEN: who owns the `first_name`/`last_name` to `full_name` expand/contract on `students`, `guardians`, `public_users` and `transport_drivers` (outside this feature's declared write paths)? Recommended default: Feature 24 owns the migration helper and each record owner adds its model under its own write paths; until it lands, `BP-LOCALE-NAMES-AC-001` cannot be claimed for those models and the single-part-name fixture stays red | Engineering lead with the graph maintainers | before D3 of Feature 24 |
 
 ---
 
@@ -330,7 +344,7 @@ Test pyramid for this feature. Every acceptance criterion has at least one execu
 **Secrets, dependencies and release integrity**
 
 - No secret in code, tests, fixtures, logs or OpenAPI examples; test identities are isolated fixtures (INV-SEC rules). Keys and tokens live only in the matching secret store and rotate on the OPS-KEYS-001 cadence; this feature adds no new secret class unless stated in the feature-specific bullets above.
-- No new runtime dependency is expected. If one is proposed it needs a recorded licence check, maintenance status, CVE review against the CVE policy, an exact pinned lockfile entry, and an SBOM line; the portal uses MUI only (no Tailwind), and no WebView or desktop Flutter target is added.
+- No new runtime dependency is expected. If one is proposed it needs a recorded licence check, maintenance status, CVE review against the CVE policy, an exact pinned lockfile entry, and an SBOM line (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`); the portal uses MUI only (no Tailwind), and no WebView or desktop Flutter target is added.
 - SBOM and signed release: the change ships inside the exact artifact set bound by the release manifest (ADR-007); it adds no unsigned artifact, and a disabled operation is absent from the artifact (LB-06-F15).
 - Least privilege: backend `service_role` is used only through tenant/school/resource-scoped queries; any new database role or grant is listed in the migration and reviewed; browser code receives no provider token (ADR-005).
 
@@ -376,7 +390,7 @@ Country and locale screens are used once at setup and rarely afterwards; the hig
 
 | Situation | Copy |
 |-----------|------|
-| Phone not accepted | "We could not read this phone number. For this school, use the format +254 7XX XXX XXX or your local number. Nothing was changed." |
+| Phone not accepted | "We could not read this phone number. Enter it with its country code (for example `{profile_example}`) or as a local number. Nothing was changed." The example is rendered from the selected profile's phone rule set; no national format (for example a Kenyan `+254` pattern) is hard-coded in copy, which would contradict FR-004. |
 | Name field help | "Enter the full name as it is written. If there is only one name, that is fine." |
 | Profile status | "Country profile: evidenced for testing. English only. This does not mean other features are switched on." |
 | Service paused | "This service is paused for your school. Your records are safe. Please try again later or contact support." |
@@ -395,7 +409,7 @@ Country and locale screens are used once at setup and rarely afterwards; the hig
 | Keyboard operability and visible focus | Vitest + Testing Library keyboard walk; Playwright tab order when e2e exists |
 | Screen reader names, roles, live regions | axe checks in Vitest; manual NVDA and TalkBack pass on the main flow |
 | Contrast and non-color meaning | token contrast table check; status always has text or icon |
-| Touch targets >= 24 px (target 44 px) | component spec assertion; manual check on the selected low-end Android phone |
+| Touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception) | component spec assertion; manual check on the selected low-end Android phone |
 | Text scaling to 200% and reflow at 320 px | Playwright viewport tests |
 | Error identification and recovery | scenario tests assert message text and focus placement |
 
@@ -688,6 +702,8 @@ Remove national regexes only in the contract step; never rewrite stored contact 
 | Waiting on owner decisions | LB-04-FACTS (first school and country), OWNER-UX-001-Q1 (device purchase), LB-08 (jurisdiction), LB-10-ACCEPT | |
 | Post-launch | Country-by-country profile increments | Native and offline locale behavior are separate later rows. |
 
+**Activation blockers from the register (generated).** 8 of the 8 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ---
 
 ## Masterpiece Conformance
@@ -752,3 +768,5 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - Owner/counsel: jurisdiction memo (2026-10-30) and legal matrix (2026-11-13) that select hosting regions (LB-08).
 - Owner: approve ADR-007 receipts and recovery authority (LB-10-D10-6, LB-10-ACCEPT) before any profile is ENABLED.
 - Owner: commission real cohort research for any claim beyond the first school; until then the status for other countries is proposal only.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

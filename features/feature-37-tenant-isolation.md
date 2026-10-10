@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Prove that tenant, school and resource isolation is enforced independently by NestJS predicates and database policies (never by labels, route guards or hidden navigation), that audit search and report views reveal only authorized facts with honest completeness, and that no support path reads across tenants without purpose, scope and expiry  
 **Graph tasks:** PRODUCT-D1-BPA-TENANT-ISOLATION (spec) · PRODUCT-D2..D5-BPA-TENANT-ISOLATION (implementation)  
-**Depends on:** [Feature 36 — Tenancy Lifecycle](feature-36-tenancy-lifecycle.md) (tenant and leaf-school topology, revocation)  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-21](feature-21-identity-relationships.md) `PRODUCT-D3-BPA-IDENTITY-RELATIONSHIPS` (before this feature's D4/D5); [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 01, 02, 05, 14, 15, 18, 19, 21, 30, 31, 36, 39, 42, 52, 73. Functional context (informative, not graph edges): [Feature 36 — Tenancy Lifecycle](feature-36-tenancy-lifecycle.md) (tenant and leaf-school topology, revocation)
 **Related:** PRODUCT_SPEC BP-AUDIT-SEARCH-001, BP-REPORT-VIEW-001, BP-PAGE-COMPLETENESS-001, BP-SUPPORT-EXCEPTIONAL-ACCESS-001, BP-BLUEPRINT-0076/0080/0081/0083-001; BLUEPRINT.md 3.2, 3.3, 14.6; ADR-006; API_DESIGN_SPEC section 1; PLATFORM_INVARIANTS (INV-TRUTH-004, INV-AUTHZ, INV-VERIFY); owner decisions LB-06-F09, LB-06-F01, OWNER-API-001; CLAUDE.md rules 3, 8 and the recurring correctness invariants; release profile FIRST_SCHOOL_PORTAL_V1 list A rows 43 and 45 and control BP-PAGE-COMPLETENESS-001
 
 ---
@@ -80,6 +80,17 @@
 - **FR-013** (BP-SUPPORT-EXCEPTIONAL-ACCESS-001): Exceptional support access MUST require exact purpose, approved target scope and an unexpired elevation, be separately audited, deny cross-tenant reads without all three, and stop new disclosure at expiry including during an export; it is a separate catalogued operation with minimum projection and alert, never an ordinary unscoped repository query.
 - **FR-014** (BP-SUPPORT-EXCEPTIONAL-ACCESS-001): In FIRST_SCHOOL_PORTAL_V1 this row stays disabled and has no product operation (LB-06-F09); any direct database read is a recorded break-glass act of the owner, never a routine feature.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-AUDIT-SEARCH-001`, `BP-REPORT-VIEW-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+| `BP-BLUEPRINT-0076-001`, `BP-BLUEPRINT-0080-001`, `BP-BLUEPRINT-0081-001`, `BP-BLUEPRINT-0083-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-PAGE-COMPLETENESS-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+| `BP-SUPPORT-EXCEPTIONAL-ACCESS-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -149,9 +160,11 @@ Existing routes in scope: `GET /organization/metrics`, `/organization/schools-wi
 | `GET` | `/reports/:projection` | `report.view.<projection>` | One bounded projection with `consistency`, `cohort`, `as_of` fields |
 | `POST` | `/support/elevations` | `support.access.elevate` | Disabled in FIRST_SCHOOL_PORTAL_V1; denial proof only |
 
-List contract: `limit` default 25, max 100; `cursor` opaque; response carries `consistency` (`LIVE_KEYSET`|`SNAPSHOT`|`STATIC_BOUNDED`), `total` only when authorized and stated with its cohort/as-of; typed errors (`CURSOR_INVALID` 400, `SNAPSHOT_EXPIRED` 409 with restart hint, `ELEVATION_REQUIRED` 403); mutations idempotent by `intent_id`; throttled; authorization predicate = capability + tenant + leaf + resource, evaluated before count.
+List contract: `limit` default 25, max 100; `cursor` opaque; response carries `consistency` (`LIVE_KEYSET`|`SNAPSHOT`|`STATIC_BOUNDED`), `total` only when authorized and stated with its cohort/as-of; typed errors (`CURSOR_INVALID` 400, `SNAPSHOT_EXPIRED` 409 with restart hint, `ELEVATION_REQUIRED` 403); mutations idempotent by `intent_id`; throttled through the named throttler tiers (`short`/`medium`/`long`, `backend/src/app.module.ts`) with audit search and report reads on a dedicated per-principal bucket whose values are calibrated by LB-34 (a `429` carries `Retry-After`); authorization predicate = capability + tenant + leaf + resource, evaluated before count.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -164,12 +177,14 @@ States: **loading** skeleton; **empty** ("No authorized records match"); **error
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Existing: `audit_logs`, `security_audit_events`, `user_roles` (null `organization_id` is migration debt, never a wildcard), `organizations`/`schools` pairing (ADR-006). New (migrations, RLS on):
 | Table | Key columns | Rules |
 |-------|-------------|-------|
-| `audit_search_snapshots` | id, tenant_id, principal_id, filter_digest, scope_digest, order_digest, expires_at, cohort_count | Opaque id; bound to principal; expiry enforced |
-| `support_elevations` | id, operator_id, purpose, target_scope, expires_at, approved_by | Disabled at launch; append-only |
-| `report_projection_versions` | projection, version, rule_version, effective_from | Versions the rule/source used |
+| `audit_search_snapshots` | id, tenant_id, `scope_kind` (`SCHOOL` or `PLATFORM_CONTROL_PLANE`), leaf `organization_id` (required when `scope_kind = SCHOOL`, CHECK-enforced), principal_id, filter_digest, scope_digest, order_digest, expires_at, cohort_count | Opaque id; bound to principal, tenant and leaf; a null `organization_id` is never a wildcard (ADR-006); expiry enforced |
+| `support_elevations` | id, operator_id, purpose, target_tenant_id, target_scope_kind, target_organization_id, expires_at, approved_by | Closed control-plane catalogue class (no owning `tenant_id`; the target scope is server-derived from the approved request, never caller-selected) with an independently reviewed authorization contract per CLAUDE.md rule 5 and `INV-AUTHZ-028`; RLS deny-all for non-service roles; disabled at launch; append-only |
+| `report_projection_versions` | projection, version, rule_version, effective_from | Global catalogue class (definitions only, never tenant data); independently reviewed; RLS read-only for non-service roles; versions the rule/source used |
 Policy/RLS: every tenant-scoped table keeps `tenant_id`; policies tested under the real roles with `USING` and `WITH CHECK`; security-definer helpers have fixed `search_path` and explicit tenant/purpose arguments. Indexes: (tenant_id, created_at, id) for keyset order.
 
 ---
@@ -190,10 +205,10 @@ Policy/RLS: every tenant-scoped table keeps `tenant_id`; policies tested under t
 
 | Area | Requirement |
 |------|-------------|
-| Latency | p95 under 600 ms for a page of up to 100 rows at one school, index-backed keyset seeks; snapshot creation under 2 s for 10,000 events. |
+| Latency | Planning values, not approved thresholds (UX_SPEC section 9; OWNER-UX-001 Q1: thresholds are frozen from measurement and recorded as versioned profile evidence): p95 under 600 ms for a page of up to 100 rows at one school, index-backed keyset seeks; snapshot creation under 2 s for 10,000 events. A measured value above a planning value is a profile decision, not a silent pass. |
 | Scale | Per school: up to 1,500 learners, 150 staff; audit up to 1 M events per year with partition-friendly keys. |
-| Data budget | A 100-row page under 60 KB over the constrained mobile profile; exports are server-side durable operations, not client downloads of loaded rows. |
-| Availability / RPO / RTO | Failing closed on authorization lookup outage (503, no data); platform RPO 24 h / RTO 4 h. |
+| Data budget | Planning value (profile evidence as above): a 100-row page under 60 KB over the constrained mobile profile; exports are server-side durable operations, not client downloads of loaded rows. |
+| Availability / RPO / RTO | Failing closed on authorization lookup outage (503, no data). This feature claims no RPO/RTO of its own: the platform targets (RTO 4 h, RPO 24 h) are evidence-gated by OWNER-OPS-001 and may be stated only while the backup heartbeat is green (at most 26 h since the last success), a real-artifact restore receipt is at most 35 days old and the school keeps paper registers; until the first seven green nights and one production restore exist no RPO/RTO statement is made in any document or screen. |
 | Localisation | English at launch; dates in the school time zone with UTC storage; currencies grouped, never converted. |
 | Accessibility | WCAG 2.2 AA; stable row identity under virtualization. |
 | Retention | Audit facts retained per the legal matrix (LB-08) and append-only; snapshots expire (default 15 minutes) and are purged. |
@@ -204,7 +219,7 @@ Policy/RLS: every tenant-scoped table keeps `tenant_id`; policies tested under t
 
 - **Metrics** (no tenant or school labels): `authz_denied_total{operation_class,reason}`, `cursor_invalid_total`, `snapshot_expired_total`, `audit_search_total{scope_class}`, `report_consistency_label_total{label}`, `isolation_suite_failures_total`, `export_authority_revoked_total`.
 - **Logs/traces**: denials logged with request id and reason code only; never ids of protected objects or payloads.
-- **Alerts / SLO**: page on any cross-scope read detected by the canary tenant, on a spike of `cursor_invalid`, on tamper detection, and on any operator content-operation success.
+- **Alerts / SLO**: page on any (count > 0) cross-scope read detected by the canary tenant, on any tamper detection and on any operator content-operation success; warn on `cursor_invalid_total` and `authz_denied_total` above the threshold set under OPS-ALERTING-001 (OPEN: owner value; recommended default for the controlled release: more than 20 per principal in 5 minutes, recalibrated from the first 7 days of production data). Thresholds and on-call owner come from OPS-ALERTING-001 / OWNER-OPS-001, never from code defaults.
 - **Audit**: transactional with the effect; reads of audit are themselves audited.
 - **Runbooks**: "cross-scope read suspected", "audit tamper detected", "export authority revoked", "stale snapshot".
 - **Support tooling**: counts and states; no payload viewer.
@@ -228,7 +243,7 @@ Policy/RLS: every tenant-scoped table keeps `tenant_id`; policies tested under t
 
 ## Rollout, Migration & Feature Flags
 
-- **Release-profile gating**: BP-AUDIT-SEARCH-001 and BP-REPORT-VIEW-001 are list A (ENABLED candidates); BP-PAGE-COMPLETENESS-001 is a referenced control; BP-SUPPORT-EXCEPTIONAL-ACCESS-001 is disabled and denied.
+- **Release-profile gating**: BP-AUDIT-SEARCH-001 and BP-REPORT-VIEW-001 are list A (proposed-ENABLED candidates; draft, unapproved); BP-PAGE-COMPLETENESS-001 is a referenced control; BP-SUPPORT-EXCEPTIONAL-ACCESS-001 is disabled and denied.
 - **Migration order**: add snapshot/elevation/projection-version tables; add keyset indexes; switch list endpoints to declared semantics one module at a time; remove offset over mutable data after the compatibility window.
 - **Data import**: none.
 - **Flag / kill switch**: per-operation catalogue state; global "audit search off" that keeps writes.
@@ -251,7 +266,8 @@ Policy/RLS: every tenant-scoped table keeps `tenant_id`; policies tested under t
 **Open questions**
 1. Does the operator audit search ever need school-content facts (LB-33 tabletop may reverse F09)? Owner: owner; after the LB-33 tabletop.
 2. Final retention for audit facts and snapshots. Owner: counsel via LB-08; open.
-3. Whether the write set should be widened to the finance and academic/HR modules that compute the payer-balance, statement and lecturer-workload projections, or the `principal/` anchors are accepted as the shared-contract proof (see reconciliation 9). Owner: graph owner; no decision id.
+3. Whether the write set should be widened to the finance and academic/HR modules that compute the payer-balance, statement and lecturer-workload projections, or the `principal/` anchors are accepted as the shared-contract proof (see reconciliation 9). Owner: graph owner; no decision id; due before D3 starts. Recommended default: keep the `principal/` anchors as shared-contract proof only, and record in Release Status that `BP-BLUEPRINT-0249-R03`, `0274-R04` and `0511-REPORT` stay unverified at module level until the finance and academic/HR features carry their own cases.
+4. OPEN, engineering lead, before D3 starts: the declared write paths do not include `supabase/migrations`, `backend/prisma/schema.prisma`, `backend/openapi.json`, `packages/*` or `backend/src/audit/**`, yet this spec adds three tables, keyset indexes, an audit-search route and regenerated clients. Recommended default: add them to D3/D4 through the task catalogue (same mechanism as [Feature 15](feature-15-durable-process.md) C1); until then anchors outside them are placement, not evidence, and no D3 state is reported VERIFIED.
 
 ---
 
@@ -277,7 +293,7 @@ Policy/RLS: every tenant-scoped table keeps `tenant_id`; policies tested under t
 
 ## DevSecOps & Supply Chain
 
-**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
+**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
 
 **STRIDE:** Spoofing - principal from the session only; Tampering - append-only audit with integrity check; Repudiation - audited reads/exports; Information disclosure - the core risk: predicates inside queries, minimum projections, no existence oracle; Denial of service - page cap 100, bounded query complexity, snapshot caps; Elevation - labels/guards grant nothing, operator denied content.
 **ASVS/API Top 10:** ASVS V4 (access control), V8; API1 (BOLA), API3, API5, API4 (unrestricted resource consumption - page caps).
@@ -632,6 +648,8 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 - [ ] the six-path isolation matrix passes under every mutation and fails when each predicate is reverted
 - [ ] operator-versus-content denial suite recorded (LB-21) and `platform_admin` removed from content allow-lists or justified
 - [ ] every enabled list declares its consistency semantics and a page cap of at most 100
+- [ ] no document, screen or release note states an RPO/RTO figure outside the OWNER-OPS-001 evidence gate
+- [ ] write-path reconciliation (open question 4) recorded in the task catalogue before D3 starts
 - [ ] all 14 functional requirements (FR-001..FR-014) and all Success Criteria (SC-001..SC-005) satisfied
 - [ ] Test Coverage Map complete: 18 requirement/criterion rows x 5 graph tasks = 90 anchors, none renamed
 
@@ -662,6 +680,7 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 | BP-SUPPORT-EXCEPTIONAL-ACCESS-001 | Not listed; disabled (LB-06-F09) | Post-launch; reopen only if LB-33 tabletop or counsel requires |
 | BP-BLUEPRINT-0076 / 0080 / 0081 / 0083 (controls) | Not listed by id; apply to every enabled row (`BP-GLOBAL-AC-003`) | Enforced by the isolation suite |
 
+**Activation blockers from the register (generated).** 8 of the 8 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -684,6 +703,8 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
    - Production signal: `authz_denied_total`, `cursor_invalid_total`, `snapshot_expired_total`, `report_consistency_label_total`, canary-tenant cross-scope read detector, `export_authority_revoked_total`.
    - Detect, contain, reverse: Per-operation catalogue state; global audit-search switch; tenant containment (restriction) stops dependent effects while keeping audit reads for authorized actors; predicates are never rolled back; reversal of list semantics through the compatibility window.
 
-3. **Completion path.** Critical journeys: school administrator searches audit; principal views a report with consistency labels; direct-URL bypass denied; operator denied content. SLO signals: zero cross-scope reads, 100 percent of lists declare semantics, zero unauthorized totals. Observation window: the controlled-release window. Owned follow-ups: LB-21 operator suite, retention (LB-08), catalogue mapping fix (item 9), LB-33 tabletop outcome.
+3. **Completion path.** Critical journeys: school administrator searches audit; principal views a report with consistency labels; direct-URL bypass denied; operator denied content. SLO signals: zero cross-scope reads, 100 percent of lists declare semantics, zero unauthorized totals. Observation window: the controlled-release observation window, S3 to S3+28 days (OWNER_DECISIONS_2026-10-07 schedule). Owned follow-ups: LB-21 operator suite, retention (LB-08), catalogue mapping fix (item 9), LB-33 tabletop outcome.
    - IMPLEMENTED: every anchor exists and passes in its canonical check; VERIFIED: independent run of the canonical battery with mutation proofs; CODE-CONVERGED: two fresh-process exact-repeat zeros against the unchanged anchor (MASTERPIECE_WORKFLOW); RELEASE-READY and PRODUCTION-COMPLETE: only through the profile receipts, the observation window and the named owner actions - never inferred from tests.
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** The portal holds only an opaque HttpOnly session behind a same-origin BFF and Flutter holds only the provider authority its one platform adapter is allowed to keep, every session is created, refreshed, elevated and revoked by NestJS with one deterministic outcome across disposable instances, and nothing in the browser, native storage, logs or telemetry ever carries a reusable provider token or a replay of the screen.
 **Graph tasks:** PRODUCT-D1-BPA-WEB-NATIVE-CREDENTIALS (spec) · PRODUCT-D2..D5-BPA-WEB-NATIVE-CREDENTIALS (implementation)
-**Depends on:** ADR-005 (accepted web session BFF) and the additive BFF components in backend/src/auth; BPA-AUTH-CEREMONIES (password, recovery, setup, invitation acceptance, forced change, TOTP ceremonies); BPA-SESSION-CUSTODY (BFF session custody and keys); BPA-NATIVE-SESSION-CUSTODY (native Keychain/Keystore adapter, pending ADR/threat model); BPA-PRINCIPAL-CAPABILITIES and BPA-IDENTITY-RELATIONSHIPS (principal resolution); BPA-SECURITY-OPERATIONS; ADR-007 credential-channel dimension (A7); OPS-KEYS-001 key custody.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-05](feature-05-auth-ceremonies.md) `PRODUCT-D3-BPA-AUTH-CEREMONIES` (before this feature's D4/D5); [feature-21](feature-21-identity-relationships.md) `PRODUCT-D3-BPA-IDENTITY-RELATIONSHIPS` (before this feature's D4/D5); [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 01, 02, 05, 14, 15, 18, 19, 21, 30, 31, 36, 37, 39, 52, 73. Functional context (informative, not graph edges): ADR-005 (accepted web session BFF) and the additive BFF components in backend/src/auth; BPA-AUTH-CEREMONIES (password, recovery, setup, invitation acceptance, forced change, TOTP ceremonies); BPA-SESSION-CUSTODY (BFF session custody and keys); BPA-NATIVE-SESSION-CUSTODY (native Keychain/Keystore adapter, pending ADR/threat model); BPA-PRINCIPAL-CAPABILITIES and BPA-IDENTITY-RELATIONSHIPS (principal resolution); BPA-SECURITY-OPERATIONS; ADR-007 credential-channel dimension (A7); OPS-KEYS-001 key custody.
 **Related:** PRODUCT_SPEC requirements BP-BLUEPRINT-0112-001, BP-BLUEPRINT-0122-001, BP-BLUEPRINT-0127-001, BP-SESSION-CREATE-001, BP-SESSION-ELEVATE-001, BP-SESSION-LIST-001, BP-SESSION-REFRESH-001, BP-SESSION-REVOKE-001, BP-SESSION-REPLAY-001, BP-SESSION-REPLAY-CAPTURE-001 (BLUEPRINT.md sections 4.3, 4.4, 15.2, 16.6; candidates BP-CAND-0107, 0112, 0117 to 0127, 0136, 0147, 0149, 0150, 0154, 0155, 0243, 0381, 0419, 0433, 0455, 0456); AUTH-WEB-AC-001 to 010; docs/architecture/specs/BFF_SESSION_STORAGE_SPEC.md and SECURITY_SPEC.md; ADR-005, ADR-006, ADR-007; owner decisions OWNER-IDENTITY-001, LB-06-F08, AUTH-CEREMONY-LIFETIMES, OPS-KEYS-001, OPS-KEYS-001-CUSTODY, D3-SESSION-FORWARDING, D3-SESSION-NAT-BUDGETS, ADR-007-A7, LB-18, LB-26; release profile FIRST_SCHOOL_PORTAL_V1 list A rows 4 to 9 and the added MFA/elevation rows.
 
 ---
@@ -113,6 +113,18 @@
 - **FR-019** (BP-SESSION-REPLAY-001): Session replay MUST be default off with excluded screens and fields, dynamic-content, accessibility-input, native and web variants, consent-withdrawal, provider-outage and kill-switch behaviour proving zero capture outside the allowlist. *Verified by:* BP-SESSION-REPLAY-CAPTURE-AC-001.
 - **FR-020** (BP-SESSION-REPLAY-CAPTURE-001): Replay MUST capture only a separately approved allowlisted low-risk surface under its own event inventory, retention and kill switch: approving operational latency counters MUST NOT enable crash payloads or replay; withdrawing analytics consent with queued events MUST make replay obey the distinct inventory; grade, health, device-fingerprint and source-map canaries in a crash or replay payload MUST be denied, and a known withdrawal MUST stop queued replay immediately. *Verified by:* BP-SESSION-REPLAY-CAPTURE-AC-001, BP-BLUEPRINT-0433-R04-AC-001, BP-BLUEPRINT-0455-R04-AC-001, BP-BLUEPRINT-0456-R03-AC-001.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0112-001`, `BP-BLUEPRINT-0122-001`, `BP-BLUEPRINT-0127-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-SESSION-CREATE-001`, `BP-SESSION-ELEVATE-001`, `BP-SESSION-REFRESH-001`, `BP-SESSION-REVOKE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 006..013 | 005 |
+| `BP-SESSION-LIST-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-SESSION-REPLAY-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+| `BP-SESSION-REPLAY-CAPTURE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+
 ---
 
 ## Assumptions
@@ -185,24 +197,26 @@ Sessions are tenant-aware by explicit scope: a pretenant row is `identity` scope
 
 ## API Requirements
 
-Versioned NestJS auth operations with class-validator DTOs (`forbidNonWhitelisted`) and Swagger decorators; browser DTOs are allowlisted and never return database rows or provider payloads. Browser calls go through the same-origin `/api` rewrite ahead of the SPA fallback. Rows 4 to 9 and the MFA/elevation rows are the only ENABLED ones in FIRST_SCHOOL_PORTAL_V1 (PRE_PRINCIPAL ceremonies sit in the publication baseline, J-C11).
+Versioned NestJS auth operations with class-validator DTOs (`forbidNonWhitelisted`) and Swagger decorators; browser DTOs are allowlisted and never return database rows or provider payloads. Browser calls go through the same-origin `/api` rewrite ahead of the SPA fallback. Rows 4 to 9 and the MFA/elevation rows are the only proposed-ENABLED ones in the draft, unapproved FIRST_SCHOOL_PORTAL_V1 (PRE_PRINCIPAL ceremonies sit in the publication baseline, J-C11).
 
 | Method | Path | Purpose | Idempotency / limits | Authorization predicate |
 |--------|------|---------|----------------------|-------------------------|
 | `POST` | `/auth/web/login` | Password ceremony; creates the session and sets the cookie | single-use login attempt; per-identifier throttle | PRE_PRINCIPAL; enabled ceremony; live principal resolution |
 | `POST` | `/auth/web/refresh` | Rotate the session (CAS claim) | one attempt per claim; generic failure | cookie session + CSRF + Origin/Fetch Metadata |
 | `POST` | `/auth/web/logout` | Revoke exact session, clear cookie | revocation-only lookup via historical digest | cookie + CSRF + exact Origin |
-| `POST` | `/auth/web/sessions/revoke-all` | Revoke all sessions of the principal (and increment epoch) | `intent_id` | cookie + CSRF; step-up when revoking another principal |
+| `POST` | `/auth/web/sessions/revoke-all` | Revoke all sessions of the principal (and increment epoch) | `Idempotency-Key` header plus `intent_id`; a replay returns the first revocation outcome | cookie + CSRF; step-up when revoking another principal |
 | `GET` | `/auth/web/sessions` | Privacy-safe list (<= 100) with opaque revoke refs | n/a | own principal only (disabled in V1) |
-| `POST` | `/auth/web/sessions/{ref}/revoke` | Revoke one listed session | `intent_id` | own principal; ref resolves in scope |
-| `POST` | `/auth/web/elevate` | Fresh password + TOTP for one purpose, 15-minute window | purpose-bound; throttled | session + MFA population |
-| `POST` | `/auth/mfa/enroll`, `/auth/mfa/verify`, `/auth/mfa/replace` | TOTP enrolment, challenge, replacement | bound to session and principal | session + step-up |
+| `POST` | `/auth/web/sessions/{ref}/revoke` | Revoke one listed session | `Idempotency-Key` header plus `intent_id`; revocation is terminal, so a replay after success returns the same outcome | own principal; ref resolves in scope |
+| `POST` | `/auth/web/elevate` | Fresh password + TOTP for one purpose, 15-minute window | purpose-bound; a TOTP code is single-use within its time step (a replayed code in the same step is denied); failed verifications share the AUTH-CEREMONY-LIFETIMES budget of 3 per 900 s per principal and purpose, after which elevation for that purpose is denied with `429` until the window ends (no account lockout, no weaker fallback) | session + MFA population |
+| `POST` | `/auth/mfa/enroll`, `/auth/mfa/verify`, `/auth/mfa/replace` | TOTP enrolment, challenge, replacement | bound to session and principal; same 3 per 900 s verification budget and single-use-per-step rule | session + step-up |
 | `POST` | `/auth/recovery/start`, `/auth/recovery/complete`, `/auth/setup/complete` | Identity-opaque recovery and setup by emailed link | issue limit 3/3600 s per account and purpose; claim attempts 3; link lifetimes 1800 s and 259200 s | PRE_PRINCIPAL; single-use, time-bounded, origin-bound |
 | `POST` | `/auth/session/login` (existing) | Records a successful login (audit) | n/a | authenticated; moved behind the BFF |
 
 Bearer (native) validation stays in the NestJS guard path (`supabase.strategy`, `supabase.guard`) and is denied for enabled operations by the credential-channel rule. Error contract: 400, 401 (generic authentication failure, never account-existence), 403 (CSRF/Origin/ambiguous credential), 404 (cross-scope session reference), 409 (stale generation), 429 (throttle), 503 (storage unavailable, pending migration, release authority). No endpoint returns a provider token, handle plaintext or raw provider error.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -219,6 +233,8 @@ Portal (MUI v7) and Flutter (Material 3/Cupertino) screens are credential-free b
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Existing additive migration (BFF_SESSION_STORAGE_SPEC) is the base: a server-authentication table separate from the advisory `user_sessions` audit table; identity-scoped principal epochs; single-use expiring login attempts; minimal typed session events committed with state changes. This feature adds only what its ACs need and does not weaken it.
 
@@ -316,7 +332,7 @@ Session keys are generated by the owner on his own machine, pasted once into Ver
 - **Upstream.** ADR-005 implementation (D3-SESSION), key custody and rotation (OPS-KEYS-001-CUSTODY), Resend sender and ceremony delivery (LB-17), ADR-007 credential-channel stage two, Vercel `/api` rewrite review.
 - **Downstream.** Every enabled operation depends on this boundary; BPA-WORK-AND-LEAVE and payroll depend on exit revocation; native features depend on the pending custody ADR.
 - **Risks.** (1) Portal activation before the persisted-session path is removed (mitigation: release blocker, storage-inspection canary test); (2) Vercel rewrite not forwarding client address or Cookie (mitigation: D3-SESSION-FORWARDING measurement); (3) per-address login lockout of a NAT'd school (mitigation: per-identifier budgets); (4) single-owner key custody and loss (mitigation: key ids only recorded, rehearsed rotation, break-glass plan); (5) MFA factor loss with a one-person admin (mitigation: two factors on two devices, operator reset runbook); (6) native SDK that stores a full session (mitigation: native profile stays disabled).
-- **Open questions.** (a) `SameSite` policy for `__Host-bp_session`: no decision exists yet (ADR-005 requires an explicit review; D3-SESSION-REWRITE-REVIEW does not cover it); owner decision OWNER-IDENTITY-001 follow-up, to be taken in the integration-PR review before the cookie is enabled; (b) native custody representation: pending ADR/threat model (proposed INV-SEC-022), owner and security reviewer; (c) calibrated lifetimes after the staging run: owner; (d) anti-enumeration timing evidence: staging, before activation.
+- **Open questions.** (a) OPEN: `SameSite` policy for `__Host-bp_session`: no decision exists yet (ADR-005 requires an explicit review; D3-SESSION-REWRITE-REVIEW does not cover it); owner decision OWNER-IDENTITY-001 follow-up, to be taken in the integration-PR review before the cookie is enabled; recommended default: the `SameSite=Lax` implementation candidate already recorded in `BFF_SESSION_STORAGE_SPEC.md` (Lax only permits a top-level return navigation and never relaxes the Origin, Fetch Metadata and CSRF checks on unsafe requests), with a D3 test that asserts the exact `Set-Cookie` attribute string; (b) native custody representation: pending ADR/threat model (proposed INV-SEC-022), owner and security reviewer; (c) calibrated lifetimes after the staging run: owner; (d) anti-enumeration timing evidence: staging, before activation.
 
 ---
 
@@ -340,7 +356,7 @@ Session keys are generated by the owner on his own machine, pasted once into Ver
 - **Standards mapping.** OWASP ASVS (V4 access control, V8 data protection, V13 API) and OWASP API Security Top 10 (API1 object-level authorization, API3 property-level authorization, API5 function-level authorization, API6 sensitive business flows) are mapped per operation in the STRIDE table below.
 - **Static analysis.** Semgrep invariants in `.claude/semgrep/brightpath-invariants.yml` run as a ratchet (`scripts/semgrep-invariants-ratchet.sh`; `.semgrep-baseline` may never grow); new invariant checks are added there rather than as one-off scripts; the PreToolUse guards (`god-files-guard`, `guard-invariants`, `guard-dangerous-bash`) are not bypassed.
 - **Secrets.** Never in code, fixtures or logs; provider keys live only in the matching secret store with rotation owned by OPS-KEYS-001; supabase-js write results (`{ error }`, never thrown) are checked wherever loss would leave money, auth or entitlement state inconsistent.
-- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry.
+- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`).
 - **Least privilege.** Prisma connects as `service_role` and bypasses RLS, so every query carries explicit tenant, school and resource predicates; RLS is enabled on every new table as independent defence; clients make no direct Supabase business calls.
 | Threat (STRIDE) | Operation | Control | Test |
 |-----------------|-----------|---------|------|
@@ -373,7 +389,7 @@ OWASP ASVS V2 (authentication), V3 (session management), V4 (access control), V8
 - **Microcopy.** "Email or password is incorrect." (never says which); "If this address can sign in, we have sent a link."; "For your security, confirm it is you to continue (valid for 15 minutes, for this action only)."; "Your session ended. Sign in again. Unsaved work on this device was not kept." (portal); "Sign-in is temporarily unavailable. Please try again soon."; "Add a second authenticator on a different device so you cannot be locked out."; "This invitation can no longer be used. Ask your administrator for a new one."
 - **Navigation/IA.** Sign in, Recovery, Setup, MFA, Security (sessions, later profile); navigation is a projection of the capability set; no screen shows or implies a token.
 - **Localisation/RTL.** English only in release 1; copy externalized; password and TOTP inputs left-to-right inside RTL layouts when added.
-- **Low bandwidth.** Sign-in page under a few kilobytes, no third-party script, long-cache hashed static assets, no service worker.
+- **Low bandwidth.** The sign-in route loads no third-party script, no web font beyond the shell and no image; static assets are hashed and long-cached; no service worker. Its cold-load transferred bytes and p95 time on the representative low-end Android phone and network are recorded as profile evidence (UX-BUDGET-AC-001); no number is asserted here, and a regression against the recorded threshold fails the release gate.
 - **WCAG 2.2 AA.** Autocomplete attributes, paste into password and TOTP fields allowed, error summary focus, 48 px targets, announced throttle state, no timing-only challenges; tested with axe, keyboard-only and TalkBack/NVDA passes recorded in LB-24.
 
 ---
@@ -1002,14 +1018,16 @@ Record the round in scripts/masterpiece/state.json with spec_clauses; never hand
 
 | Item | Status in FIRST_SCHOOL_PORTAL_V1 | Notes |
 |------|-----------------------------------|-------|
-| BP-SESSION-CREATE-001 (row 7), BP-SESSION-REFRESH-001 (row 8), BP-SESSION-REVOKE-001 (row 9) | **ENABLED (proposed list A)** | Via BFF cookie only; implementation is an open release blocker (D3-SESSION); `BFF_WEB_SESSION_ENABLED` unset until key custody and staging smoke exist. |
-| BP-SESSION-ELEVATE-001 and BP-IDENTITY-MFA-001 | **Added by LB-05 / LB-06-F08 (54-row set)** | TOTP only, operator and school-administrator principals; no SMS/email fallback. |
+| BP-SESSION-CREATE-001 (row 7), BP-SESSION-REFRESH-001 (row 8), BP-SESSION-REVOKE-001 (row 9) | **proposed ENABLED (draft, unapproved), list A** | Via BFF cookie only; implementation is an open release blocker (D3-SESSION); `BFF_WEB_SESSION_ENABLED` unset until key custody and staging smoke exist. |
+| BP-SESSION-ELEVATE-001 and BP-IDENTITY-MFA-001 | **List B of the draft profile (disabled unless the packet enables them); named in the 54-row operation set by OWNER-IDENTITY-001 / LB-06-F08 (DECIDED, AMENDED), effective only after receipt R1 and the governed rebind** | TOTP only, operator and school-administrator principals defined by live grants; no SMS/email fallback; if staging cannot prove principal-scoped MFA by 2026-11-28 the decision's own reversal rule applies (tenant-wide MFA or a moved date, never MFA-off). |
 | BP-SESSION-LIST-001 | **Disabled** | Revocation by operator/administrator path (rows 9 and 14); revisit in a later profile. |
 | BP-SESSION-REPLAY-001 and BP-SESSION-REPLAY-CAPTURE-001 | **Disabled (list C / kept off)** | Specified as default-off controls; LB-26 keeps replay and analytics off. |
 | Native Bearer validation (BP-BLUEPRINT-0122-001) | **N/A candidate with receipt (RG-C6)** | Bearer to enabled operations is denied at stage two (ADR-007-A7); native custody ADR pending. |
 | Browser/native credential non-conformances (0127) | **Release blockers** | Persisted portal Supabase session, client CSRF, missing /api rewrite, Flutter whole-session persistence. |
 | Control prerequisite 0112 | Applies to every enabled ceremony | PRE_PRINCIPAL class in the publication baseline (J-C11). |
 | SameSite policy, calibrated lifetimes | **Waiting on owner review / staging** | OPEN items 10 and the OPS-KEYS-001 calibration. |
+
+**Activation blockers from the register (generated).** 10 of the 10 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -1070,3 +1088,5 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 - FIXED-NOT-LIVE rule: repository work on the BFF is never called deployed while key custody, the staging smoke, the rewrite review, the Resend sender or the profile receipts are missing.
 - Owner actions: generate and paste session keys per OPS-KEYS-001-CUSTODY (2026-11-24 session), review the /api rewrite and SameSite policy before merge, calibrate lifetimes on staging, sign TRUST-R1/R2 and PROFILE-R1/R2, perform operator-assisted MFA reset procedure rehearsal.
 - Owned: platform operator (signals, runbooks), security reviewer (native custody ADR), BPA-NATIVE-SESSION-CUSTODY owner (native profile).
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

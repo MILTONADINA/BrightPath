@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Every material aggregate publishes one versioned, machine-readable transition contract that the backend, the generated clients and the graph acceptance all derive from; diagrams and examples never become authority, and unknown states, transitions or versions are refused.
 **Graph tasks:** PRODUCT-D1-BPB-WORKFLOW-CONTRACT (spec) · PRODUCT-D2..D5-BPB-WORKFLOW-CONTRACT (implementation)
-**Depends on:** Platform baseline only (NestJS API, DomainException/ErrorCode registry, idempotency interceptor, `ReleaseAdmissionGuard`). This feature is the shared dependency of [feature-93](feature-93-workflow-account-release-recovery.md), [feature-95](feature-95-workflow-files-offline-jobs.md) and [feature-96](feature-96-workflow-identity-enrolment.md); features 89-92 consume its transition discipline.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): Platform baseline only (NestJS API, DomainException/ErrorCode registry, idempotency interceptor, `ReleaseAdmissionGuard`). This feature is the shared dependency of [feature-93](feature-93-workflow-account-release-recovery.md), [feature-95](feature-95-workflow-files-offline-jobs.md) and [feature-96](feature-96-workflow-identity-enrolment.md); features 89-92 consume its transition discipline.
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0464-001`, `BP-BLUEPRINT-0465-001`, `BP-BLUEPRINT-0466-001`, `BP-IDENTIFIER-CONTRACT-001`, `BP-ERROR-CONTRACT-001`, `BP-RELEASE-AC-001`; BLUEPRINT.md section 17.1 and 17.13; ADR-007 (proposed: catalogue_operation_id, build-time operation catalogue); ADR-006; OWNER-API-001 (decided: identifier, error and pagination contract for list A); FIRST_SCHOOL_PORTAL_V1 section 3 (control prerequisites referenced, never enabled); `INV-VERIFY-013`.
 
 ---
@@ -59,6 +59,14 @@
 - **FR-007** (`BP-BLUEPRINT-0466-001`): The server MUST reject, fail closed, an unknown state, an unknown transition id, an unknown or never-published contract version, and a stale authoritative base version, using the typed error envelope; it MUST NOT infer a transition from a timestamp, boolean or status label.
 - **FR-008** (`BP-BLUEPRINT-0466-001`): Implementation diagrams and generated client models MUST be derived artifacts; a mutated client-only diagram or edited generated model MUST NOT change what the server accepts, and the generated-client freshness/conformance checks MUST detect a hand-edited model.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0464-001`, `BP-BLUEPRINT-0465-001`, `BP-BLUEPRINT-0466-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -104,7 +112,7 @@ The contract itself is not tenant data, but every transition it describes is. Th
 
 - **TransitionContract**: versioned document: `contract_version`, `aggregates[]`, content digest; published once per build and referenced by handlers, OpenAPI extraction and graph acceptance.
 - **AggregateDefinition**: `aggregate_id`, states (closed enum), terminal states, invariants, retention class.
-- **TransitionEntry**: `transition_id`, `operation_id` (= `catalogue_operation_id`), `from_state`, `to_state`, capability, scope predicate kind, separation-of-duty rule, command DTO name, base/dependency/policy version rule, transaction boundary, audit/outbox, effect cardinality, idempotency/concurrency/partial-failure policy, correction/appeal, recovery, signals.
+- **TransitionEntry**: `transition_id`, `catalogue_operation_id`, `from_state`, `to_state`, capability, scope predicate kind, separation-of-duty rule, command DTO name, base/dependency/policy version rule, transaction boundary, audit/outbox, effect cardinality, idempotency/concurrency/partial-failure policy, correction/appeal, recovery, signals.
 - **AtomicOutcomeAdmission**: result of the admission check for one declaration: `admitted`, `refused`, with the list of unapproved elements (actor, threshold, provider, sanction, schedule) and the owning requirement/acceptance row.
 - **TransitionRecord**: durable per-aggregate fact: aggregate id, transition id, contract version, base version, resulting version, `intent_id`, actor, reason; never a bare status column.
 
@@ -116,14 +124,16 @@ No school-visible business endpoint is added. The contract is enforced on every 
 
 | Method | Endpoint | Auth / predicate | DTO and response | Errors, idempotency, limits |
 |--------|----------|------------------|------------------|-----------------------------|
-| `POST`/`PUT`/`PATCH`/`DELETE` | every catalogued mutating route (bound to one `TransitionEntry`) | Authenticated principal; tenant + leaf-school + resource predicate from the entry; capability from the entry | Request DTO (class-validator) carries `intent_id`, `idempotency_key` header and `base_version`; response carries the new aggregate version and server-issued `effect_id` | `WORKFLOW.TRANSITION.UNKNOWN`, `WORKFLOW.STATE.UNKNOWN`, `WORKFLOW.VERSION.UNKNOWN`, `WORKFLOW.VERSION.STALE`, `WORKFLOW.TRANSITION.NOT_ALLOWED` (409/422 per envelope); idempotent by key + semantic digest; throttled per tenant |
+| `POST`/`PUT`/`PATCH`/`DELETE` | every catalogued mutating route (bound to one `TransitionEntry`) | Authenticated principal; tenant + leaf-school + resource predicate from the entry; capability from the entry | Request DTO (class-validator) carries `intent_id`, `idempotency_key` header and `base_version`; response carries the new aggregate version and server-issued `effect_id` | `WORKFLOW.TRANSITION.UNKNOWN`, `WORKFLOW.STATE.UNKNOWN`, `WORKFLOW.VERSION.UNKNOWN`, `WORKFLOW.VERSION.STALE`, `WORKFLOW.TRANSITION.NOT_ALLOWED` (status per the mapping below); idempotent by key + semantic digest; throttled by the route's own named throttle keyed on verified principal plus tenant (SECURITY_SPEC 1.2), counters in the shared `PostgresThrottlerStorage`, fail closed when the store is unavailable |
 | `GET` | every catalogued read (effect cardinality `NONE`) | Same predicate; reads never advance an aggregate | Paged envelope, at most 100 rows; a total claiming completeness binds to one stable snapshot (OWNER-API-001) | Typed error envelope; no transition ids echoed on denial |
 | `GET` | `/health` and readiness probes only | Marked with `RELEASE_AUTHORITY_PROBE_KEY` | Tenant-data-free | Only routes reachable under `ReleaseAdmissionGuard` in a production-like runtime |
 
-**Error envelope additions** (extend `backend/src/common/errors/error-codes.ts`): `WORKFLOW.TRANSITION.UNKNOWN`, `WORKFLOW.TRANSITION.NOT_ALLOWED`, `WORKFLOW.STATE.UNKNOWN`, `WORKFLOW.VERSION.UNKNOWN`, `WORKFLOW.VERSION.STALE`. Each carries retry/reconcile instructions per OWNER-API-001; none leaks the state graph.
+**Error envelope additions** (extend `backend/src/common/errors/error-codes.ts` and its `ERROR_STATUS_MAP`, following the existing convention of 409 for conflicts and 422 for semantically invalid requests): `WORKFLOW.TRANSITION.UNKNOWN` 422, `WORKFLOW.STATE.UNKNOWN` 422, `WORKFLOW.VERSION.UNKNOWN` 422, `WORKFLOW.VERSION.STALE` 409, `WORKFLOW.TRANSITION.NOT_ALLOWED` 409 (the aggregate's current state does not permit the transition). A missing capability or scope stays the platform's existing 403/404 behaviour and is never reported as a `WORKFLOW.*` code. A test asserts every `WORKFLOW.*` code has exactly this status in the map. Each carries retry/reconcile instructions per OWNER-API-001; none leaks the state graph.
 **Build-time rules:** missing, duplicate, unrecognised, cyclic, family-only or orphan contract metadata fails the production build and startup (ADR-007 section 3). A globally unreleased candidate is absent from deployable controllers and from OpenAPI/SDK discovery.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -135,7 +145,9 @@ No school-visible business endpoint is added. The contract is enforced on every 
 
 ## Data Model Requirements
 
-`transition_records` (proposed, tenant-scoped transactional table): `id uuid pk`, `tenant_id uuid not null`, `organization_id/leaf_school_id uuid not null`, `aggregate_type text`, `aggregate_id uuid`, `transition_id text`, `contract_version text`, `base_version bigint`, `result_version bigint`, `intent_id uuid`, `actor_principal_id uuid`, `reason text null`, `created_at timestamptz`. Unique `(tenant_id, aggregate_type, aggregate_id, result_version)` and unique `(tenant_id, intent_id, transition_id)` so replay returns the same record; RLS enabled; migration `supabase/migrations/YYYYMMDDHHMMSS_transition_records.sql`; reversible.
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
+`transition_records` (proposed, tenant-scoped transactional table): `id uuid pk`, `tenant_id uuid not null`, `organization_id uuid not null` (the ADR-006 leaf school), `aggregate_type text`, `aggregate_id uuid`, `transition_id text`, `contract_version text`, `base_version bigint`, `result_version bigint`, `intent_id uuid`, `actor_principal_id uuid`, `reason text null`, `created_at timestamptz`. Unique `(tenant_id, aggregate_type, aggregate_id, result_version)` and unique `(tenant_id, intent_id, transition_id)` so replay returns the same record; append-only (an UPDATE/DELETE trigger raises; correction is a new transition); RLS enabled with tenant- and school-scoped SELECT policies for non-bypass roles and no client INSERT/UPDATE/DELETE grant; migration `supabase/migrations/YYYYMMDDHHMMSS_transition_records.sql`; reversible.
 No table stores the contract itself; the contract is code plus a content-addressed JSON export bound into the build artifact manifest (ADR-007 section 3).
 Existing aggregates adopt `transition_records` incrementally; an aggregate without an entry stays unreleased (disabled) rather than falling back to a mutable `status` column.
 
@@ -157,7 +169,7 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 - **Latency:** contract lookup is an in-memory map built at boot; guard overhead per mutating request is a measured target recorded as profile evidence (no invented p95 value); a refusal path (`WORKFLOW.*`) performs no database write.
 - **Payload budget:** the contract JSON is a build/CI artifact and docs input; it is never shipped to the portal or to Flutter at runtime, so it adds zero bytes to the phone data budget. Generated clients carry only enabled operations.
 - **Scale:** one `TransitionEntry` per catalogued mutating operation; `transition_records` grows with committed transitions per tenant, indexed by `(tenant_id, aggregate_type, aggregate_id)`; retention follows the aggregate's data class (immutable money/academic/audit history is never truncated).
-- **Availability / RPO-RTO:** no new runtime dependency (no external service). A contract failure at boot fails closed (service refuses to start), which is a deployment-time failure caught by the canonical backend verification, not a runtime outage; RPO is that of the primary database (Supabase) as set by OWNER-OPS-001.
+- **Availability / RPO-RTO:** no new runtime dependency (no external service). A contract failure at boot fails closed (service refuses to start), which is a deployment-time failure caught by the canonical backend verification, not a runtime outage; RPO is that of the primary database (Supabase) as set by OWNER-OPS-001. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - **Localisation:** machine codes (`WORKFLOW.*`) are locale-free; user-facing text is mapped client-side per locale (release profile: English only for FIRST_SCHOOL_PORTAL_V1); the contract defines no calendar, currency or clock value.
 - **Accessibility:** n/a for the contract; error states rendered by clients must meet WCAG 2.2 AA (programmatic error text, no colour-only state).
 
@@ -185,7 +197,6 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 | Crash after business commit, before outbox/job insert | Reconciler finds committed transition without outbox row | None for the user; ops signal | Transition and outbox/job rows commit in one transaction, so this state cannot exist; if observed, treated as a defect and contained by disabling the operation |
 | Revoked authority mid-flow | Guard re-checks capability, scope and entitlement at commit | Denied with generic message; draft retained if the profile allows | Authority is re-evaluated at the effect, not at page load; audit denial without identifiers |
 | Provider outage on an external-effect transition | Effect worker timeout | State shows `indeterminate` with next-check time | Reconcile via effect id; never claim success from a timeout; manual recovery path named in the entry |
-
 
 ---
 
@@ -224,7 +235,6 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 | Security | wrong tenant / school / resource, stale or revoked authority, role-label-only claims, replay with changed payload, PII-in-logs scan | negative cases inside the D3/D4/D5 specs | `INV-AUTHZ-*` and `INV-VERIFY-*` clauses; semgrep ratchet |
 
 **Mandatory gates before any "fixed" claim:** `docker info` first (a dead daemon gives a false green), then `node scripts/canonical-backend-verification.mjs run` and, immediately before reporting, `node scripts/canonical-backend-verification.mjs check`; `bash scripts/ci-local-gates.sh` (includes the `tsc` gate, which matters because ts-jest is transpile-only); lint with zero warnings; god-file caps (service <= 200, controller <= 150, portal src <= 300, flutter lib <= 200 lines); `bash scripts/semgrep-invariants-ratchet.sh` (count may not exceed `.semgrep-baseline`); `node scripts/check-migration-only-ddl.mjs` for migrations; the mutation proof (revert, watch fail, restore, watch pass) is the conformance proof for each controlling guard.
-
 
 ---
 
@@ -269,7 +279,7 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 - **Microcopy rules:** plain language, say what happened and what to do next, no internal ids or stack text, no blame; error text maps from the registered error code; destructive actions state their consequence before confirm.
 - **Localisation / RTL:** strings externalised; English only in FIRST_SCHOOL_PORTAL_V1; layout uses logical properties so right-to-left scripts and long, multi-part names do not break; dates, numbers and currency formatted per locale from exact values.
 - **Responsive / low bandwidth:** works at phone width with a 16px gutter and no horizontal page scroll; lists paged (<= 100); no large images; skeletons instead of spinners that block; data cost per screen measured on the reference constrained network.
-- **WCAG 2.2 AA checks and how tested:** keyboard-only path through every action (Playwright/Vitest user-event), visible focus, focus return after dialogs, programmatic names and roles for icon buttons, status/error announced via live regions, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 24px (44px on native), no motion-only cues; automated axe pass in the component tests plus a manual screen-reader pass recorded in the PR.
+- **WCAG 2.2 AA checks and how tested:** keyboard-only path through every action (Playwright/Vitest user-event), visible focus, focus return after dialogs, programmatic names and roles for icon buttons, status/error announced via live regions, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), no motion-only cues; automated axe pass in the component tests plus a manual screen-reader pass recorded in the PR.
 
 ---
 
@@ -405,7 +415,7 @@ Run the canonical backend verification (`docker info` first, then `node scripts/
 Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint Reconciliation stays unimplemented (the operation stays absent or denied at the server) until its decision id is DECIDED.
 ```
 
-**Reference updates for this feature:** `features/reference/api.md` (error codes, identifier contract), `features/reference/data-model.md` (`transition_records`), `features/reference/behavior.md` (transition discipline); `docs/architecture/specs/API_DESIGN_SPEC.md` if the envelope changes.
+**Reference updates for this feature** (existing reference homes only; there is no `features/reference/` directory and the series does not create one, cross-spec convention in `features/README.md`): `backend/openapi.json` and the generated TypeScript/Dart projections (regenerated through the pinned scripts, never hand-edited) (error codes, identifier contract), `docs/database-schema.md` (`transition_records`), the behaviour rules kept in this file (transition discipline); `docs/architecture/specs/API_DESIGN_SPEC.md` if the envelope changes.
 
 ---
 
@@ -439,6 +449,7 @@ Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint R
 - Waiting on owner decisions: OWNER-DOC-001 receipts (PROFILE-R1/R2), ADR-007 acceptance and LB-10 trust decisions, LB-11 identifier/error registry skeleton.
 - Post-launch / full-scope: all three `BP-BLUEPRINT-046x` rows stay `FULL_SCOPE_PROPOSAL_UNAPPROVED` until a later profile names them.
 
+**Activation blockers from the register (generated).** 3 of the 3 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -488,3 +499,5 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 - Accept ADR-007 and the LB-10 trust decisions that sit above the contract - owner: accountable owner.
 - Sign PROFILE-R1/R2 so the control prerequisites are citable by the profile - owner: accountable owner.
 - Extend the LB-11 identifier/error registry beyond list A if non-list-A operations adopt the contract - owner: engineering lead with OWNER-API-001 follow-up.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

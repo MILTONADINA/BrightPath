@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** A department record, screen, plan string or job title never enables a specialist operation; each future department outcome is admitted only through an atomic actor and outcome mapping, and direct invocation is denied until then.  
 **Graph tasks:** PRODUCT-D1-BPA-DEPARTMENT-POLICY (spec) · PRODUCT-D2..D5-BPA-DEPARTMENT-POLICY (implementation)  
-**Depends on:** [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 15 — Durable Process](feature-15-durable-process.md); [Feature 30 — Principal Capabilities](feature-30-principal-capabilities.md)  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 15 — Durable Process](feature-15-durable-process.md); [Feature 30 — Principal Capabilities](feature-30-principal-capabilities.md)
 **Related:** PRODUCT_SPEC requirement BP-BLUEPRINT-0160-001 (source candidate BP-CAND-0160); BLUEPRINT.md chapter 5 and 5.1; ADR-006 (school authorization scope), ADR-007 (operation catalogue and release profile); RBAC.md; owner decisions LB-06-F15, OWNER-GRANT-001; sibling [Feature 12 — Department Acceptance](feature-12-department-acceptance.md)
 
 ---
@@ -37,6 +37,14 @@
 - **FR-002**: The departments module (`/departments`) MUST authorize by explicit capability plus tenant and school (leaf) predicates, not by a class-level role list; `HOD` is an assignment fact, not an authority (`docs/architecture/RBAC.md`).
 - **FR-003**: A department-family operation id that is absent from the active release profile MUST be absent from the router, OpenAPI and navigation (LB-06-F15) and MUST still be denied by the guard if it is compiled in.
 - **FR-004**: Department-family tables, jobs, exports and SDK operations MUST NOT be reachable through department ids, `department_delegations` or `staff_departments` memberships.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0160-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -108,9 +116,11 @@ No new public endpoint is introduced. The existing `/departments` contract is ti
 | `DELETE` | `/departments/{id}` | delete guards stay (`409` on dependents) | `department.manage` | `404`, `409` |
 | `GET` | `/departments/{id}/stats` | read-only aggregates of own-school data | `department.read` | `404` |
 
-Rate limits: reads 120/min per principal; writes 30/min per principal. There is no route for any family operation until its `catalogue_operation_id` is admitted; calling a family path returns `404` (route absent in the artifact).
+Rate limits: per-principal buckets on the application throttler with atomic shared counters (SECURITY_SPEC 1.2); planning values reads 120/min and writes 30/min per principal are provisional, not approved capacity evidence, and are calibrated for a shared-NAT school by LB-34 before any profile enables the route. There is no route for any family operation until its `catalogue_operation_id` is admitted; calling a family path returns `404` (route absent in the artifact).
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -119,6 +129,8 @@ Portal only (React 18 + MUI v7). This feature adds no screen and removes none. T
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 No new table is required by this requirement. Required changes to existing structures:
 
@@ -153,7 +165,7 @@ Provisional targets (frozen from measurement per OWNER-UX-001; not waivers):
 | Scale | up to 100 departments per school and 10 schools per tenant for the first group topology; indexes on `(tenant_id, organization_id)`. |
 | Phone browser budget | the departments screen adds no new bundle weight (no new screen); the table virtualizes beyond 100 rows. |
 | Concurrency | concurrent rename or delete of one department serializes; delete-with-dependents race returns `409` using the existing locked-parent delete helper. |
-| Availability | inherits OWNER-OPS-001 (RTO 4 h, RPO 24 h). |
+| Availability | inherits OWNER-OPS-001 proposed targets (RTO 4 h, RPO 24 h, 99.5% in school hours), to be calibrated in staging; not guarantees. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | department names accept any Unicode script; sorting uses locale-neutral stable order; no first/last assumptions. |
 | Accessibility | WCAG 2.2 AA. |
 | Retention | department deletion is blocked while active memberships, HOD assignments or delegations exist; history is retained. |
@@ -164,7 +176,7 @@ Provisional targets (frozen from measurement per OWNER-UX-001; not waivers):
 
 - **Logs** (redacted): operation id, tenant, school, outcome, denial reason category; no budget figures or staff names.
 - **Metrics**: `department_access_denied_total{reason}`, `department_family_invocation_denied_total{operation}` (any increase is a security signal), request latency histograms.
-- **Alerts**: ticket on any non-zero `department_family_invocation_denied_total` from an authenticated principal in production (probe of an absent operation); page on a family effect row appearing without an admission mapping (should be impossible).
+- **Alerts**: ticket on any non-zero `department_family_invocation_denied_total` from an authenticated principal in production (probe of an absent operation); page on any family effect row without an admission mapping (invariant: the count MUST be 0; a single occurrence is a P1 containment incident handled by the "department label used as authority" runbook).
 - **Audit**: events listed under Security; search restricted to school administrator and operator without payloads.
 - **Runbook**: "department label used as authority" investigation; rollback of a mistaken department delete (restore from retained history); catalogue-input correction.
 - **Support tooling**: support sees outcomes and ids only.
@@ -208,6 +220,7 @@ Provisional targets (frozen from measurement per OWNER-UX-001; not waivers):
 |---------------|-------|-----|
 | Is the existing `/departments` admin CRUD an enabled operation in FIRST_SCHOOL_PORTAL_V1 (it maps to no list A row)? | Reviewer of LB-06 subset and release-authority lane (LB-12 discovery) | before the LB-06 review closes |
 | Names of capability identifiers (`department.read/manage`) | Principal-capabilities feature owner | with OWNER-GRANT-001 catalogue |
+| OPEN: may an HOD read only their own department (department-scoped grant) or no department data at all? | Product owner with OWNER-GRANT-001 | before D3. Recommended default: no HOD-specific authority; HOD gets `department.read` only through an explicit grant at leaf scope, never from the `hod_assignments` row |
 
 ---
 
@@ -267,7 +280,7 @@ Test pyramid for this feature. Every acceptance criterion has at least one execu
 **Secrets, dependencies and release integrity**
 
 - No secret in code, tests, fixtures, logs or OpenAPI examples; test identities are isolated fixtures (INV-SEC rules). Keys and tokens live only in the matching secret store and rotate on the OPS-KEYS-001 cadence; this feature adds no new secret class unless stated in the feature-specific bullets above.
-- No new runtime dependency is expected. If one is proposed it needs a recorded licence check, maintenance status, CVE review against the CVE policy, an exact pinned lockfile entry, and an SBOM line; the portal uses MUI only (no Tailwind), and no WebView or desktop Flutter target is added.
+- No new runtime dependency is expected. If one is proposed it needs a recorded licence check, maintenance status, CVE review against the CVE policy, an exact pinned lockfile entry, and an SBOM line (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`); the portal uses MUI only (no Tailwind), and no WebView or desktop Flutter target is added.
 - SBOM and signed release: the change ships inside the exact artifact set bound by the release manifest (ADR-007); it adds no unsigned artifact, and a disabled operation is absent from the artifact (LB-06-F15).
 - Least privilege: backend `service_role` is used only through tenant/school/resource-scoped queries; any new database role or grant is listed in the migration and reviewed; browser code receives no provider token (ADR-005).
 
@@ -328,7 +341,7 @@ The departments administration screen is a plain data-management view for school
 | Keyboard operability and visible focus | Vitest + Testing Library keyboard walk; Playwright tab order when e2e exists |
 | Screen reader names, roles, live regions | axe checks in Vitest; manual NVDA and TalkBack pass on the main flow |
 | Contrast and non-color meaning | token contrast table check; status always has text or icon |
-| Touch targets >= 24 px (target 44 px) | component spec assertion; manual check on the selected low-end Android phone |
+| Touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception) | component spec assertion; manual check on the selected low-end Android phone |
 | Text scaling to 200% and reflow at 320 px | Playwright viewport tests |
 | Error identification and recovery | scenario tests assert message text and focus placement |
 
@@ -465,6 +478,10 @@ Do not add any family operation, route, table or navigation item. Run the canoni
 | Family operations (activities, counseling, health, library, ICT, transport, security, boarding) | Disabled and absent (full-scope proposal rows) | LB-04 chose a staff-only school without these departments; LB-06-F15 requires absence from the artifact. |
 | Post-launch | Each family enters through its own profile increment | Requires ADR-007 acceptance and per-row acceptance evidence ([Feature 12](feature-12-department-acceptance.md)). |
 
+**Global-criterion applicability (BP-GLOBAL-AC-013).** Register cells read on 2026-10-09 from `PRODUCT_REQUIREMENT_REGISTER.csv`: `BP-BLUEPRINT-0160-001` (FULL_SCOPE_PROPOSAL_UNAPPROVED): PENDING cells BP-GLOBAL-AC-001, 002, 003, 004, 005, 006, 007, 008, 009, 010, 011, 012. A `PENDING` cell blocks activation of its row in any profile. Before a profile may enable a row of this feature, every PENDING cell of that row MUST be resolved to `APPLIES` with the evidence named in this spec or to `N/A:<decision-receipt-ref>` (for example an RG-* receipt group of OWNER_DECISIONS_2026-10-07, effective only once TRUST-R2 has landed); a bare `N/A`, a family-level inheritance or an omitted cell is not acceptable. This spec does not resolve any cell; the register changes only through the governed rebind.
+
+**Activation blockers from the register (generated).** 1 of the 1 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ---
 
 ## Masterpiece Conformance
@@ -518,3 +535,5 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 
 - Reviewer of the LB-06 subset and LB-12 discovery lane: decide whether the departments CRUD is part of the V1 operation set.
 - Product owner: capability naming and grant catalogue (OWNER-GRANT-001) for department administration.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

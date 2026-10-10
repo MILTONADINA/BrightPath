@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** A teacher publishes an accessible quiz from approved immutable policies to a server-derived cohort, and a learner takes a timed attempt whose deadline, answers and submission survive clock changes, crashes and lost connections, so that elapsed time is never paused or extended silently and scores appear only when policy allows
 **Graph tasks:** PRODUCT-D1-BPB-LMS-QUIZ-JOURNEY (spec) · PRODUCT-D2..D5-BPB-LMS-QUIZ-JOURNEY (implementation)
-**Depends on:** BPB-LMS-QUIZ-MODEL (quiz, question, policy, attempt and answer-entry records); BPA-ACADEMIC-PUBLICATION (assessment publication and result separation); BPA-DURABLE-PROCESS (idempotent intents); BPB-LMS-OFFLINE-EXPERIENCE (offline quiz decision)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-01](feature-01-academic-publication.md) `PRODUCT-D3-BPA-ACADEMIC-PUBLICATION` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): BPB-LMS-QUIZ-MODEL (quiz, question, policy, attempt and answer-entry records); BPA-ACADEMIC-PUBLICATION (assessment publication and result separation); BPA-DURABLE-PROCESS (idempotent intents); BPB-LMS-OFFLINE-EXPERIENCE (offline quiz decision)
 **Related:** PRODUCT_SPEC BP-BLUEPRINT-0657 and 0658 (each with its -AC-001); BLUEPRINT.md §23 spans BP-SPAN-1125 and 1127; ADR-005, ADR-006, ADR-007; LB-07, LB-18; siblings BPB-LMS-QUIZ-MODEL, BPB-LMS-OFFLINE-EXPERIENCE, BPB-LMS-ASSIGNMENT-MODEL
 
 ---
@@ -41,6 +41,14 @@
 - **FR-001** (BP-BLUEPRINT-0657-001; atomic requirement; BP-BLUEPRINT-0657-AC-001): Quiz publication MUST create an immutable assessment version from approved timing, scoring, attempt and integrity policies for a server-derived cohort. Publication MUST fail for an inaccessible question or an unapproved timing policy even when the draft content is valid and an availability date is set, and MUST fail if the creator assignment or capability, the attempt/scoring/accommodation/integrity rule, the exact local window or the cohort is stale or unauthorized. A complete approved version publishes once and MUST NOT enable an unapproved assessment mode.
 - **FR-002** (BP-BLUEPRINT-0658-001; atomic requirement; BP-BLUEPRINT-0658-AC-001): A timed attempt MUST be authorized only for the current learner relationship, the exact published questions, the window, the accommodation and the remaining allowance. The deadline MUST be authoritative on the server with a monotonic local display, so changing the device clock or losing connectivity MUST NOT pause or extend elapsed time. Permitted online and offline answer versions MUST be preserved; submission MUST be idempotent; expiry, duplicate, reconnect and indeterminate outcomes MUST reconcile to the original attempt identity without exposing answer keys or another learner's attempt; scores MUST remain unpublished until the publication policy authorizes them.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0657-001`, `BP-BLUEPRINT-0658-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -65,7 +73,7 @@
 - Reconnect after the window closed with unsent answers: the preserved durable answers are used; unsent local-only work is reported as not received.
 - Revocation of the learner's relationship mid-attempt: further saves are denied; the attempt becomes invalidated or conflicted per policy with history retained.
 - Publication of a quiz whose cohort is empty: refused with a clear reason.
-- Disabled operation (profile lists none): 403/404 at the server.
+- Disabled operation (profile lists none of these rows): the single registered disabled-operation response (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target code `RELEASE.OPERATION.DISABLED`, status fixed by feature 53, OPEN O-53-4) before any domain read; no side effect and no existence leak.
 
 ## Success Criteria
 
@@ -107,21 +115,27 @@
 
 ## API Requirements
 
-NestJS, capability-guarded, class-validator DTOs, Swagger decorators, `Idempotency-Key` on mutations, disabled operations deny at the server.
+Paths below are relative to the global `/api/v1` prefix set in `backend/src/app-setup.ts` (the portal reaches them through the same-origin `/api` BFF of ADR-005).
+
+NestJS, capability-guarded, class-validator DTOs, Swagger decorators, the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) on every mutation (consumed by the existing `IdempotencyInterceptor`, Postgres `idempotency_keys`, 24 h dedup horizon; the attempt identity and the `(attempt_id, question_id, sequence)` uniqueness are the database backstops), disabled operations deny at the server. Lists paginate by keyset (default 25, max 100).
 
 | Method | Path | Purpose | Notes |
 |--------|------|---------|-------|
+| `GET` | `/lms/quizzes?after=&limit=` | Staff list of quizzes for the caller's assigned offerings | Tenant + leaf + assignment predicate; status only, no questions or keys |
+| `GET` | `/lms/quizzes/:id/attempts?after=&limit=` | Staff list of attempts for one published version | Authorized staff for that class only; state, timing and reconciliation status; no answers unless the grading capability is held |
 | `POST` | `/lms/quizzes/:id/publish` | Publish an immutable version to the derived cohort | 422 `QUIZ_NOT_PUBLISHABLE` with every failing reason (accessibility, policy, window, authority, cohort); idempotent; compare-and-set on base version. |
 | `POST` | `/lms/quizzes/:id/attempts/start` | Authorize and start an attempt | Returns attempt id, server start, deadline and questions for that version only; no keys; 403/404 per relationship and allowance. |
 | `PUT` | `/lms/attempts/:id/answers/:questionId` | Save an answer | Sequence-checked; idempotent; allowed until the authoritative deadline (late handling per policy). |
 | `POST` | `/lms/attempts/:id/submit` | Submit | Idempotent; returns the existing outcome on replay; indeterminate outcomes return an explicit pending state. |
-| `GET` | `/lms/attempts/:id` | State and time | Returns server time, deadline and final status; results only when the publication policy allows. |
+| `GET` | `/lms/attempts/:id` | State and time (also the reconnect/heartbeat read) | Returns server time, deadline and final status; results only when the publication policy allows. The client calls it on reconnect and at most once per 30 s while the attempt screen is open (the "heartbeat" in Failure Modes); there is no separate heartbeat endpoint. |
 | `POST` | `/lms/attempts/:id/extensions` | Accommodation extension | Authorized staff; reasoned and attributed; moves the deadline only by this record. |
 | `POST` | `/lms/attempts/:id/reconcile` | Reconcile an expired or indeterminate attempt | Staff or system; preserves answers and original identity. |
 
-Error codes: `QUIZ_NOT_PUBLISHABLE`, `ATTEMPT_NOT_AUTHORIZED`, `ATTEMPT_EXPIRED`, `ATTEMPT_ALREADY_FINAL`. Rate limits per attempt on saves; response bodies never include keys or other learners' data.
+Error codes, registered in the `ErrorCode` enum (`backend/src/common/errors/error-codes.ts`, `DOMAIN.CATEGORY.SPECIFIC`) before use: `LMS.QUIZ.NOT_PUBLISHABLE` (422, with every failing reason class), `LMS.ATTEMPT.NOT_AUTHORIZED` (403/404), `LMS.ATTEMPT.EXPIRED` (409), `LMS.ATTEMPT.ALREADY_FINAL` (409 returning the existing outcome), `LMS.ATTEMPT.SEQUENCE_GAP` (409). Rate limits: every route inherits the `AppThrottlerGuard` per-user defaults in `backend/src/app.module.ts` (5 per 1 s, 30 per 10 s, 120 per 60 s; provisional until LB-34); answer saves additionally at most 60 per 60 s per attempt, submit and reconcile at most 10 per 60 s per attempt, publish at most 10 per 60 s per principal. An answer entry body is at most 16 KiB and a publish request at most 256 KiB (class-validator plus the body-size limit), and response bodies never include keys or other learners' data. A throttled save returns `429` with `Retry-After`; the client keeps the answer locally in the open page and retries, and the deadline is not extended by throttling.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -135,6 +149,8 @@ Portal (MUI v7): quiz publication appears in the assessments management area (`A
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Tables are defined by BPB-LMS-QUIZ-MODEL; this feature adds the journey records. Migrations in `supabase/migrations/`, reversible, RLS enabled, `tenant_id` and `organization_id` on every table.
 
@@ -166,9 +182,9 @@ Attempt and answer tables come from QUIZ-MODEL. Results and publication live in 
 
 - **Performance:** no numeric latency, bundle, memory or battery budget is approved yet (OWNER-UX-001 question 1: thresholds are frozen from measurement, not set in advance). This feature supplies the measurement cases and records the numbers it obtains on the named low-end Android phone (new, at most 3 GB RAM, current Chrome) and on a constrained mobile profile no better than Lighthouse "Slow 4G" (about 1.6 Mbps, 150 ms round trip); any threshold it proposes is a versioned profile value, not a constant in code.
 - **Scale and bounds:** every list endpoint paginates with a hard maximum of 100 per page; no unbounded result set; page tokens are opaque and tenant-scoped. Per-school record volumes are measured in the first school, not assumed here.
-- **Availability and RPO/RTO:** no new availability promise. Effectful mutations use durable idempotent intents so a retry after a lost response reconciles to the original outcome; the recovery point for committed records follows the platform backup contract and states no tighter figure than the platform evidences.
+- **Availability and RPO/RTO:** no new availability promise. Effectful mutations use durable idempotent intents so a retry after a lost response reconciles to the original outcome; the recovery point for committed records follows the platform backup contract and states no tighter figure than the platform evidences. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - **Localisation:** English only in release 1 (OWNER-UX-001); text is externalised so later locales need no code change; dates are school-local with the stored timezone/calendar version; no currency is involved.
-- **Accessibility:** WCAG 2.2 AA on every enabled screen; keyboard and screen-reader operable; touch targets at least 44 px; text alternatives and captions where media exist.
+- **Accessibility:** WCAG 2.2 AA on every enabled screen; keyboard and screen-reader operable; touch targets at least 48 x 48 CSS px (UX_SPEC section 7); text alternatives and captions where media exist.
 - **Data retention:** no retention period is invented here. Retention, legal hold and deletion plans come from the counsel-approved matrix (LB-08); this feature only requires that purge executes an approved plan, honors holds and reports completed and excepted copy outcomes.
 - **Feature-specific:** answer saves are single small requests that must complete or be safely retried on the constrained profile; the timer must not drift visibly on the named low-end phone (monotonic source, re-synced on each response); the attempt screen must stay within the memory threshold frozen from measurement; no polling faster than the profile permits (durable events per ADR-003 only when enabled).
 
@@ -182,7 +198,7 @@ Attempt and answer tables come from QUIZ-MODEL. Results and publication live in 
 - **Runbook entries:** one entry per signal giving detection, containment, the authorized correction path and the user-visible state; support staff read opaque ids and states only and never see protected evidence without the separate capability.
 - **Kill switch:** release admission (ADR-007) disables the operation at the server; the runbook states how to restrict the tenant without deleting records.
 - **Metrics:** `answer_save_gap` (acknowledged versus expected sequence gaps), `attempt_deadline_conflict`, `quiz_submission_indeterminate_age` (age of the oldest unreconciled submit), publication refusal counts by reason, clock-offset samples (server minus client, as aggregate only).
-- **Alerts:** an indeterminate submission older than the profile threshold pages the on-call and notifies the teacher role; repeated deadline conflicts for one quiz raise a ticket.
+- **Alerts:** an indeterminate submission older than the profile threshold pages the on-call and notifies the teacher role (OPEN until the profile sets it; recommended default 15 minutes after the attempt deadline); `attempt_deadline_conflict` >= 3 for one quiz version within 1 hour raises a ticket; any non-zero count of responses carrying a key, explanation or result before the publication policy opens pages (must be impossible by construction).
 - **Privacy:** no answers, names or content in metrics.
 
 ---
@@ -253,7 +269,7 @@ Attempt and answer tables come from QUIZ-MODEL. Results and publication live in 
 - **SAST/DAST.** Add the feature's invariants to `.claude/semgrep/brightpath-invariants.yml` (not to one-off scripts) and keep the ratchet non-increasing; the authenticated DAST profile covers the enabled routes only, and disabled routes are asserted to deny.
 - **Rules to add.** Flag use of `Date.now()` from a client value in a deadline decision, flag any serializer that includes `answer_key`/`rubric` fields in learner DTOs, and flag mutable single-JSON answer documents.
 - **Secrets.** None in code, tests or fixtures; provider and signing material live only in the matching environment secret store with per-environment keys and rotation; test doubles use synthetic values; the Supabase service role never reaches a client.
-- **Dependencies.** This feature adds no new runtime dependency by design. Any proposed addition needs licence, maintenance and CVE review, a lockfile change in the same PR and an SBOM entry; the signed-release workflow (ADR-007) includes the change.
+- **Dependencies.** This feature adds no new runtime dependency by design. Any proposed addition needs licence, maintenance and CVE review, a lockfile change in the same PR and an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`); the signed-release workflow (ADR-007) includes the change.
 - **Least privilege.** The backend uses `service_role`, so authorization is code-level; worker principals (retention, reconciliation) receive only their own capability; no operator routine access to school content.
 
 ---
@@ -262,7 +278,7 @@ Attempt and answer tables come from QUIZ-MODEL. Results and publication live in 
 
 - **Layering.** controller (validation, guards, no logic) -> service (orchestration, transactions) -> helper/guard (pure rules, one concern per file). DTOs use class-validator with explicit allowlists and bounds; errors use the registered error envelope and typed codes (see BPB-API-DTO-ERRORS); no ad-hoc error strings.
 - **Reuse before new code.** Extend the existing modules named in this spec and in the Test Coverage Map rather than adding parallel ones; reuse the durable-intent and idempotency primitive (BPA-DURABLE-PROCESS), the capability guards (BPA-PRINCIPAL-CAPABILITIES) and the audit writer (`BP-AUDIT-WRITE-001`).
-- **Naming.** Files follow `<domain>-<thing>.<role>.ts` (`.service`, `.controller`, `.helper`, `-guard`, `.dto`); specs sit beside their subjects; graph-owned files are `backend/src/common/graph-lms-<name>-policy-helper.ts` and `-acceptance.spec.ts`.
+- **Naming.** Files follow `<domain>-<thing>.<role>.ts` (`.service`, `.controller`, `.helper`, `-guard`, `.dto`); specs sit beside their subjects; graph-owned files for this feature are `backend/src/common/graph-lms-quiz-journey-policy-helper.ts` with its `.spec.ts` (D2) and `backend/src/common/graph-lms-quiz-journey-acceptance.spec.ts` (D5); all three are new files created inside the tasks' declared write paths.
 - **File-size caps.** Backend services at most 200 lines, controllers at most 150, portal source at most 300, Flutter lib at most 200; over the cap means extracting a new `-helper.ts`/`-guard.ts` (uncapped), never growing the file (the `god-files-guard` hook enforces it).
 - **Generated code.** Never hand-edit `apps/portal/src/integrations/supabase/types.ts`, `client.ts`, `supabase/config.toml` or generated OpenAPI clients; regenerate only through the pinned scripts and review the whole diff.
 - **Consistency with siblings.** The sibling LMS features share one transition engine, one anchor-validation helper and one capability-profile guard; this feature uses them instead of re-implementing.
@@ -277,7 +293,7 @@ Attempt and answer tables come from QUIZ-MODEL. Results and publication live in 
 - **Copy and microcopy.** Plain language; every error says what happened and what to do next, never blames the user, never echoes submitted content and never confirms that a hidden object exists. English only in release 1 (OWNER-UX-001); strings are externalised for later locales; no hard-coded date formats (school-local dates and times with the school's timezone).
 - **Localisation and RTL readiness.** Logical CSS properties (`marginInlineStart`), no text baked into images, expansion room for longer translations, bidirectional text isolated in user content.
 - **Responsive and low bandwidth.** Mobile-first layouts, no layout shift on the named low-end phone, content-hashed long-cache assets (no service worker business caching in release 1), media opt-in with a data-cost note, no auto-playing media.
-- **WCAG 2.2 AA checks and how they are tested.** Keyboard-only walkthrough of each enabled screen; screen-reader names and roles via component tests (`getByRole`) and the existing `apps/portal/e2e/accessibility.spec.ts` pattern for enabled routes; contrast against theme tokens; touch targets at least 44 px; focus management after dialogs; error summaries with programmatic focus; no timing traps (an authoritative timer always has an accessible announcement and an accommodation route).
+- **WCAG 2.2 AA checks and how they are tested.** Keyboard-only walkthrough of each enabled screen; screen-reader names and roles via component tests (`getByRole`) and the existing `apps/portal/e2e/accessibility.spec.ts` pattern for enabled routes; contrast against theme tokens; touch targets at least 48 x 48 CSS px (UX_SPEC section 7); focus management after dialogs; error summaries with programmatic focus; no timing traps (an authoritative timer always has an accessible announcement and an accommodation route).
 - **Copy examples.** "Time left: 12 minutes (the timer keeps running if you lose connection)." "Your answers are saved up to question 7. Reconnect to save the rest." "Your submission could not be confirmed. We are checking; do not submit again." Time announcements are polite and not repeated every second.
 
 ---
@@ -378,7 +394,7 @@ The spans are already consistent with PRODUCT_SPEC: step 5 of span 1125 publishe
 
 ## Test Coverage Map
 
-One row per `ac_map` entry of every graph task; the same rows are in `features/anchors/BPB-LMS-QUIZ-JOURNEY.json`. A case named here that does not exist yet is the contract name the implementer creates (describe + test title); it is not a claim that the case exists today.
+One row per `ac_map` entry of every graph task; the same rows are in `features/anchors/BPB-LMS-QUIZ-JOURNEY.json`. A case named here that does not exist yet is the contract name the implementer creates (describe + test title); it is not a claim that the case exists today. New files: `backend/src/common/graph-lms-quiz-journey-policy-helper.spec.ts` (D2) and `backend/src/common/graph-lms-quiz-journey-acceptance.spec.ts` (D5) in declared write paths, and `apps/portal/src/pages/assessments/AssessmentsManagement.test.tsx` (D4, listed under `new_paths`).
 
 | Scenario | Task | Requirement | AC | Executable anchor |
 |----------|------|-------------|----|-------------------|
@@ -445,10 +461,12 @@ Do not implement behavior that is not in this spec. If the spec is wrong, stop a
 
 ## Release Status
 
-- **FIRST_SCHOOL_PORTAL_V1 (draft profile):** none of this feature's requirement rows is listed. The profile's 141 pilot-template atomic rows are partitioned 46 enabled (list A), 45 owner-decision candidates (list B) and 50 disabled (list C); the 614 `FULL_SCOPE_PROPOSAL_UNAPPROVED` rows, which hold every `BP-BLUEPRINT-06xx` LMS row cited here, stay disabled. The profile cohort is staff only (no learner or guardian access), web portal only, and online-only (LB-18).
+- **FIRST_SCHOOL_PORTAL_V1 (draft profile):** none of this feature's requirement rows is listed. The profile's 141 pilot-template atomic rows are partitioned 46 proposed for enablement (list A of the DRAFT, unapproved profile; activation state `NOT_LISTED`), 45 owner-decision candidates (list B) and 50 disabled (list C); the 614 `FULL_SCOPE_PROPOSAL_UNAPPROVED` rows, which hold every `BP-BLUEPRINT-06xx` LMS row cited here, stay disabled. The profile cohort is staff only (no learner or guardian access), web portal only, and online-only (LB-18).
 - **Waiting on owner decisions:** the rows become candidates only through a later release profile that names its learner and guardian actors (LB-04, LB-08), its file policy (OWNER-FILE-001 option C and the D3-FILE-FORMATS scanner policy) and each provider (OWNER-PROVIDER-001 decided Option A, Resend email only; any other provider needs a reopened decision and a separate profile). The decisions of 2026-10-07 were made under the owner's delegation and are not owner-approved until the owner signs the receipts.
-- **Post-launch:** this feature is implemented as dormant, non-activating contracts and server primitives. Nothing here may be reachable in the first-school build; disabled routes answer 403/404 at the server (`BP-RELEASE-AC-001`) and knowing a URL does not bypass that.
+- **Post-launch:** this feature is implemented as dormant, non-activating contracts and server primitives. Nothing here may be reachable in the first-school build; disabled routes answer the single registered disabled-operation response at the server (today `503 RELEASE_AUTHORITY_UNAVAILABLE`; target `RELEASE.OPERATION.DISABLED`, feature 53 OPEN O-53-4; `BP-RELEASE-AC-001`) and knowing a URL does not bypass that.
 - **Rows in this feature:** `BP-BLUEPRINT-0657` and `BP-BLUEPRINT-0658` (full-scope proposal, disabled). Disabled-until: a profile names learner actors, approves timing/attempt/scoring/accommodation/integrity policies, and QUIZ-MODEL acceptance has passed.
+
+**Activation blockers from the register (generated).** 2 of the 2 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ## Masterpiece Conformance
 
@@ -470,7 +488,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 - **Production signals:** answer_save_gap, attempt_deadline_conflict and quiz_submission_indeterminate_age.
 - **Recovery control:** Recover last durable answers, reconcile the exact attempt and route explicit technical/accommodation review without silently pausing or extending timing.
 - **Verification statement (plan):** Change device clock, kill/restart during saves, disconnect at deadline and resend submission; assert authoritative elapsed time, versioned answers, one final attempt and policy-gated score/explanation disclosure.
-- **Detected:** the signals above plus the D5 acceptance cases (`backend/src/common/graph-lms-quiz-journey-acceptance.spec.ts`). **Contained:** release-profile gating and the ADR-007 kill switch deny the operation at the server; disabled routes answer 403/404. **Reversed:** remove the operation from the profile; retained records are never dropped; compensating records (supersession, correction) repair state without rewriting history.
+- **Detected:** the signals above plus the D5 acceptance cases (`backend/src/common/graph-lms-quiz-journey-acceptance.spec.ts`). **Contained:** release-profile gating and the ADR-007 kill switch deny the operation at the server; disabled routes answer the single registered disabled-operation response (`RELEASE.OPERATION.DISABLED`, feature 53 OPEN O-53-4; today `503 RELEASE_AUTHORITY_UNAVAILABLE`). **Reversed:** remove the operation from the profile; retained records are never dropped; compensating records (supersession, correction) repair state without rewriting history.
 
 **3. Completion path.**
 - **IMPLEMENTED:** D2 policy-input boundary, D3 server primitives and D4 journey code merged through a PR to `dev`.
@@ -479,3 +497,5 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 - **RELEASE-READY:** not claimable for `FIRST_SCHOOL_PORTAL_V1` (rows not listed). It becomes possible only when a later release profile lists the rows and the artifact, migration, configuration, recovery, security and operational evidence for that profile are ready.
 - **PRODUCTION-COMPLETE:** only after deployment of such a profile, with the critical journey and the signals above healthy through the observation window and follow-ups owned.
 - **FIXED-NOT-LIVE until then, with named owner actions:** (a) the owner signs the profile receipts and approves a later profile that lists these rows; (b) the school names the actors and policy values it owns (LB-04, LB-07); (c) counsel approves the privacy, consent and retention values (LB-08); (d) where a file or provider is involved, the owner decisions OWNER-FILE-001 / OWNER-PROVIDER-001 are reopened for that profile. Nothing here is called deployed or closed before those actions.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

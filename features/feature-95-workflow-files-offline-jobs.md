@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Every job, outbox row and scheduled effect is committed with its owning transition, claimed by exactly one worker through a compare-and-set lease that expires and recovers, and run under a versioned schedule policy, so Vercel cron is only a trigger and no process-local queue or universal clock time carries correctness.
 **Graph tasks:** PRODUCT-D1-BPB-WORKFLOW-FILES-OFFLINE-JOBS (spec) · PRODUCT-D2..D5-BPB-WORKFLOW-FILES-OFFLINE-JOBS (implementation)
-**Depends on:** [feature-94](feature-94-workflow-contract.md) (transition contract, intent/effect identifiers); BPA-DURABLE-PROCESS and BPA-DOMAIN-PERSISTENCE (shared persistence and outbox primitives, other lanes). Consumers: BPB-API-FILE-ISSUANCE and BPA-OFFLINE-RECOVERY (file and offline lifecycles), BPB-API-SYNC, BPA-OFFLINE-BOUNDARIES.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); [feature-52](feature-52-api-cohort-export.md) `PRODUCT-D3-BPB-API-COHORT-EXPORT` (before this feature's D4/D5); [feature-57](feature-57-api-sync.md) `PRODUCT-D3-BPB-API-SYNC` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [feature-94](feature-94-workflow-contract.md) (transition contract, intent/effect identifiers); BPA-DURABLE-PROCESS and BPA-DOMAIN-PERSISTENCE (shared persistence and outbox primitives, other lanes). Consumers: BPB-API-FILE-ISSUANCE and BPA-OFFLINE-RECOVERY (file and offline lifecycles), BPB-API-SYNC, BPA-OFFLINE-BOUNDARIES.
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0485-001`, `BP-BLUEPRINT-0486-001`, `BP-IDENTIFIER-CONTRACT-001`, `BP-RELEASE-AC-001`, `BP-FILE-CLEANUP-001`, `BP-OFFLINE-*` rows; BLUEPRINT.md sections 17.8, 17.9 and 17.10; ADR-002 (Vercel backend), ADR-003 (durable realtime on Vercel), ADR-007 (cross-instance fencing); owner decisions OWNER-FILE-001, OWNER-UX-001 / LB-18 (online-only portal), OWNER-OPS-001, OWNER-API-001; `INV-VERIFY-013`.
 
 ---
@@ -50,6 +50,16 @@
 - **FR-008** (`BP-BLUEPRINT-0486-001`): Each logical fire time (policy id + policy version + tenant/scope + logical instant) MUST map to at most one run through a unique key, so overlapping triggers, daylight-saving repeats and calendar changes cannot duplicate an effect; a nonexistent local time (spring forward) and a repeated local time (fall back) MUST follow the declared rule.
 - **FR-009** (`BP-BLUEPRINT-0486-001`): Fairness MUST bound starvation: a tenant with a large backlog consumes at most its declared share of a run's maximum work, and a job waiting longer than its declared bound is surfaced as an alert; disable MUST stop new fires immediately, drain in-flight leases deterministically, and be reversible by a new policy version (rollback).
 - **FR-010** (`BP-BLUEPRINT-0486-001`): Policy changes MUST be append-only versions with an effective instant and reason; every run records the policy version it executed under, and changing a policy never rewrites a past run.
+- **FR-011** (`BP-BLUEPRINT-0485-001`): Every job read surface (`GET /queues/status`, `GET /queues/jobs/:jobId/result`, the operator job list) MUST authorize by catalogued capability plus explicit tenant and leaf-school (`organization_id`) predicates and, for a job result, the requesting principal or a capability over the job's resource (RBAC.md: a role label alone never creates authority); MUST carry an application rate limit with a shared, atomic counter across Vercel instances and an explicit fail-closed outcome (SECURITY_SPEC 1.2), so `@SkipThrottle()` on any job read surface is a defect; and MUST return `last_error` only as a registered error code and reason class, never raw provider text, payload fragments or identifiers of another principal.
+- **FR-012** (`BP-BLUEPRINT-0485-001`): Completed, failed, blocked and cancelled job rows and their payloads MUST be purged by a bounded, lease-fenced retention job after a declared, versioned retention period per queue; the purge MUST NOT delete a row that is `pending`/`processing` or still referenced by an unreconciled effect, and MUST itself be idempotent and observable (`job_purged_total{queue}`).
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0485-001`, `BP-BLUEPRINT-0486-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -113,17 +123,21 @@ Jobs are driven by internal trigger routes (excluded from the public OpenAPI sur
 
 | Method | Endpoint | Auth / predicate | DTO and response | Errors, idempotency, limits |
 |--------|----------|------------------|------------------|-----------------------------|
-| `GET` | `/api/v1/internal/jobs/drain` | Cron secret bearer; profile gate; global class | Drains within a time and work budget (`JOB_DRAIN_BUDGET_MS`, batch size) and returns counts; never accepts queue/tenant parameters | Concurrent invocations safe (lease CAS); 401/403 generic; not idempotent in effect but each job at most once |
-| `GET` | `/api/v1/internal/cron/*` (payment-cleanup, subscription-lifecycle, file-purge, event-feed-retention) | Cron secret; denied unless the row is enabled in the active profile | Each acts only through jobs/policies; returns counts | In FIRST_SCHOOL_PORTAL_V1 only operations in list A may run; others answer a denied result before any claim |
-| `GET` | `/api/v1/platform/job-schedules` (proposed) | Platform operator; control-plane class; no school-content capability | Paged (<= 100) list of policy versions and last runs | Typed errors; read NONE-effect |
-| `POST` | `/api/v1/platform/job-schedules/:id/versions` (proposed) | Platform operator; step-up where the profile requires it | Body: `intent_id`, `base_version`, policy fields, `reason`; creates a new version | 409 on stale base; idempotent by `intent_id`; validated DTO (IANA timezone, bounded numbers) |
-| `POST` | `/api/v1/platform/job-schedules/:id/disable` (proposed) | Platform operator | Body: `intent_id`, `base_version`, `reason`; effect ZERO_OR_ONE | Idempotent; drains in-flight work; audit event |
-| `GET` | `/api/v1/queues/status` (existing queue-status surface) | Existing authorization; school roles see own tenant only | Counts by status for the caller's tenant | No cross-tenant counts; <= 100 rows |
+| `GET` | `/internal/jobs/drain` | Cron secret bearer; profile gate; global class | Drains within a time and work budget (`JOB_DRAIN_BUDGET_MS`, batch size) and returns counts; never accepts queue/tenant parameters | Concurrent invocations safe (lease CAS); 401/403 generic; not idempotent in effect but each job at most once |
+| `GET` | `/internal/cron/*` (payment-cleanup, subscription-lifecycle, file-purge, event-feed-retention) | Cron secret; denied unless the row is enabled in the active profile | Each acts only through jobs/policies; returns counts | In FIRST_SCHOOL_PORTAL_V1 only operations in list A may run; others answer a denied result before any claim |
+| `GET` | `/platform/job-schedules` (proposed) | Platform operator; control-plane class; no school-content capability | Paged (<= 100) list of policy versions and last runs | Typed errors; read NONE-effect |
+| `POST` | `/platform/job-schedules/:id/versions` (proposed) | Platform operator; step-up where the profile requires it | Body: `intent_id`, `base_version`, policy fields, `reason`; creates a new version | 409 on stale base; idempotent by `intent_id`; validated DTO (IANA timezone, bounded numbers) |
+| `POST` | `/platform/job-schedules/:id/disable` (proposed) | Platform operator | Body: `intent_id`, `base_version`, `reason`; effect ZERO_OR_ONE | Idempotent; drains in-flight work; audit event |
+| `GET` | `/queues/status` (existing `QueueStatusController`) | Today `@Roles(ADMIN, OWNER, PLATFORM_ADMIN)` + `organizationScope`; target: capability + tenant + leaf-school predicate (FR-011); platform operator sees control-plane counts only | Counts by status for the caller's scope; last errors as registered code + reason class only | No cross-tenant counts; <= 100 rows; must drop `@SkipThrottle()` and carry a shared-counter rate limit (FR-011) |
+| `GET` | `/queues/jobs/:jobId/result` (existing `JobResultController`, report-card delivery) | Today `@Roles(TEACHER, ADMIN, SCHOOL_ADMIN, PRINCIPAL, DEPUTY_ACADEMICS, DIRECTOR_OF_STUDIES)`, `tenant_id` predicate in `JobResultService` plus `assertReportCardClassAccess` on the persisted class; target: capability-based (FR-011) with the class check kept | `ParseUUIDPipe` id; status + manifest when completed | 404 identical for "absent" and "other tenant/class" (no existence oracle); rate-limited; never returns another principal's payload |
 
 **Current-state delta (verified in the live repo):** `JobDrainService.claim` selects due rows with `FOR UPDATE SKIP LOCKED` and flips them to `processing` with `locked_at = now()`, but `persistJobCompletion` and `handleFailure` update by `where: { id }` only (no lease predicate), and `JobReaperService.reclaimOrphaned` resets rows by `locked_at < cutoff`; `job_queue` has no lease token, `bulk_import_jobs` already has an `owner_token` (the pattern to generalize). `backend/vercel.json` lists crons for drain (every minute), payment-cleanup, subscription-lifecycle (hourly), file-purge (daily) and event-feed-retention (hourly), and `JOB_DRAIN_BUDGET_MS` defaults to 50 s with batch 50.
 **Error codes (extend registry):** `JOB.LEASE.LOST`, `JOB.GATE.BLOCKED`, `SCHEDULE.POLICY.STALE_VERSION`, `SCHEDULE.POLICY.INVALID_TIMEZONE` plus feature 94 codes.
+**Audit delta (independent review 2026-10-09, read from the live repo):** `queue-status.controller.ts` is decorated `@SkipThrottle()` (no application rate limit on a tenant-data read); `job-result.controller.ts` (`GET queues/jobs/:jobId/result`) was missing from this table and authorizes by role labels; both are brought under FR-011. **Rate limits for the proposed `/platform/job-schedules*` routes:** each route declares its own limiter keyed on the verified operator principal (shared atomic counter, fail-closed on counter-store failure, `429` with the registered retry semantics); numeric values are profile evidence per SECURITY_SPEC 1.2, not invented here. **DTO validation:** every body uses a whitelisted `forbidNonWhitelisted` class-validator DTO; `timezone` validated against the IANA zone list, `max_work` and budgets bounded integers, `reason` 1..500 characters, `intent_id`/`base_version` UUID/integer.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -135,6 +149,8 @@ Jobs are driven by internal trigger routes (excluded from the public OpenAPI sur
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 `job_queue` (existing, expand): add `lease_token uuid`, `lease_expires_at timestamptz`, `claimed_by text`, `dedupe_key text`, `effect_id uuid`, `gate_state text`, `organization_id uuid`; allowed `status` values extended with `blocked|cancelled`; partial unique index on `(queue, dedupe_key) where dedupe_key is not null`; index `(status, lease_expires_at)`. `tenant_id` remains nullable only for catalogued global jobs; a check constraint ties global queues to a closed list. RLS stays enabled with no browser grants.
 `job_schedule_policies` (new, append-only): `id`, `policy_key`, `version`, `timezone text` (IANA), `calendar_ref`, `misfire_rule`, `overlap_rule`, `max_work int`, `fairness_rule`, `enabled bool`, `effective_at timestamptz`, `reason`, `supersedes uuid`, `created_by`; unique `(policy_key, version)`; no UPDATE/DELETE grant.
@@ -158,9 +174,9 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 
 - **Budgets:** each trigger invocation is bounded by a time budget and a work budget (defaults are configuration, currently 50 s and batch 50 in code, to be re-measured against the 300 s function limit); claim latency and lease-extension overhead are measured as profile evidence.
 - **Scale:** school profile limits (1,500 enrolments, 150 staff, one tenant) imply low job volume; design target is thousands of pending rows with linear claim cost via `(status, run_after)` and `(status, lease_expires_at)` indexes.
-- **Availability / RPO-RTO:** a crashed worker is recovered within the lease bound; no acknowledged transition is lost (RPO = database); trigger loss delays but does not lose work. Targets from OWNER-OPS-001 (RTO 4 h, RPO 24 h) are stated as targets, not guarantees.
+- **Availability / RPO-RTO:** a crashed worker is recovered within the lease bound; no acknowledged transition is lost (RPO = database); trigger loss delays but does not lose work. Targets from OWNER-OPS-001 (RTO 4 h, RPO 24 h) are stated as targets, not guarantees. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - **Localisation:** schedules use IANA timezones and school calendars (LB-04); no locale-specific text in the job layer.
-- **Data retention:** completed job rows retained for the debugging window then purged by a bounded job; schedule policy versions and runs retained as audit records.
+- **Data retention:** completed/failed/blocked/cancelled job rows are purged after the per-queue retention period (FR-012; recommended default in OPEN question 4: 30 days completed, 90 days failed/blocked/cancelled); schedule policy versions and runs retained as audit records under LB-08.
 - **Accessibility:** n/a for the job layer; operator screens meet WCAG 2.2 AA.
 
 ---
@@ -169,7 +185,7 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 
 - **Logs:** structured, redacted: `job_id`, `queue`, `attempt`, `lease_token_hash` (prefix only), `outcome`, `policy_key@version`; never payloads.
 - **Metrics:** `job_claim_total`, `job_lease_lost_total`, `job_reclaimed_total`, `job_blocked_total{gate}`, `job_age_seconds{queue}`, `schedule_run_total{policy,status}`, `schedule_skipped_total{reason}`, `schedule_lag_seconds`, per-tenant fair-share usage.
-- **Alerts / SLO:** oldest pending job age above the declared bound, reclaim rate spike, repeated lease loss for one job, schedule lag; thresholds from measurement (OWNER-OPS-001); each alert names an owner and runbook.
+- **Alerts / SLO:** oldest pending job age above the declared bound, reclaim rate spike, repeated lease loss for one job, schedule lag, purge backlog; final thresholds come from measurement (OWNER-OPS-001) and until then the recommended starting thresholds in OPEN question 5 apply (they are falsifiable: each alert has a synthetic-fault test that must fire it in staging); each alert names an owner and runbook. **Release-gate signal:** for the observation window, `job_effect_duplicate_total` (effect ids seen twice by the reconciler) MUST equal 0 and `job_lost_total` (transition committed without its job, detected by the outbox consistency check) MUST equal 0.
 - **Audit events:** written with the transition; `schedule.*` events are control-plane facts.
 - **Runbooks:** "stuck processing job", "lease storms / double-run suspicion" (check effect ids), "disable a schedule", "DST/calendar change rehearsal", "drain budget exceeded".
 - **Support tooling:** operator can list jobs by status/queue (control-plane facts only) and requeue a `blocked` job after the gate reopens; no payload viewing.
@@ -190,7 +206,6 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 | Backlog exceeds budget | Run stops at bound | Operator sees remaining count | Next trigger continues; fair-share prevents starvation |
 | Revoked authority for the enqueuing actor | Authority recheck at effect | Job Blocked/denied | No effect without current authority; reason class logged |
 
-
 ---
 
 ## Rollout, Migration & Feature Flags
@@ -210,6 +225,9 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 - **Risk: the feature name suggests files/offline are delivered here** - they are not; Out of Scope links the owners to avoid false completeness claims.
 - **OPEN question 1:** lease durations and heartbeat cadence per queue - owner: engineering lead, evidence from measurement (LB-33); decision id OWNER-OPS-001 targets (DECIDED as targets, per-queue values open).
 - **OPEN question 2:** which misfire rule applies to each recurring job (skip vs bounded catch-up) - owner: product/operations; decision id OWNER-OPS-001-JOURNEYS (journeys decided, per-job misfire rule not).
+- **OPEN question 3:** whether the role-label authorization on `queues/status` and `queues/jobs/:jobId/result` is migrated to catalogued capabilities inside this feature or under BPA-PRINCIPAL-CAPABILITIES - owner: engineering lead; recommended default: this feature adds the tenant + school predicates, rate limit and redaction now (FR-011) and consumes the capability ids from BPA-PRINCIPAL-CAPABILITIES when they exist.
+- **OPEN question 4:** per-queue job-row retention periods - owner: accountable owner under LB-08 (OWNER-LEGAL-001); recommended default: 30 days for `completed`, 90 days for `failed|blocked|cancelled`, payloads nulled at completion where the result is no longer needed.
+- **OPEN question 5:** starting alert thresholds before measurement - owner: operations (OWNER-OPS-001); recommended defaults: oldest `pending` age > 10 min on the drain queue (trigger is every minute), the same job losing its lease 3 times within 1 h, schedule lag > 2x the policy interval, any `job_effect_duplicate_total` increment (page immediately).
 
 - **OPEN question (write boundary):** the declared D3-D5 write ceilings of this feature cover only `backend/src/files`, `backend/src/offline` and `backend/src/queues`, plus the D2/D5 spec files named in `new_paths`. No task in `PRODUCT_DEVELOPMENT_TASKS.json` or `PRODUCT_TASK_BOUNDARIES.json` lists `supabase/migrations/**` or `backend/prisma/schema.prisma`, and generated contract files are tracked separately (`GENERATED_CONTRACT_PATHS.json`). The tables, columns and routes proposed in this spec (`job_queue` lease columns, `job_schedule_policies`, `job_schedule_runs`, the `/platform/job-schedules` routes) therefore cannot be delivered inside the current boundary. Before D3 starts the engineering lead must either widen the ceiling or add a migration task for this feature, or reduce the data model to what the ceiling permits. Owner: engineering lead (graph lane); no owner-decision id exists (this is a boundary revision, not a queue item).
 
@@ -228,7 +246,6 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 | Security | wrong tenant / school / resource, stale or revoked authority, role-label-only claims, replay with changed payload, PII-in-logs scan | negative cases inside the D3/D4/D5 specs | `INV-AUTHZ-*` and `INV-VERIFY-*` clauses; semgrep ratchet |
 
 **Mandatory gates before any "fixed" claim:** `docker info` first (a dead daemon gives a false green), then `node scripts/canonical-backend-verification.mjs run` and, immediately before reporting, `node scripts/canonical-backend-verification.mjs check`; `bash scripts/ci-local-gates.sh` (includes the `tsc` gate, which matters because ts-jest is transpile-only); lint with zero warnings; god-file caps (service <= 200, controller <= 150, portal src <= 300, flutter lib <= 200 lines); `bash scripts/semgrep-invariants-ratchet.sh` (count may not exceed `.semgrep-baseline`); `node scripts/check-migration-only-ddl.mjs` for migrations; the mutation proof (revert, watch fail, restore, watch pass) is the conformance proof for each controlling guard.
-
 
 ---
 
@@ -273,7 +290,7 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 - **Microcopy rules:** plain language, say what happened and what to do next, no internal ids or stack text, no blame; error text maps from the registered error code; destructive actions state their consequence before confirm.
 - **Localisation / RTL:** strings externalised; English only in FIRST_SCHOOL_PORTAL_V1; layout uses logical properties so right-to-left scripts and long, multi-part names do not break; dates, numbers and currency formatted per locale from exact values.
 - **Responsive / low bandwidth:** works at phone width with a 16px gutter and no horizontal page scroll; lists paged (<= 100); no large images; skeletons instead of spinners that block; data cost per screen measured on the reference constrained network.
-- **WCAG 2.2 AA checks and how tested:** keyboard-only path through every action (Playwright/Vitest user-event), visible focus, focus return after dialogs, programmatic names and roles for icon buttons, status/error announced via live regions, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 24px (44px on native), no motion-only cues; automated axe pass in the component tests plus a manual screen-reader pass recorded in the PR.
+- **WCAG 2.2 AA checks and how tested:** keyboard-only path through every action (Playwright/Vitest user-event), visible focus, focus return after dialogs, programmatic names and roles for icon buttons, status/error announced via live regions, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), no motion-only cues; automated axe pass in the component tests plus a manual screen-reader pass recorded in the PR.
 
 ---
 
@@ -316,7 +333,6 @@ BLUEPRINT.md section 17.10 (Jobs, events and schedules) is the source for both r
 | BR-03 | 3913-3919: workers "atomically claim with lease/CAS" | Code claims by status flip and finishes by id only | Resolved by FR-002 and the migration plan; this is an implementation gap, not a spec conflict. |
 | BR-04 | 3913-3919 / 3880-3910: files and offline jobs in the chapter | OWNER-FILE-001 and LB-18: no private file operations and no offline portion in release 1 | Resolved as scoping: the file and offline consumers stay disabled in FIRST_SCHOOL_PORTAL_V1; this feature ships only generic job primitives. Decision ids: OWNER-FILE-001, OWNER-UX-001 (DECIDED). |
 | BR-05 | 3913-3919: "recheck profile/authorization/entitlement/provider gates before effect" | ADR-007 (PROPOSED) supplies the signed profile decision; today only blanket containment exists | OPEN: the profile gate is implemented against the interface only; the real signed-decision recheck waits for ADR-007 acceptance. Decision ids: ADR-007 amendments A1-A7 and LB-10 D10-1..9 (decided under the owner delegation of 2026-10-07 but not owner-ratified: TRUST-R1/R2 receipts pending; ADR-007 stays PROPOSED). |
-
 
 ---
 
@@ -395,7 +411,7 @@ Run the canonical backend verification (`docker info` first, then `node scripts/
 Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint Reconciliation stays unimplemented (the operation stays absent or denied at the server) until its decision id is DECIDED.
 ```
 
-**Reference updates for this feature:** `features/reference/api.md` (internal trigger and schedule routes, error codes), `features/reference/data-model.md` (`job_queue` lease columns, `job_schedule_policies`, `job_schedule_runs`), `features/reference/behavior.md` (lease and schedule semantics).
+**Reference updates for this feature** (existing reference homes only; there is no `features/reference/` directory and the series does not create one, cross-spec convention in `features/README.md`): `backend/openapi.json` and the generated TypeScript/Dart projections (regenerated through the pinned scripts, never hand-edited) (internal trigger and schedule routes, error codes), `docs/database-schema.md` (`job_queue` lease columns, `job_schedule_policies`, `job_schedule_runs`), the behaviour rules kept in this file (lease and schedule semantics).
 
 ---
 
@@ -403,7 +419,7 @@ Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint R
 
 - [ ] every anchor in the Test Coverage Map and `features/anchors/BPB-WORKFLOW-FILES-OFFLINE-JOBS.json` implemented and passing in its canonical check (JEST via the canonical backend verification; VITEST/PLAYWRIGHT/DART as named)
 - [ ] Backend, portal and native work implemented per this spec (every **FR-00N** satisfied); success criteria **SC-00N** met
-- [ ] migrations applied and reversible (`supabase/migrations/YYYYMMDDHHMMSS_description.sql`, RLS enabled, `tenant_id` on tenant-scoped tables); OpenAPI (`backend/openapi.json`) and generated TypeScript/Dart clients regenerated and freshness-checked
+- [ ] migrations applied and reversible (`supabase/migrations/<timestamp>_job_leases_and_schedules.sql`, new, named per the `YYYYMMDDHHMMSS_description.sql` rule; RLS enabled, `tenant_id` on tenant-scoped tables; only after the write-boundary OPEN item is resolved); OpenAPI (`backend/openapi.json`) and generated TypeScript/Dart clients regenerated and freshness-checked
 - [ ] isolation / authorization negative tests pass (wrong tenant, wrong school, wrong resource, stale or revoked authority, role-label-only claim)
 - [ ] UX states (loading, empty, error, offline or online-only, denied, conflict, stale) and accessibility (WCAG 2.2 AA) verified for every enabled screen; list pages capped at 100 rows
 - [ ] each mutation of the listed transitions proven by the mutation drill: remove one controlling guard, watch the named anchor fail, restore, watch it pass
@@ -411,6 +427,8 @@ Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint R
 - [ ] graph product completion recorded for D2..D5; release-profile status updated (see Release Status); no release claim made beyond that status
 - [ ] mutation drill: remove the lease predicate from complete/fail, watch `BP-BLUEPRINT-0485-AC-001` anchors fail, restore, watch pass
 - [ ] DST and calendar-change rehearsal executed on staging and the run keys inspected
+- [ ] `@SkipThrottle()` removed from every job read surface and a rate-limit negative test (burst beyond the limit returns `429`, counter shared across two app instances) passes; cross-tenant and cross-school `jobId` probes on `queues/jobs/:jobId/result` return the same `404` as an absent id
+- [ ] retention purge job proven: a `pending`/`processing` or unreconciled row is never purged; mutation drill removes the status predicate and the anchor fails
 
 ---
 
@@ -431,6 +449,7 @@ Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint R
 - Waiting on owner decisions: PROFILE-R1/R2 receipts, ADR-007 acceptance for signed-decision recheck, OWNER-OPS-001 targets per queue, LB-09 operation ids.
 - Post-launch: file cleanup/scan schedules, native offline sync workers, provider reconciliation schedules.
 
+**Activation blockers from the register (generated).** 2 of the 2 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -480,3 +499,5 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 - Decide whether disabled-row cron routes are removed from `vercel.json` or denied in code for the controlled release - owner: engineering lead with the profile owner.
 - Raise a file-scanner and file-policy decision before any file job is enabled - owner: product + security (OWNER-FILE-001 successor).
 - Accept ADR-007 for the signed-decision recheck in the pre-effect gate - owner: accountable owner.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** An alumni event is a versioned record with an unambiguous school-local time and a validated place; its audience is derived on the server, its capacity is held per participant with idempotent reservations that keep history, check-in and attendance are separate from registration, and fees and accommodations come from their own authorities.
 **Graph tasks:** PRODUCT-D1-BPB-ALUMNI-EVENT-MODEL (spec) · PRODUCT-D2..D5-BPB-ALUMNI-EVENT-MODEL (implementation)
-**Depends on:** BPB-ALUMNI-PROFILE-CONSENT (alumni identity, consent per purpose and channel); BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION (event publication, invitations, media, survey and thank-you authority built on this model); finance operations BP-FIN-MANUAL-SETTLEMENT-001 and BP-FIN-CORRECTION-001 (exact-money obligation and waiver; BPA-FINANCE-COLLECTION); BPA-LOCALE-POLICY (school timezone and calendar); BPA-TENANT-ISOLATION; BPA-DURABLE-PROCESS (hold expiry jobs).
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): BPB-ALUMNI-PROFILE-CONSENT (alumni identity, consent per purpose and channel); BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION (event publication, invitations, media, survey and thank-you authority built on this model); finance operations BP-FIN-MANUAL-SETTLEMENT-001 and BP-FIN-CORRECTION-001 (exact-money obligation and waiver; BPA-FINANCE-COLLECTION); BPA-LOCALE-POLICY (school timezone and calendar); BPA-TENANT-ISOLATION; BPA-DURABLE-PROCESS (hold expiry jobs).
 **Related:** PRODUCT_SPEC requirements BP-BLUEPRINT-0700-001 to BP-BLUEPRINT-0707-001 (BLUEPRINT.md sections 24.2 `alumni_events` and `alumni_event_registrations`, 24.3 Alumni Event Workflow; candidates BP-CAND-0700 to BP-CAND-0707 and BP-CAND-0712); ADR-003 (durable events), ADR-005, ADR-006, ADR-007; owner decisions LB-04, LB-05, LB-07-COMMS (OWNER-EVENT-001: events and the event feed stay disabled in V1), OWNER-PROVIDER-001, LB-08; release profile FIRST_SCHOOL_PORTAL_V1 (BP-EVENT-FEED-READ-001 in list C; no alumni row in list A).
 
 ---
@@ -95,6 +95,50 @@
 - **FR-010** (BP-BLUEPRINT-0705-001): Each guest MUST be an individual reservation record with only the minimum identity and the current consent or safeguarding evidence; capacity MUST be consumed per participant. A guest count is a projection only, and cancelling one guest releases only that reservation. *Verified by:* BP-BLUEPRINT-0705-AC-001.
 - **FR-011** (BP-BLUEPRINT-0706-001): Fee clearance MUST be derived from the exact finance authority (no copied payment status). Accommodation or dietary information MUST be a separately authorized sensitive-data decision exposed to ordinary event staff only as the minimum operational adjustment, never the protected dietary or medical basis. *Verified by:* BP-BLUEPRINT-0706-AC-001.
 
+### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
+
+PRODUCT_SPEC section 6 makes each `BP-GLOBAL-AC-0NN` cell of `PRODUCT_REQUIREMENT_REGISTER.csv` binding per requirement: `APPLIES` (A) creates an evidence obligation that this feature MUST discharge for that requirement, and `PENDING` (P) blocks approval and activation of the named profile until a competent decision settles applicability. This file asserts no `N/A`; a bare "where applicable" is not traceability (`BP-GLOBAL-AC-013`). Cells are copied from the register and MUST be re-copied if the register changes through a governed rebind.
+
+| Requirement | Kind | Profile | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 012 | 013 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `BP-BLUEPRINT-0700-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0701-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0702-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0703-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0704-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0705-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0706-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BLUEPRINT-0707-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+
+Where each criterion is discharged in this file (the evidence for every A cell is the named section plus its Test Coverage Map anchors; a requirement is not VERIFIED while any of its A cells lacks evidence):
+
+| Criterion | Discharged in |
+|---|---|
+| `BP-GLOBAL-AC-001` | API Requirements; Acceptance Criteria |
+| `BP-GLOBAL-AC-002` | API Requirements (DTO validation, bounds); Security, Privacy & Offline |
+| `BP-GLOBAL-AC-003` | Data Ownership & Isolation; Testing Strategy (security row) |
+| `BP-GLOBAL-AC-004` | API Requirements (idempotency); Failure Modes & Recovery |
+| `BP-GLOBAL-AC-005` | Security, Privacy & Offline (offline boundary); Screen Requirements |
+| `BP-GLOBAL-AC-006` | Non-Functional Requirements (localisation); Data Model Requirements |
+| `BP-GLOBAL-AC-007` | Security, Privacy & Offline; Compliance & Data Governance |
+| `BP-GLOBAL-AC-008` | UX Content, Design System & Accessibility |
+| `BP-GLOBAL-AC-009` | UX Content, Design System & Accessibility (localisation); Non-Functional Requirements |
+| `BP-GLOBAL-AC-010` | Rollout, Migration & Feature Flags |
+| `BP-GLOBAL-AC-011` | Observability & Operations |
+| `BP-GLOBAL-AC-012` | Testing Strategy & Quality Gates (mutation proof) |
+| `BP-GLOBAL-AC-013` | this table |
+
+PENDING cells (`BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012`) are recorded as an OPEN item in Dependencies, Risks & Open Questions; no profile may activate an atomic requirement of this feature while one of its cells is PENDING, and a control prerequisite with a PENDING cell cannot be cited as satisfied by any dependent row being activated. PENDING never relaxes implementation: every section named above is still built and tested to its strictest reading, so the evidence exists when the cell is settled.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0700-001`, `BP-BLUEPRINT-0703-001`, `BP-BLUEPRINT-0705-001`, `BP-BLUEPRINT-0707-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0701-001`, `BP-BLUEPRINT-0702-001`, `BP-BLUEPRINT-0704-001`, `BP-BLUEPRINT-0706-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -180,10 +224,21 @@ NestJS operations with class-validator DTOs (`forbidNonWhitelisted`), Swagger de
 | `POST` | `/alumni/check-ins/{id}/corrections` | Append correction; marks dependent attendance for reassessment | `intent_id` | `alumni.event.operate` |
 | `POST` | `/alumni/events/{id}/attendance-decisions` | Reasoned, versioned attendance decision from evidence | `intent_id`; CAS | `alumni.event.attendance` |
 | `GET` | `/alumni/events/{id}/operations-view` | Minimum registration/accommodation projection for operators | <= 100 per page | `alumni.event.operate` |
+| `POST` | `/alumni/registration-policies` (+ `/{id}/versions`) | Create or version a registration/capacity policy (capacity, window, waitlist, hold minutes) from school-supplied values | `intent_id`; CAS on version | tenant + leaf + `alumni.event.policy.manage` |
+| `GET` | `/alumni/events/{id}/reservations` | Keyset-paged reservations with lifecycle state and nested individual guests (limit <= 100) | n/a | `alumni.event.operate` + exact event |
+| `GET` | `/alumni/reservations/{id}/transitions` | Append-only transition history of one reservation | n/a | reservation owner or `alumni.event.operate` |
+| `POST` | `/alumni/reservations/{id}/guests/{gid}/cancel` | Cancel one guest; releases exactly one capacity unit and appends a transition | `intent_id` | reservation owner or operator |
+| `POST` | `/alumni/reservations/{id}/accommodation` | Record an accommodation/dietary adjustment: operational text in the normal partition, protected basis in the restricted partition | `intent_id` | reservation owner, or operator holding `alumni.event.accommodation.record` |
+| `GET` | `/alumni/reservations/{id}/accommodation-basis` | Read the protected basis; every read audited (`alumni.accommodation.read`) | n/a | restricted-partition capability only; otherwise 404 |
+| `POST` | `/alumni/event-locations/validate` | Validate an external location into a `location_ref_id` (validation method is OPEN (d)) | `intent_id` | `alumni.event.create` |
 
 Error contract: 400 validation (unknown field such as `audience`, `meeting_url`, `paid`), 401, 404 (cross-scope), 409 (stale version, duplicate active transition), 422 (ambiguous local time, unvalidated location, missing policy, capacity), 429. A replayed `intent_id` with different content is a 409 conflict. `POST /alumni/registrations/:id/attend` is removed.
 
----
+**Rate-limit contract (SECURITY_SPEC 1.2; applies to every operation above).** Limits are keyed by the verified principal, `tenant_id` and `catalogue_operation_id` (anonymous or pre-principal routes by normalized trusted-proxy IP plus route), never by the caller-controlled `X-BrightPath-Surface` header. Counters are atomic and shared across Vercel instances; a counter-store failure fails closed with `503` and never resets a caller to zero. An exceeded limit answers `429` with `Retry-After` and the shared error envelope, and its body never reveals whether an account, case or resource exists. Numeric values stated in this file are provisional planning values; the enforced numbers are the ones LB-34 calibrates for a school behind one shared NAT and records in the release profile, and a load/abuse test MUST show legitimate catch-up succeeds while one actor cannot exhaust another actor's budget. Each `429` increments a per-operation counter (no identifiers in labels).
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -194,11 +249,14 @@ Portal (MUI v7) for staff roles only; alumni-facing registration is a later prof
 - **Check-in**: scanner/manual list with evidence entries; attendance decision panel is a separate step with reason; "Corrected" badge with link to original evidence.
 - **Operator view**: minimum projection (counts, fee clearance read from finance, operational accommodation text) with no protected basis.
 - **States**: loading, empty (truthful cause), error (distinct from empty), denied (route absent), stale/offline (connected-only message; nothing cached), conflict (409 shows both versions), indeterminate (status/reconcile, no repeat button), expired window.
-- **Accessibility**: WCAG 2.2 AA; time controls keyboard-operable with text equivalents; status text plus icon; 48 px targets; focus restoration; no colour-only capacity signal. Existing `EventAttendeesPage` is reused for the operator list.
+- **Accessibility**: WCAG 2.2 AA; time controls keyboard-operable with text equivalents; status text plus icon; 48 px targets; focus restoration; no colour-only capacity signal.
+- **Operator list host.** `apps/portal/src/pages/events/EventAttendeesPage.tsx` (the declared D4 host) today reads school-calendar events (`/calendar/events` through `@/lib/api/events`) and offers a direct mark-attendance action. For alumni events it MUST read only the alumni operations above through `@brightpath/shared/api`, MUST NOT expose mark-attendance from a registration (check-in and attendance decision are separate steps), and MUST NOT change calendar-event behaviour (its existing tests stay green). Whether the alumni operator list moves to its own alumni page is an OPEN item below.
 
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Migration `supabase/migrations/YYYYMMDDHHMMSS_alumni_event_model.sql` (reversible; RLS on; `tenant_id` + leaf `organization_id`; composite same-tenant FKs; timestamps `timestamptz` from the server clock; school-local intervals as local date/time columns plus zone and rule version).
 
@@ -206,8 +264,8 @@ Migration `supabase/migrations/YYYYMMDDHHMMSS_alumni_event_model.sql` (reversibl
 |-------|-------------|-------------|
 | `alumni_events` / `alumni_event_versions` | `event_id`, `version`, `local_start`, `local_end`, `timezone`, `calendar_version`, `start_utc`, `end_utc`, `location_ref_id`, `audience_rule_version_id`, `policy_version_id`, `fee_obligation_ref`, `provider_session_ref`, `state` | CHECK `end > start`; zone must be IANA; publish requires location validated and policy set; no payment, URL or password column |
 | `alumni_event_registration_policies` | `capacity`, `window_start`, `window_end`, `waitlist`, `hold_minutes`, `version` | school-supplied values; one active per scope |
-| `alumni_event_reservations` | `event_id`, `event_version`, `alumni_profile_id`, `state`, `receipt_id`, `operation_id`, `received_at_utc`, `received_local`, `source` | unique active (`tenant_id`, `event_id`, `event_version`, `alumni_profile_id`) via partial index; retained rows for history |
-| `alumni_event_reservation_transitions` | `reservation_id`, `from_state`, `to_state`, `operation_id`, `occurred_at`, `actor` | append-only; unique (`reservation_id`, `operation_id`) |
+| `alumni_event_reservations` | `event_id`, `event_version`, `alumni_profile_id`, `state`, `receipt_id`, `intent_id`, `received_at_utc`, `received_local`, `source` | unique active (`tenant_id`, `event_id`, `event_version`, `alumni_profile_id`) via partial index AND unique active (`tenant_id`, `organization_id`, `event_id`, `alumni_profile_id`) across versions, so publishing a new event version can never give one alumnus two active places; retained rows for history |
+| `alumni_event_reservation_transitions` | `reservation_id`, `from_state`, `to_state`, `intent_id`, `occurred_at`, `actor` | append-only; unique (`reservation_id`, `intent_id`) |
 | `alumni_event_guests` | `reservation_id`, `identity_minimum`, `consent_ref`, `safeguarding_ref`, `state` | one row per guest; capacity counted from rows |
 | `alumni_event_check_ins` / `_attendance_decisions` | `event_version`, `participant_id`, `actor_or_device`, `occurred_at`, `corrects_id`; `reason`, `version` | attendance decision references evidence; append-only |
 | `alumni_event_accommodations` | `reservation_id`, `operational_adjustment`, `restricted_basis_ref` | basis in restricted partition |
@@ -291,7 +349,11 @@ Legacy `alumni_events.event_date` (`@db.Date`) and `location` (free text) are mi
 - **Upstream.** BPB-ALUMNI-PROFILE-CONSENT, finance obligation/waiver operations, BPA-LOCALE-POLICY, BPA-DURABLE-PROCESS, ADR-007.
 - **Downstream.** BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION (publication, invitations, media, survey, thank-you), BPB-ALUMNI-JOBS-COMMUNITY (reminder channels), BPB-ALUMNI-OUTCOMES-INTERNATIONAL (attendance rates).
 - **Risks.** (1) Wrong local time published (mitigation: mandatory zone/rule version, DST resolver, version history); (2) capacity races (mitigation: serialization plus parallel test); (3) guest minors (mitigation: guests as individual reservations with safeguarding evidence; minor guests blocked until rules exist); (4) legacy attendance misread (mitigation: `LEGACY` marking).
-- **Open questions.** (a) Guest identity minimum and minor-guest rules: LB-08 legal matrix; (b) hold duration and waitlist policy: school policy values; (c) whether virtual events are ever enabled: owner, post-launch; (d) external-location validation method: owner.
+- **Open questions.** (a) Guest identity minimum and minor-guest rules: LB-08 legal matrix; due before any profile enabling guests; default: minor guests refused. (b) Hold duration and waitlist policy: school policy values (LB-07); due before enabling registration; default: no hold, no waitlist (refuse at capacity). (c) Whether virtual events are ever enabled: owner, post-launch; default: provider-session reference stays unset and rejected. (d) External-location validation method: owner; due before publish is enabled; default: school venue references only, external locations refused. (e) Behaviour of existing reservations when a new event version changes time, location or capacity: owner with school policy (LB-07); recommended default: reservations carry forward by an appended `VERSION_CARRIED` transition with a consented-channel notice, a capacity reduction never cancels confirmed places silently (excess goes to an operator reconciliation list), and the cross-version unique index holds throughout. (f) Operator-list host: graph owner; recommended default: add a dedicated alumni operator page under `apps/portal/src/pages/alumni/` through a governed `new_paths` rebind and keep `EventAttendeesPage` calendar-only; until then the constraints under Screen Requirements apply.
+
+**OPEN (global acceptance applicability):** the register holds PENDING cells for `BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012` on this feature's requirements (see Requirements, Global acceptance contract). Owner: product owner with the competent reviewer per PRODUCT_SPEC section 6. Recommended default: activate no atomic requirement of this feature, and cite no control prerequisite of it as satisfied for a dependent row, until each cell is APPLIES (with evidence) or `N/A:<decision-receipt-ref>`; never infer N/A from a feature being disabled. Due: before any profile proposes enabling a requirement of this feature.
+
+**OPEN (graph write scope):** `graph_scope_policy.py` admits a product change only when its path is in the task's exact `write_paths` ("proposal exceeds current graph-declared scope"), and those lists name existing files only. Outside them today: no anchor file declared by full path (every `new_paths` anchor file of this feature is already in its task write paths); `new_paths` also declares files that already exist in the repository (`apps/portal/src/tests/pages/alumni/AlumniDialogs.test.tsx`, `apps/portal/src/tests/pages/events/EventAttendeesPage.test.tsx`), which is inconsistent with "new" and must be corrected in the same rebind; every new implementation file named under Code Quality & Consistency that is not in a write path; and the `supabase/migrations/<timestamp>_*.sql` files the Data Model Requirements need (no D3 task of any feature declares a migration path). `new_paths` in `features/anchors/BPB-ALUMNI-EVENT-MODEL.json` satisfies `check_specs.py` but does not widen graph scope. Owner: graph owner. Recommended default: a governed GRAPH-TASKS rebind adds each exact path to the owning D2-D5 task before that task starts; until then the task cannot be marked IMPLEMENTED, and no criterion may be satisfied by putting its logic or test into an unrelated existing file. Due: before PRODUCT-D2-BPB-ALUMNI-EVENT-MODEL starts.
 
 ---
 
@@ -314,7 +376,7 @@ Legacy `alumni_events.event_date` (`@db.Date`) and `location` (free text) are mi
 - **Standards mapping.** OWASP ASVS (V4 access control, V8 data protection, V13 API) and OWASP API Security Top 10 (API1 object-level authorization, API3 property-level authorization, API5 function-level authorization, API6 sensitive business flows) are mapped per operation in the STRIDE table below.
 - **Static analysis.** Semgrep invariants in `.claude/semgrep/brightpath-invariants.yml` run as a ratchet (`scripts/semgrep-invariants-ratchet.sh`; `.semgrep-baseline` may never grow); new invariant checks are added there rather than as one-off scripts; the PreToolUse guards (`god-files-guard`, `guard-invariants`, `guard-dangerous-bash`) are not bypassed.
 - **Secrets.** Never in code, fixtures or logs; provider keys live only in the matching secret store with rotation owned by OPS-KEYS-001; supabase-js write results (`{ error }`, never thrown) are checked wherever loss would leave money, auth or entitlement state inconsistent.
-- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry.
+- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`).
 - **Least privilege.** Prisma connects as `service_role` and bypasses RLS, so every query carries explicit tenant, school and resource predicates; RLS is enabled on every new table as independent defence; clients make no direct Supabase business calls.
 | Threat (STRIDE) | Operation | Control | Test |
 |-----------------|-----------|---------|------|
@@ -572,6 +634,9 @@ Record the round in scripts/masterpiece/state.json with spec_clauses; never hand
 - [ ] graph product completion recorded; release-profile status updated
 - [ ] concurrency suite (50 parallel requests per event) and partial-unique-index proof pass
 - [ ] legacy attend-by-registration route and event hard delete removed and proved absent
+- [ ] cross-version uniqueness proved: publishing version 2 while an alumnus holds a version-1 place yields exactly one active place (mutation: drop the cross-version index and watch the anchor fail)
+- [ ] every operation in API Requirements (policy versioning, reservation list and history, per-guest cancel, accommodation record and audited basis read, location validation) has happy, denial (404 cross-scope), replay and pagination tests; calendar-event behaviour of `EventAttendeesPage` unchanged
+- [ ] `bash scripts/ci-local-gates.sh` green and the canonical backend receipt `check` current for the exact tree; every `BP-GLOBAL-AC` A cell has evidence
 
 ---
 
@@ -594,11 +659,13 @@ Record the round in scripts/masterpiece/state.json with spec_clauses; never hand
 |------|-----------------------------------|-------|
 | Alumni event, reservation, check-in, attendance operations | **Disabled / absent** (outside list A) | `ReleaseAdmissionGuard` answers 503 once deployed; no navigation entry. |
 | Event feed / push | Disabled (list C: BP-EVENT-FEED-READ-001, BP-PUSH-WAKE-001) | OWNER-EVENT-001. |
-| Fee obligations for events | Disabled; finance manual settlement is ENABLED but not consumed by events | |
+| Fee obligations for events | Disabled; finance manual settlement is proposed ENABLED (draft, unapproved) but not consumed by events | |
 | Policy values, guest rules | **Waiting on school policy and LB-08** | OPEN item 7. |
 | Virtual sessions | Not approved | |
 | Legacy table migration | Post-launch with the alumni profile | Mutation proof required. |
 | Native app / PWA | Out of profile | |
+
+**Activation blockers from the register (generated).** 8 of the 8 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -654,3 +721,5 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 
 - FIXED-NOT-LIVE rule: repository work is never called live while policy values, guest rules or the profile row are missing.
 - Owner actions: supply registration policy values and external-location validation method; decide virtual-event enablement; confirm minor-guest rules with counsel (LB-08).
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** A school pays its staff through an immutable, exact-money payroll ledger: a frozen cohort and source snapshot is calculated into provenance-bearing lines, approved by independent authority, issued as scoped payslips and bank exports, and only then, through separately admitted provider operations, initiated, accepted, settled, returned and reconciled as distinct facts.
 **Graph tasks:** PRODUCT-D1-BPA-PAYROLL (spec) · PRODUCT-D2..D5-BPA-PAYROLL (implementation)
-**Depends on:** [BPA-EMPLOYMENT-RELATIONSHIPS](feature-17-employment-relationships.md) (versioned employment terms and compensation); [BPA-WORK-AND-LEAVE](feature-43-work-and-leave.md) (approved time and leave inputs); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, audit atomicity, identifier contract and file custody); [BPB-API-COHORT-EXPORT](feature-52-api-cohort-export.md) (export generation and retrieval)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); [feature-52](feature-52-api-cohort-export.md) `PRODUCT-D3-BPB-API-COHORT-EXPORT` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [BPA-EMPLOYMENT-RELATIONSHIPS](feature-17-employment-relationships.md) (versioned employment terms and compensation); [BPA-WORK-AND-LEAVE](feature-43-work-and-leave.md) (approved time and leave inputs); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, audit atomicity, identifier contract and file custody); [BPB-API-COHORT-EXPORT](feature-52-api-cohort-export.md) (export generation and retrieval)
 **Related:** Feature 32 BPA-RECRUITMENT (hiring conversion creates the employment and payee once) and feature 30 BPA-PRINCIPAL-CAPABILITIES (grants and exit fencing) are related, not prerequisites; BP-PAYROLL-APPROVAL-001, -BANK-EXPORT-001, -COHORT-001, -CORRECTION-001, -DOCUMENT-001, -EXACT-LINE-001 (AC-001, AC-002), -INPUT-VALIDATION-001, -PAYMENT-INITIATE-001, -PAYMENT-RECONCILE-001, -PAYMENT-RETURN-001, -PAYMENT-SETTLE-001, -PAYSLIP-ISSUE-001, -POLICY-001, -PRIVACY-001, -PROVIDER-ACCEPT-001; BP-CAND-0233..0240; BP-LEGAL-001, BP-EXPORT-GENERATE-001 (referenced); SHIPPING_SCOPE_DECISION item 5; CLAUDE.md rules 3, 5, 8 and the money/decimal invariant; ADR-006 (school scope)
 
 ---
@@ -104,6 +104,17 @@
 - **FR-028** (BP-PAYROLL-PRIVACY-001): Payroll aggregates MUST NOT expose individual compensation through small cohorts, cross-purpose or cross-tenant filters; a probe from another purpose or tenant MUST be denied or receive approved disclosure protection.
 - **FR-029** (BP-PAYROLL-PROVIDER-ACCEPT-001): Acceptance of the exact instruction batch MUST be recorded only from authenticated bank or provider evidence; a file upload response, an unsigned callback or the wrong environment MUST NOT mark acceptance.
 - **FR-030** (BP-PAYROLL-PROVIDER-ACCEPT-001): Accepted instructions MUST remain distinct from settled payroll value.
+- **FR-031** (all 15 `BP-PAYROLL-*` rows; `BP-GLOBAL-AC-013`): Every bound row carries register cells `BP_GLOBAL_AC_001` to `012` = `PENDING` and `013` = `APPLIES`; each `PENDING` cell blocks activation in every profile until the LB-06 review records `APPLIES` or `N/A:<decision-receipt-ref>`. The implementation MUST still meet AC-001 to AC-012 (in particular AC-002 malicious input without partial effect, AC-003 isolation across two tenants and sibling leaves, AC-004 one `intent_id` per freeze/approval/export/instruction, AC-006 exact decimal money and school-timezone pay periods, AC-007 encryption and redaction, AC-010 rehearsed migration rollback, AC-011 signals with owner and runbook, AC-012 mutation proof).
+- **FR-032** (BP-PAYROLL-PAYMENT-INITIATE-001, BP-PAYROLL-BANK-EXPORT-001, BP-PAYROLL-APPROVAL-001): Approval, export generation/retrieval and payment initiation MUST require a fresh step-up (re-authentication or MFA within the last 15 minutes, per the OWNER-IDENTITY-001 ceremony when enabled) and MUST be rate-limited per verified principal and tenant through the shared `PostgresThrottlerStorage` (provisional: 10 approvals, 10 export generations and 5 initiation batches per principal per hour, on top of the global tiers; calibrated by LB-34); provider callbacks are throttled per provider identity, never per caller-supplied header.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-PAYROLL-APPROVAL-001`, `BP-PAYROLL-BANK-EXPORT-001`, `BP-PAYROLL-COHORT-001`, `BP-PAYROLL-CORRECTION-001`, `BP-PAYROLL-EXACT-LINE-001`, `BP-PAYROLL-PAYMENT-INITIATE-001`, `BP-PAYROLL-PAYMENT-RECONCILE-001`, `BP-PAYROLL-PAYMENT-RETURN-001`, `BP-PAYROLL-PAYMENT-SETTLE-001`, `BP-PAYROLL-PAYSLIP-ISSUE-001`, `BP-PAYROLL-PROVIDER-ACCEPT-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-PAYROLL-DOCUMENT-001`, `BP-PAYROLL-INPUT-VALIDATION-001`, `BP-PAYROLL-POLICY-001`, `BP-PAYROLL-PRIVACY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -199,11 +210,13 @@ Proposed operations (no payroll route exists today; `catalogue_operation_id` ass
 
 Callbacks are authenticated and signed; they never share the user-facing routes. Errors use the single error envelope (feature 25).
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
-**Portal (MUI v7), desktop-first admin workflow** under `/portal/staff/payroll/*` (none in V1; navigation shows only enabled list-A operations):
+**Portal (MUI v7), desktop-first admin workflow** under `/portal/staff/payroll/*` (none in V1; navigation shows only proposed-ENABLED list-A operations):
 - *Payroll runs*: table (period, status, cohort size, totals by currency) with filter and pagination; states loading skeleton, empty ("No payroll runs yet"), error alert with correlation id, denied (no capability), offline (explicit "payroll needs a connection").
 - *Run workspace*: stepper Freeze -> Calculate -> Review -> Approve -> Export -> Pay -> Reconcile; per-line input errors listed with the field, the source and the approved fix (no auto-zero); calculation review shows lines with rule/source provenance and currency.
 - *Approval dialog*: displays cohort hash and calculation hash, requires a different principal.
@@ -216,13 +229,16 @@ Accessibility: WCAG 2.2 AA, keyboard-complete tables and steppers, 4.5:1 contras
 
 ## Data Model Requirements
 
-All tables are tenant-scoped (`tenant_id`, employer `school_id`), RLS enabled, migrations only in `supabase/migrations/` (reversible, expand/contract); existing generated Supabase types are not hand-edited.
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
-- `payroll_rule_sets(id, tenant_id, school_id|null for control-plane catalogue class, country_code, version, effective_from, effective_to, provenance_ref, rounding_policy, status)`
-- `payroll_runs(id, tenant_id, school_id, period_start, period_end, version, parent_run_id, status, cohort_digest, snapshot_digest, currency_set)`
+All tables are tenant-scoped (`tenant_id`, employer leaf `organization_id` (ADR-006)), RLS enabled, migrations only in `supabase/migrations/` (reversible, expand/contract); existing generated Supabase types are not hand-edited.
+
+- `payroll_rule_sets(id, tenant_id, organization_id (ADR-006 leaf; NULL only for a tenant-wide rule set, matched by an explicit IS NULL predicate and never read as a wildcard), country_code, version, effective_from, effective_to, provenance_ref, rounding_policy, status)`
+- `payroll_runs(id, tenant_id, organization_id, period_start, period_end, version, parent_run_id, status, cohort_digest, snapshot_digest, currency_set)`
 - `payroll_cohort_members(run_id, employee_id, employment_version_id, compensation_version_id, payee_account_id, inputs_digest)`
 - `payroll_calculations(id, run_id, version, content_digest, rule_set_id, created_by)` and `payroll_lines(calculation_id, employee_id, kind, amount numeric(20,4), currency char(3), rule_id, source_ref)` - amounts exact `Decimal`, serialized as strings.
-- `payroll_approvals(run_id, approver_id, cohort_digest, calculation_digest, status)`
+- `payroll_approvals(run_id, approver_id, cohort_digest, calculation_digest, status)` with `unique(tenant_id, run_id, calculation_digest, approver_id)` and a CHECK/trigger that `approver_id` differs from the run's preparer where the profile requires separation
+- `payroll_runs` carries `unique(tenant_id, organization_id, period_start, period_end, version)`; `payroll_instructions` carries `unique(tenant_id, intent_id)` and `unique(tenant_id, run_id, employee_id, correction_version)` so one employee cannot receive two live instructions for one run version; `payroll_lines.amount` has no float column anywhere and every fact table is append-only (`BEFORE UPDATE OR DELETE` trigger raising an error)
 - `payslips(id, run_id, employee_id, content_digest, file_ref)`, `payroll_exports(id, run_id, content_digest, file_ref)` - content addressed; `file_ref` via NestJS file capability only.
 - `payroll_instructions(id, run_id, employee_id, intent_id, effect_id, amount, currency, state)`, `payroll_provider_evidence(id, instruction_id, kind, authenticated_ref)`, `payroll_settlements`, `payroll_returns`, `payroll_reconciliations` - append-only facts.
 - `payroll_corrections(id, run_id, parent_calculation_id, kind, headroom_remaining)`
@@ -248,11 +264,11 @@ Existing `staff.salary`, `staff.bank_account_number`, `staff.tax_pin`, `staff.na
 
 ## Non-Functional Requirements
 
-**Performance (profile evidence, not defaults).** Calculation for the profile limit (up to 150 staff, one school) completes within a profile-declared time on the production database (target to be measured; bulk run executes as a durable job, not a request); list endpoints paginate at most 100; payslip read p95 bounded; the portal page loads within the profile data budget on the constrained desktop network (OWNER-UX-001). No figure here is a claim.
+**Performance (proposed targets, replaced by measured profile evidence under LB-33/LB-34; no figure here is a claim).** Calculation for 150 staff completes as a durable job within 60 s p95 on the production database and 5,000 employees in chunks of at most 500 within 15 minutes; `GET /payroll/runs` and `GET /payroll/payslips/:id` p95 <= 500 ms server time; approval and export p95 <= 2 s excluding file generation; list endpoints paginate at most 100; the run workspace first render <= 4 s on the constrained desktop network named by OWNER-UX-001.
 
 **Scale.** Up to 150 employees per school in V1 limits; design supports 5,000 per tenant batch by chunked, idempotent jobs; concurrency controlled by run-level compare-and-set.
 
-**Availability / RPO / RTO.** Server RPO per LB-32; a payroll job that dies is reclaimed by another instance (lease + CAS) and revalidates authority before any effect.
+**Availability / RPO / RTO.** Server RPO per LB-32; a payroll job that dies is reclaimed by another instance (lease + CAS) and revalidates authority before any effect. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 
 **Localisation.** Multiple currencies and minor-unit rules per currency; local calendars/pay frequencies from the rule set; dates in the school timezone; English-only UI in V1 with keys for later locales; RTL-ready logical layout.
 
@@ -266,7 +282,7 @@ Existing `staff.salary`, `staff.bank_account_number`, `staff.tax_pin`, `staff.na
 
 - **Logs:** structured, redacted; never compensation, bank or tax values; operation, run id (opaque), outcome and correlation id only.
 - **Metrics:** `payroll_calculation_total{outcome}`, `payroll_approval_denied_total{reason}`, `payroll_export_total`, `payroll_instruction_indeterminate_total`, `payroll_unresolved_amount{currency}` (aggregate only, suppressed for small cohorts), `payroll_job_lease_expired_total`.
-- **Alerts:** indeterminate instruction older than the profile threshold; callback authentication failure (distinct redacted alert, `BP-BLUEPRINT-0280-R02` pattern); unresolved amount after settlement window; any payroll value found in logs by the scrub test; approval invalidated after export attempt.
+- **Alerts** (proposed defaults, OPEN item 6): indeterminate instruction older than 24 hours (warning) or 72 hours (page), or older than the admitted provider's documented settlement window if shorter; callback authentication failure (distinct redacted alert, `BP-BLUEPRINT-0280-R02` pattern); unresolved amount after settlement window; any payroll value found in logs by the scrub test; approval invalidated after export attempt.
 - **Traces:** one span per operation with run id and correlation id.
 - **Audit:** as in Security.
 - **Runbooks:** "reconcile ambiguous payroll payment", "late return after period close", "provider/bank callback failures", "restore payroll from backup and re-verify hashes", "manual payroll fallback when rules are missing".
@@ -316,7 +332,7 @@ Existing `staff.salary`, `staff.bank_account_number`, `staff.tax_pin`, `staff.na
 | Solo school lacks a second approver | Owner decision with compensating controls; never silently waived |
 | Provider admission delayed | Payroll can run to export (manual bank upload) without provider |
 
-**Open questions.** (1) Which employer country and rule authority? Owner after LB-04-FACTS. (2) Payroll in a controlled first release at all? Owner (currently no). (3) Which provider/bank operation, if any, is admitted first? Owner/provider lane. (4) Retention period per country: counsel (LB-08). (5) Amend graph write paths for the payroll module: engineering lead.
+**Open questions.** (1) Which employer country and rule authority? Owner after LB-04-FACTS. (2) Payroll in a controlled first release at all? Owner (currently no). (3) Which provider/bank operation, if any, is admitted first? Owner/provider lane. (4) Retention period per country: counsel (LB-08). (5) Amend graph write paths for the payroll module: engineering lead. (6) OPEN: alert thresholds for indeterminate instructions, step-up freshness and the FR-032 rate limits; recommended defaults 24 h warning / 72 h page, 15 minutes, and 10/10/5 per principal per hour; owner: engineering lead with the payroll owner, due before D3.
 
 ---
 
@@ -324,12 +340,12 @@ Existing `staff.salary`, `staff.bank_account_number`, `staff.tax_pin`, `staff.na
 
 | Layer | What is proved | Anchor home |
 |---|---|---|
-| Unit (policy helper) | Rule-set presence/expiry, input-validation matrix, no-constant rule | D2 `graph-payroll-policy-helper.spec.ts` |
+| Unit (policy helper) | Rule-set presence/expiry, input-validation matrix, no-constant rule | D2 `backend/src/common/graph-payroll-policy-helper.spec.ts` (new, with the new helper `graph-payroll-policy-helper.ts`) |
 | Integration (real PostgreSQL) | Cohort freeze immutability, exact decimal calculation with an independent oracle, approval hash binding, document content addressing, payment fact ledger, correction headroom | D3 `backend/src/staff/payroll/*.spec.ts` (new), `staff-offboarding.helper.spec.ts` (declared) |
 | Contract | OpenAPI and generated clients carry decimals as strings with ISO currency; payroll operations absent from the V1 profile projection | D3 (shared contract suite) |
 | Component / page | Run workspace, input-error list, approval dialog, document and privacy states | D4 `apps/portal/src/tests/pages/staff/payroll/*.test.tsx` (new) |
 | Journey (server) | Initiate -> accept -> settle -> return -> reconcile -> correct with lost responses and replays | D4 `payroll-payment.journey.spec.ts` (new) |
-| Acceptance | All 16 entries end to end | D5 `graph-payroll-acceptance.spec.ts` |
+| Acceptance | All 16 entries end to end | D5 `backend/src/common/graph-payroll-acceptance.spec.ts` (new) |
 | Security | IDOR/tenant/school/cross-purpose probes; small-cohort suppression; scrub test for logs and analytics | D3-D5 |
 | Load | Calculation job at the profile limit and chunked batch at 5,000 employees (durable job, lease/CAS) | CI performance lane (evidence, not a threshold in this file) |
 
@@ -408,7 +424,6 @@ BLUEPRINT.md 8.4 (Payroll candidate, lines 1920-1956) is the source: eight `ACCE
 
 ### US-29.1 — Payroll runs only on effective, authoritative rules and explicit inputs
 
-
 #### Scenario: BP-PAYROLL-INPUT-VALIDATION-AC-001: For each field and line, apply its declared sign, currency and conversion policy
 
 *   **Given** inputs per field and line, each with a declared sign, currency and conversion policy
@@ -433,7 +448,6 @@ BLUEPRINT.md 8.4 (Payroll candidate, lines 1920-1956) is the source: eight `ACCE
 ---
 
 ### US-29.2 — A run freezes one cohort and calculates exact lines
-
 
 #### Scenario: BP-PAYROLL-COHORT-AC-001: Freeze a pay period then change compensation/time/leave/payee scope
 
@@ -470,7 +484,6 @@ BLUEPRINT.md 8.4 (Payroll candidate, lines 1920-1956) is the source: eight `ACCE
 
 ### US-29.3 — Independent approval binds the exact cohort and calculation
 
-
 #### Scenario: BP-PAYROLL-APPROVAL-AC-001: Preparer attempts forbidden self-approval or source changes after review
 
 *   **Given** a calculated payroll run prepared by one actor and reviewable by another with the approval capability
@@ -484,7 +497,6 @@ BLUEPRINT.md 8.4 (Payroll candidate, lines 1920-1956) is the source: eight `ACCE
 ---
 
 ### US-29.4 — Payslips and bank exports are scoped documents, never proof of payment
-
 
 #### Scenario: BP-PAYROLL-BANK-EXPORT-AC-001: Export bytes bind the approved payroll/account/currency cohort and protected payee projection
 
@@ -527,7 +539,6 @@ BLUEPRINT.md 8.4 (Payroll candidate, lines 1920-1956) is the source: eight `ACCE
 ---
 
 ### US-29.5 — Payment is initiated, accepted, settled, returned and reconciled as distinct facts
-
 
 #### Scenario: BP-PAYROLL-PAYMENT-INITIATE-AC-001: An export cannot implicitly activate a provider
 
@@ -580,7 +591,6 @@ BLUEPRINT.md 8.4 (Payroll candidate, lines 1920-1956) is the source: eight `ACCE
 ---
 
 ### US-29.6 — Corrections append linked versions and conserve remaining headroom
-
 
 #### Scenario: BP-PAYROLL-CORRECTION-AC-001: Replay a partial export with late return and a retroactive rule
 
@@ -758,6 +768,7 @@ Generated from `PRODUCT_REQUIREMENT_REGISTER.csv` and `FIRST_SCHOOL_PORTAL_V1.md
 | `BP-PAYROLL-PRIVACY-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
 | `BP-PAYROLL-PROVIDER-ACCEPT-001` | ATOMIC_REQUIREMENT | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
 
+**Activation blockers from the register (generated).** 15 of the 15 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -791,7 +802,7 @@ Detection: indeterminate-instruction age, callback authentication failures, unre
 | VERIFIED | All 16 acceptance entries x D2-D5 anchors pass with an independent decimal oracle and revert/restore proofs; scrub, isolation and small-cohort probes pass. |
 | CODE-CONVERGED | Engineering-graph `next` reports no open node for the feature; no float or legacy staff pay column is read (semgrep ratchet). Two fresh-process exact-repeat zeros against the unchanged anchor set `features/anchors/BPA-PAYROLL.json`; no weakened or deleted anchor. |
 | RELEASE-READY | An approved employer-country rule set with provenance exists, counsel has entered the payroll data class in the legal matrix, a provider/bank operation is admitted (or manual export-only mode is chosen), and the owner has signed the profile receipt that enables payroll. |
-| PRODUCTION-COMPLETE | Parallel-run payroll for at least one full cycle matches the school's current calculation within the approved tolerance of zero for exact lines; zero unresolved indeterminate payments past the settlement window during the observation period. |
+| PRODUCTION-COMPLETE | Parallel-run payroll for at least one full pay cycle matches the school's current calculation within the approved tolerance of zero for exact lines; zero unresolved indeterminate payments past the settlement window, zero payroll values in logs and every `PENDING` cell of FR-031 settled during an observation window of at least 28 days and one full pay cycle from activation (the OWNER-OPS-001 convention), with follow-ups owned. |
 
 **Owned follow-ups (nothing here may be FIXED-NOT-LIVE without a named owner action):**
 
@@ -800,3 +811,5 @@ Detection: indeterminate-instruction age, callback authentication failures, unre
 - Owner/provider lane: first admitted bank or provider operation, or manual export-only mode.
 - Engineering lead: amend graph write paths for the payroll module and pages; schedule freezing of legacy `staff` pay columns with BPA-EMPLOYMENT-RELATIONSHIPS.
 - Payroll owner at the school: provide the approved rule set and the second approver (or compensating controls).
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Let a school publish exact, versioned grading and assessment rules and define each assessment against a period, subject, cohort and policy version, so that every later grade is computed from authoritative versions with exact decimals and no client, default or tertiary parent can change its meaning.
 **Graph tasks:** PRODUCT-D1-BPA-ACADEMIC-STRUCTURE (spec) · PRODUCT-D2..D5-BPA-ACADEMIC-STRUCTURE (implementation)
-**Depends on:** [feature-01-academic-publication.md](feature-01-academic-publication.md) (graph: PRODUCT-D3-BPA-ACADEMIC-PUBLICATION must be proved before this feature's D4/D5); graph tasks PRODUCT-D3-BPA-RECORD-BOUNDARIES (calendar, cohort, assignment, enrolment, attendance rows) and PRODUCT-D3-BPB-TERTIARY-TIMETABLE; GRAPH-SETUP and BLUEPRINT-SEMANTICS.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-01](feature-01-academic-publication.md) `PRODUCT-D3-BPA-ACADEMIC-PUBLICATION` (before this feature's D4/D5); [feature-31](feature-31-record-boundaries.md) `PRODUCT-D3-BPA-RECORD-BOUNDARIES` (before this feature's D4/D5); [feature-89](feature-89-tertiary-timetable.md) `PRODUCT-D3-BPB-TERTIARY-TIMETABLE` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 01, 05, 14, 15, 18, 19, 21, 30, 31, 36, 37, 39, 42, 52, 73. Functional context (informative, not graph edges): [feature-01-academic-publication.md](feature-01-academic-publication.md) (graph: PRODUCT-D3-BPA-ACADEMIC-PUBLICATION must be proved before this feature's D4/D5); graph tasks PRODUCT-D3-BPA-RECORD-BOUNDARIES (calendar, cohort, assignment, enrolment, attendance rows) and PRODUCT-D3-BPB-TERTIARY-TIMETABLE; GRAPH-SETUP and BLUEPRINT-SEMANTICS.
 **Related:** PRODUCT_SPEC: BP-ASSESSMENT-POLICY-001, BP-ASSESSMENT-DEFINE-001, BP-BLUEPRINT-0172-001 (scenarios BP-CAND-0050, 0055, 0172, 0174, 0175, 0176, 0180). ADR-006, ADR-007. OWNER_DECISIONS_2026-10-07 LB-05, LB-07, LB-07-ACADEMIC (written school assessment policy due 2026-11-06). FIRST_SCHOOL_PORTAL_V1 list A rows 20 and 29.
 
 ---
@@ -62,6 +62,15 @@
 - **FR-005** (INV-CONC-019, INV-CONC-008): A change to roster, assignment, assessment or policy between draft and commit MUST be rejected by compare-and-set on a version, retaining both the authored intent and the current authorized version; `Idempotency-Key` and `intent_id` MUST bind the effect-defining digest.
 - **FR-006** (INV-TRUTH-026, CLAUDE.md money/decimal rule): Weights, scores, maxima and contributions MUST be exact decimals (`@db.Decimal`, JSON strings on the wire) with a named rounding boundary; `max_marks` as a database integer and client-side float arithmetic MUST NOT remain authoritative.
 - **FR-007** (BP-RELEASE-AC-001): Operations enabled by FIRST_SCHOOL_PORTAL_V1 (list A rows 20 and 29) MUST be reachable only through their catalogue operation ids; the school-supplied written assessment policy (LB-07-ACADEMIC) is configuration data, never a platform default, and no scale, weight, rounding rule, pass mark or quorum is invented.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-ASSESSMENT-DEFINE-001`, `BP-ASSESSMENT-POLICY-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+| `BP-BLUEPRINT-0172-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -139,13 +148,17 @@ Proposed operations (`catalogue_operation_id` assigned by LB-09; the legacy `/as
 | `POST` | `/academic/assessment-policies/{id}/supersede` | BP-ASSESSMENT-POLICY-001 | `SupersedePolicyDto` (`base_version`, `effective_from`) | 409 `STALE_BASE_VERSION`; prior version kept |
 | `GET` | `/academic/assessment-policies` | BP-ASSESSMENT-POLICY-001 | cursor pagination `limit` <= 100, `LIVE_KEYSET`, `has_more`, `next_cursor` | 400 bad cursor |
 | `POST` | `/academic/assessments` | BP-ASSESSMENT-DEFINE-001 | `DefineAssessmentDto` (`period_id`, `subject_id`, `cohort_id`, `policy_version_id`, `max_score` decimal string, `unit`, `weight`) -> `AssessmentDefinitionDto` v1 | 422 `MAX_NOT_POSITIVE`, `WEIGHT_INVALID`, `DATE_INVALID`, `POLICY_STALE`; 409 `COLLISION` |
-| `PUT` | `/academic/assessments/{id}` | BP-ASSESSMENT-DEFINE-001 | `ChangeAssessmentDto` with `base_version` -> new version | 409 `STALE_BASE_VERSION`, 409 `IN_USE_NEW_VERSION_CREATED` |
+| `PUT` | `/academic/assessments/{id}` | BP-ASSESSMENT-DEFINE-001 | `ChangeAssessmentDto` with `base_version` -> `201` with the new `AssessmentDefinitionDto` version and `supersedes_version`; when grades already exist the body also carries `in_use: true` and `prior_version_retained: true` (a success that creates a new version is never reported as an error) | 409 `STALE_BASE_VERSION` (nothing written); 422 as for create |
+| `GET` | `/academic/assessments/{id}/versions` | BP-ASSESSMENT-DEFINE-001 | read-only version history, cursor pagination `limit` <= 100 | not-found body identical for foreign and unknown ids |
+| `GET` | `/academic/assessment-policies/{id}` | BP-ASSESSMENT-POLICY-001 | one policy version with effective range and actors | not-found body identical for foreign and unknown ids |
 | `GET` | `/academic/assessments` | BP-ASSESSMENT-DEFINE-001 | cursor pagination `limit` <= 100 | 403 no scope |
-| `POST` | `/academic/assessments/{id}/preview` | BP-ASSESSMENT-POLICY-001 | client preview only; response labelled `preview: true` and never stored as authority | n/a |
+| `POST` | `/academic/assessments/{id}/preview` | BP-ASSESSMENT-POLICY-001 | `PreviewAssessmentDto` (exact source values as decimal strings) -> computed contribution labelled `preview: true`; no write, so no `Idempotency-Key`; never stored as authority | 422 decimal/range validation as for create; 404 identical body for foreign/unknown ids; 429 when the per-actor preview bucket is exhausted |
 
-Authorization predicate for every row: authenticated principal, exact capability, `tenant_id` + leaf `organization_id`, live assignment for the subject/cohort/period (definition), then fresh policy/roster versions at commit. Rate limits: authenticated default with a per-actor bucket on publish/supersede (calibrated by LB-34). DTOs use class-validator with decimal-string validators; OpenAPI and generated clients are regenerated through the pinned scripts; money-like decimals serialize as strings.
+Authorization predicate for every row: authenticated principal, exact capability, `tenant_id` + leaf `organization_id`, live assignment for the subject/cohort/period (definition), then fresh policy/roster versions at commit. Rate limits: authenticated default with a per-actor bucket on publish/supersede and a separate per-actor bucket on preview (preview is compute-only but listed under DoS in STRIDE); bucket sizes are calibrated by LB-34 and are profile evidence, not values invented here; counters are atomic and shared across Vercel instances and fail closed on counter-store failure (SECURITY_SPEC 1.2). DTOs use class-validator with decimal-string validators; OpenAPI and generated clients are regenerated through the pinned scripts; money-like decimals serialize as strings.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -154,8 +167,8 @@ Portal (MUI v7) is the only surface of the draft profile. The five declared acad
 | Screen | States that MUST exist |
 |--------|------------------------|
 | Assessment policy editor | loading; empty ("No policy published"); validation errors per field (weights, ranges, rounding); preview of the 17-of-20-at-30 style worked example before publish; supersede confirmation showing "existing grades keep the version they were made under"; denied; conflict dialog for a stale base |
-| Assessment definition form | period, subject, cohort and policy pickers limited to the user's assignments; positive-maximum and unit fields; collision error naming the clashing definition; "policy changed since you opened this" blocking error |
-| Version history | read-only list of versions with effective dates and actors; no edit-in-place |
+| Assessment definition form | loading (pickers show skeletons, submit disabled); empty ("You have no subject and cohort assignment for the current period" with no form fields, when the actor has no live assignment); period, subject, cohort and policy pickers limited to the user's assignments; positive-maximum and unit fields; collision error naming the clashing definition; "policy changed since you opened this" blocking error; in-use change confirmation ("Grades exist. Saving creates version N+1; existing grades keep version N."); denied (no capability: the route is not shown in navigation and a direct URL renders the permission-denied page); request error with retry; offline (online-only notice, submit disabled) |
+| Version history | loading; empty ("Only one version exists"); read-only list of versions with effective dates and actors; no edit-in-place; denied and error states as above |
 | Any numeric display | exact decimal strings, rounding boundary labelled; blank shown as "Not entered", never 0 |
 | Offline | online-only notice; nothing saved locally (profile section 6) |
 
@@ -164,6 +177,8 @@ Accessibility: WCAG 2.2 AA, field errors associated with inputs and announced, n
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Migrations only, RLS on every new table, `tenant_id` and leaf `organization_id` on each (school-scoped transactional data).
 
@@ -195,10 +210,10 @@ Budgets are planning values; thresholds are versioned profile evidence measured 
 | Area | Requirement |
 |------|-------------|
 | Latency (server, p95) | Policy publish <= 500 ms; definition create/change <= 400 ms; list reads <= 300 ms at `limit=100`. |
-| Portal budget | Policy and definition screens are lazy-loaded route chunks; no roster or grade data is fetched by these screens. |
+| Portal budget | Policy and definition screens are lazy-loaded route chunks; no roster or grade data is fetched by these screens. Planning value (not an approved threshold, UX_SPEC section 9): each new route chunk adds <= 30 KB gzip of JavaScript beyond shared MUI/vendor chunks and a cold open transfers <= 100 KB of API JSON at `limit=100`; the measured values on the profile's representative device/network become the versioned threshold (UX-BUDGET-AC-001). |
 | Scale | Planning ceiling per school: 20 policy versions retained, 2,000 assessment definitions per year, 10,000 definition versions; collision and listing queries are indexed on `(organization_id, period_id, subject_id, cohort_id)`. |
 | Concurrency | Compare-and-set on `base_version`; exclusion constraint prevents overlapping policy effective ranges (INV-CONC-001, INV-TIME-006 gap-free half-open intervals). |
-| Availability / RPO / RTO | Online-only administrative operations; RPO = last acknowledged commit. |
+| Availability / RPO / RTO | Online-only administrative operations; acknowledged commits are durable in the primary database (a durability statement, not a platform RPO). Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | English-only UI in the draft profile; decimal separators follow the formatter but storage and API use plain decimal strings; letter/descriptor mappings are versioned profile data, not code defaults (Blueprint 6.2); no country grade table is assumed. |
 | Accessibility | WCAG 2.2 AA. |
 | Retention | Policy and definition versions are retained as history for the life of the grades that reference them; retention period is a counsel-set value (LB-08). |
@@ -207,7 +222,7 @@ Budgets are planning values; thresholds are versioned profile evidence measured 
 
 ## Observability & Operations
 
-- **Logs:** structured, redacted; operation id, intent id, outcome code, tenant/leaf hashes; no learner data exists in this feature.
+- **Logs:** structured, redacted; operation id, intent id, outcome code, tenant/leaf hashes; no learner data exists in this feature. Authorization denials log `catalogue_operation_id`, reason code (`NO_CAPABILITY`, `NO_ASSIGNMENT`, `OUT_OF_SCOPE`) and hashed scope only, never the requested period/subject/cohort/policy id or the request body (CLAUDE.md rule 8).
 - **Metrics:** operation counts and latency; refusal counters by reason (`WEIGHTS_OVERLAP`, `MAX_NOT_POSITIVE`, `POLICY_STALE`, `COLLISION`, `STALE_BASE_VERSION`); number of assessments per policy version; preview-versus-commit divergence count (must be zero).
 - **Traces:** spans for policy read, scope resolution and compare-and-set.
 - **Alerts / SLO impact:** alert on any stored result whose recomputation differs from the stored value (exactness invariant breach), on audit-write failure, and on any assessment bound to a policy version outside its effective range; thresholds and runbook owner from OWNER-OPS-001, none invented.
@@ -267,7 +282,7 @@ Test pyramid for this feature. Anchor counts come from the Test Coverage Map: D1
 | Unit | Exact-decimal arithmetic (17 of 20 at weight 30 -> 25.5), weight completeness/overlap validation, rounding-boundary function, status-semantics (blank/absent/exempt/accommodated/not-assessed), version compare-and-set, DTO decimal-string bounds (Jest in `backend/src/academic/**` and `backend/src/classes/**` plus the D2 policy-helper spec; Vitest for `AssessmentPolicyManager` and `AssessmentDefinitionForm`). | Jest (backend), Vitest (portal), `flutter test` (only where a Dart anchor exists) |
 | Integration (real PostgreSQL) | Real PostgreSQL: exclusion constraint on overlapping policy effective ranges, `max_score > 0` check, collision unique key, immutable version tables, copy of legacy `grading_systems`/`assessments` into first versions, two-tenant and sibling-leaf isolation, audit row in the same transaction. | canonical backend verification in Docker (`node scripts/canonical-backend-verification.mjs run` then `check`) |
 | Contract (OpenAPI / generated clients) | OpenAPI documents decimal-string fields and typed errors (`WEIGHTS_OVERLAP`, `MAX_NOT_POSITIVE`, `POLICY_STALE`, `COLLISION`, `STALE_BASE_VERSION`); generated TypeScript/Dart projections refreshed; no `number` type appears for score, maximum or weight. | `pnpm --filter backend swagger:export`; gates [25]-[27] (OpenAPI freshness, deterministic export, Dart SDK match); TypeScript projection typecheck gate [23] |
-| End-to-end (Playwright) | None required in the draft profile beyond the existing assessments journey; a Playwright journey "publish policy -> define assessment" is added with the portal screens when the profile enables them. | Playwright chromium against a fresh production build, gate [32] |
+| End-to-end (Playwright) | Both rows are list A (proposed ENABLED), so the journey "publish policy -> define assessment -> supersede policy while in use" plus an axe pass on both screens is a RELEASE-READY precondition (not an anchor of this task set); it is added beside the existing portal e2e specs in the change that mounts the screens. | Playwright chromium against a fresh production build, gate [32] |
 | Device (Flutter integration) | None: no native surface in the draft profile. | `flutter test` / integration_test; gate [40] and [58] when a Dart anchor exists |
 | Load / performance | Policy publish p95 <= 500 ms; 50 concurrent definitions for one cohort produce exactly one winner per collision key. | measured against the profile budgets (CLAUDE.md rule 7), thresholds are profile evidence |
 | Security (authz / IDOR / isolation negative) | IDOR across tenants/leaves for period/subject/cohort/policy ids; teacher denied policy publish; tampered client total overwritten; replay with changed body; core-school parent id used for tertiary outputs. | Jest negative suites with two tenants and two sibling leaves; semgrep ratchet gate [8]; gate [37] (role rank is never authorization) |
@@ -320,7 +335,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 **Secrets and keys.** No secret, token or provider credential in code, tests, fixtures, logs or migrations (INV-SEC-001, gate [16]); test data is synthetic; any new configuration is read from the environment through the validated config module, and rotation follows OWNER-OPS-001 / OPS-KEYS-001. No new secret.
 
-**Dependencies and supply chain.** No new runtime dependency is introduced; any addition needs a licence check (INV-SEC-016), a pinned lockfile entry, CVE policy review, and appears in the SBOM / signed-release impact assessment of the release-trust work (ADR-007). Generated clients (`backend/openapi.json`, `packages/shared`, `packages/dart-sdk`) are regenerated only through the pinned scripts and never hand-edited.
+**Dependencies and supply chain.** No new runtime dependency is introduced; any addition needs a licence check (INV-SEC-016), a pinned lockfile entry, CVE policy review, and appears in the SBOM (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) / signed-release impact assessment of the release-trust work (ADR-007). Generated clients (`backend/openapi.json`, `packages/shared`, `packages/dart-sdk`) are regenerated only through the pinned scripts and never hand-edited.
 
 **Least privilege.** The backend uses `service_role` and bypasses RLS, so least privilege is enforced in code: capability + tenant + school-leaf + resource predicates on every query, no caller-selected scope, no role-rank authority. New tables have RLS enabled and an INSERT-only grant for versions to the backend service role; no UPDATE/DELETE on version tables.
 
@@ -380,7 +395,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 - Weight tables are real tables with row/column headers; per-field errors are announced; the worked-example preview is text, not an image.
 - Blank score cells read "Not entered" to screen readers, never "0".
-- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 24x24 CSS px (touch targets >= 44 px on phones), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
+- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
 
 ---
 
@@ -404,7 +419,6 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 **Cross-border transfer and processors.** Hosting regions and the subprocessor list are chosen once under LB-08-SUBPROCESSORS after counsel's transfer analysis; this feature adds no new processor.
 
 **Audit trail.** Every protected mutation writes a required, redacted audit fact atomically with the effect (BP-AUDIT-WRITE-001); audit search is authorized and scope-limited (BP-AUDIT-SEARCH-001); audit retention is a counsel-set value.
-
 
 ---
 
@@ -581,7 +595,8 @@ Do not implement behaviour not in this spec. Update living references and the gr
 - [ ] migrations applied and reversible; `backend/openapi.json` and generated projections regenerated and freshness checks green; decimals serialize as strings
 - [ ] isolation / authorization negative tests pass: second tenant, sibling leaf, role-rank-only actor, teacher publishing policy, revoked assignment
 - [ ] mutation proof: convert the 17-of-20 fixture to a JavaScript number, accept a client total, drop the policy-version check at commit, and let the core-school parent enable a tertiary output; each makes its anchor fail and is restored
-- [ ] UX states (loading, empty, validation, conflict, denied, online-only) and WCAG 2.2 AA verified on the policy and definition screens
+- [ ] UX states (loading, empty, validation, conflict, in-use confirmation, denied, error, online-only) and WCAG 2.2 AA verified on the policy, definition and version-history screens
+- [ ] Playwright journey "publish policy -> define assessment -> supersede while in use" and its axe pass green before the rows are proposed for RELEASE-READY
 - [ ] audit facts atomic with every mutation; no learner data in logs
 - [ ] docs and living reference updated; graph product completion recorded; release-profile status updated (conditional on the school policy due 2026-11-06)
 
@@ -608,6 +623,8 @@ Do not implement behaviour not in this spec. Update living references and the gr
 | `BP-BLUEPRINT-0172-001` | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in FIRST_SCHOOL_PORTAL_V1 (full-scope proposal row, disabled; no reachable success path) |
 
 FIRST_SCHOOL_PORTAL_V1 (draft, unapproved) lists `BP-ASSESSMENT-POLICY-001` and `BP-ASSESSMENT-DEFINE-001` in list A (proposed ENABLED, rows 20 and 29). LB-05 and LB-07-ACADEMIC make both conditional on the school's written assessment and grading policy being supplied by 2026-11-06; otherwise the eight grade rows leave the profile before PROFILE-R1. `BP-BLUEPRINT-0172-001` is a control prerequisite that is never enabled. Rows waiting on owner decisions: the school's policy values and calendar (LB-07-ACADEMIC), the profile approval receipts (PROFILE-R1/R2), and the operation catalogue (LB-09). Post-launch: letter/descriptor catalogues for additional schools, and every tertiary or ranking outcome behind its own atomic contract.
+
+**Activation blockers from the register (generated).** 3 of the 3 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -670,5 +687,7 @@ Requirement -> acceptance criterion -> decision -> implementation boundary -> in
 - Owner: sign PROFILE-R1 (2026-11-06 latest) and PROFILE-R2 (2026-11-20) so the rows can be enabled.
 - Engineering: backfill the school leaf and migrate `max_marks`/`grade_ranges` to versioned decimal policy before enabling; keep the preview endpoint non-authoritative.
 - Graph maintainers: decide whether the assessment-row footprint moves between features 01 and 02.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
 ---

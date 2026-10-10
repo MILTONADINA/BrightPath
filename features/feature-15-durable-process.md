@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Audit facts, background jobs, private files, announcements, message edits and release activation survive crashes, retries and revoked authority as single recoverable outcomes: nothing succeeds unaudited, nothing is duplicated, no file becomes usable by a shortcut, and no operation is enabled without an audited state transition.  
 **Graph tasks:** PRODUCT-D1-BPA-DURABLE-PROCESS (spec) · PRODUCT-D2..D5-BPA-DURABLE-PROCESS (implementation)  
-**Depends on:** [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 37 — Tenant Isolation](feature-37-tenant-isolation.md); [Feature 34 — Session Custody](feature-34-session-custody.md)  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-09](feature-09-communication-moderation.md) `PRODUCT-D3-BPA-COMMUNICATION-MODERATION` (before this feature's D4/D5); [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); [feature-31](feature-31-record-boundaries.md) `PRODUCT-D3-BPA-RECORD-BOUNDARIES` (before this feature's D4/D5); [feature-35](feature-35-surface-contracts.md) `PRODUCT-D3-BPA-SURFACE-CONTRACTS` (before this feature's D4/D5); [feature-52](feature-52-api-cohort-export.md) `PRODUCT-D3-BPB-API-COHORT-EXPORT` (before this feature's D4/D5); [feature-57](feature-57-api-sync.md) `PRODUCT-D3-BPB-API-SYNC` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 01, 02, 05, 14, 18, 19, 21, 30, 31, 36, 37, 39, 42, 52, 73. Functional context (informative, not graph edges): [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 37 — Tenant Isolation](feature-37-tenant-isolation.md); [Feature 34 — Session Custody](feature-34-session-custody.md)
 **Related:** PRODUCT_SPEC requirements BP-AUDIT-WRITE-001, BP-AUDIT-INTEGRITY-001 (parent BP-AUDIT-001), BP-DURABLE-JOB-EFFECT-001, BP-BLUEPRINT-0074-001, BP-FILE-RESERVE/CONFIRM/SCAN/ATTACH/READ/CLEANUP-001 and BP-FILE-CAPABILITY-CUSTODY-001 (parent BP-FILE-001), BP-ANNOUNCEMENT-001, BP-MESSAGE-EDIT-001, BP-MESSAGE-RETRACT-001, BP-RELEASE-ACTIVATION-001; BLUEPRINT.md 2.9, 2.10, 14.2 to 14.9, 15.7 to 15.8; API_DESIGN_SPEC section 3 (storage capability); ADR-003 (durable realtime), ADR-005, ADR-007; owner decisions LB-06-F15, OWNER-FILE-001, LB-07-COMMS, D3-FILE-FORMATS, D3-FILE-BACKFILL, LB-10; CLAUDE.md rules 3, 6 and 8
 
 ---
@@ -102,6 +102,19 @@
 - **FR-017**: The platform MUST NOT assert that Vercel process-local state, a fire-and-forget write, a single PUT success or a provider acceptance is durable evidence; each durable claim MUST be backed by a committed database row.
 - **FR-018**: File, announcement and message operations MUST remain unavailable (absent from the artifact) in profiles that do not enable them (OWNER-FILE-001, LB-07-COMMS); a compiled-but-not-enabled operation MUST still be denied by the release-admission guard.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-ANNOUNCEMENT-001`, `BP-FILE-ATTACH-001`, `BP-FILE-CONFIRM-001`, `BP-FILE-READ-001`, `BP-FILE-RESERVE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+| `BP-AUDIT-INTEGRITY-001`, `BP-RELEASE-ACTIVATION-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+| `BP-AUDIT-WRITE-001`, `BP-FILE-CLEANUP-001`, `BP-FILE-SCAN-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007, 010..013 | 005..006, 008..009 |
+| `BP-BLUEPRINT-0074-001`, `BP-DURABLE-JOB-EFFECT-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-FILE-CAPABILITY-CUSTODY-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 001..005, 007, 010..013 | 006, 008..009 |
+| `BP-MESSAGE-EDIT-001`, `BP-MESSAGE-RETRACT-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -189,9 +202,9 @@ All operations are NestJS-only with class-validator DTOs and OpenAPI; mutations 
 
 | Method | Path | DTO | Result | Authorization predicate |
 |--------|------|-----|--------|--------------------------|
-| `GET` | `/audit/events` | `AuditSearchQueryDto {from,to,operation_id?,principal_id?,cursor,limit<=100}` | `200 Page<AuditFactDto>` (no payload bodies) | operator (metadata) or school administrator for own school; audit read is itself audited |
+| `GET` | `/audit/events` | `AuditSearchQueryDto {from,to,catalogue_operation_id?,principal_id?,cursor,limit<=100}` | `200 Page<AuditFactDto>` (no payload bodies) | operator (metadata) or school administrator for own school; audit read is itself audited |
 | `GET` | `/platform/audit/integrity` | `IntegrityQueryDto {range}` | `200 {verified, first_divergence?}` | operator capability `audit.integrity.verify` |
-| `POST` | `/files/reservations` | `ReserveFileDto {purpose, scope_ref, expected_bytes, content_type, checksum, intent_id}` | `201 {reservation_ref, capability{expires_at}, offset}` | capability `file.reserve` for purpose and scope; quota; server assigns path |
+| `POST` | `/files/reservations` (route and DTO contract owned by feature 54, BPB-API-FILE-ISSUANCE, which uses `:id` path parameters; restated here for the durable lifecycle) | `ReserveFileDto {purpose, scope_ref, expected_bytes, content_type, checksum, intent_id}` | `201 {reservation_ref, capability{expires_at}, offset}` | capability `file.reserve` for purpose and scope; quota; server assigns path |
 | `POST` | `/files/reservations/{ref}/reacquire` | `ReacquireDto {offset}` | `200` fresh capability or typed denial | same caller, revalidated authority |
 | `POST` | `/files/reservations/{ref}/confirm` | `ConfirmFileDto {bytes, checksum}` | `200 {state: QUARANTINED}` | reservation owner; exact object/byte/type verification |
 | `POST` | `/internal/files/{id}/scan-result` | `ScanResultDto {policy_version, outcome, evidence_ref}` | `200` | service-role bearer guard only; conclusive outcomes only |
@@ -199,13 +212,17 @@ All operations are NestJS-only with class-validator DTOs and OpenAPI; mutations 
 | `GET` | `/files/{id}/read` | `ReadFileQueryDto {variant}` | `200 {mode: CAPABILITY\|PROXY, ...}` or proxied bytes | current relationship, purpose, scope; declared next-check boundary reported |
 | `POST` | `/internal/files/cleanup` | none | `200 {reconciled}` | cron secret guard; holds and active references block purge |
 | `POST` | `/announcements` / `POST /announcements/{id}/withdraw` | `PublishAnnouncementDto {audience_ref, body_ref, effective_at, expires_at, intent_id}` | `201` / `200` | capability `announcement.publish` for the audience; audience server-derived |
-| `POST` | `/messages/{id}/versions` / `POST /messages/{id}/retract` | `EditMessageDto {body, base_version, intent_id}` / `RetractMessageDto {intent_id}` | `201` / `200` | sender capability under current audience and policy |
+| `POST` | `/messages/{id}/versions` / `POST /messages/{id}/retract` (route contract owned by feature 09, BPA-COMMUNICATION-MODERATION; restated here only for its durable-process obligations) | `EditMessageDto {body, base_version, intent_id}` / `RetractMessageDto {intent_id}` | `201` / `200` | sender capability under current audience and policy |
 | `POST` | `/platform/release/profiles/{profileId}/transitions` | `ActivationTransitionDto {to_state, manifest_digest, receipt_ref, intent_id}` | `200 {state, receipt}` or `409` forbidden edge | release-authority capability with signed identity quorum (LB-10) |
 | `GET` | `/platform/release/profiles/{profileId}` | none | `200 {state, manifest_digest, operations[]}` | operator and release authority |
 
-Rate limits: reservations 20/min per principal; confirm 60/min; reads 120/min; announcements 10/min; activation transitions 10/min per authority. Internal routes are reachable only with the cron secret or service-role bearer and are never listed in a client SDK.
+Rate limits: reservations 20/min per principal; confirm 60/min; reads 120/min; announcements 10/min; activation transitions 10/min per authority. These numbers are provisional starting values, not approved capacity (SECURITY_SPEC 1.2): each limiter uses an atomic counter shared across Vercel instances, fails closed on counter-store failure and answers `429` with the registered retry semantics, and the final values are recorded as profile evidence. Internal routes are reachable only with the cron secret or service-role bearer and are never listed in a client SDK.
 
----
+**Current-state delta (independent audit, read from the live repo 2026-10-09).** (1) `POST /audit-logs` (`AuditController.create`, roles `ADMIN`, `SCHOOL_ADMIN`, `PRINCIPAL`, `OWNER`, `ORG_ADMIN`, `PLATFORM_ADMIN`) lets a client write an arbitrary `action`, `entity_type`, `entity_id` and `metadata` into `audit_logs`. A client-authored audit entry is not evidence and is the "unauthorized insertion" FR-002 must prevent: on the target contract audit facts are written only by the server inside the protected transition, this route is removed or restricted to a separately catalogued, clearly labelled client-telemetry class that never enters `audit_facts` or the chain, and a negative test proves a client cannot create an audit fact. (2) The existing file routes `POST /files/upload-url`, `POST /files/confirm`, `GET /files/:id` and `DELETE /files/:id` (`FilesController`, `FilesManagementController`) and the cron `GET /internal/cron/file-purge` (`FilesCronController`, in `backend/vercel.json`) are the current neighbours of the proposed `/files/reservations*`, `/files/{id}/read` and `/internal/files/cleanup`; they MUST be migrated onto this contract (no parallel second file API) and, while OWNER-FILE-001 holds, MUST be denied by the release-admission layer and absent from the deployed cron list or denied before any claim. (3) The proposed `jobs` table is the existing `job_queue` model: lease, generation/fencing token and effect identity are added to `job_queue` with the column names owned by [Feature 95](feature-95-workflow-files-offline-jobs.md) (`lease_token` as the per-claim fencing generation, `lease_expires_at`, `effect_id`), and `idempotency_records` is the existing `idempotency_keys` model extended, not a second store.
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -215,12 +232,14 @@ Portal only (React 18 + MUI v7); no native screen is specified here, and the fir
 - **File upload** (when enabled): picker, purpose-specific help, progress with honest states (Reserved, Uploading, Checking, Ready, Rejected, Expired); "Checking" never shows as attached; failure copy says what to do. No file is previewed before it is usable.
 - **Announcements/messages** (when enabled): compose, publish, withdraw, edit history and a retract confirmation that states "other people may already have read this".
 - **Release status** (operator): activation state chip, allowed next transitions only, receipt link; no "enable" shortcut.
-- **Accessibility**: WCAG 2.2 AA; progress is announced via live region; no color-only state; keyboard-operable pickers; focus returns after dialogs; touch targets >= 44 px.
+- **Accessibility**: WCAG 2.2 AA; progress is announced via live region; no color-only state; keyboard-operable pickers; focus returns after dialogs; touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception).
 - **Performance**: upload uses chunk sizes from the profile; no file bytes are cached in the service worker (off in the first profile) and private signed URLs are never cached or replayed.
 
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 New tables via `supabase/migrations/YYYYMMDDHHMMSS_*.sql`, each with `tenant_id` (control-plane tables in a declared closed class), RLS with `USING` and `WITH CHECK` for non-bypass roles, indexes and a restore path. Existing `audit_logs`, storage object tables and `communications`/`messages` are extended only through reviewed migrations.
 
@@ -228,8 +247,8 @@ New tables via `supabase/migrations/YYYYMMDDHHMMSS_*.sql`, each with `tenant_id`
 |-------|-------------|-------------|
 | `audit_facts` (supersedes free-form `audit_logs` writes) | `audit_event_id` pk, `catalogue_operation_id`, `intent_id`, `outcome_version`, `sequence`, `principal_type/id`, `tenant_id`, `organization_id`, `reason_category`, `target_ref`, `prev_hash`, `hash` | append-only (no UPDATE/DELETE grant); unique `(tenant_id, sequence)`; chain hash; correction = new row linked by `corrects_id` |
 | `audit_preattempts` | `effect_id`, `intent_id`, `operation`, `state` | unique `effect_id`; reconciled by authenticated status |
-| `idempotency_records` / `outbox` | key, caller, operation, tenant, result_ref, state | unique `(tenant_id, caller, operation, key)`; written in the business transaction |
-| `jobs` | `id`, `type`, `generation`, `lease_expires_at`, `state`, `effect_id`, `tenant_id` | CAS on `(id, generation)`; stale completion rejected |
+| `idempotency_keys` (existing, extended) / `outbox` | key, caller, operation, tenant, result_ref, state | unique `(tenant_id, caller, operation, key)`; written in the business transaction; no second idempotency store |
+| `job_queue` (existing; extended per Feature 95, no new `jobs` table) | `id`, `queue`/`name`, `lease_token` (per-claim fencing generation), `lease_expires_at`, `status`, `effect_id`, `tenant_id`, `organization_id` | CAS on `(id, lease_token)`; stale completion rejected; column names owned by Feature 95 |
 | `file_objects` | `id`, `tenant_id`, `organization_id`, `state`, `server_path`, `purpose`, `bytes`, `checksum`, `policy_version`, `legal_hold` | state check constraint with allowed edges; `server_path` server-assigned only |
 | `file_reservations` | `ref`, `object_id`, `caller`, `expires_at`, `acknowledged_offset` | opaque ref; no capability stored |
 | `file_attachments` | `object_id`, `record_type`, `record_id`, `purpose` | object must be USABLE; unique per (object, record, purpose) |
@@ -277,7 +296,7 @@ Provisional targets, frozen from measurement per OWNER-UX-001 (not waivers):
 | Portal budget (2-3 GB RAM Android, 3G-class link) | upload routes code-split <= 60 KB gzip; chunked transfer resumable only with proven acknowledged-offset recovery; no image/document preview before USABLE. |
 | Scale | per school 1,500 learners and 150 staff; audit facts ~1M per tenant per year with partitioning plan; jobs bounded by lease size; cleanup batched with bounded transactions. |
 | Concurrency | claims serialized by generation CAS; confirmation and attach idempotent under concurrent callers; activation transitions serialized per profile. |
-| Availability, RPO/RTO | RTO 4 h, RPO 24 h (OWNER-OPS-001); audit and activation receipts durable before acknowledgement; backup/restore proves usable application state, not just provider job success. |
+| Availability, RPO/RTO | RTO 4 h, RPO 24 h (OWNER-OPS-001); audit and activation receipts durable before acknowledgement; backup/restore proves usable application state, not just provider job success. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | audit categories and error codes language-neutral; user-facing copy translatable; filenames Unicode-safe; timestamps shown in school timezone. |
 | Accessibility | WCAG 2.2 AA for upload progress, announcement and audit screens. |
 | Retention | audit, file and message retention from approved policy (LB-08); legal hold overrides expiry; no default invented. |
@@ -342,7 +361,8 @@ Provisional targets, frozen from measurement per OWNER-UX-001 (not waivers):
 
 | Open question | Owner | Due |
 |---------------|-------|-----|
-| Add `backend/src/audit` (and storage modules) to the D3/D4 declared write paths | Engineering lead via plan/catalogue reconciliation | before D3 starts |
+| Add `backend/src/audit` (and storage modules), `supabase/migrations/**` and `backend/prisma/schema.prisma` to the D3/D4 declared write paths (no task in `PRODUCT_DEVELOPMENT_TASKS.json` lists migrations or the Prisma schema today) | Engineering lead via plan/catalogue reconciliation | before D3 starts |
+| Fate of the client-callable `POST /audit-logs` route | Engineering lead with security review | before D3 starts; recommended default: remove it from every enabled profile and replace any portal caller with the server-side audit of the underlying operation |
 | Allowed formats, sizes, scanner policy | Owner (D3-FILE-FORMATS, D3-FILE-BACKFILL) | before any file profile |
 | Retention and legal-hold periods for audit, files, messages | Counsel (LB-08) | 2026-11-13 matrix |
 | Signing identities, quorum, key custody, revocation SLO for activation | Owner (LB-10-D10-1..8) | before ENABLED |
@@ -472,7 +492,7 @@ Most of this feature is invisible when it works. The visible parts are the audit
 | Keyboard operability and visible focus | Vitest + Testing Library keyboard walk; Playwright tab order when e2e exists |
 | Screen reader names, roles, live regions | axe checks in Vitest; manual NVDA and TalkBack pass on the main flow |
 | Contrast and non-color meaning | token contrast table check; status always has text or icon |
-| Touch targets >= 24 px (target 44 px) | component spec assertion; manual check on the selected low-end Android phone |
+| Touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception) | component spec assertion; manual check on the selected low-end Android phone |
 | Text scaling to 200% and reflow at 320 px | Playwright viewport tests |
 | Error identification and recovery | scenario tests assert message text and focus placement |
 
@@ -1551,6 +1571,9 @@ Audit atomicity touches backend/src/audit: raise the write-path reconciliation f
 - [ ] a storage-surface scan test proves no capability or provider path persists after process death
 - [ ] a file-state edge-table test covers every allowed edge and every forbidden shortcut
 - [ ] an activation-edge test covers every allowed and forbidden transition under concurrent writers and crash boundaries
+- [ ] a negative test proves no client-callable route (including the legacy `POST /audit-logs`) can create an `audit_facts` row or extend the chain
+- [ ] the legacy file routes (`/files/upload-url`, `/files/confirm`, `GET|DELETE /files/:id`) and the `file-purge` cron are proven denied before any domain read in a FIRST_SCHOOL_PORTAL_V1 build, and no second file API exists beside the reservation contract
+- [ ] every limiter proven under burst with a counter shared across two instances; limiter-store failure denies the effect
 
 ---
 
@@ -1572,7 +1595,7 @@ Audit atomicity touches backend/src/audit: raise the write-path reconciliation f
 
 | Row | Status in FIRST_SCHOOL_PORTAL_V1 | Notes |
 |-----|----------------------------------|-------|
-| `BP-AUDIT-WRITE-001` | **Enabled (list A row 44)** | Required audit fact with each protected mutation; depends on `BP-AUDIT-ATOMICITY-001`. |
+| `BP-AUDIT-WRITE-001` | **List A row 44, proposed ENABLED (draft, unapproved)** | Required audit fact with each protected mutation; depends on `BP-AUDIT-ATOMICITY-001`. |
 | `BP-AUDIT-INTEGRITY-001`, `BP-FILE-CAPABILITY-CUSTODY-001` (only if list B enables files or exports), `BP-RELEASE-ACTIVATION-001` | Control prerequisites named in the profile's referenced-controls list; never enabled | Evidence is CI and test gates; activation needs ADR-007 acceptance and owner receipts. |
 | `BP-DURABLE-JOB-EFFECT-001`, `BP-BLUEPRINT-0074-001` | Full-scope proposal controls (`FULL_SCOPE_PROPOSAL_UNAPPROVED`); not in list A, B or C and not named in the profile's referenced-controls list; nothing is enabled | Evidence is CI and test gates over every enabled row. |
 | `BP-FILE-RESERVE/CONFIRM/SCAN/ATTACH/READ/CLEANUP-001` | **Disabled and absent (list B)** | OWNER-FILE-001: no uploads, downloads, attachments or exports in release 1. |
@@ -1580,6 +1603,8 @@ Audit atomicity touches backend/src/audit: raise the write-path reconciliation f
 | `BP-MESSAGE-EDIT-001`, `BP-MESSAGE-RETRACT-001` | Disabled and absent (full-scope proposal rows) | Messaging stays off (LB-07-COMMS). |
 | Waiting on owner decisions | LB-10-D10-1..8 and LB-10-ACCEPT (ADR-007), D3-FILE-FORMATS, D3-FILE-BACKFILL, LB-08 retention | |
 | Post-launch | File lifecycle, announcements, messaging, audit export | Separate profile increments with their own acceptance evidence. |
+
+**Activation blockers from the register (generated).** 15 of the 15 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -1654,3 +1679,5 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - Owner: file formats, sizes, scanner policy and legacy backfill (D3-FILE-FORMATS, D3-FILE-BACKFILL) before any file operation is enabled.
 - Owner/counsel: retention, legal-hold and deletion terms (LB-08, LB-06-F12).
 - Owner: Supabase cutover and backup/restore evidence (LB-31, LB-32, OPS-BACKUP-001/002).
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

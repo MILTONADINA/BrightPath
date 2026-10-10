@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** A graduate becomes at most a private eligibility record, joins only through a verified invitation and explicit field-by-field choices, and the three alumni workflows built on that identity stay separate: restricted-fund allocation of settled money, accepted non-financial contributions, and event operations where publication, check-in, attendance, media, feedback and thank-you each need their own authority.
 **Graph tasks:** PRODUCT-D1-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION (spec) · PRODUCT-D2..D5-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION (implementation)
-**Depends on:** BPB-ALUMNI-PROFILE-CONSENT (profile, purpose grants and field publication choices); BPB-ALUMNI-CONTRIBUTION-MODEL (contribution families, finance links, in-kind and engagement lifecycles); BPB-ALUMNI-EVENT-MODEL (event versions, reservations, check-in evidence model); BPA-ACADEMIC-PUBLICATION (immutable award/graduation outcomes); BPA-FINANCE-ADJUSTMENTS and BPA-FINANCE-COLLECTION (settlement, allocation headroom, refund, correction); BPA-IDENTITY-RELATIONSHIPS and BPA-AUTH-CEREMONIES (identity binding); BPB-API-FILE-ISSUANCE (media object grants; files disabled in release 1).
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-09](feature-09-communication-moderation.md) `PRODUCT-D3-BPA-COMMUNICATION-MODERATION` (before this feature's D4/D5); [feature-18](feature-18-finance-adjustments.md) `PRODUCT-D3-BPA-FINANCE-ADJUSTMENTS` (before this feature's D4/D5); [feature-19](feature-19-finance-collection.md) `PRODUCT-D3-BPA-FINANCE-COLLECTION` (before this feature's D4/D5); [feature-52](feature-52-api-cohort-export.md) `PRODUCT-D3-BPB-API-COHORT-EXPORT` (before this feature's D4/D5); [feature-62](feature-62-institution-model.md) `PRODUCT-D3-BPB-INSTITUTION-MODEL` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): BPB-ALUMNI-PROFILE-CONSENT (profile, purpose grants and field publication choices); BPB-ALUMNI-CONTRIBUTION-MODEL (contribution families, finance links, in-kind and engagement lifecycles); BPB-ALUMNI-EVENT-MODEL (event versions, reservations, check-in evidence model); BPA-ACADEMIC-PUBLICATION (immutable award/graduation outcomes); BPA-FINANCE-ADJUSTMENTS and BPA-FINANCE-COLLECTION (settlement, allocation headroom, refund, correction); BPA-IDENTITY-RELATIONSHIPS and BPA-AUTH-CEREMONIES (identity binding); BPB-API-FILE-ISSUANCE (media object grants; files disabled in release 1).
 **Related:** PRODUCT_SPEC requirements BP-BLUEPRINT-0708-001, 0709-001, 0710-FUND-ALLOCATE-001, 0711-001, 0712-001, 0713-001, 0713-ATTENDANCE-001, 0713-CHECKIN-001, 0713-MEDIA-001, 0713-SURVEY-001, 0713-THANKS-001 (BLUEPRINT.md sections 24.3 Alumni Onboarding, Contribution and Event Workflows, 24.2 tables; candidates BP-CAND-0708 to BP-CAND-0713 and BP-CAND-0719 (through BP-BLUEPRINT-0713-MEDIA-001), with the BP-CAND-0710/0713 refinements); ADR-005, ADR-006, ADR-007; owner decisions LB-04, LB-05, LB-06-F19, LB-07-FINANCE, LB-07-COMMS, OWNER-FILE-001, OWNER-PROVIDER-001, LB-08; release profile FIRST_SCHOOL_PORTAL_V1 (no alumni row in list A).
 
 ---
@@ -116,6 +116,15 @@
 - **FR-013** (BP-BLUEPRINT-0713-SURVEY-001): Submitting event feedback MUST be independently authorized for the exact event, participant, purpose, audience and effective grant; a participant with the exact approved grant completes it once with a retained version and receipt, and one who declined or withdrew (including via queued or offline retry) MUST be excluded without changing other event outcomes. *Verified by:* BP-BLUEPRINT-0713-SURVEY-AC-001.
 - **FR-014** (BP-BLUEPRINT-0713-THANKS-001): A current authorized author MUST compose minimum approved content and a separately authorized dispatcher MUST send one purpose-approved thank-you to a server-derived eligible recipient under the independent content, consent and channel contracts. Changing author, dispatcher, recipient, purpose or consent before effect denies the stale dispatch; no attendance or registration fact grants messaging authority; retry reconciles the original delivery identity. *Verified by:* BP-BLUEPRINT-0713-THANKS-AC-001.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0708-001`, `BP-BLUEPRINT-0709-001`, `BP-BLUEPRINT-0710-FUND-ALLOCATE-001`, `BP-BLUEPRINT-0711-001`, `BP-BLUEPRINT-0712-001`, `BP-BLUEPRINT-0713-ATTENDANCE-001`, `BP-BLUEPRINT-0713-CHECKIN-001`, `BP-BLUEPRINT-0713-MEDIA-001`, `BP-BLUEPRINT-0713-SURVEY-001`, `BP-BLUEPRINT-0713-THANKS-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0713-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -208,9 +217,13 @@ NestJS operations with class-validator DTOs (`forbidNonWhitelisted`), Swagger de
 | `POST` | `/alumni/events/{id}/feedback` | Submit feedback under the exact grant | `intent_id`; one response per grant | participant + feedback grant |
 | `POST` | `/alumni/events/{id}/thanks` and `/thanks/{id}/dispatch` | Compose and dispatch a thank-you | `intent_id`; consent re-check at dispatch | `alumni.event.thanks.author` / `.dispatch` |
 
-Error contract: 400 (unknown field such as `tax_deductible`, `audience`), 401, 404 (cross-scope), 409 (stale version, headroom exceeded, replayed invitation), 410 (expired invitation), 422 (wrong fund/purpose/currency, missing consent or grant, unverified destination), 429. `POST /alumni/convert/:studentId` and `POST /alumni/donations/:id/thank-you` are guarded off and replaced.
+Error contract: 400 (unknown field such as `tax_deductible`, `audience`), 401, 404 (cross-scope), 409 (stale version, headroom exceeded, replayed invitation), 410 (expired invitation), 422 (wrong fund/purpose/currency, missing consent or grant, unverified destination), 429. `POST /alumni/convert/:studentId` and `POST /alumni/donations/:id/thank-you` are guarded off and replaced. The other live alumni writers (verified in `backend/openapi.json` on 2026-10-09) are disposed of as follows, and none may remain a second path once the replacing row is admitted: `POST /alumni/registrations/:id/attend` marks attendance from a registration without check-in evidence and contradicts FR-010/FR-011, so it answers the disabled response and is replaced by `check-ins` plus `attendance-decisions`; `POST /alumni/events/:eventId/register` and `POST /alumni/registrations/:id/cancel` delegate to the BPB-ALUMNI-EVENT-MODEL reservation contract or answer disabled; `POST /alumni/events`, `PATCH /alumni/events/:id` and `DELETE /alumni/events/:id` are replaced by versioned publication (a published version is superseded, never deleted); `POST /alumni/:alumniId/contributions` delegates to the feature 44 contribution lifecycle or answers disabled; `POST /alumni`, `PATCH /alumni/:id` and `DELETE /alumni/:id` belong to BPB-ALUMNI-PROFILE-CONSENT and may not create a searchable profile outside the invitation and binding flow (FR-002).
 
----
+**Rate limits and expiry (approved ceremony values reused; others provisional per SECURITY_SPEC 1.2).** Counters live in the shared `PostgresThrottlerStorage` and fail closed. Invitation issue reuses the OWNER-IDENTITY-001 ceremony bound: at most 3 issuances per destination and purpose per 3,600 s (`BFF_CEREMONY_ISSUE_LIMIT=3`, `BFF_CEREMONY_ISSUE_WINDOW_SECONDS=3600`) and at most 3 claim attempts per invitation (`BFF_CEREMONY_CLAIM_ATTEMPTS=3`); invitation expiry defaults to the approved 72-hour invitation expiry (259,200 s) unless a later alumni profile sets a shorter value (OPEN item e). Other mutations `@Throttle({ long: { limit: 20, ttl: 60_000 } })` per principal; dispatch jobs send in bounded batches of at most 100 recipients with a per-recipient consent re-check. Over-limit answers `429` with `Retry-After` and no hint whether the destination exists.
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -227,6 +240,8 @@ Portal (MUI v7) for staff roles; alumnus-facing invitation/profile screens are a
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Migration `supabase/migrations/YYYYMMDDHHMMSS_alumni_onboarding_events_contribution.sql` (reversible; RLS on; `tenant_id` + leaf `organization_id` on every row; composite same-tenant FKs; server-clock `timestamptz`).
 
 | Table | Key columns | Constraints |
@@ -235,7 +250,7 @@ Migration `supabase/migrations/YYYYMMDDHHMMSS_alumni_onboarding_events_contribut
 | `alumni_invitations` | `eligibility_id`, `secret_hash`, `destination_ref` (verified), `expires_at`, `state`, `bound_principal_id` | single-use; expiry mandatory; hash only |
 | `alumni_identity_bindings` | `principal_id`, `alumni_profile_id`, `evidence_ref` | unique per (`tenant_id`, `organization_id`, `principal_id`) and per alumnus |
 | `restricted_funds` | `purpose_ref`, `currency`, `status`, `version` | school-supplied catalogue; currency fixed |
-| `alumni_fund_allocations` | `settlement_id`, `fund_id`, `currency`, `amount_minor`, `operation_id`, `corrects_id`, `version` | CHECK currency = fund currency = settlement currency; headroom enforced under settlement row lock; append-only with correction links; unique (`settlement_id`, `operation_id`) |
+| `alumni_fund_allocations` | `settlement_id`, `fund_id`, `currency`, `amount_minor`, `catalogue_operation_id`, `intent_id`, `corrects_id`, `version` | CHECK currency = fund currency = settlement currency; headroom enforced under settlement row lock; append-only with correction links; unique (`tenant_id`, `settlement_id`, `intent_id`). Vocabulary per API_DESIGN_SPEC: no bare `operation_id` column in a new contract; `catalogue_operation_id` names the operation type and `intent_id` the logical mutation |
 | `alumni_service_schedules`, `_completion_evidence` | `contribution_id`, `scheduled_at`, `evidence_ref` | completion requires evidence |
 | `alumni_event_publications`, `alumni_event_invitations` | `event_version_id`, `audience_rule_version_id`, `recipient_profile_id`, `consent_receipt_id`, `state` | recipient derived server-side; consent receipt required at dispatch |
 | `alumni_event_media_versions` | `object_ref`, `fields`, `audience`, `state` | publish requires subject consent rows for every identifiable participant |
@@ -323,7 +338,7 @@ Existing `alumni` rows migrate to `alumni_profiles` owned by BPB-ALUMNI-PROFILE-
 - **Upstream.** BPB-ALUMNI-PROFILE-CONSENT, BPB-ALUMNI-CONTRIBUTION-MODEL, BPB-ALUMNI-EVENT-MODEL, finance settlement/allocation, academic publication, identity ceremonies, ADR-007, file issuance.
 - **Downstream.** BPB-ALUMNI-DIRECTORY-MENTORSHIP (consumes bound alumni and choices), BPB-ALUMNI-JOBS-COMMUNITY (consents), BPB-ALUMNI-OUTCOMES-INTERNATIONAL (aggregates).
 - **Risks.** (1) Invitation takeover through email compromise (mitigation: ceremony plus eligibility re-verification, short expiry, single use); (2) restricted-fund misuse (mitigation: separate capability, headroom lock, correction links); (3) legacy `convert` data treated as consent (mitigation: re-stage as private eligibility); (4) minors in event media (mitigation: per-subject consent, blocked until rules exist); (5) provider costs (mitigation: cost owner and caps from feature 47).
-- **Open questions.** (a) Fund catalogue and accounting treatment: school finance policy (LB-07-FINANCE) and counsel (LB-08); (b) alumni identity ceremony row and provider: OWNER-IDENTITY-001 follow-up; (c) separation-of-duties policy for publisher and dispatcher at small schools: owner; (d) media consent rules for minors: LB-08.
+- **Open questions.** (a) Fund catalogue and accounting treatment: school finance policy (LB-07-FINANCE) and counsel (LB-08); (b) alumni identity ceremony row and provider: OWNER-IDENTITY-001 follow-up; (c) separation-of-duties policy for publisher and dispatcher at small schools: owner; (d) media consent rules for minors: LB-08. (e) OPEN: alumni invitation expiry and issue bound. Owner: product owner with OWNER-IDENTITY-001 follow-up, before an alumni profile row is admitted; recommended default: reuse the approved 72-hour invitation expiry and 3-per-hour-per-purpose issue limit. (f) OPEN: disposition of the legacy alumni event, registration and contribution routes listed in API Requirements (delegate versus disable). Owner: engineering lead with features 44 and 46, before D3; recommended default: disable until the delegate exists.
 
 ---
 
@@ -346,7 +361,7 @@ Existing `alumni` rows migrate to `alumni_profiles` owned by BPB-ALUMNI-PROFILE-
 - **Standards mapping.** OWASP ASVS (V4 access control, V8 data protection, V13 API) and OWASP API Security Top 10 (API1 object-level authorization, API3 property-level authorization, API5 function-level authorization, API6 sensitive business flows) are mapped per operation in the STRIDE table below.
 - **Static analysis.** Semgrep invariants in `.claude/semgrep/brightpath-invariants.yml` run as a ratchet (`scripts/semgrep-invariants-ratchet.sh`; `.semgrep-baseline` may never grow); new invariant checks are added there rather than as one-off scripts; the PreToolUse guards (`god-files-guard`, `guard-invariants`, `guard-dangerous-bash`) are not bypassed.
 - **Secrets.** Never in code, fixtures or logs; provider keys live only in the matching secret store with rotation owned by OPS-KEYS-001; supabase-js write results (`{ error }`, never thrown) are checked wherever loss would leave money, auth or entitlement state inconsistent.
-- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry.
+- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`).
 - **Least privilege.** Prisma connects as `service_role` and bypasses RLS, so every query carries explicit tenant, school and resource predicates; RLS is enabled on every new table as independent defence; clients make no direct Supabase business calls.
 | Threat (STRIDE) | Operation | Control | Test |
 |-----------------|-----------|---------|------|
@@ -692,6 +707,8 @@ Record the round in scripts/masterpiece/state.json with spec_clauses; never hand
 - [ ] legacy `POST /alumni/convert/:studentId` and acknowledgment-flag path removed and proved absent
 - [ ] allocation headroom race suite (50 parallel requests) and currency CHECK proof pass and are mutation-proved
 - [ ] six separations (publish, check-in, attendance, media, survey, thanks) each proved by a negative capability test
+- [ ] every live alumni writer listed in API Requirements delegates to its replacement contract or answers disabled, proved by a route-inventory test; `POST /alumni/registrations/:id/attend` cannot mark attendance without check-in evidence
+- [ ] invitation issue and claim bounds (3 per hour per purpose; 3 claim attempts; 72-hour default expiry) enforced through shared fail-closed counters
 
 ---
 
@@ -714,13 +731,15 @@ Record the round in scripts/masterpiece/state.json with spec_clauses; never hand
 | Item | Status in FIRST_SCHOOL_PORTAL_V1 | Notes |
 |------|-----------------------------------|-------|
 | Eligibility, invitation, identity binding | **Disabled / absent** (outside list A; staff-only cohort) | `ReleaseAdmissionGuard` 503 until a profile admits. |
-| Restricted fund allocation | **Disabled**; manual settlement (rows 38 to 40) is ENABLED but not consumed | Waiting on fund catalogue and accounting policy (LB-07-FINANCE, LB-08). |
+| Restricted fund allocation | **Disabled**; manual settlement (list A row 38) and correction (row 40) are only *proposed* ENABLED in the draft, unapproved profile and are not consumed here | Waiting on fund catalogue and accounting policy (LB-07-FINANCE, LB-08). |
 | Non-financial contribution lifecycle | Disabled | Depends on feature 44 and a conflict policy. |
 | Event publication, invitations, thank-you | Disabled (OWNER-COMMS-001, OWNER-PROVIDER-001) | |
 | Check-in, attendance decision | Disabled; native check-in is a later profile | |
 | Media and survey free text | Disabled (OWNER-FILE-001) | |
 | Legacy `convert` and acknowledgment flag | Guarded off now; removed with the migration | |
 | Native app / PWA | Out of profile | |
+
+**Activation blockers from the register (generated).** 11 of the 11 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -780,3 +799,5 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 
 - FIXED-NOT-LIVE rule: repository work is never called live while fund policy, alumni lawful basis, ceremony/provider scope or the profile row is undecided.
 - Owner actions: supply the fund catalogue and accounting treatment; decide alumni identity ceremony and provider; approve separation-of-duties policy; confirm media consent rules with counsel (LB-08).
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

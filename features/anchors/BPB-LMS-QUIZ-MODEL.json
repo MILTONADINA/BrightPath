@@ -215,6 +215,12 @@
  "new_paths": {
   "PRODUCT-D4-BPB-LMS-QUIZ-MODEL": [
    "apps/portal/src/pages/assessments/AssessmentsManagement.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-LMS-QUIZ-MODEL": [
+   "backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-LMS-QUIZ-MODEL": [
+   "backend/src/common/graph-lms-quiz-model-acceptance.spec.ts"
   ]
  }
 }

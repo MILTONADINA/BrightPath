@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Run asset acquisition, assignment, maintenance, disposal, replenishment, reporting and offline scanning as separate, idempotent, evidence-backed journeys over the asset/stock model, so partial deliveries, lost responses, races and corrections never double-allocate, resurrect or hide an asset.
 **Graph tasks:** PRODUCT-D1-BPB-ASSET-STOCK-JOURNEYS (spec) · PRODUCT-D2..D5-BPB-ASSET-STOCK-JOURNEYS (implementation)
-**Depends on:** [Feature 59 — Asset and Stock Model](feature-59-asset-stock-model.md) (ledger, custody, valuation, maintenance entities); finance procurement and payment features for commitment/settlement separation; [Feature 57 — API Sync](feature-57-api-sync.md) and the native offline features ([Feature 25](feature-25-native-offline-journeys.md), [Feature 27](feature-27-offline-boundaries.md), [Feature 28](feature-28-offline-recovery.md)) for the offline envelope
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 59 — Asset and Stock Model](feature-59-asset-stock-model.md) (ledger, custody, valuation, maintenance entities); finance procurement and payment features for commitment/settlement separation; [Feature 57 — API Sync](feature-57-api-sync.md) and the native offline features ([Feature 25](feature-25-native-offline-journeys.md), [Feature 27](feature-27-offline-boundaries.md), [Feature 28](feature-28-offline-recovery.md)) for the offline envelope
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0757-001` .. `BP-BLUEPRINT-0765-001`; candidate family `BP-ASSET-001`; BLUEPRINT.md section 26.3-26.5 (lines 7572-7650); `INV-AUTHZ-004`, `INV-MONEY-003`, `INV-TRUTH-016`; ADR-006; owner decisions LB-18, LB-07-FINANCE, OWNER-FILE-001
 
 ---
@@ -96,6 +96,15 @@
 - **FR-014** (BP-BLUEPRINT-0765-001): The offline queue MUST define encrypted storage, capacity bounds, key/schema/corruption behaviour, logout/switch/revocation and device-loss behaviour, and indeterminate receipt reconciliation; these client behaviours are proven by the native offline features, and this feature proves the server contract (revalidation, typed results, no secrets in payload).
 - **FR-015** (BP-BLUEPRINT-0757-001, BP-BLUEPRINT-0758-001, BP-BLUEPRINT-0759-001, BP-BLUEPRINT-0760-001, BP-BLUEPRINT-0761-001, BP-BLUEPRINT-0762-001, BP-BLUEPRINT-0763-001, BP-BLUEPRINT-0764-001, BP-BLUEPRINT-0765-001): Every query and write MUST explicitly predicate tenant, school-leaf `organization_id` and resource id because Prisma uses `service_role` and bypasses RLS (`INV-TENANCY-001/002`); every effectful mutation MUST implement the durable idempotency contract (`Idempotency-Key` plus stable `intent_id`); every list is paginated (max 100); money is exact decimal with its ISO-4217 currency and is never summed across currencies.
 - **FR-016** (BP-BLUEPRINT-0757-001, BP-BLUEPRINT-0758-001, BP-BLUEPRINT-0759-001, BP-BLUEPRINT-0760-001, BP-BLUEPRINT-0761-001, BP-BLUEPRINT-0762-001, BP-BLUEPRINT-0763-001, BP-BLUEPRINT-0764-001, BP-BLUEPRINT-0765-001): In `FIRST_SCHOOL_PORTAL_V1` the portal is online-only (LB-18) and no asset or stock row is enabled; these journeys are specified for later profiles and are denied at the server until the signed profile lists them.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0757-001`, `BP-BLUEPRINT-0761-001`, `BP-BLUEPRINT-0763-001`, `BP-BLUEPRINT-0764-001`, `BP-BLUEPRINT-0765-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0758-001`, `BP-BLUEPRINT-0759-001`, `BP-BLUEPRINT-0760-001`, `BP-BLUEPRINT-0762-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -188,9 +197,17 @@ Existing routes in `backend/src/assets`, `backend/src/maintenance` and `backend/
 | `GET` | `/assets/reports/valuation?asOf=&currency=` | per-currency valuation | `422 POLICY_MISSING` rows explicit |
 | `POST` | `/assets/scan-intents` | batch of typed offline scan intents | per-item `APPLIED or DUPLICATE or CONFLICT or STALE_CUSTODY or UNSUPPORTED_VERSION` |
 
-Threshold advisories are produced by a job and read through `GET /assets/stores/advisories`; there is no ordering endpoint in this feature. DTOs reject unknown properties, `tenant_id`, client-chosen audiences and any provider credential in `scan-intents`.
+Threshold advisories are produced by a job and read through `GET /assets/stores/advisories` (proposed; not in `backend/openapi.json` today); there is no ordering endpoint in this feature.
 
----
+**Authorization predicate per operation.** Every row above checks, in order: authenticated principal (ADR-005 BFF session), the stage capability named in Data Ownership & Isolation (commitment -> `procurement.commitment.record`; receipts -> `asset.receipt.record`; reservations/handovers -> `asset.assignment.reserve` / `asset.handover.create`; acknowledgement -> the named recipient principal only; assignment transitions -> `asset.assignment.transition`; faults -> `maintenance.fault.report`; work orders -> `maintenance.workorder.issue`; acceptance -> `maintenance.inspection.accept` with performer != inspector; disposals -> `asset.disposal.request` / `asset.disposal.approve` with requester != approver / `asset.disposal.correct`; reports -> `asset.report.view` for the caller's leaf or an explicit group-root report grant; scan intents -> `asset.scan.capture` per admitted class), then explicit `tenant_id` + leaf `organization_id` + resource predicates in the query and a base-version compare at commit. Capability names are working labels until the ADR-007 catalogue (LB-09) assigns `catalogue_operation_id`s; a role label or rank grants none of them.
+
+**Legacy writers.** The live custody and lifecycle writers MUST NOT remain a second path once the replacing journey row is admitted, and are denied in FIRST_SCHOOL_PORTAL_V1: `POST /assets/:id/assign`, `POST /assets/:id/unassign` and `POST /assets/transfer` (mutable `assigned_to`/location) delegate to reservation, handover and assignment transitions or answer the disabled response; `DELETE /assets/:id` and `DELETE /assets/inventory/:id` answer disabled (removal is the disposal chain, history is retained); `PATCH /assets/:id` and `PATCH /assets/inventory/:id` reject custody, location, status and value fields (those change only through transitions, disposal or forward correction); `POST /assets/stores/transactions` and `PATCH /assets/stores/requisitions/:id` delegate to the Feature 59 movement ledger. A route-inventory test enumerates the asset, stores, maintenance and procurement controllers and fails on any custody- or quantity-writing handler outside the allowlist.
+
+**Bounds and rate limits (provisional values per SECURITY_SPEC 1.2; LB-34 calibration replaces them).** `POST /assets/scan-intents` accepts at most 100 items per batch (more answers `413` with no partial effect) and at most 20 KB per request; counters live in the shared `PostgresThrottlerStorage` and fail closed. Per principal: stage mutations `@Throttle({ long: { limit: 20, ttl: 60_000 } })`; scan-intent batches `@Throttle({ long: { limit: 30, ttl: 60_000 } })` per principal and device (a device's post-outage catch-up must fit; D5 load case); reports `@Throttle({ long: { limit: 10, ttl: 60_000 } })` (export-class abuse model). Over-limit answers `429` with `Retry-After`. DTOs reject unknown properties, `tenant_id`, client-chosen audiences and any provider credential in `scan-intents`.
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -207,6 +224,8 @@ Portal (MUI v7): `apps/portal/src/pages/inventory/*`, finance procurement views 
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Builds on Feature 59 tables; additional tables (RLS on; `tenant_id` + `organization_id` on each; money `numeric(18,4)` + `currency char(3)`; quantities `numeric(18,6)` + `unit`):
 
@@ -243,7 +262,7 @@ Existing `purchase_requisitions`/`purchase_orders` gain `organization_id NOT NUL
 | **Performance (p95)** | Receipt/handover/acknowledgement writes under 300 ms; scan batch of 100 items under 1.5 s; register report page (100 rows) under 800 ms; valuation report under 1.5 s for 20,000 assets (precomputed per policy version). |
 | **Phone / data budget** | Scan batch payload <= 20 KB; acknowledgement screen <= 10 KB; works on 2-3 GB RAM Android over 3G; thresholds are profile evidence. |
 | **Scale** | Per school: 20,000 assets, 5,000 stock items, 500,000 movements; 50 concurrent assignment attempts per asset class; scan batches arrive in bursts after connectivity returns. |
-| **Availability / RPO / RTO** | Server commits are RPO 0; unsynced device scans can be lost if the device is lost - the app states the measured RPO. Disposal and valuation reports are restorable from backup; restore must not resurrect disposed assets (checked by reconciliation). |
+| **Availability / RPO / RTO** | Acknowledged server commits are durable in the primary database; unsynced device scans can be lost if the device is lost - the app states the measured RPO. Disposal and valuation reports are restorable from backup; restore must not resurrect disposed assets (checked by reconciliation). Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | **Localisation** | Local units/currencies, school-local time, local number formats; scanner labels and messages translatable. |
 | **Accessibility** | WCAG 2.2 AA; manual entry alternative to scanning. |
 | **Retention** | Procurement, disposal and valuation records follow accounting/audit retention (LB-07-FINANCE, LB-08); scan intents are kept for a short reconcile window then archived. |
@@ -303,9 +322,10 @@ Existing `purchase_requisitions`/`purchase_orders` gain `organization_id NOT NUL
 
 **Open questions**
 1. Approval thresholds and who approves acquisition/disposal per class - school policy (LB-07-FINANCE), before D3.
-2. Handover expiry duration - profile value; none invented.
+2. Handover expiry duration - profile value; none invented. OPEN until the enabling profile sets it; recommended default 24 hours, after which an unacknowledged handover reconciles to `EXPIRED` and the pending-age alert fires.
 3. Whether QR/barcode scanning is worth it at the first adopter - owner (hardware inputs, BP-BLUEPRINT-0763).
 4. Disposal accounting treatment (write-off vs sale gain/loss) - accounting policy owner.
+5. OPEN: legacy-writer disposition (delegate versus disable) for each route listed under API Requirements - engineering lead with Feature 59, before D3; recommended default: disable until the delegate exists.
 
 ---
 
@@ -755,6 +775,8 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 - [ ] database test: a disposed asset cannot transition to an available state
 - [ ] receipt replay test proves `purchase_orders.payment_status` is never written
 - [ ] scan batch replay test proves balances unchanged on `DUPLICATE`
+- [ ] legacy custody/quantity writers (`assign`, `unassign`, `transfer`, `DELETE /assets/:id`, custody fields on `PATCH`) delegate or answer disabled, proved by a route-inventory test
+- [ ] scan-intent batch cap (100 items, 20 KB) and provisional rate limits enforced with shared fail-closed counters
 
 ---
 
@@ -777,6 +799,8 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 | `BP-BLUEPRINT-0757-001` .. `0765-001` | Not in list A, B or C of `FIRST_SCHOOL_PORTAL_V1`; asset family is a full-scope proposal. Disabled; routes absent or denied. |
 | Waiting on owner decisions | Approval thresholds and accounting treatment (LB-07-FINANCE), hardware/scanner inputs (BP-BLUEPRINT-0763), files for evidence (OWNER-FILE-001), native offline admission (LB-18 reversal). |
 | Post-launch | Acquisition and assignment first (ordinary furniture), then maintenance and disposal, then reports; offline scanning last. |
+
+**Activation blockers from the register (generated).** 9 of the 9 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -829,11 +853,12 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 
 *Critical journeys and SLO signals:* Critical journeys: receive, hand over, accept maintenance, dispose, report; signals listed above.
 
-*Observation window:* One school term after enablement.
+*Observation window:* 28 days from go-live of the profile that first enables this (the OWNER-OPS-001-ONCALL convention: S3 to S3+28 with paper dual-running for FIRST_SCHOOL_PORTAL_V1); extending it to one school term after enablement is an OPEN recommendation for that profile's owner, not an approved value.
 
 *Owned follow-ups:* Offline scanning rollout, supplier integration, depreciation journals. Owner: engineering lead.
 
 *FIXED-NOT-LIVE rule:* nothing in this feature may be reported fixed-but-not-live without a named owner action; the owner actions are: approval thresholds and accounting treatment, hardware inputs, evidence files, native offline admission.
 
----
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
+---

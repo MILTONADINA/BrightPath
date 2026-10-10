@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Encryption is designed per data class with versioned keys that survive rotation and backup restore, secrets live only in owner-bound server stores with inventory and compromise recovery, dependency and secret scanning fails closed on missing or adverse evidence, deployed artifacts are bound to protected-branch provenance, and native apps use verified platform TLS with pinning disabled until an accepted recovery design exists
 **Graph tasks:** PRODUCT-D1-BPB-SECURITY-KEYS-SUPPLY-CHAIN (spec) · PRODUCT-D2..D5-BPB-SECURITY-KEYS-SUPPLY-CHAIN (implementation)
-**Depends on:** graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY (before D4/D5); ADR-004 (protected-branch topology, accepted), ADR-005 (BFF credential custody), ADR-007 (signed release authority, proposed); owner records OPS-KEYS-001, OPS-KEYS-001-CUSTODY, OPS-ROLLBACK-001, LB-34-SCANS, DEPS-PACKET-1 to 6; [78 Security audit](feature-78-security-audit.md) for checkpoint-key custody; [79 Security content and headers](feature-79-security-content-headers.md) for deployed-response evidence
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY (before D4/D5); ADR-004 (protected-branch topology, accepted), ADR-005 (BFF credential custody), ADR-007 (signed release authority, proposed); owner records OPS-KEYS-001, OPS-KEYS-001-CUSTODY, OPS-ROLLBACK-001, LB-34-SCANS, DEPS-PACKET-1 to 6; [78 Security audit](feature-78-security-audit.md) for checkpoint-key custody; [79 Security content and headers](feature-79-security-content-headers.md) for deployed-response evidence
 **Related:** BP-BLUEPRINT-0425-001, BP-BLUEPRINT-0428-001, BP-BLUEPRINT-0429-001, BP-BLUEPRINT-0430-001, BP-NATIVE-TRANSPORT-TRUST-001 (with BP-BLUEPRINT-0426-AC-001 and BP-NATIVE-SECURITY-AC-001); BP-NATIVE-LOCAL-AUTH-001, BP-NATIVE-DISTRIBUTION-001; SECURITY_SPEC sections 1.1, 2.1, 2.2, 2.3, 2.6; INV-SEC-001, INV-SEC-005, INV-SEC-016, INV-SEC-017, INV-SEC-019, INV-SEC-021, INV-SEC-024, INV-STRUCT-005, INV-STRUCT-007, INV-VERIFY-001, INV-VERIFY-002, INV-VERIFY-009, INV-VERIFY-035, INV-VERIFY-049, INV-VERIFY-050, INV-AUTHZ-028
 
 ---
@@ -86,6 +86,16 @@
 - **FR-019** (BP-NATIVE-TRANSPORT-TRUST-001): No invalid certificate, local-presence result, device-risk signal or distribution metadata MAY manufacture server authority, telemetry permission or availability; the backend MUST ignore any such client claim as authority.
 - **FR-020** (BP-BLUEPRINT-0428-001): Backend and edge code MUST read secrets only from the validated environment configuration, fail startup when a required secret is absent, and never log secret values or derivatives (INV-SEC-005).
 - **FR-021** (BP-BLUEPRINT-0429-001): New dependencies, overrides and lockfile changes MUST keep security overrides consistent across manifests and runtime-compatible (INV-STRUCT-005, INV-STRUCT-007).
+- **FR-022** (BP-BLUEPRINT-0430-001): Every deployable surface (backend, portal/PWA, marketing, and Android/iOS artifacts when a native profile exists) MUST produce a machine-readable SBOM in CycloneDX 1.5 JSON generated from its committed lockfile by a version-pinned generator in CI; the SBOM digest MUST be recorded in the `BuildProvenanceRecord` and the release manifest (ADR-007 section 3 lists lockfiles/SBOM in the signed artifact set); the gate MUST fail when an SBOM is missing, has zero components, or does not match the lockfile digest it claims. No SBOM generator exists in the repository today (`scripts/` and `.github/workflows/` contain none), so this is new work and the generator choice is OPEN below.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0425-001`, `BP-BLUEPRINT-0428-001`, `BP-BLUEPRINT-0429-001`, `BP-BLUEPRINT-0430-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-NATIVE-TRANSPORT-TRUST-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
 
 ---
 
@@ -156,18 +166,23 @@
 
 ## API Requirements
 
+Paths below are relative to the global `/api/v1` prefix set in `backend/src/app-setup.ts` (the portal reaches them through the same-origin `/api` BFF of ADR-005).
+
 | Method | Endpoint | Auth | Purpose |
 |--------|----------|------|---------|
 | `GET` | `/security/settings` (existing; its `enforcement` object) | Tenant admin roles | States which controls the backend really enforces; gains truthful supply-chain and key-version posture fields that are true only with current evidence (no secrets) |
 | `GET` | `/security/keys` (proposed, operator only) | Platform operator | Key versions by purpose with state and fingerprint prefix |
 | `POST` | `/security/keys/rotate` (proposed, operator only) | Step-up plus two-person | Add a new version for a purpose; never returns material |
 | `GET` | `/security/release-evidence` (proposed, operator only) | Platform operator | Latest scanner, provenance and header evidence summary for the running artifact |
+| `POST` | `/security/keys/rotations/:id/approve` (proposed, operator only) | Step-up, approver differs from requester | Second-person approval that applies a pending rotation |
 | `GET/POST/DELETE` | `/security/api-keys` (existing) | Tenant admin roles | Tenant API keys: show once, store hashed, never list material |
 | `POST` | `/auth/*` BFF endpoints (existing) | Public/BFF | Session credential custody uses versioned keys; unchanged contracts |
 
-Every endpoint has a validated DTO and Swagger decorators; regenerated OpenAPI and clients; lists page at 100 or fewer. Mutations require `intent_id` with the durable idempotency contract; rotation is idempotent per `(purpose, requested_version)`. Rate limits: operator endpoints tight; public auth endpoints per the BFF budget decisions (D3-SESSION-NAT-BUDGETS). Error codes: `KEY_VERSION_UNAVAILABLE` (500 internal, 409 for operators), `DECRYPTION_FAILED` (typed, no detail), `SECRET_NOT_CONFIGURED` (startup), `EVIDENCE_MISSING` (503 for the evidence endpoint), `STEP_UP_REQUIRED` (403). Authorization predicate: platform scope, catalogue capability, step-up proof and, for tenant keys, tenant and school.
+Every endpoint has a validated DTO and Swagger decorators; regenerated OpenAPI and clients; lists page at 100 or fewer. Mutations require `intent_id` with the durable idempotency contract and the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`; 24 h dedup horizon); rotation is idempotent per `(purpose, requested_version)`. Two-person rotation is two operations: `POST /security/keys/rotate` creates a `PENDING_APPROVAL` rotation request, and `POST /security/keys/rotations/:id/approve` (proposed) applies it only when the approver differs from the requester, both hold the operator capability with a step-up proof younger than 5 minutes, and the request is younger than 24 hours. Rate limits: every route inherits the `AppThrottlerGuard` per-user defaults in `backend/src/app.module.ts` (5 per 1 s, 30 per 10 s, 120 per 60 s; provisional until LB-34); operator key endpoints additionally 5 per 60 s per operator and 20 per 24 h per platform, `GET /security/release-evidence` 30 per 60 s per operator, tenant API-key creation 10 per hour per tenant; public auth endpoints per the BFF budget decisions (D3-SESSION-NAT-BUDGETS). Error codes: `KEY_VERSION_UNAVAILABLE` (500 internal, 409 for operators), `DECRYPTION_FAILED` (typed, no detail), `SECRET_NOT_CONFIGURED` (startup), `EVIDENCE_MISSING` (503 for the evidence endpoint), `STEP_UP_REQUIRED` (403). Authorization predicate: platform scope, catalogue capability, step-up proof and, for tenant keys, tenant and school.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -186,6 +201,8 @@ Plain-language states for unavailable network or TLS failure ("We can't verify a
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Migrations only; RLS on; `tenant_id` on tenant-scoped tables; control-plane tables use a closed catalogue class with server-derived scope; reversible.
 
 | Table | Key columns | Rules |
@@ -193,9 +210,9 @@ Migrations only; RLS on; `tenant_id` on tenant-scoped tables; control-plane tabl
 | `encryption_key_versions` (control-plane) | `id`, `purpose`, `key_id`, `state`, `fingerprint_prefix`, `created_at`, `rotated_at`, `retire_after` | No key material column; unique `(purpose, key_id)`; one `ACTIVE` per purpose |
 | `secret_inventory` (control-plane) | `id`, `name`, `purpose`, `environment`, `owner`, `consumers`, `rotation_procedure`, `last_rotated_at`, `fingerprint_prefix` | No values; reviewed independently |
 | Encrypted columns (existing, many) | add `key_id` metadata inside the ciphertext envelope, or a sibling `key_id` column | Envelope version prefix; legacy rows readable until migration contract |
-| `release_evidence` (control-plane) | `id`, `artifact_digest`, `tree_hash`, `catalogue_digest`, `kind` (`SCAN`, `PROVENANCE`, `HEADERS`), `result`, `population_count`, `captured_at` | Append-only; read by the evidence endpoint and release gates |
+| `release_evidence` (control-plane) | `id`, `artifact_digest`, `tree_hash`, `catalogue_digest`, `kind` (`SCAN`, `PROVENANCE`, `HEADERS`, `SBOM`), `result`, `population_count`, `captured_at` | Append-only; read by the evidence endpoint and release gates |
 | `security_exceptions` (control-plane) | `id`, `finding_id`, `owner`, `compensation`, `expires_at` | Expiry mandatory; expired rows count as failing |
-| `client_claims` (telemetry class) | `id`, `tenant_id`, `device_ref`, `claim_kind`, `value`, `received_at` | Never joined into an authorization decision |
+| `client_claims` (telemetry class) | `id`, `tenant_id`, `organization_id`, `device_ref`, `claim_kind`, `value`, `received_at` | Never joined into an authorization decision |
 
 ---
 
@@ -217,7 +234,7 @@ Budgets are proposed; measured thresholds are profile evidence on a current low-
 - **Native performance**: TLS handshake and validation add no measurable user-visible delay beyond the platform default; no extra round trip for trust checks; cold start and memory unaffected on a 2-3 GB RAM device.
 - **Data budget**: security posture screens under 40 KB; no polling faster than every 60 s.
 - **Scale**: up to 100 encrypted data classes and ten retained key versions per purpose; backfill re-encryption in bounded batches that never lock a tenant; scan evidence per commit retained for the audit window.
-- **Availability and RPO/RTO**: key versions and the secret inventory are durable; encrypted data stays recoverable from any backup within retention using retained versions (RPO per LB-32); loss of `ENCRYPTION_KEY` is unrecoverable by design and mitigated by the two-place custody (password manager plus sealed offline copy); RTO equals redeploy plus key restore.
+- **Availability and RPO/RTO**: key versions and the secret inventory are durable; encrypted data stays recoverable from any backup within retention using retained versions (RPO per LB-32); loss of `ENCRYPTION_KEY` is unrecoverable by design and mitigated by the two-place custody (password manager plus sealed offline copy); RTO equals redeploy plus key restore. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - **Localisation**: user-facing security messages are catalogue keys; error codes are language-neutral; English only in V1; dates in the school timezone; right-to-left readiness.
 - **Accessibility**: WCAG 2.2 AA on web; TalkBack and VoiceOver on native; biometric fallbacks always available.
 - **Retention**: key versions retained for at least the longest backup retention; release evidence retained with the release record; exceptions retained after expiry for audit.
@@ -225,7 +242,7 @@ Budgets are proposed; measured thresholds are profile evidence on a current low-
 ## Observability & Operations
 
 - **Logs/metrics/traces**: redacted structured logs with correlation id, key id (never material), purpose and outcome; metrics `decrypt_failed_total` by purpose, `key_version_age_days`, `secret_age_days` by name, `scan_gate_result` by scanner, `scan_population_count`, `exception_expiring_days`, `provenance_rejected_total`, `deployment_verification_result`, `tls_failure_reports_total` (class only).
-- **Alerts and SLO**: page on any decrypt failure spike, a secret older than its rotation limit, a scan population of zero, an expired exception, a provenance rejection in production, and a failed post-activation verification; the provenance verification SLO is within the deployment window.
+- **Alerts and SLO**: page when `decrypt_failed_total` for any purpose is > 0 outside a declared backfill window, or > 0.1 percent of decrypt calls inside one (5-minute window), a secret older than its rotation limit, a scan population of zero, an expired exception, a provenance rejection in production, and a failed post-activation verification; the provenance verification SLO is within the deployment window.
 - **Audit events**: as listed.
 - **Runbook entries** (owner: operations and the owner as key custodian): rotate session keys by overlap (add, switch active, keep old key through rollback horizon, retire); rotate `ENCRYPTION_KEY` with a versioned backfill and escrow update; respond to a leaked secret (revoke, rotate, rebuild, redeploy, invalidate sessions); respond to a failed scan gate; reject and investigate a substituted artifact; emergency Instant Rollback with a key-version check (a rollback restores the build-time environment, OPS-KEYS-001-CUSTODY).
 - **Support tooling**: operator posture view and a verify command for provenance and encryption canaries; no secret display.
@@ -277,6 +294,9 @@ Budgets are proposed; measured thresholds are profile evidence on a current low-
 | Extend the graph write paths to `scripts/`, `.github/workflows/`, `vercel.json` and Flutter tests so supply-chain and native anchors can be native to their layers | Engineering lead (graph scope) | Before D3 starts |
 | Mobile transport-trust ADR (pinning) | Security owner with mobile lead | Not before a native profile is planned |
 | Signed release authority (ADR-007) acceptance and key custody (LB-10) | Owner | Before any `RELEASE-READY` claim |
+| OPEN: SBOM generator and format for FR-022 (none exists in the repository) | Engineering lead with the security owner | Before D3 starts |
+
+Recommended default for the SBOM item: CycloneDX 1.5 JSON, `@cyclonedx/cyclonedx-npm` at an exact pinned version for each pnpm workspace package (run against the frozen lockfile), and a Dart/pub CycloneDX generator only when a native profile is planned; the SBOM and its digest are uploaded as build artifacts and listed in `release_evidence` with `kind = SBOM`.
 
 ## Testing Strategy & Quality Gates
 
@@ -297,7 +317,7 @@ Budgets are proposed; measured thresholds are profile evidence on a current low-
 - **SAST/DAST/semgrep rules touched**: add rules for shared-key reuse, `createCipheriv` outside the approved service, plaintext fallback on decrypt failure, `badCertificateCallback` and trust-all hooks, `|| true` after scanners, secrets in public-prefix variables; the ratchet baseline may only fall (`scripts/semgrep-invariants-ratchet.sh`).
 - **Secrets**: never in code, examples or logs; generated by the owner on his machine and pasted once into Vercel as Sensitive variables (OPS-KEYS-001-CUSTODY); fingerprints only recorded; rotation per the custody record; gitleaks in CI.
 - **New dependencies**: none planned; any crypto, JWKS or provenance-signing library needs licence review (INV-SEC-016), maintenance review, CVE policy check, lockfile and overrides consistent across manifests (INV-STRUCT-005); Dependabot per the DEPENDABOT and DEPS-PACKET owner records.
-- **SBOM and signed release**: SBOM generated per artifact and bound to the provenance record; signed release authority follows ADR-007 once accepted; until then provenance records are unsigned evidence and must not be called signed.
+- **SBOM and signed release**: SBOM generated per artifact and bound to the provenance record (FR-022; CycloneDX 1.5 JSON, generator OPEN; no generator exists today); signed release authority follows ADR-007 once accepted; until then provenance records are unsigned evidence and must not be called signed.
 - **Least privilege**: service roles scoped per consumer; operator endpoints require step-up; CI tokens read-only except the deployment step; the backup contact may hold only the stop-only emergency token (J-C15).
 
 ## Code Quality & Consistency
@@ -406,7 +426,7 @@ Blueprint spans: `BP-SPAN-0667` (`BP-CAND-0425`), `BP-SPAN-0671` (`BP-CAND-0428`
 
 ## Test Coverage Map
 
-All rows below are generated from the ac_map of each graph task; D1 rows use the specification trace, D2 rows the pure policy helper spec, D3 rows the auth and security domain modules, D4 rows the API surface and D5 rows the acceptance spec. The scanner, deployment-verification and native-trust anchors are `NODE-CASE`, `DART-CASE` and `DEVICE-CASE` files declared under `new_paths`; workflow-level gates are cited as additional evidence in Testing Strategy.
+All rows below are generated from the ac_map of each graph task; D1 rows use the specification trace, D2 rows the pure policy helper spec, D3 rows the auth and security domain modules, D4 rows the API surface and D5 rows the acceptance spec. The scanner, deployment-verification and native-trust anchors are `NODE-CASE`, `DART-CASE` and `DEVICE-CASE` files declared under `new_paths`; workflow-level gates are cited as additional evidence in Testing Strategy. New files created by their owning task inside declared write paths: `backend/src/common/graph-security-keys-supply-chain-policy-helper.ts` and its `.spec.ts` (D2) and `backend/src/common/graph-security-keys-supply-chain-acceptance.spec.ts` (D5); the two Flutter integration tests under `apps/flutter/integration_test/` are new and listed under `new_paths`.
 
 | Scenario | Task | Requirement | AC | Executable anchor |
 |---|---|---|---|---|
@@ -468,6 +488,7 @@ Do not weaken any existing gate; do not enable pinning; do not implement behavio
 - [ ] rotation-plus-restore test, secret canary builds, scanner mutation cases and artifact substitution matrix pass with mutation proofs
 - [ ] legacy plaintext fallback and SHA-256 key fallback retired after backfill; shared-secret token validation retired by recorded decision
 - [ ] pinning remains disabled and gate `[58]` green; no `|| true` masks a scanner
+- [ ] FR-022: a CycloneDX 1.5 JSON SBOM per deployable surface is generated from the frozen lockfile by a version-pinned generator, its digest is recorded in the `BuildProvenanceRecord` and in `release_evidence` with `kind = SBOM`, and the gate fails on a missing SBOM, zero components or a lockfile-digest mismatch
 
 ---
 
@@ -491,6 +512,8 @@ Do not weaken any existing gate; do not enable pinning; do not implement behavio
 | `BP-NATIVE-LOCAL-AUTH-001`, `BP-NATIVE-DISTRIBUTION-001` | `N/A` candidates | A native profile |
 | Post-launch | Key rotation automation, JWKS-only validation, signed provenance, optional pinning | Owner decisions and accepted ADRs |
 
+**Activation blockers from the register (generated).** 5 of the 5 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ## Masterpiece Conformance
 
 Guiding question: if this spec is followed strictly, does it produce the PRODUCTION-COMPLETE outcome defined in `docs/architecture/MASTERPIECE_WORKFLOW.md`? For `FIRST_SCHOOL_PORTAL_V1` the outcome is that the deployed portal and backend run on versioned, purpose-separated keys with escrow verified, secrets only in owner-bound stores, fail-closed scan and provenance gates producing evidence bound to the exact artifact, and no native or pinning claim. PRODUCTION-COMPLETE means that evidence is observed healthy for the deployed artifact through the observation window.
@@ -507,7 +530,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 | 0425 | 0425-AC-001 | FR-001 to FR-006 | D2 helper; D3 auth crypto and security services; D4 security endpoints | Rotation-plus-restore test; fail-closed decrypt tests | `decrypt_failed_total`, `key_version_age_days` | Retain old versions, flag off `encryption.envelope_v2`, escrow restore |
 | 0428 | 0428-AC-001 | FR-007 to FR-010, FR-020 | D3 auth strategy and API keys; D4 security API keys | Secret canary builds; rotation test; JWKS tests | `secret_age_days`, canary scan result | Revoke, rotate, rebuild, redeploy |
 | 0429 | 0429-AC-001 | FR-011, FR-012, FR-021 | D2 evaluator; D3 enforcement view; scripts and workflows (additional evidence) | Mutation cases: target removed, zero population, expired exception | `scan_gate_result`, `scan_population_count` | Re-run on scanner recovery; exception renewal by owner |
-| 0430 | 0430-AC-001 | FR-013, FR-014 | D2 provenance comparer; D3 enforcement view; D4 controller | Substitution matrix; post-activation verification | `deployment_verification_result`, `provenance_rejected_total` | Instant Rollback to a floor build (OPS-ROLLBACK-001), rebuild from reviewed source |
+| 0430 | 0430-AC-001 | FR-013, FR-014, FR-022 | D2 provenance comparer; D3 enforcement view; D4 controller | Substitution matrix; post-activation verification | `deployment_verification_result`, `provenance_rejected_total` | Instant Rollback to a floor build (OPS-ROLLBACK-001), rebuild from reviewed source |
 | BP-NATIVE-TRANSPORT-TRUST-001 | BP-NATIVE-SECURITY-AC-001, 0426-AC-001 | FR-015 to FR-019 | D3 and D4 backend claim-handling; Flutter gates and tests (additional evidence) | Android/iOS target-artifact matrix; gate `[58]` | `tls_failure_reports_total`, zero authority-from-claim cases | Typed unavailable outcome; mandatory-update path (future ADR) |
 
 Detected by the signals and gates above; contained by flags (`encryption.envelope_v2`, `auth.jwks_validation`), key-version states and the release gates that block promotion; reversed by flag-off with envelope and versions retained.
@@ -518,5 +541,7 @@ Detected by the signals and gates above; contained by flags (`encryption.envelop
 - **VERIFIED**: anchors pass in the canonical Docker-backed battery on the exact tree with mutation proofs; existing script gates are green on the same tree.
 - **CODE-CONVERGED**: frozen zero anchor plus two unchanged fresh-process repeats; the semgrep ratchet baseline did not rise.
 - **RELEASE-READY**: the exact artifact, migrations (envelope, backfill status), configuration and escrow verification, recovery runbooks, scan evidence for the tree hash and catalogue digest, and provenance record are ready.
-- **PRODUCTION-COMPLETE**: deployed; post-activation verification matches the artifact digest; no decrypt-failure spikes, no secret-age breaches, no expired exceptions, no scan population of zero through the observation window; follow-ups owned.
+- **PRODUCTION-COMPLETE**: deployed; post-activation verification matches the artifact digest; `decrypt_failed_total` zero outside declared backfill windows, no secret-age breaches, no expired exceptions, no scan population of zero through the observation window; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions to name: generating and pasting production session keys and `ENCRYPTION_KEY` with the password-manager copy and the sealed offline copy (by 2026-12-05 for production); the 90-day rotation calendar entry; Supabase signing-key settings change; pausing the legacy backend project and deleting pre-guard builds (OPS-ROLLBACK-001, by 2026-10-16 and 2026-11-09); dispatching the scan set on the dev candidate (LB-34-SCANS, by 2026-11-18); enabling MFA on the trust-path accounts. None may be reported closed until the owner records it.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

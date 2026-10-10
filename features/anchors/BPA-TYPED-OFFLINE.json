@@ -494,6 +494,12 @@
    "scripts/check-release-operation-catalogue.test.mjs",
    "apps/flutter/test/offline/revoked_entitlement_replay_test.dart",
    "scripts/check-release-tcb.test.mjs"
+  ],
+  "PRODUCT-D2-BPA-TYPED-OFFLINE": [
+   "backend/src/common/graph-typed-offline-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-TYPED-OFFLINE": [
+   "backend/src/common/graph-typed-offline-acceptance.spec.ts"
   ]
  }
 }

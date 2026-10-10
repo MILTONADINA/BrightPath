@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Each delivery surface (marketing, portal, PWA fallback, native) retains offline only what its own approved boundary names, so an installed service worker, a draft or an app install can never widen into a general offline promise or cache private data.
 **Graph tasks:** PRODUCT-D1-BPA-OFFLINE-BOUNDARIES (spec) · PRODUCT-D2..D5-BPA-OFFLINE-BOUNDARIES (implementation)
-**Depends on:** [BPB-API-SYNC](feature-57-api-sync.md) (allowlisted operation records and replay); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, credential and event-feed custody); [BPA-COMMUNICATION-MODERATION](feature-09-communication-moderation.md) (message classes that must stay online-only until admitted)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-09](feature-09-communication-moderation.md) `PRODUCT-D3-BPA-COMMUNICATION-MODERATION` (before this feature's D4/D5); [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); [feature-57](feature-57-api-sync.md) `PRODUCT-D3-BPB-API-SYNC` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [BPB-API-SYNC](feature-57-api-sync.md) (allowlisted operation records and replay); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, credential and event-feed custody); [BPA-COMMUNICATION-MODERATION](feature-09-communication-moderation.md) (message classes that must stay online-only until admitted)
 **Related:** BP-MARKETING-OFFLINE-BOUNDARY-001, BP-PORTAL-OFFLINE-BOUNDARY-001, BP-PWA-OFFLINE-BOUNDARY-001, BP-NATIVE-OFFLINE-BOUNDARY-001 (one AC each); CLAUDE.md rule 6 and surface table; ADR-005 (BFF cookie, no provider token in browser JavaScript); owner decisions LB-18, J-C23, OWNER-UX-001 (2026-10-07); FIRST_SCHOOL_PORTAL_V1 section 6; OFFLINE_SYNC.md; BLUEPRINT.md 11.1
 
 ---
@@ -67,6 +67,14 @@
 - **FR-009** (BP-PWA-OFFLINE-BOUNDARY-001): PWA offline support MUST be supplemental and partitioned by approved journey: each admitted journey declares its own IndexedDB stores, projection and intent types, retention and purge rules, and no store is shared across journeys.
 - **FR-010** (BP-PWA-OFFLINE-BOUNDARY-001): Cache and replay inventories MUST contain only resources and intents belonging to an admitted journey; unrelated routes, private signed file URLs and generic writes MUST never be cached or replayed.
 - **FR-011** (BP-PWA-OFFLINE-BOUNDARY-001): PWA mode MUST be a profile switch that can be turned off; with it off no service worker registers, an already installed worker is unregistered within one visit and all stores are purged.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-MARKETING-OFFLINE-BOUNDARY-001`, `BP-NATIVE-OFFLINE-BOUNDARY-001`, `BP-PORTAL-OFFLINE-BOUNDARY-001`, `BP-PWA-OFFLINE-BOUNDARY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -140,9 +148,11 @@ Target operation classes (paths assigned by LB-09; all enabled operations are on
 | PWA install record | `POST /lms/pwa/install` | capability + admission | Returns typed unavailable when PWA mode is off. |
 | Authenticated responses | every authenticated route | n/a | Must send `Cache-Control: no-store` (and `Vary` as needed) so no shared or service-worker cache keeps them. |
 
-DTOs are class-validator validated; unknown fields are rejected. Errors use the single error envelope (feature 25). Idempotency follows each operation's declared effect cardinality; rate limits apply to all offline endpoints.
+DTOs are class-validator validated; unknown fields are rejected. Errors use the single error envelope (feature 25). Idempotency follows each operation's declared effect cardinality (the PWA install record and pack download are `ZERO_OR_ONE` keyed by `intent_id`). Rate limits apply to all offline endpoints through the existing named throttler tiers (`short`/`medium`/`long` in `backend/src/app.module.ts`) with the sync/offline class and shared-NAT school budget calibrated by LB-34; the values are profile evidence, and a `429` carries `Retry-After` and is never replayed blindly. Authorization denials are logged with operation id and reason class only, never protected identifiers or payloads (CLAUDE.md rule 8).
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -158,8 +168,10 @@ DTOs are class-validator validated; unknown fields are rejected. Errors use the 
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 - No tenant business table is added by this feature. It adds a control-plane `surface_offline_boundary` projection derived from the release profile: `profile_id`, `surface` (marketing|portal|pwa|native), `journey_id`, `catalogue_operation_id`, `custody_class`, `retention_rule`, `purge_rule`, `effective_from/to`. Closed control-plane class, no `tenant_id`, RLS deny-all for non-service roles, independently reviewed per `INV-AUTHZ-028`.
-- Device-side (not Postgres): PWA IndexedDB stores named per journey; Flutter Drift/SQLite tables for allowlisted operation records with `owner_principal`, `tenant_id`, `school_id`, `intent_id`, state (`queued|syncing|conflict|indeterminate|attention`), no raw request bodies or headers, no provider token.
+- Device-side (not Postgres): PWA IndexedDB stores named per journey; Flutter Drift/SQLite tables for allowlisted operation records with `owner_principal`, `tenant_id`, leaf `organization_id` (ADR-006 school scope; not the `schools` profile id), `intent_id`, state (`queued|syncing|conflict|indeterminate|attention`), no raw request bodies or headers, no provider token.
 - Migrations only under `supabase/migrations/`; reversible; no hand edits to `supabase/config.toml` or generated Supabase types.
 
 ---
@@ -238,7 +250,7 @@ DTOs are class-validator validated; unknown fields are rejected. Errors use the 
 | Install of native app read as enabling everything | Admitted-operation list is the only source; test enumerates routes |
 | Incidental URL caches authenticated data | Exact-asset matching; no-store assertions |
 
-**Open questions.** (1) Asset-only marketing worker or none (OWNER-UX-001 q1, owner). (2) Which, if any, portal workflow gets a draft custody approval after V1 (owner/legal, post-launch). (3) Native offline attendance admission evidence cohort (profile, post-launch).
+**Open questions.** (0) OPEN, profile approver (PROFILE-R1, 2026-11-06 latest): the numeric budgets this spec refers to (marketing worker byte budget, PWA per-journey storage cap, native queue item/byte limit, retirement-worker purge latency) are profile evidence from measurement on the named low-end Android phone and constrained network (UX_SPEC section 9); recommended default for V1: no budget is needed because nothing is retained, and every later positive journey must record its own measured values before admission. (1) Asset-only marketing worker or none (OWNER-UX-001 q1, owner; recommended default: none, since V1 claims no offline marketing behaviour). (2) Which, if any, portal workflow gets a draft custody approval after V1 (owner/legal, post-launch). (3) Native offline attendance admission evidence cohort (profile, post-launch).
 
 ---
 
@@ -315,7 +327,7 @@ BLUEPRINT.md 11.1 (Surface and journey envelope) rows at lines 2394-2398 are the
 | C3 | BLUEPRINT.md 11.1 Flutter row: offline-first for named daily journeys | FIRST_SCHOOL_PORTAL_V1 section 4: native not part of the profile; attendance runs in the portal online-only | Offline-first applies only after a native profile admits a journey | Resolved (OWNER-UX-001-Q2, LB-06-F16) |
 | C4 | CLAUDE.md surface table routes daily attendance to the native app | Owner decision: attendance in the portal, online-only, for this cohort | Interim portal exception recorded; native stays the target surface and its offline admission is post-launch | Resolved (OWNER-UX-001-Q2) |
 | C5 | Repo state: `apps/portal/public/service-worker.js` and `src/lib/offline/queue-manager.ts` replay requests with provider Bearer tokens | ADR-005 and CLAUDE.md rule 3/6: no provider token in browser JavaScript; never queue arbitrary HTTP mutations | Retire per LB-18 before activation; this feature adds the inventory proof | OPEN until implemented (decision LB-18) |
-| C6 | Declared graph write paths for this package are `backend/src/offline/**` and `backend/src/sync/**` only | Marketing, portal, Playwright, Vitest, Dart and device tests are outside them | Declared `new_paths` for those anchors; catalogue boundary amendment | OPEN (catalogue reconciliation of decision anchors `PRODUCT-D4-BPA-OFFLINE-BOUNDARIES::decision` and `PRODUCT-D5-BPA-OFFLINE-BOUNDARIES::decision` in PRODUCT_DEVELOPMENT_PLAN.md; owner: engineering lead) |
+| C6 | Declared graph write paths for this package are `backend/src/offline/**` and `backend/src/sync/**` only | Marketing, portal, Playwright, Vitest, Dart and device tests are outside them, and so are `supabase/migrations` and `backend/prisma/schema.prisma` (needed for the `surface_offline_boundary` projection), `backend/openapi.json` and `packages/*` (regenerated clients), `apps/portal/public/service-worker.js` and `apps/portal/src/lib/offline/*` (the LB-18 retirement) | Declared `new_paths` for those anchors; catalogue boundary amendment | OPEN (catalogue reconciliation of decision anchors `PRODUCT-D4-BPA-OFFLINE-BOUNDARIES::decision` and `PRODUCT-D5-BPA-OFFLINE-BOUNDARIES::decision` in PRODUCT_DEVELOPMENT_PLAN.md; owner: engineering lead) |
 | C7 | AC (native): unadmitted payment-settlement is unavailable online and offline | Flutter has `lib/features/payments` code today; profile has no payment provider (section 8) | Surface stays dark: operation absent by profile, not by build flag alone | Resolved (profile section 8); implementation check OPEN (decision LB-18; profile section 8) |
 
 ---
@@ -323,7 +335,6 @@ BLUEPRINT.md 11.1 (Surface and journey envelope) rows at lines 2394-2398 are the
 ## Acceptance Criteria (Gherkin)
 
 ### US-27.1 — Marketing retains only public, content-addressed assets
-
 
 #### Scenario: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache
 
@@ -343,7 +354,6 @@ BLUEPRINT.md 11.1 (Surface and journey envelope) rows at lines 2394-2398 are the
 ---
 
 ### US-27.2 — Portal persists business data only under an approved custody class
-
 
 #### Scenario: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data
 
@@ -372,7 +382,6 @@ BLUEPRINT.md 11.1 (Surface and journey envelope) rows at lines 2394-2398 are the
 
 ### US-27.3 — PWA fallback keeps only the approved projection or intent per journey
 
-
 #### Scenario: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent
 
 *   **Given** a profile that admits one PWA journey with a declared IndexedDB projection or intent type
@@ -391,7 +400,6 @@ BLUEPRINT.md 11.1 (Surface and journey envelope) rows at lines 2394-2398 are the
 ---
 
 ### US-27.4 — Native offline support activates only proven daily operations
-
 
 #### Scenario: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route
 
@@ -467,6 +475,7 @@ Do not implement behavior not in this spec.
 - [ ] inventory dump tests (Cache Storage, IndexedDB, localStorage, replay list) show exactly the allowed contents for each surface, with a mutation proof for each boundary
 - [ ] stale service worker and generic portal queue retired; old-profile registration is removed within one visit (LB-18 evidence)
 - [ ] native offline-route list equals the admitted operation list; settlement operation absent online and offline
+- [ ] write-path reconciliation (Blueprint Reconciliation C6, including migrations, schema, OpenAPI, generated clients and the LB-18 portal files) recorded in the task catalogue before D3 starts, or the affected anchors stay labelled as placement
 
 ---
 
@@ -503,6 +512,7 @@ Generated from `PRODUCT_REQUIREMENT_REGISTER.csv` and `FIRST_SCHOOL_PORTAL_V1.md
 | `BP-PORTAL-OFFLINE-BOUNDARY-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
 | `BP-PWA-OFFLINE-BOUNDARY-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
 
+**Activation blockers from the register (generated).** 4 of the 4 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -535,7 +545,7 @@ Detection: `authenticated_cacheable_response_total` and `service_worker_registra
 | VERIFIED | All 16 anchors (4 requirements x D2-D5, incl. Playwright, Vitest, Dart and device cases) pass with revert/restore proofs and the Flutter lane run with FLUTTER_SUPPRESS_ANALYTICS=true on a low-end Android device. |
 | CODE-CONVERGED | Engineering-graph `next` reports no open node for the feature. Two fresh-process exact-repeat zeros against the unchanged anchor set `features/anchors/BPA-OFFLINE-BOUNDARIES.json`; no weakened or deleted anchor. |
 | RELEASE-READY | LB-18 evidence attached to the release receipt (fresh profile registers no worker; old registration removed within one visit; no business data in IndexedDB or localStorage). |
-| PRODUCTION-COMPLETE | Observation window on the deployed first-school artifact shows zero service-worker registrations and zero cacheable authenticated responses; support has handled "my draft disappeared" with the documented answer. |
+| PRODUCTION-COMPLETE | Through the controlled-release observation window (S3 to S3+28 days, OWNER_DECISIONS_2026-10-07 schedule) the deployed first-school artifact shows zero service-worker registrations and zero cacheable authenticated responses; support has handled "my draft disappeared" with the documented answer. |
 
 **Owned follow-ups (nothing here may be FIXED-NOT-LIVE without a named owner action):**
 
@@ -543,3 +553,5 @@ Detection: `authenticated_cacheable_response_total` and `service_worker_registra
 - Release lane: ship the retirement worker at the old path and keep it through the longest session lifetime plus 30 days (LB-18).
 - Owner/legal: any future portal draft or PWA journey requires a named custody approval (post-launch).
 - Engineering lead: amend declared write paths so the portal/marketing/Flutter test files are within the D4/D5 boundary.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

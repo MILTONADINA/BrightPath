@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** A school assigns coursework through one exact delivery anchor with an immutable assessment policy, and every submitted attempt, receipt, lateness fact and result stays separate, versioned and recoverable, so that no learner work or grade is ever lost or silently rewritten
 **Graph tasks:** PRODUCT-D1-BPB-LMS-ASSIGNMENT-MODEL (spec) · PRODUCT-D2..D5-BPB-LMS-ASSIGNMENT-MODEL (implementation)
-**Depends on:** BPA-DURABLE-PROCESS (idempotent durable-intent primitive, D3); BPA-ACADEMIC-STRUCTURE and BPA-LEARNER-MEMBERSHIP (class, subject, offering and enrolment relationships); BPB-API-FILE-ISSUANCE and [feature 15](feature-15-durable-process.md) (file reservation, scan and attach primitives incl. BP-FILE-ATTACH-001 / BP-BLUEPRINT-0638, only for the file format)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): BPA-DURABLE-PROCESS (idempotent durable-intent primitive, D3); BPA-ACADEMIC-STRUCTURE and BPA-LEARNER-MEMBERSHIP (class, subject, offering and enrolment relationships); BPB-API-FILE-ISSUANCE and [feature 15](feature-15-durable-process.md) (file reservation, scan and attach primitives incl. BP-FILE-ATTACH-001 / BP-BLUEPRINT-0638, only for the file format)
 **Related:** PRODUCT_SPEC BP-BLUEPRINT-0634..0637, 0639..0641 (each with its -AC-001); BLUEPRINT.md §23 spans BP-SPAN-1090..1098; ADR-005, ADR-006, ADR-007; OWNER-FILE-001 (files disabled in release 1), LB-07 (school policy), LB-18 (online-only); sibling features [64](feature-64-lms-assignment-journey.md) BPB-LMS-ASSIGNMENT-JOURNEY (consumes this model), [71](feature-71-lms-quiz-model.md) BPB-LMS-QUIZ-MODEL, [66](feature-66-lms-content.md) BPB-LMS-CONTENT
 
 ---
@@ -73,6 +73,15 @@
 - **FR-006** (BP-BLUEPRINT-0640-001; control prerequisite; BP-BLUEPRINT-0640-AC-001): The approved submission format MUST require exactly one matching accepted object, text value or validated external resource, or only the explicit composite the policy allows. Empty, wrong-type and competing payloads MUST fail before commit while an allowed draft is retained.
 - **FR-007** (BP-BLUEPRINT-0641-001; atomic requirement; BP-BLUEPRINT-0641-AC-001): Every submitted, resubmitted, withdrawn and corrected attempt version MUST be preserved; the latest projection may change but the previous submitted bytes and outcome provenance MUST remain retrievable by authorized audit.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0634-001`, `BP-BLUEPRINT-0635-001`, `BP-BLUEPRINT-0636-001`, `BP-BLUEPRINT-0639-001`, `BP-BLUEPRINT-0640-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0637-001`, `BP-BLUEPRINT-0641-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -97,7 +106,7 @@
 - A payload of type text on a link-only assignment, an empty string, or a whitespace-only value: rejected, draft retained.
 - Resubmission after the attempt allowance is exhausted: refused; prior attempts untouched.
 - Withdrawal after a result was published: the submission state changes; the published result is not edited, a superseding result follows through the result path.
-- Disabled operation (profile lists none of these rows): 403/404 at the server; no side effect.
+- Disabled operation (profile lists none of these rows): the single registered disabled-operation response (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target code `RELEASE.OPERATION.DISABLED`, status fixed by feature 53, OPEN O-53-4) before any domain read; no side effect and no existence leak.
 
 ## Success Criteria
 
@@ -142,7 +151,7 @@ Tenant and leaf-school scope derive from the authenticated principal's server-si
 
 ## API Requirements
 
-All endpoints are NestJS operations behind the ADR-005 session principal plus an exact capability and relationship check (a role label or rank never grants authority); DTOs use class-validator; Swagger decorators are required; lists paginate (limit at most 100); effectful mutations require an `Idempotency-Key` and a durable intent. Disabled operations are absent or answer 403 at the server.
+All endpoints are NestJS operations behind the ADR-005 session principal plus an exact capability and relationship check (a role label or rank never grants authority); DTOs use class-validator; Swagger decorators are required; lists paginate (limit at most 100); effectful mutations require an `Idempotency-Key` and a durable intent. Disabled operations are absent from the build or are refused by the release-admission layer before any domain read with the single registered disabled-operation response (today `ReleaseAdmissionGuard` answers `503`); they never answer a mix of statuses and never reveal whether the assignment exists.
 
 | Method | Path | Purpose | Notes |
 |--------|------|---------|-------|
@@ -156,9 +165,13 @@ All endpoints are NestJS operations behind the ADR-005 session principal plus an
 | `GET` | `/lms/assignments/:id/attempts/:attemptId/versions` | Audit read of prior versions | Audit capability only; paginated. |
 | `GET` | `/lms/assignments/:id/lateness` | Lateness facts | Facts only; result consequence is a separate resource. |
 
-Existing routes (`POST /lms/assignments`, `PATCH /lms/assignments/:id`, `POST /lms/assignments/:id/submit`, `/assignments/*`) are migrated onto this contract; any request that reaches the file-upload or multipart direct-insert path in release 1 is denied. Rate limits: submit and publish are throttled per principal; error bodies never echo submitted content.
+Existing routes (`POST /lms/assignments`, `PATCH /lms/assignments/:id`, `POST /lms/assignments/:id/submit`, `/assignments/*`) are migrated onto this contract; any request that reaches the file-upload or multipart direct-insert path in release 1 is denied. Rate limits: submit, publish, extension and attempt creation each have a limiter keyed on the verified principal and tenant, with an atomic counter shared across Vercel instances that fails closed on counter-store failure and answers `429` with the registered retry semantics (SECURITY_SPEC 1.2); idempotent replays of the same key are answered from the stored result and do not consume the limit. Numeric limits are measured profile values. Error bodies never echo submitted content.
 
----
+**Payload bounds (DTO, whitelisted, `forbidNonWhitelisted`):** `text` is plain text (no HTML; rich text only through the central allowlist sanitizer if a later policy approves it) with a maximum length taken from the policy version and a hard server ceiling (recommended default 50,000 characters, OPEN below); `link` is an absolute `https:` URL of at most 2,048 characters, validated syntactically only, never fetched by the server (no SSRF surface); an attachment is an opaque BrightPath file id only; `reason` fields are 1..500 characters; score values are decimal strings with the policy precision, never JSON numbers.
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -168,11 +181,13 @@ Portal (MUI v7, `sx`/`styled`): `AssignmentsDashboard` (teacher authoring and li
 - **Loading:** skeleton rows. **Empty:** "No assignments yet." with the authoring action if the caller holds the capability. **Error:** `Alert severity="error"` with the typed message. **Denied:** a neutral "This area is not available" state with no existence leak.
 - **Offline:** the first-school portal is online-only (LB-18): an explicit offline banner, no local save; unsaved text is lost and the UI says so.
 - **Receipt:** shows canonical receipt time with school-local value and a distinct "captured on device at" line when present; a replayed submit shows the same receipt.
-- **Accessibility:** WCAG 2.2 AA; labels on every control; error summary focused on submit failure; touch targets at least 44 px; date/time pickers keyboard operable; no color-only status.
+- **Accessibility:** WCAG 2.2 AA; labels on every control; error summary focused on submit failure; touch targets at least 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception); date/time pickers keyboard operable; no color-only status.
 
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 All changes are migrations in `supabase/migrations/` named `YYYYMMDDHHMMSS_description.sql`, reversible, RLS enabled, `tenant_id` and `organization_id` (leaf school) on every table. Names below are the contract; column types follow `schema.prisma` conventions (`@db.Date` vs `@db.Timestamptz` verified on the correct model before any date change).
 
@@ -181,7 +196,7 @@ All changes are migrations in `supabase/migrations/` named `YYYYMMDDHHMMSS_descr
 | `lms_assignments` (extend) | live table has no `organization_id`: add it (leaf school, NOT NULL after backfill) so every query can predicate tenant and school; add `anchor_kind` and a CHECK that exactly one of (`course_offering_id`) or (`class_id` AND `subject_id`) is set; composite FK ensuring school equality of anchor members; `course_id` is not an approved anchor and is excluded from the CHECK and removed from the enabled path; `creator_assignment_version`; remove reads of `late_penalty_percent`/`allow_late_submission`/`is_published` from the enabled path (kept readable only until a migration drops them). |
 | `lms_assignment_policy_versions` | immutable; `assignment_id`, `version`, `max_score numeric`, `score_unit`, `precision`, `due_local`, `tz_calendar_version`, `due_instant`, `component_ref`, `extension_rule_ref`, `lateness_rule_ref`, `correction_rule_ref`, `appeal_rule_ref`; UPDATE/DELETE revoked. |
 | `lms_assignment_transitions` | append-only publish/extension/correction events with actor, authority, base_version, reason, authoritative time. |
-| `lms_attempts` | unique (`tenant_id`,`organization_id`,`assignment_id`,`student_id`,`attempt_no`); server-allocated `attempt_no`; `idempotency_key`; audience relationship version. |
+| `lms_assignment_attempts` (named apart from feature 71's `lms_quiz_attempts`) | unique (`tenant_id`,`organization_id`,`assignment_id`,`student_id`,`attempt_no`); server-allocated `attempt_no`; `idempotency_key`; audience relationship version. |
 | `assignment_submissions` (legacy) | live table has no `organization_id`, carries `graded_by`, `graded_at`, `score`, `letter_grade`, `feedback` and `file_urls Json`, and is unique per (assignment, learner); it becomes a read-only projection and none of those columns is read or written on the enabled path. |
 | `lms_attempt_versions` | immutable content versions; `state` in (`draft`,`submitted`,`withdrawn`,`superseded`,`corrected`); payload type enum (`file`,`text`,`link`); exactly-one-payload CHECK; opaque file id or validated link or text. |
 | `lms_submission_receipts` | one per attempt version submitted; canonical instant, local value, tz/calendar version, nullable client capture time; immutable. |
@@ -208,9 +223,9 @@ Generic `created_at`/`updated_at` timestamps are server instants and never autho
 
 - **Performance:** no numeric latency, bundle, memory or battery budget is approved yet (OWNER-UX-001 question 1: thresholds are frozen from measurement, not set in advance). This feature supplies the measurement cases and records the numbers it obtains on the named low-end Android phone (new, at most 3 GB RAM, current Chrome) and on a constrained mobile profile no better than Lighthouse "Slow 4G" (about 1.6 Mbps, 150 ms round trip); any threshold it proposes is a versioned profile value, not a constant in code.
 - **Scale and bounds:** every list endpoint paginates with a hard maximum of 100 per page; no unbounded result set; page tokens are opaque and tenant-scoped. Per-school record volumes are measured in the first school, not assumed here.
-- **Availability and RPO/RTO:** no new availability promise. Effectful mutations use durable idempotent intents so a retry after a lost response reconciles to the original outcome; the recovery point for committed records follows the platform backup contract and states no tighter figure than the platform evidences.
+- **Availability and RPO/RTO:** no new availability promise. Effectful mutations use durable idempotent intents so a retry after a lost response reconciles to the original outcome; the recovery point for committed records follows the platform backup contract and states no tighter figure than the platform evidences. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - **Localisation:** English only in release 1 (OWNER-UX-001); text is externalised so later locales need no code change; dates are school-local with the stored timezone/calendar version; no currency is involved.
-- **Accessibility:** WCAG 2.2 AA on every enabled screen; keyboard and screen-reader operable; touch targets at least 44 px; text alternatives and captions where media exist.
+- **Accessibility:** WCAG 2.2 AA on every enabled screen; keyboard and screen-reader operable; touch targets at least 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception); text alternatives and captions where media exist.
 - **Data retention:** no retention period is invented here. Retention, legal hold and deletion plans come from the counsel-approved matrix (LB-08); this feature only requires that purge executes an approved plan, honors holds and reports completed and excepted copy outcomes.
 - **Feature-specific:** an assignment list for a class returns at most 100 rows per page and the authoring screen must remain usable on the named low-end phone; the submit path must complete or reconcile over the constrained profile without double-submitting (measured, thresholds frozen from measurement).
 - **Exact arithmetic:** maximum score, component weight and any total use exact decimal with an explicit unit and precision; no floating-point comparison anywhere in policy validation.
@@ -262,7 +277,7 @@ Generic `created_at`/`updated_at` timestamps are server instants and never autho
 - **Downstream:** BPB-LMS-ASSIGNMENT-JOURNEY (joined learner and teacher journey), BPB-LMS-ANALYTICS-RECOGNITION (must not treat views as completion), grade-publication features (consume result records).
 - **Owner decisions:** LB-07 (late/missing treatment value, no default), OWNER-FILE-001 (files off), LB-18 (online-only), LB-04 and LB-08 (learner and guardian actors in a later profile).
 - **Risks:** (1) legacy rows with nullable anchors fail the new CHECK; mitigated by the NOT VALID then VALIDATE plan and a school-visible repair list. (2) Teams may re-add a convenient `late_penalty_percent`; mitigated by the SC-003 mutation test. (3) The portal pages are large; mitigated by extracting helpers under the 300-line cap.
-- **Open questions:** (OPEN, engineering ADR) mapping of the `online_quiz` format to a quiz attempt reference, due once BPB-LMS-QUIZ-MODEL is accepted. (OPEN, LB-07 owner) the school's written treatment of late/missing work; until answered the policy value must be the explicit "none".
+- **Open questions:** (OPEN, engineering lead, before D3) write boundary: no task in `PRODUCT_DEVELOPMENT_TASKS.json` lists `supabase/migrations/**` or `backend/prisma/schema.prisma`, so the table changes in Data Model Requirements cannot be delivered inside the current D3-D5 ceilings; recommended default: add a migration task for this feature before D3, or D3 delivers only the server-side policy and refusal behaviour on the existing columns. (OPEN, LB-07 owner with engineering) the hard server ceiling for text submissions; recommended default 50,000 characters, with the policy version allowed to set a lower value. (OPEN, engineering ADR) mapping of the `online_quiz` format to a quiz attempt reference, due once BPB-LMS-QUIZ-MODEL is accepted. (OPEN, LB-07 owner) the school's written treatment of late/missing work; until answered the policy value must be the explicit "none".
 
 ---
 
@@ -295,7 +310,7 @@ Generic `created_at`/`updated_at` timestamps are server instants and never autho
 - **SAST/DAST.** Add the feature's invariants to `.claude/semgrep/brightpath-invariants.yml` (not to one-off scripts) and keep the ratchet non-increasing; the authenticated DAST profile covers the enabled routes only, and disabled routes are asserted to deny.
 - **Rules to add.** Flag any read or write of `late_penalty_percent`/`allow_late_submission` outside the legacy migration, any assignment query lacking `tenant_id` and `organization_id`, and any submit path that sets a receipt timestamp from a client value.
 - **Secrets.** None in code, tests or fixtures; provider and signing material live only in the matching environment secret store with per-environment keys and rotation; test doubles use synthetic values; the Supabase service role never reaches a client.
-- **Dependencies.** This feature adds no new runtime dependency by design. Any proposed addition needs licence, maintenance and CVE review, a lockfile change in the same PR and an SBOM entry; the signed-release workflow (ADR-007) includes the change.
+- **Dependencies.** This feature adds no new runtime dependency by design. Any proposed addition needs licence, maintenance and CVE review, a lockfile change in the same PR and an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`); the signed-release workflow (ADR-007) includes the change.
 - **Least privilege.** The backend uses `service_role`, so authorization is code-level; worker principals (retention, reconciliation) receive only their own capability; no operator routine access to school content.
 
 ---
@@ -319,7 +334,7 @@ Generic `created_at`/`updated_at` timestamps are server instants and never autho
 - **Copy and microcopy.** Plain language; every error says what happened and what to do next, never blames the user, never echoes submitted content and never confirms that a hidden object exists. English only in release 1 (OWNER-UX-001); strings are externalised for later locales; no hard-coded date formats (school-local dates and times with the school's timezone).
 - **Localisation and RTL readiness.** Logical CSS properties (`marginInlineStart`), no text baked into images, expansion room for longer translations, bidirectional text isolated in user content.
 - **Responsive and low bandwidth.** Mobile-first layouts, no layout shift on the named low-end phone, content-hashed long-cache assets (no service worker business caching in release 1), media opt-in with a data-cost note, no auto-playing media.
-- **WCAG 2.2 AA checks and how they are tested.** Keyboard-only walkthrough of each enabled screen; screen-reader names and roles via component tests (`getByRole`) and the existing `apps/portal/e2e/accessibility.spec.ts` pattern for enabled routes; contrast against theme tokens; touch targets at least 44 px; focus management after dialogs; error summaries with programmatic focus; no timing traps (an authoritative timer always has an accessible announcement and an accommodation route).
+- **WCAG 2.2 AA checks and how they are tested.** Keyboard-only walkthrough of each enabled screen; screen-reader names and roles via component tests (`getByRole`) and the existing `apps/portal/e2e/accessibility.spec.ts` pattern for enabled routes; contrast against theme tokens; touch targets at least 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception); focus management after dialogs; error summaries with programmatic focus; no timing traps (an authoritative timer always has an accessible announcement and an accommodation route).
 - **Copy examples.** "This assignment needs exactly one class and subject from your school." "We could not confirm your submission. Your work is saved as a draft. Try again; you will not be counted twice." "Due 14:00 school time (UTC+2), received 14:03." Late status is a label, never a deduction line.
 
 ---
@@ -555,6 +570,8 @@ Do not implement behavior that is not in this spec. If the spec is wrong, stop a
 - [ ] no read or write of `late_penalty_percent`, `allow_late_submission`, `is_published`, `course_id`-as-anchor, or the submission-side `score`, `letter_grade`, `feedback`, `graded_by`, `graded_at` and `file_urls` columns remains on any enabled assignment path
 - [ ] `organization_id` exists on every table this feature adds or extends, is backfilled, and every new query predicates tenant and school
 - [ ] a mutation test shows that removing the exactly-one-anchor check, the idempotent receipt return, or the prior-version retention makes the named anchor fail
+- [ ] every limiter returns `429` under burst with a counter shared across two instances, and a replay of the same idempotency key is answered from the stored result without consuming the limit
+- [ ] DTO bound tests: over-length text, non-`https` or over-length link, HTML in plain text, JSON-number score and unknown fields are each refused with the registered validation code and the draft is retained
 - [ ] file-format code paths are proven unreachable when the release profile lists no `BP-FILE-*` row
 
 ---
@@ -574,10 +591,12 @@ Do not implement behavior that is not in this spec. If the spec is wrong, stop a
 
 ## Release Status
 
-- **FIRST_SCHOOL_PORTAL_V1 (draft profile):** none of this feature's requirement rows is listed. The profile's 141 pilot-template atomic rows are partitioned 46 enabled (list A), 45 owner-decision candidates (list B) and 50 disabled (list C); the 614 `FULL_SCOPE_PROPOSAL_UNAPPROVED` rows, which hold every `BP-BLUEPRINT-06xx` LMS row cited here, stay disabled. The profile cohort is staff only (no learner or guardian access), web portal only, and online-only (LB-18).
+- **FIRST_SCHOOL_PORTAL_V1 (draft profile):** none of this feature's requirement rows is listed. The profile's 141 pilot-template atomic rows are partitioned 46 proposed ENABLED (draft, unapproved) (list A), 45 owner-decision candidates (list B) and 50 disabled (list C); the 614 `FULL_SCOPE_PROPOSAL_UNAPPROVED` rows, which hold every `BP-BLUEPRINT-06xx` LMS row cited here, stay disabled. The profile cohort is staff only (no learner or guardian access), web portal only, and online-only (LB-18).
 - **Waiting on owner decisions:** the rows become candidates only through a later release profile that names its learner and guardian actors (LB-04, LB-08), its file policy (OWNER-FILE-001 option C and the D3-FILE-FORMATS scanner policy) and each provider (OWNER-PROVIDER-001 decided Option A, Resend email only; any other provider needs a reopened decision and a separate profile). The decisions of 2026-10-07 were made under the owner's delegation and are not owner-approved until the owner signs the receipts.
-- **Post-launch:** this feature is implemented as dormant, non-activating contracts and server primitives. Nothing here may be reachable in the first-school build; disabled routes answer 403/404 at the server (`BP-RELEASE-AC-001`) and knowing a URL does not bypass that.
+- **Post-launch:** this feature is implemented as dormant, non-activating contracts and server primitives. Nothing here may be reachable in the first-school build; disabled routes answer the single registered disabled-operation response at the server (today `503 RELEASE_AUTHORITY_UNAVAILABLE`; target `RELEASE.OPERATION.DISABLED`, feature 53 OPEN O-53-4; `BP-RELEASE-AC-001`) and knowing a URL does not bypass that.
 - **Rows in this feature:** `BP-BLUEPRINT-0634`, `0635`, `0636`, `0637`, `0639`, `0640`, `0641` (full-scope proposal, disabled). Disabled-until: a profile names learner actors and, for the file format, OWNER-FILE-001 option C plus a scanner policy.
+
+**Activation blockers from the register (generated).** 7 of the 7 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ## Masterpiece Conformance
 
@@ -604,7 +623,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 - **Production signals:** submission_payload_invalid, assignment_version_conflict and attempt_duplicate_suppressed.
 - **Recovery control:** Retain draft and reservation evidence, expose typed correction or reconciliation and resubmit under the same intended attempt where policy permits.
 - **Verification statement (plan):** Attempt wrong delivery anchor, payload XOR, score/unit, assignment version and duplicate attempt; assert validated exact content, independent authoritative receipt and immutable result/attempt history.
-- **Detected:** the signals above plus the D5 acceptance cases (`backend/src/common/graph-lms-assignment-model-acceptance.spec.ts`). **Contained:** release-profile gating and the ADR-007 kill switch deny the operation at the server; disabled routes answer 403/404. **Reversed:** remove the operation from the profile; retained records are never dropped; compensating records (supersession, correction) repair state without rewriting history.
+- **Detected:** the signals above plus the D5 acceptance cases (`backend/src/common/graph-lms-assignment-model-acceptance.spec.ts`). **Contained:** release-profile gating and the ADR-007 kill switch deny the operation at the server; disabled routes answer the single registered disabled-operation response (`RELEASE.OPERATION.DISABLED`, feature 53 OPEN O-53-4; today `503 RELEASE_AUTHORITY_UNAVAILABLE`). **Reversed:** remove the operation from the profile; retained records are never dropped; compensating records (supersession, correction) repair state without rewriting history.
 
 **3. Completion path.**
 - **IMPLEMENTED:** D2 policy-input boundary, D3 server primitives and D4 journey code merged through a PR to `dev`.
@@ -613,3 +632,5 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 - **RELEASE-READY:** not claimable for `FIRST_SCHOOL_PORTAL_V1` (rows not listed). It becomes possible only when a later release profile lists the rows and the artifact, migration, configuration, recovery, security and operational evidence for that profile are ready.
 - **PRODUCTION-COMPLETE:** only after deployment of such a profile, with the critical journey and the signals above healthy through the observation window and follow-ups owned.
 - **FIXED-NOT-LIVE until then, with named owner actions:** (a) the owner signs the profile receipts and approves a later profile that lists these rows; (b) the school names the actors and policy values it owns (LB-04, LB-07); (c) counsel approves the privacy, consent and retention values (LB-08); (d) where a file or provider is involved, the owner decisions OWNER-FILE-001 / OWNER-PROVIDER-001 are reopened for that profile. Nothing here is called deployed or closed before those actions.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

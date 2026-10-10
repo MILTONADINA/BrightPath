@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** No screen, route, token or manual workaround may create product authority: a critical journey is built only from an evidence-backed package with every state designed, the UI always tells local, committed, indeterminate and denied apart, and a surface shows only the workflows the signed release profile admits.
 **Graph tasks:** PRODUCT-D1-BPA-UX-JOURNEYS (spec) · PRODUCT-D2..D5-BPA-UX-JOURNEYS (implementation)
-**Depends on:** BPA-UX-ACCESSIBILITY (accessibility conformance evidence), BPA-SURFACE-CONTRACTS (admitted surface and credential contracts), BPA-OFFLINE-BOUNDARIES (per-journey offline boundary), BPA-COUNTRY-PROFILES (profile criterion applicability), BPA-SESSION-CUSTODY and BPA-NATIVE-SESSION-CUSTODY (credential custody that tokens must never touch); ADR-007 release authority (Proposed) for the runtime capability projection.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-21](feature-21-identity-relationships.md) `PRODUCT-D3-BPA-IDENTITY-RELATIONSHIPS` (before this feature's D4/D5); [feature-25](feature-25-native-offline-journeys.md) `PRODUCT-D3-BPA-NATIVE-OFFLINE-JOURNEYS` (before this feature's D4/D5); [feature-28](feature-28-offline-recovery.md) `PRODUCT-D3-BPA-OFFLINE-RECOVERY` (before this feature's D4/D5); [feature-30](feature-30-principal-capabilities.md) `PRODUCT-D3-BPA-PRINCIPAL-CAPABILITIES` (before this feature's D4/D5); [feature-39](feature-39-typed-offline.md) `PRODUCT-D3-BPA-TYPED-OFFLINE` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): BPA-UX-ACCESSIBILITY (accessibility conformance evidence), BPA-SURFACE-CONTRACTS (admitted surface and credential contracts), BPA-OFFLINE-BOUNDARIES (per-journey offline boundary), BPA-COUNTRY-PROFILES (profile criterion applicability), BPA-SESSION-CUSTODY and BPA-NATIVE-SESSION-CUSTODY (credential custody that tokens must never touch); ADR-007 release authority (Proposed) for the runtime capability projection.
 **Related:** PRODUCT_SPEC requirements BP-UX-JOURNEY-PACKAGE-001, BP-UX-STATE-MODEL-001, BP-UX-STATUS-CORRECTION-001, BP-UX-SURFACE-AUTHORITY-001, BP-UX-WORKFLOW-SURFACE-001, BP-UX-NATIVE-TOKENS-001, BP-PROFILE-AC-MATRIX-001, BP-COMMUNITY-CAPABILITY-001, BP-MANUAL-SUPPORT-HANDOFF-001 (BLUEPRINT.md sections 12.9, 12.10, 13; candidates BP-CAND-0353, 0354, 0355, 0357, 0358, 0359, 0362, 0363, 0364, 0365); UX_SPEC.md (UX-JOURNEY-AC-001, UX-STATE-AC-001, UX-NAV-AC-001, UX-A11Y-AC-001); ADR-005, ADR-006, ADR-007; owner decisions OWNER-UX-001 Q1/Q2, LB-06-F16, LB-18, LB-05, LB-24, J-C20, J-C23; docs/product/LMS_LESSONS_CANVAS_BLACKBOARD_2026-10-09.md (concepts only).
 
 ---
@@ -97,6 +97,14 @@
 - **FR-012** (BP-COMMUNITY-CAPABILITY-001): Graduation, guardian status or membership of a community family MUST NOT enrol a person in a public alumni/PTA directory, subscription or group, MUST NOT let a caller send to "all parents" or expose phone numbers (BLUEPRINT.md 12.9); fundraising, mentoring, recognition and publication each require separate current consent, lawful basis and resource authority, with revocation that takes effect at the next boundary. *Verified by:* BP-COMMUNITY-CAPABILITY-AC-001.
 - **FR-013** (BP-MANUAL-SUPPORT-HANDOFF-001): A manual support or fallback path MUST be an owned operational path with verified actor identity, minimum data, a durable handoff record and later reconciliation. It MUST NOT bypass a tenant/leaf predicate, a money approval or a custody record; offline human work records minimum identity and reconciles once when service returns. *Verified by:* BP-MANUAL-SUPPORT-HANDOFF-AC-001.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-COMMUNITY-CAPABILITY-001`, `BP-MANUAL-SUPPORT-HANDOFF-001`, `BP-PROFILE-AC-MATRIX-001`, `BP-UX-JOURNEY-PACKAGE-001`, `BP-UX-NATIVE-TOKENS-001`, `BP-UX-STATE-MODEL-001`, `BP-UX-STATUS-CORRECTION-001`, `BP-UX-SURFACE-AUTHORITY-001`, `BP-UX-WORKFLOW-SURFACE-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -181,15 +189,17 @@ Runtime operations are NestJS with class-validator DTOs and Swagger decorators; 
 |---------|------|-------------------|-----------|
 | Unauthenticated | 401 | `AUTH_REQUIRED` | sign in (BFF ceremony); keep local draft |
 | Authority revoked / role narrowed | 403 | `AUTHORITY_REVOKED` | lock, quarantine or purge protected content, then redirect |
-| Operation disabled by profile / not admitted | 503 (current guard) or 404 | `RELEASE_AUTHORITY_UNAVAILABLE` / `OPERATION_DISABLED` | explain "not available in your plan/release", no retry |
+| Operation disabled by profile / not admitted | 503 today from the blanket `ReleaseAdmissionGuard` (`RELEASE_AUTHORITY_UNAVAILABLE`); target 404-class `RELEASE.OPERATION.DISABLED` once per-operation admission exists (OPEN O-53-4, owned by feature 53) | `RELEASE_AUTHORITY_UNAVAILABLE` / `RELEASE.OPERATION.DISABLED` | explain "not available in your plan/release", no retry |
 | Unsupported client version | 426 | `CLIENT_VERSION_UNSUPPORTED` | update required; preserve local intent |
 | Provider degraded | 503 | `PROVIDER_DEGRADED` | wait and reconcile; do not claim failure; no repeat of non-idempotent effect |
 | Conflict | 409 | `VERSION_CONFLICT` | show both versions, domain resolver |
 | Indeterminate | 202/200 with state | `OUTCOME_INDETERMINATE` | status and reconcile action |
 
-List endpoints return completeness metadata so a failed or partial scoped read cannot be rendered as empty. Cross-scope probes get the non-disclosing not-found-class denial (SEC-ERR-AC-002). Throttling (429) applies to handoff creation and projection.
+List endpoints return completeness metadata so a failed or partial scoped read cannot be rendered as empty. Cross-scope probes get the non-disclosing not-found-class denial (SEC-ERR-AC-002). The client MUST discriminate outcomes by the registered `code`, never by HTTP status alone (503 is shared by the current release guard and provider degradation, so a status-only mapping would collapse two distinct safe actions, violating FR-006); a test maps every row above from `code` and fails when two rows share a UI action. Throttling (429 with `Retry-After`) applies to handoff creation and projection, with provisional per-actor defaults until LB-34 calibrates them: `GET /me/capabilities` 60/min, `POST /support/handoffs` 10/min and 100/day per tenant.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -206,6 +216,8 @@ Portal (MUI v7) and native (Flutter Material 3/Cupertino) share state semantics,
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Most of this feature is design-time (repository) data. Runtime persistence is limited to the support handoff and correction-version patterns.
 
@@ -296,7 +308,7 @@ Client-side durable intent status (native Drift/SQLite; portal holds none in V1)
 - **Upstream.** BPA-UX-ACCESSIBILITY, BPA-SURFACE-CONTRACTS, BPA-OFFLINE-BOUNDARIES, BPA-COUNTRY-PROFILES, BPB-API-DTO-ERRORS (code names), ADR-007 acceptance (TRUST-R2 by 2026-11-16).
 - **Downstream.** Every journey feature (attendance, grades, finance, alumni, HR) consumes the state model and the surface-authority rule.
 - **Risks.** (1) The state model is applied inconsistently across screens (mitigation: shared components plus the UX-STATE-AC-001 suite); (2) the legacy portal offline queue replays Bearer-token requests and can render pending as saved (mitigation: LB-18 removal before activation); (3) the portal still persists a Supabase browser session, a documented release blocker (see BPA-WEB-NATIVE-CREDENTIALS); (4) "manual" fallbacks become shadow systems (mitigation: owned runbook, durable handoff, reconciliation); (5) matrix cells go stale after code changes (mitigation: dependent-claim invalidation only).
-- **Open questions.** (a) Exact screen-reader pairings: owner of LB-24 evidence, before the 2026-11-28 staging candidate; (b) named low-end Android phone SKU: owner, bought by 2026-11-06 per OWNER-UX-001 Q1; (c) final error-code names: BPB-API-DTO-ERRORS; (d) whether a status page is needed: owner, undecided.
+- **Open questions.** (a) Exact screen-reader pairings: owner of LB-24 evidence, before the 2026-11-28 staging candidate; (b) named low-end Android phone SKU: owner, bought by 2026-11-06 per OWNER-UX-001 Q1; (c) final error-code names: BPB-API-DTO-ERRORS; (d) whether a status page is needed: owner, undecided. (e) **Moved to feature 53 as OPEN O-53-4 (former O-41-1; one owner for one decision):** the final HTTP status of a profile-disabled operation once per-operation admission replaces the blanket guard. Recommended default: 404-class non-disclosing `RELEASE.OPERATION.DISABLED` for unadmitted operations (knowing a URL reveals nothing, BP-RELEASE-AC-001) and 503 only for a release-authority outage; owner: BPB-API-DTO-ERRORS with the ADR-007 lane, before TRUST-R2 (2026-11-16).
 
 ---
 
@@ -319,7 +331,7 @@ Client-side durable intent status (native Drift/SQLite; portal holds none in V1)
 - **Standards mapping.** OWASP ASVS (V4 access control, V8 data protection, V13 API) and OWASP API Security Top 10 (API1 object-level authorization, API3 property-level authorization, API5 function-level authorization, API6 sensitive business flows) are mapped per operation in the STRIDE table below.
 - **Static analysis.** Semgrep invariants in `.claude/semgrep/brightpath-invariants.yml` run as a ratchet (`scripts/semgrep-invariants-ratchet.sh`; `.semgrep-baseline` may never grow); new invariant checks are added there rather than as one-off scripts; the PreToolUse guards (`god-files-guard`, `guard-invariants`, `guard-dangerous-bash`) are not bypassed.
 - **Secrets.** Never in code, fixtures or logs; provider keys live only in the matching secret store with rotation owned by OPS-KEYS-001; supabase-js write results (`{ error }`, never thrown) are checked wherever loss would leave money, auth or entitlement state inconsistent.
-- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry.
+- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`).
 - **Least privilege.** Prisma connects as `service_role` and bypasses RLS, so every query carries explicit tenant, school and resource predicates; RLS is enabled on every new table as independent defence; clients make no direct Supabase business calls.
 | Threat (STRIDE) | Surface | Control | Test |
 |-----------------|---------|---------|------|
@@ -397,7 +409,7 @@ Supply chain: no new dependency; token and theme packages stay credential-free (
 ### US-41.1 — A journey package gates UI implementation
 
 #### Scenario: An incomplete journey package cannot authorize UI implementation (AC BP-UX-JOURNEY-PACKAGE-AC-001; requirement BP-UX-JOURNEY-PACKAGE-001)
-*   **Given** a journey package for an enabled list A journey
+*   **Given** a journey package for an proposed-ENABLED list-A journey
 *   **When** it lacks actor context, a wireframe, a degraded, error or indeterminate state, or a measurable success or recovery criterion
 *   **Then** the package check refuses and names every missing element
 *   **And** the dependent UI implementation task stays blocked and the design is reopened
@@ -615,7 +627,7 @@ Record the round in scripts/masterpiece/state.json with spec_clauses; never hand
 
 | Item | Status in FIRST_SCHOOL_PORTAL_V1 | Notes |
 |------|-----------------------------------|-------|
-| State model, side-state codes, correction pattern | **Applies to every ENABLED row** (rows 1 to 46 plus the added rows); not itself an operation | PROFILE-R1 approves the matrix; LB-24 holds the state specs. |
+| State model, side-state codes, correction pattern | **Applies to every row proposed ENABLED in the DRAFT, unapproved profile** (list A rows 1 to 46 plus any list B row the owner enables); not itself an operation; nothing is enabled until PROFILE-R1 approval and the ADR-007 envelope | PROFILE-R1 approves the matrix; LB-24 holds the state specs. |
 | Capability projection and profile-driven discovery | Waiting on **LB-12** and ADR-007 acceptance (TRUST-R2 by 2026-11-16) | Until then the blanket `ReleaseAdmissionGuard` contains product routes. |
 | Journey packages for list A journeys | Required before UI work; owner approval via PROFILE-R1 | |
 | Criterion matrix | In the subset review (72 cells narrow, 288 wide reading) | OWNER-DOC-001 Q4 decides the reading. |
@@ -623,6 +635,8 @@ Record the round in scripts/masterpiece/state.json with spec_clauses; never hand
 | Native token and widget evidence | **Disabled / N/A candidate** (portal-only profile) | Each N/A needs its decision receipt. |
 | Community capability | Disabled (no alumni/PTA rows in list A) | Enforced as absence. |
 | Prototype modules (HR, LMS, health) | Disabled and absent | Cannot be enabled by navigation or role. |
+
+**Activation blockers from the register (generated).** 9 of the 9 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -670,7 +684,7 @@ Chain per requirement: requirement -> AC -> decision -> implementation boundary 
 
 | State | What makes this feature reach it |
 |-------|----------------------------------|
-| IMPLEMENTED | Policy helper, shared state components, error-code mapping, projection contract and handoff tables/endpoints written; anchors authored for all 10 `ac_map` entries. |
+| IMPLEMENTED | Policy helper, shared state components, error-code mapping and projection contract written; anchors authored for all 10 `ac_map` entries. The support-handoff tables and endpoints are a post-launch row (Release Status: runbook only in V1), so for FIRST_SCHOOL_PORTAL_V1 the `BP-MANUAL-SUPPORT-HANDOFF-001` anchors are proved by the D2 policy helper and the rehearsed runbook record, and the migration is not shipped until the owner confirms the runbook and a later profile lists the operation. |
 | VERIFIED | All anchors green on the exact tree with mutation proof of each check (delete a state from a package, drop a matrix cell, map a failure to empty, add a WebView dependency); state-component suite forces every UX_SPEC section 3 state; accessibility audit report dated and scoped to the artifact digest. |
 | CODE-CONVERGED | Frozen zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor. |
 | RELEASE-READY | Exact artifact, matrix with zero empty cells, journey packages for every list A journey, LB-24 measured thresholds frozen, LB-18 queue and service-worker retirement proven, and ADR-007 accepted with TRUST-R2 signed. |
@@ -680,3 +694,5 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 
 - FIXED-NOT-LIVE rule: until PROFILE-R1 (latest 2026-11-06) and PROFILE-R2 (by 2026-11-20) and TRUST-R2 (by 2026-11-16) are signed, repository work on this feature is never described as live or admitted.
 - Owner actions: buy the named low-end Android phone by 2026-11-06; name the screen-reader pairings in LB-24; decide whether a status page is needed; confirm the manual-support runbook owner (platform operator).
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

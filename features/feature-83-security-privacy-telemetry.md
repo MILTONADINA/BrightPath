@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Keep operational signals, product analytics, crash diagnostics and session replay as four separately approved, minimised and killable inventories that cannot borrow one another's approval or change a user outcome, and run privacy rights (access, correction, restriction, erasure) as versioned, identity-opaque cases that preserve immutable academic, financial and audit history while making every copy, provider and partial failure visible.
 **Graph tasks:** PRODUCT-D1-BPB-SECURITY-PRIVACY-TELEMETRY (spec) · PRODUCT-D2..D5-BPB-SECURITY-PRIVACY-TELEMETRY (implementation)
-**Depends on:** Feature 81 (incident handling and device-signal rule) and feature 82 (principal authority) are consumed. Graph prerequisites below cover cohort profiles, locale policy, web-native credentials and the cohort-export lane. Graph prerequisites (other feature lanes): `PRODUCT-D3-BPA-COHORT-PROFILES`, `PRODUCT-D3-BPA-LOCALE-POLICY`, `PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS`, `PRODUCT-D3-BPB-API-COHORT-EXPORT`.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-08](feature-08-cohort-profiles.md) `PRODUCT-D3-BPA-COHORT-PROFILES` (before this feature's D4/D5); [feature-24](feature-24-locale-policy.md) `PRODUCT-D3-BPA-LOCALE-POLICY` (before this feature's D4/D5); [feature-42](feature-42-web-native-credentials.md) `PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS` (before this feature's D4/D5); [feature-52](feature-52-api-cohort-export.md) `PRODUCT-D3-BPB-API-COHORT-EXPORT` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): Feature 81 (incident handling and device-signal rule) and feature 82 (principal authority) are consumed. Graph prerequisites below cover cohort profiles, locale policy, web-native credentials and the cohort-export lane. Graph prerequisites (other feature lanes): `PRODUCT-D3-BPA-COHORT-PROFILES`, `PRODUCT-D3-BPA-LOCALE-POLICY`, `PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS`, `PRODUCT-D3-BPB-API-COHORT-EXPORT`.
 **Related:** PRODUCT_SPEC `BP-OPS-TELEMETRY-001`, `BP-ANALYTICS-EVENT-001`, `BP-CRASH-EVENT-001`, `BP-BLUEPRINT-0434-CONSENT-001`, `BP-BLUEPRINT-0434-DISCLOSURE-001`, `BP-PRIVACY-RIGHTS-001`, `BP-RIGHTS-ACCESS-001`, `BP-RIGHTS-CORRECT-001`, `BP-RIGHTS-RESTRICT-001` (intake and erasure rows are cited through `BP-PRIVACY-RIGHTS-001`); BLUEPRINT.md sections 15.7, 15.8, 16.6, 17.12; SECURITY_SPEC section 3; INV-SEC-005, INV-TRUTH-004, INV-TRUTH-008, INV-TRUTH-013, INV-AUTHZ-012; owner decisions LB-26 (OWNER-TELEMETRY-001, J-C12, J-C13), LB-08-RIGHTS-INCIDENT (J-C21), LB-08 legal matrix; release profile FIRST_SCHOOL_PORTAL_V1 section 3 lists A, B, C
 
 ---
@@ -133,9 +133,19 @@
 - **FR-012** (`BP-PRIVACY-RIGHTS-001`; control prerequisite; pilot-template row): A rights request MUST be a versioned, auditable case: request type, requester or represented subject, identity and authority evidence, jurisdiction and policy version, tenant and scope, intake time and deadline clock, discovery inventory, third-party and confidentiality conflicts, lawful exemptions, decision and reason, work items across database, Auth, storage, search, caches, devices, providers and backups, partial or failed outcome, notice and appeal, and a closure receipt.
 - **FR-013** (`BP-PRIVACY-RIGHTS-001`; control prerequisite; pilot-template row): Access or portability, correction, restriction or objection and erasure MUST be separate operations. Erasure MUST NOT overwrite immutable academic, financial or audit facts when retention authority requires preservation; preservation MUST NOT justify unrelated continued access or use.
 - **FR-014** (`BP-PRIVACY-RIGHTS-001`; control prerequisite; pilot-template row): Intake MUST be identity-opaque: duplicate, impostor, guardian or agent authority, cross-tenant subject, inaccessible channel and deadline-clock cases MUST expose no subject existence and produce one case identity. Deadlines and clock origins come from the active jurisdiction matrix, never from a built-in number of days.
-- **FR-015** (`BP-RIGHTS-ACCESS-001`; atomic requirement; pilot-template row): An access or portability decision MUST use a source inventory, redact third-party data, produce a stable export, report partial provider and backup state, allow lawful denial, deliver securely and offer appeal, meeting `BP-EXPORT-001` without over-disclosure. A request from an unrelated guardian MUST be denied; the verified subject with a legal hold MUST receive a copy-by-copy completed or lawful-restriction receipt.
+- **FR-015** (`BP-RIGHTS-ACCESS-001`; atomic requirement; pilot-template row): An access or portability decision MUST use a source inventory, redact third-party data, produce a stable export, report partial provider and backup state, allow lawful denial, deliver securely and offer appeal, meeting `BP-EXPORT-001` without over-disclosure. "Securely" means: the export is never returned inline; it is delivered as a backend-issued, single-use, short-lived read capability bound to the verified requester and case (lifetime set by the export lane, BPB-API-COHORT-EXPORT), every issuance and download is audited, and release 1 delivers it manually through the school as controller. A request from an unrelated guardian MUST be denied; the verified subject with a legal hold MUST receive a copy-by-copy completed or lawful-restriction receipt.
 - **FR-016** (`BP-RIGHTS-CORRECT-001`; atomic requirement; pilot-template row): A correction MUST use domain correction transitions: it appends a new fact or projection linked to the superseded version and MUST NOT mutate money, academic, audit or provider history in place. Disputed evidence, third-party impact, immutable history, provider and cache propagation, partial failure, notice and appeal MUST never silently overwrite provenance; "delete all" is not a safe transition.
 - **FR-017** (`BP-RIGHTS-RESTRICT-001`; atomic requirement; pilot-template row): A restriction or objection MUST apply and lift by purpose and data class; dependent processing, jobs and providers MUST stop at the effective boundary while safety, legal-hold and reconciliation exceptions remain explicit and least-privilege.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-ANALYTICS-EVENT-001`, `BP-CRASH-EVENT-001`, `BP-RIGHTS-ACCESS-001`, `BP-RIGHTS-CORRECT-001`, `BP-RIGHTS-RESTRICT-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+| `BP-BLUEPRINT-0434-CONSENT-001`, `BP-BLUEPRINT-0434-DISCLOSURE-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-OPS-TELEMETRY-001`, `BP-PRIVACY-RIGHTS-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
 
 ---
 
@@ -228,7 +238,9 @@ Contract rules for case operations: `Idempotency-Key` required on every mutation
 
 **Policy functions (D2 helper, pure):** `telemetryAdmitted(kind, inventories)`, `eventAllowed(event, state)`, `redactDiagnostic(payload)`, `consentValid(grant, purpose, now)`, `queuedProcessingAdmitted(grant, queued)`, `anonymizationAllowed(analysis, projection)`, `rightsCaseIdentity(request, existing)`, `rightsClosable(case)`, `restrictionBoundary(restriction, job)`, `correctionIsAppend(op)`.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -250,15 +262,17 @@ Release 1 has **no new rights or analytics screen** (manual process; analytics d
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Release 1 adds **no table**. Enabling the case model requires migrations in `supabase/migrations/` (reversible, RLS enabled, `tenant_id` on tenant-scoped rows):
 
 | Table | Notes |
 |-------|-------|
-| `rights_cases` | `tenant_id`, `school_id` nullable, `type`, `requester_ref`, `subject_ref` (opaque), `jurisdiction_policy_version`, `intake_at timestamptz`, `clock_basis`, `status`, `version`; unique `(tenant_id, dedupe_key)` to give one case identity. |
-| `rights_work_items` | `case_id`, `store`, `state`, `lawful_exception_ref`, `retries`; no delete. |
-| `rights_receipts` | immutable closure receipts. |
+| `rights_cases` | `tenant_id`, `organization_id` (ADR-006 leaf, nullable only for a tenant-level case; no legacy `school_id` column), `type`, `requester_ref`, `subject_ref` (opaque), `jurisdiction_policy_version`, `intake_at timestamptz`, `clock_basis`, `status`, `version`; unique `(tenant_id, dedupe_key)` to give one case identity. |
+| `rights_work_items` | `tenant_id`, `case_id`, `store`, `state`, `lawful_exception_ref`, `retries`; no delete. |
+| `rights_receipts` | `tenant_id`, `case_id`, receipt body reference; immutable closure receipts. |
 | `processing_restrictions` | `tenant_id`, subject, purpose, data class, effective interval, exceptions. |
-| `correction_links` | `superseded_fact_ref`, `new_fact_ref`, reason, actor; append-only. |
+| `correction_links` | `tenant_id`, `superseded_fact_ref`, `new_fact_ref`, reason, actor; append-only. |
 | `telemetry_inventories` | control-plane class, version, approval receipt, kill-switch key name (no secret). |
 
 Constraints: `deadline` is derived from a policy-version reference, never a stored number of days default; no cascade delete from subjects to receipts or audit facts; tombstones minimal; `Decimal` money stays a string in JSON; dates `timestamptz` (INV-TIME-001 for display).
@@ -283,10 +297,10 @@ Constraints: `deadline` is derived from a policy-version reference, never a stor
 
 | Area | Requirement |
 |------|-------------|
-| Latency | Signal emission adds p95 <= 2 ms and no network call on the request path (asynchronous, bounded buffer, drop-on-full with a counter). Consent check p95 <= 50 ms. Rights intake acknowledgement p95 <= 2 s; export compilation is asynchronous. |
+| Latency | Planning values pending measurement (UX_SPEC section 9, LB-33); test targets, not approved budgets. Signal emission adds p95 <= 2 ms and no network call on the request path (asynchronous, bounded buffer, drop-on-full with a counter). Consent check p95 <= 50 ms. Rights intake acknowledgement p95 <= 2 s; export compilation is asynchronous. |
 | Data budget | No client-side telemetry in the portal; web-vitals beacon removed; exports delivered as capability links, not inline. |
 | Scale | Rights: dozens of cases per year per school; telemetry: label cardinality capped (for example < 50 series per metric). |
-| Availability, RPO, RTO | Telemetry outage must never block a business request; consent store outage fails closed for consent-dependent operations only. |
+| Availability, RPO, RTO | Telemetry outage must never block a business request; consent store outage fails closed for consent-dependent operations only. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Notices and receipts are keyed strings; English at release 1; jurisdiction texts supplied by counsel; dates in the school timezone. |
 | Accessibility | WCAG 2.2 AA; plain-language receipts; screen-reader friendly tables. |
 | Retention | As in Security, Privacy and Offline; configured per data class from the legal matrix. |
@@ -298,7 +312,7 @@ Constraints: `deadline` is derived from a policy-version reference, never a stor
 - **Plan-declared production signals (SOURCE-BP-CAND-0433, -0455, -0489, -0668):** `privacy_capture_denied`, `rights_request_age`, `copy_reconciliation_incomplete` (by safe data class), `event_schema_denied`, `exchange_schema_stale`, `external_disclosure_denied`, `analytics_field_denied`, `control_operation_denied`, `correction_lag`; the metrics below realise them.
 - **Logs:** `requestId`, method, route template, status, duration, release SHA, opaque tenant and user ids; no client IP, no raw error text, no payloads (LB-26).
 - **Metrics (bounded):** `telemetry_dropped_total{kind}`, `signal_missing{signal}`, `consent_denied_total{purpose}`, `analytics_events_denied_total{reason}`, `crash_events_scrubbed_total`, `rights_cases_open{type}`, `rights_work_items_failed`, `rights_clock_state{state}`.
-- **Alerts:** missing signal; canary found in a payload (page); rights work item failed past retry budget; case past its decision point; consent store failures.
+- **Alerts:** page on a canary found in any payload (invariant, must be 0) and on a missing required signal for more than 15 minutes during school hours; ticket on a rights work item `FAILED` after its third retry, on a case within 5 calendar days of its jurisdiction deadline without a decision, and on consent-store errors above 1% of checks over 15 minutes. These are recommended defaults; thresholds and the on-call owner are set under OPS-ALERTING-001 / OWNER-OPS-001 (solo on-call in school hours) before PROFILE-R1.
 - **Audit search:** `BP-AUDIT-SEARCH-001`; incident scoping relies on database audit facts alone (J-C13).
 - **Runbooks:** rights request handling through the school as controller, restriction hold, erasure with backup age-out, canary test, kill-switch drill (remove key and redeploy).
 - **Support tooling:** none that reads subject content; case handlers see case metadata and receipts.
@@ -326,7 +340,7 @@ Constraints: `deadline` is derived from a policy-version reference, never a stor
 
 - **Release-profile gating:** `BP-OPS-SIGNAL-001` enabled (list A row 46); `BP-CRASH-EVENT-001` list B, enabled only after the production-artifact canary test passes, otherwise `SENTRY_DSN` stays unset; `BP-ANALYTICS-EVENT-001` and replay list C disabled; rights rows list B manual.
 - **Migration order:** none in release 1. Later: expand (new tables, RLS on, no client policy) -> case writer behind the manifest row -> backfill none -> contract never removes history.
-- **Cleanup in release 1 (code):** delete dead and optional initializers, unset `VITE_SENTRY_DSN`, `VITE_POSTHOG_KEY`, `VITE_ANALYTICS_ENDPOINT` in every release environment, record `telemetry-decision.ts` as DECIDED with permitted `[]` so the CSP drops provider hosts, remove the web-vitals beacon, drop client IP and raw error text from the request log line.
+- **Cleanup in release 1 (code):** gate `POST /analytics/onboarding/events` behind the analytics inventory and consent check so it returns the disabled response and persists nothing while `BP-ANALYTICS-EVENT-001` is disabled (or remove the route from the release build); delete dead and optional initializers, unset `VITE_SENTRY_DSN`, `VITE_POSTHOG_KEY`, `VITE_ANALYTICS_ENDPOINT` in every release environment, record `telemetry-decision.ts` as DECIDED with permitted `[]` so the CSP drops provider hosts, remove the web-vitals beacon, drop client IP and raw error text from the request log line.
 - **Flag and kill switch:** per-provider environment key removal plus redeploy; consent withdrawal is data, not a flag.
 - **Rollback:** Vercel rollback; telemetry removal is safe to roll forward; case tables stay (additive).
 
@@ -345,6 +359,7 @@ Constraints: `deadline` is derived from a policy-version reference, never a stor
 | Open question | Does counsel accept manual rights handling? | Owner and counsel, LB-08, before PROFILE-R1; addendum cells (J-C21) after 2026-11-13. |
 | Open question | Retention numbers | Counsel; planning ceiling 30 days for error reports only. |
 | Open question | Is browser-side Sentry ever needed? | Owner, LB-26 reversal rule, after observation window. |
+| Open question (OPEN) | Alert thresholds and on-call owner for missing signals, canary findings, failed rights work items, deadline proximity and consent-store errors | OWNER-OPS-001 / OPS-ALERTING-001, before PROFILE-R1 (row 46 is proposed ENABLED); recommended defaults are stated in Observability & Operations. |
 
 ---
 
@@ -441,7 +456,7 @@ Constraints: `deadline` is derived from a policy-version reference, never a stor
 - **Copy and microcopy:** plain language at roughly grade 8, active voice, errors say what happened and what to do next ("Reload to see the latest version"), never blame the user, never expose codes or identifiers; destructive actions name the effect and require a typed confirmation where the invariants say so.
 - **Localisation and RTL readiness:** all strings are message keys with ICU plural and date formats; layouts use logical properties (start/end) so RTL scripts work; English is the only enabled locale at release 1 (OWNER-UX-001) and others are candidates, not claims; school-local dates, times and currency formats come from the tenant profile.
 - **Responsive and low bandwidth:** layouts reflow from 360 px; no horizontal page scroll; lists paginate; images are optional; no auto-refresh faster than 60 s; works on a 2-3 GB RAM Android phone over 3G within the data budget.
-- **WCAG 2.2 AA:** keyboard operation and visible focus, screen-reader names and landmarks, `aria-live` for async results, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 24 px (target 44 px), status never by colour alone, reduced-motion respected. Tested with automated axe checks in Vitest/Playwright and a manual keyboard and screen-reader pass recorded as release evidence.
+- **WCAG 2.2 AA:** keyboard operation and visible focus, screen-reader names and landmarks, `aria-live` for async results, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), status never by colour alone, reduced-motion respected. Tested with automated axe checks in Vitest/Playwright and a manual keyboard and screen-reader pass recorded as release evidence.
 
 **Feature-specific:**
 - Receipts and notices are written for non-specialists: "We removed X, we could not remove Y because the law requires the school to keep it until DATE" - never legal jargon alone.
@@ -924,6 +939,8 @@ Complete the Definition of Done. Do not implement behaviour that is not in this 
 - [ ] isolation / authorization negative tests pass (wrong tenant, wrong school leaf, wrong resource, stale role rank, revoked grant)
 - [ ] UX states + accessibility verified (loading, empty, error, denied, conflict, offline/online-only); docs and living reference updated
 - [ ] graph product completion recorded; release-profile status updated; no claim beyond the Release Status section
+- [ ] `POST /analytics/onboarding/events` persists nothing and returns the disabled response while `BP-ANALYTICS-EVENT-001` is disabled, proved by a test that fails if the writer runs without an approved inventory and consent
+- [ ] the PENDING global-criterion cells of `BP-OPS-TELEMETRY-001` (001-006, 008, 009) and `BP-CRASH-EVENT-001` (005, 006) are each resolved to APPLIES with evidence or `N/A:<receipt>` before PROFILE-R1 (BP-GLOBAL-AC-013)
 
 ---
 
@@ -953,6 +970,10 @@ Complete the Definition of Done. Do not implement behaviour that is not in this 
 | Post-launch | Rights case model enablement, consent UI, product analytics, any browser diagnostics. |
 
 Allowed claim: none beyond "specified".
+
+**Global-criterion applicability (BP-GLOBAL-AC-013).** Register cells read on 2026-10-09 from `PRODUCT_REQUIREMENT_REGISTER.csv`: `BP-ANALYTICS-EVENT-001`, `BP-CRASH-EVENT-001`, `BP-RIGHTS-ACCESS-001`, `BP-RIGHTS-CORRECT-001`, `BP-RIGHTS-RESTRICT-001` (PILOT_TEMPLATE_UNAPPROVED): PENDING cells BP-GLOBAL-AC-005, 006; `BP-BLUEPRINT-0434-CONSENT-001`, `BP-BLUEPRINT-0434-DISCLOSURE-001` (FULL_SCOPE_PROPOSAL_UNAPPROVED): PENDING cells BP-GLOBAL-AC-001, 002, 003, 004, 005, 006, 007, 008, 009, 010, 011, 012; `BP-OPS-TELEMETRY-001`, `BP-PRIVACY-RIGHTS-001` (PILOT_TEMPLATE_UNAPPROVED): PENDING cells BP-GLOBAL-AC-001, 002, 003, 004, 005, 006, 008, 009. A `PENDING` cell blocks activation of its row in any profile. Before a profile may enable a row of this feature, every PENDING cell of that row MUST be resolved to `APPLIES` with the evidence named in this spec or to `N/A:<decision-receipt-ref>` (for example an RG-* receipt group of OWNER_DECISIONS_2026-10-07, effective only once TRUST-R2 has landed); a bare `N/A`, a family-level inheritance or an omitted cell is not acceptable. This spec does not resolve any cell; the register changes only through the governed rebind.
+
+**Activation blockers from the register (generated).** 9 of the 9 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -1002,9 +1023,11 @@ A disabled profile row, release guard or kill switch contains current risk but i
 | VERIFIED | Canonical backend battery and portal Vitest green; canary test passes on the production artifact; mutation proofs recorded. |
 | CODE-CONVERGED | Zero anchor plus two unchanged repeats. |
 | RELEASE-READY | LB-26 recorded at PROFILE-R1, CSP pruned, counsel matrix filled for the manual rights path, sub-processor list reviewed. |
-| PRODUCTION-COMPLETE | Observation window with signals healthy, zero canary findings, zero unowned rights requests. |
+| PRODUCTION-COMPLETE | For the proposed-ENABLED (draft, unapproved) row 46 (`BP-OPS-SIGNAL-001`) and the backend crash diagnostics of `BP-CRASH-EVENT-001`: deployed artifact, the four-week observation window of OWNER-OPS-001 (solo on-call in school hours, paper dual-running) completed with every required signal present (no missing-signal alert left unresolved), zero canary findings, zero unowned rights requests, and a restore rehearsal plus one tabletop incident exercise recorded before go-live. All other rows of this feature are not production-complete in FIRST_SCHOOL_PORTAL_V1 (disabled or manual). |
 
 **Owned follow-ups:**
 - Owner and counsel: LB-08 matrix, rights/incident contact (by 2026-12-04), addendum cells after 2026-11-13.
 - Engineering: amendment for the backend diagnostics scrubber path if message-text scrubbing is chosen over leaving the DSN unset.
 - Post-launch: enable the rights case model, consent UI and any analytics only by new decisions.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Make the tenant and school-leaf lifecycle (slug and domain claims, school create/rename/move/archive/transfer, subscription activation, trial, catalogue, suspend, restrict, cancel, delete, quota and revocation) safe, replay-proof and recoverable, so that no commercial label, request, cache or provider prompt creates authority and every stop leaves audit, recovery and retained records intact  
 **Graph tasks:** PRODUCT-D1-BPA-TENANCY-LIFECYCLE (spec) · PRODUCT-D2..D5-BPA-TENANCY-LIFECYCLE (implementation)  
-**Depends on:** none within this batch; consumed by [Feature 37 — Tenant Isolation](feature-37-tenant-isolation.md), [Feature 33 — Security Operations](feature-33-security-operations.md) and [Feature 38 — Transport](feature-38-transport.md); ADR-006 topology and OWNER-COMMERCIAL-001 terms gate activation  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-14](feature-14-domain-persistence.md) `PRODUCT-D3-BPA-DOMAIN-PERSISTENCE` (before this feature's D4/D5); [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); [feature-31](feature-31-record-boundaries.md) `PRODUCT-D3-BPA-RECORD-BOUNDARIES` (before this feature's D4/D5); [feature-37](feature-37-tenant-isolation.md) `PRODUCT-D3-BPA-TENANT-ISOLATION` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 01, 02, 05, 14, 15, 18, 19, 21, 30, 31, 37, 39, 42, 52, 73. Functional context (informative, not graph edges): none within this batch; consumed by [Feature 37 — Tenant Isolation](feature-37-tenant-isolation.md), [Feature 33 — Security Operations](feature-33-security-operations.md) and [Feature 38 — Transport](feature-38-transport.md); ADR-006 topology and OWNER-COMMERCIAL-001 terms gate activation
 **Related:** PRODUCT_SPEC BP-TENANT-RESTRICT-001, BP-TENANT-CANCEL-001, BP-TENANT-DELETE-001, BP-SAAS-ACTIVATE-001/CATALOG/SUSPEND/TRIAL, BP-SCHOOL-CREATE/RENAME/MOVE/ARCHIVE-001, BP-STAFF-SCHOOL-TRANSFER-001, BP-TENANT-SLUG-CLAIM-001, BP-TENANT-DOMAIN-VERIFY-001, BP-QUOTA-RESERVATION-001, BP-REVOCATION-001, BP-BLUEPRINT-0098-001 (parents BP-TENANCY-001, BP-ENTITLEMENT-001); BLUEPRINT.md section 3 (3.1-3.10); ADR-006; owner decisions LB-04, LB-06-F05, LB-06-F10, LB-06-F12 and J-C09, OWNER-COMMERCIAL-001, LB-08; release profile FIRST_SCHOOL_PORTAL_V1 list A rows 2-3, list B (BP-TENANT-DELETE-001), list C and control BP-REVOCATION-001
 
 ---
@@ -99,6 +99,62 @@
 - **FR-023** (BP-TENANT-RESTRICT-001): At the boundary new dependent effects stop while configured security, rights, billing-dispute, export, reconciliation and recovery paths remain least-privilege and audited; a suspend during an initiated provider effect prohibits new effects but permits dispute, export, safety and reconciliation.
 - **FR-024** (BP-TENANT-SLUG-CLAIM-001): A tenant slug MUST be reserved, confirmed or released in a verified unique namespace independent of tenant access; concurrent identical claims produce one bound owner; expiry and response loss reconcile the same claim; possession of a slug grants no session, tenant or school authority.
 
+### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
+
+PRODUCT_SPEC section 6 makes each `BP-GLOBAL-AC-0NN` cell of `PRODUCT_REQUIREMENT_REGISTER.csv` binding per requirement: `APPLIES` (A) creates an evidence obligation that this feature MUST discharge for that requirement, and `PENDING` (P) blocks approval and activation of the named profile until a competent decision settles applicability. This file asserts no `N/A`; a bare "where applicable" is not traceability (`BP-GLOBAL-AC-013`). Cells are copied from the register and MUST be re-copied if the register changes through a governed rebind.
+
+| Requirement | Kind | Profile | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 012 | 013 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `BP-BLUEPRINT-0098-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-QUOTA-RESERVATION-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-REVOCATION-001` | control | `PILOT_TEMPLATE_UNAPPROVED` | P | P | P | P | P | P | A | P | P | A | A | A | A |
+| `BP-SAAS-ACTIVATE-001` | atomic | `PILOT_TEMPLATE_UNAPPROVED` | A | A | A | A | P | A | A | A | A | A | A | A | A |
+| `BP-SAAS-CATALOG-001` | atomic | `PILOT_TEMPLATE_UNAPPROVED` | A | A | A | A | P | A | A | A | A | A | A | A | A |
+| `BP-SAAS-SUSPEND-001` | atomic | `PILOT_TEMPLATE_UNAPPROVED` | A | A | A | A | P | A | A | A | A | A | A | A | A |
+| `BP-SAAS-TRIAL-001` | atomic | `PILOT_TEMPLATE_UNAPPROVED` | A | A | A | A | P | A | A | A | A | A | A | A | A |
+| `BP-SCHOOL-ARCHIVE-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-SCHOOL-CREATE-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-SCHOOL-MOVE-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-SCHOOL-RENAME-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-STAFF-SCHOOL-TRANSFER-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-TENANT-CANCEL-001` | atomic | `PILOT_TEMPLATE_UNAPPROVED` | A | A | A | A | P | P | A | A | A | A | A | A | A |
+| `BP-TENANT-DELETE-001` | atomic | `PILOT_TEMPLATE_UNAPPROVED` | A | A | A | A | P | P | A | A | A | A | A | A | A |
+| `BP-TENANT-DOMAIN-VERIFY-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-TENANT-RESTRICT-001` | atomic | `PILOT_TEMPLATE_UNAPPROVED` | A | A | A | A | P | P | A | A | A | A | A | A | A |
+| `BP-TENANT-SLUG-CLAIM-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+
+Where each criterion is discharged in this file (the evidence for every A cell is the named section plus its Test Coverage Map anchors; a requirement is not VERIFIED while any of its A cells lacks evidence):
+
+| Criterion | Discharged in |
+|---|---|
+| `BP-GLOBAL-AC-001` | API Requirements; Acceptance Criteria |
+| `BP-GLOBAL-AC-002` | API Requirements (DTO validation, bounds); Security, Privacy & Offline |
+| `BP-GLOBAL-AC-003` | Data Ownership & Isolation; Testing Strategy (security row) |
+| `BP-GLOBAL-AC-004` | API Requirements (idempotency); Failure Modes & Recovery |
+| `BP-GLOBAL-AC-005` | Security, Privacy & Offline (offline boundary); Screen Requirements |
+| `BP-GLOBAL-AC-006` | Non-Functional Requirements (localisation); Data Model Requirements |
+| `BP-GLOBAL-AC-007` | Security, Privacy & Offline; Compliance & Data Governance |
+| `BP-GLOBAL-AC-008` | UX Content, Design System & Accessibility |
+| `BP-GLOBAL-AC-009` | UX Content, Design System & Accessibility (localisation); Non-Functional Requirements |
+| `BP-GLOBAL-AC-010` | Rollout, Migration & Feature Flags |
+| `BP-GLOBAL-AC-011` | Observability & Operations |
+| `BP-GLOBAL-AC-012` | Testing Strategy & Quality Gates (mutation proof) |
+| `BP-GLOBAL-AC-013` | this table |
+
+PENDING cells (`BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012`) are recorded as an OPEN item in Dependencies, Risks & Open Questions; no profile may activate an atomic requirement of this feature while one of its cells is PENDING, and a control prerequisite with a PENDING cell cannot be cited as satisfied by any dependent row being activated. PENDING never relaxes implementation: every section named above is still built and tested to its strictest reading, so the evidence exists when the cell is settled.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0098-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-QUOTA-RESERVATION-001`, `BP-SCHOOL-ARCHIVE-001`, `BP-SCHOOL-CREATE-001`, `BP-SCHOOL-MOVE-001`, `BP-SCHOOL-RENAME-001`, `BP-STAFF-SCHOOL-TRANSFER-001`, `BP-TENANT-DOMAIN-VERIFY-001`, `BP-TENANT-SLUG-CLAIM-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-REVOCATION-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+| `BP-SAAS-ACTIVATE-001`, `BP-SAAS-CATALOG-001`, `BP-SAAS-SUSPEND-001`, `BP-SAAS-TRIAL-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 006..013 | 005 |
+| `BP-TENANT-CANCEL-001`, `BP-TENANT-DELETE-001`, `BP-TENANT-RESTRICT-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+
 ---
 
 ## Assumptions
@@ -174,14 +230,24 @@ Existing routes in scope: `/entitlements/*` (plans, subscription, quota, denial)
 | `POST` | `/platform/tenants/:id/cancellations` | operator / policy | Cancel service (not deletion) |
 | `POST` | `/platform/tenants/:id/deletion-plans` (+ `/execute`) | operator `tenant.delete` | Disabled at launch; dry-run first |
 | `POST` | `/organization/schools` | group owner | Atomic leaf/profile create |
-| `PATCH` | `/organization/schools/:id` | leaf scope | Rename (append version) / archive |
+| `PATCH` | `/organization/schools/:id` | leaf scope | Rename only (appends a `school_name_versions` row; `base_version` required); MUST NOT carry archive, parent, tenant or identity fields (unknown fields rejected) |
+| `POST` | `/organization/schools/:id/archive` | leaf scope + `school.archive` | Archive as its own catalogued transition (blocks only the mapped new operations; history and recovery retained); separate from rename so a rename replay can never archive |
+| `GET` | `/platform/commercial-offers` and `POST /platform/commercial-offers` (+ `/:id/approve`) | operator `saas.catalog.manage`; approval by a second operator holding `saas.catalog.approve` (approver != author) | Versioned offer catalogue; an unapproved or expired offer is never listed to tenants; `GET /entitlements/offers` (tenant) returns only approved offers for that tenant's country, currency and cohort, or an explicit "unavailable" |
+| `POST` | `/platform/tenants/:id/subscriptions/:sid/suspensions` (+ `/:sus_id/lift`) | operator `saas.suspend` | Suspend dependent entitlements at an effective time; stops only mapped operations; retained paths stay |
+| `POST` | `/platform/tenants/:id/trials` | operator `saas.trial.start` | Start a trial only from an approved offer's trial terms; duplicate start returns the same trial; no client-initiated trial |
+| `POST` | `/platform/tenants/:id/slug-claims/:cid/{confirm,release}` and `/domain-claims/:cid/{verify,rotate,remove}` | tenant owner for the request; operator for conflicting-ownership resolution | Each a separate transition with `intent_id`; verification grants no tenant access |
+| `GET` | `/platform/tenants/:id/lifecycle` | operator `tenant.lifecycle.read` | Paged (<= 100) restriction, subscription, trial, cancellation and deletion-plan timeline; control-plane facts only, no school content |
 | `POST` | `/organization/schools/:id/move` | source+destination owner | Move within tenant |
 | `POST` | `/organization/staff-transfers` | source+destination authority | Transfer staff |
-| `POST` | `/platform/tenants/:id/slug-claims` , `/domain-claims` | tenant owner | Reserve slug / verify domain |
+| `POST` | `/platform/tenants/:id/slug-claims` , `/domain-claims` | tenant owner (the `/platform` prefix here is a namespace, not operator authority: the predicate is the caller's own tenant, server-derived, never the path id alone) | Reserve slug / verify domain |
 
 Current gaps to close: `POST /entitlements/subscription` lets a tenant admin/owner subscribe to a plan (with `startTrial`) and `POST /organization/plan/{upgrade,downgrade}` exist as tenant-initiated paths; both MUST stop being able to activate or extend entitlement (see reconciliation 3). Errors: `TENANT_RESTRICTED` 403/503 by class, `OFFER_UNAVAILABLE` 409, `ACTIVATION_EVIDENCE_REQUIRED` 409, `SCHOOL_PAIR_CONFLICT` 409, `QUOTA_EXCEEDED` 403, `SLUG_CONFLICT` 409, `DOMAIN_PROOF_INVALID` 409. Cross-scope: 404.
 
----
+**Rate-limit contract (SECURITY_SPEC 1.2; applies to every operation above).** Limits are keyed by the verified principal, `tenant_id` and `catalogue_operation_id` (anonymous or pre-principal routes by normalized trusted-proxy IP plus route), never by the caller-controlled `X-BrightPath-Surface` header. Counters are atomic and shared across Vercel instances; a counter-store failure fails closed with `503` and never resets a caller to zero. An exceeded limit answers `429` with `Retry-After` and the shared error envelope, and its body never reveals whether an account, case or resource exists. Numeric values stated in this file are provisional planning values; the enforced numbers are the ones LB-34 calibrates for a school behind one shared NAT and records in the release profile, and a load/abuse test MUST show legitimate catch-up succeeds while one actor cannot exhaust another actor's budget. Each `429` increments a per-operation counter (no identifiers in labels).
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -193,6 +259,8 @@ States: **loading** skeleton; **empty** ("No approved offer is available for thi
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Existing: `tenants` (max_students, max_staff, country, currency), `organizations`, `schools`, `user_roles`, `subscriptions`/`tenant_subscriptions`, `plan_templates`, `tenant_usage`, `transfer_requests`. New or changed (migrations, RLS on; tenant-scoped tables carry `tenant_id`, control-plane tables use a closed catalogue class):
 | Table | Key columns | Rules |
@@ -219,6 +287,8 @@ Constraints: leaf/profile pairing by database-backed constraints (SCHOOL-SCOPE-A
 
 **Offline**: online-only. Lifecycle operations are control-plane and never queued. Revocation must also reach queued offline intent of other features: queued intents re-check authority at replay (see [Feature 39](feature-39-typed-offline.md)).
 
+**Step-up for tenant lifecycle (decided).** Provision, activate, restrict and lift, and every other tenant-lifecycle change, require a purpose-bound step-up (current password plus a fresh TOTP challenge, valid 15 minutes and bound to that one purpose; LB-06-F08, amending OWNER-IDENTITY-001); a missing, stale or wrong-purpose elevation fails closed with no effect. MFA population, factor and recovery rules are those of OWNER-IDENTITY-001 and LB-06-F08 (TOTP only, two enrolled factors, no SMS or email fallback).
+
 ---
 
 ## Non-Functional Requirements
@@ -228,7 +298,7 @@ Constraints: leaf/profile pairing by database-backed constraints (SCHOOL-SCOPE-A
 | Latency | Authority generation check adds under 5 ms p95 per protected request (indexed single-row read, cached with generation validation); lifecycle operations p95 under 1 s. |
 | Scale | Tens of tenants and hundreds of schools in the full-scope design; first release one tenant, one school, 1,500 learners, 150 staff. |
 | Concurrency | Quota reservation and lifecycle transitions use compare-and-set or serializable transactions; no process-memory correctness dependency (disposable Vercel instances). |
-| Availability / RPO / RTO | Lifecycle failures fail closed; platform RPO 24 h / RTO 4 h; Vercel rollback does not update crons (ADR-002) so cron state is reconciled. |
+| Availability / RPO / RTO | Lifecycle failures fail closed; platform recovery is the OWNER-OPS-001-TARGETS evidence-gated target only (RTO 4 h / RPO 24 h claimable only while the backup heartbeat is green (<= 26 h since last success), a real-artifact restore receipt on the production topology is <= 35 days old and paper registers run until PITR is live); until that evidence exists no RTO/RPO figure is stated to a school or in release documents; Vercel rollback does not update crons (ADR-002) so cron state is reconciled. |
 | Localisation | Currency/country/tax come from the approved offer; dates in the school time zone; no implicit conversion. |
 | Accessibility | WCAG 2.2 AA on admin screens; exact-literal confirmations keyboard-operable. |
 | Retention | Lifecycle audit facts and deletion tombstones retained per the legal matrix (LB-08); records survive restriction, suspension and cancellation. |
@@ -239,7 +309,8 @@ Constraints: leaf/profile pairing by database-backed constraints (SCHOOL-SCOPE-A
 
 - **Metrics** (no tenant or school labels): `tenant_restriction_transition_total{kind}`, `subscription_activation_refused_total{reason}`, `authority_generation_bump_total`, `revocation_denied_total`, `quota_reservation_conflict_total`, `school_pair_conflict_total`, `deletion_plan_partial_total`.
 - **Logs/traces**: redacted; no tenant names or contact details; request ids correlate to audit rows.
-- **Alerts / SLO**: page on any activation without terms, any restriction transition failing midway, revocation lag above the bound, and deletion plan partial state older than the threshold.
+- **Alerts / SLO**: page on any activation without terms (must be zero), any restriction transition failing midway, any request admitted with an authority generation older than the committed one (revocation lag bound is zero admitted requests after the revocation commit; measured by `revocation_stale_generation_admitted_total`, must stay 0), and deletion plan partial state older than the threshold (recommended default 24 h; OPEN item 5).
+- **Authorization denials**: `lifecycle_authz_denied_total{operation, reason_class}` with closed reason classes and no tenant, school or principal id in labels or denial log lines.
 - **Audit**: transactional with the transition.
 - **Runbooks**: "restrict a tenant for containment", "lift and return data", "activate from approved terms", "revocation lag", "quota stuck reservation", "partial deletion".
 - **Support tooling**: operator lifecycle console (control-plane facts only).
@@ -265,7 +336,7 @@ Constraints: leaf/profile pairing by database-backed constraints (SCHOOL-SCOPE-A
 
 ## Rollout, Migration & Feature Flags
 
-- **Release-profile gating**: ENABLED candidates: BP-TENANT-RESTRICT-001 (restrict and lift), BP-SAAS-ACTIVATE-001; referenced control BP-REVOCATION-001; disabled: CANCEL, CATALOG, SUSPEND, TRIAL, DELETE (list B candidate); school/slug/domain/quota/transfer unlisted. Disabled routes are absent or denied at the server.
+- **Release-profile gating**: proposed-ENABLED candidates (draft, unapproved): BP-TENANT-RESTRICT-001 (restrict and lift), BP-SAAS-ACTIVATE-001; referenced control BP-REVOCATION-001; disabled: CANCEL, CATALOG, SUSPEND, TRIAL, DELETE (list B candidate); school/slug/domain/quota/transfer unlisted. Disabled routes are absent or denied at the server.
 - **Migration order**: control-plane tables (offers, restrictions, generations, reservations) -> remove free-plan defaults -> dual-run activation guard in report-only -> switch -> contract. Reversible until the contract step; the pairing constraints land after the preflight (null scope, cross-tenant pairs, group-root pairs, duplicates) is clean.
 - **Data import**: none; the first tenant is provisioned by the operator (BP-TENANT-PROVISION-001).
 - **Flag / kill switch**: per-operation catalogue state; tenant restriction is itself the containment lever; the pre-guard API stays paused until the release guard deploys (LB-31 interim containment).
@@ -291,8 +362,14 @@ Constraints: leaf/profile pairing by database-backed constraints (SCHOOL-SCOPE-A
 2. Deletion plan data-class matrix and backup age-out. Owner: counsel via LB-08; due before the F12 increment (by S3+28, latest 2027-03-01).
 3. Slug and domain claim providers and reserved-word list. Owner: LB-29 (domain/DNS) and technical owner; staging.
 4. The platform module that owns slug/domain/deletion code is outside the write set; confirm or widen. Owner: graph owner.
+5. Alert thresholds for lifecycle partial states (recommended defaults: deletion-plan partial 24 h, restriction notice pending 1 h, quota reservation without outcome 24 h). Owner: OWNER-OPS-001 on-call owner; due before release-ready.
+6. Second-person approval of commercial offers (recommended default: author and approver must differ; with a solo operator, the written OWNER-COMMERCIAL-001 terms are the approval record and the offer row cites them). Owner: owner via OWNER-COMMERCIAL-001; due before activation.
 
 **Coverage boundaries.** (a) BP-BLUEPRINT-0155-R02-AC-001 lists session-level conditions (stolen handle, fixation, clock expiry) whose mechanics are exercised in the BFF session suites of [Feature 34](feature-34-session-custody.md) (ADR-005 AUTH-WEB-AC-009, BP-IDENTITY-SESSION-AC-001); the anchors here prove the tenancy side of the same criterion: whatever way the session was obtained, a stale instance, an expired clock window, an offline replay or a narrowed relationship denies newly unauthorized work at the entitlement and subscription boundary and the required recovery identity survives. (b) The offline-replay conditions of BP-REVOCATION-001 apply when an offline queue exists; FIRST_SCHOOL_PORTAL_V1 is online-only, so they are proved here against the server replay boundary only and by [Feature 39](feature-39-typed-offline.md) on the device.
+
+**OPEN (global acceptance applicability):** the register holds PENDING cells for `BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012` on this feature's requirements (see Requirements, Global acceptance contract). Owner: product owner with the competent reviewer per PRODUCT_SPEC section 6. Recommended default: activate no atomic requirement of this feature, and cite no control prerequisite of it as satisfied for a dependent row, until each cell is APPLIES (with evidence) or `N/A:<decision-receipt-ref>`; never infer N/A from a feature being disabled. Due: before any profile proposes enabling a requirement of this feature.
+
+**OPEN (graph write scope):** `graph_scope_policy.py` admits a product change only when its path is in the task's exact `write_paths` ("proposal exceeds current graph-declared scope"), and those lists name existing files only. Outside them today: `backend/src/platform/platform-tenant-deletion-plan.service.spec.ts` (D3), `backend/src/platform/platform-tenant-domain.service.spec.ts` (D3), `backend/src/platform/platform-tenant-slug.service.spec.ts` (D3); every new implementation file named under Code Quality & Consistency that is not in a write path; and the `supabase/migrations/<timestamp>_*.sql` files the Data Model Requirements need (no D3 task of any feature declares a migration path). `new_paths` in `features/anchors/BPA-TENANCY-LIFECYCLE.json` satisfies `check_specs.py` but does not widen graph scope. Owner: graph owner. Recommended default: a governed GRAPH-TASKS rebind adds each exact path to the owning D2-D5 task before that task starts; until then the task cannot be marked IMPLEMENTED, and no criterion may be satisfied by putting its logic or test into an unrelated existing file. Due: before PRODUCT-D2-BPA-TENANCY-LIFECYCLE starts.
 
 ---
 
@@ -318,7 +395,7 @@ Constraints: leaf/profile pairing by database-backed constraints (SCHOOL-SCOPE-A
 
 ## DevSecOps & Supply Chain
 
-**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
+**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
 
 **STRIDE:** Spoofing - operator identity from the session, domain proofs bound to tenant; Tampering - append-only transitions and terms; Repudiation - audited transitions with actor and intent; Information disclosure - 404 on foreign scope, no slug/domain existence oracle; Denial of service - lifecycle operations are rate limited and CAS-protected; Elevation - client requests cannot activate, labels grant nothing.
 **ASVS/API Top 10:** API1/API5 (object- and function-level authz), API6 (sensitive business flows: activation, deletion), API7 (SSRF: domain verification must not fetch caller-supplied URLs outside the allowlist; reuse `common/ssrf-guard`).
@@ -896,6 +973,9 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 - [ ] client-sourced activation, trial and free-plan paths removed or denied, proved by mutation of the activation guard
 - [ ] authority generation rehearsed across two instances (revoke on A, deny on B)
 - [ ] restriction then lift rehearsed with zero record loss; deletion dry-run only (disabled at launch)
+- [ ] `bash scripts/ci-local-gates.sh` green and the canonical backend receipt `check` current for the exact tree; OpenAPI freshness gates [25]-[27] green after the new lifecycle routes
+- [ ] every operation in API Requirements (including archive, offer catalogue with distinct approver, suspension, trial, slug/domain transitions and lifecycle timeline) has happy, denial (404 cross-tenant), replay and pagination tests; rename can never archive
+- [ ] `revocation_stale_generation_admitted_total` stays 0 under the two-instance revocation test; every `BP-GLOBAL-AC` A cell has evidence
 - [ ] all 24 functional requirements (FR-001..FR-024) and all Success Criteria (SC-001..SC-006) satisfied
 - [ ] Test Coverage Map complete: 38 requirement/criterion rows x 5 graph tasks = 190 anchors, none renamed
 
@@ -930,6 +1010,7 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 | BP-TENANT-SLUG-CLAIM-001, BP-TENANT-DOMAIN-VERIFY-001 | Not listed | Post-launch; waiting on LB-29 |
 | BP-QUOTA-RESERVATION-001, BP-BLUEPRINT-0098-001 | Not listed by id; apply as controls (quota cap fences exist) | Proved in test |
 
+**Activation blockers from the register (generated).** 17 of the 17 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -955,3 +1036,5 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 3. **Completion path.** Critical journeys: operator provisions then activates from written terms; operator restricts and lifts; revocation across instances; (later) school create and staff transfer. SLO signals: zero activation without terms, zero record loss across restrict/lift, revocation denial within the bound. Observation window: the 28-day controlled-release window from go-live, then the exit term to 2027-04-30. Owned follow-ups: written terms, counsel matrix, domain provider, exit-increment date.
    - IMPLEMENTED: every anchor exists and passes in its canonical check; VERIFIED: independent run of the canonical battery with mutation proofs; CODE-CONVERGED: two fresh-process exact-repeat zeros against the unchanged anchor (MASTERPIECE_WORKFLOW); RELEASE-READY and PRODUCTION-COMPLETE: only through the profile receipts, the observation window and the named owner actions - never inferred from tests.
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

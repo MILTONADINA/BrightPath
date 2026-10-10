@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Run a boarding school's accommodation as separate, versioned, custody-preserving transitions (placement, occupancy, roll call, leave approval, departure, handover, return, welfare) so that no reservation, approval or expected time is ever read as a physical fact and no dormitory view reveals welfare, conduct or clinical detail.
 **Graph tasks:** PRODUCT-D1-BPA-BOARDING (spec) · PRODUCT-D2..D5-BPA-BOARDING (implementation)
-**Depends on:** Graph-declared: GRAPH-SETUP and BLUEPRINT-SEMANTICS only (PRODUCT-D1..D5-BPA-BOARDING form a chain). Functional prerequisites from other series files: learner membership/enrolment (BPA-LEARNER-MEMBERSHIP), guardian relationship and custody (BPA-IDENTITY-RELATIONSHIPS), record boundaries (BPA-RECORD-BOUNDARIES), communication delivery (BPA-COMMUNICATION-MODERATION) and finance obligations for mess/hostel charges (BPA-FINANCE-COLLECTION). Boarding never borrows their authority.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): Graph-declared: GRAPH-SETUP and BLUEPRINT-SEMANTICS only (PRODUCT-D1..D5-BPA-BOARDING form a chain). Functional prerequisites from other series files: learner membership/enrolment (BPA-LEARNER-MEMBERSHIP), guardian relationship and custody (BPA-IDENTITY-RELATIONSHIPS), record boundaries (BPA-RECORD-BOUNDARIES), communication delivery (BPA-COMMUNICATION-MODERATION) and finance obligations for mess/hostel charges (BPA-FINANCE-COLLECTION). Boarding never borrows their authority.
 **Related:** PRODUCT_SPEC: BP-BOARDING-CUSTODY-001, BP-BOARDING-PLACE-001, BP-BOARDING-OCCUPANCY-001, BP-BOARDING-ROLL-CALL-001, BP-BOARDING-LEAVE-APPROVE-001, BP-BOARDING-DEPART-001, BP-BOARDING-HANDOVER-001, BP-BOARDING-RETURN-001, BP-BOARDING-WELFARE-001 (scenario BP-CAND-0168). ADR-006, ADR-007. OWNER_DECISIONS_2026-10-07 LB-04 (planning default: day school, no boarding). Blueprint department row `BP-DEPT-BOARDING-001`.
 
 ---
@@ -124,6 +124,51 @@
 - **FR-012** (INV-CONC-001, INV-CONC-002, INV-CONC-008): Capacity, occupancy and bed assignment MUST be serialized by the database (unique bed key, guarded counters), and every mutation MUST declare `ZERO_OR_ONE` effect cardinality bound to the operation, actor/scope, `intent_id` and effect digest.
 - **FR-013** (INV-TRUTH-015, INV-SEC-005): An unknown or unrecorded physical state MUST be displayed as unknown/not recorded, never as present, absent or at-home; logs, telemetry and error bodies MUST NOT carry welfare, health or conduct content or recipient contact numbers.
 
+### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
+
+PRODUCT_SPEC section 6 makes each `BP-GLOBAL-AC-0NN` cell of `PRODUCT_REQUIREMENT_REGISTER.csv` binding per requirement: `APPLIES` (A) creates an evidence obligation that this feature MUST discharge for that requirement, and `PENDING` (P) blocks approval and activation of the named profile until a competent decision settles applicability. This file asserts no `N/A`; a bare "where applicable" is not traceability (`BP-GLOBAL-AC-013`). Cells are copied from the register and MUST be re-copied if the register changes through a governed rebind.
+
+| Requirement | Kind | Profile | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 012 | 013 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `BP-BOARDING-CUSTODY-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BOARDING-DEPART-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BOARDING-HANDOVER-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BOARDING-LEAVE-APPROVE-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BOARDING-OCCUPANCY-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BOARDING-PLACE-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BOARDING-RETURN-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BOARDING-ROLL-CALL-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-BOARDING-WELFARE-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+
+Where each criterion is discharged in this file (the evidence for every A cell is the named section plus its Test Coverage Map anchors; a requirement is not VERIFIED while any of its A cells lacks evidence):
+
+| Criterion | Discharged in |
+|---|---|
+| `BP-GLOBAL-AC-001` | API Requirements; Acceptance Criteria |
+| `BP-GLOBAL-AC-002` | API Requirements (DTO validation, bounds); Security, Privacy & Offline |
+| `BP-GLOBAL-AC-003` | Data Ownership & Isolation; Testing Strategy (security row) |
+| `BP-GLOBAL-AC-004` | API Requirements (idempotency); Failure Modes & Recovery |
+| `BP-GLOBAL-AC-005` | Security, Privacy & Offline (offline boundary); Screen Requirements |
+| `BP-GLOBAL-AC-006` | Non-Functional Requirements (localisation); Data Model Requirements |
+| `BP-GLOBAL-AC-007` | Security, Privacy & Offline; Compliance & Data Governance |
+| `BP-GLOBAL-AC-008` | UX Content, Design System & Accessibility |
+| `BP-GLOBAL-AC-009` | UX Content, Design System & Accessibility (localisation); Non-Functional Requirements |
+| `BP-GLOBAL-AC-010` | Rollout, Migration & Feature Flags |
+| `BP-GLOBAL-AC-011` | Observability & Operations |
+| `BP-GLOBAL-AC-012` | Testing Strategy & Quality Gates (mutation proof) |
+| `BP-GLOBAL-AC-013` | this table |
+
+PENDING cells (`BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012`) are recorded as an OPEN item in Dependencies, Risks & Open Questions; no profile may activate an atomic requirement of this feature while one of its cells is PENDING, and a control prerequisite with a PENDING cell cannot be cited as satisfied by any dependent row being activated. PENDING never relaxes implementation: every section named above is still built and tested to its strictest reading, so the evidence exists when the cell is settled.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BOARDING-CUSTODY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BOARDING-DEPART-001`, `BP-BOARDING-HANDOVER-001`, `BP-BOARDING-LEAVE-APPROVE-001`, `BP-BOARDING-OCCUPANCY-001`, `BP-BOARDING-PLACE-001`, `BP-BOARDING-RETURN-001`, `BP-BOARDING-ROLL-CALL-001`, `BP-BOARDING-WELFARE-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -213,10 +258,20 @@ Proposed operations (`catalogue_operation_id` assigned by LB-09). All mutations 
 | `POST` | `/boarding/welfare-events` | BP-BOARDING-WELFARE-001 | `RecordWelfareEventDto` (restricted) | 403 no welfare capability |
 | `GET` | `/boarding/dormitories/{id}/dashboard` | BP-BOARDING-CUSTODY-001 | counts and statuses only | no welfare/clinical fields |
 | `GET` | `/boarding/placements`, `/boarding/leave-requests` | all | cursor pagination `limit` <= 100, `LIVE_KEYSET` | 400 bad cursor |
+| `GET` | `/boarding/dormitories/{id}/occupancy` | BP-BOARDING-OCCUPANCY-001 | latest observation per learner with `observed_at`, `observed_by`; a learner with no observation is `NOT_RECORDED`, never present/absent; cursor `limit` <= 100 | 404 out of scope |
+| `GET` | `/boarding/reconciliation-items` | BP-BOARDING-OCCUPANCY-001, BP-BOARDING-RETURN-001 | open uncertain-occupancy, out-of-order transition and overdue/discrepant return items for the caller's dormitories (welfare detail only with the welfare capability); cursor `limit` <= 100 | 404 out of scope |
+| `POST` | `/boarding/reconciliation-items/{id}/resolve` | BP-BOARDING-OCCUPANCY-001, BP-BOARDING-RETURN-001 | `ResolveReconciliationDto` (`resolution` from a closed set, `reason`, `base_version`, `intent_id`); appends a resolution fact, never edits the observations; closes no incident or health workflow | 409 `STALE_VERSION` |
+| `GET` | `/boarding/roll-calls/{id}` | BP-BOARDING-ROLL-CALL-001 | current version plus any conflicting submitted versions with author and time | 404 out of scope |
+| `POST` | `/boarding/leave-decisions/{id}/appeal` and `/boarding/leave-decisions/{id}/correction` | BP-BOARDING-LEAVE-APPROVE-001 | `AppealLeaveDto` / `CorrectLeaveDto` (`reason`, `base_version`, `intent_id`); new linked decision version, original retained; the original decider cannot decide the appeal | 409 `STALE_VERSION`, 403 conflicted reviewer |
+| `GET` | `/boarding/welfare-events?learner_id=` | BP-BOARDING-WELFARE-001 | restricted projection for the purpose-limited audience only; every read writes a `welfare read` audit fact; cursor `limit` <= 100 | 404 for any caller outside the audience (no existence leak) |
 
-Authorization predicate for every row: authenticated principal, exact capability, `tenant_id` + leaf `organization_id`, dormitory/learner relationship, then fresh custody and policy facts for leave, departure, handover and return. Rate limits: authenticated default plus a stricter per-actor bucket on departure/handover (calibrated by LB-34). DTOs use class-validator and Swagger decorators; OpenAPI and generated clients are regenerated through the pinned scripts.
+Authorization predicate for every row: authenticated principal, exact capability, `tenant_id` + leaf `organization_id`, dormitory/learner relationship, then fresh custody and policy facts for leave, departure, handover and return. Rate limits: authenticated default plus a stricter per-actor bucket on departure, handover and return; provisional planning value 30 transitions per actor per minute and 60 roll-call submissions per dormitory per hour, calibrated by LB-34 (see the rate-limit contract below). LB-34 calibration MUST account for post-holiday bulk returns (planning assumption: up to 200 learners recorded in 30 minutes by one or two house parents). DTOs use class-validator and Swagger decorators; OpenAPI and generated clients are regenerated through the pinned scripts.
 
----
+**Rate-limit contract (SECURITY_SPEC 1.2; applies to every operation above).** Limits are keyed by the verified principal, `tenant_id` and `catalogue_operation_id` (anonymous or pre-principal routes by normalized trusted-proxy IP plus route), never by the caller-controlled `X-BrightPath-Surface` header. Counters are atomic and shared across Vercel instances; a counter-store failure fails closed with `503` and never resets a caller to zero. An exceeded limit answers `429` with `Retry-After` and the shared error envelope, and its body never reveals whether an account, case or resource exists. Numeric values stated in this file are provisional planning values; the enforced numbers are the ones LB-34 calibrates for a school behind one shared NAT and records in the release profile, and a load/abuse test MUST show legitimate catch-up succeeds while one actor cannot exhaust another actor's budget. Each `429` increments a per-operation counter (no identifiers in labels).
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -225,11 +280,12 @@ Portal (MUI v7, `apps/portal/src/pages/boarding/`) is the only surface of the dr
 | Screen | States that MUST exist |
 |--------|------------------------|
 | Dormitory dashboard | loading; empty; error with retry; denied; counts and statuses only; a visible "App supports, does not replace, physical safeguarding procedure" notice; no welfare/conduct/clinical field anywhere |
-| Placement | capacity and eligibility shown; conflict dialog; history list; "not eligible" and "bed taken" messages |
+| Placement | loading; empty (no free bed); error with retry; denied; offline = online only; capacity and eligibility shown; conflict dialog; history list; "not eligible" and "bed taken" messages |
 | Roll call | every learner starts "Unmarked" (no default, no colour-only state); stale-roster conflict showing both versions; offline = "online only", nothing saved locally |
-| Leave: request / decision | custody-changed banner forcing re-review; reason required; appeal/correction path |
-| Departure / handover / return | three separate actions with evidence fields; "overdue, not arrived" shown as unknown; discrepancy list for welfare actors |
-| Welfare | restricted screen visible only to the welfare capability; never linked from the dashboard |
+| Leave: request / decision | loading; empty; error with retry; denied; offline = online only; custody-changed banner forcing re-review; reason required; appeal/correction path |
+| Departure / handover / return | loading; error with retry; denied; offline = online only, nothing queued; "not confirmed" after a lost response with same-intent retry; three separate actions with evidence fields; "overdue, not arrived" shown as unknown; discrepancy list for welfare actors |
+| Reconciliation list | loading; empty ("Nothing to reconcile"); error; denied; each item shows both observations and the resolution options; resolving never deletes an observation |
+| Welfare | loading; empty; error; denied (indistinguishable from not found); restricted screen visible only to the welfare capability; never linked from the dashboard |
 
 Accessibility: WCAG 2.2 AA, no gesture-only actions, status chips with text, long and multi-part names (BP-GLOBAL-AC-009).
 
@@ -237,13 +293,15 @@ Accessibility: WCAG 2.2 AA, no gesture-only actions, status chips with text, lon
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Migrations only, RLS on every new table, `tenant_id` and leaf `organization_id` on each (school-scoped transactional data).
 
 | Table (proposed) | Key columns and constraints |
 |------------------|-----------------------------|
 | `boarding_placements` / `_versions` | `learner_id`, `bed_id`, `status` (reserved, active, ended), `reason`; unique active placement per `(bed_id)` and per `(learner_id, academic_year_id)`; no `occupied` default |
 | `boarding_occupancy_observations` | `learner_id`, `location`, `observed_at`, `observed_by`, `source`; append-only |
-| `boarding_roll_calls` / `_entries` | `dormitory_id`, `roll_date`, `version`, entry `status` in (`UNMARKED`, enabled statuses) with `UNMARKED` default |
+| `boarding_roll_calls` / `_entries` | `dormitory_id`, `roll_date`, `version`, entry `status` in the closed set (`UNMARKED`, `PRESENT_OBSERVED`, `NOT_SEEN`) with `UNMARKED` default; `NOT_SEEN` is an observation, never an absence, truancy or conduct label; adding a status needs a school policy value (LB-07) and a migration |
 | `boarding_leave_requests` / `_decisions` | request, decision, reasons, `custody_snapshot_ref`, `policy_version`, appeal/correction links |
 | `boarding_departures`, `boarding_handovers`, `boarding_returns` | one table per transition, `leave_id`, evidence refs, unique `(leave_id, intent_id)`; ordering guarded by constraint |
 | `boarding_welfare_events` | restricted read grant, purpose-limited audience, no dashboard join |
@@ -274,7 +332,7 @@ Budgets are planning values; thresholds are versioned profile evidence measured 
 | Portal / phone | Lazy-loaded boarding routes; dashboard renders counts without per-learner welfare fetches; usable on 2-3 GB RAM Android over 3G-class latency for the later native surface. |
 | Scale | Planning ceiling per school: 20 dormitories, 600 beds, 1,000 boarders, 200 learners per roll call, 10,000 leave requests/year; indexes on `(tenant_id, organization_id, dormitory_id, ...)`. |
 | Concurrency | Bed uniqueness and capacity by database constraint; roll call by `base_version`; transitions ordered by constraint and unique `(leave_id, intent_id)` (INV-CONC-001). |
-| Availability / RPO / RTO | Online-only; RPO = last acknowledged commit; outage never replaces physical roll books or gate procedure. |
+| Availability / RPO / RTO | Online-only; acknowledged commits are durable in the primary database (a durability statement, not a platform RPO); outage never replaces physical roll books or gate procedure. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | English-only UI in the draft profile; local-time displays resolved once from the school timezone (INV-TIME-003); names long/multi-part safe. |
 | Accessibility | WCAG 2.2 AA; unmarked/overdue never conveyed by colour alone. |
 | Retention | Placement, leave, custody-transition and welfare retention periods are policy/legal values (LB-08); none assumed; history is never cascade-deleted. |
@@ -285,6 +343,7 @@ Budgets are planning values; thresholds are versioned profile evidence measured 
 
 - **Logs:** structured, redacted; operation id, intent id, outcome code, tenant/leaf hashes; no welfare text, recipient numbers or names.
 - **Metrics:** transition counts and latency; refusal counters (`BED_TAKEN`, `CAPACITY_EXCEEDED`, `STALE_ROSTER`, `CUSTODY_CHANGED`, `RECIPIENT_NOT_AUTHORIZED`, `TRANSITION_OUT_OF_ORDER`); overdue-return and unresolved-discrepancy gauges; disputed-handover count.
+- **Authorization denials:** counter `boarding_authz_denied_total{operation, reason_class}` (reason class from a closed set: capability, scope, relationship, custody, stale; no learner, dormitory, tenant or principal id in labels or log lines); a denial log line carries operation id, reason class and hashed scope only.
 - **Traces:** spans for custody read, capacity guard and policy read.
 - **Alerts / SLO impact:** page on any welfare field in a dashboard projection (invariant breach), on a handover committed without a custody-read span, on occupancy exceeding capacity, on audit-write failures; thresholds and runbook owner from OWNER-OPS-001, none invented.
 - **Audit events:** as above; searchable by authorized audit search.
@@ -336,6 +395,12 @@ Budgets are planning values; thresholds are versioned profile evidence measured 
 | Lawful basis/retention for minors' location and welfare data | open question | counsel via LB-08; due before real data |
 | Does the later profile give guardians a leave-request view? | open question | owner: LB-04 revision with the guardian-actor profile |
 | Native house-parent surface and offline roll call design | dependency | out of scope (BPA-NATIVE-OFFLINE-JOBS family; BPA-NATIVE-SESSION-CUSTODY) |
+| Roll-call status vocabulary beyond `UNMARKED`/`PRESENT_OBSERVED`/`NOT_SEEN` (e.g. `ON_RECORDED_LEAVE`, `IN_SICK_BAY`) | OPEN | school principal via LB-07; recommended default: keep the three-value closed set, show recorded leave and sick-bay as separate read-only facts beside the mark, never as a mark; due before any profile enabling roll call |
+| Reconciliation resolution vocabulary and who may resolve (house parent vs welfare officer) | OPEN | school safeguarding lead via LB-07; recommended default: closed set `CONFIRMED_PRESENT`, `CONFIRMED_ELSEWHERE_BY_PROCEDURE`, `ESCALATED_TO_PHYSICAL_PROCEDURE`, resolvable only by a holder of the occupancy capability for that dormitory, never by the actor who recorded either conflicting observation; due before enabling occupancy |
+
+**OPEN (global acceptance applicability):** the register holds PENDING cells for `BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012` on this feature's requirements (see Requirements, Global acceptance contract). Owner: product owner with the competent reviewer per PRODUCT_SPEC section 6. Recommended default: activate no atomic requirement of this feature, and cite no control prerequisite of it as satisfied for a dependent row, until each cell is APPLIES (with evidence) or `N/A:<decision-receipt-ref>`; never infer N/A from a feature being disabled. Due: before any profile proposes enabling a requirement of this feature.
+
+**OPEN (graph write scope):** `graph_scope_policy.py` admits a product change only when its path is in the task's exact `write_paths` ("proposal exceeds current graph-declared scope"), and those lists name existing files only. Outside them today: `apps/portal/src/pages/boarding/BoardingDashboard.test.tsx` (D4), `apps/portal/src/pages/boarding/DormitoryManagement.test.tsx` (D4); every new implementation file named under Code Quality & Consistency that is not in a write path; and the `supabase/migrations/<timestamp>_*.sql` files the Data Model Requirements need (no D3 task of any feature declares a migration path). `new_paths` in `features/anchors/BPA-BOARDING.json` satisfies `check_specs.py` but does not widen graph scope. Owner: graph owner. Recommended default: a governed GRAPH-TASKS rebind adds each exact path to the owning D2-D5 task before that task starts; until then the task cannot be marked IMPLEMENTED, and no criterion may be satisfied by putting its logic or test into an unrelated existing file. Due: before PRODUCT-D2-BPA-BOARDING starts.
 
 ---
 
@@ -402,7 +467,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 **Secrets and keys.** No secret, token or provider credential in code, tests, fixtures, logs or migrations (INV-SEC-001, gate [16]); test data is synthetic; any new configuration is read from the environment through the validated config module, and rotation follows OWNER-OPS-001 / OPS-KEYS-001. No new secret; recipient contact data is evidence data, never a credential.
 
-**Dependencies and supply chain.** No new runtime dependency is introduced; any addition needs a licence check (INV-SEC-016), a pinned lockfile entry, CVE policy review, and appears in the SBOM / signed-release impact assessment of the release-trust work (ADR-007). Generated clients (`backend/openapi.json`, `packages/shared`, `packages/dart-sdk`) are regenerated only through the pinned scripts and never hand-edited.
+**Dependencies and supply chain.** No new runtime dependency is introduced; any addition needs a licence check (INV-SEC-016), a pinned lockfile entry, CVE policy review, and appears in the SBOM (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) / signed-release impact assessment of the release-trust work (ADR-007). Generated clients (`backend/openapi.json`, `packages/shared`, `packages/dart-sdk`) are regenerated only through the pinned scripts and never hand-edited.
 
 **Least privilege.** The backend uses `service_role` and bypasses RLS, so least privilege is enforced in code: capability + tenant + school-leaf + resource predicates on every query, no caller-selected scope, no role-rank authority. Transition and welfare tables get a restricted grant for the backend role only; welfare tables have a separate read grant; no direct client grant.
 
@@ -461,7 +526,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 - Roll-call statuses (including Unmarked) are text plus icon and reachable without gestures; the stale-roster conflict view announces both versions.
 - "Overdue, not arrived" and other unknown states are never conveyed by colour alone.
-- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 24x24 CSS px (touch targets >= 44 px on phones), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
+- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
 
 ---
 
@@ -694,7 +759,9 @@ Do not implement behaviour not in this spec. Update living references and the gr
 - [ ] every anchor in the Test Coverage Map implemented and passing in its canonical check (D1 trace; D2-D5 Jest/Vitest)
 - [ ] migrations applied and reversible; `backend/openapi.json` and generated projections regenerated and freshness checks green
 - [ ] isolation / authorization negative tests pass: second tenant, sibling leaf, role-label-only actor, non-welfare staff on the dashboard, revoked capability
-- [ ] mutation proof: wire leave approval to set departure, drop the bed-uniqueness constraint, drop the custody re-read on handover; each makes its anchor fail and is restored
+- [ ] mutation proof: wire leave approval to set departure, drop the bed-uniqueness constraint, drop the custody re-read on handover, add a welfare field to the dashboard DTO; each makes its anchor fail and is restored
+- [ ] `bash scripts/ci-local-gates.sh` green (god-file caps, tsc, semgrep ratchet, OpenAPI freshness [25]-[27], DTO bounds [42]/[46]/[54]) and the canonical backend receipt `check` current for the exact tree
+- [ ] every reconciliation, appeal/correction and read operation in API Requirements implemented with its denial and pagination tests; every `BP-GLOBAL-AC` A cell has evidence
 - [ ] UX states (loading, empty, error, denied, conflict, unknown-not-fact, online-only) and WCAG 2.2 AA verified; no welfare field renders on the dormitory dashboard
 - [ ] audit facts atomic with every mutation; logs and telemetry carry no welfare content or recipient numbers
 - [ ] docs and living reference updated; graph product completion recorded; release-profile status updated (still disabled for FIRST_SCHOOL_PORTAL_V1)
@@ -729,6 +796,8 @@ Do not implement behaviour not in this spec. Update living references and the gr
 | `BP-BOARDING-WELFARE-001` | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in FIRST_SCHOOL_PORTAL_V1 (full-scope proposal row, disabled; no reachable success path) |
 
 FIRST_SCHOOL_PORTAL_V1 (draft, unapproved) enables none of these rows: all nine are full-scope proposal rows and the planning default school has no boarding. Rows waiting on owner decisions: the school's safeguarding, placement, custody/handover and welfare policy (LB-07), the legal matrix for minors' location and welfare data (LB-08) and the native surface decision (OWNER-UX-001). Post-launch: all nine rows, with custody and communication prerequisites, in a later profile for a boarding school. Until then the routes, navigation and jobs are absent or denied at the server, including the legacy `/boarding/**` routes.
+
+**Activation blockers from the register (generated).** 9 of the 9 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -785,5 +854,7 @@ Requirement -> acceptance criterion -> decision -> implementation boundary -> in
 - Counsel: lawful basis and retention for minors' location and welfare data, in-country rules (LB-08).
 - Owner: decide the surface for house parents (portal now, native later) with OWNER-UX-001.
 - Engineering: gate the legacy `/boarding/**` routes, replace role arrays with capabilities and migrate `exeat_requests` before any real boarding data.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
 ---

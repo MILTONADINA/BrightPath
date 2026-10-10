@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Graduating never opts anyone in: an alumni profile is private by default, every discoverable field, contact point and purpose is a separate, revocable, versioned grant, and academic awards are referenced from immutable academic authority rather than copied into mutable alumni data
 **Graph tasks:** PRODUCT-D1-BPB-ALUMNI-PROFILE-CONSENT (spec) · PRODUCT-D2..D5-BPB-ALUMNI-PROFILE-CONSENT (implementation)
-**Depends on:** BPA-IDENTITY-RELATIONSHIPS and BPA-TENANT-ISOLATION (relationship and scope predicates); [Feature 51 — API Authority](feature-51-api-authority.md), [Feature 53 — API DTO Strictness](feature-53-api-dto-errors.md), [Feature 56 — API Replay](feature-56-api-replay.md); the consents module (withdrawal propagation); the academic-publication features that issue immutable awards
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): BPA-IDENTITY-RELATIONSHIPS and BPA-TENANT-ISOLATION (relationship and scope predicates); [Feature 51 — API Authority](feature-51-api-authority.md), [Feature 53 — API DTO Strictness](feature-53-api-dto-errors.md), [Feature 56 — API Replay](feature-56-api-replay.md); the consents module (withdrawal propagation); the academic-publication features that issue immutable awards
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0684-001` to `BP-BLUEPRINT-0694-001` and their acceptance criteria; BLUEPRINT.md 24 introduction, 24.1 (outcomes) and 24.2 (`alumni_profiles` sketch, candidates BP-CAND-0684 to BP-CAND-0694); BP-GLOBAL-AC-007 (data minimisation, purpose, retention); sibling alumni features [44](feature-44-alumni-contribution-model.md), [45](feature-45-alumni-directory-mentorship.md), [46](feature-46-alumni-event-model.md), [47](feature-47-alumni-jobs-community.md), [48](feature-48-alumni-onboarding-events-contribution.md), [49](feature-49-alumni-outcomes-international.md); LB-08 (legal and privacy matrix); FIRST_SCHOOL_PORTAL_V1 (alumni rows are outside list A)
 
 ---
@@ -81,6 +81,15 @@
 - **FR-014** (BP-BLUEPRINT-0694-001): Profile identity, consent and visibility, contact revisions and institutional graduation history MUST be versioned separately; linking two awards and revising contacts MUST leave the immutable graduation history and the effective contact and visibility records as separate versions, and a one-row mutable copy of the student record is never the evidence authority.
 - **FR-015** (BP-BLUEPRINT-0690-001, with 0691-001 and 0692-001): Withdrawal of a grant MUST propagate to every projection that used it (lookup, count, export, cache and queued communication); this feature defines the grant model and the withdrawal event, and the directory features consume it (sibling features 45 to 48); the full cross-projection verification matrix is `BP-BLUEPRINT-0733-001` in [Feature 49](feature-49-alumni-outcomes-international.md).
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0684-001`, `BP-BLUEPRINT-0685-001`, `BP-BLUEPRINT-0686-001`, `BP-BLUEPRINT-0687-001`, `BP-BLUEPRINT-0688-001`, `BP-BLUEPRINT-0689-001`, `BP-BLUEPRINT-0690-001`, `BP-BLUEPRINT-0692-001`, `BP-BLUEPRINT-0693-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0691-001`, `BP-BLUEPRINT-0694-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -151,6 +160,8 @@ Alumni data is personal data about adults who have left the school; scope and au
 
 ## API Requirements
 
+Paths below are relative to the global `/api/v1` prefix set in `backend/src/app-setup.ts` (the portal reaches them through the same-origin `/api` BFF of ADR-005).
+
 No new endpoint is approved for the first-school profile. Proposed operations for a later alumni profile (catalogue ids assigned by LB-09/LB-11); today's routes (`POST /alumni`, `GET /alumni`, `PATCH /alumni/:id`, `POST /alumni/convert/:studentId`, `POST /alumni/:alumniId/employment`, `/consents`) are refactored to these contracts.
 
 | Method | Path | Purpose | Notes |
@@ -163,12 +174,15 @@ No new endpoint is approved for the first-school profile. Proposed operations fo
 | `PUT` | `/alumni/me/visibility/:field` | Set field audience, purpose, window | Receipt recorded |
 | `POST` | `/alumni/me/directory/publish` / `.../withdraw` | Publish or withdraw the profile | Explicit, versioned, revocable |
 | `PUT` | `/alumni/me/contacts/:kind` | Update a verified contact | Separate partition; never copied into visible fields |
+| `GET` | `/alumni?after=&limit=` (staff) | Staff list | Keyset, default 25, max 100; tenant + leaf predicate applied before any count; each row carries only grant-permitted fields |
 | `GET` | `/alumni/:id` (staff) | Staff view | Returns only fields the viewer's capability and the alumnus's grants allow |
 | `GET` | `/alumni/:id/history` | Versioned history | Attributable, scoped |
 
-Errors (typed, names OPEN, LB-11): `ALUMNI.CONSENT.REQUIRED`, `ALUMNI.GRANT.EXPIRED`, `ALUMNI.FIELD.NOT_GRANTED`, `ALUMNI.AWARD.AUTHORITY_ONLY`, `ALUMNI.LINK.NOT_ALLOWED`. Pagination: staff lists keyset, at most 100, scoped before count (Feature 52). Idempotency: grant and publication changes are `STATE_TRANSITION` with compare-and-set on the grant version (Feature 56). Rate limits: per principal and tenant. Authorization predicate: subject authority for own grants; staff capabilities plus tenant/leaf predicate otherwise.
+Errors (typed, names OPEN, LB-11): `ALUMNI.CONSENT.REQUIRED`, `ALUMNI.GRANT.EXPIRED`, `ALUMNI.FIELD.NOT_GRANTED`, `ALUMNI.AWARD.AUTHORITY_ONLY`, `ALUMNI.LINK.NOT_ALLOWED`. Pagination: staff lists keyset, at most 100, scoped before count (Feature 52). Idempotency: grant and publication changes are `STATE_TRANSITION` with compare-and-set on the grant version (Feature 56); every mutation also carries the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`; 24 h dedup horizon) and conversion is additionally unique per `(tenant_id, student_id)`, so a replayed conversion returns the first identity. Rate limits: every route inherits the `AppThrottlerGuard` per-user defaults in `backend/src/app.module.ts` (5 per 1 s, 30 per 10 s, 120 per 60 s; provisional until LB-34); grant, visibility and publication writes are limited to 30 per 60 s per alumnus, contact updates to 5 per 60 s per alumnus and 3 verification sends per hour per contact point, staff list reads to 60 per 60 s per principal; `429` carries `Retry-After` and creates no effect. Authorization predicate: subject authority for own grants; staff capabilities plus tenant/leaf predicate otherwise.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -178,11 +192,13 @@ Portal (MUI v7) for staff; alumni-facing screens belong to a later profile with 
 - **Alumnus self-service** (later profile): a single **Privacy settings** page with one switch per purpose and per field, plain-language explanations, a clear **Publish my profile** step and **Withdraw** at any time.
 - **Biography editor**: plain text with a counter and a note that links are not clickable unless approved; achievements flagged "Not verified" until verified.
 - **States**: loading, empty ("No alumni yet"), error, offline (explicit; nothing saved locally), denied ("You do not have access to this field") are distinct.
-- **Accessibility**: WCAG 2.2 AA, switches as labelled checkboxes with state text, keyboard operable, focus management in dialogs, 24 CSS px targets; native alumni screens (later profile) use Material 3 with 48dp targets.
+- **Accessibility**: WCAG 2.2 AA, switches as labelled checkboxes with state text, keyboard operable, focus management in dialogs, 48 x 48 CSS px targets (UX_SPEC section 7); native alumni screens (later profile) use Material 3 with 48dp targets.
 
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Migrations only (`supabase/migrations/YYYYMMDDHHMMSS_description.sql`), RLS enabled, `tenant_id` on every tenant-scoped table.
 
@@ -190,12 +206,12 @@ Migrations only (`supabase/migrations/YYYYMMDDHHMMSS_description.sql`), RLS enab
 |-------|------------------|
 | `alumni` (existing, change) | Remove `is_contactable DEFAULT true`; stop treating `current_email`, `current_phone`, `current_city`, `current_country`, `linkedin_url`, `degree_obtained`, `graduation_year` as authority (move to partitions/projections); keep `tenant_id`, `student_id` unique, `status`; add `organization_id` leaf scope and `identity_version` |
 | `alumni_award_links` (new) | id, tenant_id, organization_id, alumni_id, award_ref (scoped immutable version), programme_enrolment_ref, created_at; unique (alumni_id, award_ref); no label columns |
-| `alumni_directory_states` (new) | id, tenant_id, alumni_id, state enum (`ELIGIBLE`, `PUBLISHED`, `SUSPENDED`, `WITHDRAWN`, `CORRECTED`), grant_version, actor_id, authority, effective_at; append-only; default none means private |
-| `alumni_field_visibility_grants` (new) | id, tenant_id, alumni_id, field, audience, purpose, window_start, window_end, receipt_id, version, revoked_at |
-| `alumni_purpose_grants` (new) | id, tenant_id, alumni_id, purpose enum (`MENTORSHIP`, `RECRUITMENT`, `RESEARCH`, `FUNDRAISING`), audience, window, receipt_id, version, revoked_at; no row means none |
-| `alumni_contact_points` (new) | id, tenant_id, alumni_id, kind, value (encrypted), verified_at, purpose, version, superseded_at |
-| `alumni_external_profiles` (new) | id, tenant_id, alumni_id, destination_class, url, validated_at, visibility grant id |
-| `alumni_free_text` (new) | field (`BIO`, `ACHIEVEMENTS`), body bounded, verification label, publication and correction provenance, version |
+| `alumni_directory_states` (new) | id, tenant_id, organization_id, alumni_id, state enum (`ELIGIBLE`, `PUBLISHED`, `SUSPENDED`, `WITHDRAWN`, `CORRECTED`), grant_version, actor_id, authority, effective_at; append-only; default none means private |
+| `alumni_field_visibility_grants` (new) | id, tenant_id, organization_id, alumni_id, field, audience, purpose, window_start, window_end, receipt_id, version, revoked_at |
+| `alumni_purpose_grants` (new) | id, tenant_id, organization_id, alumni_id, purpose enum (`MENTORSHIP`, `RECRUITMENT`, `RESEARCH`, `FUNDRAISING`), audience, window, receipt_id, version, revoked_at; no row means none |
+| `alumni_contact_points` (new) | id, tenant_id, organization_id, alumni_id, kind, value (encrypted by the existing `EncryptionService`, AES-256-GCM with one platform key from `ENCRYPTION_KEY`; per-tenant keys are not available today), value_lookup_hash (HMAC for uniqueness without decrypting), verified_at, purpose, version, superseded_at |
+| `alumni_external_profiles` (new) | id, tenant_id, organization_id, alumni_id, destination_class, url, validated_at, visibility grant id |
+| `alumni_free_text` (new) | id, tenant_id, organization_id, alumni_id, field (`BIO`, `ACHIEVEMENTS`), body bounded (DB CHECK mirrors the DTO bound), verification label, publication and correction provenance, version |
 | `alumni_employment` (existing) | Add `tenant_id NOT NULL`, per-field purpose grant reference; `industry`/`company_name`/`job_title` disclosed only under grants |
 | `data_processing_consents` (existing) | Keeps consent type and receipt ledger; one active row per (tenant, user, type) |
 
@@ -227,9 +243,9 @@ Constraints: `created_at`/`updated_at` are metadata only and are not read by any
 | Dimension | Requirement |
 |-----------|-------------|
 | Latency | Field-grant evaluation adds at most 20 ms p95 to a directory read via indexed lookups by (alumni_id, field); grant writes p95 under 300 ms. Provisional until LB-33. |
-| Data budget | Directory responses carry only granted fields; a card payload is under 2 KiB; biography bounded (for example 1,000 characters, a limit to be set by the owner); no images in V1. |
+| Data budget | Directory responses carry only granted fields; a card payload is under 2 KiB; biography bounded (OPEN for the owner, recommended default 1,000 characters; achievements at most 20 entries of 200 characters; the DTO and a DB CHECK enforce whichever value is approved, and until approval the default applies); no images in V1. |
 | Scale | Per school: tens of thousands of alumni records over time; grant tables grow with versions (append-only); indexes on (tenant_id, alumni_id) and (tenant_id, purpose). First-school profile has none. |
-| Availability, RPO, RTO | Grants and states are in the primary database (RPO = database RPO); restore re-verifies grants before any profile becomes discoverable. |
+| Availability, RPO, RTO | Grants and states are in the primary database (RPO = database RPO); restore re-verifies grants before any profile becomes discoverable. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Names and places in any script, long and multi-part names, local phone formats (`BP-GLOBAL-AC-009`); country as ISO code; no Western-format assumptions. |
 | Accessibility | WCAG 2.2 AA on every enabled screen (`BP-GLOBAL-AC-008`). |
 | Data retention | Retention and deletion per data class and jurisdiction (LB-08, OPEN); withdrawal of a grant stops disclosure immediately while lawful history is retained; erasure follows rights handling. |
@@ -242,7 +258,7 @@ Constraints: `created_at`/`updated_at` are metadata only and are not read by any
 |---------|-------------|
 | Logs | Request id, route template, operation class, outcome and reason code; never names, contact values, biography text or grant contents; opaque ids only (LB-26). |
 | Metrics | `alumni_grant_changes_total` by purpose and transition, `alumni_directory_state_total`, `alumni_field_denied_total` by field class, `alumni_contact_disclosure_total`. Bounded cardinality; no alumnus id labels. |
-| Alerts | Disclosure of a field without an effective grant (should be zero), sudden publication spikes, contact reads outside the contact capability. |
+| Alerts | Page on any disclosure of a field without an effective grant (`alumni_ungranted_disclosure_total` > 0, must be zero by construction) and on any contact read outside the contact capability; ticket when publications in one tenant exceed 10x the trailing 7-day daily median within 1 hour, or when a withdrawal has not reached every projection within 15 minutes (`alumni_withdrawal_propagation_lag_seconds` > 900). |
 | SLO impact | None in V1 (not enabled). |
 | Audit | See Security. |
 | Runbook | "Withdrawal not propagating", "Profile exposed without grant" (contain: suspend directory; verify grant versions), "Hostile content rendered". |
@@ -297,7 +313,13 @@ Constraints: `created_at`/`updated_at` are metadata only and are not read by any
 | R-4 | Hostile text attacks viewers | Escape on output; bounded text; browser test |
 | R-5 | Adulthood and lawful basis misjudged per country | Owned by LB-08; no inference; a minor never discoverable |
 
-**Open questions.** (1) Jurisdiction rules for adulthood and processing basis after graduation (LB-08, counsel). (2) Biography and achievement length limits (product owner). (3) Which audiences exist (alumni of same school, mentors, staff, public) (feature 45). (4) PATH-GAP: D4 lists five alumni portal pages but declares no portal test file; two existing tests are added through `new_paths`.
+| Open question | Owner | Due | Recommended default |
+|---|---|---|---|
+| (1) Jurisdiction rules for adulthood and processing basis after graduation | Counsel via owner (LB-08) | before any alumni profile; legal matrix target 2026-11-13 | none inferred; a minor is never discoverable |
+| (2) Biography and achievement length limits | Product owner | before D3 | bio 1,000 characters; achievements 20 x 200 characters |
+| (3) Which audiences exist (alumni of same school, mentors, staff, public) | Feature 45 lane with owner | before D3 | same-school alumni and staff only; no `public` audience until approved |
+| (4) PATH-GAP: D4 lists five alumni portal pages but declares no portal test file; two existing tests are added through `new_paths` | Engineering lead (graph catalogue reconciliation) | before D4 | keep the two `new_paths` anchors; other page states stay OPEN |
+| (5) OPEN: per-tenant encryption keys for the contact partition (today one platform key) | Security owner (ADR with OPS-KEYS-001) | before any alumni profile | platform key with `encryption_key_version` column; re-encrypt in place when an ADR adopts per-tenant envelope keys |
 
 ---
 
@@ -357,7 +379,7 @@ Constraints: `created_at`/`updated_at` are metadata only and are not read by any
 - **Copy.** Plain language: "Show my industry to alumni of my school." "Nothing is shared until you choose to share it." "You can change this at any time." Avoid legal jargon; never imply that giving money enrolls the person in anything.
 - **Localisation and RTL.** Keyed copy, English only in V1; names in any script; right-to-left layouts via logical properties.
 - **Responsive and low bandwidth.** Settings page under 50 KB; no images; autosave is disabled (explicit Save) to avoid accidental sharing.
-- **WCAG 2.2 AA checks.** Switch labels and states announced, grouped controls with fieldset/legend, keyboard operable, contrast 4.5:1, focus visible, no time limits on consent decisions, 24 CSS px targets (48dp native). Tested with axe and a screen-reader pass; automated anchors for the remaining states wait on PATH-GAP.
+- **WCAG 2.2 AA checks.** Switch labels and states announced, grouped controls with fieldset/legend, keyboard operable, contrast 4.5:1, focus visible, no time limits on consent decisions, 48 x 48 CSS px targets (UX_SPEC section 7; 48dp native). Tested with axe and a screen-reader pass; automated anchors for the remaining states wait on PATH-GAP.
 
 ---
 
@@ -408,7 +430,6 @@ No contradiction with owner decisions of 2026-10-07 or FIRST_SCHOOL_PORTAL_V1: a
 
 ## Acceptance Criteria (Gherkin)
 
-
 ### US-50.1 — Graduation grants no consent and no purpose
 
 #### Scenario: Graduate an adult and add memberships at once (BP-BLUEPRINT-0684-AC-001; requirement BP-BLUEPRINT-0684-001)
@@ -423,7 +444,6 @@ No contradiction with owner decisions of 2026-10-07 or FIRST_SCHOOL_PORTAL_V1: a
 *   **When** I treat that objective as consent to publish contact or location
 *   **Then** the objective alone grants no collection or disclosure
 *   **And** contact and location stay unpublished until independently authorized
-
 
 ### US-50.2 — Private by default, published by explicit versioned grant
 
@@ -446,7 +466,6 @@ No contradiction with owner decisions of 2026-10-07 or FIRST_SCHOOL_PORTAL_V1: a
 *   **Then** employer, precise location, contact and biography remain denied
 *   **And** each stays denied unless its own field, audience and purpose grants permit it
 
-
 ### US-50.3 — Contact points, external profiles and free text are separately authorized
 
 #### Scenario: Verified contact partition and external profile link (BP-BLUEPRINT-0689-AC-001; requirement BP-BLUEPRINT-0689-001)
@@ -464,7 +483,6 @@ No contradiction with owner decisions of 2026-10-07 or FIRST_SCHOOL_PORTAL_V1: a
 *   **And** publication and correction provenance is retained separately
 *   **And** unverified achievements are labelled as such
 
-
 ### US-50.4 — Mentorship, recruitment, research and fundraising grants are independent
 
 #### Scenario: Donation and independent purpose grants (BP-BLUEPRINT-0690-AC-001; requirement BP-BLUEPRINT-0690-001)
@@ -476,7 +494,6 @@ No contradiction with owner decisions of 2026-10-07 or FIRST_SCHOOL_PORTAL_V1: a
 *   **And** grants default to none
 *   **And** only the dependent new access and dispatch of the revoked grant are denied
 *   **And** neither a donation nor another valid grant restores it
-
 
 ### US-50.5 — Awards are immutable references and identity, awards, contacts and visibility version independently
 
@@ -501,7 +518,6 @@ No contradiction with owner decisions of 2026-10-07 or FIRST_SCHOOL_PORTAL_V1: a
 *   **When** I link two awards and revise contacts
 *   **Then** immutable graduation history stays unchanged
 *   **And** effective contact and visibility records are versioned separately
-
 
 ---
 
@@ -589,7 +605,6 @@ Respect CLAUDE.md: tenant plus school/resource predicates inside the query, DTO 
 Do not implement behavior not in this spec. Anything marked OPEN stays denied or disabled until its decision id is answered.
 ```
 
-
 ---
 
 ## Definition of Done
@@ -631,6 +646,7 @@ Do not implement behavior not in this spec. Anything marked OPEN stays denied or
 | `is_contactable` default and profile contact copies | Non-conformances recorded; fixed by the D3 migration before any alumni profile is enabled. |
 | Native/PWA alumni journeys | Post-launch; require exact journeys in an approved profile (feature 49). |
 
+**Activation blockers from the register (generated).** 11 of the 11 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -698,3 +714,5 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - Replacement of the `is_contactable` default and profile contact/award copies: D3 migration; FIXED-NOT-LIVE until applied.
 - Immutable award issuance dependency: academic-publication features.
 - PATH-GAP catalogue reconciliation for portal test paths: graph lane.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

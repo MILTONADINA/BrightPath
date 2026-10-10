@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Complaints, safeguarding reports, investigations, findings, high-impact employment decisions, appeals and employment endings are distinct protected states decided by accountable humans through the real country and contract process, with wages and lawful records never silently withheld.  
 **Graph tasks:** PRODUCT-D1-BPA-EMPLOYMENT-PROTECTED-DECISIONS (spec) · PRODUCT-D2..D5-BPA-EMPLOYMENT-PROTECTED-DECISIONS (implementation)  
-**Depends on:** [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 15 — Durable Process](feature-15-durable-process.md); [Feature 17 — Employment Relationships](feature-17-employment-relationships.md); [Feature 30 — Principal Capabilities](feature-30-principal-capabilities.md)  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-08](feature-08-cohort-profiles.md) `PRODUCT-D3-BPA-COHORT-PROFILES` (before this feature's D4/D5); [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); [feature-30](feature-30-principal-capabilities.md) `PRODUCT-D3-BPA-PRINCIPAL-CAPABILITIES` (before this feature's D4/D5); [feature-42](feature-42-web-native-credentials.md) `PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 15 — Durable Process](feature-15-durable-process.md); [Feature 17 — Employment Relationships](feature-17-employment-relationships.md); [Feature 30 — Principal Capabilities](feature-30-principal-capabilities.md)
 **Related:** PRODUCT_SPEC requirements BP-EMPLOYMENT-* (19 rows incl. BP-BLUEPRINT-0246-001; source candidates BP-CAND-0241 to 0244 and 0246); BLUEPRINT.md 8.5 and 8.6; ADR-006, ADR-007; FIRST_SCHOOL_PORTAL_V1 section 5 (HR records not collected); owner decisions LB-04, LB-06-F15, LB-08, OWNER-GRANT-001; CLAUDE.md rules 7 and 8
 
 ---
@@ -107,6 +107,61 @@
 - **FR-022**: No country-specific notice period, severance, retirement age or documentation rule is built into the product; each is a policy-version input supplied by competent authority, and absent policy keeps the dependent operation disabled.
 - **FR-023**: Every transition MUST append a versioned audit fact in the same transaction and MUST NOT write evidence text, allegation text or compensation values to logs, metrics or telemetry.
 
+### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
+
+PRODUCT_SPEC section 6 makes each `BP-GLOBAL-AC-0NN` cell of `PRODUCT_REQUIREMENT_REGISTER.csv` binding per requirement: `APPLIES` (A) creates an evidence obligation that this feature MUST discharge for that requirement, and `PENDING` (P) blocks approval and activation of the named profile until a competent decision settles applicability. This file asserts no `N/A`; a bare "where applicable" is not traceability (`BP-GLOBAL-AC-013`). Cells are copied from the register and MUST be re-copied if the register changes through a governed rebind.
+
+| Requirement | Kind | Profile | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 012 | 013 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `BP-BLUEPRINT-0246-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-APPEAL-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-COMPLAINT-INTAKE-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-CONTRACT-END-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-DEATH-CLOSE-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-DECIDE-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-DISMISS-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-EXIT-CUSTODY-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-FINDING-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-GRIEVANCE-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-INVESTIGATE-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-REDUNDANCY-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-RESIGN-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-RESTORE-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-RETIRE-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-SAFEGUARDING-REPORT-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-TERMINATION-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-TRANSFER-001` | atomic | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+| `BP-EMPLOYMENT-WAGE-RIGHTS-001` | control | `FULL_SCOPE_PROPOSAL_UNAPPROVED` | P | P | P | P | P | P | P | P | P | P | P | P | A |
+
+Where each criterion is discharged in this file (the evidence for every A cell is the named section plus its Test Coverage Map anchors; a requirement is not VERIFIED while any of its A cells lacks evidence):
+
+| Criterion | Discharged in |
+|---|---|
+| `BP-GLOBAL-AC-001` | API Requirements; Acceptance Criteria |
+| `BP-GLOBAL-AC-002` | API Requirements (DTO validation, bounds); Security, Privacy & Offline |
+| `BP-GLOBAL-AC-003` | Data Ownership & Isolation; Testing Strategy (security row) |
+| `BP-GLOBAL-AC-004` | API Requirements (idempotency); Failure Modes & Recovery |
+| `BP-GLOBAL-AC-005` | Security, Privacy & Offline (offline boundary); Screen Requirements |
+| `BP-GLOBAL-AC-006` | Non-Functional Requirements (localisation); Data Model Requirements |
+| `BP-GLOBAL-AC-007` | Security, Privacy & Offline; Compliance & Data Governance |
+| `BP-GLOBAL-AC-008` | UX Content, Design System & Accessibility |
+| `BP-GLOBAL-AC-009` | UX Content, Design System & Accessibility (localisation); Non-Functional Requirements |
+| `BP-GLOBAL-AC-010` | Rollout, Migration & Feature Flags |
+| `BP-GLOBAL-AC-011` | Observability & Operations |
+| `BP-GLOBAL-AC-012` | Testing Strategy & Quality Gates (mutation proof) |
+| `BP-GLOBAL-AC-013` | this table |
+
+PENDING cells (`BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012`) are recorded as an OPEN item in Dependencies, Risks & Open Questions; no profile may activate an atomic requirement of this feature while one of its cells is PENDING, and a control prerequisite with a PENDING cell cannot be cited as satisfied by any dependent row being activated. PENDING never relaxes implementation: every section named above is still built and tested to its strictest reading, so the evidence exists when the cell is settled.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0246-001`, `BP-EMPLOYMENT-EXIT-CUSTODY-001`, `BP-EMPLOYMENT-GRIEVANCE-001`, `BP-EMPLOYMENT-TERMINATION-001`, `BP-EMPLOYMENT-WAGE-RIGHTS-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-EMPLOYMENT-APPEAL-001`, `BP-EMPLOYMENT-COMPLAINT-INTAKE-001`, `BP-EMPLOYMENT-CONTRACT-END-001`, `BP-EMPLOYMENT-DEATH-CLOSE-001`, `BP-EMPLOYMENT-DECIDE-001`, `BP-EMPLOYMENT-DISMISS-001`, `BP-EMPLOYMENT-FINDING-001`, `BP-EMPLOYMENT-INVESTIGATE-001`, `BP-EMPLOYMENT-REDUNDANCY-001`, `BP-EMPLOYMENT-RESIGN-001`, `BP-EMPLOYMENT-RESTORE-001`, `BP-EMPLOYMENT-RETIRE-001`, `BP-EMPLOYMENT-SAFEGUARDING-REPORT-001`, `BP-EMPLOYMENT-TRANSFER-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -199,10 +254,23 @@ All operations: NestJS only, class-validator DTOs, OpenAPI documented, `Idempote
 | `POST` | `/employment/transitions` | `CreateTransitionDto {kind, staff_id, basis_ref, effective_at, intent_id}` | `201` or `422` | `employment.transition.record`; kind-specific gates |
 | `GET` | `/employment/transitions/{id}/exit-work-items` | `PageQueryDto` | `200` | `employment.exit.read` |
 | `POST` | `/employment/exit-work-items/{id}/complete` | `CompleteWorkItemDto` | `200` | `employment.exit.complete`; each item separately |
+| `GET` | `/employment/cases/{id}` | none | `200 CaseWorkspaceDto` (fields filtered by the caller's case role) | current case role, conflict check at read; otherwise `404` |
+| `GET` | `/employment/cases/{id}/evidence` | `PageQueryDto` | `200 Page<EvidenceItemDto>` (only items on the caller's access list; subject sees only items flagged disclosable) | case role + item access list |
+| `POST` | `/employment/cases/{id}/evidence` | `AddEvidenceDto {provenance, body, disclosable_to_subject, intent_id}` | `201` new version (append-only) | `employment.evidence.add` + investigator case role |
+| `POST` | `/employment/cases/{id}/roles` | `AssignCaseRoleDto {principal_id, role, reason, intent_id}` | `201` or `409 CONFLICTED_ACTOR` | `employment.case.assign`; conflict check of the assignee at effect time; never the appeal reviewer for the decider |
+| `POST` | `/employment/cases/{id}/response-waivers` | `RecordResponseWaiverDto {policy_version, reason, intent_id}` | `201` | `employment.response.waive`; only when the bound policy defines a waiver step; silence is never a waiver |
+| `POST` | `/employment/safeguarding-reports/{id}/escalations` | `EscalateSafeguardingDto {route, reason, intent_id}` | `201` (records the human escalation; contacts no external authority itself) | `employment.safeguarding.escalate`, separately granted |
+| `POST` | `/employment/findings/{id}/corrections` | `CorrectFindingDto {reasons, evidence_version, base_version, intent_id}` | `201` new linked finding version | `employment.finding.record` + current case role |
+| `GET` | `/employment/supervision/case-signals` | `PageQueryDto` | `200 Page<{case_exists_for_my_report, status}>` | supervisor relationship + policy permits; no allegation, complainant or evidence fields in the schema |
+| `GET` | `/employment/cases/{id}/my-file` | none | `200` the subject's own case file with third-party data redacted | subject or recorded representative; LB-08 rights matrix decides availability |
 
-Rate limits: intake 10/min per principal; decisions and findings 20/min per principal; reads 120/min. The legacy `PATCH /staff/{id}` MUST reject `employment_status`, `termination_date` and `termination_reason` writes once these operations are admitted (see Blueprint Reconciliation C1). Prototype HR and payroll routes that are not admitted are absent from the artifact (`BP-BLUEPRINT-0246-AC-001`).
+Rate limits (provisional planning values until LB-34 calibration, see the rate-limit contract below): intake 10/min per principal; decisions and findings 20/min per principal; reads 120/min. The legacy `PATCH /staff/{id}` MUST reject `employment_status`, `termination_date` and `termination_reason` writes once these operations are admitted (see Blueprint Reconciliation C1). Prototype HR and payroll routes that are not admitted are absent from the artifact (`BP-BLUEPRINT-0246-AC-001`).
 
----
+**Rate-limit contract (SECURITY_SPEC 1.2; applies to every operation above).** Limits are keyed by the verified principal, `tenant_id` and `catalogue_operation_id` (anonymous or pre-principal routes by normalized trusted-proxy IP plus route), never by the caller-controlled `X-BrightPath-Surface` header. Counters are atomic and shared across Vercel instances; a counter-store failure fails closed with `503` and never resets a caller to zero. An exceeded limit answers `429` with `Retry-After` and the shared error envelope, and its body never reveals whether an account, case or resource exists. Numeric values stated in this file are provisional planning values; the enforced numbers are the ones LB-34 calibrates for a school behind one shared NAT and records in the release profile, and a load/abuse test MUST show legitimate catch-up succeeds while one actor cannot exhaust another actor's budget. Each `429` increments a per-operation counter (no identifiers in labels).
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -218,6 +286,8 @@ Portal only (React 18 + MUI v7); no native screen. Shown only when operations ar
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 New tables via `supabase/migrations/YYYYMMDDHHMMSS_*.sql`, each with `tenant_id` and `organization_id` not null, RLS with `USING` and `WITH CHECK` for non-bypass roles, indexes, and a restore path. Prototype `staff` columns stay as inventory.
 
@@ -269,7 +339,7 @@ Provisional targets, frozen from measurement per OWNER-UX-001 (not waivers):
 | Portal budget (2-3 GB RAM Android, 3G-class link) | report-a-concern route adds <= 50 KB gzip; interactive within the frozen LB-24 budget; usable at 200% text scale. |
 | Scale | per school up to 150 staff and 500 cases; per tenant 10x; indexes on `(tenant_id, organization_id, status)` and case role lookups. |
 | Concurrency | concurrent findings or decisions on one case serialize on `(case_id, version)`; the loser gets `409`. |
-| Availability, RPO/RTO | inherits OWNER-OPS-001 (RTO 4 h, RPO 24 h); a decision acknowledged to the client is durable. |
+| Availability, RPO/RTO | OWNER-OPS-001-TARGETS evidence-gated target only (RTO 4 h / RPO 24 h claimable only while the backup heartbeat is green (<= 26 h since last success), a real-artifact restore receipt on the production topology is <= 35 days old and paper registers run until PITR is live); until that evidence exists no RTO/RPO figure is stated to a school or in release documents; a decision acknowledged to the client is durable (committed in the same transaction as its audit fact). |
 | Localisation | any Unicode script and RTL for names and text; no first/last assumptions (BP-LOCALE-NAMES-001); dates use school-local civil dates versus instants; no universal age, notice or severance. |
 | Accessibility | WCAG 2.2 AA; neutral, plain language; accommodation request is available at every step. |
 | Retention | per approved `employment_policy_versions`; legal hold overrides deletion; no default period invented. |
@@ -278,10 +348,10 @@ Provisional targets, frozen from measurement per OWNER-UX-001 (not waivers):
 
 ## Observability & Operations
 
-- **Logs** (redacted): `operation_id`, `catalogue_operation_id`, `request_id`, `intent_id`, tenant, school, case kind, state transition, outcome, missing-gate names. Never allegation, evidence, response, accommodation or compensation text.
+- **Logs** (redacted): `catalogue_operation_id`, `request_id`, `intent_id`, tenant, school, case kind, state transition, outcome, missing-gate names. Never allegation, evidence, response, accommodation or compensation text.
 - **Metrics**: `employment_case_created_total{kind}`, `employment_decision_refused_total{missing_gate}`, `employment_stale_authority_total`, `employment_conflicted_actor_denied_total`, `employment_exit_item_age_seconds` (oldest incomplete), latency histograms.
 - **Traces**: one span per transition with child spans for gate checks and audit write.
-- **Alerts and SLO**: page on any decision committed without all gate rows (should be impossible); ticket on exit work items older than the approved threshold and on payroll-reconciliation items stuck indeterminate; alert on denial spikes by one principal.
+- **Alerts and SLO**: page on any decision committed without all gate rows (must be zero; any occurrence is an invariant breach); ticket on exit work items older than the approved threshold (recommended default 72 h for access revocation items, 10 school days for asset/handover items; OPEN below) and on payroll-reconciliation items stuck indeterminate; alert on denial spikes by one principal.
 - **Audit**: events under Security; case content is never in audit payloads.
 - **Runbook**: wrong decision committed (appeal and restore path); suspected retaliation; stuck exit item; dual-actor conflict discovered late; death-report verification.
 - **Support tooling**: support sees ids and states only; no case text.
@@ -333,7 +403,13 @@ Provisional targets, frozen from measurement per OWNER-UX-001 (not waivers):
 | Which country-specific notice, consultation and appeal rules apply to the first specialist profile? | Counsel via owner (LB-08) | before activation; matrix target 2026-11-13 |
 | Who is the external or cross-school reviewer when a small school lacks an unconflicted reviewer? | School governing body / product owner | profile planning |
 | Retention for case files and legal hold periods | Counsel | with the matrix |
+| Exit work-item age thresholds for alerting (recommended default: access revocation 72 h, asset/handover/retention 10 school days, payroll reconciliation indeterminate 1 payroll cycle) | Product owner with OWNER-OPS-001 on-call owner | before activation |
+| Key custody and rotation for `body_encrypted` columns (recommended default: application-layer envelope encryption via `common/encryption.service.ts` with a tenant-scoped data key, key outside the database, rotation on the OPS-KEYS-001 cadence with re-wrap, decrypt only inside the case-role-checked service path, never in logs or exports) | Owner with security review (OPS-KEYS-001) | before any real case data |
 | Accountable owner for employment workflows (a named human; OWNER-DOC-001-Q1 names only the accountable product owner, so this appointment has no decision id yet) | Product owner, through the future HR profile row (decision id to be assigned there) | before activation |
+
+**OPEN (global acceptance applicability):** the register holds PENDING cells for `BP-GLOBAL-AC-001`, `BP-GLOBAL-AC-002`, `BP-GLOBAL-AC-003`, `BP-GLOBAL-AC-004`, `BP-GLOBAL-AC-005`, `BP-GLOBAL-AC-006`, `BP-GLOBAL-AC-007`, `BP-GLOBAL-AC-008`, `BP-GLOBAL-AC-009`, `BP-GLOBAL-AC-010`, `BP-GLOBAL-AC-011`, `BP-GLOBAL-AC-012` on this feature's requirements (see Requirements, Global acceptance contract). Owner: product owner with the competent reviewer per PRODUCT_SPEC section 6. Recommended default: activate no atomic requirement of this feature, and cite no control prerequisite of it as satisfied for a dependent row, until each cell is APPLIES (with evidence) or `N/A:<decision-receipt-ref>`; never infer N/A from a feature being disabled. Due: before any profile proposes enabling a requirement of this feature.
+
+**OPEN (graph write scope):** `graph_scope_policy.py` admits a product change only when its path is in the task's exact `write_paths` ("proposal exceeds current graph-declared scope"), and those lists name existing files only. Outside them today: `apps/portal/src/pages/staff/StaffDetails.test.tsx` (D4); every new implementation file named under Code Quality & Consistency that is not in a write path; and the `supabase/migrations/<timestamp>_*.sql` files the Data Model Requirements need (no D3 task of any feature declares a migration path). `new_paths` in `features/anchors/BPA-EMPLOYMENT-PROTECTED-DECISIONS.json` satisfies `check_specs.py` but does not widen graph scope. Owner: graph owner. Recommended default: a governed GRAPH-TASKS rebind adds each exact path to the owning D2-D5 task before that task starts; until then the task cannot be marked IMPLEMENTED, and no criterion may be satisfied by putting its logic or test into an unrelated existing file. Due: before PRODUCT-D2-BPA-EMPLOYMENT-PROTECTED-DECISIONS starts.
 
 ---
 
@@ -394,7 +470,7 @@ Test pyramid for this feature. Every acceptance criterion has at least one execu
 **Secrets, dependencies and release integrity**
 
 - No secret in code, tests, fixtures, logs or OpenAPI examples; test identities are isolated fixtures (INV-SEC rules). Keys and tokens live only in the matching secret store and rotate on the OPS-KEYS-001 cadence; this feature adds no new secret class unless stated in the feature-specific bullets above.
-- No new runtime dependency is expected. If one is proposed it needs a recorded licence check, maintenance status, CVE review against the CVE policy, an exact pinned lockfile entry, and an SBOM line; the portal uses MUI only (no Tailwind), and no WebView or desktop Flutter target is added.
+- No new runtime dependency is expected. If one is proposed it needs a recorded licence check, maintenance status, CVE review against the CVE policy, an exact pinned lockfile entry, and an SBOM line (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`); the portal uses MUI only (no Tailwind), and no WebView or desktop Flutter target is added.
 - SBOM and signed release: the change ships inside the exact artifact set bound by the release manifest (ADR-007); it adds no unsigned artifact, and a disabled operation is absent from the artifact (LB-06-F15).
 - Least privilege: backend `service_role` is used only through tenant/school/resource-scoped queries; any new database role or grant is listed in the migration and reviewed; browser code receives no provider token (ADR-005).
 
@@ -460,7 +536,7 @@ Portal screens for protected employment decisions are used rarely, under stress,
 | Keyboard operability and visible focus | Vitest + Testing Library keyboard walk; Playwright tab order when e2e exists |
 | Screen reader names, roles, live regions | axe checks in Vitest; manual NVDA and TalkBack pass on the main flow |
 | Contrast and non-color meaning | token contrast table check; status always has text or icon |
-| Touch targets >= 24 px (target 44 px) | component spec assertion; manual check on the selected low-end Android phone |
+| Touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception) | component spec assertion; manual check on the selected low-end Android phone |
 | Text scaling to 200% and reflow at 320 px | Playwright viewport tests |
 | Error identification and recovery | scenario tests assert message text and focus placement |
 
@@ -814,6 +890,10 @@ No country-specific rule may be hard-coded. No decision may be derived from cate
 - [ ] graph product completion recorded; release-profile status updated
 - [ ] the free-form employment status write path is closed or provably unreachable once operations are admitted
 - [ ] a state-machine test covers the full transition table and proves no request advances two protected states
+- [ ] each mutation target in Testing Strategy (conflict check, `reviewer_id <> decided_by`, gate-row requirement, finding-from-investigation, legacy status write, wage guard reading case tables) recorded as revert -> anchor fails -> restore -> anchor passes
+- [ ] `bash scripts/ci-local-gates.sh` green and the canonical backend receipt `check` current for the exact tree (coverage 99/99/99/81)
+- [ ] log/metric/trace/audit scan finds no allegation, evidence, response, accommodation or compensation text; every authorization denial is logged by operation id and scope class only
+- [ ] every read and workflow operation in API Requirements (case workspace, evidence, role assignment, waiver, escalation, correction, supervisor signal, own file) has its happy, denial, conflict and pagination tests; every `BP-GLOBAL-AC` A cell has evidence
 - [ ] counsel-supplied policy values are present, or the dependent operations remain disabled and documented as such
 - [ ] the OPEN write-path reconciliation recorded in Blueprint Reconciliation (C7) is closed by the engineering lead before D3 starts, or the affected anchors stay labelled as placement in declared files
 
@@ -841,6 +921,8 @@ No country-specific rule may be hard-coded. No decision may be derived from cate
 | Prototype staff termination edits | Containment only | Not claimed as enabled; closure of the free-form status path is a precondition of any HR profile. |
 | Waiting on owner decisions | LB-08 (jurisdiction policy), appointment of the accountable employment-workflow owner (no decision id yet; OWNER-DOC-001-Q1 covers the product owner only), LB-06 subset review, ADR-007 acceptance | Activation also needs payroll and employment-relationship features. |
 | Post-launch | A later HR/specialist profile | Native HR surfaces are separate later rows. |
+
+**Activation blockers from the register (generated).** 19 of the 19 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -916,3 +998,5 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - Owner/counsel (LB-08): country-specific notice, consultation, appeal and retention rules for the first HR profile.
 - Product owner (through the future HR profile row): appoint the accountable owner for employment workflows (OWNER-DOC-001-Q1 covers the product owner only) and decide the external-reviewer arrangement for small schools.
 - Product owner: schedule the HR profile after FIRST_SCHOOL_PORTAL_V1; until then no employment-decision success path is claimed.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

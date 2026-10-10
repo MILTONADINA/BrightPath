@@ -352,6 +352,12 @@
    "apps/portal/src/tests/ux-plain-content.test.tsx",
    "apps/portal/e2e/ux-responsive-layout.spec.ts",
    "apps/portal/src/tests/ux-theme-contrast.test.ts"
+  ],
+  "PRODUCT-D2-BPA-UX-ACCESSIBILITY": [
+   "backend/src/common/graph-ux-accessibility-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-UX-ACCESSIBILITY": [
+   "backend/src/common/graph-ux-accessibility-acceptance.spec.ts"
   ]
  }
 }

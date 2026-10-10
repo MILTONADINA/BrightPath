@@ -251,6 +251,12 @@
    "apps/portal/src/tests/pages/staff/recruitment/InterviewScorecard.test.tsx",
    "apps/portal/src/tests/pages/staff/recruitment/RequisitionPublish.test.tsx",
    "backend/src/staff/recruitment/recruitment-hiring.journey.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-RECRUITMENT": [
+   "backend/src/common/graph-recruitment-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-RECRUITMENT": [
+   "backend/src/common/graph-recruitment-acceptance.spec.ts"
   ]
  }
 }

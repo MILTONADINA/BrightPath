@@ -165,6 +165,12 @@
  "new_paths": {
   "PRODUCT-D4-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
    "apps/portal/src/tests/pages/alumni/AlumniManager.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
+   "backend/src/common/graph-alumni-directory-mentorship-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
+   "backend/src/common/graph-alumni-directory-mentorship-acceptance.spec.ts"
   ]
  }
 }

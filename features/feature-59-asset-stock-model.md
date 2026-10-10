@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Model assets and consumable stock as versioned policy, immutable transactions and derived balances, so identity, custody, carrying value, maintenance state and on-hand quantity can never be overwritten, double-counted or conflated across specialist classes.
 **Graph tasks:** PRODUCT-D1-BPB-ASSET-STOCK-MODEL (spec) · PRODUCT-D2..D5-BPB-ASSET-STOCK-MODEL (implementation)
-**Depends on:** [Feature 62 — Institution Model](feature-62-institution-model.md) (school-leaf organization scope); finance features for exact-money rules (`INV-MONEY-*`) and the private-file lifecycle for evidence; [Feature 58 — Asset and Stock Journeys](feature-58-asset-stock-journeys.md) consumes this model
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 62 — Institution Model](feature-62-institution-model.md) (school-leaf organization scope); finance features for exact-money rules (`INV-MONEY-*`) and the private-file lifecycle for evidence; [Feature 58 — Asset and Stock Journeys](feature-58-asset-stock-journeys.md) consumes this model
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0749-001` .. `BP-BLUEPRINT-0756-001`; candidate family `BP-ASSET-001`; BLUEPRINT.md section 26 (lines 7499-7572); PLATFORM_INVARIANTS_SPEC `INV-MONEY-002/003/009`, `INV-TRUTH-012/016`, `INV-TENANCY-001/002`; ADR-006; owner decisions LB-07-FINANCE, OWNER-FILE-001
 
 ---
@@ -75,6 +75,17 @@
 - **FR-013** (BP-BLUEPRINT-0756-001): Approval workflows MUST be declared per asset class (actors, statuses, separation of duties, offline semantics). The same custody/approval recipe MUST NOT be applied to medical stock and office furniture; declaration review MUST require each enabled class's exact safety, accounting and offline semantics.
 - **FR-014** (BP-BLUEPRINT-0749-001, BP-BLUEPRINT-0750-001, BP-BLUEPRINT-0751-001, BP-BLUEPRINT-0752-001, BP-BLUEPRINT-0753-001, BP-BLUEPRINT-0754-001, BP-BLUEPRINT-0755-001, BP-BLUEPRINT-0756-001): Every query and write MUST explicitly predicate tenant, school-leaf `organization_id` and the resource (asset, item, work order) because Prisma uses `service_role` and bypasses RLS (`INV-TENANCY-001/002`); group-root administrators MUST NOT gain operational access without a leaf grant.
 - **FR-015** (BP-BLUEPRINT-0750-001, BP-BLUEPRINT-0751-001, BP-BLUEPRINT-0752-001, BP-BLUEPRINT-0754-001, BP-BLUEPRINT-0755-001): All money MUST be exact decimal with an ISO-4217 currency code on the same row and MUST NOT be summed across currencies (`INV-MONEY-002/003/009`); quantities MUST carry an explicit unit; a missing figure MUST render as unknown, not zero (`INV-TRUTH-012`).
+- **FR-016** (BP-BLUEPRINT-0749-001 .. BP-BLUEPRINT-0756-001; `BP-GLOBAL-AC-013`): All eight rows carry register cells `BP_GLOBAL_AC_001` to `012` = `PENDING` and `013` = `APPLIES`. A `PENDING` cell blocks activation of its row in every profile; the implementation MUST still meet AC-001 to AC-012 (notably AC-004 one `intent_id` per movement, handover and completion; AC-006 exact decimal money and school-local time; AC-011 signals with owner, threshold and runbook; AC-012 mutation proof) so the LB-06 review can mark them `APPLIES` or `N/A:<decision-receipt-ref>` without rework.
+- **FR-017** (BP-BLUEPRINT-0754-001, BP-BLUEPRINT-0755-001): `stock_movements`, `asset_custody_events`, `asset_ownership_transactions`, policy-version tables and `maintenance_acceptances` MUST be append-only at the database layer (a `BEFORE UPDATE OR DELETE` trigger raising an error, and no `UPDATE`/`DELETE` grant to any client role), so a backend defect cannot rewrite history; a reservation MUST move only `HELD -> RELEASED` or `HELD -> CONSUMED` (CHECK plus compare-and-set on `state_version`), which is what makes it single-counted.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0749-001`, `BP-BLUEPRINT-0750-001`, `BP-BLUEPRINT-0751-001`, `BP-BLUEPRINT-0754-001`, `BP-BLUEPRINT-0755-001`, `BP-BLUEPRINT-0756-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0752-001`, `BP-BLUEPRINT-0753-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -143,7 +154,7 @@
 
 ## API Requirements
 
-Existing routes (`backend/src/assets`, `backend/src/maintenance`) are kept where compatible: `GET|POST|PATCH|DELETE /assets/categories`, `GET|POST|PATCH|DELETE /assets`, `POST /assets/:id/assign`, `POST /assets/:id/unassign`, `POST /assets/transfer`, `GET /assets/stores/items`, `GET|POST /assets/stores/transactions`, `GET|PATCH /assets/stores/requisitions`, `GET|POST|PATCH /maintenance/requests`. New operations are proposed (ids assigned by LB-09). Lists: `limit <= 100`, cursor. Mutations: `Idempotency-Key` + body `intent_id`. Rate limits: standard write throttle; scan-driven reads have a separate class.
+Existing routes (`backend/src/assets`, `backend/src/maintenance`) are kept where compatible: `GET|POST|PATCH|DELETE /assets/categories`, `GET|POST|PATCH|DELETE /assets`, `POST /assets/:id/assign`, `POST /assets/:id/unassign`, `POST /assets/transfer`, `GET /assets/stores/items`, `GET|POST /assets/stores/transactions`, `GET|PATCH /assets/stores/requisitions`, `GET|POST|PATCH /maintenance/requests`. New operations are proposed (ids assigned by LB-09). Lists: `limit <= 100`, cursor. Mutations: `Idempotency-Key` + body `intent_id`, bound to `catalogue_operation_id`, actor/scope and a semantic digest (SECURITY_SPEC 1.5); a replay with a changed payload answers `409` and creates nothing. Rate limits: writes on the shared `medium` throttler tier (provisional 30 per 10 s per verified principal, `PostgresThrottlerStorage`), barcode/serial lookups on a separate per-principal class (proposed 60 per minute) so scan floods cannot starve writes; values calibrated by LB-34; a 429 carries `Retry-After`.
 
 | Method | Path | Purpose | Notes / errors |
 |--------|------|---------|----------------|
@@ -161,7 +172,9 @@ Existing routes (`backend/src/assets`, `backend/src/maintenance`) are kept where
 
 DTO rules: class-validator on every body; unknown fields stripped and rejected (`current_value`, `current_stock`, `photo_url`, `tenant_id` are not accepted); decimals as strings; currency codes canonical ISO-4217 at ingress (`INV-MONEY-006`).
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -176,20 +189,22 @@ Portal (MUI v7): inventory/asset pages under `apps/portal/src/pages/inventory/*`
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 New tables (RLS on; `tenant_id` + school-leaf `organization_id` on each; money = `numeric(18,4)` + `currency char(3)`; quantities = `numeric(18,6)` + `unit`):
 
 | Table | Purpose and key constraints |
 |-------|------------------------------|
 | `asset_class_policy_versions` | category/accounting/unit/maintenance/safety policy; `unique(tenant_id, organization_id, class_code, version_no)`; immutable; `effective_from < effective_to`, no overlap per class |
 | `accounting_policy_versions` | method, rate, life, rounding, currency; referenced by class policy; immutable |
-| `asset_identities` | school-scoped `asset_code`, `barcode`, `serial`; `unique(organization_id, asset_code)`, `unique(organization_id, barcode)` |
+| `asset_identities` | school-scoped `asset_code`, `barcode`, `serial`; `unique(tenant_id, organization_id, asset_code)`, `unique(tenant_id, organization_id, barcode) WHERE barcode IS NOT NULL`, `unique(tenant_id, organization_id, serial) WHERE serial IS NOT NULL` |
 | `asset_acquisitions` | acquisition transaction ref, `purchase_amount`, `currency`, warranty, evidence file id |
 | `asset_custody_events` | append-only; `base_version`, `event_type`, holder, location, release/receipt ids, `unique(asset_id, version_no)` |
 | `asset_ownership_transactions` | separately approved; approver != requester constraint |
 | `maintenance_work_orders`, `maintenance_inspections`, `maintenance_acceptances` | work order version, performer, cost, findings, independent acceptance; check: `completed` requires an acceptance row |
 | `stock_items` (catalog versions) | class, unit, lot/serial/expiry policy |
 | `stock_movements` | append-only signed ledger; `unique(tenant_id, intent_id)`; `quantity <> 0`; unit equals item unit; lot/serial/expiry columns |
-| `stock_reservations` | hold/release/consumption states; counted once |
+| `stock_reservations` | `state` CHECK in (`HELD`,`RELEASED`,`CONSUMED`), `state_version`, `quantity > 0`, unit equals item unit, `unique(tenant_id, intent_id)`; transitions per FR-017; available = on_hand - sum(quantity WHERE state = `HELD`) |
 | `stock_counts`, `stock_variances`, `stock_corrections` | separate records; correction requires approver |
 
 Existing tables: `assets.current_value`, `assets.photo_url`, `assets.location`, `assets.assigned_to` and `asset_categories.depreciation_rate` become read-only legacy columns and are removed in the contract step; `inventory_items.current_stock` and `store_items.current_quantity` become projections (materialised from the ledger) with a reconciliation job. `maintenance_requests` gains `organization_id` and links to work orders. Backfill creates one opening movement per item with reason `OPENING_BALANCE` and an acquisition record per asset from `purchase_*` columns; every migration has a reverse script; no cross-currency conversion in backfill.
@@ -213,7 +228,7 @@ Existing tables: `assets.current_value`, `assets.photo_url`, `assets.location`, 
 | **Performance (p95)** | Movement append under 250 ms; balance read under 150 ms (indexed projection); register page (100 rows) under 500 ms; valuation read under 300 ms. |
 | **Data budget** | Register page under 40 KB gzipped; stock balance card under 5 KB. |
 | **Scale** | Per school: up to 20,000 asset rows and 5,000 stock items with 500,000 movements; per-item row lock serialises movements (as today, `FOR UPDATE`); no table scan for balance (projection maintained transactionally). |
-| **Availability / RPO / RTO** | Ledger writes are transactional: RPO 0 for acknowledged movements. Projection rebuild from the ledger completes within the profile recovery window. |
+| **Availability / RPO / RTO** | Ledger writes are transactional: acknowledged movements are durable in the primary database. Projection rebuild from the ledger completes within the profile recovery window. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | **Localisation** | Units and currencies per school; local number formats; school-local time for work and counts. |
 | **Accessibility** | WCAG 2.2 AA; units and signs read aloud. |
 | **Retention** | Ledger, custody, valuation and disposal records are retained per the school's accounting/audit retention; no hard delete of a movement. |
@@ -224,7 +239,7 @@ Existing tables: `assets.current_value`, `assets.photo_url`, `assets.location`, 
 
 - **Logs**: structured, redacted: operation id, asset/item id hashes, versions, outcomes; never supplier contact details or free text.
 - **Metrics**: `stock_equation_mismatch_total`, `stock_negative_attempt_total`, `asset_custody_conflict_total`, `maintenance_acceptance_missing_total`, `asset_policy_missing_total`, `projection_rebuild_seconds`.
-- **Alerts / SLO**: page on any `stock_equation_mismatch` (projection != ledger sum); alert on `custody_ack_age` beyond the profile window; 99.5 percent of movement appends succeed or return a typed refusal.
+- **Alerts / SLO**: page on any `stock_equation_mismatch` (projection != ledger sum; must be zero); alert when a custody handover stays unreceived (`custody_ack_age`) longer than the class policy window, proposed default 72 hours; alert when `stock_negative_attempt_total` exceeds 10 per item per day (process or fraud signal); objective: 99.5 percent of movement appends per school-hours day succeed or return a typed refusal, with 5xx below 0.5 percent over the observation window.
 - **Audit**: events above, searchable.
 - **Runbook**: "Stock projection mismatch": freeze movements for the item, replay the ledger, compare, append a correction; "Barcode conflict".
 - **Support tooling**: read-only ledger and custody viewer for administrators; no operator access to school asset data by default.
@@ -274,6 +289,7 @@ Existing tables: `assets.current_value`, `assets.photo_url`, `assets.location`, 
 2. Is legal ownership ever held by a group root rather than a leaf? - owner topology decision (LB-04, ADR-006).
 3. Which specialist classes are in scope for a future profile? - owner decision; none assumed.
 4. Do we keep `store_items` as a separate table or merge into the stock catalog? - engineering lead (design review before the first migration).
+5. OPEN: default custody-acknowledgement window and barcode-lookup rate class. Recommended defaults: 72 hours and 60 lookups per principal per minute; owner: engineering lead with the bursar, calibrated by LB-34; due before D3.
 
 ---
 
@@ -673,6 +689,8 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 | Waiting on owner decisions | Accounting policy values and currency (LB-07-FINANCE), asset-class scope, specialist contracts, file evidence (OWNER-FILE-001). |
 | Post-launch | Ordinary furniture/equipment class first; consumable stock second; specialist classes only after their contracts. |
 
+**Activation blockers from the register (generated).** 8 of the 8 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ---
 
 ## Masterpiece Conformance
@@ -723,11 +741,12 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 
 *Critical journeys and SLO signals:* Critical journeys: register asset, move stock, complete maintenance; signals `stock_equation_mismatch`, `unit_policy_missing`, `ownership_transition_denied`.
 
-*Observation window:* One school term after the first class is enabled.
+*Observation window:* at least 28 days (the OWNER-OPS-001 convention) and no shorter than one complete school term after the first class is enabled, so a full term-end count and valuation cycle is observed.
 
 *Owned follow-ups:* Specialist classes, spreadsheet import, journal posting. Owner: engineering lead; bursar for policy.
 
 *FIXED-NOT-LIVE rule:* nothing in this feature may be reported fixed-but-not-live without a named owner action; the owner actions are: accounting policy values and currency, asset-class scope, and evidence-file decision (OWNER-FILE-001).
 
----
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
+---

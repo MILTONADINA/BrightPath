@@ -471,6 +471,12 @@
   "PRODUCT-D4-BPA-TENANT-ISOLATION": [
    "apps/portal/e2e/tenant-isolation-guard-bypass.spec.ts",
    "apps/portal/src/pages/principal/Approvals.test.tsx"
+  ],
+  "PRODUCT-D2-BPA-TENANT-ISOLATION": [
+   "backend/src/common/graph-tenant-isolation-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-TENANT-ISOLATION": [
+   "backend/src/common/graph-tenant-isolation-acceptance.spec.ts"
   ]
  }
 }

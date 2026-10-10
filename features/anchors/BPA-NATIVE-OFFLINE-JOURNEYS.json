@@ -196,7 +196,11 @@
    "apps/flutter/test/core/offline/sync_attention_state_test.dart"
   ],
   "PRODUCT-D5-BPA-NATIVE-OFFLINE-JOURNEYS": [
-   "apps/flutter/integration_test/native_offline_attention_test.dart"
+   "apps/flutter/integration_test/native_offline_attention_test.dart",
+   "backend/src/common/graph-native-offline-journeys-acceptance.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-NATIVE-OFFLINE-JOURNEYS": [
+   "backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts"
   ]
  }
 }

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Let a school register vehicles and routes, assign eligible learners to a trip, and record boarding, alighting and incidents as authorized child-custody transitions with minimum location data, while the product never replaces headcounts, handover checks or the school's physical emergency process  
 **Graph tasks:** PRODUCT-D1-BPA-TRANSPORT (spec) · PRODUCT-D2..D5-BPA-TRANSPORT (implementation)  
-**Depends on:** [Feature 36 — Tenancy Lifecycle](feature-36-tenancy-lifecycle.md) and [Feature 37 — Tenant Isolation](feature-37-tenant-isolation.md) (scope and audit); guardian custody/consent decisions (LB-08); candidate-family contract of BLUEPRINT.md 5.1 must be approved before activation  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 36 — Tenancy Lifecycle](feature-36-tenancy-lifecycle.md) and [Feature 37 — Tenant Isolation](feature-37-tenant-isolation.md) (scope and audit); guardian custody/consent decisions (LB-08); candidate-family contract of BLUEPRINT.md 5.1 must be approved before activation
 **Related:** PRODUCT_SPEC BP-TRANSPORT-VEHICLE-001, BP-TRANSPORT-ROUTE-001, BP-TRANSPORT-ASSIGN-001, BP-TRANSPORT-BOARD-001, BP-TRANSPORT-ALIGHT-001, BP-TRANSPORT-INCIDENT-001, BP-TRANSPORT-CHILD-CUSTODY-001; BLUEPRINT.md 5.1-5.3 (BP-DEPT-TRANSPORT-001, BP-CAND-0166); ADR-006; owner decisions LB-04 (no transport in the first school), LB-08; release profile FIRST_SCHOOL_PORTAL_V1 (not listed)
 
 ---
@@ -98,6 +98,15 @@
 - **FR-013** (BP-TRANSPORT-VEHICLE-001): A vehicle record MUST carry capacity and the school-required safety evidence (insurance expiry, service due, inspection as configured); a vehicle with stale capacity or missing required evidence MUST NOT receive new assignments.
 - **FR-014** (BP-TRANSPORT-VEHICLE-001): The software MUST NOT certify physical fitness or replace manual safety checks; status text says "records complete" or "records incomplete", never "safe".
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-TRANSPORT-ALIGHT-001`, `BP-TRANSPORT-ASSIGN-001`, `BP-TRANSPORT-BOARD-001`, `BP-TRANSPORT-INCIDENT-001`, `BP-TRANSPORT-ROUTE-001`, `BP-TRANSPORT-VEHICLE-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-TRANSPORT-CHILD-CUSTODY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -138,7 +147,7 @@ Scope is tenant plus leaf school (ADR-006), and for transport additionally the r
 | **Read scope** | Officers: their school's vehicles, routes, trips and assignments. Drivers/attendants: only their assigned trip manifest. Guardians (later profile): only their own learner's assignment and trip state. |
 | **Write scope** | Every write predicates `tenant_id`, leaf `organization_id` (vehicles already carry it) and the resource (route/trip) relationship; the actor is server-derived. |
 | **Custody relationship** | Boarding/alighting need the current assignment and handover authority; a guardian role label alone grants nothing. |
-| **Capabilities** | `transport.vehicle.manage`, `transport.route.publish`, `transport.assignment.create`, `transport.trip.board`, `transport.trip.alight`, `transport.incident.record` are independent. |
+| **Capabilities** | `transport.vehicle.manage`, `transport.route.publish`, `transport.assignment.create`, `transport.trip.board`, `transport.trip.alight`, `transport.incident.record`, `transport.incident.escalate` and `transport.handover.resolve` are independent; the actor who recorded an uncertain handover or an incident cannot resolve or escalate it alone unless the school policy (OPEN item 6) says so. |
 | **Cross-scope** | Foreign tenant/school/trip ids return 404; lists return empty; the scanner never learns whether a learner exists elsewhere. |
 | **Implementation** | Existing `transport-tenant-guards.ts`, `transport-operation-scope.helper.ts`, `transport-read-organization-scope.helper.ts` and `transport-assignment-scope.helper.ts` remain the single scope layer; no duplicate predicates in controllers. Prisma bypasses RLS, so these guards are the only app layer and RLS is the independent second layer. |
 
@@ -171,10 +180,19 @@ Existing prototype routes under `/transport` (vehicles, drivers, routes, stops, 
 | `POST` | `/transport/trips/:tripId/alightings` | `transport.trip.alight` | Record release with recipient verification |
 | `GET` | `/transport/trips/:tripId/manifest` | operator on that trip | Minimum manifest; never other trips |
 | `POST` | `/transport/incidents` | `transport.incident.record` | Record a report; no external effect |
+| `POST` | `/transport/incidents/:id/escalations` (proposed) | `transport.incident.escalate` (distinct from record) | Human escalation act to the independent emergency authority: records who escalated, to which authority class, when and why; the server makes no outbound call (FR-009, FR-010); idempotent by `intent_id` |
+| `POST` | `/transport/trips/:tripId/handovers/:eventId/resolutions` (proposed) | `transport.handover.resolve` (distinct from alight) | A named human clears an `uncertain` handover with reason and the recipient verification reference; appends a resolution event and never deletes or edits the `uncertain` event (FR-002); replay returns the first resolution |
+| `GET` | `/transport/incidents` (proposed) | `transport.incident.record` or `transport.incident.escalate` | Cursor-paginated (`limit` <= 100) report list for the actor's leaf school; minimum fields, no incident text in the list projection |
+
+**Rate limits (provisional values per SECURITY_SPEC 1.2; LB-34 calibration replaces them with measured values and an abuse-test receipt).** Counters live in the shared `PostgresThrottlerStorage` and fail closed; over-limit answers `429` with `Retry-After`. Officer management writes (vehicles, routes, publish, assignments) `@Throttle({ long: { limit: 20, ttl: 60_000 } })` per principal; boarding/alighting writes `@Throttle({ long: { limit: 120, ttl: 60_000 } })` per principal and device (a 60-learner run plus replay after an outage must fit; D5 load case), and offline replay follows the BPB-API-SYNC replay abuse model; manifest reads `@Throttle({ long: { limit: 30, ttl: 60_000 } })`; incident and escalation writes `@Throttle({ long: { limit: 10, ttl: 60_000 } })`. A throttled custody write is shown as "not confirmed - follow the manual procedure", never as recorded.
+
+Error codes below are working labels that MUST be registered in `backend/src/common/errors/error-codes.ts` in its `DOMAIN.CATEGORY.SPECIFIC` form (for example `TRANSPORT.CAPACITY.EXCEEDED`) before an anchor asserts them.
 
 Errors: `TRANSPORT_CAPACITY_EXCEEDED` 409, `TRANSPORT_CONSENT_REQUIRED` 403, `TRANSPORT_WRONG_TRIP` 409, `TRANSPORT_STALE_AUTHORITY` 409, `TRANSPORT_HANDOVER_UNVERIFIED` 403, `TRANSPORT_VEHICLE_RECORDS_INCOMPLETE` 409. Cross-scope: 404.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -186,6 +204,8 @@ States: **loading** skeletons; **empty** ("No trips today. Follow the school's m
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Existing: `transport_vehicles` (tenant_id, organization_id, capacity, insurance/service dates), `transport_drivers`, `transport_routes`, `route_stops`, `transport_trips` (vehicle, route, driver, trip_date, passengers count), `transport_assignments` (student, route, stop, academic year, active flag), `driver_vehicle_assignments`, `fuel_logs`.
 
@@ -223,7 +243,7 @@ Migration: expand (add tables), backfill assignments to a default trip only wher
 | Data budget | Manifest under 30 KB for 60 learners; write payload under 1 KB. |
 | Device | Cold start and queue replay on a 2-3 GB Android phone over 3G; capture never blocks on sync. |
 | Scale | Per school: up to 20 vehicles, 40 routes, 600 assignments, 40 trips per day. |
-| Availability / RPO / RTO | Manual procedure is the availability fallback; platform RPO 24 h / RTO 4 h. |
+| Availability / RPO / RTO | Manual procedure is the availability fallback. The platform targets are RTO 4 h / RPO 24 h (OWNER-OPS-001-TARGETS), but no RPO or RTO figure may be stated to a school or in product copy until that decision's claim rule holds (heartbeat green and a real-artifact restore receipt no older than 35 days); until then transport makes no recovery-objective claim. |
 | Localisation | Strings externalised; local names and scripts supported; time in the school time zone with UTC storage. |
 | Accessibility | WCAG 2.2 AA; one-hand and glove-friendly targets; screen-reader order follows the manifest. |
 | Retention | Custody events and incidents per legal matrix (LB-08); vehicle evidence for the evidence validity period plus audit window. |
@@ -234,7 +254,8 @@ Migration: expand (add tables), backfill assignments to a default trip only wher
 
 - **Metrics** (no learner or school labels): `transport_assignment_capacity_conflict_total`, `transport_board_duplicate_total`, `transport_wrong_trip_total`, `transport_uncertain_handover_open`, `transport_outbox_pending_age_seconds`, `transport_outbound_call_total` (must stay 0).
 - **Logs/traces**: redacted; no learner names, stops with addresses or incident text.
-- **Alerts / SLO**: page on any uncertain handover older than the school-configured threshold, on a spike of stale-authority refusals, and on any outbound call.
+- **Alerts / SLO**: page on any uncertain handover older than the school-configured threshold (recommended default until the school sets one: 10 minutes, OPEN item 5), on stale-authority refusals above 5 within 15 minutes for one school (recommended default, OPEN item 5), and on any outbound call (threshold 0, not configurable).
+- **Authorization denials**: counted by operation class and reason and logged with correlation id only; no learner, guardian, recipient, trip, stop or school identifier and no request payload appears in the log line, metric label or response (CLAUDE.md rule 8); the scanner's refusal response carries the typed reason only.
 - **Audit**: transactional with the effect.
 - **Runbooks**: "uncertain handover", "wrong-trip scan", "vehicle records incomplete", "outage during a run - manual procedure".
 - **Support tooling**: counts and states only; never learner detail.
@@ -282,6 +303,8 @@ Migration: expand (add tables), backfill assignments to a default trip only wher
 2. Does the first transport profile include guardians (read-only trip status)? Owner: owner via OWNER-UX-001 / LB-04; post-launch.
 3. Section 5.1 family contract for transport is not approved; no decision id (suggest OWNER-TRANSPORT-FAMILY-001).
 4. Which vehicle safety evidence is mandatory (insurance, inspection)? Owner: school policy via LB-07.
+5. OPEN: alert thresholds for open uncertain handovers and stale-authority refusals, and their on-call route. Owner: school (threshold) and operations owner (route) via OWNER-OPS-001 / OPS-ALERTING-001, before any transport row is admitted; recommended default: page after 10 minutes open, and on more than 5 stale-authority refusals in 15 minutes per school.
+6. OPEN: who may hold `transport.incident.escalate` and `transport.handover.resolve` (separation from the recording driver). Owner: school policy via LB-07 with LB-08; recommended default: transport officer or duty head only, never the driver who recorded the event.
 
 ---
 
@@ -308,7 +331,7 @@ Migration: expand (add tables), backfill assignments to a default trip only wher
 
 ## DevSecOps & Supply Chain
 
-**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
+**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
 
 **STRIDE:** Spoofing - operator from session; Tampering - append-only custody events; Repudiation - audited transitions with device and sync times; Information disclosure - minimum projections, 404 on foreign scope, no trails; Denial of service - bounded manifests, throttler; Elevation - independent capabilities, guardian label grants nothing.
 **ASVS/API Top 10:** API1 (BOLA) per trip/learner; API3 (excessive data exposure) minimum fields; API5 function-level authz; API6 sensitive business flow (custody release).
@@ -547,6 +570,7 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 - [ ] graph product completion recorded; release-profile status updated
 - [ ] all seven rows absent from navigation, OpenAPI discovery and SDK under FIRST_SCHOOL_PORTAL_V1 with a denial proof
 - [ ] last-seat race and duplicate-scan suites run with mutation proofs
+- [ ] escalation and uncertain-handover resolution are separate, separately authorized, append-only operations with no outbound call (tripwire test), and denial logs carry no learner, recipient or trip identifier
 - [ ] all 14 functional requirements (FR-001..FR-014) and all Success Criteria (SC-001..SC-005) satisfied
 - [ ] Test Coverage Map complete: 7 requirement/criterion rows x 5 graph tasks = 35 anchors, none renamed
 
@@ -580,6 +604,7 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 | BP-TRANSPORT-INCIDENT-001 | Not listed | Post-launch; waiting on LB-08 and emergency authority |
 | BP-TRANSPORT-CHILD-CUSTODY-001 (control) | Applies as a boundary: no custody operation is reachable | Enforced by absence plus denial proof |
 
+**Activation blockers from the register (generated).** 7 of the 7 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -602,6 +627,8 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
    - Production signal: Redacted metrics in Observability & Operations (capacity conflicts, duplicates, wrong-trip scans, open uncertain handovers, outbound-call counter at zero).
    - Detect, contain, reverse: Per-operation catalogue state and tenant containment; the manual procedure continues independently; reversal by profile revert with data retained; migrations reversible until contract.
 
-3. **Completion path.** Critical journeys (when enabled): publish route, assign learner, board, alight to verified recipient, report incident, outage with manual procedure. SLO signals: zero overbooked trips, zero second custody changes, zero open uncertain handovers beyond threshold, zero outbound calls. Observation window: set by the enabling profile (not launched in FIRST_SCHOOL_PORTAL_V1). Owned follow-ups: family contract, guardian consent model, safety-evidence list, native profile.
+3. **Completion path.** Critical journeys (when enabled): publish route, assign learner, board, alight to verified recipient, report incident, outage with manual procedure. SLO signals: zero overbooked trips, zero second custody changes, zero open uncertain handovers beyond threshold, zero outbound calls. Observation window: set by the enabling profile. For FIRST_SCHOOL_PORTAL_V1 the PRODUCTION-COMPLETE outcome of this feature is the verified absence of every transport operation: the denial proof stays green and no transport route, navigation item, SDK operation or job is reachable through the 28-day observation window counted from S3 (OWNER_DECISIONS_2026-10-07). Owned follow-ups: family contract, guardian consent model, safety-evidence list, native profile.
    - IMPLEMENTED: every anchor exists and passes in its canonical check; VERIFIED: independent run of the canonical battery with mutation proofs; CODE-CONVERGED: two fresh-process exact-repeat zeros against the unchanged anchor (MASTERPIECE_WORKFLOW); RELEASE-READY and PRODUCTION-COMPLETE: only through the profile receipts, the observation window and the named owner actions - never inferred from tests.
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

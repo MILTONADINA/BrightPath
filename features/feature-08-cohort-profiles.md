@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Make every statement a cohort profile (country, institution, locale, device, provider, journey) and every operational signal about it provable: availability claims come only from evidenced profile cells, budgets only from measured physical devices, locales only from complete reviewed journeys, signals only from an approved redacted inventory, and activation only from a signed manifest on a pinned key registry.
 **Graph tasks:** PRODUCT-D1-BPA-COHORT-PROFILES (spec) · PRODUCT-D2..D5-BPA-COHORT-PROFILES (implementation)
-**Depends on:** Graph-declared: GRAPH-SETUP and BLUEPRINT-SEMANTICS only for the D1/D2 chain; D3-D5 of other features (PRODUCT-D3-BPA-SURFACE-CONTRACTS, PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY) are required before this feature's D4/D5. Feature-file prerequisites: none must ship first; features 01-07 and the other series files consume the profile evidence this feature defines (profile membership of every row is decided here and in ADR-007).
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); [feature-35](feature-35-surface-contracts.md) `PRODUCT-D3-BPA-SURFACE-CONTRACTS` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): Graph-declared: GRAPH-SETUP and BLUEPRINT-SEMANTICS only for the D1/D2 chain; D3-D5 of other features (PRODUCT-D3-BPA-SURFACE-CONTRACTS, PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY) are required before this feature's D4/D5. Feature-file prerequisites: none must ship first; features 01-07 and the other series files consume the profile evidence this feature defines (profile membership of every row is decided here and in ADR-007).
 **Related:** PRODUCT_SPEC: BP-BLUEPRINT-0022-001, BP-BLUEPRINT-0023-001, BP-BLUEPRINT-0024-001, BP-OPS-SIGNAL-001 (list A row 46), BP-RELEASE-TRUST-001 (parent BP-RELEASE-MANIFEST-001, AC BP-RELEASE-AC-006). ADR-004 (protected-branch topology), ADR-007 (signed release authority, Proposed), INV-TRUTH-027, INV-VERIFY-050. OWNER_DECISIONS_2026-10-07 LB-05, LB-10 (D10-1..D10-9, ADR-007-A1..A7, LB-10-ACCEPT), LB-26, OWNER-UX-001-Q1, OPS-ALERTING-001, LB-08-PUBLIC-TEXT.
 
 ---
@@ -94,6 +94,16 @@
 - **FR-008** (INV-SEC-005, LB-26): Operational signals, logs, audit facts and error reports MUST NOT carry raw email, phone, IP, user agent, credential, token, learner or payment data; only the approved transformed fields survive, with a seeded-canary test in the production artifact before any provider is enabled.
 - **FR-009** (INV-TENANCY-001, ADR-006): Profile, cohort and manifest reads and writes MUST carry explicit tenant (and, where school-scoped, leaf) predicates; cohort membership changes are control-plane transitions with their own authorization and receipt, never caller-selected scope.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0022-001`, `BP-BLUEPRINT-0023-001`, `BP-BLUEPRINT-0024-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-OPS-SIGNAL-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007, 010..013 | 005..006, 008..009 |
+| `BP-RELEASE-TRUST-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+
 ---
 
 ## Assumptions
@@ -109,7 +119,7 @@
 
 ## Edge Cases
 
-- Marketing copy claims a country, language or provider that has no evidenced profile cell: flagged by the claims check; the copy is withdrawn or marked "not yet available" (never silently kept).
+- Marketing copy claims a country, language or provider that has no evidenced profile cell: flagged by the public-claims check of gate `[21]` (INV-TRUTH-027; any new claim check is added under its own clause, gate `[41]`); the copy is withdrawn or marked "not yet available" (never silently kept).
 - A budget quoted from a dated device name or a bare "3G" label: rejected; it needs the exact model, OS, memory, storage, browser and network profile as versioned evidence.
 - A percentile reported without sample size or window: invalid claim; the dashboard shows "unmeasured", not a number.
 - A locale has translations but one critical string (login error, recovery message) is untranslated: admission fails with the key id; no silent fallback to another language in a critical flow.
@@ -178,9 +188,15 @@ Proposed operations (`catalogue_operation_id` assigned by LB-09; ADR-007 and its
 | `POST` | `/control/manifests/{id}/transitions` | BP-RELEASE-TRUST-001 | `TransitionDto` (target state, signer role, receipt) | 403 role not permitted for transition |
 | `GET` | `/control/manifests`, `/control/cohorts` | BP-RELEASE-TRUST-001 | cursor pagination `limit` <= 100 | 403 not platform scope |
 
-Authorization predicate: authenticated principal, exact capability (platform control-plane capability for `/control/**`), derived scope (never caller-selected), then fresh registry/manifest state at commit. Rate limits: authenticated default plus a strict bucket on `/control/**` (calibrated by LB-34). DTOs use class-validator and Swagger decorators; OpenAPI and generated clients are regenerated through the pinned scripts. Public-safe claim projections never include tenant data.
+Authorization predicate: authenticated principal, exact capability (platform control-plane capability for `/control/**`), derived scope (never caller-selected), then fresh registry/manifest state at commit. `GET /profile/claims` is an authenticated read (portal session through the ADR-005 BFF); it is not an anonymous route, and the marketing site consumes the claims projection as a reviewed build-time artifact rather than by anonymous runtime calls (OPEN item below if the owner wants an anonymous route, which would then need the SECURITY_SPEC 1.2 anonymous abuse model).
 
----
+**Rate limits (provisional values per SECURITY_SPEC 1.2; LB-34 calibration replaces them with measured values and an abuse-test receipt).** Counters live in the shared `PostgresThrottlerStorage` and fail closed when storage is unavailable; over-limit answers `429` with `Retry-After`. Reads (`GET /profile/claims`, `/ops/signals/{journey}`, `/control/manifests`, `/control/cohorts`) use the global tiers of `backend/src/app.module.ts` (short 5/1 s, medium 30/10 s, long 120/60 s); `POST /profile/claims/check`, `/profile/budgets`, `/profile/locales/{locale}/admission` and `/ops/signal-inventories` use `@Throttle({ long: { limit: 20, ttl: 60_000 } })` per principal; `/control/manifests` and `/control/manifests/{id}/transitions` use `@Throttle({ long: { limit: 5, ttl: 60_000 } })` per principal, and a verification failure does not reset or refund the counter (verification-flood control).
+
+Error codes in the table (`CLAIM_UNSUPPORTED`, `METHODOLOGY_MISSING`, `KEY_UNKNOWN`, ...) are working labels: each MUST be registered in `backend/src/common/errors/error-codes.ts` in that file's `DOMAIN.CATEGORY.SPECIFIC` form (for example `PROFILE.CLAIM.UNSUPPORTED`, `RELEASE.KEY.UNKNOWN`) and published through OpenAPI before an anchor asserts it. DTOs use class-validator and Swagger decorators; OpenAPI and generated clients are regenerated through the pinned scripts. Public-safe claim projections never include tenant data.
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -199,6 +215,8 @@ Accessibility: WCAG 2.2 AA, no colour-only status, keyboard-complete dialogs, lo
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Migrations only, RLS on every new table, `tenant_id` (and leaf `organization_id` where school-scoped) on tenant data; control-plane tables are a closed catalogue class with server-derived scope and no tenant client grant.
 
@@ -222,6 +240,8 @@ Existing settings tables (tenant settings, `admission_number_settings`, integrat
 
 **Audit events (atomic, redacted):** profile/cell changes, budget recorded, locale admitted/refused, signal inventory approved, manifest admitted/refused/transitioned, key registered/revoked, cohort membership changed, claims-check failures. A missing audit write blocks the transition (BP-AUDIT-WRITE-001).
 
+**Authorization denials:** every denial (tenant token on `/control/**`, cohort widening, unknown key, role-rank-only actor) is logged and counted with operation class, outcome code, release SHA and correlation id only; no tenant, school, user, key id, manifest bytes or request payload appears in the log line, metric label or response (CLAUDE.md rule 8, INV-SEC-005), and unknown and unauthorized identifiers answer the same response (INV-AUTHZ-025).
+
 **Offline:** none. Profile, manifest and signal operations are online, server-authoritative and revalidated at commit; the portal is online-only with no service worker in the draft profile (OWNER-UX-001-Q1, LB-18); queued telemetry is not used.
 
 ---
@@ -236,7 +256,7 @@ Budgets below are NOT claims: per BP-BLUEPRINT-0023 no number is a budget until 
 | Portal / phone | Settings pages are lazy-loaded chunks; measurement method for startup/interaction/API/payload/memory/battery/storage/sync is fixed here, values come from the named entry-level Android phone and the constrained profile (no better than Lighthouse "Slow 4G": about 1.6 Mbps, 150 ms RTT) before the 2026-11-28 staging candidate. |
 | Scale | One tenant, one school, up to 1,500 enrolments and 150 staff in the first profile; manifest table grows by tens of rows a year; signal inventory bounded by the number of enabled journeys; label cardinality bounded per signal. |
 | Concurrency | Manifest transitions serialize by `(environment, sequence)` and compare-and-set on state; cohort changes serialize per cohort. |
-| Availability / RPO / RTO | Admission fails closed when the registry is unavailable (activated operations stay as last verified); recovery objectives are claimed only after restore and application-recovery proof (Blueprint 1.9); agreement wording follows J-C08. |
+| Availability / RPO / RTO | Admission fails closed when the registry is unavailable (activated operations stay as last verified); recovery objectives are claimed only after restore and application-recovery proof (Blueprint 1.9); agreement wording follows J-C08. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | English only in the first profile; other planned languages remain unavailable until their human review evidence is complete; RTL/Ethiopic readiness is a design property, not an enabled locale. |
 | Accessibility | WCAG 2.2 AA on every enabled screen; native equivalent semantics and 48 dp targets when a native profile exists. |
 | Retention | Vercel runtime logs 1 day (platform); backend error reports planning ceiling 30 days; audit and session facts under the LB-08 schedule; no universal two-year or other default (Blueprint 4.10). |
@@ -297,6 +317,8 @@ Budgets below are NOT claims: per BP-BLUEPRINT-0023 no number is a budget until 
 | Alerting capability test (Checkly + Pushover) not yet run | dependency | owner runs it by 2026-11-16; paid tier 2026-11-23 |
 | Does the profile edit path (governed rebind) belong to this feature or to the release-authority lane? | open question | owner: product owner with LANE-RELEASE; default: release-authority lane owns manifest authoring, this feature owns the evidence and claims checks |
 | Is "unavailable" shown in-product for planned languages, or are they absent? | open question | owner: product owner via OWNER-UX-001; default: absent from selectors, listed only in claims projection |
+| OPEN: Should the claims projection ever be an anonymous public API route? | owner decision | owner: product owner with LB-08-PUBLIC-TEXT, before Stage A (2026-11-09); recommended default: no; authenticated route only, marketing uses a reviewed build-time snapshot |
+| OPEN: provisional rate-limit values in API Requirements | owner decision | owner: release-profile approver (LB-34), before PROFILE-R1 (2026-11-06); recommended default: the stated values until measured |
 
 ---
 
@@ -318,7 +340,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 | File | Runner | Anchors by task | Status |
 |---|---|---|---|
-| `backend/src/common/graph-cohort-profiles-policy-helper.spec.ts` | jest | D2: 19 | declared write path |
+| `backend/src/common/graph-cohort-profiles-policy-helper.spec.ts` | jest | D2: 19 | new file under a declared write path (also listed in `new_paths`) |
 | `backend/src/settings/settings-integrations-ext.service.spec.ts` | jest | D3: 1 | declared write path |
 | `backend/src/settings/settings-system.service.spec.ts` | jest | D3: 1 | declared write path |
 | `backend/src/settings/dto/update-tenant-localization.dto.spec.ts` | jest | D3: 1 | declared write path |
@@ -329,7 +351,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 | `apps/portal/src/pages/settings/LocaleSettingsPage.test.tsx` | vitest | D4: 1 | new file (declared in `new_paths`) |
 | `apps/portal/src/pages/settings/PrivacySettingsPage.test.tsx` | vitest | D4: 1 | new file (declared in `new_paths`) |
 | `backend/src/common/release-trust-admission.spec.ts` | jest | D4: 4 | new file (declared in `new_paths`) |
-| `backend/src/common/graph-cohort-profiles-acceptance.spec.ts` | jest | D5: 19 | declared write path |
+| `backend/src/common/graph-cohort-profiles-acceptance.spec.ts` | jest | D5: 19 | new file under a declared write path (also listed in `new_paths`) |
 
 **Coverage and mutation expectation.** Mutation proof: remove the evidence check from the claims matcher, drop the percentile requirement, let an unapproved field and unbounded label through, accept an unknown key, accept an older sequence, skip the ancestry input and treat a missing signal as healthy; each must make its D3 and D5 anchor fail, then restore and watch them pass. Backend coverage gate stays 99/99/99/81 (lines/statements/functions/branches); a test that cannot fail does not count (gates [11], [34], [34b] reject assertion-free and vacuous specs; gate [44] requires a behavioural proof for an invokable subject).
 
@@ -362,11 +384,13 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 | API9 Improper inventory management | The operation catalogue is the inventory; missing or duplicate mappings fail build/startup (API-OP-AC-001). |
 | ASVS V1 / V7 / V10 / V14 | Architecture and threat model, logging and error handling without sensitive data, malicious-code and supply-chain controls, configuration. |
 
-**SAST / DAST / semgrep.** Rules touched or relied on in `.claude/semgrep/brightpath-invariants.yml`: `brightpath-tenant-scope-on-service-id-lookups`, `brightpath-tenant-scope-on-skiproles-lookups`, `brightpath-no-success-false-200-in-controllers`, `brightpath-no-unguarded-console-log`, `brightpath-no-unlocked-count-then-cascade-delete`, `brightpath-no-unguarded-console-log` (signal and log hygiene). The finding count may never exceed `.semgrep-baseline` (gate [8]); new invariants are added as rules there, not as one-off scripts. DAST: authorized active scans only against an allowlisted non-production origin (INV-SEC-019).
+**SAST / DAST / semgrep.** Rules touched or relied on in `.claude/semgrep/brightpath-invariants.yml`: `brightpath-tenant-scope-on-service-id-lookups`, `brightpath-tenant-scope-on-skiproles-lookups`, `brightpath-no-success-false-200-in-controllers`, `brightpath-no-unguarded-console-log`, `brightpath-no-unlocked-count-then-cascade-delete` (all five ids verified present in the rules file on 2026-10-09; `brightpath-no-unguarded-console-log` is the signal and log hygiene rule). The finding count may never exceed `.semgrep-baseline` (gate [8]); new invariants are added as rules there, not as one-off scripts. DAST: authorized active scans only against an allowlisted non-production origin (INV-SEC-019).
 
 **Secrets and keys.** No secret, token or provider credential in code, tests, fixtures, logs or migrations (INV-SEC-001, gate [16]); test data is synthetic; any new configuration is read from the environment through the validated config module, and rotation follows OWNER-OPS-001 / OPS-KEYS-001. Private signing keys exist only on hardware tokens and KMS (ADR-007, D10-2) and never in the repository, CI logs or this feature's code; provider keys (SENTRY_DSN etc.) are absent unless a decision enables them; the alerting probe account is synthetic and its password rotates quarterly.
 
 **Dependencies and supply chain.** Possible dependencies are owner decisions (Checkly, Pushover, Better Stack fallback, AWS KMS, YubiKey tooling) and are external services/hardware, not code dependencies; any library added for Ed25519 verification needs licence, maintenance and CVE review and a lockfile pin. Generated clients (`backend/openapi.json`, `packages/shared`, `packages/dart-sdk`) are regenerated only through the pinned scripts and never hand-edited.
+
+**SBOM and signed-release impact.** The release manifest this feature verifies binds the dependency-graph and artifact-set digests (FR-005), so the SBOM that the release build MUST produce (no SBOM generation step exists in the repository today, verified 2026-10-09 against `.github/workflows/`; its creation is owned by [feature 80](feature-80-security-keys-supply-chain.md)) is an input whose digest MUST match the manifest's dependency-graph digest; a mismatch denies admission with `PROVENANCE_BROKEN`. The verifier itself ships inside the signed artifact and is never loaded from configuration or the database; any Ed25519/signature library it adds appears in the SBOM, passes `scripts/check-production-licenses.mjs` (INV-SEC-016) and is pinned in `pnpm-lock.yaml` in the same pull request.
 
 **Least privilege.** The backend uses `service_role` and bypasses RLS, so least privilege is enforced in code: capability + tenant + school-leaf + resource predicates on every query, no caller-selected scope, no role-rank authority. Control-plane tables have no tenant grant and a minimal service-role grant; manifest/registry writes are append-only; the build-attester KMS role can only call `kms:Sign` from the pinned OIDC subject.
 
@@ -427,7 +451,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 - Evidenced/Unavailable chips carry text and an accessible description of the evidence reference.
 - Verification-failure messages are announced through a live region with the reason code in a support-reference field, not in the headline.
 - Locale admission evidence records keyboard, switch and screen-reader walkthroughs for login and recovery.
-- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 24x24 CSS px (touch targets >= 44 px on phones), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
+- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
 
 ---
 
@@ -795,6 +819,8 @@ Do not implement behaviour not in this spec. Update living references and the gr
 
 FIRST_SCHOOL_PORTAL_V1 (draft, unapproved) lists `BP-OPS-SIGNAL-001` as list A row 46 (proposed ENABLED); `BP-RELEASE-TRUST-001` is a referenced control prerequisite (the `BP-RELEASE-*` controls) and the three `BP-BLUEPRINT-002x` rows are full-scope control prerequisites, never enabled. Rows waiting on owner decisions: TRUST-R1 (2026-10-30) and TRUST-R2 (2026-11-16) for ADR-007 and the LB-10 key, quorum and cohort decisions; PROFILE-R1 (2026-11-06) and PROFILE-R2 (2026-11-20); the entry-level Android phone (2026-11-06); the telemetry canary (LB-26) and the alerting capability test (OPS-ALERTING-001, 2026-11-16); counsel's public text (LB-08-PUBLIC-TEXT). Post-launch: additional locales (each with human review), PWA/native profiles with their own device evidence, analytics/crash/replay inventories if ever approved, and GA-level claims.
 
+**Activation blockers from the register (generated).** 5 of the 5 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ---
 
 ## Masterpiece Conformance
@@ -868,5 +894,7 @@ Requirement -> acceptance criterion -> decision -> implementation boundary -> in
 - Owner: buy the entry-level Android phone (2026-11-06) and run the alerting capability test (2026-11-16); upgrade the paid tier on 2026-11-23.
 - Owner and counsel: name the school's country, rewrite the public privacy and terms text and set telemetry retention (LB-04-FACTS, LB-08).
 - Engineering: remove browser telemetry initializers and the web-vitals beacon; land the release guard; pass the seeded-canary test before setting SENTRY_DSN.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
 ---

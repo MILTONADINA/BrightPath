@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Offline pack, preload, pull and replay-recovery surfaces are available only for the exact country, institution variant and operation set whose evidence cohort is named, so a passing cohort never silently enables another and an unsupported profile stays undiscoverable.
 **Graph tasks:** PRODUCT-D1-BPA-OFFLINE-RECOVERY (spec) · PRODUCT-D2..D5-BPA-OFFLINE-RECOVERY (implementation)
-**Depends on:** [BPB-API-SYNC](feature-57-api-sync.md) (offline pack, preload, pull and conflict primitives); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, session and event-feed custody); [BPA-DURABLE-PROCESS](feature-15-durable-process.md) (durable job and file-capability custody)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); [feature-57](feature-57-api-sync.md) `PRODUCT-D3-BPB-API-SYNC` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [BPB-API-SYNC](feature-57-api-sync.md) (offline pack, preload, pull and conflict primitives); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, session and event-feed custody); [BPA-DURABLE-PROCESS](feature-15-durable-process.md) (durable job and file-capability custody)
 **Related:** BP-COUNTRY-PROFILE-EVIDENCE-001 (AC-001, AC-002); BP-RELEASE-OPERATIONS-001 and BP-OFFLINE-REPAIR-001 (owned by BPA-TYPED-OFFLINE and BPB-API-SYNC, referenced only); ADR-005, ADR-006, ADR-007; owner decisions LB-04-FACTS, LB-05, LB-18, OWNER-UX-001 (2026-10-07); FIRST_SCHOOL_PORTAL_V1 sections 1 and 6; CLAUDE.md rules 6, 7, 8 and 10; INV-AUTHZ-028
 
 ---
@@ -44,6 +44,14 @@
 - **FR-004** (BP-COUNTRY-PROFILE-EVIDENCE-001): The future requirement for an unsupported country or variant MUST remain in the full-scope graph and register with honest, visibly unmet evidence tasks; removing it from a profile never closes, narrows or hides it.
 - **FR-005** (BP-COUNTRY-PROFILE-EVIDENCE-001): The profile that governs an offline request MUST be derived on the server from the tenant and school record plus the signed release profile; client-supplied locale, country, header or device values never select it.
 - **FR-006** (BP-COUNTRY-PROFILE-EVIDENCE-001): Any offline-recovery boundary statement (offline-capable portion, RPO, attention states) MUST be made only for the evidence cohort and MUST say "none" where the profile has no offline-capable portion, as FIRST_SCHOOL_PORTAL_V1 does.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-COUNTRY-PROFILE-EVIDENCE-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -106,7 +114,7 @@ Target operation classes (paths and `catalogue_operation_id` are assigned by LB-
 
 | Operation class | Method and path (current neighbour) | Authorization predicate | Notes |
 |---|---|---|---|
-| Admission check (internal, no public route) | `ProfileAdmissionPolicy.assert(tenant, school, operation)` called by every offline-recovery controller | tenant + leaf school + profile tuple | Throws the typed `PROFILE_OPERATION_UNAVAILABLE` domain error (stable namespaced code, HTTP status per the error registry). |
+| Admission check (internal, no public route) | `ProfileAdmissionPolicy.assert(tenant, school, operation)` called by every offline-recovery controller | tenant + leaf school + profile tuple | Throws the typed `RELEASE.OPERATION.DISABLED` domain error (the shared disabled-operation code; HTTP status fixed by feature 53, OPEN O-53-4). |
 | Offline pack list/create/download | `GET/POST /lms/offline/packs`, `POST /lms/offline/packs/:id/download` | capability grant + admission + resource predicate | Manifest stamped with profile id; list paginated, max 100 per page. |
 | Preload | `GET /offline/preload` | capability grant + admission | Payload contains only admitted resources; cursor opaque and scoped. |
 | Offline pack request | `POST /sync/offline-pack` | capability grant + admission | DTO validated by class-validator; unknown fields rejected. |
@@ -114,9 +122,13 @@ Target operation classes (paths and `catalogue_operation_id` are assigned by LB-
 | Replay (allowlisted operation records only) | `POST /sync/:table`, `POST /sync/record/:table` | capability grant + admission + durable idempotency | Never arbitrary HTTP mutation. |
 | Profile status read | operator/ops read of admission tuples | audit/ops capability | Returns the claim, operation ids and cohort names only. |
 
-Errors use the single error envelope of `BP-ERROR-CONTRACT-001` (feature BPA-NATIVE-OFFLINE-JOURNEYS): an unsupported operation is a typed unavailable outcome, distinct from unauthenticated, forbidden, not-found and provider-degraded. Rate limits apply to all offline endpoints; idempotency follows each operation's declared effect cardinality. All list endpoints are paginated at most 100 per page. The OpenAPI document and both generated clients list only operations admitted by the profile projection in force.
+Errors use the single error envelope of `BP-ERROR-CONTRACT-001` (feature BPA-NATIVE-OFFLINE-JOURNEYS): an unsupported operation is a typed unavailable outcome, distinct from unauthenticated, forbidden, not-found and provider-degraded. `RELEASE.OPERATION.DISABLED` is the shared working label owned by feature 53: it MUST be registered once in `backend/src/common/errors/error-codes.ts` in that file's `DOMAIN.CATEGORY.SPECIFIC` form and published through OpenAPI before any anchor asserts it. Idempotency follows each operation's declared effect cardinality.
 
----
+**Rate limits (provisional values per SECURITY_SPEC 1.2; the release profile replaces them with measured values and an abuse-test receipt).** Counters live in the shared `PostgresThrottlerStorage` (cross-instance) and fail closed when storage is unavailable; an over-limit request answers `429` with `Retry-After` and no scope hint. Per authenticated principal: pack manifest/download and preload reads `@Throttle({ long: { limit: 30, ttl: 60_000 } })`; pack creation and `POST /sync/offline-pack` `@Throttle({ long: { limit: 10, ttl: 60_000 } })` (the export-class abuse model); replay (`POST /sync/:table`, `POST /sync/record/:table`) is bounded per principal and device by the BPB-API-SYNC replay abuse model, and a legitimate post-outage catch-up for one device MUST succeed within that bound (load test in D5). A denied cross-profile attempt consumes the same budget as an admitted one so the limiter cannot be used as an admission oracle. All list endpoints are paginated at most 100 per page. The OpenAPI document and both generated clients list only operations admitted by the profile projection in force.
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -131,6 +143,8 @@ Offline recovery has no screen in FIRST_SCHOOL_PORTAL_V1 (online-only, native no
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 No new business table is required by this feature; it constrains existing and planned structures.
 
@@ -161,7 +175,7 @@ No new business table is required by this feature; it constrains existing and pl
 
 **Scale.** One tenant, one school (profile limits: up to 1,500 active enrolments, 150 staff); the tuple table holds tens of rows per profile. Concurrency: admission reads are lock-free; generation bumps are atomic.
 
-**Availability and RPO/RTO.** Admission data is control-plane state held in PostgreSQL; if it cannot be read, offline-recovery operations fail closed (unavailable) while unrelated safe capabilities keep working. RPO for acknowledged server writes is the database backup policy (LB-32); device-held unsynced input has no server RPO and the UI says so.
+**Availability and RPO/RTO.** Admission data is control-plane state held in PostgreSQL; if it cannot be read, offline-recovery operations fail closed (unavailable) while unrelated safe capabilities keep working. RPO for acknowledged server writes is the database backup policy (LB-32); device-held unsynced input has no server RPO and the UI says so. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 
 **Localisation.** English-only UI in V1 (OWNER-UX-001). Typed unavailable copy uses localisation keys so later locales add text without code changes; dates and calendars follow the school profile; no country name is hard-coded in copy.
 
@@ -174,7 +188,7 @@ No new business table is required by this feature; it constrains existing and pl
 ## Observability & Operations
 
 - **Logs:** structured, redacted. Denials record operation class, profile id, outcome code and correlation id only; never tenant-private identifiers, tokens or request payloads.
-- **Metrics:** `offline_recovery_admission_denied_total{operation_class,reason}`, `offline_recovery_manifest_issued_total`, `profile_generation_mismatch_total`. A sustained rise in denials after a profile change pages the owner of the release lane.
+- **Metrics:** `offline_recovery_admission_denied_total{operation_class,reason}`, `offline_recovery_manifest_issued_total`, `profile_generation_mismatch_total`. Denial-rise alert (recommended default, OPEN item 4 below): more than 20 admission denials for one `operation_class` within 15 minutes, or more than 3x the trailing 7-day hourly median, within 24 hours after a profile generation change pages the owner of the release lane; any value the owner sets replaces it in the profile.
 - **Traces:** one span per admission decision carrying the profile generation (not the tenant name).
 - **Alerts and SLO impact:** alert on any successful offline-recovery operation whose tuple is absent (should be zero), on admission-store read failures, and on manifest/profile-generation drift. Each alert names its owner and runbook.
 - **Audit events:** profile admission change; manifest issuance with generation; cross-profile attempt (count only).
@@ -199,10 +213,10 @@ No new business table is required by this feature; it constrains existing and pl
 
 ## Rollout, Migration & Feature Flags
 
-- **Gating:** every offline-recovery operation is gated by its admission tuple; in FIRST_SCHOOL_PORTAL_V1 none is admitted, so the feature ships dark. The kill-switch is removal of the tuple (takes effect at the next boundary, no deploy).
+- **Gating:** every offline-recovery operation is gated by its admission tuple; in FIRST_SCHOOL_PORTAL_V1 none is admitted, so the feature ships dark. The kill-switch is removal of the tuple (takes effect at the next boundary, no deploy). There is no flag that bypasses the admission check; the only flag is the step (2) report-only mode of the generation-stamp check described under Rollback.
 - **Migration order (expand/contract):** (1) add nullable `profile_id`/`profile_generation` columns and the admission table; (2) deploy code that writes and checks them in report-only mode; (3) backfill existing packs with the tenant profile; (4) enforce; (5) contract only after one full release of enforcement. Every migration is reversible and lives under `supabase/migrations/`.
 - **Data import:** none. There is no existing offline data to import for the first school.
-- **Rollback:** disable enforcement flag (admission stays report-only), keep columns; never drop the register rows for unsupported countries.
+- **Rollback:** restore the previous admission-tuple generation (which can only re-admit what that signed generation admitted) and keep the columns; never drop the register rows for unsupported countries. Report-only mode applies **only** to the new `profile_generation` stamp check on packs and intents issued before step (4); deny-by-absence of the admission tuple is never report-only, never behind a flag and never disabled by rollback (FR-002, FR-003, `INV-AUTHZ-028`). Flipping the generation-stamp check back to report-only cannot admit an operation whose tuple is absent.
 - **Release order:** D2 policy input (non-activating) -> D3 primitives -> D4 journeys -> D5 acceptance; activation only through the ADR-007 envelope and owner receipts.
 
 ---
@@ -219,7 +233,7 @@ No new business table is required by this feature; it constrains existing and pl
 | Profile generation drift strands queued work | Attention state with preserved intent; runbook |
 | Evidence cohort is a persona or vendor blog | Cohort record requires recruitment, setting, device, language and limits (`BP-COUNTRY-RESEARCH-001`) |
 
-**Open questions.** (1) Which country does the owner name for the first school? Owner, due 2026-10-16 (LB-04-FACTS). (2) Is the admission table part of the ADR-007 registry or a separate control-plane table? Release-authority lane, before LB-09 sizing. (3) Does the graph intend this package to carry any offline repair semantics beyond country-profile evidence? Engineering lead, next graph reconciliation (see Blueprint Reconciliation C1).
+**Open questions.** (1) Which country does the owner name for the first school? Owner, due 2026-10-16 (LB-04-FACTS). (2) Is the admission table part of the ADR-007 registry or a separate control-plane table? Release-authority lane, before LB-09 sizing. (3) Does the graph intend this package to carry any offline repair semantics beyond country-profile evidence? Engineering lead, next graph reconciliation (see Blueprint Reconciliation C1). (4) OPEN: denial-rise alert threshold and on-call route for the release lane. Owner via OWNER-OPS-001 / OPS-ALERTING-001, before any profile admits an offline-recovery tuple; recommended default: more than 20 denials per operation class in 15 minutes or more than 3x the trailing 7-day hourly median within 24 hours of a generation change. (5) OPEN: provisional rate-limit values above. Release-profile approver (LB-34 calibration), before activation; recommended default: the values stated in API Requirements.
 
 ---
 
@@ -403,6 +417,8 @@ Do not implement behavior not in this spec; offline repair semantics belong to B
 - [ ] profile-admission helper spec (D2) proves a Kenyan fixture enables nothing for a second country or institution variant, with a mutation proof (revert the tuple check, watch it fail)
 - [ ] offline pack manifests, preload payloads, sync allowlists and both generated SDK operation lists contain only admitted operations (diff-checked in CI)
 - [ ] unsupported-country requirements remain in the register with open evidence tasks after the change (checked by the catalogue-freshness gate)
+- [ ] a negative test proves that neither rollback, the generation-stamp report-only mode nor any flag admits an operation whose admission tuple is absent (mutation proof: add a bypass flag, watch the D2 and D5 anchors fail)
+- [ ] provisional rate limits applied with shared `PostgresThrottlerStorage` counters, fail-closed on storage loss, and a D5 load case shows one device's legitimate catch-up succeeds within the replay bound
 
 ---
 
@@ -438,6 +454,7 @@ Generated from `PRODUCT_REQUIREMENT_REGISTER.csv` and `FIRST_SCHOOL_PORTAL_V1.md
 |---|---|---|---|
 | `BP-COUNTRY-PROFILE-EVIDENCE-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
 
+**Activation blockers from the register (generated).** 1 of the 1 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -470,7 +487,7 @@ Detection: admission-denied and manifest/profile-generation-mismatch metrics, th
 | VERIFIED | Every anchor passes in its canonical check (canonical backend verification `run` then `check`, ci-local gates incl. tsc, generated-client diff) with a revert/restore mutation proof per anchor. |
 | CODE-CONVERGED | All graph nodes for this feature are IMPLEMENTED/VERIFIED and the engineering-graph `next` reports no open node for it. Two fresh-process exact-repeat zeros against the unchanged anchor set `features/anchors/BPA-OFFLINE-RECOVERY.json`; no weakened or deleted anchor. |
 | RELEASE-READY | Signed profile receipts (PROFILE-R1/R2, TRUST-R1/R2) list the admitted tuples; the profile names this feature's offline operations as disabled; ADR-007 runtime envelope accepted. |
-| PRODUCTION-COMPLETE | Critical journeys for the profile pass on the deployed artifact; SLO signals show 0 cross-profile successes during the observation window; the first production school's country is recorded as the only supported cohort. |
+| PRODUCTION-COMPLETE | Critical journeys for the profile pass on the deployed artifact; SLO signals show 0 cross-profile successes and 0 successful offline-recovery operations without an admission tuple during the 28-day observation window counted from S3 (OWNER_DECISIONS_2026-10-07); the first production school's country is recorded as the only supported cohort. |
 
 **Owned follow-ups (nothing here may be FIXED-NOT-LIVE without a named owner action):**
 
@@ -478,3 +495,5 @@ Detection: admission-denied and manifest/profile-generation-mismatch metrics, th
 - Owner: sign PROFILE-R1 (LB-05) and TRUST receipts (LB-10) so the "no offline operation admitted" state is a signed fact.
 - Release-authority lane: decide whether admission lives in the ADR-007 registry or a separate control-plane table (before LB-09 sizing).
 - Engineering lead: confirm at the next graph reconciliation that this package carries only the country-profile requirement.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

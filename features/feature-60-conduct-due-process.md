@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Handle a school conduct matter - report, safety triage, evidence, hearing, finding, outcome, appeal, restoration and retention - as separate versioned records with fair-process gates, so an allegation is never a finding, emergency protection is never punishment and nothing is sanctioned, fined or referred automatically.
 **Graph tasks:** PRODUCT-D1-BPB-CONDUCT-DUE-PROCESS (spec) · PRODUCT-D2..D5-BPB-CONDUCT-DUE-PROCESS (implementation)
-**Depends on:** [Feature 62 — Institution Model](feature-62-institution-model.md) (school-leaf scope); the private-file lifecycle (evidence custody, OWNER-FILE-001); counseling and safeguarding features for support and mandatory-reporting boundaries (`BP-SAFEGUARDING-DOMAIN-BOUNDARY-001`); [Feature 27](feature-27-offline-boundaries.md) and [Feature 28](feature-28-offline-recovery.md) for offline custody; the grant/delegation rows for purpose partitions
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 62 — Institution Model](feature-62-institution-model.md) (school-leaf scope); the private-file lifecycle (evidence custody, OWNER-FILE-001); counseling and safeguarding features for support and mandatory-reporting boundaries (`BP-SAFEGUARDING-DOMAIN-BOUNDARY-001`); [Feature 27](feature-27-offline-boundaries.md) and [Feature 28](feature-28-offline-recovery.md) for offline custody; the grant/delegation rows for purpose partitions
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0734-001` .. `0748-001` and `0743-APPEAL/FINDING/OUTCOME-EXECUTE/RETENTION-001`; candidate family `BP-CONDUCT-001`; BLUEPRINT.md conduct chapter (candidates BP-CAND-0734..0748); `BP-SAFEGUARDING-DOMAIN-BOUNDARY-001`; ADR-005/006/007; owner decisions LB-08 (legal/privacy), OWNER-FILE-001, LB-18; `FIRST_SCHOOL_PORTAL_V1.md` section 5 (discipline not collected)
 
 ---
@@ -112,7 +112,7 @@
 - **FR-010** (BP-BLUEPRINT-0743-001): Finalizing a finding MUST be refused until accessible notice, a meaningful response opportunity and an authorized advocate are evidenced, or an approved exception is recorded.
 - **FR-011** (BP-BLUEPRINT-0743-FINDING-001): After meaningful accessible response and impartial current authority, a finding or dismissal MUST be issued per allegation with reasons under the approved evidentiary standard; missing notice or advocate, a conflicted decision maker or an unsupported allegation MUST NOT yield guilt, and dismissal MUST retain only the lawfully retained audit and correction history without silently sanctioning.
 - **FR-012** (BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001): A separately authorized executor MAY apply only the exact policy-approved proportionate outcome of a current valid finding; a missing execution permission, active stay, overturned finding or protected-rights conflict MUST deny before any effect, and correction or restoration MUST use independently authorized forward actions that retain factual and academic/financial history. No sanction policy is invented.
-- **FR-013** (BP-BLUEPRINT-0743-APPEAL-001): A timely accessible appeal MUST be decided by a non-conflicted current reviewer with a reasoned versioned decision that supersedes affected outcomes and records actual restoration; the learner projection, separately authorized service outcomes and notices MUST reflect the correction while lawful history is retained and protected academic or financial history is not changed implicitly. Stale or conflicted reviewers MUST be denied and unavailable channels MUST follow approved accessibility or outage exceptions.
+- **FR-013** (BP-BLUEPRINT-0743-APPEAL-001): A timely (filed within the appeal window of the applicable conduct policy version, or under a recorded deadline exception) accessible appeal MUST be decided by a non-conflicted current reviewer with a reasoned versioned decision that supersedes affected outcomes and records actual restoration; the learner projection, separately authorized service outcomes and notices MUST reflect the correction while lawful history is retained and protected academic or financial history is not changed implicitly. Stale or conflicted reviewers MUST be denied and unavailable channels MUST follow approved accessibility or outage exceptions.
 - **FR-014** (BP-BLUEPRINT-0743-RETENTION-001): A separately authorized operator MUST execute one exact reviewed retention plan across evidence, projections, exports and backups with a completed or explicit-exception state per copy; a legal hold MUST prevent destruction; sealing MUST deny ordinary access without pretending the object was deleted; aggregate differencing MUST NOT identify a protected learner; no legal retention period is invented.
 - **FR-015** (BP-BLUEPRINT-0744-001): Conduct policy MUST be versioned by competent jurisdiction and school authority. A decision MUST deny when the exact applicable rule or version is missing or expired (violation/severity vocabulary, proof standard, decision authority, protective/outcome/duration rule, repeat and academic-integrity treatment, restorative option, appeal window); only the dependent decision refuses, the missing competent policy is named, and no example or automatic sanction is applied.
 - **FR-016** (BP-BLUEPRINT-0745-001): No category, severity, history or model recommendation MAY automatically suspend, expel, fine, change a grade, notify police or external agencies, or establish guilt. A decision-support proposal MUST be explainable, contestable, bias-evaluated and visible only to actors entitled to its minimum sources; disability and safeguarding context MUST NOT be replaced by labels.
@@ -121,6 +121,15 @@
 - **FR-019** (BP-BLUEPRINT-0748-001): Before activation the due-process chain MUST be verified by a matrix covering direct-object and cross-school access, stale role, conflicted panel, evidence tamper and misuse, replayed report, withdrawn or disproven allegation, emergency-authority misuse, withheld notice, unavailable advocate, policy change, appeal and correction, lawful hold, sealing, offline drafting, device loss and aggregate re-identification; a closed case alone MUST NOT satisfy acceptance.
 - **FR-020** (BP-BLUEPRINT-0734-001, BP-BLUEPRINT-0735-001, BP-BLUEPRINT-0736-001, BP-BLUEPRINT-0737-001, BP-BLUEPRINT-0738-001, BP-BLUEPRINT-0739-001, BP-BLUEPRINT-0740-001, BP-BLUEPRINT-0741-001, BP-BLUEPRINT-0742-001, BP-BLUEPRINT-0743-001, BP-BLUEPRINT-0744-001, BP-BLUEPRINT-0745-001, BP-BLUEPRINT-0746-001, BP-BLUEPRINT-0747-001, BP-BLUEPRINT-0748-001, BP-BLUEPRINT-0743-APPEAL-001, BP-BLUEPRINT-0743-FINDING-001, BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001, BP-BLUEPRINT-0743-RETENTION-001): Every query and write MUST explicitly predicate tenant, school leaf and resource because Prisma uses `service_role` and bypasses RLS; the existing pass-through of `Prisma.behavior_incidentsUncheckedCreateInput` MUST be replaced by validated DTOs that reject `tenant_id`, status and finding fields; every mutation MUST be idempotent and audited atomically; lists are paginated (max 100); denials are logged without protected identifiers.
 - **FR-021** (BP-BLUEPRINT-0734-001, BP-BLUEPRINT-0735-001, BP-BLUEPRINT-0736-001, BP-BLUEPRINT-0737-001, BP-BLUEPRINT-0738-001, BP-BLUEPRINT-0739-001, BP-BLUEPRINT-0740-001, BP-BLUEPRINT-0741-001, BP-BLUEPRINT-0742-001, BP-BLUEPRINT-0743-001, BP-BLUEPRINT-0744-001, BP-BLUEPRINT-0745-001, BP-BLUEPRINT-0746-001, BP-BLUEPRINT-0747-001, BP-BLUEPRINT-0748-001, BP-BLUEPRINT-0743-APPEAL-001, BP-BLUEPRINT-0743-FINDING-001, BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001, BP-BLUEPRINT-0743-RETENTION-001): Conduct data is high-sensitivity child data: minimum disclosure applies on every read, no export or analytics feed may include it by default, and conduct, counseling, health and transport data MUST NOT be combined into a dangerousness label or automatic referral (`BP-SAFEGUARDING-DOMAIN-BOUNDARY-001`).
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0734-001`, `BP-BLUEPRINT-0735-001`, `BP-BLUEPRINT-0736-001`, `BP-BLUEPRINT-0738-001`, `BP-BLUEPRINT-0741-001`, `BP-BLUEPRINT-0743-001`, `BP-BLUEPRINT-0744-001`, `BP-BLUEPRINT-0745-001`, `BP-BLUEPRINT-0746-001`, `BP-BLUEPRINT-0747-001`, `BP-BLUEPRINT-0748-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0737-001`, `BP-BLUEPRINT-0739-001`, `BP-BLUEPRINT-0740-001`, `BP-BLUEPRINT-0742-001`, `BP-BLUEPRINT-0743-APPEAL-001`, `BP-BLUEPRINT-0743-FINDING-001`, `BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001`, `BP-BLUEPRINT-0743-RETENTION-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -196,7 +205,9 @@
 
 ## API Requirements
 
-Existing routes (`backend/src/disciplinary`, `backend/src/files`, `backend/src/security`) are reshaped: `POST|GET|PATCH|DELETE /disciplinary/incidents`, `POST|PATCH /disciplinary/actions`, `POST /disciplinary/actions/:id/complete`, `POST|GET|PATCH /disciplinary/hearings`, `POST /disciplinary/hearings/:id/outcome`, `POST|GET|PATCH /disciplinary/sanctions`, `POST /disciplinary/sanctions/:id/complete`, counseling routes, `POST /files/upload-url`, `POST /files/confirm`. New operations are proposed (operation ids assigned by LB-09). Lists `limit <= 100`; mutations carry `Idempotency-Key` plus stable `intent_id`; conduct routes use a dedicated stricter throttle class and a purpose-grant guard.
+Paths below are relative to the global `/api/v1` prefix set in `backend/src/app-setup.ts` (the portal reaches them through the same-origin `/api` BFF of ADR-005).
+
+Existing routes (`backend/src/disciplinary`, `backend/src/files`, `backend/src/security`) are reshaped: `POST|GET|PATCH|DELETE /disciplinary/incidents`, `POST|PATCH /disciplinary/actions`, `POST /disciplinary/actions/:id/complete`, `POST|GET|PATCH /disciplinary/hearings`, `POST /disciplinary/hearings/:id/outcome`, `POST|GET|PATCH /disciplinary/sanctions`, `POST /disciplinary/sanctions/:id/complete`, counseling routes, `POST /files/upload-url`, `POST /files/confirm`. New operations are proposed (operation ids assigned by LB-09). Lists `limit <= 100` (default 25, keyset cursor); mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`; Postgres `idempotency_keys`, 24 h dedup horizon) plus a stable body `intent_id` whose `unique(tenant_id, intent_id)` index is the backstop beyond that horizon; conduct routes use a purpose-grant guard and a dedicated stricter throttle class on top of the `AppThrottlerGuard` per-user defaults in `backend/src/app.module.ts` (5 per 1 s, 30 per 10 s, 120 per 60 s; provisional until LB-34): report intake 10 per 60 s per principal and 200 per 24 h per school, every other conduct mutation 30 per 60 s per principal, conduct reads 60 per 60 s per principal, retention execution 1 concurrent run per tenant. A throttled call returns `429` with `Retry-After`, creates no effect and never blocks the emergency-call prompt, which does not depend on the API.
 
 | Method | Path | Purpose | Key errors |
 |--------|------|---------|-----------|
@@ -219,7 +230,9 @@ Existing routes (`backend/src/disciplinary`, `backend/src/files`, `backend/src/s
 
 The legacy `DELETE /disciplinary/incidents/:id` and the pass-through create are retired. Fines are never accepted on `/conduct/*`; a financial obligation is a separate finance operation referencing the outcome id.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -235,6 +248,8 @@ Portal (MUI v7): conduct workspace pages for authorised school staff (new pages 
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 New tables (RLS on; `tenant_id` + school-leaf `organization_id` on each; append-only versions unless noted; money `numeric(18,4)` + `currency char(3)`). Names are proposals.
 
@@ -275,7 +290,7 @@ Existing tables to retire or wrap: `behavior_incidents` (single mutable `status`
 | **Performance (p95)** | Report intake under 400 ms; case list (100 rows, granted partitions) under 600 ms; finding issue under 500 ms. Safety triage notification is not performance-optimised at the cost of correctness. |
 | **Phone / data budget** | Native report draft screen and submit payload <= 15 KB without attachments; works on a 2-3 GB RAM Android over 3G; draft save is local and instant; thresholds are profile evidence. |
 | **Scale** | A school of 1,500 learners: tens of cases per term; at most a few hundred records per case; no unbounded queries; retention plans operate in bounded batches. |
-| **Availability / RPO / RTO** | RPO 0 for acknowledged server commits; an unsent device draft is lost with the device (the app states the measured RPO); the safety path (phone call) does not depend on the platform. RTO per backend profile. |
+| **Availability / RPO / RTO** | acknowledged server commits are durable in the primary database; an unsent device draft is lost with the device (the app states the measured RPO); the safety path (phone call) does not depend on the platform. RTO per backend profile. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | **Localisation** | School-local time; notice formats in the learner's language and accessible formats; English first; right-to-left readiness; legal vocabulary per jurisdiction policy version. |
 | **Accessibility** | WCAG 2.2 AA; plain-language notices; alternatives for learners with disabilities as accommodation records. |
 | **Retention** | Per competent retention plan (none invented); holds override; sealing denies ordinary access; backups included in plan results. |
@@ -286,7 +301,7 @@ Existing tables to retire or wrap: `behavior_incidents` (single mutable `status`
 
 - **Logs**: redacted structured logs with operation id, purpose, denial class, hashed case reference; never narratives, names, witness identities or evidence names.
 - **Metrics**: `conduct_protective_measure_review_age_seconds`, `conduct_notice_incomplete_total`, `conduct_access_denied_total{purpose}`, `conduct_appeal_age_seconds`, `conduct_hold_conflict_total`, `conduct_retention_exception_total`, `conduct_offline_draft_unsynced_age_seconds` (client-reported, coarse).
-- **Alerts / SLO**: page the on-call safety authority when a protective measure passes its review-by time; alert on `notice_incomplete` for a scheduled hearing; alert on any conduct response containing a forbidden partition; SLO: 99.9 percent of intake writes acknowledged or refused with a typed reason within 2 s.
+- **Alerts / SLO**: page the on-call safety authority when a protective measure passes its review-by time; ticket when one principal accrues >= 10 `conduct_access_denied_total` within 15 minutes (probe pattern) or any retention run ends with an unexplained copy state; alert on `notice_incomplete` for a scheduled hearing; alert on any conduct response containing a forbidden partition; SLO: 99.9 percent of intake writes acknowledged or refused with a typed reason within 2 s.
 - **Audit**: events above; searchable by authorised auditors only (`BP-AUDIT-SEARCH-001`).
 - **Runbook**: "Measure overdue for review", "Conflicted decision maker discovered", "Evidence custody gap", "Legal hold conflicts with retention plan", "Lost device with unsent draft".
 - **Support tooling**: none with content access; support sees counts and states only.
@@ -422,9 +437,9 @@ Standard gates for every task of this feature: `docker info` first (a dead daemo
 - `disciplinary-hearing-outcome.helper.ts` compare-and-set pattern
 - `files` module (`files.service.ts`, `files-storage-gc.helper.ts`, `path-safety.helper.ts`) for custody and cleanup
 - `security-incidents-write.service.ts` intake pattern
-- Flutter `core/offline/*` and `features/security/screens/incident_save_service.dart`
+- Flutter `apps/flutter/lib/core/offline/*` and `apps/flutter/lib/features/security/screens/incident_save_service.dart`
 
-**Naming and errors.** Registered error codes (`FAIR_PROCESS_INCOMPLETE`, `PURPOSE_REQUIRED`, `CONFLICT_UNDECLARED`, `STAY_ACTIVE`, `POLICY_MISSING`); vocabulary "allegation", "finding", "outcome", "execution", "restoration" used exactly; never "guilty" as a field.
+**Naming and errors.** Error codes registered in the `ErrorCode` enum (`backend/src/common/errors/error-codes.ts`, `DOMAIN.CATEGORY.SPECIFIC` values; none exists for conduct today) before use: `CONDUCT.FAIR_PROCESS.INCOMPLETE`, `CONDUCT.PURPOSE.REQUIRED`, `CONDUCT.CONFLICT.UNDECLARED`, `CONDUCT.CONFLICT.CONFLICTED`, `CONDUCT.STAY.ACTIVE`, `CONDUCT.FINDING.OVERTURNED`, `CONDUCT.POLICY.MISSING`, `CONDUCT.MEASURE.NO_EXPIRY`, `CONDUCT.NOTICE.MISSING`, `CONDUCT.APPEAL.OUT_OF_WINDOW`, `CONDUCT.INTENT.DIFFERENT_BODY` (the short names in API Requirements map one-to-one to these); vocabulary "allegation", "finding", "outcome", "execution", "restoration" used exactly; never "guilty" as a field.
 
 **File-size caps.** Services <= 200 lines, controllers <= 150: new logic in helpers/guards; do not grow `disciplinary.service.ts`; Flutter lib files <= 200 lines.
 
@@ -942,6 +957,8 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 | Waiting on owner decisions | Jurisdiction policy values and legal matrix (LB-08), appeal/safety authorities (LB-07), learner access (LB-04), evidence files (OWNER-FILE-001), offline admission (LB-18 reversal). |
 | Post-launch | Staged by operation (intake first); retention execution and decision support last. |
 
+**Activation blockers from the register (generated).** 19 of the 19 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ---
 
 ## Masterpiece Conformance
@@ -1003,11 +1020,12 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 
 *Critical journeys and SLO signals:* Critical journeys: intake and triage, measure review, hearing/finding, appeal; signals as listed; 99.9 percent of intakes acknowledged or typed-refused within 2 s.
 
-*Observation window:* One full school term after the first intake-enabled profile.
+*Observation window:* 28 days from go-live of the profile that first enables this (the OWNER-OPS-001-ONCALL convention: S3 to S3+28 with paper dual-running for FIRST_SCHOOL_PORTAL_V1); extending it to one full school term after the first intake-enabled profile is an OPEN recommendation for that profile's owner, not an approved value.
 
 *Owned follow-ups:* Learner/guardian portal access, referral authority operation, decision support (if ever), file-backed evidence. Owner: engineering lead with counsel.
 
 *FIXED-NOT-LIVE rule:* nothing in this feature may be reported fixed-but-not-live without a named owner action; the owner actions are: LB-08 jurisdiction policy and legal matrix, safety/appeal authorities (LB-07), learner access (LB-04), evidence files (OWNER-FILE-001).
 
----
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
+---

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** A TVET institution authors immutable competency-unit versions, records independent assessor component outcomes under the exact accreditor rule, keeps every attempt, and shows learners truthful progress where unassessed, missing, pending, conflicted and invalidated evidence are never counted as failure and no award is issued automatically.
 **Graph tasks:** PRODUCT-D1-BPB-TVET-COMPETENCY (spec) · PRODUCT-D2..D5-BPB-TVET-COMPETENCY (implementation)
-**Depends on:** [feature-94](feature-94-workflow-contract.md) (transition contract, identifiers); [feature-96](feature-96-workflow-identity-enrolment.md) (learner enrolment and staff identity); [feature-92](feature-92-tvet-placement.md) (placement outcome as one evidence source); BPA-ACADEMIC-STRUCTURE (programme and accreditor rule versions), BPB-INSTITUTION-MODEL (institution types), BPA-PRINCIPAL-CAPABILITIES (assessor qualification grants).
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [feature-94](feature-94-workflow-contract.md) (transition contract, identifiers); [feature-96](feature-96-workflow-identity-enrolment.md) (learner enrolment and staff identity); [feature-92](feature-92-tvet-placement.md) (placement outcome as one evidence source); BPA-ACADEMIC-STRUCTURE (programme and accreditor rule versions), BPB-INSTITUTION-MODEL (institution types), BPA-PRINCIPAL-CAPABILITIES (assessor qualification grants).
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0610-001` .. `BP-BLUEPRINT-0616-001`, `BP-TERTIARY-COMPETENCY-UNIT-VERSION-001` (derived carriers BP-CAND-0611, BP-CAND-0612; prerequisites `BP-BLUEPRINT-0502-001`, `0498-001`, `0499-001`); BLUEPRINT.md section 22.3 (lines 5622-5688) and section 19; FIRST_SCHOOL_PORTAL_V1 sections 1 and 5 (TVET and competency records out of profile); owner decisions LB-04, LB-07-ACADEMIC pattern (no invented scale/weight/pass mark); ADR-006; `INV-VERIFY-013`.
 
 ---
@@ -117,6 +117,15 @@
 - **FR-015** (`BP-TERTIARY-COMPETENCY-UNIT-VERSION-001`): A unit MAY be authored before programme assembly (an empty permitted catalogue can hold it); programme versions own their exact references to unit versions; creating or revising a definition MUST NOT automatically reclassify earlier learner evidence, which stays bound to its original outcome and rule.
 - **FR-016** (`BP-TERTIARY-COMPETENCY-UNIT-VERSION-001`): Missing provenance, a wrong-school evidence reference, incompatible units, a stale base version or a concurrent supersession MUST be refused or reported as a conflict; replay with the same `intent_id` MUST preserve exactly one version; no universal theory-plus-practical, hours or pass vocabulary is inserted.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0610-001`, `BP-BLUEPRINT-0611-001`, `BP-BLUEPRINT-0612-001`, `BP-BLUEPRINT-0615-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0613-001`, `BP-BLUEPRINT-0614-001`, `BP-BLUEPRINT-0616-001`, `BP-TERTIARY-COMPETENCY-UNIT-VERSION-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -184,19 +193,22 @@ Existing TVET routes are listed with their target change; new names are proposed
 
 | Method | Endpoint | Auth / predicate | DTO and response | Errors, idempotency, limits |
 |--------|----------|------------------|------------------|-----------------------------|
-| `POST` | `/api/v1/tvet/competency-units/:unitKey/versions` (proposed; replaces in-place `PATCH`/`DELETE` of `/tvet/competency-units/:id`) | Curriculum editor grant, leaf-school predicate, rule version authorized | Body: outcomes, evidence, components, optional hours with units, `rule_version_id`, `base_version`, `intent_id`; returns the immutable version | 409 stale base / concurrent supersession; 400 missing provenance; 422 wrong-school reference; idempotent |
-| `GET` | `/api/v1/tvet/competency-units` and `/:id` (existing) | Tenant + leaf-school; catalogue may be empty | Paged (<= 100) versions with state and rule reference | Empty catalogue is a valid answer |
-| `POST` | `/api/v1/tvet/attempts/:attemptId/components` (proposed; replaces `POST /tvet/assessments`) | Qualified, independent assessor for the unit/learner | Body: component key, vocabulary value, evidence refs, `intent_id`; returns immutable ComponentOutcome | 403 `COMPETENCY.ASSESSOR_NOT_INDEPENDENT` / `NOT_QUALIFIED`; 422 component not in rule; no PATCH/DELETE of outcomes |
-| `POST` | `/api/v1/tvet/students/:studentId/units/:unitKey/attempts` (proposed) | Assessor or registrar; policy check | Opens a new attempt under the policy limits with support offer | 409 `COMPETENCY.ATTEMPTS_EXHAUSTED` with appeal route; replay returns same attempt |
-| `POST` | `/api/v1/tvet/accommodations` (proposed) | Accessibility officer / authorized approver | Records approved alternative for learner + unit + rule | Idempotent; approval required before use |
-| `GET` | `/api/v1/tvet/students/:studentId/progress` (existing) | Learner (own), instructor/registrar (scope) | Projection: denominator, rule/source version, counts per state, per-unit rows (paged <= 100), derivation references | Total completeness only on a stable snapshot; no fabricated percentage when denominator is 0 |
-| `GET` | `/api/v1/tvet/students/:studentId/awards/eligibility` (proposed) | Award authority / registrar | Eligibility under the rule version or "no rule" | Read NONE; never issues |
-| `POST` | `/api/v1/tvet/students/:studentId/awards/decisions` (proposed) | Configured award authority | Body: rule version, evidence set, reason, `base_version`, `intent_id` | Idempotent; appeal/correction appends a superseding decision |
+| `POST` | `/tvet/competency-units/:unitKey/versions` (proposed; replaces in-place `PATCH`/`DELETE` of `/tvet/competency-units/:id`) | Curriculum editor grant, leaf-school predicate, rule version authorized | Body: outcomes, evidence, components, optional hours with units, `rule_version_id`, `base_version`, `intent_id`; returns the immutable version | 409 stale base / concurrent supersession; 400 missing provenance; 422 wrong-school reference; idempotent |
+| `GET` | `/tvet/competency-units` and `/:id` (existing) | Tenant + leaf-school; catalogue may be empty | Paged (<= 100) versions with state and rule reference | Empty catalogue is a valid answer |
+| `POST` | `/tvet/attempts/:attemptId/components` (proposed; replaces `POST /tvet/assessments`) | Qualified, independent assessor for the unit/learner | Body: component key, vocabulary value, evidence refs, `intent_id`; returns immutable ComponentOutcome | 403 `COMPETENCY.ASSESSOR_NOT_INDEPENDENT` / `NOT_QUALIFIED`; 422 component not in rule; no PATCH/DELETE of outcomes |
+| `POST` | `/tvet/students/:studentId/units/:unitKey/attempts` (proposed) | Assessor or registrar; policy check | Opens a new attempt under the policy limits with support offer | 409 `COMPETENCY.ATTEMPTS_EXHAUSTED` with appeal route; replay returns same attempt |
+| `POST` | `/tvet/accommodations` (proposed) | Accessibility officer / authorized approver | Records approved alternative for learner + unit + rule | Idempotent; approval required before use |
+| `GET` | `/tvet/students/:studentId/progress` (existing) | Learner (own), instructor/registrar (scope) | Projection: denominator, rule/source version, counts per state, per-unit rows (paged <= 100), derivation references | Total completeness only on a stable snapshot; no fabricated percentage when denominator is 0 |
+| `GET` | `/tvet/students/:studentId/awards/eligibility` (proposed) | Award authority / registrar | Eligibility under the rule version or "no rule" | Read NONE; never issues |
+| `POST` | `/tvet/students/:studentId/awards/decisions` (proposed) | Configured award authority | Body: rule version, evidence set, reason, `base_version`, `intent_id` | Idempotent; appeal/correction appends a superseding decision |
 
 **Current-state delta (verified in the live repo):** `TvetAssessmentsService.createCompetencyAssessment` derives `overall_result` as `competent` only when both `theory_result` and `practical_result` equal `competent` and otherwise `not_yet_competent` (a hard-coded AND; the column also defaults to `not_yet_competent`); assessments can be edited (`PATCH`) and deleted (`DELETE`); `queryCompetencyProgressCounts` partitions units into competent, not-yet-competent and not-assessed using the latest assessment per unit, so pending, missing, conflicted and invalidated states do not exist; `competency_units` carry `theory_hours`/`practical_hours` defaulting to 0 and a required `program_id` (a unit cannot exist before a programme) with a unique `(tenant_id, unit_code)`; `CompetencySummaryPage` shows the unit catalogue only, with no assessment or completion state.
+**Rate limits (provisional per-actor defaults, versioned profile values recalibrated by LB-34 before any TVET profile lists these rows; `429` with `Retry-After`; retries reuse `intent_id` so a throttled request never becomes a second attempt):** unit-version create/supersede 30/min per editor; component outcomes 120/min per assessor; attempt opening 30/min per assessor or registrar; award decisions 30/hour per award authority; progress and eligibility reads 120/min per principal.
 **Error codes (extend registry):** `COMPETENCY.ASSESSOR_NOT_INDEPENDENT`, `COMPETENCY.ASSESSOR_NOT_QUALIFIED`, `COMPETENCY.COMPONENT_NOT_IN_RULE`, `COMPETENCY.ATTEMPTS_EXHAUSTED`, `COMPETENCY.ACCOMMODATION_UNAPPROVED`, `COMPETENCY.RULE_VERSION_STALE`, `COMPETENCY.UNIT_VERSION_CONFLICT`, plus `WORKFLOW.*`.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -208,6 +220,8 @@ Existing TVET routes are listed with their target change; new names are proposed
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 `competency_unit_versions` (new, tenant + leaf-school scoped, immutable): `id`, `tenant_id`, `organization_id`, `unit_key`, `version_no`, `state`, `learning_outcomes jsonb`, `required_evidence jsonb`, `components jsonb`, `hours jsonb null` (explicit units, no default), `rule_version_id`, `base_version`, `supersedes uuid null`, `created_by`, `intent_id`; unique `(tenant_id, organization_id, unit_key, version_no)` and `(tenant_id, intent_id)`; RLS enabled. `competency_units` becomes a stable-key header; its `program_id` NOT NULL is relaxed (expand) and programme references move to `programme_unit_references`.
 `competency_rule_versions` (new, versioned data): vocabulary, components, composition expression (declarative), accommodations, attempt/time/cost/safety limits, appeal policy, award rule; append-only.
@@ -233,7 +247,7 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 
 - **Latency/budgets:** progress and unit lists <= 100 rows per page with targets measured on a 2-3 GB RAM Android phone over 3G (read-only) and on desktop for assessment entry; the derivation is a pure in-memory evaluation of a declarative rule over a bounded component set.
 - **Scale:** programmes typically 10-60 units, cohorts of hundreds; progress aggregates are computed in the database without row caps (the existing 200-row truncation defect class must not return); projection rebuild is a lease-fenced job (feature 95).
-- **Availability / RPO-RTO:** server holds every acknowledged outcome; derivation is deterministic and re-runnable; targets per OWNER-OPS-001 as targets only.
+- **Availability / RPO-RTO:** server holds every acknowledged outcome; derivation is deterministic and re-runnable; targets per OWNER-OPS-001 as targets only. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - **Localisation:** vocabulary, labels and units come from the rule version and locale; assessment dates in the institution timezone; names with long and non-Latin forms; no hard-coded English vocabulary in persisted data.
 - **Accessibility:** WCAG 2.2 AA; **Retention:** outcomes, attempts and decisions are academic records retained per accreditor and LB-08 matrix and never deleted by unit supersession.
 
@@ -242,7 +256,7 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 ## Observability & Operations
 
 - **Logs/metrics:** `competency_outcome_total{component,vocabulary}`, `competency_state_gauge{state}`, `competency_derivation_total{rule_version}`, `competency_independence_violation_total`, `competency_attempts_exhausted_total`, `competency_conflicted_open`; no learner names or free text in logs.
-- **Alerts:** conflicted evidence older than the declared bound, a derivation without a rule version (must be zero), projection drift versus a rebuild check, rising invalidated counts after an assessor qualification change.
+- **Alerts:** conflicted evidence older than the declared bound (the bound is a competency-rule value; until the institution supplies it the provisional default is 10 school days, OPEN question 3), a derivation without a rule version (must be zero), projection drift versus a rebuild check, rising invalidated counts after an assessor qualification change.
 - **Audit:** written in the same transaction as each fact; **Runbooks:** assessor found unqualified, rule version correction (re-adjudication), projection rebuild, accommodation dispute.
 - **Support tooling:** registrar view of conflicted/invalidated items; operator sees control-plane counts only.
 
@@ -262,7 +276,6 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 | Evidence file unavailable (scanner or storage outage) | Evidence reference unresolved | Evidence shows Awaiting verification | Component stays pending; no outcome recorded without its required evidence |
 | Revoked authority mid-flow | Authority re-check at commit | Denied generic | No write; audit denial |
 
-
 ---
 
 ## Rollout, Migration & Feature Flags
@@ -280,6 +293,7 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 - **Upstream:** programme/accreditor rule data (BPA-ACADEMIC-STRUCTURE), assessor qualification grants (BPA-PRINCIPAL-CAPABILITIES), evidence file lifecycle (BPB-API-FILE-ISSUANCE). **Downstream:** placement outcome (feature 92), transcript/standing (feature 90), award/certificate issuance features.
 - **Risk: rule expressiveness** - mitigated by a declarative composition language with tests across accreditor fixtures (including practical-only). **Risk: misuse of the unassessed state to hide failure** - mitigated by reporting all states and reasons. **Risk: data migration mislabels history** - mitigated by flagging legacy rows unverified.
 - **OPEN question 1:** which accreditor(s), vocabulary and attempt/cost/safety policy apply to the first TVET institution - owner: institution + accreditor; decision id none yet (proposed OWNER-TVET-001; TVET is outside the controlled release per LB-04).
+- **OPEN question 3:** the maximum age of an unresolved `conflicted` component before it alerts the registrar - owner: institution/accreditor via the competency rule version (proposed OWNER-TVET-001). Recommended default: 10 school days in the institution calendar, recorded as a rule value, never a code constant.
 - **OPEN question 2:** who may be an independent assessor for small institutions (no second qualified person) - owner: institution/accreditor; decision id OWNER-GRANT-001 pattern (roles decided for school staff only; TVET assessor grants undecided).
 
 - **OPEN question (write boundary):** the declared D3-D5 write ceilings of this feature cover only `backend/src/assessments`, `backend/src/tvet` and ten `apps/portal/src` files, plus the D2/D5 spec files named in `new_paths`. No task in `PRODUCT_DEVELOPMENT_TASKS.json` or `PRODUCT_TASK_BOUNDARIES.json` lists `supabase/migrations/**` or `backend/prisma/schema.prisma`, and generated contract files are tracked separately (`GENERATED_CONTRACT_PATHS.json`). The tables, columns and routes proposed in this spec (relaxed `competency_units.program_id`, programme unit references, rule versions, attempt and outcome records) therefore cannot be delivered inside the current boundary. Before D3 starts the engineering lead must either widen the ceiling or add a migration task for this feature, or reduce the data model to what the ceiling permits. Owner: engineering lead (graph lane); no owner-decision id exists (this is a boundary revision, not a queue item).
@@ -299,7 +313,6 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 | Security | wrong tenant / school / resource, stale or revoked authority, role-label-only claims, replay with changed payload, PII-in-logs scan | negative cases inside the D3/D4/D5 specs | `INV-AUTHZ-*` and `INV-VERIFY-*` clauses; semgrep ratchet |
 
 **Mandatory gates before any "fixed" claim:** `docker info` first (a dead daemon gives a false green), then `node scripts/canonical-backend-verification.mjs run` and, immediately before reporting, `node scripts/canonical-backend-verification.mjs check`; `bash scripts/ci-local-gates.sh` (includes the `tsc` gate, which matters because ts-jest is transpile-only); lint with zero warnings; god-file caps (service <= 200, controller <= 150, portal src <= 300, flutter lib <= 200 lines); `bash scripts/semgrep-invariants-ratchet.sh` (count may not exceed `.semgrep-baseline`); `node scripts/check-migration-only-ddl.mjs` for migrations; the mutation proof (revert, watch fail, restore, watch pass) is the conformance proof for each controlling guard.
-
 
 ---
 
@@ -345,7 +358,7 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 - **Microcopy rules:** plain language, say what happened and what to do next, no internal ids or stack text, no blame; error text maps from the registered error code; destructive actions state their consequence before confirm.
 - **Localisation / RTL:** strings externalised; English only in FIRST_SCHOOL_PORTAL_V1; layout uses logical properties so right-to-left scripts and long, multi-part names do not break; dates, numbers and currency formatted per locale from exact values.
 - **Responsive / low bandwidth:** works at phone width with a 16px gutter and no horizontal page scroll; lists paged (<= 100); no large images; skeletons instead of spinners that block; data cost per screen measured on the reference constrained network.
-- **WCAG 2.2 AA checks and how tested:** keyboard-only path through every action (Playwright/Vitest user-event), visible focus, focus return after dialogs, programmatic names and roles for icon buttons, status/error announced via live regions, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 24px (44px on native), no motion-only cues; automated axe pass in the component tests plus a manual screen-reader pass recorded in the PR.
+- **WCAG 2.2 AA checks and how tested:** keyboard-only path through every action (Playwright/Vitest user-event), visible focus, focus return after dialogs, programmatic names and roles for icon buttons, status/error announced via live regions, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), no motion-only cues; automated axe pass in the component tests plus a manual screen-reader pass recorded in the PR.
 
 ---
 
@@ -399,7 +412,6 @@ BLUEPRINT.md section 22.3 (TVET Competency Assessment, lines 5622-5688) and sect
 | BR-06 | 5683-5687: award eligibility "may require all named competencies" | No award rule or decision model exists in the TVET module | Resolved: eligibility is evaluated from a rule version; "no rule" is a valid result (FR-012). |
 | BR-07 | 5642-5654 vs release profile section 5: competency records not collected in V1 | FIRST_SCHOOL_PORTAL_V1 excludes TVET and competency records | Resolved by scoping: disabled and absent in the controlled release. OPEN for a TVET release profile. Existing decision: LB-04 (the first-school cohort excludes TVET, so nothing is enabled); a TVET profile needs a successor decision, proposed as OWNER-TVET-001 and not yet in the owner queue. |
 | BR-08 | Unit row: "A unit may be authored before programme assembly" | `competency_units.program_id` is NOT NULL (a unit needs a programme) | Resolved in the data model: relax `program_id`, move to `programme_unit_references`. |
-
 
 ---
 
@@ -592,7 +604,7 @@ Run the canonical backend verification (`docker info` first, then `node scripts/
 Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint Reconciliation stays unimplemented (the operation stays absent or denied at the server) until its decision id is DECIDED.
 ```
 
-**Reference updates for this feature:** `features/reference/api.md` (unit-version, attempt, component, progress, award routes and error codes), `features/reference/data-model.md` (rule, unit-version, attempt, outcome, projection, accommodation, decision tables), `features/reference/behavior.md` (distinct evidence states, rule-driven derivation, no automatic award).
+**Reference updates for this feature:** `backend/openapi.json` regenerated through the pinned scripts (unit-version, attempt, component, progress, award routes and registered error codes); the migrations under `supabase/migrations/` and `backend/prisma/schema.prisma` once the write-boundary OPEN item is closed (rule, unit-version, attempt, outcome, projection, accommodation, decision tables); `docs/architecture/RBAC.md` (curriculum-editor, assessor, accessibility-approver and award-authority capabilities) and `docs/architecture/ROUTE_CLASSIFICATION.md` (TVET routes). There is no `features/reference/` directory in the repository; a living behaviour note (distinct evidence states, rule-driven derivation, no automatic award) is kept in this file, not in a separate reference file.
 
 ---
 
@@ -628,6 +640,7 @@ Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint R
 - Waiting on owner decisions: a TVET release profile and institution, accreditor rule versions and vocabulary, assessor grant model, ADR-007 acceptance for signed enablement; proposed decision id OWNER-TVET-001.
 - Post-launch / full-scope: rule engine, units/versions, attempts, projection, awards, native read-only progress view.
 
+**Activation blockers from the register (generated).** 8 of the 8 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -683,3 +696,5 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 - Define the assessor grant model and independence exceptions for small institutions - owner: institution + product (OWNER-GRANT-001 successor).
 - Decide evidence file policy for assessment evidence - owner: product + security (OWNER-FILE-001 successor).
 - Sign PROFILE-R1/R2 and, after ADR-007 acceptance, the release trust decisions for any profile enabling these rows - owner: accountable owner.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

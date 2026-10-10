@@ -212,5 +212,12 @@
    }
   ]
  },
- "new_paths": {}
+ "new_paths": {
+  "PRODUCT-D2-BPA-CLINICAL": [
+   "backend/src/common/graph-clinical-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-CLINICAL": [
+   "backend/src/common/graph-clinical-acceptance.spec.ts"
+  ]
+ }
 }

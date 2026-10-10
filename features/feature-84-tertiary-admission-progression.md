@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Keep tertiary admission, enrolment, progression, standing, deferral, award and graduation as separate, auditable, policy-bound transitions: human conflict-checked admission decisions over exact qualification evidence, bounded waitlist offers, non-secret admission identifiers allocated only after enrolment, appealable standing and deferral decisions, and distinct award, ceremony, certificate and alumni-invitation states, with no example threshold, band or duration ever acting as a rule.
 **Graph tasks:** PRODUCT-D1-BPB-TERTIARY-ADMISSION-PROGRESSION (spec) · PRODUCT-D2..D5-BPB-TERTIARY-ADMISSION-PROGRESSION (implementation)
-**Depends on:** Feature 87 (examination) supplies result and award sources; feature 88 (registration) supplies programme and period versions. Graph prerequisites below cover admissions, auth ceremonies, domain persistence, learner membership and record boundaries. Graph prerequisites (other feature lanes): `PRODUCT-D3-BPA-ADMISSIONS`, `PRODUCT-D3-BPA-AUTH-CEREMONIES`, `PRODUCT-D3-BPA-DOMAIN-PERSISTENCE`, `PRODUCT-D3-BPA-LEARNER-MEMBERSHIP`, `PRODUCT-D3-BPA-RECORD-BOUNDARIES`.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-04](feature-04-admissions.md) `PRODUCT-D3-BPA-ADMISSIONS` (before this feature's D4/D5); [feature-05](feature-05-auth-ceremonies.md) `PRODUCT-D3-BPA-AUTH-CEREMONIES` (before this feature's D4/D5); [feature-14](feature-14-domain-persistence.md) `PRODUCT-D3-BPA-DOMAIN-PERSISTENCE` (before this feature's D4/D5); [feature-22](feature-22-learner-membership.md) `PRODUCT-D3-BPA-LEARNER-MEMBERSHIP` (before this feature's D4/D5); [feature-31](feature-31-record-boundaries.md) `PRODUCT-D3-BPA-RECORD-BOUNDARIES` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): Feature 87 (examination) supplies result and award sources; feature 88 (registration) supplies programme and period versions. Graph prerequisites below cover admissions, auth ceremonies, domain persistence, learner membership and record boundaries. Graph prerequisites (other feature lanes): `PRODUCT-D3-BPA-ADMISSIONS`, `PRODUCT-D3-BPA-AUTH-CEREMONIES`, `PRODUCT-D3-BPA-DOMAIN-PERSISTENCE`, `PRODUCT-D3-BPA-LEARNER-MEMBERSHIP`, `PRODUCT-D3-BPA-RECORD-BOUNDARIES`.
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0544-001`, `0546-001` (+ `-EQUIVALENCY`, `-INQUIRY`, `-WAITLIST`), `0547-001`, `0550-001`, `0551-001`, `0553-001`, `0554-001`, `0555-001` (+ `-ALUMNI-INVITE`, `-CEREMONY`, `-CEREMONY-ATTENDANCE`, `-CERTIFICATE`), `0556-001`; BLUEPRINT.md chapter 20 (sections Application Process, Year Advancement, Requirements Checking, Deferral Process); BP-TERTIARY-DECISION-CATALOGUE-BOUNDARIES-001; ADR-006, ADR-007; INV-AUTHZ-021, INV-AUTHZ-023, INV-CONC-002, INV-TIME-001, INV-TIME-006; owner decisions LB-04 (institution type), LB-07 (school policy values), LB-08; release profile FIRST_SCHOOL_PORTAL_V1 sections 1 and 3 (list C row `BP-PROGRESSION-*`)
 
 ---
@@ -128,6 +128,15 @@
 - **FR-016** (`BP-BLUEPRINT-0555-CERTIFICATE-001`; atomic requirement; full-scope proposal, outside the pilot subset): A separately authorised issuer MUST sign and issue exact content-addressed certificate bytes from the authoritative award version with verification, correction and revocation lineage; a retry after response loss MUST return the same original bytes and issuer evidence; correcting the award source MUST create a linked superseding issue; a ceremony registration or a scanned seal MUST NOT issue a certificate.
 - **FR-017** (`BP-BLUEPRINT-0556-001`; control prerequisite; full-scope proposal, outside the pilot subset): Deferral and reinstatement MUST be decided by a current, conflict-checked decision capability (a title or mutable status MUST NOT issue the decision) recording reason, effective interval, academic, fee and access consequences, accessible notice, appeal and immutable provenance; reinstatement MUST revalidate current programme availability, prerequisites and changed rules instead of toggling a status.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0544-001`, `BP-BLUEPRINT-0546-001`, `BP-BLUEPRINT-0547-001`, `BP-BLUEPRINT-0555-001`, `BP-BLUEPRINT-0556-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0546-EQUIVALENCY-001`, `BP-BLUEPRINT-0546-INQUIRY-001`, `BP-BLUEPRINT-0546-WAITLIST-001`, `BP-BLUEPRINT-0550-001`, `BP-BLUEPRINT-0551-001`, `BP-BLUEPRINT-0553-001`, `BP-BLUEPRINT-0554-001`, `BP-BLUEPRINT-0555-ALUMNI-INVITE-001`, `BP-BLUEPRINT-0555-CEREMONY-001`, `BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-001`, `BP-BLUEPRINT-0555-CERTIFICATE-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -175,7 +184,7 @@
 | Rule | Requirement |
 |------|-------------|
 | **Authorization leaf** | A tertiary institution is one ADR-006 school leaf: `organizations.type` stays `school` with exactly one same-tenant `schools` profile; faculty, department, programme, course, section and cohort are data inside that leaf, never new authorization leaf types. |
-| **Predicates** | Every backend query and mutation carries explicit `tenant_id` AND the leaf `school_id` AND the resource id (INV-TENANCY-001, INV-TENANCY-002, INV-TENANCY-004). Prisma uses `service_role` and bypasses RLS, so RLS can never repair an unscoped query. |
+| **Predicates** | Every backend query and mutation carries explicit `tenant_id` AND the ADR-006 leaf `organization_id` AND the resource id (INV-TENANCY-001, INV-TENANCY-002, INV-TENANCY-004). Prisma uses `service_role` and bypasses RLS, so RLS can never repair an unscoped query. |
 | **Current table gap** | The existing `university_*` exam tables, `course_offerings`, `course_enrollments` and `student_course_enrollments` carry `tenant_id` only. The existing `POST /university/course-offerings` states that offerings have no school key and require tenant-wide authority. This feature adds the school key and composite same-leaf foreign keys through migration; until then those operations stay disabled. |
 | **Who may act** | Capability and relationship, not title: a department title, role rank (INV-AUTHZ-001) or a rendered screen never authorises a transition. Each operation names its capability owner (INV-AUTHZ-011) and is absent from the release manifest until admitted (INV-AUTHZ-028). |
 | **Conflict of interest** | Reviewers, graders, invigilators and approvers are conflict-checked against the exact learner or subject at decision time; a conflicted actor is refused and the refusal is audited. |
@@ -224,11 +233,13 @@ All operations are NestJS operations under the school-leaf scope; none exists in
 | Ceremony register / attendance / invite | `/tertiary/ceremonies/:id/registrations`, `/attendance`, `/tertiary/alumni-invitations` | Audience, interval and capacity policy; operator capability; idempotent |
 | Certificate issue / verify / revoke | `POST /tertiary/certificates`, `GET /tertiary/certificates/:hash/verification` | Issuer capability; content-addressed; verification is public-minimum |
 
-Errors: typed codes `POLICY_MISSING` (names the policy), `CONFLICT_OF_INTEREST`, `OFFER_EXPIRED`, `STATE_CONFLICT` (409 stale `baseVersion`), `IDEMPOTENCY_CONFLICT` (409 same key different payload), `NOT_AUTHORISED` (404 or 403 per resource opacity). Throttling: public inquiry and verification are rate limited per source; applicant submission per principal. All mutations require `Idempotency-Key`; all lists paginate with cursor and `limit <= 100`.
+Errors: typed codes `POLICY_MISSING` (names the policy), `CONFLICT_OF_INTEREST`, `OFFER_EXPIRED`, `STATE_CONFLICT` (409 stale `baseVersion`), `IDEMPOTENCY_CONFLICT` (409 same key different payload), `NOT_AUTHORISED` (404 or 403 per resource opacity). Throttling (SECURITY_SPEC 1.2; named `@Throttle` per route, counters in the shared `PostgresThrottlerStorage`, fail closed when the store is unavailable): public inquiry 60 per minute and public certificate verification 30 per minute per normalised trusted-proxy address, with a global verification ceiling of 1,000 per hour; applicant submission and offer response 5 per minute per verified principal; staff decision routes 30 per minute per principal. Values are provisional until the enabling profile records its measurement (OPEN in Dependencies, Risks & Open Questions). Over-limit answers 429 with `Retry-After` and the same body shape for known and unknown certificate hashes. All mutations require `Idempotency-Key`; all lists paginate with cursor and `limit <= 100`.
 
 **Policy functions (D2 helper, pure):** `policyForTransition(transition, profile)`, `admissionDecisionAllowed(decision, reviewer, evidence)`, `equivalencyValid(evidence, rule)`, `inquiryVisible(offering, audience, now)`, `waitlistOfferCount(position, policy)`, `admissionIdentifierAllowed(enrolment, format)`, `standingDecisionAllowed(rule, evidence)`, `deferralVisibility(status, viewer)`, `clearanceMayRestrict(policy)`, `classifyAward(scores, scaleVersion)`, `certificateVerifies(certificate, award, issuer)`.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -250,14 +261,16 @@ Portal (MUI v7) staff screens under `/portal/tertiary/admissions`, `/progression
 
 ## Data Model Requirements
 
-Release 1 adds no table. Enabling this lane requires migrations in `supabase/migrations/` (reversible, RLS enabled, `tenant_id` AND `school_id` on every transactional table, composite same-leaf foreign keys):
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
+Release 1 adds no table. Enabling this lane requires migrations in `supabase/migrations/` (reversible, RLS enabled, `tenant_id` AND `organization_id` on every transactional table, composite same-leaf foreign keys):
 
 | Table | Key rules |
 |-------|-----------|
-| `tertiary_admission_cases`, `tertiary_admission_decisions` | `(tenant_id, school_id)`; decisions append-only with `base_version`; unique `(case_id, idempotency_key)` |
+| `tertiary_admission_cases`, `tertiary_admission_decisions` | `(tenant_id, organization_id)`; decisions append-only with `base_version`; unique `(case_id, idempotency_key)` |
 | `tertiary_equivalency_decisions` | `supersedes_id`; immutable; evidence versions referenced by hash |
 | `tertiary_waitlist_positions`, `tertiary_waitlist_offers` | unique partial index guaranteeing at most one current offer per released place |
-| `tertiary_admission_sequences` | per `(school_id, format_version)` atomic sequence; allocation function runs inside the enrolment transaction |
+| `tertiary_admission_sequences` | per `(organization_id, format_version)` atomic sequence; allocation function runs inside the enrolment transaction |
 | `tertiary_progression_decisions`, `tertiary_deferrals` | rule/policy version columns; protected reason in a separate restricted table |
 | `tertiary_clearances` | independent of results; no foreign key that can cascade to an award |
 | `tertiary_awards` | immutable completion transition; authoritative `awarded_on` date (school-local) plus `timestamptz` instant |
@@ -288,7 +301,7 @@ Constraints: dates `@db.Date` only for school-local calendar facts, instants `ti
 | Latency | Queue list p95 <= 600 ms for 50 rows; decision write p95 <= 800 ms; certificate verification p95 <= 300 ms; waitlist offer creation p95 <= 500 ms under 50-way contention. |
 | Data budget | Reviewer packets reference documents by capability link, not inline; list pages <= 100 rows and <= 150 KB. |
 | Scale | Per institution: up to 20,000 applications per intake, 5,000 enrolments, 100 concurrent reviewers; identifiers sequence supports 10 million values. |
-| Availability, RPO, RTO | Decisions and awards are authoritative records: RPO per OWNER-OPS-001 planning value; certificate verification degrades to "temporarily unavailable", never "valid" on failure. |
+| Availability, RPO, RTO | Decisions and awards are authoritative records: RPO per OWNER-OPS-001 planning value; certificate verification degrades to "temporarily unavailable", never "valid" on failure. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Notices, certificate text and criteria in the institution's enabled locales only (none is claimed by this spec); multi-script names, long names and RTL must render; school-local dates and calendars (including non-Gregorian display) from the profile. |
 | Accessibility | WCAG 2.2 AA; screen-reader order for the packet; notices available as accessible documents. |
 | Retention | Per legal matrix; no default numbers. |
@@ -300,7 +313,7 @@ Constraints: dates `@db.Date` only for school-local calendar facts, instants `ti
 - **Plan-declared production signals (SOURCE-BP-CAND-0544 to -0556):** `qualification_unresolved`, `offer_expired`, `progression_review_age`, `award_source_changed`.
 - **Logs:** request id, route template, status, duration, release SHA, opaque ids; never applicant names, evidence content or reasons.
 - **Metrics (bounded labels):** `admission_cases_open{status}`, `admission_decision_age_seconds`, `offers_expired_total`, `waitlist_offer_conflicts_total`, `admission_identifier_allocation_retries_total`, `progression_policy_missing_total{policy}`, `certificate_verification_total{result}`, `clearance_restrictions_active`.
-- **Alerts:** decisions older than the profile review age, `policy_missing` spikes, identifier allocation failure, certificate verification failure rate, award source change after certificate issue.
+- **Alerts:** any identifier allocation failure and any award source change after certificate issue page at the first occurrence; decisions older than the profile review age raise a ticket (the profile supplies the age; with none supplied the transition is refused as `POLICY_MISSING`, never defaulted); `progression_policy_missing_total` above 0 in production raises a ticket; certificate verification `result=invalid` above 5 percent of verifications over 1 hour raises a ticket (provisional, replaced by the enabling profile's measured threshold).
 - **Audit search:** by case, decision, certificate hash and actor (`BP-AUDIT-SEARCH-001`).
 - **Runbooks:** reopen a decision with a linked correction, supersede a certificate, release or expire a waitlist offer, recover a failed identifier allocation.
 - **Support tooling:** read-only case timeline for authorised staff; no direct row edits.
@@ -346,6 +359,7 @@ Constraints: dates `@db.Date` only for school-local calendar facts, instants `ti
 | Risk | Example thresholds leaking into code | Policy functions take a profile object; tests assert no literal 2.0, 75 or 2-year constants. |
 | Open question | Is any tertiary profile planned? | Owner, LB-04 (reversal rule), post-launch. |
 | Open question | Country qualification and grading authorities | Owner and counsel; blocks any tertiary enablement. |
+| Open question | OPEN: provisional throttle and alert values in API Requirements and Observability | Technical owner with the operations owner, due before any tertiary profile is approved; recommended default: keep the stated values and lower, never raise, after measurement. |
 
 ---
 
@@ -440,7 +454,7 @@ Constraints: dates `@db.Date` only for school-local calendar facts, instants `ti
 - **Copy and microcopy:** plain language at roughly grade 8, active voice, errors say what happened and what to do next ("Reload to see the latest version"), never blame the user, never expose codes or identifiers; destructive actions name the effect and require a typed confirmation where the invariants say so.
 - **Localisation and RTL readiness:** all strings are message keys with ICU plural and date formats; layouts use logical properties (start/end) so RTL scripts work; English is the only enabled locale at release 1 (OWNER-UX-001) and others are candidates, not claims; school-local dates, times and currency formats come from the tenant profile.
 - **Responsive and low bandwidth:** layouts reflow from 360 px; no horizontal page scroll; lists paginate; images are optional; no auto-refresh faster than 60 s; works on a 2-3 GB RAM Android phone over 3G within the data budget.
-- **WCAG 2.2 AA:** keyboard operation and visible focus, screen-reader names and landmarks, `aria-live` for async results, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 24 px (target 44 px), status never by colour alone, reduced-motion respected. Tested with automated axe checks in Vitest/Playwright and a manual keyboard and screen-reader pass recorded as release evidence.
+- **WCAG 2.2 AA:** keyboard operation and visible focus, screen-reader names and landmarks, `aria-live` for async results, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), status never by colour alone, reduced-motion respected. Tested with automated axe checks in Vitest/Playwright and a manual keyboard and screen-reader pass recorded as release evidence.
 
 **Feature-specific:**
 - Decision notices state outcome, reason in plain language, what to do next and how to appeal, without disclosing other applicants or protected evidence.
@@ -848,6 +862,8 @@ Complete the Definition of Done. Do not implement behaviour that is not in this 
 
 Allowed claim: none. No tertiary availability, readiness or compliance claim follows from this document.
 
+**Activation blockers from the register (generated).** 16 of the 16 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ---
 
 ## Masterpiece Conformance
@@ -903,3 +919,5 @@ A disabled profile row, release guard or kill switch contains current risk but i
 - Owner: decide whether and when a tertiary institution profile is planned (LB-04 reversal).
 - Engineering: add school key migration for tenant-only tertiary tables before any enablement; replace client-supplied admission numbers.
 - Counsel: legal matrix for applicant and learner data.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

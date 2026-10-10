@@ -241,6 +241,12 @@
   "PRODUCT-D4-BPA-BOARDING": [
    "apps/portal/src/pages/boarding/BoardingDashboard.test.tsx",
    "apps/portal/src/pages/boarding/DormitoryManagement.test.tsx"
+  ],
+  "PRODUCT-D2-BPA-BOARDING": [
+   "backend/src/common/graph-boarding-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-BOARDING": [
+   "backend/src/common/graph-boarding-acceptance.spec.ts"
   ]
  }
 }

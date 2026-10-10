@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** NestJS alone owns delegated-provider OAuth state, PKCE, callbacks and tokens, the quarantine-to-usable storage lifecycle and the retained Edge Function boundary, and no provider is advertised or enabled because its name, SDK, secret placeholder or sandbox result exists
 **Graph tasks:** PRODUCT-D1-BPB-PROVIDER-CUSTODY (spec) · PRODUCT-D2..D5-BPB-PROVIDER-CUSTODY (implementation)
-**Depends on:** graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; PRODUCT-D3-BPA-DURABLE-PROCESS (before D4/D5); follow-on features [75 Provider money, messages and identity](feature-75-provider-money-messages-identity.md), [76 Provider webhook delivery](feature-76-provider-webhook-delivery.md) and [74 Provider data exchange](feature-74-provider-data-exchange.md) consume this feature's custody decision
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 01, 02, 05, 14, 15, 18, 19, 21, 30, 31, 36, 37, 39, 42, 52. Functional context (informative, not graph edges): graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; PRODUCT-D3-BPA-DURABLE-PROCESS (before D4/D5); follow-on features [75 Provider money, messages and identity](feature-75-provider-money-messages-identity.md), [76 Provider webhook delivery](feature-76-provider-webhook-delivery.md) and [74 Provider data exchange](feature-74-provider-data-exchange.md) consume this feature's custody decision
 **Related:** BP-BLUEPRINT-0444-001, BP-BLUEPRINT-0445-001, BP-BLUEPRINT-0446-001, BP-BLUEPRINT-0447-001, BP-INT-PROVIDER-001, BP-GATE-AC-001; CLAUDE.md rules 3, 4, 8, 9; ADR-005 (web session BFF), ADR-006, ADR-007 (proposed release authority); INV-SEC-004, INV-SEC-005, INV-CONC-003, INV-CONC-005, INV-STORAGE-001, INV-STORAGE-003, INV-CONTRACT-012, INV-AUTHZ-028, INV-TRUTH-027; OWNER-PROVIDER-001, OWNER-FILE-001; PROPOSED clause `INV-SEC-023` (reserved, not yet canonical)
 
 ---
@@ -96,6 +96,16 @@
 - **FR-020** (BP-INT-PROVIDER-001): A change of account, currency, signing key or API version MUST invalidate that operation's decision and its dependent evidence until the exact matrix is revalidated (BP-BLUEPRINT-0442-AC-001).
 - **FR-021** (BP-INT-PROVIDER-001): A sandbox PASS, installed SDK or secret placeholder MUST NOT yield a production `ENABLED` status or effect; no operation MAY claim production `ENABLED` while ADR-007 is proposed and its release-manifest enforcer is absent (BP-BLUEPRINT-0443-R01-AC-001).
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0444-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0445-001`, `BP-BLUEPRINT-0446-001`, `BP-BLUEPRINT-0447-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-INT-PROVIDER-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+
 ---
 
 ## Assumptions
@@ -174,7 +184,9 @@ The OAuth start record, provider tokens, provider-decision rows and file lifecyc
 
 All new operations need a validated class-validator DTO, Swagger decorators, a regenerated `backend/openapi.json` and regenerated TypeScript and Dart projections. List endpoints page at 100 or fewer. OAuth start is rate limited per principal and tenant. Start and callback are not idempotent replays: a repeated callback with a consumed state returns the same typed refusal. Mutations carry the declared durable idempotency contract. Error codes: `OAUTH_STATE_INVALID` (400, identity-opaque), `PROVIDER_OPERATION_NOT_ADMITTED` (403), `PROVIDER_EVIDENCE_STALE` (409), `FILE_NOT_USABLE` (409), `FILE_NOT_FOUND` (404). Authorization predicate: tenant plus school plus principal plus catalogue operation, evaluated server-side on every call.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -196,14 +208,16 @@ Shows `Uploading`, `Awaiting safety check`, `Usable`, `Rejected`; an attachment 
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Changes are migrations only (`supabase/migrations/YYYYMMDDHHMMSS_description.sql`), RLS enabled, `tenant_id` on every tenant-scoped table, reversible, and independent of hand-edited generated files.
 
 | Table | Key columns | Rules |
 |-------|-------------|-------|
-| `integration_oauth_starts` | `id`, `tenant_id`, `school_id`, `principal_id`, `provider`, `purpose`, `redirect_hash`, `state_hash`, `pkce_ref`, `browser_binding_hash`, `expires_at`, `consumed_at` | Unique `state_hash`; consume is a single conditional update; short TTL; purged after expiry |
+| `integration_oauth_starts` | `id`, `tenant_id`, `organization_id` (ADR-006 leaf scope, nullable only for a tenant-level integration; never a legacy `school_id` column), `principal_id`, `provider`, `purpose`, `redirect_hash`, `state_hash`, `pkce_ref`, `browser_binding_hash`, `expires_at`, `consumed_at` | Unique `state_hash`; consume is a single conditional update; short TTL; purged after expiry |
 | `integration_provider_decisions` | `id`, `tenant_id` (null only for control-plane catalogue class), `catalogue_operation_id`, `provider`, `product_version`, `country`, `currency`, `account_ref`, `environment`, `evidence_digest`, `valid_from`, `valid_to`, `status` | Closed status vocabulary; revalidation supersedes, never edits; a CHECK or trigger rejects a currency or account that differs from the operation's catalogue row |
 | `integrations` (existing) | add `decision_id`, `token_version` | Tokens remain encrypted; column-level reads exclude secret columns |
-| `file_upload_intents` (referenced by tests as pending) | `id`, `tenant_id`, `user_id`, `path`, `expected_hash`, `consumed_at` | Must be deployed before the quarantine lifecycle is claimed (INV-CONTRACT-008) |
+| `file_upload_intents` (owned by feature 54, BPB-API-FILE-ISSUANCE; referenced by tests as pending) | `id`, `tenant_id`, `user_id`, `path`, `expected_hash`, `consumed_at` | Must be deployed before the quarantine lifecycle is claimed (INV-CONTRACT-008) |
 | `files` (existing) | add `lifecycle_state`, `confirmed_hash`, `promoted_version` | State machine `RESERVED, QUARANTINED, USABLE, REJECTED`; transitions are separately authorized |
 
 ---
@@ -227,7 +241,7 @@ Thresholds below are proposed starting budgets. Per CLAUDE.md rule 7 the version
 - **Latency (server, p95)**: OAuth start 500 ms; callback verification excluding the provider call 300 ms; integration list 400 ms; file reservation 500 ms; file confirmation 1 s plus storage listing; provider connection test bounded by a 5 s provider timeout.
 - **Data budget**: the integrations settings screen loads at most one paged list of 100 or fewer rows and under 50 KB of JSON; no screen polls faster than every 30 s.
 - **Scale**: one tenant and one leaf school in V1, up to 150 staff, at most 20 integration rows per tenant, at most 1,500 active enrolments sharing the file service; design for 10 concurrent OAuth ceremonies per tenant and atomic single-use consume under concurrent callbacks.
-- **Availability and RPO/RTO**: backend on Vercel; every acknowledged start record, decision and file transition is durable in PostgreSQL (RPO equals the database backup contract, LB-32); a restart loses no acknowledged state; RTO equals the platform redeploy time. A provider outage degrades only that integration.
+- **Availability and RPO/RTO**: backend on Vercel; every acknowledged start record, decision and file transition is durable in PostgreSQL (RPO equals the database backup contract, LB-32); a restart loses no acknowledged state; RTO equals the platform redeploy time. A provider outage degrades only that integration. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - **Localisation**: English only in V1 (OWNER-UX-001); error codes and statuses are language-neutral and rendered through message catalogues so other scripts can be added; timestamps use the school timezone; currency and amounts in a provider decision are exact minor units with an explicit ISO currency per INV-MONEY-006.
 - **Accessibility**: WCAG 2.2 AA on every screen listed above; status never conveyed by colour alone.
 - **Retention**: OAuth start records are purged 24 hours after expiry; tokens are deleted on disconnect; provider decision rows and audit facts follow the LB-08 legal matrix; deleted file bytes follow the recoverable-delete-then-reap retention already implemented, with values set by LB-08.
@@ -237,7 +251,7 @@ Thresholds below are proposed starting budgets. Per CLAUDE.md rule 7 the version
 - **Logs**: structured, redacted JSON with correlation id, tenant id, school id, operation id and outcome; never tokens, codes, `state`, secrets or file names (INV-SEC-005). Authorization denials log the reason class, not protected identifiers.
 - **Metrics**: `integration_oauth_start_total`, `integration_oauth_refused_total` by reason (`consumed`, `expired`, `principal`, `browser`, `redirect`), `integration_decision_invalidated_total`, `provider_operation_denied_total` by reason, `file_transition_total` by state, `supabase_resolved_error_total` by operation, `file_purge_failed_total`.
 - **Traces**: one span chain from start to callback to token store, with the provider call as a child span carrying only host and status.
-- **Alerts and SLO impact**: page on any `consumed`-state callback burst above the per-tenant baseline (replay probing), on `file_purge_failed_total` above zero for two consecutive sweeps, and on a decision invalidated for a live operation. Operational signals follow LB-26 option A (backend logs and scrubbed backend error reports; no browser telemetry).
+- **Alerts and SLO impact**: page on any `consumed`-state callback burst above the per-tenant baseline (replay probing; recommended default until LB-33 measures a baseline: more than 5 refused callbacks with reason `consumed` or `browser` for one tenant in 10 minutes), on `file_purge_failed_total` above zero for two consecutive sweeps, and on a decision invalidated for a live operation. Operational signals follow LB-26 option A (backend logs and scrubbed backend error reports; no browser telemetry).
 - **Audit events**: as listed under Security, with actor, tenant, school, resource, outcome and correlation id.
 - **Runbook entries** (owner: operations, LB-33/LB-35): revoke and disconnect an integration; rotate a provider credential and revalidate its decision; handle a compromised token; drain a stuck quarantine queue; read a refused-callback audit trail without exposing identifiers.
 - **Support tooling**: an operator-only, audited view of integration status, decision validity and file lifecycle state with no secret display.
@@ -284,6 +298,7 @@ Thresholds below are proposed starting budgets. Per CLAUDE.md rule 7 the version
 | Is a browser SDK exception ever acceptable for a provider? | Security and product owner | Only when such a provider is proposed |
 | Scanner vendor and policy for the `USABLE` transition (OWNER-FILE-001) | Product, security, privacy owners | Before any upload row is enabled |
 | Edge Function retention list and deployment | Operations owner | Before LB-35 runbook |
+| OPEN: alert thresholds and on-call owner for refused-callback bursts, purge failures and invalidated live decisions | OWNER-OPS-001 / OPS-ALERTING-001 | Before any profile enables a delegated integration or upload; recommended defaults are stated in Observability & Operations |
 | Exact wording of `INV-SEC-023` | Engineering lead with independent review | Same change as the OAuth implementation |
 | Extend the D4 write paths to the portal files holding the browser OAuth and Bearer branches (Blueprint row 8)? | Engineering lead (graph scope extension) | Before D4 starts |
 
@@ -327,7 +342,7 @@ Thresholds below are proposed starting budgets. Per CLAUDE.md rule 7 the version
 - **Copy (plain language)**: "This connection is not available for your school yet." for candidates; "We could not complete the connection. Start again from this page." for refused callbacks (no hint about which check failed); "Awaiting safety check" for quarantine; every error says what to do next.
 - **Localisation and RTL**: strings in message catalogues, no concatenated sentences, logical CSS properties for RTL readiness; English only in V1.
 - **Responsive and low-bandwidth**: single-column below 600 px; no images; at most one list request per view; skeleton instead of spinner-only.
-- **WCAG 2.2 AA tests**: automated axe checks in the Playwright suite, keyboard-only traversal of connect/disconnect dialogs, screen-reader labels on status chips, contrast checked on tokens, touch targets at least 44 px; manual NVDA and TalkBack pass recorded as profile evidence (BP-GLOBAL-AC-008).
+- **WCAG 2.2 AA tests**: automated axe checks in the Playwright suite, keyboard-only traversal of connect/disconnect dialogs, screen-reader labels on status chips, contrast checked on tokens, touch targets at least 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception); manual NVDA and TalkBack pass recorded as profile evidence (BP-GLOBAL-AC-008).
 
 ## Compliance & Data Governance
 
@@ -584,6 +599,10 @@ Do not enable any provider, upload or OAuth integration for FIRST_SCHOOL_PORTAL_
 | Payment, SMS, WhatsApp, push providers | Disabled; manual cash and bank recording only | OWNER-PROVIDER-001 |
 | Post-launch | Per-operation provider decisions, OAuth integrations, uploads | Later profiles and owner decisions |
 
+**Global-criterion applicability (BP-GLOBAL-AC-013).** Register cells read on 2026-10-09 from `PRODUCT_REQUIREMENT_REGISTER.csv`: `BP-BLUEPRINT-0444-001`, `BP-BLUEPRINT-0445-001`, `BP-BLUEPRINT-0446-001`, `BP-BLUEPRINT-0447-001` (FULL_SCOPE_PROPOSAL_UNAPPROVED): PENDING cells BP-GLOBAL-AC-001, 002, 003, 004, 005, 006, 007, 008, 009, 010, 011, 012; `BP-INT-PROVIDER-001` (PILOT_TEMPLATE_UNAPPROVED): PENDING cells BP-GLOBAL-AC-001, 002, 003, 004, 005, 006, 008, 009. A `PENDING` cell blocks activation of its row in any profile. Before a profile may enable a row of this feature, every PENDING cell of that row MUST be resolved to `APPLIES` with the evidence named in this spec or to `N/A:<decision-receipt-ref>` (for example an RG-* receipt group of OWNER_DECISIONS_2026-10-07, effective only once TRUST-R2 has landed); a bare `N/A`, a family-level inheritance or an omitted cell is not acceptable. This spec does not resolve any cell; the register changes only through the governed rebind.
+
+**Activation blockers from the register (generated).** 5 of the 5 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ## Masterpiece Conformance
 
 Guiding question: if this spec is followed strictly, does it produce the PRODUCTION-COMPLETE outcome defined in `docs/architecture/MASTERPIECE_WORKFLOW.md`? Only partially by design: the outcome for this feature in `FIRST_SCHOOL_PORTAL_V1` is that no provider integration, OAuth connection or upload is reachable and the boundaries that make a later enablement safe are proven; PRODUCTION-COMPLETE therefore means the controlled release shows these rows denied at the server with healthy signals, not that a provider is live.
@@ -612,3 +631,5 @@ Detected by the named signals and CI gates; contained by the release-profile gat
 - **RELEASE-READY**: the exact artifact, migrations (including the previously pending `file_upload_intents`), configuration, recovery runbooks and security evidence are ready; the release profile lists all rows of this feature as disabled.
 - **PRODUCTION-COMPLETE**: deployed; the integrations screen and routes are verified denied in production; no unexpected token, provider or upload traffic over the observation window; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions that must be named before any closure claim: deployment of security-fixed Edge Functions (operations owner); applying the file lifecycle migration to the target database (owner, LB-31); OWNER-PROVIDER-001 and OWNER-FILE-001 answers. None of these may be reported as closed until the owner records them.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

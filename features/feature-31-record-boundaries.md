@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Each school record kind (calendar, cohort, assignment, resource, attendance session/commit/correction/projection, enrolment, internal transfer, message, report card, statement, write-off) is one exact, versioned, scope-bound transition whose retries, races, revocations and corrections preserve history, disclose the minimum and never create an effect the operation does not own.
 **Graph tasks:** PRODUCT-D1-BPA-RECORD-BOUNDARIES (spec) · PRODUCT-D2..D5-BPA-RECORD-BOUNDARIES (implementation)
-**Depends on:** [BPA-TENANT-ISOLATION](feature-37-tenant-isolation.md) (tenant, school and resource predicates; page completeness); [BPA-ACADEMIC-STRUCTURE](feature-02-academic-structure.md) and [BPA-LEARNER-MEMBERSHIP](feature-22-learner-membership.md) (academic periods, learner membership); [BPA-ACADEMIC-PUBLICATION](feature-01-academic-publication.md) (grade publication feeding report cards); [BPA-FINANCE-COLLECTION](feature-19-finance-collection.md) and [BPA-FINANCE-ADJUSTMENTS](feature-18-finance-adjustments.md) (obligations, settlement, corrections feeding statements and write-offs); [BPA-COMMUNICATION-MODERATION](feature-09-communication-moderation.md) (message classes); [BPA-TYPED-OFFLINE](feature-39-typed-offline.md) and [BPB-API-SYNC](feature-57-api-sync.md) (offline attendance records); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, audit atomicity, identifier contract)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-01](feature-01-academic-publication.md) `PRODUCT-D3-BPA-ACADEMIC-PUBLICATION` (before this feature's D4/D5); [feature-18](feature-18-finance-adjustments.md) `PRODUCT-D3-BPA-FINANCE-ADJUSTMENTS` (before this feature's D4/D5); [feature-19](feature-19-finance-collection.md) `PRODUCT-D3-BPA-FINANCE-COLLECTION` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 01, 02, 05, 14, 15, 18, 19, 21, 30, 36, 37, 39, 42, 52, 73. Functional context (informative, not graph edges): [BPA-TENANT-ISOLATION](feature-37-tenant-isolation.md) (tenant, school and resource predicates; page completeness); [BPA-ACADEMIC-STRUCTURE](feature-02-academic-structure.md) and [BPA-LEARNER-MEMBERSHIP](feature-22-learner-membership.md) (academic periods, learner membership); [BPA-ACADEMIC-PUBLICATION](feature-01-academic-publication.md) (grade publication feeding report cards); [BPA-FINANCE-COLLECTION](feature-19-finance-collection.md) and [BPA-FINANCE-ADJUSTMENTS](feature-18-finance-adjustments.md) (obligations, settlement, corrections feeding statements and write-offs); [BPA-COMMUNICATION-MODERATION](feature-09-communication-moderation.md) (message classes); [BPA-TYPED-OFFLINE](feature-39-typed-offline.md) and [BPB-API-SYNC](feature-57-api-sync.md) (offline attendance records); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, audit atomicity, identifier contract)
 **Related:** Feature 30 BPA-PRINCIPAL-CAPABILITIES (grants) is related, not a prerequisite; 20 requirements, 90 acceptance entries: BP-ACADEMIC-CALENDAR/COHORT/ASSIGNMENT/RESOURCE-VERSION-001, BP-INSTITUTION-MODEL-SEMANTICS-001, BP-ATTENDANCE-POLICY/SESSION/COMMIT/CORRECT/PROJECTION-001, BP-BLUEPRINT-0049-001, BP-ENROLMENT-CREATE-001, BP-TRANSFER-INTERNAL-001, BP-MESSAGE-CLASS/DIRECT/GROUP-001, BP-REPORT-CARD-ISSUE/REISSUE-001, BP-STATEMENT-VIEW-001, BP-DEBT-WRITEOFF-001; BP-CAND-0049..0059, 0065, 0087, 0130, 0173, 0178, 0186..0188, 0204..0208, 0215, 0248, 0249, 0267, 0269, 0274, 0282..0285, 0316, 0318, 0351, 0366, 0470, 0471, 0473, 0475, 0478, 0518, 0524, 0529, 0534..0537, 0545; owner decisions LB-07-ACADEMIC, LB-07-ATTENDANCE, LB-07-FINANCE, LB-07-COMMS, OWNER-UX-001-Q2, LB-06-F16, LB-06-F01; CLAUDE.md rule 8 and the recurring correctness invariants (Decimal, soft-delete cascade)
 
 ---
@@ -131,6 +131,18 @@
 - **FR-037** (BP-ACADEMIC-RESOURCE-VERSION-001): A bookable room/resource definition MUST be one effective-dated, stable-identity version within one operational school leaf with exact versioned capacity, availability/calendar and accessibility/safety attributes and evidence provenance; defining a resource MUST NOT reserve capacity, grant access or certify physical safety.
 - **FR-038** (BP-ACADEMIC-RESOURCE-VERSION-001): An in-use change MUST preserve historical timetable/booking references and report invalidated future bookings for explicit revalidation; an unverified or expired safety assertion MUST remain labelled and MUST NOT satisfy the separate booking/publication safety gate; wrong-school references, invalid values and stale edits MUST refuse and a retry after response loss returns the same version.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-ACADEMIC-ASSIGNMENT-001`, `BP-ACADEMIC-COHORT-001`, `BP-ENROLMENT-CREATE-001`, `BP-MESSAGE-CLASS-001`, `BP-MESSAGE-DIRECT-001`, `BP-MESSAGE-GROUP-001`, `BP-REPORT-CARD-ISSUE-001`, `BP-REPORT-CARD-REISSUE-001`, `BP-TRANSFER-INTERNAL-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+| `BP-ACADEMIC-CALENDAR-001`, `BP-ATTENDANCE-CORRECT-001`, `BP-ATTENDANCE-POLICY-001`, `BP-ATTENDANCE-PROJECTION-001`, `BP-ATTENDANCE-SESSION-001`, `BP-DEBT-WRITEOFF-001`, `BP-STATEMENT-VIEW-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 006..013 | 005 |
+| `BP-ATTENDANCE-COMMIT-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..013 | none |
+| `BP-BLUEPRINT-0049-001`, `BP-INSTITUTION-MODEL-SEMANTICS-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-ACADEMIC-RESOURCE-VERSION-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+
 ---
 
 ## Assumptions
@@ -224,9 +236,11 @@ Domain operations are proposed target classes alongside current neighbours; `cat
 | Report cards | `POST /report-cards/issues`, `.../reissues`; `GET` | published sources; capability | content-addressed id; typed render failure |
 | Statements / write-off | `GET /finance/statements`, `POST /finance/writeoffs` | finance capability; separation of duties | currency-grouped as-of view; headroom-bound |
 
-Current neighbours include `backend/src/attendance`, `academic`, `enrollments`, `messages`, `grades`, `finance` modules. Errors use the single envelope (feature 25); authorization lookups are non-disclosing; rate limits apply to all public/auth-adjacent endpoints.
+Current neighbours include `backend/src/attendance`, `academic`, `enrollments`, `messages`, `grades`, `finance` modules. Errors use the single envelope (feature 25); authorization lookups are non-disclosing; rate limits apply to all public/auth-adjacent endpoints, and every authenticated mutation and export has a per-actor bucket (provisional defaults until LB-34 calibrates them for one school behind a shared NAT: attendance commit and correction 60/min per actor, enrolment and version publish 30/min per actor, export generation 5/hour per actor, statement and projection reads 120/min per actor; `429` carries `Retry-After` and is never converted into a lost commit, since the retry reuses the same `intent_id`).
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -242,11 +256,13 @@ Accessibility: WCAG 2.2 AA; register grid operable by keyboard and screen reader
 
 ## Data Model Requirements
 
-Tenant-scoped (`tenant_id`, applicable `school_id`), RLS enabled, migrations only under `supabase/migrations/` (reversible, expand/contract). Existing tables remain; required properties are:
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
+Tenant-scoped (`tenant_id`, applicable `organization_id`), RLS enabled, migrations only under `supabase/migrations/` (reversible, expand/contract). Existing tables remain; required properties are:
 
 - Versioned config tables (`academic_terms`/calendar versions, cohorts, assignments, resources) with `effective_from/to`, `version`, `parent_id`, exclusion constraints preventing overlaps per school, and no in-place edit of an in-use version.
 - `attendance_policy_versions`, `attendance_sessions` (unique `(cohort_id, date, configured_session_id)`), `attendance_aggregates` (state default UNMARKED, roster/policy version ids), `attendance_commits(intent_id, effect_id, aggregate_id, base_version)` with unique `(tenant_id, intent_id)`, `attendance_corrections(supersedes_id, reason NOT NULL)` append-only.
-- Enrolment unique on (`learner_id`, `school_id`, `period_id`); transfer tables with distinct source and destination decisions; no copied profile.
+- Enrolment unique on (`learner_id`, `organization_id`, `period_id`); transfer tables with distinct source and destination decisions; no copied profile.
 - Messages: `message_audience_snapshots`, `message_recipient_operations`, delivery and read states as separate columns/tables.
 - Report cards: `report_card_issues(content_digest, source_digests, template_hash, supersedes_id)` unique on digest.
 - Finance: obligations/settlements/corrections as append-only facts with `numeric` amount + `currency char(3)`; no mutable balance column as authority; write-off with `approved_by != prepared_by`.
@@ -271,11 +287,11 @@ Tenant-scoped (`tenant_id`, applicable `school_id`), RLS enabled, migrations onl
 
 ## Non-Functional Requirements
 
-**Performance (profile evidence, not defaults).** Register screens for a cohort of the profile limit (up to 1,500 active enrolments in the school) must load and commit within budgets measured on a current, obtainable low-end Android phone and a school desktop on a constrained network (OWNER-UX-001); list endpoints paginate at most 100; projections and exports are bounded jobs with size caps; no figure is asserted here.
+**Performance (profile evidence, not defaults).** Register screens for a cohort of the profile limit (up to 1,500 active enrolments in the school) must load and commit within budgets measured on a current, obtainable low-end Android phone and a school desktop on a constrained network (OWNER-UX-001); list endpoints paginate at most 100; projections and exports are bounded jobs with size caps; no figure is asserted here. **Attendance measurement gate (OWNER-UX-001-Q2):** if the first measurement on the named low-end Android phone over the constrained network profile cannot complete a register commit for a 50-learner class end to end, the attendance rows (policy, session, commit, correct, projection) are withdrawn by narrowing receipt rather than shipped unmeasured; once measured, p95 thresholds are frozen from that measurement and recorded as profile evidence (LB-24).
 
 **Scale.** One school: up to 1,500 learners, 150 staff; attendance aggregates per day per session; export size bounded; design supports many schools by indexes on (tenant, school, date, cohort).
 
-**Availability / RPO / RTO.** Commits are single transactions with the audit fact; RPO per LB-32; a lost response is resolved by the same intent id.
+**Availability / RPO / RTO.** Commits are single transactions with the audit fact; RPO per LB-32; a lost response is resolved by the same intent id. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 
 **Localisation.** School timezone and calendar from LB-04; English-only UI in V1 with keys; long, multi-part names; local number/date formats (`BP-GLOBAL-AC-009` fixtures); RTL-ready layout.
 
@@ -475,7 +491,6 @@ BLUEPRINT.md sections 2.4-2.9 (core-school aggregates, attendance, report cards,
 
 ### US-31.1 — Academic structure versions are exact and never rewrite history
 
-
 #### Scenario: BP-ACADEMIC-ASSIGNMENT-AC-001: Overlap, stale employment, scope change, removal and concurrent assignment revalidate every
 
 *   **Given** a teacher with a subject/cohort/period assignment that may overlap, expire or be removed
@@ -595,7 +610,6 @@ BLUEPRINT.md sections 2.4-2.9 (core-school aggregates, attendance, report cards,
 ---
 
 ### US-31.2 — Attendance sessions are configured, distinct and complete before commit
-
 
 #### Scenario: BP-ATTENDANCE-COMMIT-AC-001: Unmarked/added/removed learner, concurrent edit, stale policy/assignment
 
@@ -745,7 +759,6 @@ BLUEPRINT.md sections 2.4-2.9 (core-school aggregates, attendance, report cards,
 
 ### US-31.3 — Attendance corrections append; projections show their denominator
 
-
 #### Scenario: BP-ATTENDANCE-CORRECT-AC-001: Prior version/provenance remains immutable
 
 *   **Given** a committed attendance aggregate and a teacher or head of department with correction authority
@@ -889,7 +902,6 @@ BLUEPRINT.md sections 2.4-2.9 (core-school aggregates, attendance, report cards,
 
 ### US-31.4 — Enrolment and internal transfer create exact memberships without side effects
 
-
 #### Scenario: BP-ENROLMENT-CREATE-AC-001: Concurrent/replayed enrolment, capacity/period change, cross-school cohort and partial conversion
 
 *   **Given** an accepted offer or an authorized existing-roster prerequisite, one remaining seat and a cohort in a period
@@ -1019,7 +1031,6 @@ BLUEPRINT.md sections 2.4-2.9 (core-school aggregates, attendance, report cards,
 
 ### US-31.5 — Learner data is partitioned by purpose and institution semantics are respected
 
-
 #### Scenario: BP-BLUEPRINT-0049-AC-001: An attendance-authorized user requesting a learner projection receives no clinical, conduct
 
 *   **Given** a user authorized for attendance only
@@ -1040,7 +1051,6 @@ BLUEPRINT.md sections 2.4-2.9 (core-school aggregates, attendance, report cards,
 ---
 
 ### US-31.6 — Messages go to a server-derived current audience and keep delivery states distinct
-
 
 #### Scenario: BP-MESSAGE-CLASS-AC-001: Stale roster/assignment, sibling class, guardian/learner relationship and partial audience failure
 
@@ -1193,7 +1203,6 @@ BLUEPRINT.md sections 2.4-2.9 (core-school aggregates, attendance, report cards,
 
 ### US-31.7 — Report cards are content-addressed, linked and revocable
 
-
 #### Scenario: BP-REPORT-CARD-ISSUE-AC-001: Repeated generation, concurrent source change, wrong period/template/curriculum
 
 *   **Given** published grades for a frozen cohort, a template and a renderer
@@ -1290,7 +1299,6 @@ BLUEPRINT.md sections 2.4-2.9 (core-school aggregates, attendance, report cards,
 ---
 
 ### US-31.8 — Statements are complete, multi-currency and reconstructable; write-offs are bounded
-
 
 #### Scenario: BP-DEBT-WRITEOFF-AC-001: Preparer/approver separation, reason, threshold, currency, notice/appeal
 
@@ -1867,9 +1875,11 @@ Do not implement behavior not in this spec.
 
 ## Release Status
 
+FIRST_SCHOOL_PORTAL_V1 is a DRAFT, unapproved proposal whose activation state is `NOT_LISTED`; "Proposed ENABLED" below means list A of that draft, never a live or approved operation.
+
 | Row group | Standing in FIRST_SCHOOL_PORTAL_V1 | Evidence |
 |---|---|---|
-| Calendar, cohort, assignment, enrolment, attendance policy/session/commit/correct/projection, statement view | **ENABLED** (list A rows 15, 18, 19, 21, 23, 24, 26, 27, 28, 41); attendance in the portal, online-only | Profile section 3A; OWNER-UX-001-Q2; LB-07-ATTENDANCE |
+| Calendar, cohort, assignment, enrolment, attendance policy/session/commit/correct/projection, statement view | **Proposed ENABLED** in the DRAFT, unapproved profile (list A rows 15, 18, 19, 21, 23, 24, 26, 27, 28, 41); nothing is enabled until owner approval after the LB-06 subset review and the ADR-007 runtime envelope; attendance in the portal, online-only | Profile section 3A; OWNER-UX-001-Q2; LB-07-ATTENDANCE |
 | Report card issue/reissue | Owner-decision candidates, disabled unless a term ends inside the observation window | Profile 3B; OWNER-EXPORT-001 |
 | Message class/direct/group | Owner-decision candidates, **disabled** | Profile 3B; LB-07-COMMS |
 | Internal transfer, debt write-off | **Disabled** (list C) | Profile 3C |
@@ -1883,27 +1893,28 @@ Generated from `PRODUCT_REQUIREMENT_REGISTER.csv` and `FIRST_SCHOOL_PORTAL_V1.md
 
 | Requirement | Kind | Register profile | FIRST_SCHOOL_PORTAL_V1 standing |
 |---|---|---|---|
-| `BP-ACADEMIC-ASSIGNMENT-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | ENABLED (list A row 19) |
-| `BP-ACADEMIC-CALENDAR-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | ENABLED (list A row 15) |
-| `BP-ACADEMIC-COHORT-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | ENABLED (list A row 18) |
-| `BP-ATTENDANCE-COMMIT-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | ENABLED (list A row 26) |
-| `BP-ATTENDANCE-CORRECT-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | ENABLED (list A row 27) |
-| `BP-ATTENDANCE-POLICY-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | ENABLED (list A row 23) |
-| `BP-ATTENDANCE-PROJECTION-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | ENABLED (list A row 28) |
-| `BP-ATTENDANCE-SESSION-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | ENABLED (list A row 24) |
+| `BP-ACADEMIC-ASSIGNMENT-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Proposed ENABLED (list A row 19; draft profile, not yet approved) |
+| `BP-ACADEMIC-CALENDAR-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Proposed ENABLED (list A row 15; draft profile, not yet approved) |
+| `BP-ACADEMIC-COHORT-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Proposed ENABLED (list A row 18; draft profile, not yet approved) |
+| `BP-ATTENDANCE-COMMIT-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Proposed ENABLED (list A row 26; draft profile, not yet approved) |
+| `BP-ATTENDANCE-CORRECT-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Proposed ENABLED (list A row 27; draft profile, not yet approved) |
+| `BP-ATTENDANCE-POLICY-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Proposed ENABLED (list A row 23; draft profile, not yet approved) |
+| `BP-ATTENDANCE-PROJECTION-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Proposed ENABLED (list A row 28; draft profile, not yet approved) |
+| `BP-ATTENDANCE-SESSION-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Proposed ENABLED (list A row 24; draft profile, not yet approved) |
 | `BP-BLUEPRINT-0049-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
 | `BP-DEBT-WRITEOFF-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Disabled (list C) |
-| `BP-ENROLMENT-CREATE-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | ENABLED (list A row 21) |
+| `BP-ENROLMENT-CREATE-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Proposed ENABLED (list A row 21; draft profile, not yet approved) |
 | `BP-INSTITUTION-MODEL-SEMANTICS-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
 | `BP-MESSAGE-CLASS-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Owner-decision candidate (list B), disabled unless the packet enables it |
 | `BP-MESSAGE-DIRECT-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Owner-decision candidate (list B), disabled unless the packet enables it |
 | `BP-MESSAGE-GROUP-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Owner-decision candidate (list B), disabled unless the packet enables it |
 | `BP-REPORT-CARD-ISSUE-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Owner-decision candidate (list B), disabled unless the packet enables it |
 | `BP-REPORT-CARD-REISSUE-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Owner-decision candidate (list B), disabled unless the packet enables it |
-| `BP-STATEMENT-VIEW-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | ENABLED (list A row 41) |
+| `BP-STATEMENT-VIEW-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Proposed ENABLED (list A row 41; draft profile, not yet approved) |
 | `BP-TRANSFER-INTERNAL-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Disabled (list C) |
 | `BP-ACADEMIC-RESOURCE-VERSION-001` | ATOMIC_REQUIREMENT | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
 
+**Activation blockers from the register (generated).** 19 of the 20 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -1946,3 +1957,5 @@ Detection: default-present, in-place-update, orphan, mixed-currency and missing-
 - Owner: whether report cards are enabled in the observation window (OWNER-EXPORT-001).
 - Counsel (LB-08): attendance/message retention and suppression threshold.
 - Engineering lead: amend declared write paths for domain modules; fix the stale Flutter "all present by default" comment and audit the native flow.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

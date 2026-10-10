@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Shared state stays in one authoritative, exactly-scoped PostgreSQL model: schema contracts, tenant and leaf scope, exact money, civil dates, namespaces, JSON limits, migrations with independent RLS, local-data limits, tenant provisioning, archive, configuration versions and learner withdrawal never create competing truth, orphan state or lost history.  
 **Graph tasks:** PRODUCT-D1-BPA-DOMAIN-PERSISTENCE (spec) · PRODUCT-D2..D5-BPA-DOMAIN-PERSISTENCE (implementation)  
-**Depends on:** [Feature 36 — Tenancy Lifecycle](feature-36-tenancy-lifecycle.md); [Feature 37 — Tenant Isolation](feature-37-tenant-isolation.md); [Feature 15 — Durable Process](feature-15-durable-process.md)  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-18](feature-18-finance-adjustments.md) `PRODUCT-D3-BPA-FINANCE-ADJUSTMENTS` (before this feature's D4/D5); [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 01, 02, 05, 15, 18, 19, 21, 30, 31, 36, 37, 39, 42, 52, 73. Functional context (informative, not graph edges): [Feature 36 — Tenancy Lifecycle](feature-36-tenancy-lifecycle.md); [Feature 37 — Tenant Isolation](feature-37-tenant-isolation.md); [Feature 15 — Durable Process](feature-15-durable-process.md)
 **Related:** PRODUCT_SPEC requirements BP-BLUEPRINT-0029-001, 0030, 0031, 0032, 0033, 0036, 0037, BP-JSON-EXTENSION-BOUNDARY-001, BP-TENANT-PROVISION-001 (parent BP-TENANCY-001), BP-TENANT-ARCHIVE-001, BP-TENANT-CONFIG-VERSION-001, BP-PROGRESSION-WITHDRAW-001, BP-NATIVE-DISTRIBUTION-001; BLUEPRINT.md chapter 2 (2.1, 2.2, 2.13, 2.14), 3.1 to 3.7, 7.6, 17.2 to 17.3; ADR-006 (leaf scope), ADR-007; owner decisions LB-06-F07 (standalone topology), LB-06-F10 (restrict and lift), LB-06-F12 (exit terms), LB-06-F01 (existing learners); CLAUDE.md rules 5 and 8 and the recurring correctness invariants
 
 ---
@@ -100,6 +100,16 @@
 - **FR-015**: Mutable business state MUST be versioned and financial, academic, provider, audit and issued-document history MUST be append-only or superseding; soft deletion MUST end only active memberships and visibility where the domain contract says so (student soft-delete cascades only to active memberships).
 - **FR-016**: Every cross-surface contract (OpenAPI, generated TypeScript and Dart projections) MUST be regenerated through the pinned scripts after any DTO or schema change and checked for freshness; Prisma `Decimal` serializes as a JSON string and clients MUST NOT parse it as a float.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0029-001`, `BP-BLUEPRINT-0030-001`, `BP-BLUEPRINT-0031-001`, `BP-BLUEPRINT-0032-001`, `BP-BLUEPRINT-0033-001`, `BP-BLUEPRINT-0036-001`, `BP-BLUEPRINT-0037-001`, `BP-JSON-EXTENSION-BOUNDARY-001`, `BP-TENANT-CONFIG-VERSION-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-NATIVE-DISTRIBUTION-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+| `BP-PROGRESSION-WITHDRAW-001`, `BP-TENANT-ARCHIVE-001`, `BP-TENANT-PROVISION-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+
 ---
 
 ## Assumptions
@@ -188,12 +198,15 @@ Most requirements here are cross-cutting guarantees checked by tests and CI and 
 | `POST` | `/platform/tenants/{id}/archive` | `ArchiveTenantDto {reason, effective_at, intent_id}` | `200 TenantLifecycleDto` | operator capability `tenant.archive`; forbidden from `ACTIVE` |
 | `POST` | `/platform/tenants/{id}/restore` | `RestoreTenantDto {reason, intent_id}` | `200` | operator capability `tenant.restore` |
 | `PUT` | `/settings/tenant-config/{key}` | `PutTenantConfigDto {value, base_version, intent_id}` | `200 TenantConfigVersionDto` | tenant+school scope; capability `settings.config.write`; never writes the platform catalogue |
-| `POST` | `/enrolments/{id}/withdraw` | `WithdrawEnrolmentDto {effective_at, reason_code, reason_text?, intent_id}` | `200 EnrolmentExitDto {closed_memberships[], retained_history[]}` | capability `enrolment.withdraw` at the learner's school; resource predicate on enrolment |
-| `GET` | `/enrolments/{id}/exit` | none | `200 EnrolmentExitDto` | `enrolment.read` at scope |
+| `POST` | `/enrollments/:id/withdraw` (existing route in `enrollments-mutations.controller.ts`, extended; no second withdrawal route is created) | `WithdrawEnrollmentDto` extended to `{effective_at, reason_code, reason_text?, intent_id}` (today it carries `reason` only) | `200 EnrolmentExitDto {closed_memberships[], retained_history[]}`; replay of the same `intent_id` returns the same body | capability `enrolment.withdraw` at the learner's leaf school; tenant plus leaf plus enrolment resource predicate (today the handler predicates `tenant_id` only and is gated by the `ADMIN` role label, both of which this feature replaces) |
+| `GET` | `/enrollments/:id/exit` (new) | none | `200 EnrolmentExitDto` | `enrolment.read` at scope |
+| `POST` | `/enrollments/batch-withdraw` (existing, `enrollments-bulk.controller.ts`) | - | - | Not part of `BP-PROGRESSION-WITHDRAW-001` (one enrolment per transition) and not enabled by FIRST_SCHOOL_PORTAL_V1: it MUST be denied at the server by release admission, absent from navigation and OpenAPI discovery for the profile, and may return only through a later profile that applies this same per-enrolment contract to every item |
 
-Rate limits: provisioning 5/min per operator; archive/restore 5/min; withdraw 60/min per principal. Cross-cutting checks (schema contract, namespace, JSON boundary, money, civil date, RLS) are exposed as internal verification functions and CI gates, never as HTTP routes. Learner onboarding, grading and finance endpoints are owned by their features and inherit these rules.
+Rate limits: provisioning 5/min per operator; archive/restore 5/min; withdraw 60/min per principal; config write 30/min per principal; each is a named `@Throttle` keyed on the verified principal plus tenant with counters in the shared `PostgresThrottlerStorage`, failing closed when the store is unavailable (SECURITY_SPEC 1.2; values provisional until the LB-34 measurement). Cross-cutting checks (schema contract, namespace, JSON boundary, money, civil date, RLS) are exposed as internal verification functions and CI gates, never as HTTP routes. Learner onboarding, grading and finance endpoints are owned by their features and inherit these rules.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -209,15 +222,17 @@ Portal only (React 18 + MUI v7). Operator screens live under `/platform/*`; scho
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Every new table is created only by `supabase/migrations/YYYYMMDDHHMMSS_*.sql` with `tenant_id`, RLS enabled, `USING` and `WITH CHECK` policies exercised under a non-bypass role, indexes for each access path, and a backup/restore or forward-recovery plan (BP-BLUEPRINT-0037-AC-001). Unique constraints are scoped to the true namespace.
 
 | Structure | Columns and constraints |
 |-----------|-------------------------|
 | `tenant_provisioning_intents` (provisioning class) | `intent_id` unique, `provider_subject_hash`, `state`, `tenant_id?`, `expires_at`, `recovery_owner`; unique on subject plus intent; no privileged role column |
-| `tenant_lifecycle_transitions` | `tenant_id`, `from_state`, `to_state`, `actor`, `reason`, `effective_at`; check constraint on allowed edges; append-only |
+| `tenant_lifecycle_transitions` (control-plane class) | `tenant_id`, `from_state`, `to_state`, `actor`, `reason`, `effective_at`, `intent_id`; unique (`tenant_id`, `intent_id`); check constraint on allowed edges; append-only (UPDATE/DELETE refused by trigger) |
 | `tenant_config_versions` | `tenant_id`, `organization_id`, `key`, `value jsonb` (validated extension), `version`, `effective_from`; unique `(tenant_id, organization_id, key, version)`; platform catalogue is a separate immutable table without tenant data |
 | `enrolment_exits` | `enrolment_id`, `tenant_id`, `organization_id`, `effective_at`, `reason_code`, `reason_text?`, `closed_membership_ids[]`, `intent_id`; unique on `(enrolment_id)` for the active exit; history append-only |
-| `membership_end_events` | one row per closed membership with the reason and a link to the exit |
+| `membership_end_events` | `tenant_id`, `organization_id`, `exit_id` (FK to the same tenant's `enrolment_exits`), `membership_kind` (enrolment, bed, transport), `membership_id`, `ended_at`, `reason_code`; one row per closed membership; unique (`exit_id`, `membership_kind`, `membership_id`); append-only |
 | `release_labels` (build metadata) | claim, required receipt ids, present receipt ids; constraint that `RELEASE_READY` requires all receipts |
 
 Money columns use `Decimal` with an explicit currency column and never `float`; Prisma `Decimal` serializes as a JSON string and every client parses it as a decimal. Civil dates use the `@db.Date` type, instants `@db.Timestamptz`; verify the type on the correct Prisma model (not a same-named column elsewhere) before writing any date predicate. JSON is allowed only for validated versioned extensions (`value jsonb` with a schema and index plan); status, authority, amounts and queried relationships are typed columns.
@@ -252,7 +267,7 @@ Provisional targets, frozen from measurement per OWNER-UX-001 (not waivers):
 | Portal budget (2-3 GB RAM Android, 3G-class link) | operator and withdrawal routes code-split, <= 50 KB gzip each; interactive within the frozen LB-24 budget. |
 | Scale | provisioning dozens per day; per school 1,500 enrolments with up to 3 memberships each; withdraw touches only active memberships using indexed predicates; migrations run with bounded locks (statement timeout) on tables up to millions of rows. |
 | Concurrency | 50 concurrent replays of one intent: one aggregate; concurrent config writes serialize on `(key, base_version)` with `409`. |
-| Availability, RPO/RTO | RTO 4 h and RPO 24 h (OWNER-OPS-001); archive/restore exercised in the staging restore drill; provisioning state is durable before acknowledgement. |
+| Availability, RPO/RTO | RTO 4 h and RPO 24 h (OWNER-OPS-001); archive/restore exercised in the staging restore drill; provisioning state is durable before acknowledgement. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | school timezone and calendar are versioned data; names and reasons accept any script; currency is explicit; no client-local midnight. |
 | Accessibility | WCAG 2.2 AA. |
 | Retention | withdrawal never deletes financial or academic history; archive preserves data; deletion is a separate disabled operation (LB-06-F12). |
@@ -264,7 +279,7 @@ Provisional targets, frozen from measurement per OWNER-UX-001 (not waivers):
 - **Logs** (redacted): operation id, `intent_id`, tenant, school, state transition, constraint or predicate that denied; never provider subject, names or amounts.
 - **Metrics**: `tenant_provision_total{state}`, `tenant_provision_abandoned_age_seconds`, `isolation_denied_total{table}`, `migration_review_failures_total`, `money_currency_mix_rejected_total`, `enrolment_withdrawn_total`, `tenant_archive_blocked_effects_total`.
 - **Traces**: provisioning transaction with child spans per write; withdraw with child spans per closed membership.
-- **Alerts and SLO**: page on any orphan tenant (no owner or no leaf) older than the recovery window and on any cross-scope read detected by canary tests; ticket on abandoned provisioning older than expiry; availability signals inherit the critical-journey definition.
+- **Alerts and SLO**: page on any orphan tenant (no owner or no leaf) older than its provisioning intent's `expires_at` (provisional default 24 h after the intent is created, set per environment and recorded in the profile) and on any cross-scope read detected by canary tests; ticket on abandoned provisioning older than expiry; availability signals inherit the critical-journey definition.
 - **Audit**: events listed under Security, atomic with writes; platform-operator operations audited with separate authority review.
 - **Runbook**: stuck provisioning; archive/restore; wrong withdrawal (correction appends a linked fact); failed migration; RLS drift.
 - **Support tooling**: operator sees ids and states only; no routine access to school content (LB-06-F09 option A).
@@ -376,7 +391,7 @@ Test pyramid for this feature. Every acceptance criterion has at least one execu
 **Secrets, dependencies and release integrity**
 
 - No secret in code, tests, fixtures, logs or OpenAPI examples; test identities are isolated fixtures (INV-SEC rules). Keys and tokens live only in the matching secret store and rotate on the OPS-KEYS-001 cadence; this feature adds no new secret class unless stated in the feature-specific bullets above.
-- No new runtime dependency is expected. If one is proposed it needs a recorded licence check, maintenance status, CVE review against the CVE policy, an exact pinned lockfile entry, and an SBOM line; the portal uses MUI only (no Tailwind), and no WebView or desktop Flutter target is added.
+- No new runtime dependency is expected. If one is proposed it needs a recorded licence check, maintenance status, CVE review against the CVE policy, an exact pinned lockfile entry, and an SBOM line (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`); the portal uses MUI only (no Tailwind), and no WebView or desktop Flutter target is added.
 - SBOM and signed release: the change ships inside the exact artifact set bound by the release manifest (ADR-007); it adds no unsigned artifact, and a disabled operation is absent from the artifact (LB-06-F15).
 - Least privilege: backend `service_role` is used only through tenant/school/resource-scoped queries; any new database role or grant is listed in the migration and reviewed; browser code receives no provider token (ADR-005).
 
@@ -439,7 +454,7 @@ The two user-visible journeys here (operator provisioning and school withdrawal)
 | Keyboard operability and visible focus | Vitest + Testing Library keyboard walk; Playwright tab order when e2e exists |
 | Screen reader names, roles, live regions | axe checks in Vitest; manual NVDA and TalkBack pass on the main flow |
 | Contrast and non-color meaning | token contrast table check; status always has text or icon |
-| Touch targets >= 24 px (target 44 px) | component spec assertion; manual check on the selected low-end Android phone |
+| Touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception) | component spec assertion; manual check on the selected low-end Android phone |
 | Text scaling to 200% and reflow at 320 px | Playwright viewport tests |
 | Error identification and recovery | scenario tests assert message text and focus placement |
 
@@ -918,6 +933,7 @@ Verify @db.Date vs @db.Timestamptz on the correct Prisma model before any date p
 - [ ] the schema-contract check runs in CI and rejects the fixture violations
 - [ ] withdrawal leaves financial, academic and audit rows byte-identical (verified by snapshot comparison)
 - [ ] the label guard blocks any release-ready claim lacking receipts
+- [ ] the existing `POST /enrollments/:id/withdraw` carries the extended DTO, the leaf-school and enrolment predicates and the idempotency contract (no parallel `/enrolments/*` route exists), and a direct call to `POST /enrollments/batch-withdraw` under FIRST_SCHOOL_PORTAL_V1 is denied at the server (denial proof retained)
 - [ ] the OPEN write-path reconciliation recorded in Blueprint Reconciliation (C8) is closed by the engineering lead before D3 starts, or the affected anchors stay labelled as placement in declared files
 
 ---
@@ -940,13 +956,15 @@ Verify @db.Date vs @db.Timestamptz on the correct Prisma model before any date p
 
 | Row | Status in FIRST_SCHOOL_PORTAL_V1 | Notes |
 |-----|----------------------------------|-------|
-| `BP-TENANT-PROVISION-001` | **Enabled (list A row 1)** | Standalone topology (LB-06-F07); operator provisions the one tenant. |
-| `BP-PROGRESSION-WITHDRAW-001` | **Enabled (list A row 22)** | Ends an enrolment so attendance rosters stay correct; history retained. |
+| `BP-TENANT-PROVISION-001` | **Proposed ENABLED (list A row 1 of the DRAFT, unapproved profile; activation only through PROFILE-R1 approval and the ADR-007 envelope)** | Standalone topology (LB-06-F07); operator provisions the one tenant. |
+| `BP-PROGRESSION-WITHDRAW-001` | **Proposed ENABLED (list A row 22 of the DRAFT, unapproved profile; activation only through PROFILE-R1 approval and the ADR-007 envelope)** | Ends an enrolment so attendance rosters stay correct; history retained. |
 | `BP-TENANT-ARCHIVE-001` | Disabled and absent (list C) | Restrict/lift (LB-06-F10) is the enabled containment operation. |
 | `BP-BLUEPRINT-0029/0030/0031/0032/0033/0036/0037`, `BP-JSON-EXTENSION-BOUNDARY-001`, `BP-TENANT-CONFIG-VERSION-001` | Full-scope proposal controls (`FULL_SCOPE_PROPOSAL_UNAPPROVED`); not in list A, B or C and not named in the profile's referenced-controls list; nothing is enabled | Evidence is CI and test gates over every enabled row. |
 | `BP-NATIVE-DISTRIBUTION-001` | Control prerequisite; `N/A` candidate for the portal-only profile | Needs a decision receipt (LB-06-K11); the label guard remains active. |
 | Waiting on owner decisions | LB-04-FACTS (school facts), LB-08 (retention, deletion), LB-06-K11 (N/A receipts), LB-10 (ADR-007 acceptance) | |
 | Post-launch | Archive/restore, tenant deletion/return (LB-06-F12), native channels | Separate profile increments. |
+
+**Activation blockers from the register (generated).** 13 of the 13 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -968,7 +986,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 **Falsifiers** (evidence that would prove this specification wrong, each with the action it triggers)
 
 - If a real table in the touched modules cannot be classified into tenant, school, resource or a closed catalogue class, the class vocabulary is incomplete and the contract changes.
-- If production restore drills show RPO above 24 h for provisioning state, the durability claim in Non-Functional Requirements is wrong.
+- If production restore drills show RPO above 24 h for provisioning state, the durability claim in Non-Functional Requirements is wrong. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - If a school's real withdrawal workflow needs to hide a learner from some reports, the "history retained by design" rule conflicts with a policy and goes to the owner and counsel.
 - If measured migration lock times exceed the bounded limit on representative tables, the expand/contract plan is wrong for that table.
 - Any contradiction row marked OPEN in Blueprint Reconciliation that is resolved against this text returns the work to the earliest affected phase (specification) before any anchor is made green.
@@ -1017,3 +1035,5 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - Owner/counsel: retention, deletion and return terms (LB-06-F12, LB-08).
 - Owner: decision receipts for `N/A` native controls in the portal-only profile (LB-06-K11).
 - Release-authority lane: catalogue operation ids for provisioning, withdraw and tenant config (LB-09).
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09  
 **Input:** Make it mechanically provable which Blueprint bytes are effective, that each delivery surface (marketing, portal, PWA, native) stays on its own technology and credential path, that both client languages observe one versioned NestJS wire contract, and that a release is a complete immutable artifact set whose old and new clients coexist and can be recovered  
 **Graph tasks:** PRODUCT-D1-BPA-SURFACE-CONTRACTS (spec) · PRODUCT-D2..D5-BPA-SURFACE-CONTRACTS (implementation)  
-**Depends on:** none within this batch; consumed by [Feature 34 — Session Custody](feature-34-session-custody.md) and [Feature 39 — Typed Offline](feature-39-typed-offline.md); ADR-007 acceptance (TRUST-R2) gates activation  
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-26](feature-26-native-session-custody.md) `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 26. Functional context (informative, not graph edges): none within this batch; consumed by [Feature 34 — Session Custody](feature-34-session-custody.md) and [Feature 39 — Typed Offline](feature-39-typed-offline.md); ADR-007 acceptance (TRUST-R2) gates activation
 **Related:** PRODUCT_SPEC BP-BLUEPRINT-0001-001, 0002-001, 0003-001, 0006-001, 0008-001, BP-CLIENT-CONTRACT-SYMMETRY-001, BP-RELEASE-ARTIFACT-001, BP-RELEASE-COEXISTENCE-001 (parent BP-RELEASE-MANIFEST-001); ADR-001, ADR-005, ADR-007 (A1, A2, A4, A7); owner decisions OWNER-ARTIFACT-001, OWNER-API-001, J-C16, J-C18; CLAUDE.md rules 1-4 and 10; release profile FIRST_SCHOOL_PORTAL_V1 sections 4, 8 and 10
 
 ---
@@ -93,6 +93,15 @@
 - **FR-017** (BP-RELEASE-COEXISTENCE-001): Migrations MUST follow expand, backfill, contract order; destructive cleanup before old-client retirement MUST fail admission; a tenant-bounded backfill that meets ambiguous currency, timezone or identity rows MUST leave them classified-unresolved and MUST NOT activate strict constraints early.
 - **FR-018** (BP-RELEASE-COEXISTENCE-001): Recovery MUST select a content-addressed last-known-good compatible set or perform a rehearsed forward recovery, never routing an incompatible client or lowering a security/version floor; rollback and forward recovery are rehearsed on both sides of the declared point of no return.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0001-001`, `BP-BLUEPRINT-0002-001`, `BP-BLUEPRINT-0003-001`, `BP-BLUEPRINT-0006-001`, `BP-BLUEPRINT-0008-001`, `BP-CLIENT-CONTRACT-SYMMETRY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-RELEASE-ARTIFACT-001`, `BP-RELEASE-COEXISTENCE-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+
 ---
 
 ## Assumptions
@@ -155,14 +164,18 @@ No tenant-facing business endpoint is added. Contract verification runs in CI an
 
 | Surface | Mechanism | Purpose |
 |---------|-----------|---------|
-| `GET /health/ready` (detailed, operator only; `health-admin.controller`) | existing | Reports artifact identity, catalogue digest, release authority state (currently "down"), never a secret |
+| `GET /platform/system/health` (operator only, `PLATFORM_ADMIN`; the public `GET /health` and `GET /health/detailed` probes in `backend/src/common/health.controller.ts` are tenant-data-free `@ReleaseAuthorityProbe` routes and MUST NOT carry operator readiness data; there is no `GET /health/ready`) | existing | Reports artifact identity, catalogue digest, release authority state (currently "down"), never a secret |
 | `ReleaseAdmissionGuard` (first global guard) | existing containment | Denies all product operations in a production-class runtime except two marked probes; this feature extends its tests, not its allow list |
 | `scripts/check-openapi-freshness.mjs` + `backend/openapi.json` | CI gate `openapi-freshness` | Fails when controllers/DTOs change without `npm run swagger:export` |
 | `packages/dart-sdk/tool/regenerate_contract_apis.sh`, `packages/shared` generation | pinned scripts | Only sanctioned way to refresh client projections |
 
+**Upgrade-required and deprecation contract (independent audit addition).** No upgrade-required code exists in the repository today. When a client outside the declared compatibility window calls the API, the server MUST answer one registered typed error (proposed `CLIENT.VERSION.UNSUPPORTED` in the `DOMAIN.CATEGORY.SPECIFIC` registry of `backend/src/common/errors/error-codes.ts`; the HTTP status is fixed once in the registry, OPEN item 4) before any business effect, and every response to a client inside a declared deprecation period MUST carry the standards-compatible machine-readable deprecation headers required by API_DESIGN_SPEC section 5 (`Deprecation` and `Sunset`, plus a `Link` to the migration guide). For Flutter, the upgrade-required outcome is a forced-update behaviour and stays disabled until the signed app-support policy ADR is accepted (API_DESIGN_SPEC section 6; CLAUDE.md: forced-update activation stays disabled and never fails open); until then the native build only logs the compatibility verdict. The portal answers it with a reload of the same-origin bundle, never by discarding unsent work.
+
 Conventions enforced for all APIs referenced by the contract: validated class-validator DTOs, Swagger decorators, bounded lists (<=100), typed error envelope, `intent_id`/`request_id`/`idempotency_key`/`effect_id` per OWNER-API-001 for list A operations, rate limits on public/auth endpoints.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -176,6 +189,8 @@ No end-user screen. Operator surfaces are text/JSON:
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Control-plane only (closed catalogue class, RLS enabled, no `tenant_id`, server-derived scope, append-only), via `supabase/migrations/`:
 
@@ -195,7 +210,7 @@ Migration discipline (BP-RELEASE-COEXISTENCE-001): expand (additive, nullable or
 
 **Offline**: online-only for the controls themselves. They constrain the offline story elsewhere: an old offline client returning after the window is answered with a typed upgrade-required response and its queue stays locked, never replayed against an incompatible server. Native artifacts are `N/A` for the launch profile.
 
-**Abuse/limits**: admission and readiness endpoints sit behind operator authentication and the platform throttler.
+**Abuse/limits**: admission and readiness endpoints sit behind operator authentication (catalogued control-plane capability, no school-content capability) and an application rate limit whose counter is atomic and shared across Vercel instances and fails closed (SECURITY_SPEC 1.2); the per-instance in-memory throttler default is not sufficient. Readiness output never includes a secret, environment value, connection string or tenant identifier.
 
 ---
 
@@ -207,7 +222,7 @@ Migration discipline (BP-RELEASE-COEXISTENCE-001): expand (additive, nullable or
 | Build | Contract regeneration plus freshness check completes within the existing CI budget (target under 10 minutes for the affected jobs); pinned versions only. |
 | Bundle / device | Zero client bundle cost; the structural checks also guard the portal bundle against Tailwind creep and the Flutter binary against WebView/desktop targets. |
 | Scale | Tens of artifact members per release; compatibility matrix of tens of rows. |
-| Availability / RPO / RTO | Admission failure keeps the previous admitted set serving; recovery to the last-known-good set within the OWNER-OPS-001 RTO (4 h); manifest tables follow the 24 h RPO. |
+| Availability / RPO / RTO | Admission failure keeps the previous admitted set serving; recovery to the last-known-good set within the OWNER-OPS-001 RTO (4 h); manifest tables follow the 24 h RPO. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Operator text English; digests and versions are locale-free. |
 | Accessibility | Surface checks include native and web accessibility separately. |
 | Retention | Manifests and receipts are retained as release evidence for at least the life of the controlled release plus the agreed exit period. |
@@ -266,6 +281,8 @@ Migration discipline (BP-RELEASE-COEXISTENCE-001): expand (additive, nullable or
 1. Exact compatibility window length. Owner: release owner after store-rollout measurements (post-launch for native); web window set at staging.
 2. Minimum/maximum version fields in the manifest schema. Owner: ADR-007 acceptance (TRUST-R2), due 2026-11-15 checkpoint.
 3. Whether the PWA subset is claimed at all (profile says PWA off). Owner: OWNER-UX-001 (decided: no caching service worker).
+4. Registered code and HTTP status for the upgrade-required outcome. Owner: engineering lead with LB-11 (error registry), before D4. Recommended default: `CLIENT.VERSION.UNSUPPORTED` with HTTP `426 Upgrade Required` and `retryable: false`, its `safe_details` limited to the minimum supported version and the update target.
+5. Write boundary: no task in `PRODUCT_DEVELOPMENT_TASKS.json` lists `supabase/migrations/**` or `backend/prisma/schema.prisma`, so the control-plane tables in Data Model Requirements (`release_artifact_manifests`, `release_artifact_members`, `blueprint_effective_bindings`, `client_compat_matrix`) cannot be delivered inside the current ceilings. Owner: engineering lead (graph lane), before D3. Recommended default: keep the manifest and bindings as signed, content-addressed files verified by `scripts/` gates for the first profile (no table), and add a migration task only if runtime lookup is required.
 
 ---
 
@@ -291,7 +308,7 @@ Migration discipline (BP-RELEASE-COEXISTENCE-001): expand (additive, nullable or
 
 ## DevSecOps & Supply Chain
 
-**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
+**Baseline for every feature:** backend Prisma runs as `service_role` and bypasses RLS, so every tenant/school/resource-scoped query carries explicit predicates (RLS is the independent second layer). Semgrep rules live in `.claude/semgrep/brightpath-invariants.yml`; new invariant checks are added there, not as one-off scripts. No secret appears in code, fixtures, logs or receipts; keys rotate through the secret store. A new dependency needs a licence check (`scripts/check-production-licenses.mjs`), a frozen lockfile, an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) and a CVE policy decision. No Edge Function is deployed in the first profile (J-C16). Service roles are least privilege.
 
 **STRIDE:** Spoofing - signer identity and credential channel derived server-side; Tampering - digests over every member, lock and toolchain; Repudiation - transition receipts; Information disclosure - digests only in logs; Denial of service - admission failure keeps the prior set serving; Elevation - a manifest cannot choose its own trusted root.
 **ASVS/API Top 10:** ASVS V10/V14 (malicious code, configuration); API8 (security misconfiguration), API9 (improper inventory management - catalogue and OpenAPI discovery).
@@ -612,6 +629,8 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 - [ ] Blueprint binding, artifact substitution and coexistence mutation proofs recorded (revert, watch fail, restore, watch pass)
 - [ ] all 18 functional requirements (FR-001..FR-018) and all Success Criteria (SC-001..SC-004) satisfied
 - [ ] Test Coverage Map complete: 15 requirement/criterion rows x 5 graph tasks = 75 anchors, none renamed
+- [ ] the upgrade-required outcome is one registered code with one status, proven by an out-of-window client contract test; deprecation headers proven on a deprecated operation; native forced-update stays disabled (test asserts no blocking screen without the accepted policy)
+- [ ] readiness and admission endpoints proven rate-limited with a counter shared across two instances, and their output proven free of secrets and tenant identifiers by a canary scan
 
 ---
 
@@ -640,6 +659,7 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 | BP-BLUEPRINT-0001 / 0002 / 0003 / 0006 / 0008 (controls) | Not listed by id; structural guards that keep the profile claims true | Enforced in CI once their checks are blocking |
 | Native Bearer path | Post-launch | Needs accepted custody ADR and native profile |
 
+**Activation blockers from the register (generated).** 8 of the 8 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -665,3 +685,5 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 3. **Completion path.** Critical journeys: release admission, artifact substitution refusal, client regeneration, old/new client coexistence, rollback and forward recovery. SLO signals: zero accepted substitutions, zero stale projections on `dev`/`main`. Observation window: through the controlled release and the exit term. Owned follow-ups: TRUST-R1/R2 receipts, CI billing restoration for attested builds, compatibility window measurement.
    - IMPLEMENTED: every anchor exists and passes in its canonical check; VERIFIED: independent run of the canonical battery with mutation proofs; CODE-CONVERGED: two fresh-process exact-repeat zeros against the unchanged anchor (MASTERPIECE_WORKFLOW); RELEASE-READY and PRODUCTION-COMPLETE: only through the profile receipts, the observation window and the named owner actions - never inferred from tests.
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Alumni metrics, employment and salary outcomes, geography, chapters, regulator submissions, mobile access and international money are each reported or enabled only with an approved denominator, lawful basis, consent, exact journey and provider evidence, never by default and never by implication
 **Graph tasks:** PRODUCT-D1-BPB-ALUMNI-OUTCOMES-INTERNATIONAL (spec) · PRODUCT-D2..D5-BPB-ALUMNI-OUTCOMES-INTERNATIONAL (implementation)
-**Depends on:** [Feature 50 — Alumni Profile and Consent](feature-50-alumni-profile-consent.md) (field and purpose grants, coarse location grants); [Feature 44](feature-44-alumni-contribution-model.md), [Feature 45](feature-45-alumni-directory-mentorship.md), [Feature 46](feature-46-alumni-event-model.md), [Feature 47](feature-47-alumni-jobs-community.md), [Feature 48](feature-48-alumni-onboarding-events-contribution.md) (operations whose recovery proofs are verified here); [Feature 55 — API Provider Observability](feature-55-api-provider-observability.md); [Feature 56 — API Replay](feature-56-api-replay.md); [Feature 52 — API Cohort and Export](feature-52-api-cohort-export.md) (scoped totals, exports)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 50 — Alumni Profile and Consent](feature-50-alumni-profile-consent.md) (field and purpose grants, coarse location grants); [Feature 44](feature-44-alumni-contribution-model.md), [Feature 45](feature-45-alumni-directory-mentorship.md), [Feature 46](feature-46-alumni-event-model.md), [Feature 47](feature-47-alumni-jobs-community.md), [Feature 48](feature-48-alumni-onboarding-events-contribution.md) (operations whose recovery proofs are verified here); [Feature 55 — API Provider Observability](feature-55-api-provider-observability.md); [Feature 56 — API Replay](feature-56-api-replay.md); [Feature 52 — API Cohort and Export](feature-52-api-cohort-export.md) (scoped totals, exports)
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0726-001` to `BP-BLUEPRINT-0733-001` and their acceptance criteria; BLUEPRINT.md 24.8 (analytics and reporting) and 24.9 (African context for alumni), candidates BP-CAND-0726 to BP-CAND-0733; OWNER-OUTCOME-001 (DECIDED: no outcome claim in V1; `BP-PILOT-OUTCOME-001` unreferenced); OWNER-PROVIDER-001 (no payment, SMS, WhatsApp or push provider in release 1); OWNER-FILE-001, OWNER-EXPORT-001; LB-08 (legal and privacy matrix); LB-26 (telemetry); BP-GLOBAL-AC-005, -006, -007; FIRST_SCHOOL_PORTAL_V1 (alumni outside list A)
 
 ---
@@ -89,6 +89,17 @@
 - **FR-013** (BP-BLUEPRINT-0733-001): Each enabled alumni journey MUST explicitly select connected-only operation or an approved bounded signed cached projection; a directory, contact, contribution, payment, capacity, application or communication effect without current server authority MUST refuse unless that exact typed offline operation is independently admitted, and cache possession MUST NOT supply authority.
 - **FR-014** (BP-BLUEPRINT-0733-001): For each enabled alumni journey the verification matrix MUST cover field withdrawal, intersecting filters, identity replay, cross-school and direct-object lookup, stale relationships, duplicate or swapped identities, consent withdrawal, event-capacity races, lost provider responses during contribution, refund and correction, abusive posting and moderation appeal, device loss and backup restore, each with expected denial or result, observable signal, containment and recovery.
 - **FR-015** (BP-BLUEPRINT-0733-001): Wrong scope or revoked access MUST be denied without person-presence leakage; identity, disclosure and inference denials MUST signal and reverify identity or propagate the approved restriction across lookup, count, export, cache and queued communication; a capacity or settlement conflict MUST retain one authorized reservation or exact-money operation with an explicit indeterminate state and reconcile the original identity without another charge or fabricated attendance; restore MUST NOT resurrect revoked grants or claim unsynced bytes recovered.
+- **FR-016** (BP-BLUEPRINT-0726-001 .. BP-BLUEPRINT-0733-001; `BP-GLOBAL-AC-013`): Every row of this feature carries register cells `BP_GLOBAL_AC_001` to `012` = `PENDING` and `013` = `APPLIES`; each `PENDING` cell blocks activation of its row in any profile until the LB-06 review records `APPLIES` or `N/A:<decision-receipt-ref>`. The implementation MUST nevertheless meet AC-001 to AC-012 (in particular AC-003 isolation, AC-004 one `intent_id` per submission/activation/wire attempt, AC-006 exact single-currency money, AC-007 minimisation and redaction, AC-011 signals with owner and runbook, AC-012 mutation proof).
+- **FR-017** (BP-BLUEPRINT-0727-001, BP-BLUEPRINT-0728-001): Report and geography reads MUST be rate-limited per verified principal through the shared `PostgresThrottlerStorage` (provisional: 20 report reads per principal per minute on top of the global tiers, calibrated by LB-34), and repeated differencing queries over overlapping cohorts by one principal within 24 hours MUST be detected (`alumni_report_differencing_suspected_total`) so the minimum-cohort rule cannot be defeated by many small requests.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0726-001`, `BP-BLUEPRINT-0729-001`, `BP-BLUEPRINT-0730-001`, `BP-BLUEPRINT-0732-001`, `BP-BLUEPRINT-0733-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0727-001`, `BP-BLUEPRINT-0728-001`, `BP-BLUEPRINT-0731-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -177,7 +188,9 @@ No new endpoint is approved for the first-school profile. For a later alumni pro
 
 Errors (typed, names OPEN, LB-11): `ALUMNI.METRIC.NOT_MEASURED`, `ALUMNI.COHORT.TOO_SMALL`, `ALUMNI.GEOGRAPHY.PRECISION_REFUSED`, `ALUMNI.REGULATOR.SCHEMA_MISMATCH`, `ALUMNI.WIRE.PREREQUISITE_MISSING`, `ALUMNI.JOURNEY.NOT_ADMITTED`. Pagination: report lists keyset at most 100, scoped before count with page and cohort totals labelled (Feature 52). Idempotency: submissions and metric activation are `STATE_TRANSITION`/`CREATE` classes; wires are `PROVIDER_EFFECT` with reconcile-before-retry (Feature 56). Rate limits: expensive reports carry budgets (Feature 55). Authorization predicate: capability per purpose plus tenant/leaf predicate.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -194,6 +207,8 @@ Portal (MUI v7) for staff only; no alumni-facing screen in V1 (alumni disabled).
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Migrations only; RLS enabled; `tenant_id` on tenant-scoped tables; control-plane tables follow a closed catalogue class.
 
@@ -238,7 +253,7 @@ Constraints: values never contain person identifiers; `completeness = COMPLETE` 
 | Latency | Metric and report reads p95 under 800 ms on precomputed aggregates; no request-time scan of person rows for dashboards. Provisional until LB-33. |
 | Data budget | Dashboard payload under 50 KB gzip (aggregates only); no maps tiles of individuals; usable on 3G on a 2-3 GB RAM phone. |
 | Scale | Per school tens of thousands of alumni over time; aggregates recomputed in bounded batches; first-school profile has none. |
-| Availability, RPO, RTO | Aggregates are derivable from source records; loss of a projection is recoverable by recomputation; metric definitions and submissions are in the primary database. |
+| Availability, RPO, RTO | Aggregates are derivable from source records; loss of a projection is recoverable by recomputation; metric definitions and submissions are in the primary database. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Country/region names localised via the school profile; single currency per figure; number, date and name formats per profile (`BP-GLOBAL-AC-006`, `-009`); RTL-ready charts. |
 | Accessibility | WCAG 2.2 AA, chart data tables, no color-only encoding. |
 | Data retention | Per metric definition (retention and deletion required); regulator submission records per the regulator's rules (competent owner); no person-level outcome store beyond grants. |
@@ -251,7 +266,7 @@ Constraints: values never contain person identifiers; `completeness = COMPLETE` 
 |---------|-------------|
 | Logs | Request id, route template, report class, outcome and reason code; never names, salaries, locations or cohort members. |
 | Metrics | `alumni_metric_not_measured_total`, `alumni_report_suppressed_total` by reason, `alumni_geography_refused_total`, `alumni_regulator_rejected_total`, `alumni_wire_denied_total` by prerequisite; bounded cardinality. |
-| Alerts | Any disclosure below the minimum cohort (must be zero); an activated metric whose source evidence disappears; any wire initiation attempt. |
+| Alerts | Any disclosure below the minimum cohort (must be zero; page immediately and trip the metric kill switch); an activated metric whose source evidence reference no longer resolves at the nightly check (warning within 24 hours); any wire initiation attempt (warning, since wire is disabled); `alumni_report_differencing_suspected_total` above 0 for one principal in 24 hours (warning). |
 | SLO impact | None in V1 (not enabled). |
 | Audit | See Security. |
 | Runbook | "Metric claim withdrawn after correction", "Small-cohort disclosure detected" (contain: kill switch on the metric), "Regulator submission correction", "Wire attempt detected". |
@@ -306,7 +321,7 @@ Constraints: values never contain person identifiers; `completeness = COMPLETE` 
 | R-4 | Wire or mobile claims enabled by implication | Evidence-record requirement and disabled-by-default wire |
 | R-5 | Recovery proofs left to sibling features and never run | The matrix is a D5 anchor here |
 
-**Open questions.** (1) Minimum cohort and salary threshold values (LB-08, counsel). (2) Which regulator, if any, applies to the first alumni profile (NITA is Kenya-specific; owner supplies the fact). (3) Whether any alumni journey is admitted for native or PWA (OWNER-UX-001). (4) PATH-GAP: D4 lists nineteen portal analytics and alumni pages but declares no portal test file; two existing alumni tests are added through `new_paths`.
+**Open questions.** (1) Minimum cohort and salary threshold values (LB-08, counsel); recommended default until decided: minimum cohort 10 for every disclosed aggregate and salary cell, with complementary suppression, matching the copy "Hidden: fewer than 10 people"; nothing is disclosed before the decision. (2) Which regulator, if any, applies to the first alumni profile (NITA is Kenya-specific; owner supplies the fact). (3) Whether any alumni journey is admitted for native or PWA (OWNER-UX-001). (4) PATH-GAP: D4 lists nineteen portal analytics and alumni pages but declares no portal test file; two existing alumni tests are added through `new_paths`.
 
 ---
 
@@ -419,7 +434,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 or the owner decisions of 2026-10-0
 
 ## Acceptance Criteria (Gherkin)
 
-
 ### US-49.1 — No metric is collected or called complete without its basis
 
 #### Scenario: Alumni dashboard enabled without inventory, denominator or nonresponse rule (BP-BLUEPRINT-0726-AC-001; requirement BP-BLUEPRINT-0726-001)
@@ -433,7 +447,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 or the owner decisions of 2026-10-0
 *   **And** missing source or nonresponse evidence prevents a complete label
 *   **And** the correction withdraws the unsupported claim
 
-
 ### US-49.2 — Employment and salary outcomes use honest denominators
 
 #### Scenario: Employment cohort with nonrespondents and identifying salary aggregates (BP-BLUEPRINT-0727-AC-001; requirement BP-BLUEPRINT-0727-001)
@@ -446,7 +459,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 or the owner decisions of 2026-10-0
 *   **And** industries and achievements use their separately authorized fields
 *   **And** an unsupported complete-population claim does not publish
 
-
 ### US-49.3 — Geography is coarse, consented and cohort-protected
 
 #### Scenario: Precise-person map from consented country data and a regional chapter (BP-BLUEPRINT-0728-AC-001; requirement BP-BLUEPRINT-0728-001)
@@ -458,7 +470,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 or the owner decisions of 2026-10-0
 *   **And** minimum-cohort controls apply
 *   **And** a suppressed or unavailable projection cannot silently create chapter membership
 *   **And** it cannot reveal a precise-person map or claim chapter implementation
-
 
 ### US-49.4 — Mobile and provider claims need the exact journey and provider evidence
 
@@ -477,7 +488,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 or the owner decisions of 2026-10-0
 *   **And** reconciliation of a possible prior effect is preserved
 *   **And** chapter or coarse abroad-location consent supplies no wire authority
 
-
 ### US-49.5 — Regulator submissions are versioned and nonresponse is not unemployment
 
 #### Scenario: NITA-formatted outcomes for another regulator and nonresponse classified as unemployment (BP-BLUEPRINT-0731-AC-001; requirement BP-BLUEPRINT-0731-001)
@@ -490,7 +500,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 or the owner decisions of 2026-10-0
 *   **And** lawful correction receipts are retained
 *   **And** a regulator submission uses only its current minimum lawful dataset, schema and exact submission authority
 *   **And** a marketing claim needs valid authorized aggregation with methodology and period and shows no identifiable profile
-
 
 ### US-49.6 — Availability and completion claims follow real evidence
 
@@ -512,7 +521,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 or the owner decisions of 2026-10-0
 *   **And** one authorized reservation or exact-money operation is retained with an explicit indeterminate state and reconciled without another charge or fabricated attendance
 *   **And** unsafe disclosure stays unavailable, minimum appeal and lawful history are preserved, revoked grants are not resurrected and missing unsynced bytes are not claimed recovered
 *   **And** moderation, custody and restore discrepancies are signalled with authorized appeal, revalidation and correction
-
 
 ---
 
@@ -585,7 +593,6 @@ Respect CLAUDE.md: tenant plus school/resource predicates inside the query, DTO 
 Do not implement behavior not in this spec. Anything marked OPEN stays denied or disabled until its decision id is answered.
 ```
 
-
 ---
 
 ## Definition of Done
@@ -595,7 +602,7 @@ Do not implement behavior not in this spec. Anything marked OPEN stays denied or
 - [ ] isolation / authorization negative tests pass
 - [ ] UX states + accessibility verified; docs and living reference updated
 - [ ] graph product completion recorded; release-profile status updated
-- [ ] every FR (FR-001 to FR-015) is satisfied and every Success Criterion (SC-001 to SC-007) is met, with retained evidence
+- [ ] every FR (FR-001 to FR-017) is satisfied and every Success Criterion (SC-001 to SC-007) is met, with retained evidence
 - [ ] mutation proof (revert, watch fail, restore, watch pass) is retained for each control named in the Success Criteria
 - [ ] every OPEN item has a recorded decision id or stays denied/disabled; nothing here is claimed ENABLED or released
 - [ ] no alumni metric is collected and no outcome, regional, mobile or international claim is made in the V1 build; `/admin/alumni` and `/support/alumni` are absent or denied
@@ -626,6 +633,7 @@ Do not implement behavior not in this spec. Anything marked OPEN stays denied or
 | Regulator submission (for example NITA) | Waiting on the owner's fact about the applicable regulator and on counsel. |
 | Alumni engagement analytics | Not collectable in V1 (LB-26: no product analytics). |
 
+**Activation blockers from the register (generated).** 8 of the 8 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -683,7 +691,7 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 | VERIFIED | Every anchor passes in its canonical check on the exact tree: backend battery run then check (Docker daemon verified first), coverage gate 99/99/99/81, `tsc --noEmit`, lint, OpenAPI freshness, the semgrep ratchet, and the retained revert-fail-restore-pass mutation log for each guard named in the Success Criteria. |
 | CODE-CONVERGED | The frozen zero anchor plus two qualifying fresh-process exact repeats against the unchanged, content-addressed anchor are valid (MASTERPIECE_WORKFLOW); the sweep counter proves this state only. |
 | RELEASE-READY | Not applicable to release 1 (alumni disabled, no outcome claim). For a later alumni profile: LB-08 matrix and regulator facts supplied, thresholds set, journeys admitted with provider evidence where relevant, exact artifact smoke-tested in staging, recovery-proof matrix green. |
-| PRODUCTION-COMPLETE | Not claimable in release 1. For a later profile it is reached when enabled journeys run in production with zero sub-minimum disclosures, zero unsupported completeness labels and every recovery case defined and observed through the observation window, with follow-ups owned. |
+| PRODUCTION-COMPLETE | Not claimable in release 1. For a later profile it is reached when enabled journeys run in production with zero sub-minimum disclosures, zero unsupported completeness labels and every recovery case defined and observed through an observation window of at least 28 days from that profile's activation (the OWNER-OPS-001 convention), with follow-ups owned. |
 
 **Owned follow-ups and FIXED-NOT-LIVE.** Nothing here may be called FIXED-NOT-LIVE without a named owner action:
 
@@ -692,3 +700,5 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - Admission of any native, PWA or provider journey: OWNER-UX-001 and OWNER-PROVIDER-001 for a later profile.
 - Relabelling or removing live administrative counts presented as outcomes: alumni module; FIXED-NOT-LIVE until done.
 - PATH-GAP catalogue reconciliation for portal test paths: graph lane.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

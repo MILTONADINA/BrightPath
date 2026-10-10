@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Every admitted provider callback is authenticated against its exact signed bytes and durably recorded before it is acknowledged, abuse budgets protect expensive and public routes without letting a shared network or a victim identifier be locked out, and an operation counts as complete only when its evidence is bound to the exact artifact and the whole outcome-to-recovery chain exists
 **Graph tasks:** PRODUCT-D1-BPB-API-PROVIDER-OBSERVABILITY (spec) · PRODUCT-D2..D5-BPB-API-PROVIDER-OBSERVABILITY (implementation)
-**Depends on:** [Feature 51 — API Authority](feature-51-api-authority.md) (public-route metadata is not release authority), [Feature 56 — API Replay](feature-56-api-replay.md) (callback idempotency and provider reconciliation), [Feature 53 — API DTO Strictness](feature-53-api-dto-errors.md); ADR-007 (artifact binding, proposed); LB-26 telemetry decision
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-19](feature-19-finance-collection.md) `PRODUCT-D3-BPA-FINANCE-COLLECTION` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 51 — API Authority](feature-51-api-authority.md) (public-route metadata is not release authority), [Feature 56 — API Replay](feature-56-api-replay.md) (callback idempotency and provider reconciliation), [Feature 53 — API DTO Strictness](feature-53-api-dto-errors.md); ADR-007 (artifact binding, proposed); LB-26 telemetry decision
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001`, `BP-BLUEPRINT-0413-001`, `BP-BLUEPRINT-0414-001`, `BP-BLUEPRINT-0415-001` and their acceptance criteria; BLUEPRINT.md 14.10 and 14.11; `BP-INT-PROVIDER-001`, `BP-OPS-TELEMETRY-001`, `BP-OPS-SIGNAL-001`, `BP-AUDIT-ATOMICITY-001`; OWNER-PROVIDER-001 (email only, no payment/SMS/WhatsApp/push provider in release 1), LB-26 (telemetry, DECIDED 2026-10-07), LB-34 (calibration); INV-VERIFY and INV-TRUTH clauses; ADR-005
 
 ---
@@ -69,6 +69,14 @@
 - **FR-011** (BP-BLUEPRINT-0414-001): Production signals MUST cover user outcome, latency, traffic, errors, saturation, queue/cursor/reconciliation age, auth denials and provider state, with redaction, bounded cardinality, a named owner and a runbook; they MUST NOT carry personal data, IPs, tokens, payloads or exception text (LB-26).
 - **FR-012** (BP-BLUEPRINT-0415-001): An operation MUST be declared complete only when requirement, acceptance criterion, architecture decision, implementation, independent evidence, production signal and recovery control form one traceable chain; deleting only the production signal or only the recovery link MUST make the operation incomplete.
 - **FR-013** (BP-BLUEPRINT-0415-001): Completion MUST be computed by a deterministic evaluator over retained links; a controller returning 200, a green CI run alone or a task marked done MUST NOT declare completion.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001`, `BP-BLUEPRINT-0413-001`, `BP-BLUEPRINT-0414-001`, `BP-BLUEPRINT-0415-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -144,12 +152,14 @@ Provider callbacks and budgets are cross-tenant by construction; scope must be s
 | `POST` | `/integrations/callbacks/:providerOperation` | Provider authentication (not a user session) | Receive a provider callback; verify raw bytes; record receipt; acknowledge per provider contract. One route per catalogue operation, disabled unless admitted |
 | `GET` | `/integrations/callbacks/receipts/:id` | Reconciliation capability | Read a receipt state (tenant scoped) |
 | `POST` | `/integrations/callbacks/receipts/:id/reconcile` | Reconciliation capability | Record reconciliation outcome; never initiates an effect |
-| `GET` | `/audit/operation-evidence` | Operator/reviewer | Paginated operation evidence and completion state (at most 100 per page) |
-| `GET` | `/ops/signals` (or platform metrics export) | Operator | Redacted production signal snapshot; not a public route |
+| `GET` | `/audit/operation-evidence` | Catalogued control-plane capability `ops.evidence.read` held by the platform operator or named reviewer; no school-content capability; denied to every tenant role | Paginated operation evidence and completion state (at most 100 per page); rate-limited per principal |
+| `GET` | `/ops/signals` (or platform metrics export) | Catalogued control-plane capability `ops.signals.read`; never public, never tenant-visible | Redacted production signal snapshot; rate-limited per principal; returns aggregates only |
 
-Behavior: callbacks use the raw request body (a raw-body parser on those routes only) and constant-time comparison; the response is the provider-appropriate acknowledgement (status and body fixed by the contract), sent only after the receipt commits. Errors are typed and non-revealing (`PROVIDER.CALLBACK.REJECTED` for every verification failure; internal reason code only in the redacted log). Pagination: keyset, at most 100, scoped before count. Idempotency: unique (provider operation, provider event id); duplicates return the retained result (Feature 56). Rate limits: layered budgets per origin, provider account and operation; provider IP allow-lists are optional hardening and never the only control. Authorization predicate: provider authentication, then server-derived tenant routing, then tenant/resource predicate. All request and response bodies use DTOs (Feature 53) except the raw callback body, which is verified before parsing.
+Behavior: callbacks use the raw request body (a raw-body parser on those routes only) and constant-time comparison; the response is the provider-appropriate acknowledgement (status and body fixed by the contract), sent only after the receipt commits. Errors are typed and non-revealing (`PROVIDER.CALLBACK.REJECTED` for every verification failure; internal reason code only in the redacted log). Pagination: keyset, at most 100, scoped before count. Idempotency: unique (provider operation, provider account reference, environment, provider event id), so two tenants whose different provider accounts happen to emit the same event id never collide or block each other; duplicates return the retained result (Feature 56). `POST .../reconcile` additionally requires a client `Idempotency-Key` and the receipt `base_version` (409 on stale). Rate limits: layered budgets per origin, provider account and operation; provider IP allow-lists are optional hardening and never the only control. Authorization predicate: provider authentication, then server-derived tenant routing, then tenant/resource predicate. All request and response bodies use DTOs (Feature 53) except the raw callback body, which is verified before parsing.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -166,11 +176,13 @@ Portal (MUI), operator and school-administrator screens only; no end-user screen
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Migrations only; RLS enabled; `tenant_id` on tenant-scoped tables; control-plane tables follow a closed catalogue class.
 
 | Table | Fields and rules |
 |-------|------------------|
-| `provider_callback_receipts` | id, tenant_id, provider_operation, provider_event_id, raw_body_sha256, key_id, received_at, verified_at, state (`RECEIVED`, `APPLIED`, `DUPLICATE`, `CONFLICT`, `RECONCILED`, `REJECTED_LATE`), retained_result jsonb, intent_id/effect_id; unique (provider_operation, provider_event_id) |
+| `provider_callback_receipts` | id, tenant_id, organization_id (nullable only for tenant-level billing operations, set from the server-held account mapping), provider_operation, provider_account_ref, environment, provider_event_id, raw_body_sha256, key_id, received_at, verified_at, state (`RECEIVED`, `APPLIED`, `DUPLICATE`, `CONFLICT`, `RECONCILED`, `REJECTED_LATE`), retained_result jsonb (allowlisted fields only, no payer name or phone), intent_id/effect_id, version; unique (provider_operation, provider_account_ref, environment, provider_event_id) |
 | `provider_operation_contracts` (control plane) | provider_operation, contract_version, algorithm, key_ids, replay_window_seconds, payload_max_bytes, routing keys, enabled flag; changes only by migration/review; no wildcard |
 | `abuse_budget_counters` | key hash, window start, count, tenant_id nullable (control-plane class for pre-auth), atomic upsert; retention bounded |
 | `operation_evidence_links` | operation id, link kind (requirement, acceptance, decision, implementation, evidence, signal, recovery), artifact digest, recorded_at, tenant_id null (control plane); check evidence kinds required for completion |
@@ -205,7 +217,7 @@ Callback receipts hold no raw payload by default (digest plus minimal retained r
 | Latency | Callback verify plus durable receipt p95 under 300 ms server time so providers do not time out and retry; budget check p95 under 10 ms; evidence evaluation runs in CI, not on a request path. Provisional until LB-33. |
 | Data budget | Receipts store a digest and minimal result; signals are aggregated counters; the operator tables paginate at most 100 rows so a low-end phone or 3G link is not overloaded. |
 | Scale | V1 has no provider callbacks. For later profiles: per-tenant callback volume bounded by fees and messages; counters pruned by window; evidence links per operation bounded. |
-| Availability, RPO, RTO | Receipts live in the primary database (RPO equals the database RPO); if the database is unavailable the callback returns a retryable failure so the provider redelivers; budget storage outage degrades to a conservative cap. |
+| Availability, RPO, RTO | Receipts live in the primary database (RPO equals the database RPO); if the database is unavailable the callback returns a retryable failure so the provider redelivers; budget storage outage degrades to a conservative cap. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Acknowledgement bodies follow the provider contract; operator UI copy is keyed; timestamps UTC with school timezone at the edge (BP-GLOBAL-AC-006). |
 | Accessibility | Tables and status chips meet WCAG 2.2 AA. |
 | Data retention | Receipts and evidence links retained per LB-08 (OPEN); abuse counters expire with their window; signals follow the one-day platform retention (LB-26). |
@@ -218,7 +230,7 @@ Callback receipts hold no raw payload by default (digest plus minimal retained r
 |---------|-------------|
 | Logs | Request id, provider operation id, outcome (`applied`, `duplicate`, `conflict`, `rejected`), internal reason code, release SHA; never body, signature, headers, IP or tenant name. |
 | Metrics | `provider_callback_total` by operation and outcome, `provider_callback_ack_latency`, `reconciliation_age_seconds`, `abuse_budget_denied_total` by operation class, `quota_store_error_total`, `evidence_incomplete_total` (build-time). Bounded cardinality; ids never used as labels. |
-| Alerts | Any rejected-signature spike per account; reconciliation age above class threshold; quota store errors; unacknowledged durable receipts; any canary found in a signal. Thresholds from LB-33. |
+| Alerts | Any rejected-signature spike per account; reconciliation age above class threshold; quota store errors; unacknowledged durable receipts; any canary found in a signal. Final thresholds from LB-33; recommended starting thresholds until then (OPEN question 5; each proven by a synthetic-fault staging test that must fire it): > 10 rejected signatures per provider account in 5 min; any receipt in `RECEIVED` or `CONFLICT` older than 15 min; any `quota_store_error_total` increment sustained over 1 min; any canary hit (page immediately). |
 | SLO impact | Callback acknowledgement success and reconciliation age are the provider-state SLIs. |
 | Audit | See Security. |
 | Runbook | "Callback signature failures", "Reconciliation backlog", "Provider disabled mid-flight", "Budget false positives behind a shared network", "Key rotation". |
@@ -275,7 +287,9 @@ Callback receipts hold no raw payload by default (digest plus minimal retained r
 | R-4 | Evidence evaluator is treated as approval | Nonactivating; cannot enable anything; names no approval |
 | R-5 | Signals leak personal data | Canary scan and LB-26 field list |
 
-**Open questions.** (1) Which non-payment callback fixture represents communication (email delivery status from Resend), owner: product owner. (2) Receipt retention (LB-08). (3) Final typed code names (LB-11). (4) PATH-GAP for the Google SSO portal page and portal tests.
+**Current-state inventory (independent review, read from the live repo 2026-10-09).** Provider callbacks exist today outside this contract: Supabase Edge Functions `supabase/functions/mpesa-webhook`, `mtn-webhook`, `airtel-webhook`, `stripe-webhook` and `whatsapp-webhook`, and the backend route `POST /internal/mobile-money/settle` (`MobileMoneySettlementController`, `ServiceRoleBearerGuard`) that the edge functions call. None is in a closed provider-operation catalogue with a versioned contract. Each MUST either be brought under FR-001..FR-005 (raw-byte verification, durable receipt before acknowledgement, account/environment routing) before any profile enables its operation, or stay undeployed/denied; the route-scan test in R-1 MUST enumerate these six entry points by name.
+
+**Open questions.** (1) Which non-payment callback fixture represents communication (email delivery status from Resend), owner: product owner. (2) Receipt retention (LB-08); recommended default for the counsel proposal: receipts with their digest and allowlisted retained result kept with the financial record they settle, non-financial receipts 13 months, then purged by a bounded job. (3) Final typed code names (LB-11). (4) PATH-GAP for the Google SSO portal page and portal tests. (5) Starting alert thresholds before LB-33 measurement, owner: operations (OWNER-OPS-001); recommended defaults are listed under Observability (Alerts). (6) Whether the existing edge-function webhooks are migrated into NestJS routes or kept as edge functions that only forward verified bytes to a NestJS durable-receipt operation, owner: engineering lead with Feature 76; recommended default: NestJS owns verification and the durable receipt, edge functions are retired once each provider passes its fixtures. (7) Write boundary: no task in `PRODUCT_DEVELOPMENT_TASKS.json` lists `supabase/migrations/**` or `backend/prisma/schema.prisma`, so the tables in Data Model Requirements cannot be delivered inside the current ceilings; owner: engineering lead, before D3; recommended default: add a migration task for this feature.
 
 ---
 
@@ -385,7 +399,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 (providers none except email; telem
 
 ## Acceptance Criteria (Gherkin)
 
-
 ### US-55.1 — A provider callback is authentic, routed and durably received before it is acknowledged
 
 #### Scenario: Payment and non-payment callbacks under separate fixtures (BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001; requirement BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001)
@@ -400,7 +413,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 (providers none except email; telem
 *   **And** a crash before the durable receipt yields no success acknowledgement
 *   **And** a retry after the durable receipt observes the same event and outcome
 
-
 ### US-55.2 — Abuse budgets without self-inflicted denial of service
 
 #### Scenario: Many legitimate users behind one NAT and an attacker naming a victim (BP-BLUEPRINT-0413-AC-001; requirement BP-BLUEPRINT-0413-001)
@@ -411,7 +423,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 (providers none except email; telem
 *   **And** the victim is not indiscriminately locked out
 *   **And** the shared network is not indiscriminately locked out
 
-
 ### US-55.3 — Evidence is bound to the exact artifact and to authorization mutations
 
 #### Scenario: Authorization mutation or artifact binding removed from operation evidence (BP-BLUEPRINT-0414-AC-001; requirement BP-BLUEPRINT-0414-001)
@@ -421,7 +432,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 (providers none except email; telem
 *   **Then** acceptance of the operation remains incomplete in each case
 *   **And** ordinary controller tests passing does not complete it
 
-
 ### US-55.4 — Completion requires the whole outcome-to-recovery chain
 
 #### Scenario: Production signal or recovery link deleted from a passing trace (BP-BLUEPRINT-0415-AC-001; requirement BP-BLUEPRINT-0415-001)
@@ -429,7 +439,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 (providers none except email; telem
 *   **When** I delete only its production signal
 *   **And** separately only its recovery link
 *   **Then** the operation cannot be declared complete in either case
-
 
 ---
 
@@ -482,7 +491,6 @@ Respect CLAUDE.md: tenant plus school/resource predicates inside the query, DTO 
 Do not implement behavior not in this spec. Anything marked OPEN stays denied or disabled until its decision id is answered.
 ```
 
-
 ---
 
 ## Definition of Done
@@ -496,6 +504,8 @@ Do not implement behavior not in this spec. Anything marked OPEN stays denied or
 - [ ] mutation proof (revert, watch fail, restore, watch pass) is retained for each control named in the Success Criteria
 - [ ] every OPEN item has a recorded decision id or stays denied/disabled; nothing here is claimed ENABLED or released
 - [ ] no provider callback is enabled in the V1 build, signals use only the LB-26 channels, and abuse-budget numbers are cited as provisional until LB-34 calibration
+- [ ] the route-scan test enumerates the six existing callback entry points (five edge webhooks plus `POST /internal/mobile-money/settle`) and fails if any is reachable in a profile that has not admitted its operation
+- [ ] two tenants with different provider accounts sending the same provider event id each get their own receipt (uniqueness includes account and environment), proven by an integration test against real PostgreSQL
 
 ---
 
@@ -523,6 +533,7 @@ Do not implement behavior not in this spec. Anything marked OPEN stays denied or
 | Budget numbers | Provisional until LB-33/LB-34 calibration for a school behind one NAT. |
 | Evidence binding (tree hash plus catalogue digest) | Waiting on ADR-007 and the release-authority lane. |
 
+**Activation blockers from the register (generated).** 4 of the 4 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -583,3 +594,5 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - Budget calibration (LB-33, LB-34) and receipt retention (LB-08): owner with counsel.
 - Fire-and-forget audit replacement (`BP-AUDIT-ATOMICITY-001`): audit features; FIXED-NOT-LIVE for any callback until closed.
 - ADR-007 acceptance for artifact binding: release-authority lane (TRUST-R1/R2).
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

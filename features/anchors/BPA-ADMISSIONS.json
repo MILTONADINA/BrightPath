@@ -975,6 +975,12 @@
    "apps/marketing/e2e/lead-capture.spec.ts",
    "apps/portal/src/pages/admissions/LeadInbox.test.tsx",
    "apps/marketing/e2e/product-analytics-disabled.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-ADMISSIONS": [
+   "backend/src/common/graph-admissions-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-ADMISSIONS": [
+   "backend/src/common/graph-admissions-acceptance.spec.ts"
   ]
  }
 }

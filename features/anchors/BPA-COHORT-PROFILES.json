@@ -496,6 +496,12 @@
   ],
   "PRODUCT-D3-BPA-COHORT-PROFILES": [
    "backend/src/common/release-manifest-verifier.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-COHORT-PROFILES": [
+   "backend/src/common/graph-cohort-profiles-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-COHORT-PROFILES": [
+   "backend/src/common/graph-cohort-profiles-acceptance.spec.ts"
   ]
  }
 }

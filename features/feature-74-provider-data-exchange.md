@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Every transfer of school data to a regulator, accountant, institution, recipient or diagnostics provider is a versioned, authorized, minimized, audited external disclosure with verified identity mapping, and "manual" or "default" never bypasses that
 **Graph tasks:** PRODUCT-D1-BPB-PROVIDER-DATA-EXCHANGE (spec) · PRODUCT-D2..D5-BPB-PROVIDER-DATA-EXCHANGE (implementation)
-**Depends on:** graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; PRODUCT-D3-BPA-COHORT-PROFILES, PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS and PRODUCT-D3-BPB-SECURITY-PRIVACY-TELEMETRY (before D4/D5); [73 Provider custody](feature-73-provider-custody.md) for provider decisions and credential custody; [78 Security audit](feature-78-security-audit.md) for audit facts of each disclosure
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-08](feature-08-cohort-profiles.md) `PRODUCT-D3-BPA-COHORT-PROFILES` (before this feature's D4/D5); [feature-42](feature-42-web-native-credentials.md) `PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS` (before this feature's D4/D5); [feature-83](feature-83-security-privacy-telemetry.md) `PRODUCT-D3-BPB-SECURITY-PRIVACY-TELEMETRY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): graph prerequisites BLUEPRINT-SEMANTICS and GRAPH-SETUP; PRODUCT-D3-BPA-COHORT-PROFILES, PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS and PRODUCT-D3-BPB-SECURITY-PRIVACY-TELEMETRY (before D4/D5); [73 Provider custody](feature-73-provider-custody.md) for provider decisions and credential custody; [78 Security audit](feature-78-security-audit.md) for audit facts of each disclosure
 **Related:** BP-BLUEPRINT-0457-001, BP-BLUEPRINT-0458-001, BP-CRASH-DIAGNOSTICS-001 (candidate BP-CAND-0456); candidate families BP-INT-REG-001, BP-EXPORT-001, BP-TRANSFER-EXTERNAL-OUT-001; SECURITY_SPEC sections 1.4 and 2.4; OWNER-EXPORT-001, OWNER-TELEMETRY-001 (LB-26), LB-08; INV-SEC-005, INV-TRUTH-005, INV-TRUTH-016, INV-TRUTH-018, INV-CONTRACT-016 to 018, INV-AUTHZ-028
 
 ---
@@ -57,6 +57,15 @@
 - **FR-008** (BP-CRASH-DIAGNOSTICS-001): Before use, the exact payload, symbol/source-map path, breadcrumbs, screenshots/attachments, device and account identifiers, environment separation, provider staff access, residency/retention/deletion and kill switch MUST be inspected and approved; a library default or a symbol-upload command is not authority to transmit.
 - **FR-009** (BP-CRASH-DIAGNOSTICS-001): Credentials, message/grade/health/safeguarding content, payment data, unrestricted request bodies, device fingerprints, root/jailbreak state and symbol/source maps MUST be denied by default and masked at the source before provider code runs; missing telemetry MUST NOT change a business outcome into success.
 - **FR-010** (BP-CRASH-DIAGNOSTICS-001): With diagnostics disabled by the release profile, the artifact MUST send no diagnostic event, and a kill switch MUST stop transmission without a redeploy.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0457-001`, `BP-BLUEPRINT-0458-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-CRASH-DIAGNOSTICS-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
 
 ---
 
@@ -130,9 +139,11 @@
 | `GET` | `/analytics/kcse/:year` | Yes | Aggregates only; never a demo dataset; explicit empty state |
 | `POST` | `/analytics/diagnostics/admission` (proposed, operator only) | Platform operator | Evaluate a diagnostics profile against the admission checklist |
 
-Every endpoint has a class-validator DTO and Swagger decorators; `backend/openapi.json` and the generated clients are regenerated. Lists page at 100 or fewer. Mutations use the durable idempotency contract: a repeated `intent_id` returns the original submission or export snapshot, never a second disclosure. Rate limits: export and submission endpoints keep the medium tier (10 per minute) or tighter. Error codes: `SCHEMA_VERSION_EXPIRED` (422), `IDENTIFIER_MAPPING_NOT_EFFECTIVE` (422), `RECIPIENT_NOT_VERIFIED` (403), `PURPOSE_NOT_AUTHORIZED` (403), `EXPORT_PARTIAL` (206 metadata), `AMBIGUOUS_IDENTITY` (409). Authorization predicate: tenant, school, principal, catalogue operation, purpose and recipient, evaluated server-side.
+Every endpoint has a class-validator DTO and Swagger decorators; `backend/openapi.json` and the generated clients are regenerated. Lists page at 100 or fewer. Mutations use the durable idempotency contract: a repeated `intent_id` returns the original submission or export snapshot, never a second disclosure. Rate limits: export and submission endpoints keep the existing explicit `@Throttle({ medium: { limit: 10, ttl: 60_000 } })` (10 per minute) or tighter; recipient registration and verification take the same limit plus at most 20 verification attempts per tenant per day, so the verification channel cannot be used to spam addresses; the diagnostics admission route is limited to 10 per minute per operator. Counters live in the shared `PostgresThrottlerStorage` and fail closed (SECURITY_SPEC 1.2). Error codes: `SCHEMA_VERSION_EXPIRED` (422), `IDENTIFIER_MAPPING_NOT_EFFECTIVE` (422), `RECIPIENT_NOT_VERIFIED` (403), `PURPOSE_NOT_AUTHORIZED` (403), `EXPORT_PARTIAL` (HTTP 200 with `completeness: PARTIAL`, `row_count` and `reason` in the response metadata; never HTTP 206, which is reserved for byte ranges), `AMBIGUOUS_IDENTITY` (409). Authorization predicate: tenant, school, principal, catalogue operation, purpose and recipient, evaluated server-side.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -154,15 +165,17 @@ Shows provider, fields, sampling, region, retention, kill switch state and last 
 
 ## Data Model Requirements
 
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
 Migrations only, RLS on, `tenant_id` on tenant-scoped tables, reversible.
 
 | Table | Key columns | Rules |
 |-------|-------------|-------|
 | `exchange_schema_versions` (control-plane) | `id`, `connection`, `version`, `effective_from`, `effective_to`, `status`, `legal_owner` | Closed catalogue class; no tenant write |
-| `external_recipients` | `id`, `tenant_id`, `school_id`, `channel`, `address_hash`, `verified_at`, `verified_by`, `expires_at`, `purposes` | Unique per tenant and address; cannot be used when expired |
-| `identifier_mappings` | `id`, `tenant_id`, `internal_id`, `external_id`, `effective_from`, `effective_to`, `provenance` | Non-overlapping periods per internal id |
-| `exchange_submissions`, `exchange_receipts` | `id`, `tenant_id`, `school_id`, `schema_version_id`, `intent_id`, `status`, `payload_digest` | Unique `(tenant_id, intent_id)`; receipts append-only |
-| `export_snapshots` | `id`, `tenant_id`, `purpose`, `recipient_id`, `row_count`, `is_partial`, `expires_at`, `acknowledged_at` | Immutable after creation |
+| `external_recipients` | `id`, `tenant_id`, `organization_id`, `channel`, `address_hash`, `verified_at`, `verified_by`, `expires_at`, `purposes` | Unique per tenant and address; cannot be used when expired |
+| `identifier_mappings` | `id`, `tenant_id`, `organization_id`, `internal_id`, `external_id`, `connection`, `effective_from`, `effective_to` (`@db.Date`, school-local), `provenance` | Non-overlapping periods per (tenant, connection, internal id) enforced by an exclusion constraint; unique (tenant, connection, external_id, period) so one external identifier cannot map to two learners |
+| `exchange_submissions`, `exchange_receipts` | `id`, `tenant_id`, `organization_id`, `schema_version_id`, `intent_id`, `status`, `payload_digest` | Unique `(tenant_id, intent_id)`; receipts append-only |
+| `export_snapshots` | `id`, `tenant_id`, `organization_id`, `intent_id`, `purpose`, `recipient_id`, `row_count`, `is_partial`, `expires_at`, `acknowledged_at` | Immutable after creation; unique (`tenant_id`, `intent_id`); `recipient_id` FK to a same-tenant `external_recipients` row |
 | `diagnostics_profiles` (control-plane) | `id`, `environment`, `provider`, `field_allowlist`, `sampling`, `region`, `retention_days`, `kill_switch`, `approved_by` | Defaults to disabled |
 
 ---
@@ -184,7 +197,7 @@ Budgets are proposed starting values; measured thresholds belong in the release 
 - **Latency (server, p95)**: recipient and schema validation 300 ms; submission acceptance (excluding the regulator round trip) 800 ms; export snapshot creation for 1,500 learners streamed in pages of at most 100 with first byte within 2 s and completion within 30 s; the regulator call has an explicit timeout and is treated as indeterminate on timeout.
 - **Data budget**: wizard screens load under 60 KB of JSON; downloads are streamed and bounded; no screen polls faster than 30 s.
 - **Scale**: one tenant, one school in V1, up to 1,500 enrolments and 150 staff; at most 5 concurrent exports per tenant; submissions are processed from the durable queue with lease-based workers.
-- **Availability and RPO/RTO**: exchange state is durable in PostgreSQL; an in-flight submission with a lost response is reconciled by `intent_id` and the regulator's status endpoint where one exists; RTO is the redeploy time.
+- **Availability and RPO/RTO**: exchange state is durable in PostgreSQL; an in-flight submission with a lost response is reconciled by `intent_id` and the regulator's status endpoint where one exists; RTO is the redeploy time. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
 - **Localisation**: English only in V1; schema field labels and corrections use catalogue keys so scripts and languages can be added; dates are rendered in the school's timezone and effective dates are compared as calendar days in that timezone (INV-TIME-001); currency amounts keep their ISO currency and exact minor units.
 - **Accessibility**: WCAG 2.2 AA.
 - **Retention**: snapshots expire (value from OWNER-EXPORT-001/LB-08); receipts and audit facts follow the legal matrix; diagnostics retention is set per profile and deletion is requestable.
@@ -410,6 +423,8 @@ Do not enable any exchange, export or diagnostics provider for FIRST_SCHOOL_PORT
 | `BP-EXPORT-GENERATE-001`, `BP-EXPORT-RETRIEVE-001`, `BP-FIN-EXPORT-001` (list B) | Disabled (no exports) | OWNER-EXPORT-001 |
 | Post-launch | Regulator connections, accounting exports, report-card disclosure | Per-connection evidence and owner approval |
 
+**Activation blockers from the register (generated).** 3 of the 3 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ## Masterpiece Conformance
 
 Guiding question: if this spec is followed strictly, does it produce the PRODUCTION-COMPLETE outcome defined in `docs/architecture/MASTERPIECE_WORKFLOW.md`? For `FIRST_SCHOOL_PORTAL_V1` the outcome is: no unaudited disclosure path exists (exports and exchanges disabled or fully gated), no demo data masquerades as school data, and any diagnostics enabled by the owner are default-off, minimized and killable. PRODUCTION-COMPLETE means those facts are observed in production, not that a regulator connection is live.
@@ -437,3 +452,5 @@ Detected by the signals and gates above; contained by the release-profile gate, 
 - **RELEASE-READY**: artifact, migrations, configuration (diagnostics DSNs unset or per the LB-26 decision), runbooks and security evidence ready.
 - **PRODUCTION-COMPLETE**: deployed; export routes verified denied or fully gated; KCSE page shows no demo data; diagnostics signals match the approved profile over the observation window; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions to name: LB-26 telemetry configuration in the hosting environment; subprocessor register entry for any diagnostics provider; OWNER-EXPORT-001 answer. None may be reported closed until recorded.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

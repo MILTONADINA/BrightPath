@@ -467,6 +467,12 @@
    "apps/portal/src/tests/pages/principal/GrantNotificationState.test.tsx",
    "apps/portal/src/tests/pages/principal/RevokedEntitlementNavigation.test.tsx",
    "apps/portal/src/tests/pages/principal/RoleCompositionScope.test.tsx"
+  ],
+  "PRODUCT-D2-BPA-PRINCIPAL-CAPABILITIES": [
+   "backend/src/common/graph-principal-capabilities-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-PRINCIPAL-CAPABILITIES": [
+   "backend/src/common/graph-principal-capabilities-acceptance.spec.ts"
   ]
  }
 }

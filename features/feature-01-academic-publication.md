@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Let teachers mark attendance deliberately from an explicit unmarked state and take every grade through distinct, versioned, separately authorized transitions (draft, submit, moderate, approve, publish, correct, withdraw, appeal), so that nothing is defaulted, skipped, overwritten, leaked before publication or turned into rank, conduct or progression decisions.
 **Graph tasks:** PRODUCT-D1-BPA-ACADEMIC-PUBLICATION (spec) · PRODUCT-D2..D5-BPA-ACADEMIC-PUBLICATION (implementation)
-**Depends on:** [feature-02-academic-structure.md](feature-02-academic-structure.md) (graph: PRODUCT-D3-BPA-ACADEMIC-STRUCTURE must be proved before this feature's D4/D5, and the reverse); [feature-08-cohort-profiles.md](feature-08-cohort-profiles.md) (graph: PRODUCT-D3-BPA-COHORT-PROFILES); graph tasks PRODUCT-D3-BPA-COMMUNICATION-MODERATION, PRODUCT-D3-BPA-DURABLE-PROCESS, PRODUCT-D3-BPA-RECORD-BOUNDARIES (calendar, cohort, assignment, enrolment and the attendance policy/session/commit/correct/projection rows) and PRODUCT-D3-BPB-API-SYNC; GRAPH-SETUP and BLUEPRINT-SEMANTICS.
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-02](feature-02-academic-structure.md) `PRODUCT-D3-BPA-ACADEMIC-STRUCTURE` (before this feature's D4/D5); [feature-08](feature-08-cohort-profiles.md) `PRODUCT-D3-BPA-COHORT-PROFILES` (before this feature's D4/D5); [feature-09](feature-09-communication-moderation.md) `PRODUCT-D3-BPA-COMMUNICATION-MODERATION` (before this feature's D4/D5); [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); [feature-31](feature-31-record-boundaries.md) `PRODUCT-D3-BPA-RECORD-BOUNDARIES` (before this feature's D4/D5); [feature-57](feature-57-api-sync.md) `PRODUCT-D3-BPB-API-SYNC` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 02, 05, 14, 15, 18, 19, 21, 30, 31, 36, 37, 39, 42, 52, 73. Functional context (informative, not graph edges): [feature-02-academic-structure.md](feature-02-academic-structure.md) (graph: PRODUCT-D3-BPA-ACADEMIC-STRUCTURE must be proved before this feature's D4/D5, and the reverse); [feature-08-cohort-profiles.md](feature-08-cohort-profiles.md) (graph: PRODUCT-D3-BPA-COHORT-PROFILES); graph tasks PRODUCT-D3-BPA-COMMUNICATION-MODERATION, PRODUCT-D3-BPA-DURABLE-PROCESS, PRODUCT-D3-BPA-RECORD-BOUNDARIES (calendar, cohort, assignment, enrolment and the attendance policy/session/commit/correct/projection rows) and PRODUCT-D3-BPB-API-SYNC; GRAPH-SETUP and BLUEPRINT-SEMANTICS.
 **Related:** PRODUCT_SPEC: BP-ATTENDANCE-CAPTURE-001, BP-ATTENDANCE-BULK-001, BP-BLUEPRINT-0183-001, BP-GRADE-DRAFT-001, BP-GRADE-BULK-DRAFT-001, BP-GRADE-SUBMIT-001, BP-GRADE-MODERATE-001, BP-GRADE-APPROVE-001, BP-GRADE-PUBLISH-001, BP-GRADE-CORRECT-001, BP-GRADE-WITHDRAW-001, BP-GRADE-APPEAL-001. ADR-005, ADR-006, ADR-007. OWNER_DECISIONS_2026-10-07 LB-05, LB-07-ACADEMIC, LB-07-ATTENDANCE, OWNER-UX-001-Q2, LB-06-F16, LB-18. UX_SPEC section 4 (attendance journey).
 
 ---
@@ -212,6 +212,19 @@
 - **FR-017** (INV-CONC-002, INV-CONC-008, INV-CONC-015, INV-CONC-019): Every mutating operation MUST declare `ZERO_OR_ONE` effect cardinality bound to the operation, actor/scope, `intent_id` and effect digest; every replayable entity MUST have conflict evidence and snapshot replays MUST prove and atomically consume their base version; both authored intent and the current authoritative version MUST remain available to the authorized resolution path.
 - **FR-018** (INV-TRUTH-015, INV-SEC-004, INV-SEC-005): Unknown or unrecorded state (unmarked, unentered, unpublished) MUST be displayed as such and never as present, zero or published; no client-supplied total, role, scope or publication state is authority; logs, events and errors MUST NOT carry grades or learner names.
 
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-ATTENDANCE-BULK-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 006..013 | 005 |
+| `BP-ATTENDANCE-CAPTURE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..013 | none |
+| `BP-BLUEPRINT-0183-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-GRADE-APPEAL-001`, `BP-GRADE-APPROVE-001`, `BP-GRADE-CORRECT-001`, `BP-GRADE-MODERATE-001`, `BP-GRADE-PUBLISH-001`, `BP-GRADE-SUBMIT-001`, `BP-GRADE-WITHDRAW-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+| `BP-GRADE-BULK-DRAFT-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-GRADE-DRAFT-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..005, 007..013 | 006 |
+
 ---
 
 ## Assumptions
@@ -232,7 +245,7 @@
 - Learners are added, removed or moved to another class after the roster was loaded: the stale roster submission returns a typed conflict; no learner defaults to present; both the authored intent and the server version stay available.
 - Two teachers mark the same session aggregate: the later stale submission cannot overwrite the first commit; resolution is by an authorized person with both versions visible.
 - Selecting absent creates no guardian message (communication is a separate operation); an unmarked learner is not counted as absent in any projection.
-- Subject assignment removed or expired just before grade save: denied even with the same role and tenant; the unsent draft stays on the device and the UI says so.
+- Subject assignment removed or expired just before grade save: denied even with the same role and tenant; in the online-only first profile the unsent draft stays on screen only (nothing is stored on the device) and the UI says it is lost if the tab closes; a later native profile may retain it as a device-only intent.
 - Draft saved on a device, then scale, policy or assignment changes on the server: reconnect shows an explicit conflict retaining both versions; no rounding, no default score, no queued draft can publish.
 - Client sends its own total or letter: ignored; NestJS recomputes under the bound policy (see feature 02).
 - Blank score cells: shown as "Not entered"; never zero; a bulk change previews the exact learner/value set and is reversible until authoritative commit.
@@ -306,9 +319,11 @@ Proposed operations (`catalogue_operation_id` assigned by LB-09). Legacy `/grade
 | `POST` | `/grades/{versionId}/appeals` and `/grades/appeals/{id}/resolution` | BP-GRADE-APPEAL-001 | `FileAppealDto`, `ResolveAppealDto` | 422 deadline/standing, 403 conflicted reviewer |
 | `GET` | `/grades/published`, `/grades/history/{learnerId}` | BP-BLUEPRINT-0183-001 | published projection only (no rank, ability, risk, progression fields); history for authorized actors | 403 unpublished |
 
-Authorization predicate for every row: authenticated principal, exact capability, `tenant_id` + leaf `organization_id`, live assignment (teacher/cohort/subject) or reviewer assignment, then fresh roster/assessment/policy/duty state at commit. Rate limits: authenticated default with per-actor buckets on submit, publish and correction (calibrated by LB-34). Lists use cursor pagination with `limit` <= 100 and declare `LIVE_KEYSET`/`SNAPSHOT`; decimals serialize as strings; DTOs use class-validator and Swagger decorators; OpenAPI and generated clients are regenerated through the pinned scripts.
+Authorization predicate for every row: authenticated principal, exact capability, `tenant_id` + leaf `organization_id`, live assignment (teacher/cohort/subject) or reviewer assignment, then fresh roster/assessment/policy/duty state at commit. Rate limits: authenticated default with per-actor buckets (provisional defaults until LB-34 calibrates them for one school behind a shared NAT; `429` with `Retry-After`, and a retry reuses the same `intent_id` so throttling never creates a second effect): roster open 60/min, marks submit 30/min, grade draft save 300/min (cell-by-cell entry for a class of up to 60 learners), submit/approve/publish/withdraw 30/min, correction 10/min, appeal filing 5/hour per actor. Lists use cursor pagination with `limit` <= 100 and declare `LIVE_KEYSET`/`SNAPSHOT`; decimals serialize as strings; DTOs use class-validator and Swagger decorators; OpenAPI and generated clients are regenerated through the pinned scripts.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -328,6 +343,8 @@ Accessibility: WCAG 2.2 AA, keyboard-complete tables and dialogs, status chips w
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Migrations only, RLS on every new table, `tenant_id` and leaf `organization_id` on each school-scoped table.
 
@@ -365,7 +382,7 @@ Budgets are planning values; thresholds are versioned profile evidence measured 
 | Portal / phone | Roster and grade entry are lazy-loaded route chunks; a roster of 50 renders without virtual-scroll surprises; tables keyboard-navigable; usable on 2-3 GB RAM Android over a Slow-4G-or-worse profile; no learner photos on these pages. |
 | Scale | Planning ceiling per school: 1,500 learners, 60 classes, 40 sessions/day, 20,000 assessments/year, 600,000 grade versions/year retained; indexes on `(organization_id, assessment_id, learner_id)` and `(organization_id, session_id)`. |
 | Concurrency | Roster and grade compare-and-set on `roster_version`/`base_version`; unique decision per (version, kind); publication unique per version (INV-CONC-001/019). |
-| Availability / RPO / RTO | Online-only; RPO = last acknowledged commit; paper dual-running for the first four weeks bounds the risk of a failed commit (OWNER-UX-001-Q2). |
+| Availability / RPO / RTO | Online-only; acknowledged commits are durable in the primary database (a durability statement, not a platform RPO); paper dual-running for the first four weeks bounds the risk of a failed commit (OWNER-UX-001-Q2). Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | English-only UI in the draft profile; school-local dates and session times resolved once from the tenant timezone (INV-TIME-001/003); names long and multi-part safe; grade labels come from versioned policy data, never a country default. |
 | Accessibility | WCAG 2.2 AA; every attendance status and every grade state is accessible without gestures or colour alone. |
 | Retention | Attendance and grade versions are retained as history for the life of the learner record plus a counsel-set period (LB-08); no cascade deletes; soft-deleted learners keep history by design. |
@@ -507,7 +524,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 **Secrets and keys.** No secret, token or provider credential in code, tests, fixtures, logs or migrations (INV-SEC-001, gate [16]); test data is synthetic; any new configuration is read from the environment through the validated config module, and rotation follows OWNER-OPS-001 / OPS-KEYS-001. No new secret.
 
-**Dependencies and supply chain.** No new runtime dependency is introduced; any addition needs a licence check (INV-SEC-016), a pinned lockfile entry, CVE policy review, and appears in the SBOM / signed-release impact assessment of the release-trust work (ADR-007). Generated clients (`backend/openapi.json`, `packages/shared`, `packages/dart-sdk`) are regenerated only through the pinned scripts and never hand-edited.
+**Dependencies and supply chain.** No new runtime dependency is introduced; any addition needs a licence check (INV-SEC-016), a pinned lockfile entry, CVE policy review, and appears in the SBOM (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`) / signed-release impact assessment of the release-trust work (ADR-007). Generated clients (`backend/openapi.json`, `packages/shared`, `packages/dart-sdk`) are regenerated only through the pinned scripts and never hand-edited.
 
 **Least privilege.** The backend uses `service_role` and bypasses RLS, so least privilege is enforced in code: capability + tenant + school-leaf + resource predicates on every query, no caller-selected scope, no role-rank authority. Version tables are INSERT-only for the backend service role (UPDATE/DELETE denied); publication tables have a minimal grant; no direct client grant.
 
@@ -553,7 +570,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 | Unmarked | Not marked yet. Choose a status for each learner. Nothing is recorded as present for you. |
 | Roster changed | The class list changed after you opened it. Review both versions and choose what to keep. |
 | Not entered | Not entered. A blank is not zero. |
-| Assignment changed | You're no longer assigned to this subject and class. Your draft is kept on this device but can't be saved. |
+| Assignment changed | You're no longer assigned to this subject and class, so this draft can't be saved. It stays on this screen until you leave; nothing is stored on this device. |
 | Self-approval blocked | You prepared this grade, so someone else must approve it. |
 | Not published | Approved, not published. Staff can't see it until it is published. |
 | Correction notice | A correction was added. The earlier value is kept as history. |
@@ -567,7 +584,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 - Every attendance status is reachable by keyboard, switch and screen reader without long-press; Unmarked is announced as a state, not as absence.
 - Grade cells expose label, maximum, unit and base version; "Not entered" is announced; conflict dialogs announce both versions.
-- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 24x24 CSS px (touch targets >= 44 px on phones), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
+- Keyboard-only walkthrough, visible focus, no focus traps in dialogs, logical tab order, target size >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception), contrast >= 4.5:1 text and 3:1 UI, status never by colour alone, labels and error text programmatically associated, live regions for async outcomes; verified by Vitest + Testing Library role/label queries, an axe pass in the existing Playwright accessibility spec pattern (`apps/portal/e2e/accessibility.spec.ts`), and a manual screen-reader pass recorded as profile evidence (BP-GLOBAL-AC-008).
 
 ---
 
@@ -1496,6 +1513,8 @@ Do not implement behaviour not in this spec. Update living references and the gr
 
 FIRST_SCHOOL_PORTAL_V1 (draft, unapproved) lists `BP-ATTENDANCE-CAPTURE-001` (row 25) and `BP-GRADE-DRAFT-001`, `-SUBMIT-001`, `-APPROVE-001`, `-PUBLISH-001`, `-CORRECT-001`, `-WITHDRAW-001` (rows 30-35) in list A (proposed ENABLED); `BP-GRADE-MODERATE-001`, `BP-GRADE-APPEAL-001` and `BP-ATTENDANCE-BULK-001` are list B (moderation and appeal enabled only if the school's written policy has that stage; bulk disabled); `BP-GRADE-BULK-DRAFT-001` and `BP-BLUEPRINT-0183-001` are not listed (full-scope row and control prerequisite, never enabled). LB-05 and LB-07-ACADEMIC make the grade rows conditional on the school's written assessment policy by 2026-11-06; OWNER-UX-001-Q2 makes portal attendance conditional on the 50-learner measurement gate. Rows waiting on owner decisions: the school's policy, calendar and attendance rules (LB-07), PROFILE-R1/R2, the named phone measurement (LB-24) and the operation catalogue (LB-09). Post-launch: learner/guardian projections, moderation and appeal stages, bulk controls, native offline capture and tertiary variants in later profiles.
 
+**Activation blockers from the register (generated).** 11 of the 12 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
 ---
 
 ## Masterpiece Conformance
@@ -1574,5 +1593,7 @@ Requirement -> acceptance criterion -> decision -> implementation boundary -> in
 - Engineering: disable and purge the portal offline queue and retire the stale service worker (LB-18); version the legacy grades and gate the in-place routes.
 - Graph maintainers: add the attendance and portal attendance paths to this feature's footprint or reassign capture.
 - School: run paper registers and grade sheets in parallel for the first four weeks and confirm the paper source of truth during outage.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
 ---

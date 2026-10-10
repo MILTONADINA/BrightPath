@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** Counts and pages are scoped inside the query and never mislabeled as cohort totals, and any file that leaves BrightPath is a durable, frozen-cohort, content-addressed export whose every retrieval is re-authorized and whose irreversibility is stated honestly
 **Graph tasks:** PRODUCT-D1-BPB-API-COHORT-EXPORT (spec) · PRODUCT-D2..D5-BPB-API-COHORT-EXPORT (implementation)
-**Depends on:** [Feature 51 — API Authority](feature-51-api-authority.md), [Feature 53 — API DTO Strictness](feature-53-api-dto-errors.md), [Feature 56 — API Replay](feature-56-api-replay.md) (generation is a replay class), [Feature 54 — API File Issuance](feature-54-api-file-issuance.md) (shared content-addressed artifact store and issuance state rules), [Feature 55 — API Provider Observability](feature-55-api-provider-observability.md) (abuse budgets for expensive exports)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-37](feature-37-tenant-isolation.md) `PRODUCT-D3-BPA-TENANT-ISOLATION` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 01, 02, 05, 14, 15, 18, 19, 21, 30, 31, 36, 37, 39, 42, 73. Functional context (informative, not graph edges): [Feature 51 — API Authority](feature-51-api-authority.md), [Feature 53 — API DTO Strictness](feature-53-api-dto-errors.md), [Feature 56 — API Replay](feature-56-api-replay.md) (generation is a replay class), [Feature 54 — API File Issuance](feature-54-api-file-issuance.md) (shared content-addressed artifact store and issuance state rules), [Feature 55 — API Provider Observability](feature-55-api-provider-observability.md) (abuse budgets for expensive exports)
 **Related:** PRODUCT_SPEC `BP-BLUEPRINT-0395-001`, `BP-EXPORT-001`, `BP-EXPORT-DOWNLOAD-001`, `BP-EXPORT-GENERATE-001`, `BP-EXPORT-RETRIEVE-001` and their acceptance criteria (including phase-local criteria owned by payroll, attendance, report-card and transcript requirements); BLUEPRINT.md 14.6; `BP-PAGE-COMPLETENESS-001`, `BP-REPORT-VIEW-001`, `BP-FILE-CAPABILITY-CUSTODY-001`, `BP-FILE-REVOCATION-BOUNDARY-001`, `BP-AUDIT-ATOMICITY-001`; OWNER-EXPORT-001 (DECIDED 2026-10-07: no exports in release 1; amended by J-C09), OWNER-FILE-001, OWNER-API-001 (pagination); API_DESIGN_SPEC pagination rules
 
 ---
@@ -65,6 +65,16 @@
 - **FR-016** (BP-EXPORT-RETRIEVE-001): Digital delivery MUST carry only a minimum notice and an exact purpose-bound retrieval capability; a previously issued direct capability is bounded by its explicitly accepted expiry or proxy cutoff, not instant remote recall; a physical issue, when enabled, retains the recipient and custody receipt.
 - **FR-017** (BP-EXPORT-RETRIEVE-001): A retained encrypted report shown offline MUST display its as-of identity and lock or purge on its defined expiry or revocation; offline viewing cannot renew read authority or imply current data (applies only to a profile that approves such retention; V1 has none).
 - **FR-018** (BP-EXPORT-RETRIEVE-001): A private user upload that reaches `USABLE` MUST NOT acquire issuer authority and a generated issued document MUST NOT acquire truth from upload or scan success; retrieval independently rechecks current purpose, recipient and exact artifact.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0395-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-EXPORT-001`, `BP-EXPORT-DOWNLOAD-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |
+| `BP-EXPORT-GENERATE-001`, `BP-EXPORT-RETRIEVE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 006..013 | 005 |
 
 ---
 
@@ -143,16 +153,18 @@ Today's synchronous routes are replaced for any profile that enables exports. Pr
 |--------|------|---------|-------|
 | `POST` | `/exports` | Request an export for one purpose | DTO: purpose, filters, format, template, recipients, intent; `Idempotency-Key`; returns job id and state `REQUESTED` |
 | `GET` | `/exports/:id` | Job state, completeness, row-count and truncation evidence, expiry | Scoped to requester/recipient; no storage path |
-| `POST` | `/exports/:id/cancel` | Cancel before `READY` | Terminal; purges partial bytes |
-| `POST` | `/exports/:id/retrievals` | Obtain a one-purpose retrieval (capability or proxy session) | Revalidates requester, purpose, recipient, scope, retention, artifact; commits disclosure receipt first; returns capability with expiry and the irreversibility notice text key |
+| `POST` | `/exports/:id/cancel` | Cancel before `READY` | `Idempotency-Key`; terminal; a replay returns the same cancelled state; purges partial bytes |
+| `POST` | `/exports/:id/retrievals` | Obtain a one-purpose retrieval (capability or proxy session) | `Idempotency-Key` (a replay within the grant lifetime returns the same grant; after expiry it re-authorizes as a new grant); revalidates requester, purpose, recipient, scope, retention, artifact; commits disclosure receipt first; returns capability with expiry and the irreversibility notice text key |
 | `GET` | `/exports/:id/content` | Proxy read (for classes needing tighter reauthorization) | Stops at next declared request/range/chunk boundary on revocation |
-| `POST` | `/exports/:id/revoke` | Revoke future access | Sets `REVOKED_FOR_FUTURE_ACCESS`; does not claim recall |
+| `POST` | `/exports/:id/revoke` | Revoke future access | `Idempotency-Key`; sets `REVOKED_FOR_FUTURE_ACCESS` (terminal, replay-safe); does not claim recall |
 | `GET` | `/exports` | List my/recipient exports | Keyset pagination, at most 100 per page, scoped before count |
 | `GET` | list endpoints in scope | Existing lists | Page total vs cohort total fields: `page_count`, `cohort_total` with `as_of` and `scope_digest`, `completeness` = `LIVE` or `SNAPSHOT` |
 
 Errors (typed, names OPEN, LB-11): `EXPORT.SNAPSHOT.CONFLICT`, `EXPORT.PARTIAL`, `EXPORT.REVOKED`, `EXPORT.EXPIRED`, `EXPORT.RECIPIENT.MISMATCH`, `EXPORT.DISCLOSURE.RECEIPT_UNAVAILABLE`, `LIST.TOTAL.UNSUPPORTED`. Idempotency: `POST /exports` is a `CREATE` class with `ZERO_OR_ONE` effect per intent; retrieval grants are `STATE_TRANSITION` with at-most-one active grant per request; renewal re-authorizes (Feature 56). Rate limits: expensive generation and retrieval carry layered budgets per principal, tenant and operation (Feature 55). Authorization predicate: capability per purpose plus tenant/school/resource, and recipient binding at retrieval.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -169,15 +181,17 @@ Portal (MUI v7) only; native screens only where a later native profile approves 
 
 ## Data Model Requirements
 
-Migrations only (`supabase/migrations/YYYYMMDDHHMMSS_description.sql`), RLS enabled, `tenant_id` on every tenant-scoped table.
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
+Migrations only (`supabase/migrations/YYYYMMDDHHMMSS_description.sql`), RLS enabled, and `tenant_id` plus the ADR-006 leaf `organization_id` on every table below (including the child tables, which repeat both columns and reference their parent through a composite `(tenant_id, organization_id, export_id)` foreign key so a child row can never point into another tenant or leaf). The leaf column is named `organization_id`, as in the other feature specs; `school_id` is not introduced.
 
 | Table | Fields and rules |
 |-------|------------------|
-| `export_jobs` | id, tenant_id, school_id, requester_id, purpose, catalogue_operation_id, intent_id, state enum (lifecycle above plus `VERIFIED` for official documents), filters jsonb (canonical), snapshot_ref, cohort_row_count, cohort_digest, as_of, row_limit, byte_limit, completeness enum (`COMPLETE`, `PARTIAL`), truncation_evidence, template_id/version, locale, artifact_digest, issuer_key_id, supersedes_id, expires_at, retain_until, state_changed_at; unique (tenant_id, intent_id) |
-| `export_artifacts` | digest PK, tenant_id, bucket/object ref (private, no client write grant), size, format, created_at; content-addressed and immutable |
-| `export_recipients` | export_id, recipient_id/role, confirmed_at, revoked_at |
-| `export_retrievals` | id, export_id, requester_id, purpose, grant_kind (`CAPABILITY`, `PROXY`), issued_at, expires_at, cutoff_boundary, revoked_at |
-| `export_disclosure_receipts` | append-only; id, export_id, retrieval_id, requester_id, purpose, artifact_digest, committed_at; written before or atomically with the grant |
+| `export_jobs` | id, tenant_id, organization_id, requester_id, purpose, catalogue_operation_id, intent_id, state enum (lifecycle above plus `VERIFIED` for official documents), filters jsonb (canonical), snapshot_ref, cohort_row_count, cohort_digest, as_of, row_limit, byte_limit, completeness enum (`COMPLETE`, `PARTIAL`), truncation_evidence, template_id/version, locale, artifact_digest, issuer_key_id, supersedes_id, expires_at, retain_until, state_changed_at; unique (tenant_id, intent_id) |
+| `export_artifacts` | (tenant_id, digest) PK, organization_id, bucket/object ref (private, no client write grant), size, format, created_at; content-addressed and immutable |
+| `export_recipients` | tenant_id, organization_id, export_id, recipient_id/role, confirmed_at, revoked_at |
+| `export_retrievals` | id, tenant_id, organization_id, export_id, requester_id, purpose, grant_kind (`CAPABILITY`, `PROXY`), issued_at, expires_at, cutoff_boundary, revoked_at |
+| `export_disclosure_receipts` | append-only (no UPDATE/DELETE grant); id, tenant_id, organization_id, export_id, retrieval_id, requester_id, purpose, artifact_digest, committed_at; written before or atomically with the grant |
 | Snapshots | identifier-set table or transaction-snapshot reference per job; purge with the job |
 
 Constraints: `READY` requires `completeness = COMPLETE`, `cohort_row_count` equal to the artifact row count and a non-null `artifact_digest`; `PARTIAL`/`FAILED` can never transition to `READY`; check `retain_until >= expires_at`. Verify `@db.Date` vs `@db.Timestamptz` and decimal-as-string serialization on the correct Prisma model before any date or money column in an export. Down-migrations drop only added objects.
@@ -210,7 +224,7 @@ Constraints: `READY` requires `completeness = COMPLETE`, `cohort_row_count` equa
 | Latency | Scoped list queries p95 under 300 ms at 1,500 learners with indexed predicates; export request returns in under 500 ms (generation is asynchronous); retrieval grant p95 under 400 ms. Provisional until LB-33. |
 | Data budget | Page size at most 100; list responses carry only DTO fields; exports are streamed, never buffered whole in the API process; large exports use the proxy path with range support; on 3G the status page polls with backoff and no more than one request every 5 seconds. |
 | Scale | V1 cohort: up to 1,500 active enrolments and 150 staff; export size caps are profile configuration (row and byte limits), with truncation labelled; generation runs in a bounded worker with per-tenant concurrency of 1-2. |
-| Availability, RPO, RTO | Jobs are durable in PostgreSQL (RPO = database RPO); a killed worker leaves the job in `GENERATING` with an age signal and is restarted from the frozen snapshot; artifacts and receipts are part of backup and restore, and a restore never resurrects revoked or expired access. |
+| Availability, RPO, RTO | Jobs are durable in PostgreSQL (RPO = database RPO); a killed worker leaves the job in `GENERATING` with an age signal and is restarted from the frozen snapshot; artifacts and receipts are part of backup and restore, and a restore never resurrects revoked or expired access. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent. |
 | Localisation | Templates take locale, number, date, currency (single currency in V1) and name formats from the school profile (`BP-GLOBAL-AC-006`, `-009`); RTL and long names supported in PDF templates. |
 | Accessibility | Generated documents follow tagged-PDF practice where a profile requires it; the UI meets WCAG 2.2 AA. |
 | Data retention | Artifact and job retention set per purpose by LB-08 (OPEN); expired artifacts purge in bounded batches; disclosure receipts retained for the audit period. |
@@ -392,7 +406,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 (exports disabled; `BP-REPORT-VIEW-
 
 ## Acceptance Criteria (Gherkin)
 
-
 ### US-52.1 — Counts and totals are scoped and honestly labeled
 
 #### Scenario: Mixed-authority cohort queried before page and count (BP-BLUEPRINT-0395-AC-001; requirement BP-BLUEPRINT-0395-001)
@@ -402,7 +415,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 (exports disabled; `BP-REPORT-VIEW-
 *   **Then** inaccessible rows affect neither the returned items nor any total
 *   **And** page amounts are never labelled as full-cohort totals
 *   **And** the cohort total states its scope and as-of version
-
 
 ### US-52.2 — An export is one frozen, complete, authorized cohort
 
@@ -480,7 +492,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 (exports disabled; `BP-REPORT-VIEW-
 *   **And** historical verification stays truthful
 *   **And** supersession is linked and the original document is not rewritten
 
-
 ### US-52.3 — Every retrieval re-checks who, why and what
 
 #### Scenario: Retrieval denials and honest irreversibility (BP-EXPORT-RETRIEVE-AC-001; requirement BP-EXPORT-001, BP-EXPORT-DOWNLOAD-001, BP-EXPORT-RETRIEVE-001)
@@ -531,7 +542,6 @@ No contradiction with FIRST_SCHOOL_PORTAL_V1 (exports disabled; `BP-REPORT-VIEW-
 *   **Then** the authorized requester obtains exactly the permitted transcript
 *   **And** wrong requester, unrelated guardian, recipient substitution and revoked purpose deny before any byte
 *   **And** a missing fee cannot silently deny a separately protected access right
-
 
 ---
 
@@ -688,7 +698,6 @@ Respect CLAUDE.md: tenant plus school/resource predicates inside the query, DTO 
 Do not implement behavior not in this spec. Anything marked OPEN stays denied or disabled until its decision id is answered.
 ```
 
-
 ---
 
 ## Definition of Done
@@ -730,6 +739,7 @@ Do not implement behavior not in this spec. Anything marked OPEN stays denied or
 | Legacy synchronous export routes | Must be unreachable in the V1 build; removal is a release blocker for any profile that enables exports. |
 | Native / offline retained reports | Post-launch; not part of the portal-only first-school release. |
 
+**Activation blockers from the register (generated).** 5 of the 5 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -791,3 +801,5 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - Removal of legacy synchronous export routes and client-side exports: module features; FIXED-NOT-LIVE until closed.
 - Single vs separate lifecycle table decision: product and technical owners.
 - Row and byte limits and retention per purpose: LB-33 and LB-08.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

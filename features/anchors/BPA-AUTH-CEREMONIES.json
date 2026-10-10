@@ -1447,6 +1447,12 @@
   "PRODUCT-D3-BPA-AUTH-CEREMONIES": [
    "backend/src/auth/auth-credential-material-inventory.spec.ts",
    "backend/src/auth/application-submission.service.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-AUTH-CEREMONIES": [
+   "backend/src/common/graph-auth-ceremonies-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-AUTH-CEREMONIES": [
+   "backend/src/common/graph-auth-ceremonies-acceptance.spec.ts"
   ]
  }
 }

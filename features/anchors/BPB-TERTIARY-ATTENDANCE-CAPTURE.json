@@ -262,5 +262,12 @@
    }
   ]
  },
- "new_paths": {}
+ "new_paths": {
+  "PRODUCT-D2-BPB-TERTIARY-ATTENDANCE-CAPTURE": [
+   "backend/src/common/graph-tertiary-attendance-capture-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-TERTIARY-ATTENDANCE-CAPTURE": [
+   "backend/src/common/graph-tertiary-attendance-capture-acceptance.spec.ts"
+  ]
+ }
 }

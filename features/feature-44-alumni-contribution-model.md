@@ -7,7 +7,7 @@
 **Created:** 2026-10-09
 **Input:** An alumnus can offer money, goods or service to the school, and the platform keeps those three lifecycles apart: money is only what the finance ledger settled, goods are only what a school actor accepted and valued, service is only what was evidenced as performed, and none of them is ever inferred from an offer.
 **Graph tasks:** PRODUCT-D1-BPB-ALUMNI-CONTRIBUTION-MODEL (spec) · PRODUCT-D2..D5-BPB-ALUMNI-CONTRIBUTION-MODEL (implementation)
-**Depends on:** BPB-ALUMNI-PROFILE-CONSENT (alumni identity, purpose grants and the current principal-to-alumnus relationship); the finance settlement and allocation operations BP-FIN-MANUAL-SETTLEMENT-001 and BP-PAYMENT-ALLOCATE-001 (graph features BPA-FINANCE-ADJUSTMENTS and BPA-FINANCE-COLLECTION); BPA-TENANT-ISOLATION (tenant plus leaf-school predicates). Sibling alumni features: BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION (restricted-fund allocation and non-financial acceptance workflow), BPB-ALUMNI-DIRECTORY-MENTORSHIP (mentorship engagement records).
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): BPB-ALUMNI-PROFILE-CONSENT (alumni identity, purpose grants and the current principal-to-alumnus relationship); the finance settlement and allocation operations BP-FIN-MANUAL-SETTLEMENT-001 and BP-PAYMENT-ALLOCATE-001 (graph features BPA-FINANCE-ADJUSTMENTS and BPA-FINANCE-COLLECTION); BPA-TENANT-ISOLATION (tenant plus leaf-school predicates). Sibling alumni features: BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION (restricted-fund allocation and non-financial acceptance workflow), BPB-ALUMNI-DIRECTORY-MENTORSHIP (mentorship engagement records).
 **Related:** PRODUCT_SPEC requirements BP-BLUEPRINT-0695-001 to BP-BLUEPRINT-0699-001 (BLUEPRINT.md section 24.2 `alumni_contributions` and section 24.3 Contribution Workflow, candidates BP-CAND-0695 to BP-CAND-0699); ADR-005, ADR-006, ADR-007; owner decisions LB-04, LB-05, LB-07-FINANCE, LB-06-F19, OWNER-PROVIDER-001, LB-08; release profile FIRST_SCHOOL_PORTAL_V1 (all alumni rows are outside list A).
 
 ---
@@ -65,6 +65,15 @@
 - **FR-007** (BP-BLUEPRINT-0698-001): The projection MUST retain family-specific authoritative events distinctly: offer instant, receipt instant, acceptance instant, allocation instant and service-completion instant, each with the school-local value, timezone/calendar version and source. The offer instant MUST NOT be used as the accepted or completed time. *Verified by:* BP-BLUEPRINT-0698-AC-001.
 - **FR-008** (BP-BLUEPRINT-0699-001): In-kind acceptance MUST be one versioned record created under an approved valuation/acceptance policy by a conflict-checked actor with the exact contribution capability, with independently evidenced completion and the actual custody outcome retained on correction. *Verified by:* BP-BLUEPRINT-0699-AC-001.
 - **FR-009** (BP-BLUEPRINT-0699-001): No Boolean (such as `tax_deductible` or `tax_receipt_issued`) MAY assert tax treatment. Tax treatment is output of a separately approved valuation/tax authority; BrightPath computes no tax (LB-07-FINANCE). An offer, an estimated value or a flag MUST NOT establish tax treatment. *Verified by:* BP-BLUEPRINT-0699-AC-001.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0695-001`, `BP-BLUEPRINT-0696-001`, `BP-BLUEPRINT-0697-001`, `BP-BLUEPRINT-0699-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-BLUEPRINT-0698-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
 
@@ -138,9 +147,11 @@ All operations are NestJS operations with class-validator DTOs, Swagger decorato
 | `POST` | `/alumni/contributions/finance-links` | Link a finance contribution to one settlement/allocation reference | `intent_id` | `alumni.contribution.link-finance` + finance read on the settlement |
 | `POST` | `/alumni/contributions/{id}/corrections` | Append a linked correction (original retained) | `intent_id` | `alumni.contribution.correct` + reason |
 
-Request DTOs forbid unknown properties (`forbidNonWhitelisted`): `amount`, `tax_deductible`, `tax_receipt_issued`, `status` and `receipt_*` are not accepted on alumni offer endpoints. Error responses use the platform error contract: 400 validation, 401, 404 (cross-scope), 409 (stale `expected_version` or duplicate active transition), 422 (ambiguous family reference or incompatible currency), 429 (throttled). Public and auth-adjacent endpoints are rate limited; a replayed `intent_id` with different effect-defining content is a 409 conflict, never success. Existing routes (`POST /alumni/:alumniId/contributions`, `GET /alumni/donations`, `POST /alumni/donations/:donationId/thank-you`) are deprecated behind the release guard and re-pointed to the new operations.
+Request DTOs forbid unknown properties (`forbidNonWhitelisted`): `amount`, `tax_deductible`, `tax_receipt_issued`, `status` and `receipt_*` are not accepted on alumni offer endpoints. Error responses use the platform error contract: 400 validation, 401, 403 (in-scope caller lacking the operation capability; the record's existence is already known to that caller), 404 (cross-tenant or cross-leaf, existence not disclosed), 409 (stale `expected_version`, stale relationship version or duplicate active transition), 422 (ambiguous family reference or incompatible currency), 429 (throttled, with `Retry-After`), 503 (operation not admitted by the release profile, from `ReleaseAdmissionGuard`). Writes carry their own abuse model (SECURITY_SPEC 1.2): offer, accept, complete, link and correct declare a named throttle keyed on the verified principal plus tenant, counters in the shared `PostgresThrottlerStorage`, fail-closed when the counter store is unavailable; provisional planning values until the enabling profile records its measurement: 20 writes per minute per principal and 300 per hour per tenant; reads use the global provisional throttlers; a replayed `intent_id` with different effect-defining content is a 409 conflict, never success. Existing routes (`POST /alumni/:alumniId/contributions`, `GET /alumni/donations`, `POST /alumni/donations/:donationId/thank-you`) are deprecated behind the release guard and re-pointed to the new operations.
 
----
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `RELEASE.OPERATION.DISABLED`, status OPEN O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
 
 ## Screen Requirements
 
@@ -155,6 +166,8 @@ Portal (MUI v7, `apps/portal/src/pages/alumni/`), staff roles only; nothing is r
 ---
 
 ## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
 Migration `supabase/migrations/YYYYMMDDHHMMSS_alumni_contribution_families.sql` (name per CLAUDE.md rule 5; reversible; RLS enabled on every new table; `tenant_id` and leaf `organization_id` on every row).
 
@@ -180,7 +193,7 @@ Legacy columns `amount`, `tax_deductible`, `tax_receipt_issued`, `receipt_issued
 
 **Offline.** Online-only. Contribution, payment, acceptance and acknowledgment effects require current server authorization (BLUEPRINT.md section 24 offline boundary); the portal offline queue is disabled for the first profile (LB-18) and no contribution write is cached or replayed. A lost response is recovered by replaying the same `intent_id`. No file attachments or exports in release 1 (OWNER-FILE-001, OWNER-EXPORT-001).
 
-**Abuse controls.** Throttle offer and link endpoints per principal; reject unknown fields; bound description (2000), reason and evidence-reference lengths; log denials without protected identifiers.
+**Abuse controls.** Throttle offer, accept, complete, link and correct per principal and tenant (values in API Requirements); reject unknown fields; bound description (2000), reason and evidence-reference lengths; log denials without protected identifiers.
 
 ---
 
@@ -244,7 +257,7 @@ Legacy columns `amount`, `tax_deductible`, `tax_receipt_issued`, `receipt_issued
 - **Upstream.** BPB-ALUMNI-PROFILE-CONSENT (relationship, purpose grants), finance settlement/allocation operations, BPA-TENANT-ISOLATION, the ADR-007 release authority (Proposed; TRUST-R2 not yet signed).
 - **Downstream.** BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION (fund allocation, acceptance workflow, thank-you), BPB-ALUMNI-OUTCOMES-INTERNATIONAL (reporting), BPB-ALUMNI-DIRECTORY-MENTORSHIP (engagement records for mentorship).
 - **Risks.** (1) Legacy data mis-read as settled money, mitigated by `LEGACY_UNVERIFIED` and the totals exclusion proof; (2) a future provider callback creating a contribution without a human relationship, mitigated by the relationship-version precondition; (3) ambiguous restricted-fund labels, mitigated by the allocation feature selecting no accounting purpose from sample labels.
-- **Open questions.** (a) Which valuation policy and tax authority apply per school: owner/counsel, LB-08 legal matrix due 2026-11-13 (draft); (b) whether recurring mandates ever ship before a provider profile: owner, post-launch; (c) donor-recognition defaults: owner, with BPB-ALUMNI-PROFILE-CONSENT.
+- **Open questions.** (a) Which valuation policy and tax authority apply per school: owner/counsel, LB-08 legal matrix due 2026-11-13 (draft); (b) whether recurring mandates ever ship before a provider profile: owner, post-launch; (c) donor-recognition defaults: owner, with BPB-ALUMNI-PROFILE-CONSENT. (d) OPEN — the write-throttle values in API Requirements are provisional engineering defaults: owner, technical owner with the security owner, due with the measurement of the profile that first enables an alumni row; recommended default: keep 20 per minute per principal and 300 per hour per tenant.
 
 ---
 
@@ -267,7 +280,7 @@ Legacy columns `amount`, `tax_deductible`, `tax_receipt_issued`, `receipt_issued
 - **Standards mapping.** OWASP ASVS (V4 access control, V8 data protection, V13 API) and OWASP API Security Top 10 (API1 object-level authorization, API3 property-level authorization, API5 function-level authorization, API6 sensitive business flows) are mapped per operation in the STRIDE table below.
 - **Static analysis.** Semgrep invariants in `.claude/semgrep/brightpath-invariants.yml` run as a ratchet (`scripts/semgrep-invariants-ratchet.sh`; `.semgrep-baseline` may never grow); new invariant checks are added there rather than as one-off scripts; the PreToolUse guards (`god-files-guard`, `guard-invariants`, `guard-dangerous-bash`) are not bypassed.
 - **Secrets.** Never in code, fixtures or logs; provider keys live only in the matching secret store with rotation owned by OPS-KEYS-001; supabase-js write results (`{ error }`, never thrown) are checked wherever loss would leave money, auth or entitlement state inconsistent.
-- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry.
+- **Dependencies.** No new runtime dependency is planned unless stated below; any addition needs licence review, maintenance status, CVE policy (Dependabot monthly, at most 2), lockfile update and an SBOM entry (once feature 80, BPB-SECURITY-KEYS-SUPPLY-CHAIN, delivers the SBOM generator; none exists in `scripts/` or `.github/workflows/` today, only `scripts/check-production-licenses.mjs`).
 - **Least privilege.** Prisma connects as `service_role` and bypasses RLS, so every query carries explicit tenant, school and resource predicates; RLS is enabled on every new table as independent defence; clients make no direct Supabase business calls.
 | Threat (STRIDE) | Operation | Control | Test |
 |-----------------|-----------|---------|------|
@@ -494,11 +507,13 @@ Record the round in scripts/masterpiece/state.json with spec_clauses; never hand
 | Item | Status in FIRST_SCHOOL_PORTAL_V1 | Notes |
 |------|-----------------------------------|-------|
 | Contribution index and family operations | **Disabled / absent** (not in list A; FULL_SCOPE_PROPOSAL_UNAPPROVED) | No reachable success path; `ReleaseAdmissionGuard` answers 503 once deployed (BP-RELEASE-AC-001). |
-| Manual settlement referenced by a contribution | Finance rows 38 to 40 are ENABLED, but no alumni operation consumes them in V1 | The link operation is specified, not admitted. |
+| Manual settlement referenced by a contribution | Finance rows 38 to 40 are proposed ENABLED (list A of the DRAFT, unapproved profile), but no alumni operation consumes them in V1 | The link operation is specified, not admitted. |
 | Provider settlement | Disabled | OWNER-PROVIDER-001. |
 | In-kind valuation/tax | **Waiting on owner/counsel decision** (LB-08, school finance policy) | OPEN item 5 in Blueprint Reconciliation. |
 | Legacy table migration | Post-launch with the alumni profile | Must precede any activation; mutation proof required (revert, fail, restore, pass). |
 | Native app and PWA | Out of profile (portal-only, PWA off) | |
+
+**Activation blockers from the register (generated).** 5 of the 5 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
 
 ---
 
@@ -551,3 +566,5 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 
 - FIXED-NOT-LIVE rule: repository work is never called deployed while the profile row, legal matrix or owner receipts are missing; owner actions: sign PROFILE-R1/R2 for a profile that includes alumni, supply the valuation/tax authority (LB-08), approve the provider decision if any.
 - Owned: finance lead (ledger link operations), alumni-programme owner (valuation policy), platform operator (signals and runbook); due dates are set when a profile that enables alumni is proposed.
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

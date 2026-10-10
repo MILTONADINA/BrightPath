@@ -562,5 +562,12 @@
    }
   ]
  },
- "new_paths": {}
+ "new_paths": {
+  "PRODUCT-D2-BPB-TERTIARY-EXAMINATION": [
+   "backend/src/common/graph-tertiary-examination-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-TERTIARY-EXAMINATION": [
+   "backend/src/common/graph-tertiary-examination-acceptance.spec.ts"
+  ]
+ }
 }

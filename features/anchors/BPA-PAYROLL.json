@@ -431,6 +431,12 @@
    "apps/portal/src/tests/pages/staff/payroll/PayrollPrivacy.test.tsx",
    "apps/portal/src/tests/pages/staff/payroll/PayrollRunCohort.test.tsx",
    "backend/src/staff/payroll/payroll-payment.journey.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-PAYROLL": [
+   "backend/src/common/graph-payroll-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-PAYROLL": [
+   "backend/src/common/graph-payroll-acceptance.spec.ts"
   ]
  }
 }

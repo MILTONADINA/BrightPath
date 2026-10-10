@@ -1,0 +1,507 @@
+# Feature: Department Acceptance Evidence
+
+**Feature ID:** 12  
+**BrightPath feature:** BPA-DEPARTMENT-ACCEPTANCE  
+**Branch pattern:** `feature/12-department-acceptance`  
+**Status:** Draft  
+**Created:** 2026-10-09  
+**Input:** Before any specialist department outcome can be admitted, its atomic row must carry an explicit applicability decision and independent adverse-case evidence; a blanket production denial is never accepted as proof that a valid success path works.  
+**Graph tasks:** PRODUCT-D1-BPA-DEPARTMENT-ACCEPTANCE (spec) · PRODUCT-D2..D5-BPA-DEPARTMENT-ACCEPTANCE (implementation)  
+**Depends on:** [Feature 13 — Department Policy](feature-13-department-policy.md); [Feature 14 — Domain Persistence](feature-14-domain-persistence.md); [Feature 15 — Durable Process](feature-15-durable-process.md)  
+**Related:** PRODUCT_SPEC requirement BP-BLUEPRINT-0171-001 (source candidate BP-CAND-0171); BLUEPRINT.md 5.3 "Evidence required before activation"; PLATFORM_INVARIANTS_SPEC (INV-VERIFY clauses); ADR-007; verification battery `docs/audit/VERIFICATION.md`; sibling [Feature 13 — Department Policy](feature-13-department-policy.md)
+
+---
+
+## User Stories
+
+### US-12.1: Require applicability and adverse evidence for each department row
+**As a** release reviewer  
+**I want** every future department atomic row to carry an explicit applicability row for each global criterion and adverse scope, concurrency, privacy, offline and recovery cases  
+**So that** specialist availability is admitted only with independent outcome and recovery evidence, not because a blanket denial passed
+
+**Priority:** P1  
+**Independent test:** Feed the acceptance validator a department row that has only a "production is denied" test; it rejects the row and names the missing adverse categories and the missing success-path proof  
+**Covers:** `BP-BLUEPRINT-0171-001`  
+**Acceptance scenarios:** see US-12.1 under Acceptance Criteria
+
+---
+
+## Requirements
+
+### Functional Requirements
+
+- **FR-001** (`BP-BLUEPRINT-0171-001`): For each future department atomic row the platform MUST require an explicit applicability decision for every global criterion and adverse scope, concurrency, privacy, offline and recovery cases; a blanket production denial MUST NOT count as proof that the valid success path works. Proven by 1 acceptance criterion: `BP-BLUEPRINT-0171-AC-001`.
+
+### Cross-cutting Requirements
+
+- **FR-002**: The acceptance validator MUST classify every department row as `EVIDENCED`, `APPLICABILITY_PENDING` or `REJECTED` and MUST list each missing evidence category by name; a row with any pending category MUST NOT be admitted to a release profile.
+- **FR-003**: Adverse cases MUST cover, at minimum: wrong tenant, sibling school, wrong resource or relationship, role-title confusion, stale or revoked authority, duplicate or concurrent transition, offline restart or conflict where enabled, sensitive-field disclosure, file/provider/money failure, correction or appeal, retention or deletion, and rehearsed manual recovery (BLUEPRINT.md 5.3).
+- **FR-004**: A success-path proof and an adverse-case proof MUST be separate artifacts; a denial test cannot satisfy the success-path obligation, and vice versa.
+
+---
+
+## Assumptions
+
+- This feature specifies the evidence gate, not any department outcome. The first real consumers are the specialist family features ([Feature 3](feature-03-activities.md), [6](feature-06-boarding.md), [7](feature-07-clinical.md), [10](feature-10-counseling.md), [20](feature-20-ict-support.md), [23](feature-23-library.md), [38](feature-38-transport.md)).
+- The existing `departments` module (CRUD, delete guards, FK guards, stats) is used as the executable exemplar: its current cross-tenant FK rejection, locked-parent delete and 100-row page-cap tests are adverse seeds that the matrix can reference once mapped.
+- The global criteria are the `BP_GLOBAL_AC_001..` columns of `PRODUCT_REQUIREMENT_REGISTER.csv`; the applicability values are `APPLIES`, `NOT_APPLICABLE` (with a receipt) and `PENDING`.
+- Independence means the evidence author is not the implementation author (workflow rule: independent evidence).
+- This is a development-time gate (CI and review); it adds no runtime behavior for school users.
+
+## Edge Cases
+
+- A row marks a criterion `NOT_APPLICABLE` without a receipt: rejected.
+- A row's only evidence is a test that the route returns `404` or `403`: classified `APPLICABILITY_PENDING` because no success path is proven.
+- A success-path test exists but no adverse category beyond wrong-tenant: pending for the missing categories, listed by name.
+- Evidence is authored by the same actor as the implementation: flagged as not independent.
+- Evidence references a test that no longer exists or whose digest changed: the row reverts to pending (stale evidence).
+- Two rows share one test: allowed only if the test names both operation ids and each AC.
+- A new global criterion is added to the register: every existing row becomes `APPLICABILITY_PENDING` for that criterion until decided.
+- The offline category is `NOT_APPLICABLE` only when the release profile is online-only and the receipt cites the profile.
+
+## Success Criteria
+
+- **SC-001**: The validator rejects 100% of a fixture set of deliberately incomplete rows (missing applicability, denial-only evidence, stale digest, self-authored evidence) and accepts the complete fixture.
+- **SC-002**: Every rejection names the exact missing category; no generic failure message.
+- **SC-003**: Running the validator over the current register produces a deterministic report that is byte-identical across two fresh-process runs.
+- **SC-004**: Removing any adverse category from the required list fails at least one anchor (mutation proof).
+
+- **SC-005**: All 1 acceptance criteria owned by the five graph tasks (see Test Coverage Map) are reachable from a passing executable anchor, and a mutation that removes the guarded predicate fails that anchor.
+
+---
+
+## Data Ownership & Isolation
+
+This gate handles specification and test metadata, not school data, but the module it exercises (`departments`) is tenant data, so the same isolation rules apply to the exemplar tests.
+
+| Rule | Requirement |
+|------|-------------|
+| **Tenant and school** | Exemplar tests must run with two tenants and at least two sibling leaves; one production school never stands in for that evidence (`BP-AUTHORITY-AC-002`). |
+| **Authority of the gate** | Only the release-authority lane may mark a category `NOT_APPLICABLE` or an operation `EVIDENCED`; a department head, administrator or role label cannot. |
+| **No wildcard** | Evidence rows are keyed by exact `catalogue_operation_id` and requirement id; wildcards and family-level rows are invalid. |
+| **Separation** | The author of an implementation task cannot approve its own evidence. |
+| **Data** | The validator reads metadata only; it never reads learner, staff or finance rows. |
+
+---
+
+## Key Entities
+
+- **DepartmentAtomicRow**: a future specialist outcome identified by requirement id and `catalogue_operation_id`.
+- **ApplicabilityRow**: per global criterion decision `APPLIES | NOT_APPLICABLE | PENDING`, with a receipt reference for `NOT_APPLICABLE`.
+- **AdverseCaseCategory**: one of the required categories (wrong tenant, sibling school, resource/relationship, role-title confusion, stale or revoked authority, duplicate or concurrent transition, offline restart or conflict, sensitive disclosure, file/provider/money failure, correction or appeal, retention or deletion, manual recovery).
+- **EvidenceItem**: `{category, test anchor, digest, author, independence flag, success_or_adverse}`.
+- **AcceptanceVerdict**: `EVIDENCED | APPLICABILITY_PENDING | REJECTED` plus the named missing items.
+
+---
+
+## API Requirements
+
+No public HTTP endpoint. The contract is an internal pure function and CI command so that nothing about acceptance is reachable by a school user.
+
+| Surface | Contract |
+|---------|----------|
+| `assertDepartmentAcceptance(rows: DepartmentAtomicRow[], evidence: EvidenceItem[], register: ApplicabilityRow[]): AcceptanceVerdict[]` in `backend/src/common/graph-department-acceptance-policy-helper.ts` | Deterministic, side-effect free, no network or database access; throws only on malformed input (typed `ValidationError`). |
+| CI invocation | A script wrapper prints the verdict table and exits non-zero if any row targeted for admission is not `EVIDENCED`. |
+| OpenAPI | Unchanged. If a future operator report is wanted, it is a separate operation with its own AC. |
+
+Idempotency is inherent (pure). Error codes are typed (`MISSING_APPLICABILITY`, `DENIAL_ONLY_EVIDENCE`, `MISSING_ADVERSE_CATEGORY`, `STALE_EVIDENCE`, `NOT_INDEPENDENT`). Pagination does not apply to the function; any rendered report is capped at 100 rows per page.
+
+---
+
+## Screen Requirements
+
+No portal or native screen. The only human interface is the CI/review report (plain text table) that lists each row, its verdict and the missing categories in plain language. The existing portal departments screen is untouched by this feature.
+
+---
+
+## Data Model Requirements
+
+No database table. The evidence matrix is version-controlled data:
+
+- `PRODUCT_REQUIREMENT_REGISTER.csv` already carries the applicability cells (`BP_GLOBAL_AC_*`); the validator reads it and never writes it.
+- Evidence items are recorded in the task evidence directory (content-addressed, retained privately) and referenced by digest; the validator treats a changed digest as stale.
+- No migration, no `tenant_id`, no RLS: nothing here stores tenant data.
+
+---
+
+## Security, Privacy & Offline
+
+| Threat | Control |
+|--------|---------|
+| Evidence laundering (denial-only test accepted as proof) | Separate success-path and adverse categories; `DENIAL_ONLY_EVIDENCE` verdict. |
+| Self-approval | Independence flag compares evidence author and implementation author. |
+| Stale evidence after code change | Digest binding; any change reverts the row to pending. |
+| Silent weakening of the required list | The required categories live in a normative clause; weakening requires editing that clause (INV-VERIFY no-gate-without-clause rule). |
+| Leakage through reports | Reports contain ids and category names only. |
+
+**PII**: none. **Audit**: each verdict run records `{commit, register digest, evidence digest, verdict summary}` in the verification log. **Offline**: not applicable (development-time gate); receipt cites that this is not a user-facing journey.
+
+---
+
+## Non-Functional Requirements
+
+| Area | Requirement |
+|------|-------------|
+| Performance | The validator evaluates the full register (about 790 rows) in under 2 s on a CI runner; memory under 256 MB. |
+| Determinism | Output is stable across fresh processes (sorted, no timestamps in the verdict body). |
+| Scale | Linear in rows times categories; supports 10x the current register. |
+| Availability | Not a runtime service; no RPO/RTO impact. A failed run blocks admission only. |
+| Localisation | Messages in English; ids are language-neutral. |
+| Accessibility | Text report with plain headings; no color-only meaning. |
+| Retention | Evidence and verdicts retained with the run evidence directory per the workflow. |
+
+---
+
+## Observability & Operations
+
+- **Logs**: the CI job prints one structured line per row (`operation_id`, verdict, missing categories) without test source text.
+- **Metrics**: counts per verdict and per missing category are written to the run summary, to track whether the same category is repeatedly missing.
+- **Alerts**: the gate failing on `main` for an admitted row blocks promotion (no paging; ticket).
+- **Audit**: verdict history is part of the retained run evidence.
+- **Runbook**: "A category was added to the required list" (re-run, expect mass pending); "Evidence digest changed" (re-review).
+- **Support tooling**: none; this is an engineering control.
+
+---
+
+## Failure Modes & Recovery
+
+| Failure | Detection | Behaviour | Recovery |
+|---------|-----------|-----------|----------|
+| Register file missing or unparsable | validator input error | Run fails with a typed error; nothing is admitted | Restore the register from the content-addressed anchor. |
+| Evidence digest mismatch | digest compare | Row becomes `APPLICABILITY_PENDING` | Re-run the evidence and re-review. |
+| Duplicate evidence items | duplicate key | Deduplicated deterministically | None needed. |
+| CI interrupted mid-run | exit status | No partial verdict is trusted | Re-run from a fresh process. |
+| Concurrent edits to register and evidence | digest of the pair | Verdict computed against one consistent snapshot | Re-run after merge. |
+| Revoked reviewer authority | reviewer identity check | Evidence classified not independent | Re-review by an authorized reviewer. |
+
+---
+
+## Rollout, Migration & Feature Flags
+
+- **Gating**: purely additive CI gate; it runs in report-only mode for one cycle, then becomes blocking for any row targeted for admission.
+- **Migration**: none (no schema); no backfill.
+- **Import**: existing rows start as `APPLICABILITY_PENDING` for every unmet category; no automatic upgrade to `EVIDENCED`.
+- **Flag and kill switch**: report-only versus blocking is a CI configuration, changed by a reviewed commit; there is no production flag.
+- **Rollback**: revert the CI configuration; the helper has no runtime effect.
+
+---
+
+## Dependencies, Risks & Open Questions
+
+**Upstream/downstream**: consumes [Feature 13](feature-13-department-policy.md) (catalogue input states), schema guarantees from [Feature 14](feature-14-domain-persistence.md) and the release activation state machine from [Feature 15](feature-15-durable-process.md); gates every specialist family feature.
+
+| Risk | Mitigation |
+|------|------------|
+| Checklist theatre (evidence that names categories but proves nothing) | Evidence must be an executable anchor with a digest and an independent author; mutation proof required. |
+| Register churn invalidates many rows | Deterministic report shows exactly which cells moved. |
+| Over-fitting to the exemplar `departments` module | The exemplar is a seed; each family supplies its own adverse cases. |
+
+| Open question | Owner | Due |
+|---------------|-------|-----|
+| Who is the independent reviewer set for evidence (LB-06-K14 treats shared parent sessions as non-independent)? | Product owner | before the first family profile |
+| Which categories become `NOT_APPLICABLE` receipt groups for an online-only profile? | Product owner (LB-06-K11 receipt groups) | with the LB-06 subset review |
+
+---
+
+## Testing Strategy & Quality Gates
+
+Test pyramid for this feature. Every acceptance criterion has at least one executable anchor (see Test Coverage Map and `features/anchors/BPA-DEPARTMENT-ACCEPTANCE.json`); an anchor is re-pointed to an existing test only when that test is shown to prove the criterion.
+
+| Layer | What is proven here | Where | Canonical check |
+|-------|--------------------|-------|-----------------|
+| Unit | D2 helper: the acceptance validator (verdicts, typed errors, determinism, required-category list); fixtures for incomplete rows; register parser. | D2 policy-helper spec; DTO specs; pure helpers | `pnpm --filter backend test -- <file>` |
+| Integration (real PostgreSQL) | The departments service tests are the exemplar adverse seeds executed against real PostgreSQL in the canonical run; the validator itself touches no database. | D3 service specs plus the Docker-backed canonical run | `node scripts/canonical-backend-verification.mjs run` |
+| Contract (OpenAPI / generated clients) | Every new or changed operation appears in `backend/openapi.json`; the TypeScript and Dart projections regenerate with no unexplained diff; a DTO change without regeneration fails. | `backend/openapi.json`, `packages/shared`, `packages/dart-sdk` | `npm run swagger:export` and the `openapi-freshness` CI gate |
+| End-to-end (Playwright) | Not applicable: development-time gate with no user journey. | `apps/portal/e2e` (only when the operation is enabled in a profile) | `pnpm --filter @brightpath/portal exec playwright test --project=chromium <spec>` |
+| Device (Flutter integration) | Not applicable: no native surface. | `apps/flutter/integration_test` | `cd apps/flutter && flutter test integration_test` |
+| Load / performance | Validator over the full register under 2 s; two fresh-process runs byte-identical; no k6 load test. | k6 scripts under `k6/` or `load-tests/` | `k6 run <script>`; thresholds frozen from LB-24 measurement |
+| Security (authz, IDOR, isolation negatives) | Evidence laundering fixtures (denial-only, stale digest, self-authored, wildcard family-level rows) must be rejected; reports leak ids and category names only. | D5 acceptance spec plus D3/D4 negative cases | canonical backend run; pentest profile on a non-production target only |
+
+**Coverage and mutation expectations**
+
+- Mutation targets: remove a required category; let `NOT_APPLICABLE` pass without receipt; accept denial-only evidence; skip the digest check; skip the independence check. Each must fail a named anchor.
+- Coverage: touched helper files meet 99/99/99/81.
+- Every authorization predicate (tenant, school, resource, relationship, capability) has a negative test that fails when the predicate is removed; a superset test never clears an adverse module on its own.
+- Every status-code and error-code branch named in API Requirements has a test; error codes are registered in `ErrorCode` before use.
+
+**Gates that must pass before the feature is reported done**
+
+1. `docker info` shows a live daemon (a dead daemon makes the backend run exit 0 with an empty log); then `node scripts/canonical-backend-verification.mjs run` followed immediately by `... check`. Coverage gate 99/99/99/81 (lines/statements/functions/branches).
+2. `bash scripts/ci-local-gates.sh` including the `tsc` gate (ts-jest is transpile-only, so unit tests do not catch deploy-build type errors) and the structural gates (god-file caps: service <= 200 lines, controller <= 150, portal src <= 300, Flutter lib <= 200).
+3. OpenAPI freshness: `cd backend && npm run swagger:export`, then regenerate the TypeScript and Dart projections through the pinned scripts and review the whole diff (CI gate `openapi-freshness`).
+4. Semgrep invariants ratchet: `bash scripts/semgrep-invariants-ratchet.sh` (finding count may not exceed `.semgrep-baseline`).
+5. Portal (when a portal file changes): `pnpm --filter @brightpath/portal test` and the type check of every touched portal file.
+6. Specification contract: `python3 -B features/check_specs.py <repo-root> BPA-DEPARTMENT-ACCEPTANCE` exits 0.
+7. Mutation proof recorded per guard (revert the guard, watch the anchor fail, restore, watch it pass) and the round entry in `scripts/masterpiece/state.json` carries the `spec_clauses` the feature satisfies.
+
+---
+
+## DevSecOps & Supply Chain
+
+**STRIDE per operation**
+
+| Operation | Spoofing | Tampering | Repudiation | Information disclosure | Denial of service | Elevation of privilege |
+|-----------|----------|-----------|-------------|------------------------|-------------------|------------------------|
+| Validate acceptance rows | Evidence claimed by a false author: author identity from the commit/receipt, not from a field | Editing evidence after review: digest binding | Reviewer denies review: retained verdict log | Report exposing test source: ids only | Huge register input: bounded parse | Self-approval: independence check |
+
+**OWASP mapping**
+
+- ASVS V1 architecture and V14 configuration for the CI gate; process control only.
+- API Top 10: not applicable (no endpoint); API9 inventory management is served indirectly by listing which operations are admitted.
+
+**SAST / DAST / Semgrep**
+
+- No new Semgrep rule; the required-category list is owned by a normative clause so weakening it needs a clause edit (no gate without a clause).
+- The helper is pure and has no I/O, which removes the injection surface.
+
+**Secrets, dependencies and release integrity**
+
+- No secret in code, tests, fixtures, logs or OpenAPI examples; test identities are isolated fixtures (INV-SEC rules). Keys and tokens live only in the matching secret store and rotate on the OPS-KEYS-001 cadence; this feature adds no new secret class unless stated in the feature-specific bullets above.
+- No new dependency; the helper uses only the TypeScript standard library.
+- SBOM and signed release: the change ships inside the exact artifact set bound by the release manifest (ADR-007); it adds no unsigned artifact, and a disabled operation is absent from the artifact (LB-06-F15).
+- Least privilege: backend `service_role` is used only through tenant/school/resource-scoped queries; any new database role or grant is listed in the migration and reviewed; browser code receives no provider token (ADR-005).
+
+---
+
+## Code Quality & Consistency
+
+**Layering**: controller (thin; DTO validation by class-validator, capability guard, idempotency interceptor, throttler) -> service (business rules, explicit tenant+school+resource predicates, transaction) -> helper (pure or query helpers, uncapped files named `*-helper.ts` / `*.helper.ts` / `*-guard.ts`). Errors are thrown as `DomainException` with a registered `ErrorCode` (DOMAIN.CATEGORY.SPECIFIC) and rendered through the shared exception filter; no ad-hoc error shapes.
+
+**Reuse (do not re-implement)**
+
+- `PRODUCT_REQUIREMENT_REGISTER.csv` applicability cells and `scripts/masterpiece` graph tooling for digests; the existing verification log format.
+- Existing departments specs (`departments.service.spec.ts`, `departments.controller.spec.ts`) as exemplar adverse seeds.
+- `common/errors` (`DomainException`, `ErrorCode`) for typed validator errors.
+
+**Conventions**
+
+- Names follow the sibling modules; files stay under the god-file caps (extract rather than grow); generated files (`apps/portal/src/integrations/supabase/*`, `supabase/config.toml`, generated OpenAPI clients) are never hand-edited.
+- Migrations: `YYYYMMDDHHMMSS_description.sql`, RLS on, `tenant_id` on tenant-scoped tables; no schema change outside `supabase/migrations/`.
+- Web uses MUI v7 with `sx` or `styled()` only; Flutter (if ever added) uses Material 3/Cupertino; no cross-surface code sharing beyond generated contracts.
+
+**Consistency with sibling features**
+
+- Verdict vocabulary aligns with [Feature 15](feature-15-durable-process.md) release-activation states (`ENABLED`, `DISABLED`) without reusing them.
+- Required categories are the same list each family feature cites for its adverse tests ([Feature 10](feature-10-counseling.md), [Feature 16](feature-16-employment-protected-decisions.md)).
+
+---
+
+## UX Content, Design System & Accessibility
+
+There is no end-user interface. The human-facing artifact is the CI/review report, which must be readable in a terminal and in a pull-request comment.
+
+**Design system and information architecture**
+
+- Report layout: one row per operation id with verdict and missing categories; sorted; stable.
+- No color-only meaning; verdict words (`EVIDENCED`, `APPLICABILITY_PENDING`, `REJECTED`) are explicit.
+- No design-system component involved; no portal or native change.
+
+**Copy and microcopy** (plain language; every error says what happened and what to do next; never blames the user)
+
+| Situation | Copy |
+|-----------|------|
+| Denial-only evidence | "Rejected: the only evidence is that production denies the route. Add a success-path proof and the missing adverse cases." |
+| Missing category | "Pending: no evidence for category `sibling school`. Add an independent test and re-run." |
+| Stale evidence | "Pending: the test changed since it was reviewed. Re-review it." |
+
+**Localisation, responsive and low-bandwidth**
+
+- English is the only enabled UI language in the first profile (OWNER-UX-001); strings live in translation keys so that additional locales (including right-to-left Arabic with mirrored layout, Ethiopic and Latin font coverage, plural/number/date formats) are added only with human review (BLUEPRINT.md 12.3). Text expansion of 40% must not clip.
+- Responsive from a 360 px phone width to desktop; route-level code splitting; no image or font beyond the shell; list views paginate at 25; the service worker is off for the first profile so no content is cached on the device.
+
+**WCAG 2.2 AA verification** (how each is tested)
+
+| Check | How |
+|-------|-----|
+| Keyboard operability and visible focus | Vitest + Testing Library keyboard walk; Playwright tab order when e2e exists |
+| Screen reader names, roles, live regions | axe checks in Vitest; manual NVDA and TalkBack pass on the main flow |
+| Contrast and non-color meaning | token contrast table check; status always has text or icon |
+| Touch targets >= 24 px (target 44 px) | component spec assertion; manual check on the selected low-end Android phone |
+| Text scaling to 200% and reflow at 320 px | Playwright viewport tests |
+| Error identification and recovery | scenario tests assert message text and focus placement |
+
+---
+
+## Compliance & Data Governance
+
+- **Data classes and minimisation**: none; the validator reads requirement ids, applicability values and evidence metadata only.
+- **Lawful basis and consent**: not applicable (no personal data).
+- **Retention and deletion**: verdict reports are retained with the run evidence directory.
+- **Subject access and export**: not applicable.
+- **Cross-border transfer**: not applicable.
+- **Processor obligations**: none beyond repository hosting.
+- **Audit trail**: verdict history is part of the verification log.
+- **Links**: LB-06 (subset review and receipt groups), LB-08 for the families that will later carry personal data.
+
+---
+
+## Documentation & Support
+
+Updated in the same change set (a feature is not done while any item is stale):
+
+- `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`: the clause that owns the required-category list and cites the gate.
+- `docs/audit/VERIFICATION.md`: add the validator command to the verification battery.
+- `docs/architecture/PREFLIGHT_CHECKLIST.md`: reference the acceptance gate for department phases.
+- `backend/openapi.json` and the Swagger summaries/descriptions for every operation; error codes listed per operation.
+- Release notes entry that states the profile status truthfully (disabled/absent versus enabled) and never claims capability the profile does not enable.
+
+---
+
+## Blueprint Reconciliation
+
+BLUEPRINT.md 5.3 states: each accepted family must have a requirement-to-recovery traceability chain and an explicit applicability row for every global criterion, with independent evidence for a listed set of adverse cases; until then every route, navigation item, SDK operation, sync type, job, export and provider effect must be unavailable and not advertised, and "blanket release containment" is not future per-operation enforcement. `BP-BLUEPRINT-0171-001` is the control prerequisite that makes that rule falsifiable.
+
+### BLUEPRINT.md spans behind this feature
+
+| Candidate | Requirements | BLUEPRINT.md lines and heading | Reviewed outcome |
+|-----------|--------------|--------------------------------|------------------|
+| `BP-CAND-0171` | `BP-BLUEPRINT-0171-001` | L1480-1491 (5.3 Evidence required before activation) | Specialist availability requires independent outcome and recovery evidence. |
+
+### Contradictions and their resolution
+
+| # | BLUEPRINT.md / prototype says | PRODUCT_SPEC / owner decision / profile says | Resolution |
+|---|-------------------------------|-----------------------------------------------|------------|
+| C1 | BLUEPRINT.md 5.3: "current production-mode NestJS source applies blanket release containment". | `BP-BLUEPRINT-0171-AC-001`: blanket production denial is insufficient to prove a valid success path. | Resolved: containment is accepted as the interim safety posture but never as acceptance evidence; the validator's `DENIAL_ONLY_EVIDENCE` verdict encodes this. |
+| C2 | PRODUCT_REQUIREMENT_REGISTER marks the control `APPROVED_REQUIREMENT` with several cells `PENDING`. | BLUEPRINT.md: nothing is accepted before the independent reconciliation review (`independent_review` null). | OPEN: owner decision LB-06 (subset review and K11 receipt groups). The spec is Draft until that review lands. |
+| C3 | BLUEPRINT.md chapter 5 lists "offline restart/conflict where enabled" as evidence. | FIRST_SCHOOL_PORTAL_V1 section 6 is online-only. | Resolved: the offline category is `NOT_APPLICABLE` only with a receipt that cites the online-only profile; it becomes `APPLIES` the first time a family enables an offline portion. |
+| C4 | The `departments` prototype tests prove some adverse cases (cross-tenant FK, delete races). | They are not mapped to catalogue operation ids. | Resolved: they are adverse seeds only; mapping is part of D3/D4 and creates no new claim. |
+| C5 | This spec requires a CI wrapper that prints the verdict table and a retained evidence directory; the declared D2 write paths contain only the pure helper and its spec, and D3 to D5 only the `departments` module files and specs. | The task catalogue is the graph's authority; D1 cannot rewrite it. | OPEN: write-path reconciliation by the engineering lead to add the wrapper script and evidence location. Until then the validator is proven by the D2 and D5 anchors, and the D3/D4 anchors in `departments.*.spec.ts` only exercise the existing module as an adverse-case seed. |
+
+---
+
+## Acceptance Criteria (Gherkin)
+
+**Background** (applies to every scenario below)
+
+*   **Given** a register fixture of department atomic rows with applicability cells and a set of evidence items exists, including rows deliberately made incomplete
+*   **And** an implementation author A and an independent reviewer R are distinct identities
+*   **And** the validator runs in a fresh process with no network or database access
+
+### US-12.1 — Require applicability and adverse evidence for each department row
+
+#### Scenario: BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit
+*   **Covers:** `BP-BLUEPRINT-0171-001` / `BP-BLUEPRINT-0171-AC-001`
+*   **Given** a future department atomic row has an implementation, a "production denies the route" test, and partial applicability cells
+*   **When** the acceptance validator is run on the row, whose only success-side evidence is a test that production denies the route and whose applicability cells include `PENDING` entries
+*   **Then** for each future department atomic row require explicit applicability and adverse scope/concurrency/privacy/offline/recovery cases
+*   **And** blanket production denial is insufficient to prove a valid success path
+
+---
+
+## Test Coverage Map
+
+One row per ac_map entry of every graph task (1 entry x 5 tasks = 5 rows). Anchors are the machine-readable copy in `features/anchors/BPA-DEPARTMENT-ACCEPTANCE.json`. D1 rows are proven by the requirement-trace of this specification; D2 to D5 rows name the Jest or Vitest case that the owning task authors in its declared file. Each name is a target title: the case is added to the existing declared spec (or to a listed new file) and was not matched against titles already in the live repository, so placement in a prototype spec is not evidence that the prototype satisfies the criterion; if the owning task finds an existing test that already proves the criterion it re-titles or re-points to it. New files: `backend/src/common/graph-department-acceptance-policy-helper.spec.ts`, `backend/src/common/graph-department-acceptance-acceptance.spec.ts`.
+
+| Scenario | Task | Requirement | AC | Executable anchor |
+|----------|------|-------------|----|-------------------|
+| BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit | PRODUCT-D1-BPA-DEPARTMENT-ACCEPTANCE | `BP-BLUEPRINT-0171-001` | `BP-BLUEPRINT-0171-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit | PRODUCT-D2-BPA-DEPARTMENT-ACCEPTANCE | `BP-BLUEPRINT-0171-001` | `BP-BLUEPRINT-0171-AC-001` | `JEST-CASE backend/src/common/graph-department-acceptance-policy-helper.spec.ts::graph department acceptance policy helper BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit` |
+| BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit | PRODUCT-D3-BPA-DEPARTMENT-ACCEPTANCE | `BP-BLUEPRINT-0171-001` | `BP-BLUEPRINT-0171-AC-001` | `JEST-CASE backend/src/departments/departments.service.spec.ts::department acceptance server primitives BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit` |
+| BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit | PRODUCT-D4-BPA-DEPARTMENT-ACCEPTANCE | `BP-BLUEPRINT-0171-001` | `BP-BLUEPRINT-0171-AC-001` | `JEST-CASE backend/src/departments/departments.controller.spec.ts::department acceptance joined journey BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit` |
+| BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit | PRODUCT-D5-BPA-DEPARTMENT-ACCEPTANCE | `BP-BLUEPRINT-0171-001` | `BP-BLUEPRINT-0171-AC-001` | `JEST-CASE backend/src/common/graph-department-acceptance-acceptance.spec.ts::department acceptance acceptance BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit` |
+
+---
+
+## Agent implementation request
+
+Copy when asking Cursor or Claude Code to implement this feature (`@` this file):
+
+```text
+Implement Feature 12 from @features/feature-12-department-acceptance.md on branch `feature/12-department-acceptance`.
+
+Graph tasks in order: PRODUCT-D2-BPA-DEPARTMENT-ACCEPTANCE (pure acceptance validator helper), D3 (use the departments service as exemplar: map existing adverse tests to categories and add the missing ones), D4 (controller-level adverse journeys), D5 (validator acceptance fixtures with mutation proof). Author or re-point every anchor of @features/anchors/BPA-DEPARTMENT-ACCEPTANCE.json in its declared file.
+The validator must be deterministic and side-effect free. Do not read the database. Do not weaken the required category list without editing the normative clause that owns it.
+Run the canonical backend verification and prove each rule by mutation (revert, fail, restore, pass). Do not implement behavior not in this spec.
+```
+
+**Reference updates for this feature:** `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` (the clause that owns the required categories and the gate that enforces it).
+
+---
+
+## Definition of Done
+
+- [ ] every anchor implemented and passing in its canonical check
+- [ ] migrations applied and reversible; OpenAPI + generated clients regenerated
+- [ ] isolation / authorization negative tests pass
+- [ ] UX states + accessibility verified; docs and living reference updated
+- [ ] graph product completion recorded; release-profile status updated
+- [ ] the validator reports every missing category by name and is byte-identical across two fresh-process runs
+- [ ] a denial-only fixture is rejected; a complete fixture is accepted
+- [ ] the clause that owns the required category list is cited by the gate (no gate without a clause)
+- [ ] the OPEN write-path reconciliation recorded in Blueprint Reconciliation (C5) is closed by the engineering lead before D3 starts, or the affected anchors stay labelled as placement in declared files
+
+---
+
+## Out of Scope
+
+- The department outcomes themselves and their data models: see the family features [Feature 3](feature-03-activities.md), [6](feature-06-boarding.md), [7](feature-07-clinical.md), [10](feature-10-counseling.md), [20](feature-20-ict-support.md), [23](feature-23-library.md), [38](feature-38-transport.md).
+- The policy boundary that keeps titles from granting authority: [Feature 13 — Department Policy](feature-13-department-policy.md).
+- The operation catalogue, signed release profile and activation state machine: [Feature 15 — Durable Process](feature-15-durable-process.md).
+- Running the full canonical verification battery (owned by the verification workflow, not by this feature).
+- Any runtime reporting of acceptance status to school users.
+
+---
+
+## Release Status
+
+| Row | Status in FIRST_SCHOOL_PORTAL_V1 | Notes |
+|-----|----------------------------------|-------|
+| `BP-BLUEPRINT-0171-001` | Full-scope proposal control (`FULL_SCOPE_PROPOSAL_UNAPPROVED`); not in list A, B or C and not named in the profile's referenced-controls list; nothing is enabled | A development-time gate; no user-facing operation. |
+| Department family operations | Disabled and absent | The gate has nothing to admit in V1; its first use is the first specialist profile. |
+| Waiting on owner decisions | LB-06 subset review and receipt groups (K11); independence rule (K14) | The gate's own approval follows the same path. |
+| Post-launch | Becomes blocking for each family row at admission time | Per-row evidence recorded in the retained run directory. |
+
+---
+
+## Masterpiece Conformance
+
+Guiding question: if this spec is followed strictly, does it produce the PRODUCTION-COMPLETE outcome defined in `docs/architecture/MASTERPIECE_WORKFLOW.md`? Answer for this feature: **only for the scope the release profile enables**; every other row ends at `VERIFIED` or `FIXED-NOT-LIVE` with a named owner action, and nothing below manufactures approval, deployment or production evidence.
+
+### 1. Specification integrity
+
+**Evidence that this spec is the correct, current, complete-enough expression of the intended outcome** (read on 2026-10-09 from the working copy):
+
+- PRODUCT_SPEC row `BP-BLUEPRINT-0171-001` / `BP-BLUEPRINT-0171-AC-001` and the register cells (`BP_GLOBAL_AC_*`) were read.
+- BLUEPRINT.md 5.3 (lines 1480 to 1491), reconciled candidate `BP-CAND-0171` and its normative span were read; BLUEPRINT.md chapter 5 and 5.1 give the shared contract the gate checks.
+- Observed implementation: `backend/src/departments` tests (cross-tenant FK rejection, locked-parent delete, 100-row cap, narrow staff projection) were inspected as exemplar adverse seeds.
+- Owner decisions LB-06 (subset review, receipt groups) and OWNER-DOC-001 (approval receipts) were read; no decision enables any department family.
+- Trace completeness: 1 PRODUCT_SPEC requirements, 1 acceptance criteria and 1 reviewed Blueprint candidate are all reachable from a story, a functional requirement, a Gherkin scenario and five anchor rows (the checker `features/check_specs.py` verifies ids, anchors and write-path membership).
+- Status honesty: `canonical_blueprint_admission` is false for every requirement decision and `independent_review` is null in `BLUEPRINT_RECONCILIATION.json`, so this spec is `Draft`; it does not approve the requirements it traces.
+
+**Falsifiers** (evidence that would prove this specification wrong, each with the action it triggers)
+
+- If the independent reviewers find the category list omits a failure that a real department incident shows, the clause owning the list must be extended before further rows are admitted.
+- If a family can be proven safe by a mechanism the validator cannot express (for example, a physical-custody control), the verdict vocabulary needs a new `MANUAL_CONTROL` category.
+- If the validator's report is not understood by reviewers, the report layout fails the usability test and changes.
+- Any contradiction row marked OPEN in Blueprint Reconciliation that is resolved against this text returns the work to the earliest affected phase (specification) before any anchor is made green.
+
+### 2. Implementation conformance
+
+Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISIONS.json`; signals and recovery controls from the source scenarios in `PRODUCT_DEVELOPMENT_PLAN.md`):
+
+| Requirement | ACs | Decision | Implementation boundary (D3/D4) | Independent evidence (D5 anchor file) | Production signal | Recovery control |
+|-------------|-----|----------|----------------------------------|----------------------------------------|-------------------|------------------|
+| `BP-BLUEPRINT-0171-001` | 1 | `DECISION::BP-BLUEPRINT-0171-001` | `backend/src/departments/departments.service.ts` | `backend/src/common/graph-department-acceptance-acceptance.spec.ts` | absent applicability/evidence | Retain activation blocker and request exact independent review |
+
+**Detect, contain, reverse if wrong**
+
+- **Detect**: gate failure on a row targeted for admission; stale-digest count; categories repeatedly missing across rows.
+- **Contain**: the gate blocks admission; report-only mode for one cycle limits blast radius of a wrong rule.
+- **Reverse**: revert the CI configuration or the required-category clause edit; the helper has no runtime effect.
+- Mutation proof per guard (revert, watch the anchor fail, restore, watch it pass) is recorded in the round entry of `scripts/masterpiece/state.json` with its `spec_clauses`; a superset check never clears an adverse module on its own.
+- Convergence follows the workflow: a frozen zero anchor plus two fresh-process exact repeats against the unchanged content-addressed anchor; learning may change this contract only before the zero anchor.
+
+### 3. Completion path
+
+| State | What makes it true for this feature |
+|-------|--------------------------------------|
+| IMPLEMENTED | D2 validator and D3/D4 exemplar tests merged; report format fixed. |
+| VERIFIED | All 5 anchors green; denial-only, stale, self-authored and wildcard fixtures rejected; complete fixture accepted; byte-identical across two fresh processes. |
+| CODE-CONVERGED | Frozen zero anchor plus two fresh-process repeats with no finding in the validator. |
+| RELEASE-READY | Gate blocking in CI; clause cited; no department row yet admitted, so nothing else to ready. |
+| PRODUCTION-COMPLETE | Not applicable as a runtime behavior: this is a development-time control; it is complete when it has gated at least one real family admission with retained evidence. |
+
+**Owned follow-ups (nothing is `FIXED-NOT-LIVE` without a named owner action)**
+
+- Owner: appoint independent reviewers and the receipt groups for N/A categories (LB-06-K11, LB-06-K14).
+- Release-authority lane: connect the validator verdict to the ADR-007 admission step when ADR-007 is accepted.

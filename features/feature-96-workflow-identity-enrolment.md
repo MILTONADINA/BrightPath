@@ -1,0 +1,532 @@
+# Feature: Identity and Enrolment Workflows (per-learner batch outcomes, invitation revocation, no implicit identity linkage)
+
+**Feature ID:** 96
+**BrightPath feature:** BPB-WORKFLOW-IDENTITY-ENROLMENT
+**Branch pattern:** `feature/96-workflow-identity-enrolment`
+**Status:** Draft
+**Created:** 2026-10-09
+**Input:** A school administrator can enrol a roster in a bounded batch whose every learner keeps an independent outcome, and can revoke an unused staff invitation so that revoke/accept races, stale links and look-alike identities never create a grant, membership or identity link.
+**Graph tasks:** PRODUCT-D1-BPB-WORKFLOW-IDENTITY-ENROLMENT (spec) · PRODUCT-D2..D5-BPB-WORKFLOW-IDENTITY-ENROLMENT (implementation)
+**Depends on:** [feature-94](feature-94-workflow-contract.md) (transition contract, identifiers, typed errors); BPA-IDENTITY-RELATIONSHIPS, BPA-AUTH-CEREMONIES (BFF ceremonies, ADR-005), BPA-LEARNER-MEMBERSHIP and BPA-PRINCIPAL-CAPABILITIES (grants/ceilings) as graph features owned by other lanes.
+**Related:** PRODUCT_SPEC `BP-BLUEPRINT-0472-001`, `BP-INVITATION-REVOKE-001` (with `BP-BLUEPRINT-0469-R03-AC-001`), `BP-INVITATION-ISSUE-001`, `BP-INVITATION-ACCEPT-001`, `BP-ENROLMENT-CREATE-001`, `BP-PROGRESSION-WITHDRAW-001`; BLUEPRINT.md sections 17.2 and 17.3; owner decisions OWNER-INVITE-001, OWNER-GRANT-001, OWNER-IDENTITY-001, LB-06-F01, LB-06-ACCOUNT-STATUS, OWNER-API-001, OWNER-FILE-001; ADR-005, ADR-006; FIRST_SCHOOL_PORTAL_V1 list A rows 10-12 and 21-22.
+
+---
+
+## User Stories
+
+### US-96.1: Per-learner outcomes in a batch enrolment
+**As a** school administrator onboarding an existing roster  
+**I want to** submit a bounded batch (typed or pasted, at most 1,500 items) and see, for each learner, an independent committed, rejected, conflicted or indeterminate outcome  
+**So that** a learner whose capacity or policy changed mid-batch does not hide, fail or silently re-do the others, and no academic or financial history is rewritten
+
+**Priority:** P1  
+**Independent test:** Submit a 5-learner batch where one learner's target section reaches capacity during processing: four items are `committed`, one is `rejected` with a reasoned code, and the batch is reported as completed with failures, never "committed"  
+**Acceptance scenarios:** see ### US-96.1 under Acceptance Criteria  
+**Acceptance criteria covered:** `BP-BLUEPRINT-0472-AC-001`
+
+### US-96.2: Revoke an unused invitation with one ordered outcome
+**As a** school administrator (or platform operator for an administrator invitation)  
+**I want to** revoke a pending invitation immediately, even while the invitee is trying to accept it  
+**So that** a wrong or lost invitation is recoverable, a delivered stale link cannot succeed, and the audit and notice expose no more identity data than necessary
+
+**Priority:** P1  
+**Independent test:** Race revoke against accept on the same pending invitation: exactly one wins in a stable order, the other fails generically; the old emailed link then fails; the audit entry holds ids only  
+**Acceptance scenarios:** see ### US-96.2 under Acceptance Criteria  
+**Acceptance criteria covered:** `BP-INVITATION-REVOKE-AC-001`
+
+### US-96.3: Replayed or look-alike invitations create no grant or link
+**As a** platform security reviewer  
+**I want to** an expired, replayed or swapped-subject invitation, and a user who merely matches the invited e-mail text under another identity, to obtain nothing  
+**So that** matching contact text never links an identity and no grant or membership appears from a failed acceptance
+
+**Priority:** P1  
+**Independent test:** Replay an expired token, then accept a valid token with a different verified provider subject, then sign in with the same e-mail under another identity; no principal, grant or membership is created and each failure looks identical  
+**Acceptance scenarios:** see ### US-96.3 under Acceptance Criteria  
+**Acceptance criteria covered:** `BP-BLUEPRINT-0469-R03-AC-001`
+
+---
+
+## Requirements
+
+### Functional Requirements
+
+- **FR-001** (`BP-BLUEPRINT-0472-001`): A batch (enrolment/onboarding of existing learners) MUST carry one stable identity per learner item (item id plus the school learner number as the unique key; a name-only match MUST NOT merge) and MUST persist one independent outcome per item: `committed`, `rejected` (reasoned code), `conflicted`, `indeterminate`, or `skipped_duplicate`. Each item's effect creates or reconciles the learner record and then the membership through `BP-ENROLMENT-CREATE-001` (LB-06-F01 amendment).
+- **FR-002** (`BP-BLUEPRINT-0472-001`): The batch aggregate MUST NOT be reported as committed unless every item is `committed`; otherwise its state is `completed_with_failures` (or `processing`/`cancelled`), the per-item outcome list is retained, and a partial failure MUST NOT roll back or hide already committed items.
+- **FR-003** (`BP-BLUEPRINT-0472-001`): A change in capacity, enrolment policy version or target-period state between validation and commit MUST be evaluated per item at its commit (Serializable, recount-then-insert); an item that no longer satisfies the rule MUST be `rejected` or `conflicted` with the policy version and reason recorded, and MUST NOT alter other items.
+- **FR-004** (`BP-BLUEPRINT-0472-001`): Batch execution MUST be validate-then-commit: a no-effect validation pass reports duplicates and format errors per item; commit carries the batch `intent_id` and is idempotent and restartable (resume from the first non-terminal item; committed items are never re-applied); effect cardinality is a bounded per-item graph (OWNER-API-001).
+- **FR-005** (`BP-BLUEPRINT-0472-001`): Correction, exception and appeal on a batch item MUST append a reasoned superseding outcome; academic and financial history (enrolments, attendance, grades, invoices, settlements) MUST never be rewritten, and a mistaken enrolment is corrected by withdraw then re-enrol (LB-06-F01).
+- **FR-006** (`BP-BLUEPRINT-0472-001`): The batch accepts minimum data only (name, school learner number, period, cohort, status; date of birth or sex only if the LB-08 matrix requires them); it MUST NOT import history, national ids, health, photos, addresses, guardian or payer data, logins or notifications; it MUST NOT accept a file (OWNER-FILE-001: no uploads in release 1).
+- **FR-007** (`BP-INVITATION-REVOKE-001`): A school administrator (for staff invitations within their own school) or the platform operator (for administrator invitations) MUST be able to revoke one unused invitation immediately; revocation targets only that invitation and MUST NOT alter any independently active principal, grant or session.
+- **FR-008** (`BP-INVITATION-REVOKE-001`): Revoke and accept MUST be ordered by a compare-and-set on the invitation version/status inside one transaction; the loser MUST fail generically, and no outcome may leave both a revoked invitation and a created grant/membership.
+- **FR-009** (`BP-INVITATION-REVOKE-001`): After revocation any delivered link MUST fail with the same generic response as any other invalid link; "re-send" MUST be revoke plus re-issue (a delivered token is never extended, OWNER-INVITE-001), and an invitation token MUST be stored only as a keyed hash (>= 128 bits of randomness, bound to e-mail, tenant, school and intended grant, 72-hour expiry fixed at issue).
+- **FR-010** (`BP-INVITATION-REVOKE-001`): Audit and notice for revocation MUST record invitation id, actor, school, intended-grant id, time and reason class only; they MUST NOT contain the invitee address, display name or token, and logs MUST redact the same.
+- **FR-011** (`BP-INVITATION-REVOKE-001`): Revocation MUST re-check the actor's current authority and delegation ceiling (the school administrator may revoke only grants they may themselves issue; never an administrator or operator invitation) and MUST be rate-limited and idempotent by `intent_id`.
+- **FR-012** (`BP-INVITATION-REVOKE-001`): Staff-only scope: guardian and student invitations are not in release 1 (`BP-GUARDIAN-LINK-001` disabled); the revoke operation MUST refuse any invitation whose class is not enabled in the active profile.
+
+---
+
+## Assumptions
+
+- FIRST_SCHOOL_PORTAL_V1 is portal-only, online-only, staff-only, one standalone school (LB-04, LB-06-F07); no learner, guardian or applicant accounts exist, so a "learner" here is a school record, not a user.
+- The existing roster enters by typed or pasted rows in a portal screen, no file reaches the server (LB-06-F01 Path 1, OWNER-FILE-001); the batch also enrols through `BP-ENROLMENT-CREATE-001` whose prerequisite is "an accepted offer, or an existing learner record of this school whose status permits a membership in the period". The independent reviewer may split enrolment into a third batch row; this spec holds in both cases (OPEN, decision id LB-06-F01).
+- Invitation rules are those of OWNER-INVITE-001 (DECIDED, amended by J-C11): staff-only e-mail, single-use, hashed token, 72-hour expiry, no shared mailbox, one account per address across the deployment, operator invites only administrators.
+- Authority derives only from grants (BP-AUTHZ-001); `BP-ACCOUNT-STATUS-001` stays disabled (LB-06-ACCOUNT-STATUS), so staff exit is grant revoke plus session revoke, not a status machine.
+- Identifier contract (`catalogue_operation_id`, `intent_id`, `request_id`, `idempotency_key`, `effect_id`) and typed error envelope of OWNER-API-001 apply; operation ids are assigned by LB-09 and are not invented here.
+
+## Edge Cases
+
+- Duplicate school learner number inside one batch: first item proceeds, later items are `skipped_duplicate`; duplicate against an existing learner reconciles to that learner when status permits, otherwise `conflicted`.
+- Name-only match with a different learner number: never merged; a new item is created only under its own number.
+- Target section capacity reached by a concurrent single enrolment between validate and commit: that item is `rejected CAPACITY_CHANGED`; items after it still run.
+- Batch of exactly 1,500 items succeeds; 1,501 is refused by the DTO before any effect; list pages never exceed 100 rows.
+- Crash after item 700 committed and before the response: restart resumes at the first non-terminal item and reports items 1-700 as already committed with their original effect ids.
+- Revoke arrives after accept committed: revoke returns generic "no longer revocable" and the grant stays; grant revocation is a separate operation (`BP-GRANT-REVOKE-001`).
+- Revoke an invitation that already expired: terminal state `expired` is retained and the call is a no-op with the same generic response; audit notes the no-op.
+- Invitation e-mail matches an existing active principal in another tenant: refused at issue (no multi-tenant accounts in release 1); at accept the same generic failure applies.
+- Clock skew between instances: expiry is evaluated server-side in the database transaction using database time, never client time.
+
+## Success Criteria
+
+- **SC-001**: A mixed-outcome batch of >= 20 items (capacity, policy, duplicate and format failures) yields exactly one retained outcome per item and zero changes to prior enrolments, attendance, grades or ledgers (verified by before/after row counts).
+- **SC-002**: Restarting a crashed 1,500-item batch applies each item at most once: the set of `effect_id`s after restart equals the set after an uninterrupted run.
+- **SC-003**: In 1,000 randomized revoke/accept interleavings (test harness), exactly one of revoked-with-no-grant or accepted-with-grant is observed, never both and never neither with a usable link.
+- **SC-004**: After revocation, replay of the emailed link, an expired token, a swapped-subject token and an e-mail look-alike all return byte-identical generic responses and create no principal, grant or membership.
+- **SC-005**: No audit row, log line or notice for revocation contains an e-mail address, name or token (verified by the PII-scan test).
+
+---
+
+## Data Ownership & Isolation
+
+Every invitation and batch item belongs to exactly one tenant and one leaf school (ADR-006). The backend predicates tenant plus school plus resource on every read and write; Prisma runs as `service_role` and bypasses RLS, so RLS is a second line, never the first (CLAUDE.md rule 8). Role labels never create authority: capability, scope and effective dates in the grant do.
+
+| Rule | Requirement |
+|------|-------------|
+| **Invitation scope** | An invitation is bound at issue to e-mail, tenant, leaf school and the intended grant; revoke and accept both re-validate inviter authority and current scope. A cross-tenant or cross-school id answers the same generic result as "not found". |
+| **Delegation ceiling** | School administrators revoke/issue only grants they may themselves issue (teacher, finance preparer, finance approver, exam officer); only the platform operator touches administrator invitations (OWNER-INVITE-001, OWNER-GRANT-001). |
+| **Batch scope** | A batch is created by the school administrator for exactly one leaf school and academic period; every item's student, section, grade level and year are verified in-tenant and in-school before and again at commit (`enrollment-bulk-fk-guard`). |
+| **Operator exclusion** | The platform operator has no school-content capability: they cannot create, view or retry a learner batch (LB-06-F09, OWNER-GRANT-001). |
+| **Identity linkage** | A provider subject is bound to a principal only through an enabled ceremony after revalidating inviter authority; contact text (e-mail, phone, name) never links an identity. |
+| **Denial logging** | Authorization denials are logged without identifiers or payloads; revoke/accept failures log `invitation_id` and failure class only. |
+
+## Key Entities
+
+- **Invitation**: pending, scope-bound, single-use authorization: tenant, leaf school, intended grant, keyed token hash, version, status (`pending|accepted|revoked|expired`), expiry, issuer. Creates no user, password or role by itself.
+- **InvitationRevocation**: immutable fact: invitation id, base version, actor, reason class, time, `intent_id`; one per invitation.
+- **LearnerBatch**: aggregate for a bounded roster batch: tenant, leaf school, period, creator, `intent_id`, idempotency key, request fingerprint, state, counts per outcome, contract version.
+- **LearnerBatchItem**: one learner in a batch: item id, school learner number, outcome (`committed|rejected|conflicted|indeterminate|skipped_duplicate`), error code, policy/capacity snapshot, `effect_id`, resulting student and enrolment ids.
+- **Enrolment (membership)**: exactly one school/period/cohort membership; grants no guardian or payer authority and decides no progression (BLUEPRINT 17.3).
+- **ProviderSubjectBinding**: verified provider subject bound to a principal by an enabled ceremony; never inferred from contact text.
+
+---
+
+## API Requirements
+
+Existing routes are shown with their target change. Names marked (proposed) are placeholders until LB-09 assigns `catalogue_operation_id`s; request fields are class-validator DTOs; reads are paged at most 100 rows.
+
+| Method | Endpoint | Auth / predicate | DTO and response | Errors, idempotency, limits |
+|--------|----------|------------------|------------------|-----------------------------|
+| `GET` | `/api/v1/invitations` | Admin/operator within ceiling; tenant + school predicate | Paged (<= 100) list of invitations without token or e-mail beyond what the actor already sees | Throttled; typed error envelope |
+| `POST` | `/api/v1/invitations/:id/revoke` (proposed; replaces `:id/cancel`, `:id/resend`) | Re-checks actor authority and ceiling; tenant + school + invitation predicate | Body: `intent_id`, `base_version`, `reason_class`; 200 returns `{invitation_id, status:"revoked", version}` | 404-shaped generic for unknown/foreign; 409 `INVITATION.NOT_REVOCABLE` generic; idempotent by `intent_id`; rate limited per actor and per IP |
+| `POST` | `/api/v1/onboarding/invitations` | Issue within delegation ceiling (feature scope: revocation interaction) | Returns invitation id and expiry only; token goes only to the single mail operation | Delivery failure leaves no active invitation effect that bypasses revoke |
+| `GET` | `/api/v1/onboarding/invitation/:token` | Public preview, pre-principal class | Generic valid/invalid answer; never reveals revoked vs expired vs swapped | Heavily throttled; constant-time-ish compare of keyed hash |
+| `POST` | `/api/v1/onboarding/invitation/accept` | Pre-principal ceremony via BFF (ADR-005) | Verified provider subject + token; revalidates inviter authority and scope; CAS on invitation version | Revoked/expired/replayed/swapped-subject return the same generic failure; no principal/grant created |
+| `POST` | `/api/v1/enrollments/batches` (proposed) | School administrator; tenant + school + period predicate | Validate pass (no effect); returns per-item validation list and `batch_id`; <= 1,500 items; DTO caps | 400 on > 1,500 or malformed; idempotent by `idempotency_key` |
+| `POST` | `/api/v1/enrollments/batches/:batchId/commit` (proposed) | Same predicate; re-evaluates authority and policy per item | Starts/resumes processing; returns state counts | Restartable; each item at most once; replay returns the same effect ids |
+| `GET` | `/api/v1/enrollments/batches/:batchId` and `/items` (proposed) | Creator's school administrators only | State, counts and paged items (<= 100) with outcome, code, effect id | Stable-snapshot total only if completeness is claimed (`BP-PAGE-COMPLETENESS-001`) |
+| `POST` | `/api/v1/enrollments/batches/:batchId/cancel` (proposed) | Same | Stops further items; committed items remain | Idempotent; never rolls back committed items |
+
+**Current-state delta (verified):** the public invitation preview returns username, display name, e-mail, role, status and expiry; `POST /enrollments/bulk` returns only `{count}` after a Serializable verify-then-write with a 100-item DTO cap; `POST /invitations/:id/cancel` soft-cancels by setting `status = cancelled`; `POST /invitations/:id/resend` re-emails the same token and extends expiry by 7 days; `user_invitations_v2.invitation_token` is stored in plain text. This feature changes all four (per-item outcomes up to 1,500, `revoked` state with version CAS, revoke-and-reissue, hashed tokens with 72-hour expiry).
+**Error codes (extend `ErrorCode`):** `INVITATION.NOT_REVOCABLE`, `INVITATION.INVALID` (single generic code for revoked/expired/replayed/swapped), `ENROLMENT.BATCH.ITEM_REJECTED`, `ENROLMENT.BATCH.CAPACITY_CHANGED`, `ENROLMENT.BATCH.DUPLICATE_LEARNER_NUMBER`, plus `WORKFLOW.*` from feature 94.
+
+---
+
+## Screen Requirements
+
+**Portal (MUI v7), `Students` and onboarding area:** a roster batch screen with a paste/typed grid (no file input, no drag-drop upload), a **Validate** step showing per-row findings, a **Commit** step, and an outcome table (learner number, name, outcome chip with text label + icon, reason, retry action for retryable codes). Pagination 25/50/100 per page. States: loading skeleton; empty ("No batch yet"); error alert; validation findings; processing with progress and **Resume** after reload; completed-with-failures banner (never a success banner); denied (no capability); offline: explicit "You are offline - nothing was saved" with no local queue (profile is online-only).
+**Portal invitations list:** row actions **Revoke** and **Re-issue** (re-issue = revoke then new invitation), confirm dialog stating "the emailed link will stop working immediately", status chips (Pending, Accepted, Revoked, Expired) with text, aria-labelled icon buttons, focus returned to the row after action, error text with the stable code. Actors without authority see the action absent, and a direct call is denied by the server.
+**Accept screen (BFF ceremony):** one generic failure message for every invalid-link cause, no hint about revoked vs expired; for a valid pending invitation the form shows school name, role label and a masked address (for example `j***@example.org`), never the full address, username or display name.
+**Native (Flutter):** none in this feature or profile; native acceptance ceremonies are outside FIRST_SCHOOL_PORTAL_V1.
+**Accessibility:** WCAG 2.2 AA; outcome status never conveyed by colour alone; the table is keyboard navigable; progress announced via live region; long and multi-part names wrap (BP-GLOBAL-AC-009 fixtures).
+
+---
+
+## Data Model Requirements
+
+`user_invitations_v2` (existing; expand): add `token_hash bytea not null` (keyed HMAC, key id in `token_key_version smallint`), `intended_grant jsonb` (role, scope, effective dates), `version integer not null default 1`, `revoked_at timestamptz`, `revoked_by uuid`, `revocation_reason text` (class only), status check constraint (`pending|accepted|revoked|expired`), partial unique index on `(tenant_id, lower(email)) where status = 'pending'`. Contract step: drop `invitation_token` after cutover; at cutover every pending invitation is cancelled and legacy plaintext tokens are erased (OWNER-INVITE-001). RLS stays enabled; backend predicates tenant + school regardless.
+`learner_batches` (new, tenant-scoped transactional): `id`, `tenant_id`, `organization_id` (leaf school), `academic_period_id`, `created_by`, `intent_id`, `idempotency_key char(64)`, `request_fingerprint char(64)`, `state`, `total_items <= 1500` (check), counters per outcome, `contract_version`, timestamps; unique `(tenant_id, created_by, idempotency_key)`. Alternative: extend `bulk_import_jobs` (already has `owner_token`, `next_row`, per-row `bulk_import_row_effects`); D3 chooses one and records it.
+`learner_batch_items` (new): `(tenant_id, batch_id, item_index)` pk; `item_id uuid`, `learner_number`, `outcome`, `error_code`, `policy_version`, `capacity_snapshot jsonb`, `effect_id uuid unique`, `student_id`, `enrollment_id`; unique `(tenant_id, batch_id, learner_number)`; RLS enabled, no browser grants.
+History tables (`enrollment_history`, attendance, grades, invoices) are append-only from this feature's perspective; no UPDATE of historical rows is introduced. Migrations are reversible and named `YYYYMMDDHHMMSS_*.sql` under `supabase/migrations/`.
+
+---
+
+## Security, Privacy & Offline
+
+**Threats:** invitation replay, token theft from the database or logs (hence keyed hash and redaction), revoke/accept race producing a ghost grant, enumeration of invited addresses via differing responses, privilege escalation by inviting beyond the ceiling, batch abuse to fan out writes, duplicate effects on retry. **Controls:** CAS version, generic responses, hashed tokens, ceiling re-check at accept and revoke, per-actor/IP throttles, DTO caps, idempotent restartable batch.
+**PII classes:** invitee e-mail/name (staff contact, sensitive), learner name and number (child data), none of which may appear in audit text or logs of revocation; the batch stores only the minimum fields listed in FR-006. Learner data minimization follows the LB-08 legal matrix.
+**Audit events (same transaction):** `invitation.issued|revoked|accepted|rejected`, `learner_batch.validated|committed_item|completed_with_failures|cancelled`, ids and classes only.
+**Offline:** online-only. No offline portion in FIRST_SCHOOL_PORTAL_V1; the portal offline mutation queue is disabled and purged (LB-18); unsaved pasted rows are lost on tab loss and the UI says so. No native/offline queue exists for either operation.
+**Session boundary:** all portal calls go through the same-origin `/api` BFF (ADR-005); the accept ceremony is BFF-mediated; no provider token in browser JavaScript.
+
+---
+
+## Non-Functional Requirements
+
+Budgets and thresholds below are targets to be measured and versioned as profile evidence (CLAUDE.md rule 7); none is an invented guarantee. Reference device: a current, obtainable low-end Android phone (2-3 GB RAM) over a constrained 3G-class network for every phone-reachable journey; desktop budgets are measured on the portal in current Chrome/Edge.
+
+- **Throughput:** a 1,500-item batch is processed in bounded chunks (<= 100 items per Serializable transaction) by a durable, restartable worker; total duration and per-chunk p95 are measured on the staging project and recorded; the portal never blocks on a single long request.
+- **Scale:** 1,500 active enrolments and 150 staff per school (profile limits); invitation table small (hundreds); batch items retained for the audit retention class of the enrolment records.
+- **Phone budget:** the batch entry screen is desktop-first (Chrome/Edge); the outcome list and invitations list must render on a low-end Android over 3G with <= 100 rows per page; measured data cost per page recorded.
+- **Availability / RPO-RTO:** server holds every acknowledged commit (RPO as set by OWNER-OPS-001: 24 h target, not guarantee); a worker crash is recovered by lease reclaim and restart; unsaved pasted input is lost with the tab.
+- **Localisation:** English only in V1; learner names are free text with long and multi-part forms and non-Latin scripts; dates in the school timezone/calendar from LB-04.
+- **Accessibility:** WCAG 2.2 AA; **Retention:** invitation hashes and revocation facts retained as audit records per the LB-08 retention class; expired plain invitations purged by schedule.
+
+---
+
+## Observability & Operations
+
+- **Logs/traces:** `invitation_id`, `batch_id`, `item_index`, outcome class, error code, `request_id`; never names, e-mails, tokens or learner numbers beyond what is necessary (hash the learner number in logs).
+- **Metrics:** `invitation_revoke_total{result}`, `invitation_accept_failure_total{class}`, `learner_batch_item_total{outcome}`, `learner_batch_age_seconds`, `learner_batch_indeterminate_open`.
+- **Alerts:** a spike in generic accept failures after a revoke wave (user confusion, wrong target), items stuck `processing` beyond the lease, rising `indeterminate`. Thresholds are measured; owner and runbook named.
+- **Runbooks:** "wrong invitation sent" (revoke, re-issue, confirm by call-back for the bootstrap invitation), "batch stalled/restart", "duplicate learner number conflict".
+- **Support tooling:** operator can see invitation status counts for the control plane but no school content; school administrator sees own-school items only.
+
+---
+
+## Failure Modes & Recovery
+
+| Failure | Detection | User-visible behaviour | Idempotency / reconciliation and recovery |
+|---------|-----------|------------------------|--------------------------------------------|
+| Network loss during batch commit | Client request timeout; batch state query | Banner "Commit status unknown - reload"; Resume button | Same `intent_id`/idempotency key returns the stored state; items already committed keep effect ids; worker continues |
+| Worker crash mid-batch | Lease expiry on batch (owner token reclaim) | Progress pauses then continues | Reclaimed worker resumes at first non-terminal item; no item applied twice |
+| Capacity or policy changed mid-batch | Per-item Serializable recount fails | Item shows Rejected with reason; batch Completed with failures | Other items unaffected; administrator fixes target and submits a new item or correction |
+| Duplicate learner number | Unique key violation caught per item | Item Skipped/Conflicted | Reconcile to existing learner only when status permits; never merge by name |
+| Revoke and accept collide | CAS loses on version | Loser sees the generic invalid-link/not-revocable message | Exactly one ordered outcome; audit records both attempts; if accept won, revoke the grant separately |
+| Invitation e-mail delivery failure | Mail operation error/timeout | Issue shows "delivery not confirmed" | No active account or grant is created; reconcile delivery before retry; revoke and re-issue instead of resend |
+| Revoked access mid-flow (admin demoted during batch) | Authority re-check at each item commit | Batch stops with Denied; completed items retained | Re-authorize and resume or cancel; denial logged without identifiers |
+| Provider (Supabase Auth) outage during accept | Provider call fails | Generic "try again later" | No binding is created; invitation remains pending until expiry; retry is idempotent |
+
+
+---
+
+## Rollout, Migration & Feature Flags
+
+- **Release-profile gating:** invitation revoke is list A row 12 of FIRST_SCHOOL_PORTAL_V1 (enabled only after owner approval and R1/R2 receipts); the learner batch rows are the LB-06-F01 additions (new catalogue ids by LB-09); `BP-BLUEPRINT-0472-001` is a full-scope control prerequisite and stays disabled outside the profile.
+- **Migration order:** (1) expand `user_invitations_v2` (add columns nullable) and create batch tables; (2) deploy dual-read of token (hash first); (3) cutover: cancel all pending invitations and erase plaintext tokens in one governed step inside the LB-31 quarantine receipt; (4) contract: drop `invitation_token`. Each step reversible until step 4.
+- **Data import:** the existing roster is entered through this batch (no file, no history, no balances); the school keeps paper for earlier periods and the agreement says so (LB-06-F01).
+- **Flag / kill-switch:** operations are disabled by absence from the signed/approved profile (server-side); no client flag. A containment switch that stops batch workers and invitation accept is the tenant restriction operation (`BP-TENANT-RESTRICT-001`).
+- **Rollback:** additive migrations; if the batch is faulty, cancel batches (committed items remain, corrected by withdraw/re-enrol); if hashed-token cutover fails before step 4, plaintext lookup remains readable by the backend only.
+
+---
+
+## Dependencies, Risks & Open Questions
+
+- **Upstream:** feature 94 contract; BFF ceremonies (BPA-AUTH-CEREMONIES); grant issue/revoke (`BP-GRANT-ISSUE-001`/`BP-GRANT-REVOKE-001`); mail provider (OWNER-PROVIDER-001: Resend only). **Downstream:** attendance rosters, grades and finance statements depend on correct enrolments.
+- **Risk: spec gap on onboarding existing learners** (profile section 9) - mitigated by LB-06-F01 Path 1; blocks the profile until the independent review rules on the composite batch row.
+- **Risk: token storage migration leaves legacy plaintext** - mitigated by the cutover erase step and a DB scan test.
+- **Risk: batch fan-out and Serializable retries under load** - mitigated by <= 100 per transaction and measured calibration (LB-33/LB-34).
+- **OPEN question 1:** does revocation send any message to the invitee? Default: none (minimum data); owner decision id OWNER-INVITE-001 follow-up, owner: product, due before LB-20.
+- **OPEN question 2:** composite batch row vs a separate enrolment batch row - decision id LB-06-F01 (independent reviewer rules once).
+
+- **OPEN question (write boundary):** the declared D3-D5 write ceilings of this feature cover only `backend/src/enrollments`, `backend/src/onboarding`, `backend/src/students` and seven `apps/portal/src` files, plus the D2/D5 spec files named in `new_paths`. No task in `PRODUCT_DEVELOPMENT_TASKS.json` or `PRODUCT_TASK_BOUNDARIES.json` lists `supabase/migrations/**` or `backend/prisma/schema.prisma`, and generated contract files are tracked separately (`GENERATED_CONTRACT_PATHS.json`). The tables, columns and routes proposed in this spec (`learner_batches`, `learner_batch_items`, the `user_invitations_v2` token-hash and version columns) therefore cannot be delivered inside the current boundary. Before D3 starts the engineering lead must either widen the ceiling or add a migration task for this feature, or reduce the data model to what the ceiling permits. Owner: engineering lead (graph lane); no owner-decision id exists (this is a boundary revision, not a queue item).
+
+---
+
+## Testing Strategy & Quality Gates
+
+| Layer | Scope for this feature | Where | Gate |
+|-------|------------------------|-------|------|
+| Unit (pure policy) | decision functions for every AC, no I/O | `backend/src/common/graph-workflow-identity-enrolment-policy-helper.spec.ts` | JEST via canonical backend battery |
+| Service / integration | domain behaviour, concurrency, scope predicates; real PostgreSQL for compare-and-set, uniqueness and Serializable cases (existing `*.integration.spec.ts` pattern) | D3 spec files named in the Test Coverage Map | canonical backend battery (Docker), coverage 99/99/99/81 (lines/stmts/funcs/branches) |
+| Contract | DTO bounds, OpenAPI document, generated TypeScript (`packages/shared`) and Dart (`packages/dart-sdk`) clients | DTO specs, `backend/openapi.json`, SDK contract checks | CI `openapi-freshness` (`cd backend && npm run swagger:export`), `scripts/check-openapi-freshness.mjs` |
+| Surface (portal / native) | screens and states, denied/empty/error/offline, accessibility | D4 anchors (Vitest `pnpm --filter @brightpath/portal test`; Playwright where named; Flutter `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test`) | portal and Flutter suites |
+| Acceptance | every PRODUCT_SPEC acceptance criterion as one scenario | `backend/src/common/graph-workflow-identity-enrolment-acceptance.spec.ts` | graph D5 completion |
+| Load / performance | list and batch endpoints at the profile limits on a constrained network profile | `k6/` and `load-tests/` scripts | calibrated by LB-33 / LB-34, not invented here |
+| Security | wrong tenant / school / resource, stale or revoked authority, role-label-only claims, replay with changed payload, PII-in-logs scan | negative cases inside the D3/D4/D5 specs | `INV-AUTHZ-*` and `INV-VERIFY-*` clauses; semgrep ratchet |
+
+**Mandatory gates before any "fixed" claim:** `docker info` first (a dead daemon gives a false green), then `node scripts/canonical-backend-verification.mjs run` and, immediately before reporting, `node scripts/canonical-backend-verification.mjs check`; `bash scripts/ci-local-gates.sh` (includes the `tsc` gate, which matters because ts-jest is transpile-only); lint with zero warnings; god-file caps (service <= 200, controller <= 150, portal src <= 300, flutter lib <= 200 lines); `bash scripts/semgrep-invariants-ratchet.sh` (count may not exceed `.semgrep-baseline`); `node scripts/check-migration-only-ddl.mjs` for migrations; the mutation proof (revert, watch fail, restore, watch pass) is the conformance proof for each controlling guard.
+
+
+---
+
+## DevSecOps & Supply Chain
+
+**STRIDE (per operation family):**
+
+| Threat | Scenario | Control |
+|--------|----------|---------|
+| Spoofing | attacker presents an old or stolen invitation link, or signs in with a look-alike e-mail | single-use hashed token bound to e-mail, tenant, school, grant; provider subject bound only through the BFF ceremony; generic failure |
+| Tampering | altered batch payload or replay with changed rows under the same key | request fingerprint + idempotency key; changed payload under same key is a conflict; per-item server-side validation |
+| Repudiation | who revoked or committed what | audit rows in the same transaction: invitation id, actor, school, grant id, reason class; batch item outcomes retained |
+| Information disclosure | responses or audit leak invitee address, revoked-vs-expired state or learner data | one generic invalid-link response; PII-free audit/log; minimum learner fields |
+| Denial of service | mass revoke/accept attempts or a 1,500-item batch holding locks | per-actor/IP throttles, chunks of <= 100 per Serializable transaction, DTO caps, restartable worker |
+| Elevation of privilege | invite beyond the delegation ceiling, or accept to gain an unintended grant | ceiling re-check at issue, revoke and accept; grant is the one bound at issue; operator has no school-content capability |
+
+**OWASP mapping:** OWASP API Top 10 2023: API1 BOLA (tenant+school+invitation predicate), API2 broken authentication (single-use hashed tokens, ceremony via BFF), API4 resource consumption (batch caps), API5 function-level authorization (ceiling), API6 business flows (revoke/accept race). ASVS V2 authentication, V3 session, V4 access control, V8 data protection, V11 business logic.
+
+- **SAST/DAST:** new invariants go into `.claude/semgrep/brightpath-invariants.yml` (never a one-off script) and are held by the ratchet; the PreToolUse guards (`god-files-guard`, `guard-invariants`, `guard-dangerous-bash`) are not bypassed; any DAST pass uses the authorized pentest profile against a local/non-production target only.
+- **Secrets:** none in code, tests or fixtures; keys, cron secret, mail and provider credentials live in environment/secret stores with rotation per OPS-KEYS-001; test fixtures use synthetic values; logs and audit rows carry ids, never secrets.
+- **Dependencies:** no new runtime dependency is expected; if one is proposed it needs licence review, maintenance status, CVE check, exact pinned version and lockfile update (pnpm / backend lockfile) before merge.
+- **SBOM / signed release:** no change to the SBOM shape expected; any new package, migration or generated artifact enters the artifact manifest (ADR-007) and the build provenance; hand-edited generated files fail the freshness gates.
+- **Least privilege:** workers and controllers use the narrowest service role and explicit tenant/school predicates; browser roles have no table grants on the new tables; control-plane operations are operator-only with no school-content capability.
+
+---
+
+## Code Quality & Consistency
+
+- **Layering:** controller (thin, DTO-validated, Swagger-decorated) -> service (<= 200 lines) -> helper/guard (uncapped, single responsibility); errors only through `DomainException` / the registered `ErrorCode` set and the typed envelope; no ad-hoc `HttpException` strings.
+- **Reuse (named):** `InvitationsManagementService` (cancelInvitation -> revoke), `onboarding-invitation-acceptance.guard`/`.service`, `invitation-role-ceiling`, `invitation-resend.guard` (to be replaced by revoke-and-reissue), `onboarding-invitation-audit.helper`, `EnrollmentsBulkService`, `enrollment-bulk-fk-guard`, `enrollment-bulk-capacity-guard`, `runEnrollmentSerializableTransaction`, `bulk_import_jobs`/`bulk_import_row_effects`, `student-bulk-import-effect.helper`, portal `useStudentBatchActions` and `Students.tsx`; new code goes into helper files to respect the god-file caps.
+- **Naming:** snake_case tables/columns (Prisma/PostgreSQL), kebab-case files, `*.helper.ts` / `*-guard.ts` for extracted logic, spec files beside the unit; operation ids follow the catalogue convention assigned by LB-09.
+- **Generated code:** `apps/portal/src/integrations/supabase/types.ts`, `client.ts`, `supabase/config.toml` and generated OpenAPI clients are never hand-edited; regenerate through the pinned scripts and review the whole diff.
+- **Consistency with siblings:** same idempotency, pagination (<= 100), error-envelope and audit-in-transaction patterns as the neighbouring features listed under Depends on; any intentional divergence is recorded in the PR.
+
+---
+
+## UX Content, Design System & Accessibility
+
+- **Design system:** MUI v7 with `sx`/`styled()` on web (no Tailwind, no other UI kit); Material 3 / Cupertino on native; shared tokens (spacing, colour, typography) from the existing theme; no new colour used as the only carrier of meaning.
+- **Roster batch screen:** step indicator (Enter rows -> Validate -> Commit -> Review outcomes); validation findings listed per row with a plain reason; outcome chips use text (Committed, Rejected, Conflicted, Needs confirmation, Skipped duplicate) plus icon; a completed-with-failures banner states counts ("1,496 saved, 4 need attention").
+- **Copy:** "Nothing was saved because you are offline." / "4 learners were not saved. Fix them and add them again; the other 1,496 are safe." / revoke dialog "This link will stop working immediately. The person will not be notified." (final wording subject to the OWNER-INVITE-001 follow-up) / accept failure "This link is no longer valid. Ask your administrator for a new invitation."
+- **Microcopy rules:** plain language, say what happened and what to do next, no internal ids or stack text, no blame; error text maps from the registered error code; destructive actions state their consequence before confirm.
+- **Localisation / RTL:** strings externalised; English only in FIRST_SCHOOL_PORTAL_V1; layout uses logical properties so right-to-left scripts and long, multi-part names do not break; dates, numbers and currency formatted per locale from exact values.
+- **Responsive / low bandwidth:** works at phone width with a 16px gutter and no horizontal page scroll; lists paged (<= 100); no large images; skeletons instead of spinners that block; data cost per screen measured on the reference constrained network.
+- **WCAG 2.2 AA checks and how tested:** keyboard-only path through every action (Playwright/Vitest user-event), visible focus, focus return after dialogs, programmatic names and roles for icon buttons, status/error announced via live regions, contrast >= 4.5:1 text and 3:1 UI, touch targets >= 24px (44px on native), no motion-only cues; automated axe pass in the component tests plus a manual screen-reader pass recorded in the PR.
+
+---
+
+## Compliance & Data Governance
+
+- **Data classes:** invitee contact (staff personal data), learner name and school learner number (child data); date of birth or sex only if the LB-08 matrix requires them; no national id, health, photo, address, guardian or payer data (FIRST_SCHOOL_PORTAL_V1 section 5).
+- **Lawful basis / roles:** the school is controller and BrightPath processor (OWNER-COMMERCIAL-001 term sheet); consent is not used as the basis for staff invitations; minors' data minimised.
+- **Retention / deletion:** invitation hashes and revocation facts retained as audit records; plaintext legacy tokens erased at cutover; batch items follow the enrolment retention class; no import of history.
+- **Subject access / export:** a rights case can locate invitations by principal and batch items by learner number; exports remain disabled in release 1 (OWNER-EXPORT-001) and are handled manually through the school if counsel accepts.
+- **Cross-links:** legal matrix, minimum fields, lawful basis, DPO duties and retention are decided in LB-08 (OWNER-LEGAL-001) and are not invented here; telemetry limits follow LB-26; exports and data return follow OWNER-EXPORT-001 and the LB-06-F12 increment. Nothing in this feature claims legal compliance in any country (CLAUDE.md rule 7); the release profile names the one country and jurisdiction it supports.
+
+---
+
+## Documentation & Support
+
+- **API documentation:** Swagger decorators on every endpoint, regenerated `backend/openapi.json`, request/response examples with exact-money strings and error codes; living reference files listed under Agent implementation request.
+- **Admin guide:** "Entering your existing roster" (typing/pasting, validate, commit, reading outcomes, fixing failures) and "Revoking or re-issuing an invitation"; **runbook:** wrong invitation sent, batch stalled.
+- **Release notes:** hashed tokens, 72-hour expiry, revoke-and-reissue replace resend; batch outcomes per learner.
+- **Release notes / training / support:** a release-note entry per profile enablement; a one-page staff guide per enabled screen; support routes follow the OWNER-OPS-001 on-call decision (solo, school hours); runbook links are added to `docs/LAUNCH_RUNBOOK.md` when a runbook above is new.
+
+---
+
+## Blueprint Reconciliation
+
+BLUEPRINT.md section 17.2 (tenant bootstrap, identity and invitation) and 17.3 (admission, enrollment, transfer and progression) are the sources. Reconciled through BP-CAND-0469 (invitations) and BP-CAND-0472 (batch). `BP-INVITATION-REVOKE-001` is a `PILOT_TEMPLATE_UNAPPROVED` row (list A #12); `BP-BLUEPRINT-0472-001` is `FULL_SCOPE_PROPOSAL_UNAPPROVED` with all `BP_GLOBAL_AC` cells unresolved.
+
+### Blueprint spans behind this feature
+
+| Requirement | Register profile / source class | Candidate | Span | BLUEPRINT.md lines | Class |
+|-------------|-------------------------------|-----------|------|--------------------|-------|
+| `BP-BLUEPRINT-0472-001` | FULL_SCOPE_PROPOSAL_UNAPPROVED / BLUEPRINT_DERIVED_PENDING_RECONCILIATION | `BP-CAND-0472` | `BP-SPAN-0742` | 3816-3820 | NORMATIVE |
+| `BP-INVITATION-REVOKE-001` | PILOT_TEMPLATE_UNAPPROVED / BLUEPRINT_DERIVED_PENDING_RECONCILIATION | `BP-CAND-0469` | `BP-SPAN-0738` | 3796-3802 | NORMATIVE |
+
+Note: the reconciliation ledger names `BP-INVITATION-ISSUE-001` as the primary requirement of `BP-CAND-0469`; `BP-INVITATION-REVOKE-001` shares the span through the owner-bound criterion `BP-BLUEPRINT-0469-R03-AC-001`. The LB-06-F01 batch rows are named `BP-LEARNER-ONBOARD-001` and `BP-LEARNER-ONBOARD-BATCH-001` in the profile amendment; they are not yet rows of PRODUCT_SPEC, and `BP-BLUEPRINT-0472-001` carries the batch contract until they are.
+
+### Contradictions and resolutions
+
+| # | BLUEPRINT.md says | Conflicts with | Resolution |
+|---|-------------------|----------------|------------|
+| BR-01 | 3796-3802: "Staff/guardian invitations are pending, scope/purpose-bound, single-use authorizations." | FIRST_SCHOOL_PORTAL_V1 is staff-only; `BP-GUARDIAN-LINK-001` disabled; OWNER-INVITE-001 excludes student/guardian invitations | Resolved: guardian invitations are out of release 1 and refused by the revoke/accept operations until a separate profile (OWNER-INVITE-001 option C requires LB-04 B and LB-08). Decision id: OWNER-INVITE-001 (DECIDED). |
+| BR-02 | 3796-3802: invitations "create no active user, random password or role" | OWNER-INVITE-001 facts: three delivery paths exist today, including Supabase `inviteUserByEmail` through hosted Auth e-mail, which creates a provider user at invitation time | Resolved by FR-009 and the data model: acceptance is the only binding step; the single NestJS mail operation replaces the other paths and any pre-provisioned provider user from legacy flows is removed at cutover (LB-17, LB-20). |
+| BR-03 | 3816-3820: "Batch execution carries one stable identity per learner." | LB-06-F01: unique key is the school learner number and "a name-only match never merges" | Consistent; the learner number is the stable identity, `item_id` the per-batch identity. No contradiction. |
+| BR-04 | 3816-3820 batch with exception and appeal | FIRST_SCHOOL_PORTAL_V1 section 9: no atomic onboarding row existed; LB-06-F01 adds batch rows that also enrol | OPEN: whether the composite batch row is accepted or split into a separate enrolment batch row. Decision id: LB-06-F01 (DECIDED path; reviewer ruling pending). |
+| BR-05 | 3796-3802: revoked/expired/replayed/swapped fail "generically" | The public preview `GET /onboarding/invitation/:token` returns username, display name, e-mail, role, `status` and `expires_at` (verified in `invitation-preview.helper.ts`), so revoked/expired states and the full invitee address are visible to any token holder | Resolved: preview and accept return one generic outcome for every non-pending state; for a pending invitation preview returns school name, role label and a masked address only (FR-009). |
+| BR-06 | 3816-3820: transfers close/create explicit scope; Blueprint 17.3 lists admissions chain | Release profile disables admissions (`BP-APPLICATION-SUBMIT-001`, `BP-ADMISSION-DECIDE-001`, `BP-OFFER-RESPOND-001`) | Resolved: out of scope here; the batch uses the "existing learner record" prerequisite of `BP-ENROLMENT-CREATE-001`. |
+
+
+---
+
+## Acceptance Criteria (Gherkin)
+
+### US-96.1 — Per-learner outcomes in a batch enrolment
+
+#### Scenario: A learner whose capacity changed fails alone; the batch is not "committed" (`BP-BLUEPRINT-0472-AC-001`, requirement `BP-BLUEPRINT-0472-001`)
+*   **Given** I am a school administrator with a validated batch of five learners targeting the same section
+*   **And** the section can take only four more learners by the time item 3 is processed
+*   **When** I commit the batch
+*   **Then** items 1, 2, 4 and 5 are `committed` with their own `effect_id`s
+*   **And** item 3 is `rejected` with `ENROLMENT.BATCH.CAPACITY_CHANGED` and the policy/capacity snapshot
+*   **And** the batch state is `completed_with_failures` and is never shown as committed
+*   **And** no existing enrolment, attendance, grade or invoice row of any learner is modified
+
+#### Scenario: A policy change mid-batch is applied per item with its own version (`BP-BLUEPRINT-0472-AC-001`, requirement `BP-BLUEPRINT-0472-001`)
+*   **Given** an enrolment policy version changes between item 2 and item 3
+*   **When** the batch continues
+*   **Then** each item records the policy version it was decided under
+*   **And** an item that no longer qualifies is `conflicted` or `rejected` without altering the others
+*   **And** a reasoned exception or appeal appends a superseding outcome and leaves the original outcome visible
+
+#### Scenario: Restart after a crash applies each item at most once (`BP-BLUEPRINT-0472-AC-001`, requirement `BP-BLUEPRINT-0472-001`)
+*   **Given** the worker crashed after item 700 committed and before the response
+*   **When** the batch is resumed with the same `intent_id`
+*   **Then** items 1-700 report their original effect ids and are not re-applied
+*   **And** processing continues at item 701 and the final counts equal an uninterrupted run
+
+---
+
+### US-96.2 — Revoke an unused invitation with one ordered outcome
+
+#### Scenario: Revoke races accept and exactly one outcome wins (`BP-INVITATION-REVOKE-AC-001`, requirement `BP-INVITATION-REVOKE-001`)
+*   **Given** a pending staff invitation at version 1 and the invitee presenting the emailed link
+*   **When** the administrator revokes while the invitee accepts concurrently
+*   **Then** the invitation reaches exactly one terminal state in a stable order
+*   **And** if revoke wins, accept fails with the generic invalid-link response and no grant or membership exists
+*   **And** if accept wins, revoke returns the generic not-revocable response and the grant remains until separately revoked
+
+#### Scenario: A delivered stale link cannot succeed after revocation (`BP-INVITATION-REVOKE-AC-001`, requirement `BP-INVITATION-REVOKE-001`)
+*   **Given** an invitation that was emailed and then revoked
+*   **When** the invitee opens the old link and submits it
+*   **Then** the response is byte-identical to any other invalid link
+*   **And** nothing is created and the token hash is never echoed
+
+#### Scenario: Audit and notice reveal no unnecessary identity data (`BP-INVITATION-REVOKE-AC-001`, requirement `BP-INVITATION-REVOKE-001`)
+*   **Given** a revocation has committed
+*   **When** I read the audit entry, the log line and any notice
+*   **Then** they contain invitation id, actor, school, intended-grant id, time and reason class only
+*   **And** no invitee e-mail, name or token appears, and an independently active principal with the same e-mail is unchanged
+
+---
+
+### US-96.3 — Replayed or look-alike invitations create no grant or link
+
+#### Scenario: Replaying an expired or swapped-subject invitation creates nothing (`BP-BLUEPRINT-0469-R03-AC-001`, requirement `BP-INVITATION-REVOKE-001`)
+*   **Given** an invitation that has expired, and a second still-pending invitation whose acceptance ceremony was started by verified provider subject A
+*   **When** the expired token is replayed, and then the pending token is completed by a different verified provider subject B (a swapped subject)
+*   **Then** both attempts fail with the same generic response
+*   **And** no principal, grant, membership or provider-subject binding is created, and the pending invitation is not consumed
+
+#### Scenario: Matching the invited e-mail under another identity links nothing (`BP-BLUEPRINT-0469-R03-AC-001`, requirement `BP-INVITATION-REVOKE-001`)
+*   **Given** a pending invitation for `invitee@example.org`
+*   **When** a different identity signs in with an e-mail address that matches the invited text
+*   **Then** no invitation is consumed and no authority is granted
+*   **And** the inviter is not told which identity attempted acceptance
+
+---
+
+## Test Coverage Map
+
+Every row below is one `ac_map` entry of one graph task, in `ac_map` order; the same anchors are machine-readable in `features/anchors/BPB-WORKFLOW-IDENTITY-ENROLMENT.json`. D1 is the specification trace; D2 is the pure policy helper; D3 is backend domain behaviour; D4 is the surface (controller contract, portal, native) behaviour; D5 is the cross-cutting acceptance proof.
+
+| Scenario | Task | Requirement | AC | Executable anchor |
+|----------|------|-------------|----|-------------------|
+| US-96.1 A learner whose capacity changed fails alone; the batch is not "committed" | `PRODUCT-D1-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-BLUEPRINT-0472-001` | `BP-BLUEPRINT-0472-AC-001` | `SPEC-CASE requirement-trace` |
+| US-96.2 Revoke races accept and exactly one outcome wins | `PRODUCT-D1-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-INVITATION-REVOKE-001` | `BP-INVITATION-REVOKE-AC-001` | `SPEC-CASE requirement-trace` |
+| US-96.3 Replaying an expired or swapped-subject invitation creates nothing | `PRODUCT-D1-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-INVITATION-REVOKE-001` | `BP-BLUEPRINT-0469-R03-AC-001` | `SPEC-CASE requirement-trace` |
+| US-96.1 A learner whose capacity changed fails alone; the batch is not "committed" | `PRODUCT-D2-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-BLUEPRINT-0472-001` | `BP-BLUEPRINT-0472-AC-001` | `JEST-CASE backend/src/common/graph-workflow-identity-enrolment-policy-helper.spec.ts::Graph workflow-identity-enrolment policy helper BP-BLUEPRINT-0472-AC-001 keeps each learner outcome independent and never reports a partial batch as committed` |
+| US-96.2 Revoke races accept and exactly one outcome wins | `PRODUCT-D2-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-INVITATION-REVOKE-001` | `BP-INVITATION-REVOKE-AC-001` | `JEST-CASE backend/src/common/graph-workflow-identity-enrolment-policy-helper.spec.ts::Graph workflow-identity-enrolment policy helper BP-INVITATION-REVOKE-AC-001 orders revoke and accept to one outcome, fails stale links generically and audits ids only` |
+| US-96.3 Replaying an expired or swapped-subject invitation creates nothing | `PRODUCT-D2-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-INVITATION-REVOKE-001` | `BP-BLUEPRINT-0469-R03-AC-001` | `JEST-CASE backend/src/common/graph-workflow-identity-enrolment-policy-helper.spec.ts::Graph workflow-identity-enrolment policy helper BP-BLUEPRINT-0469-R03-AC-001 creates no grant or membership for expired, swapped-subject or look-alike invitations` |
+| US-96.1 A learner whose capacity changed fails alone; the batch is not "committed" | `PRODUCT-D3-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-BLUEPRINT-0472-001` | `BP-BLUEPRINT-0472-AC-001` | `JEST-CASE backend/src/enrollments/enrollments-bulk.service.spec.ts::EnrollmentsBulkService BP-BLUEPRINT-0472-AC-001 keeps each learner outcome independent and never reports a partial batch as committed` |
+| US-96.2 Revoke races accept and exactly one outcome wins | `PRODUCT-D3-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-INVITATION-REVOKE-001` | `BP-INVITATION-REVOKE-AC-001` | `JEST-CASE backend/src/onboarding/invitations-management.service.spec.ts::InvitationsManagementService BP-INVITATION-REVOKE-AC-001 orders revoke and accept to one outcome, fails stale links generically and audits ids only` |
+| US-96.3 Replaying an expired or swapped-subject invitation creates nothing | `PRODUCT-D3-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-INVITATION-REVOKE-001` | `BP-BLUEPRINT-0469-R03-AC-001` | `JEST-CASE backend/src/onboarding/onboarding-invitation-acceptance.service.spec.ts::OnboardingInvitationAcceptanceService BP-BLUEPRINT-0469-R03-AC-001 creates no grant or membership for expired, swapped-subject or look-alike invitations` |
+| US-96.1 A learner whose capacity changed fails alone; the batch is not "committed" | `PRODUCT-D4-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-BLUEPRINT-0472-001` | `BP-BLUEPRINT-0472-AC-001` | `VITEST-CASE apps/portal/src/pages/students/useStudentBatchActions.test.ts::useStudentBatchActions BP-BLUEPRINT-0472-AC-001 keeps each learner outcome independent and never reports a partial batch as committed` |
+| US-96.2 Revoke races accept and exactly one outcome wins | `PRODUCT-D4-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-INVITATION-REVOKE-001` | `BP-INVITATION-REVOKE-AC-001` | `JEST-CASE backend/src/onboarding/invitations.controller.spec.ts::InvitationsController BP-INVITATION-REVOKE-AC-001 orders revoke and accept to one outcome, fails stale links generically and audits ids only` |
+| US-96.3 Replaying an expired or swapped-subject invitation creates nothing | `PRODUCT-D4-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-INVITATION-REVOKE-001` | `BP-BLUEPRINT-0469-R03-AC-001` | `JEST-CASE backend/src/onboarding/onboarding-validation.controller.spec.ts::OnboardingValidationController BP-BLUEPRINT-0469-R03-AC-001 creates no grant or membership for expired, swapped-subject or look-alike invitations` |
+| US-96.1 A learner whose capacity changed fails alone; the batch is not "committed" | `PRODUCT-D5-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-BLUEPRINT-0472-001` | `BP-BLUEPRINT-0472-AC-001` | `JEST-CASE backend/src/common/graph-workflow-identity-enrolment-acceptance.spec.ts::Graph workflow-identity-enrolment acceptance BP-BLUEPRINT-0472-AC-001 keeps each learner outcome independent and never reports a partial batch as committed` |
+| US-96.2 Revoke races accept and exactly one outcome wins | `PRODUCT-D5-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-INVITATION-REVOKE-001` | `BP-INVITATION-REVOKE-AC-001` | `JEST-CASE backend/src/common/graph-workflow-identity-enrolment-acceptance.spec.ts::Graph workflow-identity-enrolment acceptance BP-INVITATION-REVOKE-AC-001 orders revoke and accept to one outcome, fails stale links generically and audits ids only` |
+| US-96.3 Replaying an expired or swapped-subject invitation creates nothing | `PRODUCT-D5-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `BP-INVITATION-REVOKE-001` | `BP-BLUEPRINT-0469-R03-AC-001` | `JEST-CASE backend/src/common/graph-workflow-identity-enrolment-acceptance.spec.ts::Graph workflow-identity-enrolment acceptance BP-BLUEPRINT-0469-R03-AC-001 creates no grant or membership for expired, swapped-subject or look-alike invitations` |
+
+---
+
+## Agent implementation request
+
+Copy when asking an implementation agent to build this feature (`@` this file):
+
+```text
+Implement Feature 96 from @features/feature-96-workflow-identity-enrolment.md on branch `feature/96-workflow-identity-enrolment` (branch from current `dev`; PR to `dev` only).
+
+Work graph tasks PRODUCT-D2..D5-BPB-WORKFLOW-IDENTITY-ENROLMENT in order. For each, make every anchor in the Test Coverage Map and in features/anchors/BPB-WORKFLOW-IDENTITY-ENROLMENT.json real: write the failing test first at the named path and full name, watch it fail, then implement, then watch it pass. Never edit a generated file by hand (Supabase types/client, supabase/config.toml, generated OpenAPI clients); regenerate through the pinned scripts (`cd backend && npm run swagger:export`) and review the whole diff.
+Respect CLAUDE.md: tenant plus school/resource predicates in every backend query (Prisma bypasses RLS), validated class-validator DTOs on every endpoint, pages of at most 100, MUI v7 only on web, Flutter Material 3/Cupertino native only, no direct Supabase business-data calls from any client, no queued arbitrary HTTP mutations, god-file caps (service <= 200 lines, controller <= 150, portal src <= 300; extract helpers).
+Run the canonical backend verification (`docker info` first, then `node scripts/canonical-backend-verification.mjs run` and `check`) and the relevant portal/Flutter suites before claiming anything is fixed. Record the round in scripts/masterpiece/state.json with spec_clauses.
+Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint Reconciliation stays unimplemented (the operation stays absent or denied at the server) until its decision id is DECIDED.
+```
+
+**Reference updates for this feature:** `features/reference/api.md` (revoke, batch routes, error codes), `features/reference/data-model.md` (`user_invitations_v2` columns, `learner_batches`, `learner_batch_items`), `features/reference/behavior.md` (revoke/accept ordering, batch outcome semantics).
+
+---
+
+## Definition of Done
+
+- [ ] every anchor in the Test Coverage Map and `features/anchors/BPB-WORKFLOW-IDENTITY-ENROLMENT.json` implemented and passing in its canonical check (JEST via the canonical backend verification; VITEST/PLAYWRIGHT/DART as named)
+- [ ] Backend, portal and native work implemented per this spec (every **FR-00N** satisfied); success criteria **SC-00N** met
+- [ ] migrations applied and reversible (`supabase/migrations/YYYYMMDDHHMMSS_description.sql`, RLS enabled, `tenant_id` on tenant-scoped tables); OpenAPI (`backend/openapi.json`) and generated TypeScript/Dart clients regenerated and freshness-checked
+- [ ] isolation / authorization negative tests pass (wrong tenant, wrong school, wrong resource, stale or revoked authority, role-label-only claim)
+- [ ] UX states (loading, empty, error, offline or online-only, denied, conflict, stale) and accessibility (WCAG 2.2 AA) verified for every enabled screen; list pages capped at 100 rows
+- [ ] each mutation of the listed transitions proven by the mutation drill: remove one controlling guard, watch the named anchor fail, restore, watch it pass
+- [ ] docs and living reference updated (API, data model, behaviour) in the same PR
+- [ ] graph product completion recorded for D2..D5; release-profile status updated (see Release Status); no release claim made beyond that status
+- [ ] legacy plaintext `invitation_token` values erased at cutover and proven absent by a database scan test
+- [ ] mutation drill: drop the CAS version predicate on accept, watch `BP-INVITATION-REVOKE-AC-001` anchors fail, restore, watch pass
+
+---
+
+## Out of Scope
+
+- Guardian and student invitations, guardian linking, payer linking (disabled in release 1; later profile, LB-04 B and LB-08).
+- The admissions chain (`BP-APPLICATION-SUBMIT-001`, `BP-ADMISSION-DECIDE-001`, `BP-OFFER-RESPOND-001`) - see BPA-ADMISSIONS and BPB-TERTIARY-ADMISSION-PROGRESSION.
+- Promotion, repeat, graduation and re-entry transitions (`BP-PROGRESSION-*`, BPB-TERTIARY-ADMISSION-PROGRESSION); only withdraw-then-re-enrol correction is in scope.
+- File/CSV roster import (OWNER-FILE-001; needs a named scanner policy and D3-FILE ingestion): [feature-95](feature-95-workflow-files-offline-jobs.md).
+- Account status machine, identity link/unlink and contact change (`BP-ACCOUNT-STATUS-001`, `BP-IDENTITY-LINK-001`): [feature-93](feature-93-workflow-account-release-recovery.md) and BPA-IDENTITY-RELATIONSHIPS.
+- Transition contract mechanics: [feature-94](feature-94-workflow-contract.md). Native acceptance ceremonies and offline invitation handling: BPA-WEB-NATIVE-CREDENTIALS, BPA-NATIVE-SESSION-CUSTODY.
+
+---
+
+## Release Status
+
+- FIRST_SCHOOL_PORTAL_V1 list A: `BP-INVITATION-REVOKE-001` (#12) with `BP-INVITATION-ISSUE-001` (#10) and `BP-INVITATION-ACCEPT-001` (#11); `BP-ENROLMENT-CREATE-001` (#21) and `BP-PROGRESSION-WITHDRAW-001` (#22) carry the enrolment effect. The LB-06-F01 batch rows are additions pending the independent review.
+- Waiting on owner decisions: LB-06-F01 reviewer ruling on the composite batch row; OWNER-INVITE-001 follow-up on revoke notice; PROFILE-R1/R2 receipts; LB-09 operation ids; LB-17 mail delivery and LB-20 people-and-access evidence.
+- `BP-BLUEPRINT-0472-001` and the 0469-R03 criterion are full-scope control wording; they are exercised in staging evidence but claim nothing beyond the profile.
+- Post-launch: guardian/student invitations, multi-tenant accounts, file import, progression batches.
+
+
+---
+
+## Masterpiece Conformance
+
+Guiding question: if this spec is followed strictly, does it produce the PRODUCTION-COMPLETE outcome defined in `docs/architecture/MASTERPIECE_WORKFLOW.md`? Answer: only together with the evidence, owner actions and observation window below; repository work alone ends at VERIFIED / CODE-CONVERGED and is reported as FIXED-NOT-LIVE where an owner action remains. This section claims nothing is implemented, enabled, lawful or healthy today.
+
+### 1. Specification integrity
+
+**Objective evidence that this spec is the correct, current, complete-enough expression of the intended outcome:**
+
+- FRs cite `BP-BLUEPRINT-0472-001` and `BP-INVITATION-REVOKE-001`; scenarios cite `BP-BLUEPRINT-0472-AC-001`, `BP-INVITATION-REVOKE-AC-001` and `BP-BLUEPRINT-0469-R03-AC-001`; BLUEPRINT.md 3796-3820 and candidates BP-CAND-0469/0472 are listed.
+- Invitation rules are the DECIDED OWNER-INVITE-001 / OWNER-GRANT-001 / LB-06-F01 text; current-state deltas (plaintext token, 7-day resend extension, `{count}` bulk result) were read from the live repo on 2026-10-09.
+- Profile facts (list A rows 10-12, 21-22; staff-only; online-only; no files) come from FIRST_SCHOOL_PORTAL_V1 and OWNER_DECISIONS_2026-10-07.md.
+
+**Evidence that would prove the specification wrong (falsifiers):**
+
+- A real roster contains learners with no school learner number or with duplicate numbers at scale, making the unique-key rule unworkable for the first school.
+- Staff cannot receive and act on an invitation within 72 hours in staging (OWNER-INVITE-001 "reverses if").
+- The independent reviewer rejects the composite batch row or LB-06-F01 Path 1 (the batch design would be split or replaced).
+- A race test finds both a revoked invitation and a created grant, or a differing response that distinguishes revoked from expired.
+
+### 2. Implementation conformance
+
+Trace per requirement (approved outcome -> reviewed requirement -> acceptance criterion -> decision -> implementation boundary -> independent evidence -> production signal -> recovery control):
+
+| Requirement | Acceptance criterion | Decision record | Implementation boundary | Independent evidence (D5 anchor) | Production signal | Recovery / containment |
+|-------------|----------------------|-----------------|-------------------------|----------------------------------|-------------------|------------------------|
+| `BP-BLUEPRINT-0472-001` | `BP-BLUEPRINT-0472-AC-001` | `DECISION::BP-BLUEPRINT-0472-001` | `PRODUCT-D3-BPB-WORKFLOW-IDENTITY-ENROLMENT` / `PRODUCT-D4-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `JEST-CASE backend/src/common/graph-workflow-identity-enrolment-acceptance.spec.ts::Graph workflow-identity-enrolment acceptance BP-BLUEPRINT-0472-AC-001 keeps each learner outcome independent and never reports a partial batch as committed` | `invitation_revoke_total`, `invitation_accept_failure_total`, `learner_batch_item_total{outcome}`, `learner_batch_indeterminate_open` | revoke and re-issue; resume or cancel the batch; withdraw then re-enrol a mistaken enrolment |
+| `BP-INVITATION-REVOKE-001` | `BP-INVITATION-REVOKE-AC-001` | `DECISION::BP-INVITATION-REVOKE-001` | `PRODUCT-D3-BPB-WORKFLOW-IDENTITY-ENROLMENT` / `PRODUCT-D4-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `JEST-CASE backend/src/common/graph-workflow-identity-enrolment-acceptance.spec.ts::Graph workflow-identity-enrolment acceptance BP-INVITATION-REVOKE-AC-001 orders revoke and accept to one outcome, fails stale links generically and audits ids only` | `invitation_revoke_total`, `invitation_accept_failure_total`, `learner_batch_item_total{outcome}`, `learner_batch_indeterminate_open` | revoke and re-issue; resume or cancel the batch; withdraw then re-enrol a mistaken enrolment |
+| `BP-INVITATION-REVOKE-001` | `BP-BLUEPRINT-0469-R03-AC-001` | `DECISION::BP-INVITATION-REVOKE-001` | `PRODUCT-D3-BPB-WORKFLOW-IDENTITY-ENROLMENT` / `PRODUCT-D4-BPB-WORKFLOW-IDENTITY-ENROLMENT` | `JEST-CASE backend/src/common/graph-workflow-identity-enrolment-acceptance.spec.ts::Graph workflow-identity-enrolment acceptance BP-BLUEPRINT-0469-R03-AC-001 creates no grant or membership for expired, swapped-subject or look-alike invitations` | `invitation_revoke_total`, `invitation_accept_failure_total`, `learner_batch_item_total{outcome}`, `learner_batch_indeterminate_open` | revoke and re-issue; resume or cancel the batch; withdraw then re-enrol a mistaken enrolment |
+
+**Detect, contain, reverse:** detect via the signals and the PII-scan test; contain with tenant restriction (stops workers and accept) or removing the operations from the profile; reverse by revoking invitations, cancelling batches (committed items remain and are corrected by withdraw and re-enrol) and restoring plaintext lookup only until the contract step.
+
+### 3. Completion path
+
+| State | What makes it true for this feature |
+|-------|--------------------------------------|
+| IMPLEMENTED | D2-D5 code and migrations written on `feature/96-workflow-identity-enrolment`; every anchor exists at its named path and full name |
+| VERIFIED | all anchors green on the exact tree under the canonical backend battery (and portal/Flutter suites where named); mutation drills recorded; coverage gate unchanged |
+| CODE-CONVERGED | the content-addressed zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
+| RELEASE-READY | the exact artifact, expand-only migrations with the cutover erase step rehearsed, mail delivery path (LB-17) and people-and-access evidence (LB-20) ready, batch restart rehearsal at 1,500 items, and race-test evidence recorded |
+| PRODUCTION-COMPLETE | the first school's invitations and roster batch complete in production with correct per-learner outcomes, no ghost grant, and the observation window (28 days from S3) healthy with follow-ups owned |
+
+**FIXED-NOT-LIVE rule:** any item below that needs an owner or provider action is listed with its owner and is never reported as deployed or closed until that action is evidenced:
+
+- Independent reviewer rules once on the composite batch row (LB-06-F01) - owner: reviewer lane / owner.
+- Decide whether revocation notifies the invitee (OWNER-INVITE-001 follow-up) - owner: product.
+- Confirm the bootstrap invitation by call-back and sign PROFILE-R1/R2 - owner: accountable owner.
+- Cut over production Supabase (LB-31) and run the governed cancel-and-erase step - owner: owner + operations.

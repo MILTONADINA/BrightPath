@@ -1,0 +1,978 @@
+# Feature: Institution Model
+
+**Feature ID:** 62
+**BrightPath feature:** BPB-INSTITUTION-MODEL
+**Branch pattern:** `feature/62-institution-model`
+**Status:** Draft
+**Created:** 2026-10-09
+**Input:** Represent every operational institution - school, college, polytechnic, TVET or university - as one ADR-006 school leaf with versioned taxonomy, policy and academic structure, and keep network, merchant, communication, appointment and registration-preparation authority separate, so a taxonomy label never enables a suite or grants access.
+**Graph tasks:** PRODUCT-D1-BPB-INSTITUTION-MODEL (spec) · PRODUCT-D2..D5-BPB-INSTITUTION-MODEL (implementation)
+**Depends on:** [Feature 61 — Full-Platform Coverage Honesty](feature-61-full-platform-coverage.md) (counts families against this taxonomy); ADR-006 school-leaf scope; the grant/revocation rows (`BP-GRANT-ISSUE-001`, `BP-GRANT-NARROW-001`, `BP-GRANT-REVOKE-001`, `BP-REVOCATION-001`); finance features for merchant/payment rows; communications features for provider dispatch; the private-file lifecycle for evidence objects
+**Related:** PRODUCT_SPEC `BP-BLUEPRINT-0493-001` .. `0502-001`, `BP-BLUEPRINT-0501-ASSIGNMENT/COMMUNICATION-COMPOSE/MERCHANT-CONFIGURE-001`, `BP-TERTIARY-FACULTY-VERSION-001`, `BP-TERTIARY-DEPARTMENT-VERSION-001`, `BP-TERTIARY-UNIT-APPOINT-001`, `BP-PROFESSIONAL-REGISTRATION-PREPARE-001`; BLUEPRINT.md tertiary/TVET/polytechnic/network chapters (candidates BP-CAND-0493..0502, 0499, 0710); ADR-006, ADR-007; owner decisions LB-04, LB-06-F07, LB-08; `FIRST_SCHOOL_PORTAL_V1.md` sections 1-3
+
+---
+
+## User Stories
+
+### US-62.1: Taxonomy classifies; it never activates or approves
+**As a** platform operator and release reviewer  
+**I want to** keep tertiary, registration, exams, transcripts, research and TVET outcomes separately mapped, preserve source classification, and enable exact institution-profile operations instead of whole suites  
+**So that** changing an institution's type or approving one workflow cannot turn on or approve anything else
+
+**Priority:** P1  
+**Independent test:** Change an institution to university or TVET: discovery, reads, exports, jobs and providers stay denied until each exact operation is admitted; approve registration: transcripts and exams stay unapproved  
+**Acceptance scenarios:** see ### US-62.1 under Acceptance Criteria  
+**Requirements:** BP-BLUEPRINT-0493-001, BP-BLUEPRINT-0494-001, BP-BLUEPRINT-0495-001
+
+### US-62.2: One leaf per operational institution
+**As a** tenant owner setting up a university, college or TVET institute  
+**I want to** create the institution as an ADR-006 school leaf with versioned taxonomy data  
+**So that** no new authorization leaf type appears and the same isolation and role rules apply to every institution type
+
+**Priority:** P1  
+**Independent test:** Create a university profile: `organizations.type` remains `school`, exactly one same-tenant `schools` row exists, and no new leaf type is introduced  
+**Acceptance scenarios:** see ### US-62.2 under Acceptance Criteria  
+**Requirements:** BP-BLUEPRINT-0496-001
+
+### US-62.3: Policy by subject and relationship, not by institution type
+**As a** registrar or school administrator  
+**I want to** configure age, guardian, calendar, grading and attendance policy per institution without type stereotypes  
+**So that** a minor in a tertiary profile and an adult without a guardian grant in a school profile are both handled by current policy
+
+**Priority:** P1  
+**Independent test:** Place a minor in a tertiary profile and an adult in a school profile; each follows the current subject and relationship policy  
+**Acceptance scenarios:** see ### US-62.3 under Acceptance Criteria  
+**Requirements:** BP-BLUEPRINT-0497-001
+
+### US-62.4: Accreditor, regulator and programme rules are versioned
+**As a** TVET or polytechnic academic officer  
+**I want to** load competency vocabularies per accreditor, bind certification to the exact regulator and programme authority, and version polytechnic duration, credit, grading, practical and attachment rules  
+**So that** there is no universal pass label, no default regulator and no example threshold used as a fallback
+
+**Priority:** P1  
+**Independent test:** Load two accreditors with different vocabularies, select a non-Kenyan regulator and a programme outside the example duration: versions are kept and no default is applied  
+**Acceptance scenarios:** see ### US-62.4 under Acceptance Criteria  
+**Requirements:** BP-BLUEPRINT-0498-001, BP-BLUEPRINT-0499-001, BP-BLUEPRINT-0500-001
+
+### US-62.5: Network, assignment, communication and merchant authority are separate
+**As a** group administrator, leaf administrator, communications author and finance owner  
+**I want to** authorize network reporting, staff-to-leaf assignment, communication composition and merchant ownership as separate effective-dated transitions  
+**So that** group directory presence, a staff assignment or a payment initiation never creates operational or financial authority
+
+**Priority:** P1  
+**Independent test:** Give a group-root administrator no leaf grant and ask for network reports, merchant accounts and a communication audience: only explicitly authorized scopes and currencies appear  
+**Acceptance scenarios:** see ### US-62.5 under Acceptance Criteria  
+**Requirements:** BP-BLUEPRINT-0501-001, BP-BLUEPRINT-0501-ASSIGNMENT-001, BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001, BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001
+
+### US-62.6: Every tertiary record is predicated by tenant, school and resource
+**As a** registrar and backend engineer  
+**I want to** have each tertiary query and mutation carry the exact tenant, school and resource predicates  
+**So that** the service-role path never lets a correct tenant reach another school's or resource's data
+
+**Priority:** P1  
+**Independent test:** Query and mutate a tertiary record with a correct tenant but another school or resource: denied by explicit predicates  
+**Acceptance scenarios:** see ### US-62.6 under Acceptance Criteria  
+**Requirements:** BP-BLUEPRINT-0502-001
+
+### US-62.7: Faculty and department structure as immutable versions
+**As a** authorized academic-structure editor  
+**I want to** create immutable draft faculty and department versions inside one school leaf, and a linked superseding draft  
+**So that** renames and moves keep historical programme and appointment references intact and create no authorization
+
+**Priority:** P2  
+**Independent test:** Create a faculty draft, retry after a lost response (same draft), supersede it concurrently (one ordered version or an explicit conflict); a department move keeps historical references  
+**Acceptance scenarios:** see ### US-62.7 under Acceptance Criteria  
+**Requirements:** BP-TERTIARY-FACULTY-VERSION-001, BP-TERTIARY-DEPARTMENT-VERSION-001
+
+### US-62.8: Appointments are facts; registration preparation is not registration
+**As a** registrar issuing an appointment and a learner or advisor preparing a registration case  
+**I want to** record an effective-dated academic-office appointment bound to a valid staff assignment, and assemble a professional-registration preparation case from the exact regulator checklist  
+**So that** an office title grants no role and a preparation case never claims submission, eligibility or a licence
+
+**Priority:** P2  
+**Independent test:** Appoint a dean without any grant (no protected operation allowed); end the office (office-dependent actions deny); prepare a case with expired evidence (item stays unsatisfied, no registration claimed)  
+**Acceptance scenarios:** see ### US-62.8 under Acceptance Criteria  
+**Requirements:** BP-TERTIARY-UNIT-APPOINT-001, BP-PROFESSIONAL-REGISTRATION-PREPARE-001
+
+---
+
+## Requirements
+
+### Functional Requirements
+
+- **FR-001** (BP-BLUEPRINT-0493-001): Tertiary, registration, exams, transcript, research and TVET competency outcomes MUST each have their own requirement rows, capability sets and approvals; approving one (for example a university registration workflow) MUST NOT approve or enable another by inheritance from the institution family.
+- **FR-002** (BP-BLUEPRINT-0494-001): Every source classification (sketch, candidate, normative, example) MUST be preserved with its trace; labelling a table sketch "implemented" or a normative candidate "approved" without matrix evidence MUST be refused by classification/authority replay.
+- **FR-003** (BP-BLUEPRINT-0495-001): Changing an institution's taxonomy value (school, college, polytechnic, TVET, university) MUST NOT enable any operation. Discovery, reads, exports, jobs and providers MUST stay denied unless each exact operation and its dependencies are admitted by the signed profile.
+- **FR-004** (BP-BLUEPRINT-0496-001): Every operational institution of any type MUST be represented by exactly one `organizations` row of type `school` (the ADR-006 leaf) paired with exactly one same-tenant `schools` profile; a university, college, polytechnic or TVET profile MUST NOT introduce a new authorization leaf type, and taxonomy MUST live in versioned data on the leaf.
+- **FR-005** (BP-BLUEPRINT-0497-001): Age, guardian, calendar, grading and attendance policy MUST be configured per institution and resolved from the subject's current relationship and policy, never from the institution type; a minor in a tertiary profile and an adult without a guardian grant in a school profile MUST both follow current policy.
+- **FR-006** (BP-BLUEPRINT-0498-001): Competency vocabularies MUST be versioned per accreditor; two accreditors with different vocabularies MUST keep their exact versions, and missing evidence MUST NOT be translated into a universal pass label.
+- **FR-007** (BP-BLUEPRINT-0499-001): Certification and theory/practical award decisions MUST be bound to the exact regulator and programme authority; no regulator (for example NITA), illustrated threshold or default theory/practical composition MAY enter a decision unless supplied by the selected authority version. The current rule "competent when theory and practical are both competent" MUST become a versioned composition rule.
+- **FR-008** (BP-BLUEPRINT-0500-001): Polytechnic duration, credit, grading, practical and attachment rules MUST be versioned curriculum rules; a programme outside the example duration or grade scale MUST be governed by its own versioned rule, and example values MUST NEVER be fallback defaults.
+- **FR-009** (BP-BLUEPRINT-0501-001): Network reporting, identity assignment, transfer, communication and merchant ownership MUST be authorized separately. A group-root administrator with no leaf grant MUST expose only explicitly authorized scopes and currencies in directories, merchant accounts and reports.
+- **FR-010** (BP-BLUEPRINT-0501-ASSIGNMENT-001): A staff-to-leaf assignment MUST be one effective-dated authorized transition; group directory presence MUST NOT grant operational authority; with two leaf assignments and one revoked, only the still-current assignment permits its exact operation and neither grants access to a third leaf.
+- **FR-011** (BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001): A current authorized author MUST compose exact versioned content for one purpose; NestJS MUST derive each eligible recipient from effective scope, relationships and consent, and a client-supplied recipient list MUST be ignored. Composition and per-recipient provider dispatch MUST be distinct capabilities, and authority MUST be rechecked before provider effect.
+- **FR-012** (BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001): A thank-you or similar message queued under an enabled consented purpose and channel MUST be denied at dispatch when consent is withdrawn or the recipient changes; contribution amount or purpose MUST NOT appear in the message absent separately approved necessity; a manual receipt MUST NOT impersonate provider confirmation.
+- **FR-013** (BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001): A merchant owner/account/environment MUST be bound to one exact leaf and admitted provider operation by an independently authorized configuration transition; a group directory entry, staff assignment or payment initiation MUST NOT create that authority, and no provider or banking ownership fact is assumed.
+- **FR-014** (BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001): Substituting the account, environment or leaf, or racing revocation before activation, MUST leave only the reviewed binding effective; payment initiation MUST be bound to the exact verified merchant identity and school and MUST be denied for a group label, another leaf/account or a revoked binding; existing indeterminate effects MUST keep their original merchant identity for reconciliation.
+- **FR-015** (BP-BLUEPRINT-0502-001): Every tertiary record read or mutation MUST explicitly predicate tenant, school leaf, resource and operation; a request with the correct tenant but another school or resource MUST be denied on the service-role path.
+- **FR-016** (BP-TERTIARY-FACULTY-VERSION-001): A faculty (school-unit) version MUST be an immutable draft with stable identity and version inside one operational school leaf, or a linked superseding draft; cross-tenant or cross-leaf references, a group-root operational scope, a stale base and conflicting concurrent supersession MUST refuse or return an explicit version conflict; retry after response loss MUST return the same draft; a rename MUST NOT rewrite a published programme reference or grant its dean access; publication is a separate transition.
+- **FR-017** (BP-TERTIARY-DEPARTMENT-VERSION-001): A department/trade version MUST follow the institution's academic-structure rules (a flat model may omit a faculty; a parented model accepts only its exact same-leaf version); cross-school parents, disallowed nesting, cycles, stale parents and conflicting concurrent changes MUST refuse before commit; a move or rename MUST preserve historical programme and appointment references; a department title MUST create no authority.
+- **FR-018** (BP-TERTIARY-UNIT-APPOINT-001): An academic-office appointment MUST be one effective-dated, versioned fact bound to an exact published unit and a valid staff-to-leaf assignment under the selected qualification, conflict and continuity policy; it MUST create or change no grant. Office-dependent operations MUST recheck the office fact and interval at the protected boundary, so ending or expiring the office denies them even if stale grant data remains; required grant narrowing or revocation MUST use the separately authorized grant operations.
+- **FR-019** (BP-PROFESSIONAL-REGISTRATION-PREPARE-001): A professional-registration preparation case MUST be versioned under the exact selected regulator, jurisdiction, route and effective checklist and bind only currently permitted qualification and placement evidence; it MUST produce only a clearly labelled preparation-readiness result and MUST NOT submit to a regulator, establish eligibility or registration, verify or grant a licence. Pending, expired, disputed or unverified evidence MUST NOT satisfy a required verified item; an uploaded certificate or elapsed dates MUST NOT establish a qualification or placement completion; correction MUST preserve prior case provenance and mark readiness stale.
+- **FR-020** (BP-BLUEPRINT-0493-001, BP-BLUEPRINT-0494-001, BP-BLUEPRINT-0495-001, BP-BLUEPRINT-0496-001, BP-BLUEPRINT-0497-001, BP-BLUEPRINT-0498-001, BP-BLUEPRINT-0499-001, BP-BLUEPRINT-0500-001, BP-BLUEPRINT-0501-001, BP-BLUEPRINT-0502-001, BP-BLUEPRINT-0501-ASSIGNMENT-001, BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001, BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001, BP-TERTIARY-FACULTY-VERSION-001, BP-TERTIARY-DEPARTMENT-VERSION-001, BP-TERTIARY-UNIT-APPOINT-001, BP-PROFESSIONAL-REGISTRATION-PREPARE-001): Every query and write MUST predicate tenant, school-leaf `organization_id` and resource explicitly because Prisma uses `service_role` and bypasses RLS; role titles (dean, DVC, VC, registrar) and `organizations.type` MUST NOT be authority; every mutation MUST be DTO-validated, idempotent where effectful, audited atomically and paginated (max 100) where it lists.
+- **FR-021** (BP-BLUEPRINT-0493-001, BP-BLUEPRINT-0494-001, BP-BLUEPRINT-0495-001, BP-BLUEPRINT-0496-001, BP-BLUEPRINT-0497-001, BP-BLUEPRINT-0498-001, BP-BLUEPRINT-0499-001, BP-BLUEPRINT-0500-001, BP-BLUEPRINT-0501-001, BP-BLUEPRINT-0502-001, BP-BLUEPRINT-0501-ASSIGNMENT-001, BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001, BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001, BP-TERTIARY-FACULTY-VERSION-001, BP-TERTIARY-DEPARTMENT-VERSION-001, BP-TERTIARY-UNIT-APPOINT-001, BP-PROFESSIONAL-REGISTRATION-PREPARE-001): In the draft `FIRST_SCHOOL_PORTAL_V1` (institution type is the owner decision LB-04; the proposal is one primary or secondary day school) pre-primary, college, polytechnic, TVET and university operations stay denied at the server unless the signed profile admits them, regardless of data in the tables.
+
+---
+
+## Assumptions
+
+- ADR-006 is accepted: a tenant, a group root of type `group` (administrative only), one `school` leaf per operational school and one `schools` profile per leaf; a standalone tenant's root is itself the leaf (LB-06-F07).
+- Institution taxonomy (school, college, polytechnic, TVET, university, postgraduate) is versioned data on the leaf, not an authorization type. The canonical type list is an open owner/engineering decision (see Feature 61).
+- Regulators, accreditors, exam bodies, grading scales and credit systems are candidates until supplied by the selected authority version; none is a default (CLAUDE.md rule 7).
+- Communication providers, merchant accounts and banking ownership are not assumed; they arrive through the provider-custody and finance features and their owner decisions.
+- File evidence (certificates, placement proofs) uses the private file lifecycle, disabled in release 1; until then evidence references are typed.
+- Existing Kenyan-centred surfaces (`institution/primary/kcpe-*`, `kcse-analytics`) remain as legacy routes behind the profile gate; this feature does not extend them.
+
+---
+
+## Edge Cases
+
+- A tenant with a group root and two school leaves: a group administrator without leaf grants cannot read a student of either leaf; network directories list only authorized leaves.
+- An institution changes taxonomy from college to university mid-year: historical records keep their versioned taxonomy; no operation turns on.
+- Two leaves have the same faculty name: names are not identifiers; versions are keyed by leaf plus stable ids.
+- A department moves under another faculty while a programme references it: the programme keeps its historical reference; the move is a new linked version.
+- A staff member holds the dean office but their leaf assignment expired: office-dependent actions deny; unrelated teaching grants stay.
+- Two concurrent supersessions of one faculty draft: one succeeds as the next ordered version, the other returns a version conflict.
+- A merchant binding is revoked while a payment is in flight: the in-flight effect keeps its original merchant identity for reconciliation; new initiations deny.
+- A communication author removes one leaf from the audience after queueing: excluded recipients never enter the dispatch set; authority is rechecked at dispatch.
+- A learner prepares a registration case for a regulator whose checklist changed: the case is flagged stale until re-bound to the current checklist version.
+- An accreditor retires a competency: old assessments keep their version; new ones cannot use it.
+- A programme's duration is 18 months where the example said 24: the versioned rule governs; no fallback.
+
+---
+
+## Success Criteria
+
+- **SC-001**: All 19 acceptance-criterion entries have anchors for D1..D5 (95 anchor rows); every Gherkin scenario passes.
+- **SC-002**: For each institution type fixture (school, college, polytechnic, TVET, university) the number of enabled operations after a taxonomy change is zero until the profile lists them (exhaustive route probe).
+- **SC-003**: Every institution fixture has exactly one `schools` row per leaf organization; a constraint prevents a second leaf type.
+- **SC-004**: No decision in the test corpus uses an example regulator, threshold, duration or grade scale as a fallback (search-and-assert test).
+- **SC-005**: A group-root administrator with no leaf grant receives no operational row from any institution, tertiary, TVET, merchant or communication route.
+- **SC-006**: Ending an office appointment denies the office-dependent action in the next request in 100 percent of tests.
+
+---
+
+## Data Ownership & Isolation
+
+| Rule | Requirement |
+|------|-------------|
+| **Scope** | Tenant + school-leaf `organization_id` + resource on every read and write (ADR-006). A group root is an administrative container, not an operational scope; a `TENANT`-scope grant must name the tenant-level capability explicitly and a null `organization_id` is never a wildcard. |
+| **Taxonomy** | `organizations.type` and the versioned taxonomy are classification only; no authorization decision reads them. |
+| **Staff-to-leaf assignment** | The only way a staff member operates in a leaf; effective-dated; revocation takes effect at the next protected boundary. |
+| **Academic offices** | Dean, DVC, VC, registrar, department chair are academic facts (appointments). A role label such as `DEAN_ROLES` may route a screen but MUST NOT authorize data access; capability grants and the office fact are both rechecked. |
+| **Communication** | Compose capability != dispatch capability; the audience is derived server-side from effective scope, relationships and consent. |
+| **Merchant** | Configure capability is independent; held by the leaf finance owner, never by a group directory entry. |
+| **Registration preparation** | Only the learner or an explicitly delegated advisor for that learner; another learner's evidence is refused. |
+| **Direct object references** | Foreign tenant or school ids answer `404`; stale base versions answer `409`. |
+| **Denial logging** | Operation id, denial class and hashed reference; no identifiers or payloads. |
+
+---
+
+## Key Entities
+
+- **Organization (leaf)** and **school profile**: the ADR-006 pair; **taxonomy version**: institution type, level, accreditation data as versioned data.
+- **Institution policy set**: age, guardian, calendar, grading and attendance policy per institution.
+- **Accreditor / regulator authority version**: competency vocabulary, certification and composition rules, selected per programme.
+- **Curriculum rule version**: duration, credit, grading, practical, attachment.
+- **Staff assignment**: effective-dated staff-to-leaf transition.
+- **Faculty / school-unit version**, **department / trade version**: immutable academic-structure drafts and publications.
+- **Academic-office appointment**: effective-dated fact bound to unit and assignment.
+- **Communication composition**: versioned content, purpose, server-derived audience.
+- **Merchant binding**: verified owner/account/environment bound to one leaf and provider operation.
+- **Registration-preparation case**: versioned case with checklist and evidence binding, readiness projection.
+
+---
+
+## API Requirements
+
+Existing routes (`backend/src/organization`, `backend/src/university`, `backend/src/tvet`, `backend/src/institution`) are kept where compatible, notably `PATCH|PUT /organization/schools/:id`, `POST /organization/initialize`, `GET|POST /organization/:tenantId/config`, `GET|POST|PATCH|DELETE /university/faculties*`, `/university/departments*`, `/tvet/competency-units*`, `/tvet/assessments*`, `/tvet/attachments*`. New operations are proposed (operation ids assigned by LB-09). Lists `limit <= 100`; mutations carry `Idempotency-Key` plus `intent_id`.
+
+| Method | Path | Purpose | Key errors |
+|--------|------|---------|-----------|
+| `POST` | `/organization/institutions` | create an institution as a leaf + `schools` profile in one transaction with taxonomy version | `409` duplicate intent with different body, `422 LEAF_TYPE_INVALID` |
+| `POST` | `/organization/institutions/:id/taxonomy-versions` | append a taxonomy version (classification only) | `403` |
+| `PUT` | `/organization/institutions/:id/policy` | versioned age/guardian/calendar/grading/attendance policy | `422 POLICY_INCOMPLETE` |
+| `POST` | `/tvet/accreditors/:id/vocabulary-versions` | versioned competency vocabulary | `409` |
+| `POST` | `/tvet/programmes/:id/certification-rule-versions` | bind regulator/programme authority and composition rule | `422 AUTHORITY_REQUIRED` |
+| `POST` | `/university/programmes/:id/curriculum-rule-versions` | duration, credit, grading, practical, attachment | `422` |
+| `POST` | `/organization/staff-assignments` / `.../:id/revocation` | effective-dated staff-to-leaf transition | `409`, `403` |
+| `GET` | `/organization/network/reports` | group reporting with only authorized leaves and currencies | `limit<=100` |
+| `POST` | `/communications/compositions` | compose versioned content; audience derived server-side | `400 RECIPIENTS_NOT_ACCEPTED`, `403` |
+| `POST` | `/finance/merchant-bindings` | independently authorized binding | `403`, `409`, `422 UNVERIFIED_OWNER` |
+| `POST` | `/university/faculties/:id/versions` and `/university/departments/:id/versions` | immutable draft or superseding version | `409 VERSION_CONFLICT`, `422` |
+| `POST` | `/university/appointments` / `.../:id/end` | effective-dated office fact | `422 QUALIFICATION_MISSING`, `409` |
+| `POST` | `/professional-registration/cases` and `.../:id/evidence` | preparation case and evidence binding | `403` other learner, `409`, `422` |
+| `GET` | `/professional-registration/cases/:id/readiness` | labelled preparation-readiness projection | `404` |
+
+The legacy `/institution/primary/kcpe-*` and `/analytics/kcse/:year` routes stay behind the profile gate. DTOs reject `tenant_id`, recipient lists, provider credentials and unknown properties.
+
+---
+
+## Screen Requirements
+
+Portal (MUI v7): institution setup under `/portal/*` (tenant/school setup is a portal workflow); university pages `apps/portal/src/pages/university/*` (dean, department-chair, DVC, registrar, VC, lecturer dashboards) and TVET pages `apps/portal/src/pages/tvet/*`. Learner registration preparation is a later native/portal learner view.
+
+- **Institution setup wizard**: type is a classification field with a plain note "Choosing a type does not turn on features"; shows the one leaf + school profile it creates; denied state for group-root without leaf grant.
+- **Policy editor**: age, guardian, calendar, grading, attendance with version history; incomplete policy shows which element is missing.
+- **TVET / polytechnic**: accreditor vocabulary version selector, regulator/programme authority selector, composition rule display; no default regulator pre-selected.
+- **Academic structure (university)**: faculty and department drafts with "Publish" as a separate action; version history; conflict banner on concurrent change.
+- **Staff allocation / appointments**: appointment form shows "This does not grant access" and links to the grant screen.
+- **Network reports (group)**: only authorized leaves/currencies, with a "Not shown: leaves you are not authorized for" note.
+- **Registration preparation (learner/advisor)**: checklist with item states (Verified, Pending, Expired, Disputed, Missing) and the banner "Preparation only - this is not a registration or a licence".
+- **States**: loading, empty, error, denied, online-only (portal; LB-18). Accessibility WCAG 2.2 AA; status by text.
+
+---
+
+## Data Model Requirements
+
+Migrations under `supabase/migrations/`; RLS on; `tenant_id` + leaf `organization_id` on every table. Proposed tables:
+
+| Table | Purpose and constraints |
+|-------|-------------------------|
+| `institution_taxonomy_versions` | per leaf: type, level, accreditation data; `unique(organization_id, version_no)`; immutable |
+| `institution_policy_versions` | age/guardian/calendar/grading/attendance policy set; effective window; no overlap per leaf |
+| `accreditor_vocabulary_versions`, `regulator_authority_versions`, `certification_rule_versions` | per authority; composition rule data (no code default) |
+| `curriculum_rule_versions` | duration, credit, grading, practical, attachment per programme |
+| `staff_leaf_assignments` | effective-dated; `effective_from < effective_to`; revocation row; CHECK leaf is a non-group organization of the same tenant |
+| `faculty_versions`, `department_versions` | immutable drafts/publications; `unique(organization_id, stable_id, version_no)`; same-leaf parent FK; cycle check trigger; `supersedes_id` |
+| `academic_office_appointments` | office fact: unit version, staff assignment, interval, policy ref; no grant columns |
+| `communication_compositions`, `communication_audience_snapshots` | content version, purpose, derived audience; dispatch is separate |
+| `merchant_bindings` | verified owner/account/environment, leaf, provider operation, state, effective window; independent approver CHECK |
+| `registration_preparation_cases`, `registration_checklist_items`, `registration_evidence_bindings` | case version, checklist version, evidence refs with verified/pending/expired/disputed states |
+
+Existing data: `organizations` keeps `type` (`group`|`school`), `schools.organization_id` stays `UNIQUE` (leaf pairing, `schools_organization_id_leaf_key`); `schools.type` default `'k12'`, `level`, `accreditation_*` become projections of the latest taxonomy version; `faculties`/`departments`/`course_offerings` gain version tables and keep legacy rows read-only; `competency_assessments` composition `competent` rule moves to `certification_rule_versions`. Backfill is idempotent in batches of 500; every migration is reversible until the contract step; no hard delete.
+
+---
+
+## Security, Privacy & Offline
+
+- **Threats**: group-root or role-title users reading leaf data; taxonomy change enabling features; cross-school IDOR on faculty, programme or competency ids; privilege by office title; merchant substitution to divert payments; client-chosen communication recipients; forged or expired evidence in registration preparation; defaulting to a Kenyan regulator or exam body in another country; stale grants outliving an office.
+- **PII classes**: staff identity and appointments (employment data), learner qualification and placement evidence (student record), regulator case data, merchant/banking references (restricted financial), communication audiences (contact data).
+- **Audit events** (atomic): `institution.created`, `taxonomy.version.appended`, `policy.version.published`, `staff_assignment.created|revoked`, `faculty.version.created|published`, `department.version.created|moved`, `appointment.recorded|ended`, `merchant.binding.configured|revoked`, `communication.composed|audience.rechecked`, `registration.case.created|superseded|stale`.
+- **Offline**: online-only. No offline-capable portion; institution, authority and appointment changes need current server state and revocation (LB-18).
+- **Signals** (source candidates): `institution_policy_missing`, `leaf_scope_denied`, `cross_school_projection_denied`. Recovery: preserve full scope, withhold unsupported availability and route the earliest missing requirement or policy node.
+
+---
+
+## Non-Functional Requirements
+
+| Area | Requirement |
+|------|-------------|
+| **Performance (p95)** | Institution create under 1 s (transaction with two rows); policy publish under 300 ms; faculty/department version under 300 ms; network report page (100 rows) under 800 ms; registration readiness projection under 500 ms. |
+| **Data budget** | Setup and structure pages <= 40 KB gzipped; registration checklist <= 15 KB. |
+| **Scale** | A group tenant: up to 50 leaves; a university leaf: up to 20 faculties, 200 departments, 5,000 programme/module rows, 30,000 learners; versions append (bounded history per entity, paged). |
+| **Availability / RPO / RTO** | Setup and structure are low-frequency; RPO 0; assignment/revocation checks run on every protected call and must not add more than 10 ms p95 (indexed lookups). |
+| **Localisation** | Country, calendar, grading and language per institution policy; local currencies on merchant and reports; names with long/multi-part forms; RTL readiness. |
+| **Accessibility** | WCAG 2.2 AA. |
+| **Retention** | Versions and appointments are retained (history is the point); learner registration cases follow student-record retention (LB-08). |
+
+---
+
+## Observability & Operations
+
+- **Logs**: redacted structured logs with operation id, leaf hash, version ids, outcome; no names or evidence details.
+- **Metrics**: `institution_policy_missing_total`, `leaf_scope_denied_total`, `cross_school_projection_denied_total`, `taxonomy_change_total`, `appointment_active_total`, `merchant_binding_denied_total`, `registration_case_stale_total`, `version_conflict_total`.
+- **Alerts / SLO**: alert on any `cross_school_projection_denied` spike (possible probing) and on a taxonomy change followed by newly reachable routes (must be zero); 99.9 percent of assignment/revocation checks complete within 10 ms p95.
+- **Audit**: events above, searchable.
+- **Runbook**: "Taxonomy change did not enable features (expected)", "Group admin cannot see a leaf (expected, grant it)", "Merchant binding revoked mid-payment", "Office ended but access remains (check grant)".
+- **Support tooling**: read-only effective-scope explainer for operators (where a permission came from, LMS lesson 1.1); no content access.
+
+---
+
+## Failure Modes & Recovery
+
+| Failure | Detection | User-visible behaviour | Idempotency / reconciliation / recovery |
+|---------|-----------|------------------------|-----------------------------------------|
+| Lost response creating an institution | Retry with same `intent_id` | Same institution returned | One leaf + one `schools` row (transaction) |
+| Partial write between leaf and profile | Transaction rollback | Setup fails cleanly | Retry; no orphan leaf |
+| Concurrent faculty supersession | Base-version compare-and-set | One succeeds, other `409` | Reload and retry |
+| Revoked assignment mid-flow | Boundary recheck | `403` typed | Reassign |
+| Office ended while action in flight | Office fact recheck at the boundary | Action denied | Appointment correction is a new fact |
+| Merchant binding revoked before activation | Binding state check | Initiation denied | In-flight effects reconcile under original identity |
+| Audience changes after queueing | Recheck at dispatch | Excluded recipients not sent | Recompose if needed |
+| Evidence expires after readiness | Readiness invalidated | Case marked stale | Re-bind evidence; prior provenance kept |
+| Provider outage at dispatch | Delivery pending | Composition stays; delivery pending | Retry by key; never recompose |
+
+---
+
+## Rollout, Migration & Feature Flags
+
+- **Release-profile gating**: only a primary/secondary day school with one leaf is in `FIRST_SCHOOL_PORTAL_V1`; every other institution type and every operation here other than leaf creation in `BP-TENANT-PROVISION-001` is absent from the profile. Production routes stay denied by `ReleaseAdmissionGuard`.
+- **Migration order (expand/contract)**: (1) create version tables; (2) backfill taxonomy versions from `schools.type/level/accreditation_*`; (3) backfill staff assignments from existing staff-organization rows; (4) dual-write faculty/department drafts; (5) switch reads to latest published versions; (6) freeze legacy columns. Reversible until (6); organization/schools pairing is verified by a pre-flight query that reports orphans before any constraint is added.
+- **Data import**: existing university and TVET rows are converted by backfill; no external import.
+- **Flag / kill-switch**: profile rows per operation; merchant binding and communication compose have independent rows.
+- **Rollback**: read from legacy columns (kept in sync until step 6); versions are never deleted.
+
+---
+
+## Dependencies, Risks & Open Questions
+
+| Risk | Mitigation |
+|------|------------|
+| Kenyan defaults (KCPE/KCSE, NITA-style composition) embedded in code | Versioned authority rules; search-and-assert test for example defaults; legacy routes behind the gate |
+| Role-title routing (`DEAN_ROLES`) mistaken for authority | Capability + office-fact recheck; `university-role-reachability` tests |
+| Backfill of leaf pairing finds orphans | Pre-flight report; fix data before adding constraints |
+| Very large write-path set (organization 81, university 75, institution 66, tvet 64 files) | Anchors target the focused specs named in the map; no unrelated file edits |
+| Group-root semantics differ per customer | ADR-006 point 2/9: no cascade without a new ADR |
+
+**Upstream**: ADR-006, grant rows, finance/communication/provider features, file lifecycle. **Downstream**: Feature 61 counts against this taxonomy; conduct, assets and LMS features use the leaf scope.
+
+**Open questions**
+1. Canonical institution type list and whether polytechnic/college are types or sub-types - engineering lead with owner (LB-04), before D2.
+2. Which regulators/accreditors does the first non-school deployment use? - owner (LB-04-FACTS/LB-08); none assumed.
+3. Does a university tenant use one leaf per campus or per faculty? - owner topology decision; assumed per campus (operational school).
+4. How does consent for communication audiences get captured? - LB-08 consent model.
+5. Is professional registration preparation wanted for the first tertiary profile? - owner.
+
+---
+
+## Testing Strategy & Quality Gates
+
+Anchor mix for this feature: JEST-CASE x72, SPEC-CASE x19, VITEST-CASE x4.
+
+| Layer | Plan for this feature |
+|---|---|
+| Unit (Jest, mocked Prisma) | Policy helper (`graph-institution-model-policy-helper.spec.ts`): taxonomy-never-enables, leaf-pairing invariant, office-fact recheck, merchant binding verification, communication audience derivation, registration readiness rules, example-default search-and-assert. Services in organization, university, tvet and institution with mocked Prisma. |
+| Integration (real PostgreSQL via the canonical Docker battery) | Real PostgreSQL: leaf pairing constraints (`schools_organization_id_leaf_key`, non-group leaf CHECK), version uniqueness and cycle trigger on departments, effective-window overlap constraints, RLS on every new table, pre-flight orphan query; concurrency tests for faculty supersession and office replacement. |
+| Contract (OpenAPI + generated TypeScript/Dart clients) | OpenAPI for institution, policy, vocabulary, rule, assignment, composition, merchant, faculty/department, appointment and registration operations; DTOs reject `tenant_id`, recipient lists, credentials and unknown properties; both client projections regenerated. |
+| End-to-end (Playwright, portal) | Playwright (portal): institution setup wizard shows the "type does not enable features" note; faculty draft conflict banner; appointment form states it grants nothing; group-root user without leaf grant sees the locked network view. |
+| Device (Flutter integration_test) | Not applicable: portal-only, online-only; native registration preparation is a later learner view. |
+| Load / performance (k6) | k6: 100 concurrent policy reads and 20 concurrent assignment/revocation checks per second for 5 minutes: p95 under 300 ms; boundary recheck adds under 10 ms p95. |
+
+**Security and isolation negative cases (each is a required test):**
+
+- Cross-tenant and cross-school faculty, department, programme, competency, appointment and merchant ids answer `404`.
+- A group-root administrator with no leaf grant receives no operational row from any route.
+- A role title (dean, DVC, VC, registrar) without capability + office fact is denied.
+- A taxonomy change leaves reachable routes unchanged.
+- Client-supplied communication recipients are ignored and merchant substitution is denied.
+- Another learner's evidence in a registration case is refused.
+
+**Mutation proofs (revert, watch fail, restore, watch pass):**
+
+- Let taxonomy enable a route and watch the 0495 anchor fail; restore.
+- Drop the same-tenant leaf CHECK and watch the 0496 anchor fail; restore.
+- Skip the office-fact recheck and watch the appointment anchor fail; restore.
+- Default the regulator to an example and watch the 0499 anchor fail; restore.
+- Accept a client recipient list and watch the compose anchor fail; restore.
+
+Standard gates for every task of this feature: `docker info` first (a dead daemon makes a run exit 0 with an empty log), then `node scripts/canonical-backend-verification.mjs run` followed immediately by `check`; coverage gate 99/99/99/81 (lines/statements/functions/branches); `bash scripts/ci-local-gates.sh` including the `tsc` gate (ts-jest is transpile-only); god-file caps (backend services <= 200 lines, controllers <= 150, portal source <= 300, Flutter lib <= 200; specs exempt, extract `-helper.ts` files instead); `backend/openapi.json` freshness (`cd backend && npm run swagger:export`) and regenerated TypeScript/Dart projections; semgrep invariants ratchet (`scripts/semgrep-invariants-ratchet.sh`, finding count may not exceed `.semgrep-baseline`); portal `pnpm --filter @brightpath/portal test`; Flutter `flutter test` with `FLUTTER_SUPPRESS_ANALYTICS=true`. Every guard is proven by a mutation proof (revert the guard, watch the anchor fail, restore, watch it pass) and recorded in `scripts/masterpiece/state.json` with the clause id (`spec_clauses`).
+
+---
+
+## DevSecOps & Supply Chain
+
+**STRIDE per operation group**
+
+| Threat | Scenario | Control |
+|---|---|---|
+| Spoofing | A user claims a dean/DVC role to read data | Capability grant + office fact + staff assignment from the verified principal; role label not authority |
+| Tampering | Version rows edited; merchant binding swapped | Immutable versions; independent approver on merchant binding; audit |
+| Repudiation | Appointer denies an appointment or binding | Atomic audit with actor, capability, version |
+| Information disclosure | Group admin sees leaf data; cross-school faculty read | Leaf predicates; `404` on foreign ids; authorized-leaf-only reports |
+| Denial of service | Huge audience composition or report scraping | Page <= 100; audience size bound; throttle class |
+| Elevation of privilege | Taxonomy change or appointment grants access | Taxonomy and appointment grant nothing; grant operations separate |
+
+**OWASP API Top 10 / ASVS mapping**
+
+- API1 BOLA on faculty/department/programme/appointment/binding ids.
+- API3 property-level authorization: no client `tenant_id`, no recipient list, no credential fields.
+- API5 function-level authorization: per-operation capability.
+- API6 sensitive business flows: merchant binding and communication compose are separately authorized and idempotent.
+- API9 inventory: new operations in OpenAPI and route classification.
+
+- OWASP API Top 10 mapping for this feature is given per row; ASVS V4 (access control), V5 (validation), V7 (error handling and logging) and V13 (API) are the controlling chapters.
+
+**SAST / DAST / semgrep:** Semgrep: authorization code reading `organizations.type` or a role label as an access decision fails; Prisma reads on tertiary tables without the leaf predicate fail; example regulator strings (e.g. NITA) in decision code fail. Baseline must not grow.
+
+**Secrets:** Merchant and provider credentials stay in the provider-custody lane (OPS-KEYS-001); never in binding rows, audit payloads or logs; only verified references are stored.
+
+**Dependencies and SBOM:** No new runtime dependency planned. Any country/regulator data package needs licence, maintenance, CVE review and a pinned lockfile entry; default is reviewed fixtures. SBOM unchanged.
+
+**Least privilege:** `service_role` queries carry explicit tenant + leaf + resource predicates; migrations create RLS for non-bypass roles; no `anon` grants.
+
+---
+
+## Code Quality & Consistency
+
+**Layering.** controller -> service -> helper in each module (`organization-*`, `university-*`, `tvet-*`, `institution/services/*`); new helpers `institution-leaf-pairing.helper.ts`, `office-fact.guard.ts`, `merchant-binding.helper.ts`, `registration-readiness.helper.ts`.
+
+**Reuse (named modules).**
+
+- `organization-tenant-root.guard.ts` and `organization-init-authz.guard.ts` for root/leaf checks
+- `organization-school-write.service.ts` for the leaf + profile transaction
+- `university-authorization-context.helper.ts` and `university-role-reachability.spec.ts` for role reachability
+- `tvet-instructor-scope.helper.ts` and `tvet-resource-organization-scope.spec.ts` for leaf predicates
+- `principal-transfer-transition.helper.ts` for effective-dated transitions
+- portal `pages/university/*`, `pages/tvet/*`
+
+**Naming and errors.** Registered error codes (`LEAF_TYPE_INVALID`, `POLICY_INCOMPLETE`, `AUTHORITY_REQUIRED`, `VERSION_CONFLICT`, `QUALIFICATION_MISSING`, `UNVERIFIED_OWNER`); version and `supersedes_id` naming as in sibling features; "appointment" never "role".
+
+**File-size caps.** Services <= 200 lines, controllers <= 150: the organization (81), university (75), institution (66) and tvet (64) modules are large - add helper files, do not grow existing services.
+
+**Generated code.** Prisma client, OpenAPI and projections via pinned scripts only; `apps/portal/src/integrations/supabase/*` untouched.
+
+**Sibling consistency.** Same version/supersession vocabulary as Features 59 and 65; same human-review wording as Features 60 and 63.
+
+---
+
+## UX Content, Design System & Accessibility
+
+**Design system.** Portal MUI v7 `Stepper`, `Table`, `Tabs`, `Chip`, `Alert`, `Dialog`; no Tailwind; version history uses `Timeline`-style lists with text labels.
+
+**Information architecture.** Settings -> Institution (type, policy, versions); Academic structure (Faculties, Departments, Appointments); TVET (Accreditors, Programmes, Rules); Network (Reports, Communications, Merchants) for group administrators only.
+
+**Copy and microcopy (plain language, say what to do).**
+
+| Situation | Text |
+|---|---|
+| Type note | Choosing a type does not turn on features. Each feature is enabled for your school separately. |
+| Appointment note | An appointment records who holds an office. It does not give access. Grant access separately. |
+| Version conflict | Someone else changed this at the same time. Reload to see the latest version. |
+| Policy incomplete | Add the missing item before this can be used: {item}. |
+| Readiness banner | Preparation only. This is not a registration or a licence. |
+| Network note | Some schools are not shown because you are not authorized for them. |
+
+**Localisation / RTL readiness.** Country, calendar, grading and language per institution policy; local currencies on merchant and reports; long and multi-part names; RTL readiness through logical properties; terminology per jurisdiction (not Kenyan-only).
+
+**Responsive and low-bandwidth.** Pages <= 40 KB gzipped; version history paged; no images by default.
+
+**WCAG 2.2 AA checks and how they are tested.**
+
+| Check | How tested |
+|---|---|
+| Keyboard operation of wizard, tabs and version dialogs | Vitest + testing-library; Playwright |
+| Status and checklist states conveyed as text | Axe + manual NVDA pass |
+| Contrast >= 4.5:1 | Axe color-contrast |
+| Locked/withheld rows announced with reason | Screen-reader test |
+| Focus management in conflict banners | testing-library focus test |
+
+---
+
+## Compliance & Data Governance
+
+**Data classes and minimisation.**
+
+| Class | Examples in this feature | Minimisation rule |
+|---|---|---|
+| Staff employment data | appointments, assignments | Minimum fields; no HR detail copied |
+| Student record | qualification and placement evidence in registration cases | Only evidence the learner/advisor is permitted to bind; minimum disclosure |
+| Financial restricted | merchant owner/account/environment references | References only; no credentials or bank numbers |
+| Communication audience | recipient contact derived at dispatch | Derived per send; consent rechecked; not stored beyond the snapshot window |
+| Regulatory data | checklists and authority versions | Public rule data; versioned |
+
+**Lawful basis and consent.** School as controller; lawful basis and consent for communications and learner evidence per jurisdiction in the LB-08 matrix (open); regulator facts are inputs supplied by the owner, not assumed.
+
+**Retention and deletion.** Version history retained (history is the record); registration cases per student-record schedule; communication audience snapshots short-lived (school value, none invented); merchant bindings per accounting retention.
+
+**Subject access / export.** Staff and learner access/correction through the school process; versions are corrected forward; erasure subject to legal duty (LB-08).
+
+**Cross-border transfer.** Hosting region per LB-28; regulator submission is not performed by the platform; communication and payment providers receive only the minimum per-send data and need processor agreements before activation.
+
+**Processors.** Hosting (Vercel, Supabase); any enabled communication or payment provider.
+
+**Audit trail.** Atomic audit events listed in Security.
+
+All values that need a legal or policy decision are tracked in owner decision LB-08 (legal matrix) and are not invented here.
+
+---
+
+## Documentation & Support
+
+- Swagger for all new operations with examples of version conflict and denial codes.
+- Tenant owner guide: creating an institution leaf and what type does and does not do.
+- Registrar guide: faculty/department versions, appointments, grants.
+- TVET officer guide: accreditor vocabularies, authority and composition rules.
+- Group administrator guide: network reports and authorized scope.
+- Learner/advisor guide: registration preparation and what it is not.
+- Runbooks: taxonomy change expectations, group admin access, merchant binding revoked mid-payment, office ended but access remains; release notes; support route: school administrator, then platform support with scope explainer only.
+
+---
+
+## Blueprint Reconciliation
+
+BLUEPRINT.md tertiary, TVET, polytechnic and network material (candidates BP-CAND-0493..0502, 0499 and 0710) describes institution families, taxonomy, policy, accreditors, regulators and group directories as roadmap, not implemented capability. All are reconciled as `ACCEPTED` future specifications; atomic carriers (`BP-TERTIARY-*`, `BP-PROFESSIONAL-REGISTRATION-PREPARE-001`) have individual requirement/AC owners. Profile cells `BP_GLOBAL_AC_001..012` remain `PENDING` for these rows.
+
+| Requirement | Kind | Candidate(s) | BLUEPRINT.md source | Disposition |
+|---|---|---|---|---|
+| `BP-BLUEPRINT-0493-001` | control prerequisite | BP-CAND-0493 | L3986 18. Tertiary Education Institution Model | DECISION::BP-BLUEPRINT-0493-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0494-001` | control prerequisite | BP-CAND-0494 | L3993 18. Tertiary Education Institution Model | DECISION::BP-BLUEPRINT-0494-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0495-001` | control prerequisite | BP-CAND-0495 | L4013 Unified Platform Architecture | DECISION::BP-BLUEPRINT-0495-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0496-001` | control prerequisite | BP-CAND-0496 | L4025 Institution Type Determination; L4049 Structure | DECISION::BP-BLUEPRINT-0496-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0497-001` | control prerequisite | BP-CAND-0497 | L4034 Institution Type Determination | DECISION::BP-BLUEPRINT-0497-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0498-001` | control prerequisite | BP-CAND-0498 | L4112 Illustrative candidate capabilities (not | DECISION::BP-BLUEPRINT-0498-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0499-001` | control prerequisite | BP-CAND-0499 | L4131 Illustrative candidate capabilities (not | DECISION::BP-BLUEPRINT-0499-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0500-001` | control prerequisite | BP-CAND-0500 | L4164 Illustrative candidate capabilities (not; L4170 Illustrative candidate capabilities (not | DECISION::BP-BLUEPRINT-0500-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0501-001` | control prerequisite | BP-CAND-0501 | L4242 Use Case: Education Group with Multiple | DECISION::BP-BLUEPRINT-0501-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0501-ASSIGNMENT-001` | atomic requirement | BP-CAND-0501 | L4242 Use Case: Education Group with Multiple | DECISION::BP-BLUEPRINT-0501-ASSIGNMENT-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001` | atomic requirement | BP-CAND-0501, BP-CAND-0710 | L4242 Use Case: Education Group with Multiple ; L7089 Contribution Workflow | DECISION::BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001` | atomic requirement | BP-CAND-0501 | L4242 Use Case: Education Group with Multiple | DECISION::BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0502-001` | control prerequisite | BP-CAND-0502 | L4257 Use Case: Education Group with Multiple | DECISION::BP-BLUEPRINT-0502-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-TERTIARY-FACULTY-VERSION-001` | atomic requirement | BP-CAND-0496 | L4025 Institution Type Determination; L4049 Structure | DECISION::BP-TERTIARY-FACULTY-VERSION-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-TERTIARY-DEPARTMENT-VERSION-001` | atomic requirement | BP-CAND-0496 | L4025 Institution Type Determination; L4049 Structure | DECISION::BP-TERTIARY-DEPARTMENT-VERSION-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-TERTIARY-UNIT-APPOINT-001` | atomic requirement | BP-CAND-0501 | L4242 Use Case: Education Group with Multiple | DECISION::BP-TERTIARY-UNIT-APPOINT-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-PROFESSIONAL-REGISTRATION-PREPARE-001` | atomic requirement | BP-CAND-0499 | L4131 Illustrative candidate capabilities (not | DECISION::BP-PROFESSIONAL-REGISTRATION-PREPARE-001 / APPROVED_REQUIREMENT (future specification) |
+
+**Contradictions and resolutions**
+
+| # | Blueprint statement | Contradicts | Resolution |
+|---|---------------------|-------------|------------|
+| 1 | Organizations are the school domain (sections 2.2/3.1) and `schools` are operational units under optional groups (3.4). | Same document, two models. | Resolved by ADR-006 (accepted 2026-09-04): one leaf organization + one `schools` profile; group root is administrative only. This feature implements that. |
+| 2 | Institution type drives suites (school/university/TVET). | PRODUCT_SPEC 0495: type never enables operations. | Resolved: PRODUCT_SPEC governs; taxonomy is classification only. |
+| 3 | Example regulator (NITA), durations and grade scales appear as illustrations. | PRODUCT_SPEC 0499/0500: examples are never defaults. | Resolved: versioned authority and curriculum rules; no fallback. |
+| 4 | Office titles (dean, DVC, VC) imply capabilities in dashboards. | PRODUCT_SPEC `BP-TERTIARY-UNIT-APPOINT-001`: an appointment grants nothing. | Resolved: appointment fact + separate grants; `DEAN_ROLES` style route roles do not authorize data. |
+| 5 | Group administrators can view the network. | ADR-006 and 0501: a group root with no leaf grant sees only authorized scopes. | Resolved: explicit grants; network reports return authorized leaves only. |
+| 6 | Network communications and merchant accounts configured centrally. | 0501 atomic rows: compose and merchant configuration are independent authorities per leaf. | Resolved: separate operations and capabilities. |
+| 7 | University/TVET/polytechnic described as supported contexts. | Release profile: one primary/secondary day school only. | Resolved by scope: other types stay denied in V1. |
+| 8 | Professional registration is mentioned as an outcome. | Preparation must not claim submission or eligibility. | Resolved: labelled readiness projection only. OPEN part: regulator checklist sources are not supplied - decision ids LB-04-FACTS, LB-08. |
+
+---
+
+## Acceptance Criteria (Gherkin)
+
+### US-62.1 — Taxonomy classifies; it never activates or approves
+
+#### Scenario: Approving registration does not approve research, transcript, exams or TVET
+*Acceptance criteria:* BP-BLUEPRINT-0493-AC-001
+
+*   **Given** a university registration workflow is approved
+*   **When** research, transcript, exams and TVET competency are inspected
+*   **Then** each remains separately mapped with its own approval
+*   **And** none inherits approval from the institution family
+
+#### Scenario: Classification cannot be promoted without matrix evidence
+*Acceptance criteria:* BP-BLUEPRINT-0494-AC-001
+
+*   **Given** a table sketch and a normative candidate with their source classification
+*   **When** the sketch is labelled implemented or the candidate approved without matrix evidence
+*   **And** classification and authority replay runs
+*   **Then** the promotion is refused
+*   **And** the source trace is kept
+
+#### Scenario: Changing institution type enables nothing
+*Acceptance criteria:* BP-BLUEPRINT-0495-AC-001
+
+*   **Given** an institution whose taxonomy is changed to university or TVET
+*   **When** discovery, reads, exports, jobs and providers are probed
+*   **Then** all stay denied unless each exact operation and dependency is admitted by the profile
+
+---
+
+### US-62.2 — One leaf per operational institution
+
+#### Scenario: A university is still one school leaf
+*Acceptance criteria:* BP-BLUEPRINT-0496-AC-001
+
+*   **Given** a tenant creating a university profile
+*   **When** the institution is created
+*   **Then** `organizations.type` stays `school`
+*   **And** exactly one same-tenant `schools` row is paired
+*   **And** no new authorization leaf type is introduced
+
+---
+
+### US-62.3 — Policy by subject and relationship, not by institution type
+
+#### Scenario: Policy follows the subject, not the institution type
+*Acceptance criteria:* BP-BLUEPRINT-0497-AC-001
+
+*   **Given** a minor enrolled in a tertiary profile
+*   **And** an adult without a guardian grant in a school profile
+*   **When** guardian, age and attendance rules are resolved
+*   **Then** current subject and relationship policy applies in both cases
+*   **And** no taxonomy stereotype is used
+
+---
+
+### US-62.4 — Accreditor, regulator and programme rules are versioned
+
+#### Scenario: Two accreditors keep two competency vocabularies
+*Acceptance criteria:* BP-BLUEPRINT-0498-AC-001
+
+*   **Given** accreditor A and accreditor B with different competency vocabularies
+*   **When** both are loaded and assessments are recorded
+*   **Then** exact versions are preserved
+*   **And** missing evidence is not translated into a universal pass label
+
+#### Scenario: Certification binds to the selected regulator, not a Kenyan default
+*Acceptance criteria:* BP-BLUEPRINT-0499-AC-001
+
+*   **Given** a non-Kenyan regulator and a different theory/practical composition
+*   **When** a certification decision is made
+*   **Then** no NITA default or illustrated threshold enters the decision
+*   **And** the selected authority version's composition rule is used
+
+#### Scenario: Polytechnic programmes outside the example are governed by their own rules
+*Acceptance criteria:* BP-BLUEPRINT-0500-AC-001
+
+*   **Given** a programme whose duration and grade scale differ from the example
+*   **When** curriculum rules are configured and applied
+*   **Then** the versioned curriculum rule governs
+*   **And** example values are never fallback defaults
+
+---
+
+### US-62.5 — Network, assignment, communication and merchant authority are separate
+
+#### Scenario: A group-root admin without a leaf grant sees only authorized scopes
+*Acceptance criteria:* BP-BLUEPRINT-0501-AC-001
+
+*   **Given** a group-root administrator with no leaf grant
+*   **When** network directories, merchant accounts and reports are requested
+*   **Then** only explicitly authorized scopes and currencies are exposed
+
+#### Scenario: Only the still-current staff assignment permits its operation
+*Acceptance criteria:* BP-BLUEPRINT-0501-ASSIGNMENT-AC-001
+
+*   **Given** a staff member with leaf assignments to schools A and B
+*   **And** the assignment to A is revoked
+*   **When** a request is raced in each school
+*   **Then** only the still-current assignment permits its exact operation
+*   **And** neither assignment grants access to a third leaf
+
+#### Scenario: The server derives the audience and rechecks authority before dispatch
+*Acceptance criteria:* BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001
+
+*   **Given** an author composing permitted content for two independently authorized leaves
+*   **When** the server-derived audience is inspected
+*   **And** one leaf or relationship is removed, or client recipient ids are substituted, before queueing
+*   **And** authority changes later
+*   **Then** excluded recipients and protected content cannot enter the dispatch set
+*   **And** the later authority change is rechecked before provider effect
+
+#### Scenario: A withdrawn consent or changed recipient denies a queued thank-you
+*Acceptance criteria:* BP-BLUEPRINT-0710-FRESH023-AC-002
+
+*   **Given** a thank-you queued under an enabled consented purpose and channel
+*   **When** consent is withdrawn or the recipient is changed before effect
+*   **Then** stale dispatch is denied
+*   **And** contribution amount and purpose are not placed in the message absent separately approved necessity
+*   **And** a manual receipt never impersonates provider confirmation
+
+#### Scenario: Only the reviewed merchant binding becomes effective
+*Acceptance criteria:* BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001
+
+*   **Given** one verified leaf merchant configured under its approved fixture
+*   **When** the account, environment or leaf is substituted, or revocation is raced before activation
+*   **Then** only the reviewed binding becomes effective
+*   **And** unresolved effects keep the prior exact merchant identity for reconciliation
+*   **And** no provider or banking ownership facts are assumed
+
+#### Scenario: Payment initiation is bound to the exact verified merchant
+*Acceptance criteria:* BP-BLUEPRINT-0501-FRESH013-AC-002
+
+*   **Given** an admitted configuration binding a verified merchant owner, account, environment and school
+*   **When** the group label, another leaf or account, or a revoked binding is substituted before effect
+*   **Then** initiation is denied
+*   **And** existing indeterminate effects keep their original merchant identity
+*   **And** a staff assignment or network label cannot authorize the merchant binding
+
+---
+
+### US-62.6 — Every tertiary record is predicated by tenant, school and resource
+
+#### Scenario: Correct tenant but another school or resource is denied
+*Acceptance criteria:* BP-BLUEPRINT-0502-AC-001
+
+*   **Given** a tertiary record in school B and a caller authorized only for school A in the same tenant
+*   **When** the record is queried or mutated
+*   **Then** the service-role path explicitly predicates all applicable scopes and denies
+
+---
+
+### US-62.7 — Faculty and department structure as immutable versions
+
+#### Scenario: Faculty drafts are idempotent, versioned and grant nothing
+*Acceptance criteria:* BP-TERTIARY-FACULTY-VERSION-AC-001
+
+*   **Given** a valid scoped editor for one school leaf
+*   **When** a faculty draft is created and retried after response loss
+*   **And** cross-tenant or cross-leaf references, a group-root scope, a stale base or concurrent supersession are attempted
+*   **And** the faculty is renamed
+*   **Then** one draft with stable identity and version is retained
+*   **And** the invalid attempts refuse or return an explicit version conflict
+*   **And** an existing published programme reference is not rewritten and the dean gets no access
+*   **And** publication remains a separate transition
+
+#### Scenario: Department versions follow the structure model and preserve references
+*Acceptance criteria:* BP-TERTIARY-DEPARTMENT-VERSION-AC-001
+
+*   **Given** a flat department model and a parented model
+*   **When** a department is created with and without a faculty
+*   **And** a cross-school parent, disallowed nesting, cycle, stale parent or conflicting change is attempted
+*   **And** the department is moved or renamed
+*   **Then** the flat model may omit a faculty and the parented model accepts only its exact same-leaf version
+*   **And** invalid attempts refuse before commit
+*   **And** retry returns one draft
+*   **And** historical programme and appointment references are preserved and a title creates no authority
+
+---
+
+### US-62.8 — Appointments are facts; registration preparation is not registration
+
+#### Scenario: An appointment is a fact that grants nothing and is rechecked
+*Acceptance criteria:* BP-TERTIARY-UNIT-APPOINT-AC-001
+
+*   **Given** an eligible staff member with a valid staff-to-leaf assignment and an exact published unit
+*   **When** the appointment is recorded, replayed after response loss and replaced concurrently
+*   **And** the office ends or expires while stale grant data remains
+*   **Then** one versioned fact exists and concurrent replacement returns one ordered version or an explicit conflict
+*   **And** wrong school/unit, expired assignment, missing qualification or conflicted authority refuses
+*   **And** without a separately issued grant the appointment permits no protected operation
+*   **And** a current authorized grantor may independently issue only the exact unit and purpose actions through the separate grant-issue operation
+*   **And** office-dependent actions deny after the office ends while unrelated teaching grants and history remain
+*   **And** grant narrowing or revocation uses its own authorized operation
+
+#### Scenario: Registration preparation never claims submission, eligibility or a licence
+*Acceptance criteria:* BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001
+
+*   **Given** an approved professional route with an exact regulator checklist
+*   **And** an authorized learner or delegated advisor
+*   **When** a preparation case is assembled with missing, expired or disputed evidence, another learner's evidence, a stale checklist, a wrong regulator, jurisdiction or route, a substituted learner or school, a revoked delegation, an uploaded certificate or elapsed placement dates
+*   **And** the evidence changes before the readiness commit, and the case is retried, edited concurrently, corrected or later invalidated
+*   **Then** missing, expired or disputed items stay explicit and another learner's evidence is refused
+*   **And** retry returns the same case and concurrent edits return an explicit version conflict
+*   **And** a complete permitted case yields only a labelled preparation-readiness result naming the checklist and source versions
+*   **And** a wrong regulator, jurisdiction or route, a stale checklist, a substituted learner or school, a revoked delegation or evidence changed before the commit refuses or invalidates the projection
+*   **And** unverified evidence, an uploaded certificate or elapsed dates cannot satisfy a required verified item
+*   **And** supersession and invalidation keep prior provenance and mark readiness stale; no external registration status changes
+
+---
+
+---
+
+## Test Coverage Map
+
+This map has 95 rows: each of the 19 PRODUCT_SPEC acceptance-criterion entries (ac_map) appears once per graph task D1..D5, exactly matching `features/anchors/BPB-INSTITUTION-MODEL.json`. D1 rows are `SPEC-CASE requirement-trace` (specification task). D2 rows are policy-helper cases, D3 rows are service/domain cases, D4 rows are controller/DTO or surface cases, D5 rows are acceptance cases. "Case status" says whether the named case already exists in the live repository ("existing case") or must be written ("new case, declared file" = added to an already declared spec file; "new case, new file" = the file itself is new and listed under `new_paths`). No test in the live repository was found that fully proves a criterion unless a row says "existing case".
+
+| Scenario | Task | Requirement | AC | Executable anchor | Case status |
+|----------|------|-------------|----|-------------------|-------------|
+| Approving registration does not approve research, transcript, exams or TVET | D1 | `BP-BLUEPRINT-0493-001` | `BP-BLUEPRINT-0493-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Classification cannot be promoted without matrix evidence | D1 | `BP-BLUEPRINT-0494-001` | `BP-BLUEPRINT-0494-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Changing institution type enables nothing | D1 | `BP-BLUEPRINT-0495-001` | `BP-BLUEPRINT-0495-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| A university is still one school leaf | D1 | `BP-BLUEPRINT-0496-001` | `BP-BLUEPRINT-0496-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Policy follows the subject, not the institution type | D1 | `BP-BLUEPRINT-0497-001` | `BP-BLUEPRINT-0497-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Two accreditors keep two competency vocabularies | D1 | `BP-BLUEPRINT-0498-001` | `BP-BLUEPRINT-0498-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Certification binds to the selected regulator, not a Kenyan default | D1 | `BP-BLUEPRINT-0499-001` | `BP-BLUEPRINT-0499-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Polytechnic programmes outside the example are governed by their own rules | D1 | `BP-BLUEPRINT-0500-001` | `BP-BLUEPRINT-0500-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| A group-root admin without a leaf grant sees only authorized scopes | D1 | `BP-BLUEPRINT-0501-001` | `BP-BLUEPRINT-0501-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Only the still-current staff assignment permits its operation | D1 | `BP-BLUEPRINT-0501-ASSIGNMENT-001` | `BP-BLUEPRINT-0501-ASSIGNMENT-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| The server derives the audience and rechecks authority before dispatch | D1 | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001` | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| A withdrawn consent or changed recipient denies a queued thank-you | D1 | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001` | `BP-BLUEPRINT-0710-FRESH023-AC-002` | `SPEC-CASE requirement-trace` | spec trace |
+| Only the reviewed merchant binding becomes effective | D1 | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001` | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Payment initiation is bound to the exact verified merchant | D1 | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001` | `BP-BLUEPRINT-0501-FRESH013-AC-002` | `SPEC-CASE requirement-trace` | spec trace |
+| Correct tenant but another school or resource is denied | D1 | `BP-BLUEPRINT-0502-001` | `BP-BLUEPRINT-0502-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Faculty drafts are idempotent, versioned and grant nothing | D1 | `BP-TERTIARY-FACULTY-VERSION-001` | `BP-TERTIARY-FACULTY-VERSION-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Department versions follow the structure model and preserve references | D1 | `BP-TERTIARY-DEPARTMENT-VERSION-001` | `BP-TERTIARY-DEPARTMENT-VERSION-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| An appointment is a fact that grants nothing and is rechecked | D1 | `BP-TERTIARY-UNIT-APPOINT-001` | `BP-TERTIARY-UNIT-APPOINT-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Registration preparation never claims submission, eligibility or a licence | D1 | `BP-PROFESSIONAL-REGISTRATION-PREPARE-001` | `BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Approving registration does not approve research, transcript, exams or TVET | D2 | `BP-BLUEPRINT-0493-001` | `BP-BLUEPRINT-0493-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0493-AC-001: Approving registration does not approve research, transcript, exams or TVET` | new case, new file |
+| Classification cannot be promoted without matrix evidence | D2 | `BP-BLUEPRINT-0494-001` | `BP-BLUEPRINT-0494-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0494-AC-001: Classification cannot be promoted without matrix evidence` | new case, new file |
+| Changing institution type enables nothing | D2 | `BP-BLUEPRINT-0495-001` | `BP-BLUEPRINT-0495-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0495-AC-001: Changing institution type enables nothing` | new case, new file |
+| A university is still one school leaf | D2 | `BP-BLUEPRINT-0496-001` | `BP-BLUEPRINT-0496-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0496-AC-001: A university is still one school leaf` | new case, new file |
+| Policy follows the subject, not the institution type | D2 | `BP-BLUEPRINT-0497-001` | `BP-BLUEPRINT-0497-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0497-AC-001: Policy follows the subject, not the institution type` | new case, new file |
+| Two accreditors keep two competency vocabularies | D2 | `BP-BLUEPRINT-0498-001` | `BP-BLUEPRINT-0498-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0498-AC-001: Two accreditors keep two competency vocabularies` | new case, new file |
+| Certification binds to the selected regulator, not a Kenyan default | D2 | `BP-BLUEPRINT-0499-001` | `BP-BLUEPRINT-0499-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0499-AC-001: Certification binds to the selected regulator, not a Kenyan default` | new case, new file |
+| Polytechnic programmes outside the example are governed by their own rules | D2 | `BP-BLUEPRINT-0500-001` | `BP-BLUEPRINT-0500-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0500-AC-001: Polytechnic programmes outside the example are governed by their own rules` | new case, new file |
+| A group-root admin without a leaf grant sees only authorized scopes | D2 | `BP-BLUEPRINT-0501-001` | `BP-BLUEPRINT-0501-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0501-AC-001: A group-root admin without a leaf grant sees only authorized scopes` | new case, new file |
+| Only the still-current staff assignment permits its operation | D2 | `BP-BLUEPRINT-0501-ASSIGNMENT-001` | `BP-BLUEPRINT-0501-ASSIGNMENT-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only the still-current staff assignment permits its operation` | new case, new file |
+| The server derives the audience and rechecks authority before dispatch | D2 | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001` | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001: The server derives the audience and rechecks authority before dispatch` | new case, new file |
+| A withdrawn consent or changed recipient denies a queued thank-you | D2 | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001` | `BP-BLUEPRINT-0710-FRESH023-AC-002` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0710-FRESH023-AC-002: A withdrawn consent or changed recipient denies a queued thank-you` | new case, new file |
+| Only the reviewed merchant binding becomes effective | D2 | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001` | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001: Only the reviewed merchant binding becomes effective` | new case, new file |
+| Payment initiation is bound to the exact verified merchant | D2 | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001` | `BP-BLUEPRINT-0501-FRESH013-AC-002` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0501-FRESH013-AC-002: Payment initiation is bound to the exact verified merchant` | new case, new file |
+| Correct tenant but another school or resource is denied | D2 | `BP-BLUEPRINT-0502-001` | `BP-BLUEPRINT-0502-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0502-AC-001: Correct tenant but another school or resource is denied` | new case, new file |
+| Faculty drafts are idempotent, versioned and grant nothing | D2 | `BP-TERTIARY-FACULTY-VERSION-001` | `BP-TERTIARY-FACULTY-VERSION-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-TERTIARY-FACULTY-VERSION-AC-001: Faculty drafts are idempotent, versioned and grant nothing` | new case, new file |
+| Department versions follow the structure model and preserve references | D2 | `BP-TERTIARY-DEPARTMENT-VERSION-001` | `BP-TERTIARY-DEPARTMENT-VERSION-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-TERTIARY-DEPARTMENT-VERSION-AC-001: Department versions follow the structure model and preserve references` | new case, new file |
+| An appointment is a fact that grants nothing and is rechecked | D2 | `BP-TERTIARY-UNIT-APPOINT-001` | `BP-TERTIARY-UNIT-APPOINT-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-TERTIARY-UNIT-APPOINT-AC-001: An appointment is a fact that grants nothing and is rechecked` | new case, new file |
+| Registration preparation never claims submission, eligibility or a licence | D2 | `BP-PROFESSIONAL-REGISTRATION-PREPARE-001` | `BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001: Registration preparation never claims submission, eligibility or a licence` | new case, new file |
+| Approving registration does not approve research, transcript, exams or TVET | D3 | `BP-BLUEPRINT-0493-001` | `BP-BLUEPRINT-0493-AC-001` | `JEST-CASE backend/src/organization/organization-config.service.spec.ts::BP-BLUEPRINT-0493-001 BP-BLUEPRINT-0493-AC-001: Approving registration does not approve research, transcript, exams or TVET` | new case, declared file |
+| Classification cannot be promoted without matrix evidence | D3 | `BP-BLUEPRINT-0494-001` | `BP-BLUEPRINT-0494-AC-001` | `JEST-CASE backend/src/organization/organization-config.service.spec.ts::BP-BLUEPRINT-0494-001 BP-BLUEPRINT-0494-AC-001: Classification cannot be promoted without matrix evidence` | new case, declared file |
+| Changing institution type enables nothing | D3 | `BP-BLUEPRINT-0495-001` | `BP-BLUEPRINT-0495-AC-001` | `JEST-CASE backend/src/institution/institution.service.spec.ts::BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0495-AC-001: Changing institution type enables nothing` | new case, declared file |
+| A university is still one school leaf | D3 | `BP-BLUEPRINT-0496-001` | `BP-BLUEPRINT-0496-AC-001` | `JEST-CASE backend/src/organization/organization-school-write.service.spec.ts::BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one school leaf` | new case, declared file |
+| Policy follows the subject, not the institution type | D3 | `BP-BLUEPRINT-0497-001` | `BP-BLUEPRINT-0497-AC-001` | `JEST-CASE backend/src/institution/services/institution-scope-edge-cases.spec.ts::BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, not the institution type` | new case, declared file |
+| Two accreditors keep two competency vocabularies | D3 | `BP-BLUEPRINT-0498-001` | `BP-BLUEPRINT-0498-AC-001` | `JEST-CASE backend/src/tvet/tvet.service.spec.ts::BP-BLUEPRINT-0498-001 BP-BLUEPRINT-0498-AC-001: Two accreditors keep two competency vocabularies` | new case, declared file |
+| Certification binds to the selected regulator, not a Kenyan default | D3 | `BP-BLUEPRINT-0499-001` | `BP-BLUEPRINT-0499-AC-001` | `JEST-CASE backend/src/tvet/tvet-edge-contracts.spec.ts::BP-BLUEPRINT-0499-001 BP-BLUEPRINT-0499-AC-001: Certification binds to the selected regulator, not a Kenyan default` | new case, declared file |
+| Polytechnic programmes outside the example are governed by their own rules | D3 | `BP-BLUEPRINT-0500-001` | `BP-BLUEPRINT-0500-AC-001` | `JEST-CASE backend/src/university/university-write.service.spec.ts::BP-BLUEPRINT-0500-001 BP-BLUEPRINT-0500-AC-001: Polytechnic programmes outside the example are governed by their own rules` | new case, declared file |
+| A group-root admin without a leaf grant sees only authorized scopes | D3 | `BP-BLUEPRINT-0501-001` | `BP-BLUEPRINT-0501-AC-001` | `JEST-CASE backend/src/organization/organization-detail.service.spec.ts::BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a leaf grant sees only authorized scopes` | new case, declared file |
+| Only the still-current staff assignment permits its operation | D3 | `BP-BLUEPRINT-0501-ASSIGNMENT-001` | `BP-BLUEPRINT-0501-ASSIGNMENT-AC-001` | `JEST-CASE backend/src/organization/organization-transfer-write.service.spec.ts::BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only the still-current staff assignment permits its operation` | new case, declared file |
+| The server derives the audience and rechecks authority before dispatch | D3 | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001` | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001` | `JEST-CASE backend/src/organization/organization-communication-audience.spec.ts::BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001: The server derives the audience and rechecks authority before dispatch` | new case, new file |
+| A withdrawn consent or changed recipient denies a queued thank-you | D3 | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001` | `BP-BLUEPRINT-0710-FRESH023-AC-002` | `JEST-CASE backend/src/organization/organization-communication-audience.spec.ts::BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0710-FRESH023-AC-002: A withdrawn consent or changed recipient denies a queued thank-you` | new case, new file |
+| Only the reviewed merchant binding becomes effective | D3 | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001` | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001` | `JEST-CASE backend/src/organization/organization-merchant-binding.service.spec.ts::BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001: Only the reviewed merchant binding becomes effective` | new case, new file |
+| Payment initiation is bound to the exact verified merchant | D3 | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001` | `BP-BLUEPRINT-0501-FRESH013-AC-002` | `JEST-CASE backend/src/organization/organization-merchant-binding.service.spec.ts::BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-FRESH013-AC-002: Payment initiation is bound to the exact verified merchant` | new case, new file |
+| Correct tenant but another school or resource is denied | D3 | `BP-BLUEPRINT-0502-001` | `BP-BLUEPRINT-0502-AC-001` | `JEST-CASE backend/src/university/university.service.spec.ts::BP-BLUEPRINT-0502-001 BP-BLUEPRINT-0502-AC-001: Correct tenant but another school or resource is denied` | new case, declared file |
+| Faculty drafts are idempotent, versioned and grant nothing | D3 | `BP-TERTIARY-FACULTY-VERSION-001` | `BP-TERTIARY-FACULTY-VERSION-AC-001` | `JEST-CASE backend/src/university/university-structure-pages.service.spec.ts::BP-TERTIARY-FACULTY-VERSION-001 BP-TERTIARY-FACULTY-VERSION-AC-001: Faculty drafts are idempotent, versioned and grant nothing` | new case, declared file |
+| Department versions follow the structure model and preserve references | D3 | `BP-TERTIARY-DEPARTMENT-VERSION-001` | `BP-TERTIARY-DEPARTMENT-VERSION-AC-001` | `JEST-CASE backend/src/university/university-department-delete-race.spec.ts::BP-TERTIARY-DEPARTMENT-VERSION-001 BP-TERTIARY-DEPARTMENT-VERSION-AC-001: Department versions follow the structure model and preserve references` | new case, declared file |
+| An appointment is a fact that grants nothing and is rechecked | D3 | `BP-TERTIARY-UNIT-APPOINT-001` | `BP-TERTIARY-UNIT-APPOINT-AC-001` | `JEST-CASE backend/src/university/university-chair-program-coordinator.w010.spec.ts::BP-TERTIARY-UNIT-APPOINT-001 BP-TERTIARY-UNIT-APPOINT-AC-001: An appointment is a fact that grants nothing and is rechecked` | new case, declared file |
+| Registration preparation never claims submission, eligibility or a licence | D3 | `BP-PROFESSIONAL-REGISTRATION-PREPARE-001` | `BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001` | `JEST-CASE backend/src/university/university-professional-registration.service.spec.ts::BP-PROFESSIONAL-REGISTRATION-PREPARE-001 BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001: Registration preparation never claims submission, eligibility or a licence` | new case, new file |
+| Approving registration does not approve research, transcript, exams or TVET | D4 | `BP-BLUEPRINT-0493-001` | `BP-BLUEPRINT-0493-AC-001` | `JEST-CASE backend/src/organization/organization-config.controller.spec.ts::BP-BLUEPRINT-0493-001 BP-BLUEPRINT-0493-AC-001: Approving registration does not approve research, transcript, exams or TVET` | new case, declared file |
+| Classification cannot be promoted without matrix evidence | D4 | `BP-BLUEPRINT-0494-001` | `BP-BLUEPRINT-0494-AC-001` | `JEST-CASE backend/src/organization/organization-config.controller.spec.ts::BP-BLUEPRINT-0494-001 BP-BLUEPRINT-0494-AC-001: Classification cannot be promoted without matrix evidence` | new case, declared file |
+| Changing institution type enables nothing | D4 | `BP-BLUEPRINT-0495-001` | `BP-BLUEPRINT-0495-AC-001` | `JEST-CASE backend/src/institution/portal-route-role-alignment.spec.ts::BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0495-AC-001: Changing institution type enables nothing` | new case, declared file |
+| A university is still one school leaf | D4 | `BP-BLUEPRINT-0496-001` | `BP-BLUEPRINT-0496-AC-001` | `JEST-CASE backend/src/organization/organization-school.controller.spec.ts::BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one school leaf` | new case, declared file |
+| Policy follows the subject, not the institution type | D4 | `BP-BLUEPRINT-0497-001` | `BP-BLUEPRINT-0497-AC-001` | `JEST-CASE backend/src/institution/institution.controller.spec.ts::BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, not the institution type` | new case, declared file |
+| Two accreditors keep two competency vocabularies | D4 | `BP-BLUEPRINT-0498-001` | `BP-BLUEPRINT-0498-AC-001` | `VITEST-CASE apps/portal/src/pages/tvet/CompetencyUnits.test.tsx::CompetencyUnits BP-BLUEPRINT-0498-AC-001: Two accreditors keep two competency vocabularies` | new case, new file |
+| Certification binds to the selected regulator, not a Kenyan default | D4 | `BP-BLUEPRINT-0499-001` | `BP-BLUEPRINT-0499-AC-001` | `VITEST-CASE apps/portal/src/pages/tvet/CompetencyAssessments.test.tsx::CompetencyAssessments BP-BLUEPRINT-0499-AC-001: Certification binds to the selected regulator, not a Kenyan default` | new case, new file |
+| Polytechnic programmes outside the example are governed by their own rules | D4 | `BP-BLUEPRINT-0500-001` | `BP-BLUEPRINT-0500-AC-001` | `VITEST-CASE apps/portal/src/pages/university/department-chair/CourseOverviewTab.test.tsx::CourseOverviewTab BP-BLUEPRINT-0500-AC-001: Polytechnic programmes outside the example are governed by their own rules` | new case, new file |
+| A group-root admin without a leaf grant sees only authorized scopes | D4 | `BP-BLUEPRINT-0501-001` | `BP-BLUEPRINT-0501-AC-001` | `JEST-CASE backend/src/organization/organization-detail.controller.spec.ts::BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a leaf grant sees only authorized scopes` | new case, declared file |
+| Only the still-current staff assignment permits its operation | D4 | `BP-BLUEPRINT-0501-ASSIGNMENT-001` | `BP-BLUEPRINT-0501-ASSIGNMENT-AC-001` | `JEST-CASE backend/src/organization/organization.controller.spec.ts::BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only the still-current staff assignment permits its operation` | new case, declared file |
+| The server derives the audience and rechecks authority before dispatch | D4 | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001` | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001` | `JEST-CASE backend/src/organization/organization-communication-audience.controller.spec.ts::BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001: The server derives the audience and rechecks authority before dispatch` | new case, new file |
+| A withdrawn consent or changed recipient denies a queued thank-you | D4 | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001` | `BP-BLUEPRINT-0710-FRESH023-AC-002` | `JEST-CASE backend/src/organization/organization-communication-audience.controller.spec.ts::BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0710-FRESH023-AC-002: A withdrawn consent or changed recipient denies a queued thank-you` | new case, new file |
+| Only the reviewed merchant binding becomes effective | D4 | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001` | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001` | `JEST-CASE backend/src/organization/organization-merchant-binding.controller.spec.ts::BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001: Only the reviewed merchant binding becomes effective` | new case, new file |
+| Payment initiation is bound to the exact verified merchant | D4 | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001` | `BP-BLUEPRINT-0501-FRESH013-AC-002` | `JEST-CASE backend/src/organization/organization-merchant-binding.controller.spec.ts::BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-FRESH013-AC-002: Payment initiation is bound to the exact verified merchant` | new case, new file |
+| Correct tenant but another school or resource is denied | D4 | `BP-BLUEPRINT-0502-001` | `BP-BLUEPRINT-0502-AC-001` | `JEST-CASE backend/src/university/university.controller.spec.ts::BP-BLUEPRINT-0502-001 BP-BLUEPRINT-0502-AC-001: Correct tenant but another school or resource is denied` | new case, declared file |
+| Faculty drafts are idempotent, versioned and grant nothing | D4 | `BP-TERTIARY-FACULTY-VERSION-001` | `BP-TERTIARY-FACULTY-VERSION-AC-001` | `JEST-CASE backend/src/university/dto/faculty.dto.spec.ts::BP-TERTIARY-FACULTY-VERSION-001 BP-TERTIARY-FACULTY-VERSION-AC-001: Faculty drafts are idempotent, versioned and grant nothing` | new case, declared file |
+| Department versions follow the structure model and preserve references | D4 | `BP-TERTIARY-DEPARTMENT-VERSION-001` | `BP-TERTIARY-DEPARTMENT-VERSION-AC-001` | `JEST-CASE backend/src/university/university.controller.spec.ts::BP-TERTIARY-DEPARTMENT-VERSION-001 BP-TERTIARY-DEPARTMENT-VERSION-AC-001: Department versions follow the structure model and preserve references` | new case, declared file |
+| An appointment is a fact that grants nothing and is rechecked | D4 | `BP-TERTIARY-UNIT-APPOINT-001` | `BP-TERTIARY-UNIT-APPOINT-AC-001` | `VITEST-CASE apps/portal/src/pages/university/department-chair/StaffAllocationTab.test.tsx::StaffAllocationTab BP-TERTIARY-UNIT-APPOINT-AC-001: An appointment is a fact that grants nothing and is rechecked` | new case, new file |
+| Registration preparation never claims submission, eligibility or a licence | D4 | `BP-PROFESSIONAL-REGISTRATION-PREPARE-001` | `BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001` | `JEST-CASE backend/src/university/university-professional-registration.controller.spec.ts::BP-PROFESSIONAL-REGISTRATION-PREPARE-001 BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001: Registration preparation never claims submission, eligibility or a licence` | new case, new file |
+| Approving registration does not approve research, transcript, exams or TVET | D5 | `BP-BLUEPRINT-0493-001` | `BP-BLUEPRINT-0493-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0493-AC-001: Approving registration does not approve research, transcript, exams or TVET` | new case, new file |
+| Classification cannot be promoted without matrix evidence | D5 | `BP-BLUEPRINT-0494-001` | `BP-BLUEPRINT-0494-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0494-AC-001: Classification cannot be promoted without matrix evidence` | new case, new file |
+| Changing institution type enables nothing | D5 | `BP-BLUEPRINT-0495-001` | `BP-BLUEPRINT-0495-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0495-AC-001: Changing institution type enables nothing` | new case, new file |
+| A university is still one school leaf | D5 | `BP-BLUEPRINT-0496-001` | `BP-BLUEPRINT-0496-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0496-AC-001: A university is still one school leaf` | new case, new file |
+| Policy follows the subject, not the institution type | D5 | `BP-BLUEPRINT-0497-001` | `BP-BLUEPRINT-0497-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0497-AC-001: Policy follows the subject, not the institution type` | new case, new file |
+| Two accreditors keep two competency vocabularies | D5 | `BP-BLUEPRINT-0498-001` | `BP-BLUEPRINT-0498-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0498-AC-001: Two accreditors keep two competency vocabularies` | new case, new file |
+| Certification binds to the selected regulator, not a Kenyan default | D5 | `BP-BLUEPRINT-0499-001` | `BP-BLUEPRINT-0499-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0499-AC-001: Certification binds to the selected regulator, not a Kenyan default` | new case, new file |
+| Polytechnic programmes outside the example are governed by their own rules | D5 | `BP-BLUEPRINT-0500-001` | `BP-BLUEPRINT-0500-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0500-AC-001: Polytechnic programmes outside the example are governed by their own rules` | new case, new file |
+| A group-root admin without a leaf grant sees only authorized scopes | D5 | `BP-BLUEPRINT-0501-001` | `BP-BLUEPRINT-0501-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0501-AC-001: A group-root admin without a leaf grant sees only authorized scopes` | new case, new file |
+| Only the still-current staff assignment permits its operation | D5 | `BP-BLUEPRINT-0501-ASSIGNMENT-001` | `BP-BLUEPRINT-0501-ASSIGNMENT-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only the still-current staff assignment permits its operation` | new case, new file |
+| The server derives the audience and rechecks authority before dispatch | D5 | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001` | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001: The server derives the audience and rechecks authority before dispatch` | new case, new file |
+| A withdrawn consent or changed recipient denies a queued thank-you | D5 | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001` | `BP-BLUEPRINT-0710-FRESH023-AC-002` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0710-FRESH023-AC-002: A withdrawn consent or changed recipient denies a queued thank-you` | new case, new file |
+| Only the reviewed merchant binding becomes effective | D5 | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001` | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001: Only the reviewed merchant binding becomes effective` | new case, new file |
+| Payment initiation is bound to the exact verified merchant | D5 | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001` | `BP-BLUEPRINT-0501-FRESH013-AC-002` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0501-FRESH013-AC-002: Payment initiation is bound to the exact verified merchant` | new case, new file |
+| Correct tenant but another school or resource is denied | D5 | `BP-BLUEPRINT-0502-001` | `BP-BLUEPRINT-0502-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0502-AC-001: Correct tenant but another school or resource is denied` | new case, new file |
+| Faculty drafts are idempotent, versioned and grant nothing | D5 | `BP-TERTIARY-FACULTY-VERSION-001` | `BP-TERTIARY-FACULTY-VERSION-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-TERTIARY-FACULTY-VERSION-AC-001: Faculty drafts are idempotent, versioned and grant nothing` | new case, new file |
+| Department versions follow the structure model and preserve references | D5 | `BP-TERTIARY-DEPARTMENT-VERSION-001` | `BP-TERTIARY-DEPARTMENT-VERSION-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-TERTIARY-DEPARTMENT-VERSION-AC-001: Department versions follow the structure model and preserve references` | new case, new file |
+| An appointment is a fact that grants nothing and is rechecked | D5 | `BP-TERTIARY-UNIT-APPOINT-001` | `BP-TERTIARY-UNIT-APPOINT-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-TERTIARY-UNIT-APPOINT-AC-001: An appointment is a fact that grants nothing and is rechecked` | new case, new file |
+| Registration preparation never claims submission, eligibility or a licence | D5 | `BP-PROFESSIONAL-REGISTRATION-PREPARE-001` | `BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001` | `JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001: Registration preparation never claims submission, eligibility or a licence` | new case, new file |
+
+---
+
+## Agent implementation request
+
+Copy when asking an agent to implement this feature (`@` this file):
+
+```text
+Implement Feature 62 (BPB-INSTITUTION-MODEL) from @features/feature-62-institution-model.md on branch `feature/62-institution-model`.
+
+Scope: D2 policy helpers (taxonomy-never-enables rule, leaf pairing invariant, office-fact recheck, merchant binding verification, registration readiness rule), D3 services in organization, university, tvet and institution, D4 controllers/DTOs and portal pages, D5 acceptance. Do not introduce an authorization type, a default regulator or any example value as a fallback. Preserve ADR-006 pairing.
+
+Map every Gherkin scenario in the Test Coverage Map to its anchor in features/anchors/BPB-INSTITUTION-MODEL.json; a case marked "new" is written in the named declared file (or the listed new path) with exactly the anchor case name.
+Order: migrations and Prisma schema -> DTOs and policy helpers (D2) -> services (D3) -> controllers, portal and native surfaces (D4) -> acceptance cases (D5).
+Run the canonical backend verification (docker info first, then `node scripts/canonical-backend-verification.mjs run` and `check`), regenerate backend/openapi.json plus the TypeScript and Dart projections through the pinned scripts, and update the living reference docs named in this file.
+Do not implement behavior that is not in this spec. A disabled row must have no reachable success path in the active release profile.
+```
+
+**Reference updates for this feature:** `docs/architecture/ADR/ADR-006-SCHOOL-AUTHORIZATION-SCOPE.md` (implementation notes only; do not change the decision), `docs/architecture/RBAC.md`, `docs/architecture/ROUTE_CLASSIFICATION.md`, `backend/openapi.json` and generated clients.
+
+---
+
+## Definition of Done
+
+- [ ] every anchor in the Test Coverage Map implemented and passing in its canonical check (`CANONICAL-SPECIFICATION-V1` for D1, `CANONICAL-BACKEND-V1` or the surface recipe for D2-D5)
+- [ ] migrations applied and reversible; Prisma schema, `backend/openapi.json` and generated TypeScript/Dart clients regenerated through the pinned scripts and the whole diff reviewed
+- [ ] isolation / authorization negative tests pass (cross-tenant, cross-school, cross-resource, stale-grant, group-root-without-leaf)
+- [ ] UX states (loading, empty, error, offline/online-only, denied) and accessibility verified on the surfaces this feature touches; docs and living reference updated
+- [ ] graph product completion recorded; release-profile status updated and no surface claims a row the active profile has not enabled
+- [ ] exhaustive route probe: after a taxonomy change no new route becomes reachable
+- [ ] pre-flight orphan report for organization/schools pairing is clean before constraints are added
+- [ ] search-and-assert test: no example regulator, duration, threshold or grade scale is used as a fallback
+- [ ] ending an office appointment denies the office-dependent action on the next request
+
+---
+
+## Out of Scope
+
+- Counting institution types and countries for full-platform completion: [Feature 61 — Full-Platform Coverage Honesty](feature-61-full-platform-coverage.md).
+- Tertiary registration, add/drop, waitlist, exams, transcripts and research workflows: their own `BP-TERTIARY-*`, `BP-TRANSCRIPT-001`, `BP-RESEARCH-001` features.
+- TVET competency assessment and industry attachment workflows beyond the versioned authority rules: `BP-TVET-COMPETENCY-001` feature.
+- Provider dispatch of communications and payment initiation: communications and finance features.
+- Grant issue, narrow and revoke operations: `BP-GRANT-*` features (this feature only requires the office-fact recheck).
+- Regulator submission, licence verification and external registration status: not specified; never claimed.
+- Pre-primary, primary, junior-secondary and secondary level-specific pedagogy modules in `backend/src/institution` beyond the profile gate.
+
+---
+
+## Release Status
+
+| Row | State |
+|-----|-------|
+| `BP-BLUEPRINT-0496-001` (leaf representation) | The leaf pairing is the provisioning invariant that list A row 1 (`BP-TENANT-PROVISION-001`: tenant, group root, leaf school) relies on; `0496-001` itself is a control prerequisite, not a separately enabled operation. Nothing else here is enabled. |
+| All other rows in this feature (`0493-0495`, `0497-0502`, `0501-*`, `BP-TERTIARY-*`, `BP-PROFESSIONAL-REGISTRATION-PREPARE-001`) | Not in list A, B or C of `FIRST_SCHOOL_PORTAL_V1` (primary/secondary day school only; college, polytechnic, TVET and university out). Disabled; routes absent or denied. |
+| Waiting on owner decisions | Canonical type list and topology (LB-04, LB-06-F07), regulators and accreditors (LB-04-FACTS, LB-08), consent model for communications (LB-08), merchant ownership facts (OWNER-PROVIDER-001). |
+| Post-launch | University and TVET profiles after Feature 61 census and per-family evidence; network features after multi-school profiles. |
+
+---
+
+## Masterpiece Conformance
+
+Guiding question: if this spec is followed strictly, does it produce the PRODUCTION-COMPLETE outcome defined in `docs/architecture/MASTERPIECE_WORKFLOW.md`? Answer for this feature:
+
+**1. Specification integrity** - evidence that this spec is the correct, current, complete-enough expression of the intended outcome, and what would prove it wrong.
+
+- The 17 requirements (19 ACs) trace to BLUEPRINT.md tertiary/TVET/polytechnic/network candidates and to ADR-006 (accepted 2026-09-04) which settles the leaf model the Blueprint described two ways; the atomic `BP-TERTIARY-*` and registration rows each have their own owner and AC.
+- Live schema and code were read: `schools.organization_id` unique leaf pairing exists, `schools.type` defaults to `k12`, university routes are role-title based (`DEAN_ROLES`, `DVC_ROLES`), TVET competency composition is hard-coded, KCPE/KCSE routes are Kenyan-specific; each is mapped to a clause.
+- The release profile limits V1 to one primary/secondary day school, so only the leaf pairing is relied on in release 1; everything else is honestly disabled.
+
+*Falsifiers (any of these returns the work to the earliest affected phase and repairs the clause before code is made green):*
+
+- A university customer needs several operational units under one campus that ADR-006 cannot represent as leaves.
+- Regulators in a target country require institution types that do not fit the proposed taxonomy versioning.
+- The owner decides group roots must hold operational authority (contradicting ADR-006).
+- A search finds a decision path that still reads `organizations.type` or a role label as authority.
+
+**2. Implementation conformance** - requirement -> AC -> decision -> implementation boundary -> independent evidence -> production signal -> recovery control:
+
+| Requirement | AC | Decision | Implementation boundary | Independent evidence | Production signal | Recovery control |
+|---|---|---|---|---|---|---|
+| `BP-BLUEPRINT-0493-001` | `BP-BLUEPRINT-0493-AC-001` | DECISION::BP-BLUEPRINT-0493-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-BLUEPRINT-0494-001` | `BP-BLUEPRINT-0494-AC-001` | DECISION::BP-BLUEPRINT-0494-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-BLUEPRINT-0495-001` | `BP-BLUEPRINT-0495-AC-001` | DECISION::BP-BLUEPRINT-0495-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-BLUEPRINT-0496-001` | `BP-BLUEPRINT-0496-AC-001` | DECISION::BP-BLUEPRINT-0496-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-BLUEPRINT-0497-001` | `BP-BLUEPRINT-0497-AC-001` | DECISION::BP-BLUEPRINT-0497-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-BLUEPRINT-0498-001` | `BP-BLUEPRINT-0498-AC-001` | DECISION::BP-BLUEPRINT-0498-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-BLUEPRINT-0499-001` | `BP-BLUEPRINT-0499-AC-001` | DECISION::BP-BLUEPRINT-0499-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-BLUEPRINT-0500-001` | `BP-BLUEPRINT-0500-AC-001` | DECISION::BP-BLUEPRINT-0500-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-BLUEPRINT-0501-001` | `BP-BLUEPRINT-0501-AC-001` | DECISION::BP-BLUEPRINT-0501-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-BLUEPRINT-0501-ASSIGNMENT-001` | `BP-BLUEPRINT-0501-ASSIGNMENT-AC-001` | DECISION::BP-BLUEPRINT-0501-ASSIGNMENT-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001` | `BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001`, `BP-BLUEPRINT-0710-FRESH023-AC-002` | DECISION::BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001` | `BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001`, `BP-BLUEPRINT-0501-FRESH013-AC-002` | DECISION::BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-BLUEPRINT-0502-001` | `BP-BLUEPRINT-0502-AC-001` | DECISION::BP-BLUEPRINT-0502-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-TERTIARY-FACULTY-VERSION-001` | `BP-TERTIARY-FACULTY-VERSION-AC-001` | DECISION::BP-TERTIARY-FACULTY-VERSION-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-TERTIARY-DEPARTMENT-VERSION-001` | `BP-TERTIARY-DEPARTMENT-VERSION-AC-001` | DECISION::BP-TERTIARY-DEPARTMENT-VERSION-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-TERTIARY-UNIT-APPOINT-001` | `BP-TERTIARY-UNIT-APPOINT-AC-001` | DECISION::BP-TERTIARY-UNIT-APPOINT-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+| `BP-PROFESSIONAL-REGISTRATION-PREPARE-001` | `BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001` | DECISION::BP-PROFESSIONAL-REGISTRATION-PREPARE-001 | PRODUCT-D2..D5-BPB-INSTITUTION-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | institution_policy_missing, leaf_scope_denied and cross_school_projection_denied | Disable only operations lacking the exact policy, retain institution/assignment history and correct profile mappings without rewriting authority topology. |
+
+*Detect:* Anchors D2-D5, exhaustive route probe after taxonomy change, `cross_school_projection_denied` spike alert, semgrep rules on type/role reads and example defaults.
+
+*Contain:* Per-operation profile rows; merchant binding and communication compose have independent rows; taxonomy has no runtime effect.
+
+*Reverse:* Read legacy columns (dual-written until contract); versions and appointments are append-only and never deleted; end an appointment or binding by a new fact.
+
+**3. Completion path**
+
+| State | What makes it true for this feature |
+|---|---|
+| IMPLEMENTED | Version tables, assignment/appointment/binding/composition/registration services and controllers merged; legacy role-title authorization removed from decisions. |
+| VERIFIED | 95 anchors pass with recorded mutation proofs (taxonomy enable, leaf CHECK, office recheck, default regulator, recipient list). |
+| CODE-CONVERGED | Two fresh-process exact-repeat zeros against the unchanged anchor. |
+| RELEASE-READY | A profile enabling a non-school institution type is approved after the independent review, with regulator facts, topology and consent decisions supplied. |
+| PRODUCTION-COMPLETE | A term of live use of the first non-school profile (or, for release 1, the leaf pairing only) with zero cross-school projections and every authority resolved from versions. |
+
+*Critical journeys and SLO signals:* Critical journeys: create institution, publish structure version, record appointment, bind merchant; signals `institution_policy_missing`, `leaf_scope_denied`, `cross_school_projection_denied`.
+
+*Observation window:* One school term after the first non-school profile; for release 1, the first-school observation window.
+
+*Owned follow-ups:* Per-family tertiary/TVET features, regulator integrations, network features. Owner: engineering lead; owner for regulator facts.
+
+*FIXED-NOT-LIVE rule:* nothing in this feature may be reported fixed-but-not-live without a named owner action; the owner actions are: canonical type list and topology (LB-04, LB-06-F07), regulators/accreditors (LB-04-FACTS, LB-08), communications consent (LB-08), merchant ownership (OWNER-PROVIDER-001).
+
+---
+

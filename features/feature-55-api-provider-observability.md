@@ -1,0 +1,585 @@
+# Feature: Provider Callbacks, Abuse Budgets and Artifact-Bound Operation Evidence
+
+**Feature ID:** 55
+**BrightPath feature:** BPB-API-PROVIDER-OBSERVABILITY
+**Branch pattern:** `feature/55-api-provider-observability`
+**Status:** Draft
+**Created:** 2026-10-09
+**Input:** Every admitted provider callback is authenticated against its exact signed bytes and durably recorded before it is acknowledged, abuse budgets protect expensive and public routes without letting a shared network or a victim identifier be locked out, and an operation counts as complete only when its evidence is bound to the exact artifact and the whole outcome-to-recovery chain exists
+**Graph tasks:** PRODUCT-D1-BPB-API-PROVIDER-OBSERVABILITY (spec) · PRODUCT-D2..D5-BPB-API-PROVIDER-OBSERVABILITY (implementation)
+**Depends on:** [Feature 51 — API Authority](feature-51-api-authority.md) (public-route metadata is not release authority), [Feature 56 — API Replay](feature-56-api-replay.md) (callback idempotency and provider reconciliation), [Feature 53 — API DTO Strictness](feature-53-api-dto-errors.md); ADR-007 (artifact binding, proposed); LB-26 telemetry decision
+**Related:** PRODUCT_SPEC `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001`, `BP-BLUEPRINT-0413-001`, `BP-BLUEPRINT-0414-001`, `BP-BLUEPRINT-0415-001` and their acceptance criteria; BLUEPRINT.md 14.10 and 14.11; `BP-INT-PROVIDER-001`, `BP-OPS-TELEMETRY-001`, `BP-OPS-SIGNAL-001`, `BP-AUDIT-ATOMICITY-001`; OWNER-PROVIDER-001 (email only, no payment/SMS/WhatsApp/push provider in release 1), LB-26 (telemetry, DECIDED 2026-10-07), LB-34 (calibration); INV-VERIFY and INV-TRUTH clauses; ADR-005
+
+---
+
+## User Stories
+
+### US-55.1: A provider callback is authentic, routed and durably received before it is acknowledged
+**As a** platform operator integrating an admitted provider  
+**I want to** each provider callback operation to have its own contract for signed bytes, account and environment routing, replay, idempotency, durable receipt, reconciliation and acknowledgement  
+**So that** a forged, misrouted, replayed or half-processed callback never changes money, messages or access, and a retried genuine callback never repeats an effect
+
+**Priority:** P1  
+**Independent test:** Send payment and non-payment callbacks with wrong signed bytes, key, account, environment, routing and an invalid replay (all denied before durable acceptance), a genuine duplicate (acknowledged with the retained result, no second effect), and a crash before and after the durable receipt  
+**Acceptance scenarios:** see ### US-55.1 under Acceptance Criteria
+
+### US-55.2: Abuse budgets without self-inflicted denial of service
+**As a** school staff member behind a shared school network and a user whose identifier an attacker may name  
+**I want to** durable, measured budgets that distinguish origin, principal, tenant, operation and opaque identifier  
+**So that** many legitimate users behind one carrier NAT keep working and an attacker naming a victim account cannot lock the victim or the network out
+
+**Priority:** P1  
+**Independent test:** Run many legitimate users behind one NAT and an attacker repeatedly naming one victim account; amplification is stopped and neither the victim nor the shared network is blanket-locked  
+**Acceptance scenarios:** see ### US-55.2 under Acceptance Criteria
+
+### US-55.3: Evidence is bound to the exact artifact and to authorization mutations
+**As a** independent reviewer deciding whether an operation is accepted  
+**I want to** an operation's acceptance to depend on authorization-mutation evidence and the current artifact binding, with privacy-safe production signals tied to the same artifact  
+**So that** an operation whose evidence is stale or whose authorization mutation was removed stays incomplete even if ordinary controller tests pass
+
+**Priority:** P1  
+**Independent test:** Remove one authorization mutation, then separately the artifact binding, from an operation's evidence; its acceptance remains incomplete in both cases  
+**Acceptance scenarios:** see ### US-55.3 under Acceptance Criteria
+
+### US-55.4: Completion requires the whole outcome-to-recovery chain
+**As a** product owner and release authority  
+**I want to** an operation to be declared complete only when requirement, acceptance criterion, architecture decision, implementation, independent evidence, production signal and recovery control form one traceable chain  
+**So that** a controller that returns 200 is never mistaken for a finished, operable feature
+
+**Priority:** P1  
+**Independent test:** Delete only the production signal, then only the recovery link, from a passing operation's trace; completion is refused each time  
+**Acceptance scenarios:** see ### US-55.4 under Acceptance Criteria
+
+---
+
+## Requirements
+
+### Functional Requirements
+
+- **FR-001** (BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001): Each explicitly admitted provider callback operation MUST have its own catalogue identity and a versioned contract covering canonical request and signature bytes, algorithm and key rotation, timestamp/nonce/replay window, payload bounds, tenant and account routing, environment routing, idempotency, status and reconciliation, late/duplicate/conflicting callbacks, privacy, and disable/recovery. Payment is one instantiation; communication and other callbacks keep separate identities and separate evidence.
+- **FR-002** (BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001): Signature verification MUST use the raw bytes where the provider contract requires them, with constant-time, format-strict comparison; wrong signed bytes, key, account, environment, routing or an invalid replay (timestamp outside the window, reused nonce) MUST deny before durable acceptance and MUST NOT reveal which check failed.
+- **FR-003** (BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001): A callback MAY be unauthenticated by any BrightPath user while still requiring strong provider authentication; public-route metadata MUST NOT bypass that contract or act as release authority.
+- **FR-004** (BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001): The handler MUST durably record (and reconcile where required) the provider event before returning the provider-appropriate acknowledgement; process-local fire-and-forget work is not delivery. A crash before the durable receipt MUST NOT yield a success acknowledgement; a retry after the durable receipt MUST observe the same event and outcome.
+- **FR-005** (BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001): A legitimately authenticated duplicate provider event MUST be acknowledged with its retained idempotent result and MUST produce no second effect, according to that provider's contract; a late or conflicting callback MUST be recorded and routed to reconciliation, never applied blindly.
+- **FR-006** (BP-BLUEPRINT-0413-001): Public and authentication routes and expensive export, search and provider actions MUST use layered, durable, profile-measured abuse budgets that distinguish origin, principal, tenant, operation and opaque identifier; quota and reservation changes MUST be atomic and MUST survive process restarts and multiple instances.
+- **FR-007** (BP-BLUEPRINT-0413-001): Budgets MUST NOT let a shared network (carrier or school NAT) or a named victim identifier become an easy denial-of-service lever: a failed attempt naming a victim MUST NOT lock the victim out or lock the shared origin out; amplification (mail, SMS, provider calls) MUST be bounded per target and per operation.
+- **FR-008** (BP-BLUEPRINT-0413-001): Budget numbers MUST come from measurement (LB-33/LB-34) and be versioned configuration; the provisional defaults in the code are not approved limits and MUST NOT be cited as such.
+- **FR-009** (BP-BLUEPRINT-0414-001): Each operation's verification MUST include OpenAPI contract tests, DTO tests, authorization and tenant mutation tests, idempotency and concurrency tests, client-generation checks, a production-mode build and a target-environment smoke test in proportion to the operation, and the evidence MUST bind to the exact artifact (tree hash plus catalogue digest, J-C18).
+- **FR-010** (BP-BLUEPRINT-0414-001): If an authorization mutation or the current artifact binding is removed from an operation's evidence, its acceptance MUST remain incomplete even when ordinary controller tests pass.
+- **FR-011** (BP-BLUEPRINT-0414-001): Production signals MUST cover user outcome, latency, traffic, errors, saturation, queue/cursor/reconciliation age, auth denials and provider state, with redaction, bounded cardinality, a named owner and a runbook; they MUST NOT carry personal data, IPs, tokens, payloads or exception text (LB-26).
+- **FR-012** (BP-BLUEPRINT-0415-001): An operation MUST be declared complete only when requirement, acceptance criterion, architecture decision, implementation, independent evidence, production signal and recovery control form one traceable chain; deleting only the production signal or only the recovery link MUST make the operation incomplete.
+- **FR-013** (BP-BLUEPRINT-0415-001): Completion MUST be computed by a deterministic evaluator over retained links; a controller returning 200, a green CI run alone or a task marked done MUST NOT declare completion.
+
+---
+
+## Assumptions
+
+- Release 1 has no payment, SMS, WhatsApp or push provider (OWNER-PROVIDER-001 Option A: Resend email only; fees are recorded manually). The callback contract is therefore specified and proven now on fixtures, but no provider callback is enabled in V1; `BP-PAYMENT-CALLBACK-001` and `BP-COMMS-PROVIDER-CHANNEL-001` are disabled (FIRST_SCHOOL_PORTAL_V1 list C).
+- Existing provider-specific code (M-Pesa result handling in `financial/` and `finance/`, WhatsApp claim in `settings/`) stays disabled and is not re-specified here; it must satisfy this contract before any profile enables it.
+- The V1 telemetry stance is LB-26/J-C13: Vercel logs and metrics (one-day retention, no drain), scrubbed backend Sentry only after a seeded-canary test passes, and synthetic probe results; no portal Sentry, PostHog or replay. Production signals in this feature use only those channels.
+- The `integrations` module in the D3 write set manages integration settings, credentials and connection tests; this feature adds the provider-callback contract registry and verification primitive there and the evidence/signal binding in `audit`. Provider-specific callbacks plug into the primitive in their own features.
+- Existing abuse controls are provisional: `AppThrottlerGuard` meters per authenticated user when a bearer is present and falls back to client IP otherwise; the numbers are not calibrated for a school behind one NAT (FIRST_SCHOOL_PORTAL_V1 section 9, LB-34).
+- The evidence-chain evaluator is a deterministic, nonactivating policy helper (D2); it grants no approval and cannot enable a profile.
+
+## Edge Cases
+
+- Callback signed correctly for another account or environment (sandbox vs production): denied before durable acceptance.
+- Valid signature, timestamp outside the replay window: denied; nonce reused inside the window: denied.
+- Body re-serialised by a proxy so the parsed JSON matches but the raw bytes do not: denied (raw-byte verification), with a metric for body-mutation suspicion.
+- Genuine duplicate delivery (provider retries after a lost acknowledgement): acknowledged with the retained result, one effect.
+- Conflicting callback (same provider event id, different content): recorded, routed to reconciliation, not applied.
+- Late callback after the intent was cancelled or reconciled by status query: recorded; no resurrection of the effect.
+- Process killed after the database commit of the receipt but before the acknowledgement: the provider retries and observes the same event.
+- Disabled provider profile receives a callback: authenticated, durably recorded for reconciliation or rejected per contract, never applied as a new effect.
+- Thousands of requests from one carrier NAT with distinct valid users: no blanket lock; one abusive principal limited alone.
+- Attacker names a victim email on recovery or login endpoints 10,000 times: bounded mail amplification per target; victim can still sign in with correct credentials.
+- Budget storage unavailable: public routes degrade to a conservative per-origin cap, never to unlimited.
+- Evidence file contains an artifact digest that does not match the current tree: acceptance incomplete.
+
+## Success Criteria
+
+- **SC-001**: For each admitted provider fixture (payment and a non-payment communication fixture), 100% of wrong-bytes, wrong-key, wrong-account, wrong-environment, wrong-routing and invalid-replay variants are denied before any durable acceptance row exists.
+- **SC-002**: A genuine duplicate callback yields exactly one effect and an acknowledgement carrying the retained result; a crash before the durable receipt yields no success acknowledgement (fault-injected on the CI database).
+- **SC-003**: With 200 distinct legitimate users behind one source address and one attacker naming one victim 10,000 times, legitimate success rate stays at least 99% and the victim's correct sign-in still succeeds; mail amplification per target stays within its configured bound.
+- **SC-004**: Removing an authorization mutation, or the artifact binding, from any sample operation's evidence makes its acceptance incomplete (both variants fail the completion evaluator).
+- **SC-005**: Deleting only the production signal, or only the recovery link, from a passing trace makes completion refused in 100% of seeded variants.
+- **SC-006**: No production signal or log line produced by the anchors contains a token, IP, email, payload or exception message (canary scan).
+- **SC-007**: Reverting any one control (raw-byte verification, replay window, durable-before-ack, atomic quota, artifact binding, chain evaluator) fails at least one anchor (mutation proof).
+
+---
+
+## Data Ownership & Isolation
+
+Provider callbacks and budgets are cross-tenant by construction; scope must be server-derived and explicit.
+
+| Rule | Requirement |
+|------|-------------|
+| **Server-derived routing** | The tenant and account for a callback are resolved from a server-held mapping keyed by provider account and environment, never from a field the sender controls; an unmapped or ambiguous callback is rejected. |
+| **Catalogue class** | A public callback is a closed catalogue class with independent authorization/review (CLAUDE.md rule 5): it is not a loophole for a caller-selected or omitted tenant predicate, and every follow-on read or write predicates tenant and applicable school/resource. |
+| **Receipt namespace** | Durable receipts are tenant-namespaced and unique on (provider operation, provider event id); another tenant's event id cannot collide or be read. |
+| **Reconciliation authority** | Reconciling an event is a narrow capability scoped to the owning tenant (or the platform operator for containment); it cannot initiate a new effect. |
+| **Budget keys** | Keys are composed from origin, principal, tenant, operation and an opaque (hashed) identifier; a victim identifier is never used as a lock key that denies the victim's own authenticated requests. |
+| **Evidence visibility** | Operation evidence and production signals carry opaque ids only; reviewers see no tenant records. |
+| **Backend bypasses RLS** | Prisma runs as service_role; RLS cannot repair an unscoped query, so each lookup carries explicit predicates. |
+
+---
+
+## Key Entities
+
+- **Provider operation contract**: versioned declaration per admitted provider callback (canonical bytes, algorithm, key id, replay window, payload bounds, routing keys, idempotency, reconciliation, acknowledgement).
+- **Callback receipt**: durable record (tenant, provider operation, provider event id, raw-body digest, verified-at, state, retained result) committed before acknowledgement.
+- **Reconciliation record**: late, duplicate or conflicting event linked to the original intent/effect.
+- **Abuse budget**: versioned limit with key dimensions (origin, principal, tenant, operation, opaque identifier), window, burst, and atomic counter.
+- **Operation evidence**: set of retained, artifact-bound links for an operation (authorization mutation proof, concurrency proof, contract test, smoke test).
+- **Artifact binding**: tree hash plus catalogue digest plus environment identifying the exact build.
+- **Production signal**: redacted, bounded-cardinality metric or log class with owner and runbook.
+- **Completion chain**: requirement, acceptance criterion, architecture decision, implementation, independent evidence, production signal, recovery control.
+
+---
+
+## API Requirements
+
+| Method | Path (proposed) | Auth | Purpose |
+|--------|-----------------|------|---------|
+| `POST` | `/integrations/callbacks/:providerOperation` | Provider authentication (not a user session) | Receive a provider callback; verify raw bytes; record receipt; acknowledge per provider contract. One route per catalogue operation, disabled unless admitted |
+| `GET` | `/integrations/callbacks/receipts/:id` | Reconciliation capability | Read a receipt state (tenant scoped) |
+| `POST` | `/integrations/callbacks/receipts/:id/reconcile` | Reconciliation capability | Record reconciliation outcome; never initiates an effect |
+| `GET` | `/audit/operation-evidence` | Operator/reviewer | Paginated operation evidence and completion state (at most 100 per page) |
+| `GET` | `/ops/signals` (or platform metrics export) | Operator | Redacted production signal snapshot; not a public route |
+
+Behavior: callbacks use the raw request body (a raw-body parser on those routes only) and constant-time comparison; the response is the provider-appropriate acknowledgement (status and body fixed by the contract), sent only after the receipt commits. Errors are typed and non-revealing (`PROVIDER.CALLBACK.REJECTED` for every verification failure; internal reason code only in the redacted log). Pagination: keyset, at most 100, scoped before count. Idempotency: unique (provider operation, provider event id); duplicates return the retained result (Feature 56). Rate limits: layered budgets per origin, provider account and operation; provider IP allow-lists are optional hardening and never the only control. Authorization predicate: provider authentication, then server-derived tenant routing, then tenant/resource predicate. All request and response bodies use DTOs (Feature 53) except the raw callback body, which is verified before parsing.
+
+---
+
+## Screen Requirements
+
+Portal (MUI), operator and school-administrator screens only; no end-user screen.
+
+- **Integrations page**: provider cards show state (**Not enabled**, **Configured**, **Degraded**, **Disabled**), last verified callback time and reconciliation count; V1 shows email only and the rest as **Not enabled**.
+- **Receipts / reconciliation list** (operator): table with event state, age, outcome and a **Reconcile** action requiring a reason; empty state "No events waiting for reconciliation"; error and denied states distinct.
+- **Operation evidence view** (reviewer): per operation, chain links with a status per link (**Present**, **Missing**, **Stale**), text labels not color alone, and the reason an operation is incomplete.
+- **States**: loading, empty, error, offline (explicit offline; no local queue), denied, provider-degraded are distinct.
+- **Accessibility**: WCAG 2.2 AA, sortable tables with keyboard support, live-region announcement of reconcile results, 24 CSS px targets.
+- **Native**: none in the portal-only profile.
+
+---
+
+## Data Model Requirements
+
+Migrations only; RLS enabled; `tenant_id` on tenant-scoped tables; control-plane tables follow a closed catalogue class.
+
+| Table | Fields and rules |
+|-------|------------------|
+| `provider_callback_receipts` | id, tenant_id, provider_operation, provider_event_id, raw_body_sha256, key_id, received_at, verified_at, state (`RECEIVED`, `APPLIED`, `DUPLICATE`, `CONFLICT`, `RECONCILED`, `REJECTED_LATE`), retained_result jsonb, intent_id/effect_id; unique (provider_operation, provider_event_id) |
+| `provider_operation_contracts` (control plane) | provider_operation, contract_version, algorithm, key_ids, replay_window_seconds, payload_max_bytes, routing keys, enabled flag; changes only by migration/review; no wildcard |
+| `abuse_budget_counters` | key hash, window start, count, tenant_id nullable (control-plane class for pre-auth), atomic upsert; retention bounded |
+| `operation_evidence_links` | operation id, link kind (requirement, acceptance, decision, implementation, evidence, signal, recovery), artifact digest, recorded_at, tenant_id null (control plane); check evidence kinds required for completion |
+
+Callback receipts hold no raw payload by default (digest plus minimal retained result); retention per LB-08 (OPEN). Down-migrations drop only added objects. Verify `@db.Timestamptz` and decimal serialization on the correct Prisma model before any amount is retained in a result.
+
+---
+
+## Security, Privacy & Offline
+
+| Threat | Control |
+|--------|---------|
+| Forged callback | Raw-byte signature, key id, constant-time compare, strict format |
+| Replay of a genuine callback | Timestamp/nonce window plus unique event id; duplicates acknowledged without effect |
+| Cross-account or cross-environment routing | Server-held account/environment mapping; mismatch denied |
+| Acknowledge-then-lose | Durable receipt before acknowledgement; process-local work is not delivery |
+| Self-inflicted DoS (shared NAT, victim lockout) | Layered keys; victim identifier not a lock for the victim; per-target amplification caps |
+| Evidence laundering | Artifact-bound links; removal of a mutation or binding makes acceptance incomplete |
+| Signal leakage of personal data | Redaction, bounded cardinality, canary scan, no IP/email/payload in signals |
+| Public-route metadata mistaken for authority | Release admission denies product operations unless exactly admitted |
+
+- **PII classes**: callbacks may carry payer names, phone numbers, amounts; retain the minimum result, hash the raw body, never log it. Signals carry opaque ids only.
+- **Audit events**: `provider.callback.received`, `.rejected` (reason code, no values), `.duplicate`, `.conflict`, `.reconciled`; audit for protected mutations commits atomically with the transition (`BP-AUDIT-ATOMICITY-001`); the current fire-and-forget `AuditService.log` is not acceptable for these facts (see Blueprint Reconciliation item 5).
+- **Offline**: online-only. Callbacks are server-to-server; clients never queue them. Native offline queues carry only allowlisted user operations, never provider callbacks.
+
+---
+
+## Non-Functional Requirements
+
+| Dimension | Requirement |
+|-----------|-------------|
+| Latency | Callback verify plus durable receipt p95 under 300 ms server time so providers do not time out and retry; budget check p95 under 10 ms; evidence evaluation runs in CI, not on a request path. Provisional until LB-33. |
+| Data budget | Receipts store a digest and minimal result; signals are aggregated counters; the operator tables paginate at most 100 rows so a low-end phone or 3G link is not overloaded. |
+| Scale | V1 has no provider callbacks. For later profiles: per-tenant callback volume bounded by fees and messages; counters pruned by window; evidence links per operation bounded. |
+| Availability, RPO, RTO | Receipts live in the primary database (RPO equals the database RPO); if the database is unavailable the callback returns a retryable failure so the provider redelivers; budget storage outage degrades to a conservative cap. |
+| Localisation | Acknowledgement bodies follow the provider contract; operator UI copy is keyed; timestamps UTC with school timezone at the edge (BP-GLOBAL-AC-006). |
+| Accessibility | Tables and status chips meet WCAG 2.2 AA. |
+| Data retention | Receipts and evidence links retained per LB-08 (OPEN); abuse counters expire with their window; signals follow the one-day platform retention (LB-26). |
+
+---
+
+## Observability & Operations
+
+| Concern | Requirement |
+|---------|-------------|
+| Logs | Request id, provider operation id, outcome (`applied`, `duplicate`, `conflict`, `rejected`), internal reason code, release SHA; never body, signature, headers, IP or tenant name. |
+| Metrics | `provider_callback_total` by operation and outcome, `provider_callback_ack_latency`, `reconciliation_age_seconds`, `abuse_budget_denied_total` by operation class, `quota_store_error_total`, `evidence_incomplete_total` (build-time). Bounded cardinality; ids never used as labels. |
+| Alerts | Any rejected-signature spike per account; reconciliation age above class threshold; quota store errors; unacknowledged durable receipts; any canary found in a signal. Thresholds from LB-33. |
+| SLO impact | Callback acknowledgement success and reconciliation age are the provider-state SLIs. |
+| Audit | See Security. |
+| Runbook | "Callback signature failures", "Reconciliation backlog", "Provider disabled mid-flight", "Budget false positives behind a shared network", "Key rotation". |
+| Support tooling | Operator reconcile and contain; no tool replays a callback into an effect; no tool shows raw bodies. |
+| Verification evidence | Fixture-based provider tests (payment and non-payment), kill-before-receipt and kill-after-receipt fault injection, mutation proofs, canary scan logs, retained artifact-bound receipts. |
+
+---
+
+## Failure Modes & Recovery
+
+| Failure | Detection | User-visible behaviour | Idempotency / reconciliation | Recovery |
+|---------|-----------|------------------------|------------------------------|----------|
+| Network loss to provider | Missing callback; status poll | Pending/unconfirmed state | Reconcile by authenticated status query | Poll then resolve |
+| Provider outage | Provider health signal | Degraded provider state; new effects denied | Existing intents stay reconcilable | Operator contains; resume on recovery |
+| Partial write (receipt stored, effect not applied) | Receipt state not `APPLIED` | Pending | Retry applies exactly once keyed by event id | Reconcile |
+| Duplicate callback | Unique event id | Nothing new | Retained result acknowledged | None |
+| Concurrent identical callbacks | Unique constraint | One winner | Loser reads winner's result | None |
+| Lost acknowledgement | Provider retries | Nothing new | Same receipt observed | None |
+| Revoked access / disabled profile mid-flow | Effect-time recheck | Event recorded, not applied | Reconcile only | Containment |
+| Signature key rotation gap | Spike in rejects | Genuine events rejected | Provider redelivers after key restored | Restore overlap key |
+| Budget store down | Store error metric | Conservative cap; no lockout of victims | Atomic after recovery | Restore store |
+| Evidence link deleted | Evaluator | Operation shows incomplete | Not applicable | Restore link or re-run evidence |
+| Signal pipeline loss | Missing heartbeat | Alert on silence | Not applicable | Restore drain-free logging (LB-26) |
+
+---
+
+## Rollout, Migration & Feature Flags
+
+| Topic | Requirement |
+|-------|-------------|
+| Release-profile gating | Control prerequisites; no provider callback row is enabled in FIRST_SCHOOL_PORTAL_V1 (`BP-PAYMENT-CALLBACK-001`, `BP-COMMS-PROVIDER-CHANNEL-001` in list C). `BP-OPS-SIGNAL-001` (list A, row 46) consumes the signal rules here. |
+| Migration order | Expand: add receipt, contract, counter and evidence tables; ship verification primitive disabled; contract: remove ad hoc provider callback handlers once each provider passes its fixtures. |
+| Data import | None. |
+| Flags and kill switch | Each provider operation has an enabled flag in the signed profile, default off; disabling blocks new effects and keeps reconciliation. |
+| Order of landing | D2 nonactivating contract and chain-evaluator policy, D3 verification primitive, budget and evidence binding, D4 joined operator journey, D5 fixtures, fault injection and mutation. |
+| Rollback | Revert routes; receipts stay; counters expire; no data to undo. |
+| Calibration | Budget numbers calibrated in staging for a school behind one NAT (LB-34) before any limit is called approved. |
+
+---
+
+## Dependencies, Risks & Open Questions
+
+**Upstream.** Features 51, 53, 56; ADR-007 (artifact binding, proposed); LB-26 telemetry; LB-33/LB-34 calibration; OWNER-PROVIDER-001; LB-08 retention; `GRAPH-SETUP`, `BLUEPRINT-SEMANTICS`.
+
+**Downstream.** Payment, communication and any later provider features; [Feature 52](feature-52-api-cohort-export.md) (export abuse budgets); the release-authority lane (completion chain).
+
+**Owner decisions.** OWNER-PROVIDER-001 and LB-26 (DECIDED, not owner-signed), LB-06, LB-34. Provider contracts for any payment or SMS provider are OPEN and a separate profile.
+
+| # | Risk | Mitigation |
+|---|------|------------|
+| R-1 | A future provider callback is wired without the primitive | Route-scan test: every public route either is in the closed catalogue or fails |
+| R-2 | Fire-and-forget audit drops a callback fact | Receipt committed in the same transaction; audit atomicity requirement |
+| R-3 | Budgets tuned too tight for a shared school NAT | Layered keys and staging calibration; fallback cap |
+| R-4 | Evidence evaluator is treated as approval | Nonactivating; cannot enable anything; names no approval |
+| R-5 | Signals leak personal data | Canary scan and LB-26 field list |
+
+**Open questions.** (1) Which non-payment callback fixture represents communication (email delivery status from Resend), owner: product owner. (2) Receipt retention (LB-08). (3) Final typed code names (LB-11). (4) PATH-GAP for the Google SSO portal page and portal tests.
+
+---
+
+## Testing Strategy & Quality Gates
+
+| Layer | What this feature requires |
+|-------|----------------------------|
+| Unit | Signature verifier (canonical bytes, constant-time compare), replay window, nonce store, routing resolver, budget key composer, completion-chain evaluator. |
+| Integration (real PostgreSQL) | Receipt unique constraint, durable-before-ack ordering, atomic counters across parallel clients, tenant-scoped reconciliation reads. |
+| Fault injection | Kill before receipt (no success ack) and after receipt (retry sees same event). |
+| Contract (OpenAPI / generated clients) | Callback routes documented as provider-authenticated; DTOs for reconcile and evidence; freshness green. |
+| End-to-end (Playwright) | Operator reconcile flow. Not anchorable (PATH-GAP; D4 lists only `GoogleSSOSetup.tsx` for the portal). |
+| Device (Flutter integration) | None. |
+| Load / performance | 200 users behind one address and a victim-naming attacker; ack latency under provider timeout. |
+| Security | Wrong bytes/key/account/environment/routing/replay for payment and non-payment fixtures; victim lockout; amplification; canary scan of logs and signals. |
+| Mutation proof | Revert raw-byte verification, replay window, durable-before-ack, atomic quota, artifact binding, chain evaluator; each fails an anchor. |
+
+**Gates that must pass:** backend tests with coverage 99/99/99/81, `tsc --noEmit`, lint 0/0, god-file caps (services at most 200 lines, controllers at most 150), `openapi-freshness`, `bash scripts/ci-local-gates.sh`, semgrep ratchet (rule: a controller route marked `@Public()` must also carry a provider-authentication guard or be in the closed bootstrap list), canonical battery (`docker info` first, then `node scripts/canonical-backend-verification.mjs run` and `check`). Edge functions: `bash scripts/test-edge-functions.sh supabase/functions/<fn>/<test>.ts` only if an edge callback source is touched (none deployed in R1).
+
+---
+
+## DevSecOps & Supply Chain
+
+| STRIDE | Threat and control |
+|--------|--------------------|
+| Spoofing | Provider authentication on raw bytes; key id; account/environment routing. |
+| Tampering | Raw-byte digest; body-mutation detection; unique event id. |
+| Repudiation | Durable receipts and audit facts; provider event ids retained. |
+| Information disclosure | Receipts hold digest and minimal result; signals redacted; non-revealing rejections. |
+| Denial of service | Layered budgets; no victim/NAT lockout; bounded amplification. |
+| Elevation of privilege | Reconcile cannot initiate; public metadata is not authority; closed catalogue class for public callbacks. |
+
+**OWASP mapping.** API Top 10: API2 Broken Authentication (provider auth), API4 Unrestricted Resource Consumption (budgets), API6 Sensitive Business Flows, API7 SSRF (test-connection actions: keep `common/ssrf-guard`), API10 Unsafe Consumption of APIs. ASVS V13 (API and web service), V7 (logging), V11.
+
+**SAST/DAST/semgrep.** Rules: no `fire-and-forget` async call before a webhook response (no un-awaited promise in a callback handler); `@Public()` routes need a documented authenticator; no logging of `req.body` or `req.headers` in integration code. Count never above `.semgrep-baseline`. DAST: signature fuzzing and replay in staging (LB-34).
+
+**Secrets.** Provider signing secrets and API keys stay in the Vercel secret store, per environment and per consumer, rotated with overlap; credentials saved through `save-credentials.dto` are encrypted at rest (existing credentials service) and never echoed. **Dependencies.** No new dependency expected; any crypto library change is reviewed. **SBOM / signed release.** The provider operation contracts are part of the artifact and the signed release decision (ADR-007, proposed). **Least privilege.** The callback route uses a database role limited to the receipt tables and the narrow apply path.
+
+---
+
+## Code Quality & Consistency
+
+- **Layering.** callback controller (thin, raw body) -> verifier helper -> receipt service -> provider-specific apply handler (in the provider feature); budgets as a guard plus a storage helper; evidence evaluator as a pure helper in `common/` and recorded by `audit`.
+- **Error envelope.** One non-revealing typed rejection for callbacks; typed budget outcome (`RATE.BUDGET.EXCEEDED`) with a retry-after.
+- **Reuse.** Existing: `integrations/*`, `audit/*`, `common/guards/app-throttler.guard.ts`, `common/ssrf-guard.ts`, `common/monitoring/sentry*.ts`, `common/interceptors/logging.interceptor.ts`, `common/pii-mask.util.ts`, `common/guards/release-admission.guard.ts`.
+- **Naming.** `provider-callback-*.helper.ts`, `abuse-budget-*.ts`; operations named by catalogue id once assigned.
+- **File-size caps.** Services at most 200 lines, controllers at most 150; `integrations.service.ts` and `integrations-management.service.ts` must not grow, extract.
+- **Generated code.** Untouched; OpenAPI regenerated through pinned scripts.
+- **Consistency with siblings.** Idempotency vocabulary from [Feature 56](feature-56-api-replay.md); DTO style from [Feature 53](feature-53-api-dto-errors.md); artifact vocabulary from [Feature 52](feature-52-api-cohort-export.md).
+
+---
+
+## UX Content, Design System & Accessibility
+
+- **Components.** Portal (MUI v7): `DataGrid`-free MUI `Table` with `TableSortLabel`, `Chip` with text, `Alert`, `Dialog` for reconcile with a required reason; no Tailwind. Native: none.
+- **Information architecture.** Integrations live under platform/admin settings; reconciliation under the integration it belongs to; evidence view under audit/operations.
+- **Copy.** "Waiting for confirmation from the provider." "This event was received but not applied. A reviewer must reconcile it." Never expose signatures, raw bodies or account numbers.
+- **Localisation and RTL.** Keyed copy, English only in V1; tables use logical alignment for RTL readiness.
+- **Responsive and low bandwidth.** Pages of at most 100 rows, server-side sort; no auto-refresh polling faster than the class threshold.
+- **WCAG 2.2 AA checks.** Table semantics with headers, keyboard sort and row actions, status as text plus icon, dialog focus trap, 4.5:1 contrast, 24 CSS px targets, live-region result announcement. Tested with axe and screen reader; automated UI anchors wait on PATH-GAP.
+
+---
+
+## Compliance & Data Governance
+
+| Topic | Position |
+|-------|----------|
+| Data classes and minimisation | Callbacks may carry payer name, phone, amount and reference; store a digest and the minimum result; mobile-money and card data are not collected in V1. |
+| Lawful basis and consent | Per provider and purpose (LB-08, OPEN); communication providers need recipient consent rules not decided for V1. |
+| Retention and deletion | Receipts per LB-08; counters expire with window; signals one day; evidence links with the release record. |
+| Subject access / export | Receipts are operational; rights requests handled manually through the school in V1 (counsel). |
+| Cross-border transfer | Email via Resend is the only subprocessor in V1 (counsel review pending); future providers need a transfer analysis before enablement. |
+| Processor obligations | Provider as processor or controller per contract; recorded in the provider operation contract. |
+| Audit trail | Append-only receipts and facts; disclosure of any retained payer data audited. |
+| Links | LB-08, LB-26, OWNER-PROVIDER-001, LB-34. |
+
+---
+
+## Documentation & Support
+
+- **API documentation.** Swagger for operator routes; a provider-callback contract template (bytes, key, window, routing, acknowledgement) in `docs/architecture/specs/API_DESIGN_SPEC.md`; callback routes documented as provider-authenticated.
+- **Guides.** "Adding a provider callback operation" checklist; "Reading the operation evidence chain" for reviewers.
+- **Runbooks.** Callback failures, reconciliation backlog, provider disabled mid-flight, shared-NAT false positives, key rotation.
+- **Release notes.** State that no provider callback is enabled in release 1.
+- **Training and support.** Operator training on reconcile-and-contain; support never replays a callback manually.
+
+---
+
+## Blueprint Reconciliation
+
+BLUEPRINT.md spans behind this feature: 14.10 "Providers and webhooks" (`BP-CAND-0411` span `BP-SPAN-0642`, line 3263, and `BP-CAND-0412` span `BP-SPAN-0643`, line 3269, both folded into `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001`) and 14.11 "Abuse, observability and conformance" (`BP-CAND-0413` span `BP-SPAN-0645`, line 3277, also span `BP-SPAN-0683`, line 3486; `BP-CAND-0414` span `BP-SPAN-0646`, line 3283; `BP-CAND-0415` span `BP-SPAN-0647`, line 3290). All candidates are `ACCEPTED`; the requirements are `APPROVED_REQUIREMENT` under `FULL_SCOPE_PROPOSAL_UNAPPROVED` with all twelve profile cells `PENDING`.
+
+| # | Blueprint statement | Counter-evidence or conflicting source | Resolution |
+|---|---------------------|----------------------------------------|------------|
+| 1 | "Each provider operation has an accepted contract for canonical request/signature bytes ..." | No provider callback is admitted in release 1 (OWNER-PROVIDER-001 Option A; payment and comms rows disabled) | RESOLVED as a nonactivating specification; proof uses separate payment and non-payment fixtures, not live providers |
+| 2 | "The handler durably records/reconciles the provider event before returning the provider-appropriate acknowledgement" | `financial-mpesa-persist.helper.ts` and `finance/subscription-mpesa-provider.helper.ts` exist and must be checked against this rule; `AuditService.log` is explicitly fire-and-forget | OPEN, owner: the provider and finance features; disabled in V1; recorded as a precondition for any profile that enables a callback (decision OWNER-PROVIDER-001 follow-up) |
+| 3 | "Layered durable budgets ... Shared NAT/carrier traffic and a target identifier cannot be easy denial-of-service levers" | `AppThrottlerGuard` meters per authenticated user, but anonymous routes fall back to client IP (a school NAT shares one budget) and defaults are uncalibrated | OPEN, decision LB-34 (calibration) and FIRST_SCHOOL_PORTAL_V1 section 9; the key-composition requirement (FR-007) is specified now |
+| 4 | "Production signals cover user outcome ... provider state with redaction, bounded cardinality, owner and runbook" | LB-26/J-C13 limits V1 signals to Vercel logs/metrics (one day), scrubbed backend Sentry after a canary test, and synthetic probes; no PostHog, no portal Sentry | RESOLVED in favor of LB-26: signals use only those channels; `BP-OPS-SIGNAL-001` (list A) consumes them |
+| 5 | `BP-AUDIT-ATOMICITY-001`: protected mutation and its audit fact commit together; sensitive disclosure fails before disclosure if the receipt cannot be retained | `AuditService.log` is documented as fire-and-forget ("a dropped audit row is tolerable"); `logAwait` awaits the write but swallows database failures, so neither meets the atomic rule | OPEN, owner: audit features; callback receipts are not audit-only and commit in their own transaction (FR-004) |
+| 6 | "An operation is not complete because its controller returns 200" | Task completion in the graph creates no approval (plan statement) | RESOLVED: the evaluator is deterministic and nonactivating (FR-012, FR-013) |
+| 7 | Artifact binding: evidence must bind to the exact artifact | Owner decision J-C18: evidence identity is the git tree hash plus the catalogue digest | RESOLVED in favor of J-C18 |
+| 8 | D4 lists `apps/portal/src/pages/integrations/GoogleSSOSetup.tsx` | OAuth is disabled in V1 (list C: `BP-IDENTITY-OAUTH-001`); no portal test path is declared | OPEN: PATH-GAP, owner: graph catalogue reconciliation; the page must be absent or denied in the V1 build |
+
+No contradiction with FIRST_SCHOOL_PORTAL_V1 (providers none except email; telemetry per LB-26). Neighbouring existing cases: `integrations-test.service.spec.ts`, `integrations-credentials.service.spec.ts`, `audit.service.spec.ts`, `common/guards/app-throttler.guard.spec.ts`, `common/monitoring/sentry*.spec.ts`.
+
+---
+
+## Acceptance Criteria (Gherkin)
+
+
+### US-55.1 — A provider callback is authentic, routed and durably received before it is acknowledged
+
+#### Scenario: Payment and non-payment callbacks under separate fixtures (BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001; requirement BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001)
+*   **Given** an admitted payment callback fixture and an admitted non-payment (communication) callback fixture, each with its own contract
+*   **When** I send a callback with wrong signed bytes, key, account, environment or routing
+*   **And** I send one with an invalid replay
+*   **And** I send a legitimately authenticated duplicate
+*   **And** I crash the handler before the durable receipt
+*   **And** I retry after the durable receipt
+*   **Then** wrong bytes, key, account, environment, routing or invalid replay is denied before durable acceptance
+*   **And** the authenticated duplicate is acknowledged with its retained idempotent result and no second effect
+*   **And** a crash before the durable receipt yields no success acknowledgement
+*   **And** a retry after the durable receipt observes the same event and outcome
+
+
+### US-55.2 — Abuse budgets without self-inflicted denial of service
+
+#### Scenario: Many legitimate users behind one NAT and an attacker naming a victim (BP-BLUEPRINT-0413-AC-001; requirement BP-BLUEPRINT-0413-001)
+*   **Given** many legitimate users sharing one carrier or school NAT address
+*   **And** an attacker repeatedly naming one victim account
+*   **When** both populations use the public and authentication routes
+*   **Then** amplification (mail and provider calls) is bounded per target and per operation
+*   **And** the victim is not indiscriminately locked out
+*   **And** the shared network is not indiscriminately locked out
+
+
+### US-55.3 — Evidence is bound to the exact artifact and to authorization mutations
+
+#### Scenario: Authorization mutation or artifact binding removed from operation evidence (BP-BLUEPRINT-0414-AC-001; requirement BP-BLUEPRINT-0414-001)
+*   **Given** an operation whose ordinary controller tests pass
+*   **When** I remove an authorization mutation from its evidence
+*   **And** separately I remove its current artifact binding
+*   **Then** acceptance of the operation remains incomplete in each case
+*   **And** ordinary controller tests passing does not complete it
+
+
+### US-55.4 — Completion requires the whole outcome-to-recovery chain
+
+#### Scenario: Production signal or recovery link deleted from a passing trace (BP-BLUEPRINT-0415-AC-001; requirement BP-BLUEPRINT-0415-001)
+*   **Given** a passing operation with a full outcome-to-recovery trace
+*   **When** I delete only its production signal
+*   **And** separately only its recovery link
+*   **Then** the operation cannot be declared complete in either case
+
+
+---
+
+## Test Coverage Map
+
+One row per ac_map entry of every graph task. Anchors are the graph grammar; the same list is in `features/anchors/BPB-API-PROVIDER-OBSERVABILITY.json`. D1 is a specification task and uses only `SPEC-CASE requirement-trace`. D2 and D5 use the new files `backend/src/common/graph-api-provider-observability-policy-helper.spec.ts` and `backend/src/common/graph-api-provider-observability-acceptance.spec.ts`; D3 and D4 use files declared in their write paths. Portal and Flutter UI files in the D4 write paths declare no test file, so no UI-level anchor can be assigned (see Out of Scope and Blueprint Reconciliation, item PATH-GAP).
+
+| Scenario | Task | Requirement | AC | Executable anchor |
+|----------|------|-------------|----|-------------------|
+| Payment and non-payment callbacks under separate fixtures | D1 | `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001` | `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001` | `SPEC-CASE requirement-trace` |
+| Many legitimate users behind one NAT and an attacker naming a victim | D1 | `BP-BLUEPRINT-0413-001` | `BP-BLUEPRINT-0413-AC-001` | `SPEC-CASE requirement-trace` |
+| Authorization mutation or artifact binding removed from operation evidence | D1 | `BP-BLUEPRINT-0414-001` | `BP-BLUEPRINT-0414-AC-001` | `SPEC-CASE requirement-trace` |
+| Production signal or recovery link deleted from a passing trace | D1 | `BP-BLUEPRINT-0415-001` | `BP-BLUEPRINT-0415-AC-001` | `SPEC-CASE requirement-trace` |
+| Payment and non-payment callbacks under separate fixtures | D2 | `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001` | `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001` | `JEST-CASE backend/src/common/graph-api-provider-observability-policy-helper.spec.ts::BPB-API-PROVIDER-OBSERVABILITY policy input BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001 declares a provider callback contract with canonical bytes, key rotation, replay window, routing and acknowledgement` |
+| Many legitimate users behind one NAT and an attacker naming a victim | D2 | `BP-BLUEPRINT-0413-001` | `BP-BLUEPRINT-0413-AC-001` | `JEST-CASE backend/src/common/graph-api-provider-observability-policy-helper.spec.ts::BPB-API-PROVIDER-OBSERVABILITY policy input BP-BLUEPRINT-0413-AC-001 composes budget keys from origin, principal, tenant, operation and opaque identifier without a victim lock` |
+| Authorization mutation or artifact binding removed from operation evidence | D2 | `BP-BLUEPRINT-0414-001` | `BP-BLUEPRINT-0414-AC-001` | `JEST-CASE backend/src/common/graph-api-provider-observability-policy-helper.spec.ts::BPB-API-PROVIDER-OBSERVABILITY policy input BP-BLUEPRINT-0414-AC-001 marks an operation incomplete when an authorization mutation or the current artifact binding is absent` |
+| Production signal or recovery link deleted from a passing trace | D2 | `BP-BLUEPRINT-0415-001` | `BP-BLUEPRINT-0415-AC-001` | `JEST-CASE backend/src/common/graph-api-provider-observability-policy-helper.spec.ts::BPB-API-PROVIDER-OBSERVABILITY policy input BP-BLUEPRINT-0415-AC-001 evaluates the chain of requirement, acceptance, decision, implementation, evidence, signal and recovery` |
+| Payment and non-payment callbacks under separate fixtures | D3 | `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001` | `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001` | `JEST-CASE backend/src/integrations/integrations.controller.spec.ts::BPB-API-PROVIDER-OBSERVABILITY primitive BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001 denies wrong bytes, key, account, environment, routing and invalid replay before durable acceptance and acknowledges a duplicate with its retained result` |
+| Many legitimate users behind one NAT and an attacker naming a victim | D3 | `BP-BLUEPRINT-0413-001` | `BP-BLUEPRINT-0413-AC-001` | `JEST-CASE backend/src/integrations/integrations-test.service.spec.ts::BPB-API-PROVIDER-OBSERVABILITY primitive BP-BLUEPRINT-0413-AC-001 bounds provider test actions per target and per operation without locking the victim or the shared origin` |
+| Authorization mutation or artifact binding removed from operation evidence | D3 | `BP-BLUEPRINT-0414-001` | `BP-BLUEPRINT-0414-AC-001` | `JEST-CASE backend/src/audit/audit.service.spec.ts::BPB-API-PROVIDER-OBSERVABILITY primitive BP-BLUEPRINT-0414-AC-001 keeps acceptance incomplete when an authorization mutation or the artifact binding is removed from operation evidence` |
+| Production signal or recovery link deleted from a passing trace | D3 | `BP-BLUEPRINT-0415-001` | `BP-BLUEPRINT-0415-AC-001` | `JEST-CASE backend/src/audit/audit.service.spec.ts::BPB-API-PROVIDER-OBSERVABILITY primitive BP-BLUEPRINT-0415-AC-001 refuses completion when only the production signal or only the recovery link is missing` |
+| Payment and non-payment callbacks under separate fixtures | D4 | `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001` | `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001` | `JEST-CASE backend/src/integrations/integrations-management.controller.spec.ts::BPB-API-PROVIDER-OBSERVABILITY journey BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001 a crash before the durable receipt gives no success acknowledgement and a retry after it observes the same event` |
+| Many legitimate users behind one NAT and an attacker naming a victim | D4 | `BP-BLUEPRINT-0413-001` | `BP-BLUEPRINT-0413-AC-001` | `JEST-CASE backend/src/audit/audit.controller.spec.ts::BPB-API-PROVIDER-OBSERVABILITY journey BP-BLUEPRINT-0413-AC-001 many legitimate users behind one address keep working while an attacker naming a victim is limited alone` |
+| Authorization mutation or artifact binding removed from operation evidence | D4 | `BP-BLUEPRINT-0414-001` | `BP-BLUEPRINT-0414-AC-001` | `JEST-CASE backend/src/audit/audit.controller.spec.ts::BPB-API-PROVIDER-OBSERVABILITY journey BP-BLUEPRINT-0414-AC-001 the operation evidence view reports an operation incomplete when its artifact binding is stale` |
+| Production signal or recovery link deleted from a passing trace | D4 | `BP-BLUEPRINT-0415-001` | `BP-BLUEPRINT-0415-AC-001` | `JEST-CASE backend/src/audit/audit.module.spec.ts::BPB-API-PROVIDER-OBSERVABILITY journey BP-BLUEPRINT-0415-AC-001 completion is computed only by the deterministic evaluator and never by a controller response` |
+| Payment and non-payment callbacks under separate fixtures | D5 | `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001` | `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001` | `JEST-CASE backend/src/common/graph-api-provider-observability-acceptance.spec.ts::BPB-API-PROVIDER-OBSERVABILITY acceptance BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001 payment and non-payment fixtures deny every wrong-signature variant before durable acceptance and apply a duplicate once` |
+| Many legitimate users behind one NAT and an attacker naming a victim | D5 | `BP-BLUEPRINT-0413-001` | `BP-BLUEPRINT-0413-AC-001` | `JEST-CASE backend/src/common/graph-api-provider-observability-acceptance.spec.ts::BPB-API-PROVIDER-OBSERVABILITY acceptance BP-BLUEPRINT-0413-AC-001 200 users behind one address and a victim-naming attacker keep legitimate success and bound amplification` |
+| Authorization mutation or artifact binding removed from operation evidence | D5 | `BP-BLUEPRINT-0414-001` | `BP-BLUEPRINT-0414-AC-001` | `JEST-CASE backend/src/common/graph-api-provider-observability-acceptance.spec.ts::BPB-API-PROVIDER-OBSERVABILITY acceptance BP-BLUEPRINT-0414-AC-001 removing an authorization mutation or the artifact binding leaves acceptance incomplete even when controller tests pass` |
+| Production signal or recovery link deleted from a passing trace | D5 | `BP-BLUEPRINT-0415-001` | `BP-BLUEPRINT-0415-AC-001` | `JEST-CASE backend/src/common/graph-api-provider-observability-acceptance.spec.ts::BPB-API-PROVIDER-OBSERVABILITY acceptance BP-BLUEPRINT-0415-AC-001 deleting only the production signal or only the recovery link refuses completion and no signal carries personal data` |
+
+**Existing cases reused (verified present in the live repository when this spec was written):**
+
+- none; every D3/D4 anchor names a new case to be added to a declared spec file
+
+All other anchors are new cases to be written; the existing neighbours that cover part of the behavior are cited in the Blueprint Reconciliation section.
+
+---
+
+## Agent implementation request
+
+Copy when asking an agent to implement this feature (`@` this file):
+
+```text
+Implement feature 55 from @features/feature-55-api-provider-observability.md on branch `feature/55-api-provider-observability`.
+
+Work layer by layer in graph order: D2 policy-input boundary (nonactivating), D3 server primitives, D4 joined journey, D5 acceptance. Do not start a phase before its predecessor evidence exists.
+Map every Gherkin scenario to its anchors in the Test Coverage Map and in features/anchors/BPB-API-PROVIDER-OBSERVABILITY.json; every anchor must exist and pass in its canonical check. Reuse the existing cases listed there.
+Respect CLAUDE.md: tenant plus school/resource predicates inside the query, DTO validation, OpenAPI regeneration, MUI on web, Flutter native, no direct Supabase calls from clients, no new feature activation without a signed release profile.
+
+Do not implement behavior not in this spec. Anything marked OPEN stays denied or disabled until its decision id is answered.
+```
+
+
+---
+
+## Definition of Done
+
+- [ ] every anchor implemented and passing in its canonical check
+- [ ] migrations applied and reversible; OpenAPI + generated clients regenerated
+- [ ] isolation / authorization negative tests pass
+- [ ] UX states + accessibility verified; docs and living reference updated
+- [ ] graph product completion recorded; release-profile status updated
+- [ ] every FR (FR-001 to FR-013) is satisfied and every Success Criterion (SC-001 to SC-007) is met, with retained evidence
+- [ ] mutation proof (revert, watch fail, restore, watch pass) is retained for each control named in the Success Criteria
+- [ ] every OPEN item has a recorded decision id or stays denied/disabled; nothing here is claimed ENABLED or released
+- [ ] no provider callback is enabled in the V1 build, signals use only the LB-26 channels, and abuse-budget numbers are cited as provisional until LB-34 calibration
+
+---
+
+## Out of Scope
+
+- Enabling any payment, SMS, WhatsApp, push or other provider callback in release 1 — OWNER-PROVIDER-001 Option A (email only); `BP-PAYMENT-CALLBACK-001` and `BP-COMMS-PROVIDER-CHANNEL-001` stay disabled.
+- Provider-specific contract values (M-Pesa, MTN MoMo, Airtel Money, Stripe, SMS gateways) — provider features; named providers are candidates, not availability claims.
+- Product analytics, session replay and portal error reporting — kept off by LB-26 (`BP-ANALYTICS-EVENT-001`, `BP-SESSION-REPLAY-CAPTURE-001`).
+- Auth-route rate limits for login and recovery ceremonies as such — auth-ceremony features; this feature defines the budget key discipline they must follow.
+- The release manifest, ADR-007 acceptance and the signing of evidence — release-authority lane.
+- Idempotency semantics — [Feature 56](feature-56-api-replay.md); credential intake — [Feature 51](feature-51-api-authority.md); export and search budgets in detail — [Feature 52](feature-52-api-cohort-export.md).
+- Google SSO setup page behavior (OAuth is disabled in V1) and portal test files (PATH-GAP).
+- Any activation or release claim.
+- Provider webhook delivery, money, messaging and identity operation separation and data exchange — [Feature 76](feature-76-provider-webhook-delivery.md), [Feature 75](feature-75-provider-money-messages-identity.md), [Feature 74](feature-74-provider-data-exchange.md); privacy rights and bounded telemetry — [Feature 83](feature-83-security-privacy-telemetry.md); security audit — [Feature 78](feature-78-security-audit.md).
+
+---
+
+## Release Status
+
+| Row / control | Status |
+|---------------|--------|
+| `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001`, `-0413-001`, `-0414-001`, `-0415-001` (control prerequisites) | Referenced controls; not enabled rows. All twelve profile cells `PENDING`; wait on LB-06 and owner approval. `BP-INT-PROVIDER-001` is a referenced control prerequisite. |
+| `BP-OPS-SIGNAL-001` (list A, row 46) | Proposed ENABLED in V1; consumes the signal rules (redaction, bounded cardinality, owner, runbook) of this feature; telemetry stance per LB-26. |
+| `BP-PAYMENT-CALLBACK-001`, `BP-COMMS-PROVIDER-CHANNEL-001` | Disabled (list C); post-launch, behind a separate profile and provider evidence. |
+| Budget numbers | Provisional until LB-33/LB-34 calibration for a school behind one NAT. |
+| Evidence binding (tree hash plus catalogue digest) | Waiting on ADR-007 and the release-authority lane. |
+
+
+---
+
+## Masterpiece Conformance
+
+Guiding question: if this spec is followed strictly, does it produce the PRODUCTION-COMPLETE outcome defined in `docs/architecture/MASTERPIECE_WORKFLOW.md`? Answer: only when all three parts below hold on the exact artifact; this document alone produces none of them.
+
+### 1. Specification integrity
+
+Objective evidence that this spec is the correct, current, complete-enough expression of the intended outcome:
+
+- Requirement text is `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001`, `-0413-001`, `-0414-001`, `-0415-001`; BLUEPRINT.md 14.10 and 14.11 spans `BP-SPAN-0642` to `BP-SPAN-0647` (and `BP-SPAN-0683`) are quoted.
+- It agrees with OWNER-PROVIDER-001 (email only), LB-26 and J-C12/J-C13 (telemetry stance), J-C18 (evidence identity) and FIRST_SCHOOL_PORTAL_V1 (providers none; list A row `BP-OPS-SIGNAL-001`).
+- The starting point was checked against code: `AppThrottlerGuard`, `AuditService.log` (fire-and-forget), integrations settings/credentials/test services, M-Pesa helpers in `financial/` and `finance/`.
+
+Evidence that would prove it wrong (falsifiers):
+
+- A forged, misrouted or replayed callback that reaches durable acceptance falsifies FR-001 to FR-003.
+- An acknowledgement sent before the durable receipt, or a duplicate producing a second effect, falsifies FR-004 and FR-005.
+- Legitimate users behind one address being blocked, or a victim locked out by an attacker, falsifies FR-007.
+- An operation reported complete with a missing mutation, artifact binding, production signal or recovery link falsifies FR-010 and FR-013.
+- A signal containing a token, IP, email, payload or exception text falsifies FR-011.
+
+### 2. Implementation conformance
+
+Chain per requirement (requirement, acceptance criterion, decision, implementation boundary, independent evidence, production signal, recovery control). Signal, recovery and verification wording is taken from the graph plan for `PRODUCT-D1-BPB-API-PROVIDER-OBSERVABILITY`:
+
+- **Production signal (plan):** callback_auth_denied, quota_conflict, audit_commit_failure and provider_reconciliation_age
+- **Recovery control (plan):** Contain only affected provider operations; preserve authentic event/intent evidence, repair durable audit and reconcile before retrying effects.
+- **Verification recipe (plan):** Use wrong-account/raw-signature/replayed callbacks, quota races and audit failure; assert durable safe acknowledgement, no unintended effect, actionable signal and a complete operation-to-recovery trace.
+
+| Requirement | Acceptance criteria | Decision | Implementation boundary | Independent evidence |
+|-------------|---------------------|----------|-------------------------|----------------------|
+| `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001` | `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001` | `DECISION::BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001` | `backend/src/integrations/**` (callback contract, verification primitive, budgets) and `backend/src/audit/**` (evidence binding, completion evaluator) | `backend/src/common/graph-api-provider-observability-acceptance.spec.ts`; D2 `backend/src/common/graph-api-provider-observability-policy-helper.spec.ts`; D3/D4 cases above |
+| `BP-BLUEPRINT-0413-001` | `BP-BLUEPRINT-0413-AC-001` | `DECISION::BP-BLUEPRINT-0413-001` | `backend/src/integrations/**` (callback contract, verification primitive, budgets) and `backend/src/audit/**` (evidence binding, completion evaluator) | `backend/src/common/graph-api-provider-observability-acceptance.spec.ts`; D2 `backend/src/common/graph-api-provider-observability-policy-helper.spec.ts`; D3/D4 cases above |
+| `BP-BLUEPRINT-0414-001` | `BP-BLUEPRINT-0414-AC-001` | `DECISION::BP-BLUEPRINT-0414-001` | `backend/src/integrations/**` (callback contract, verification primitive, budgets) and `backend/src/audit/**` (evidence binding, completion evaluator) | `backend/src/common/graph-api-provider-observability-acceptance.spec.ts`; D2 `backend/src/common/graph-api-provider-observability-policy-helper.spec.ts`; D3/D4 cases above |
+| `BP-BLUEPRINT-0415-001` | `BP-BLUEPRINT-0415-AC-001` | `DECISION::BP-BLUEPRINT-0415-001` | `backend/src/integrations/**` (callback contract, verification primitive, budgets) and `backend/src/audit/**` (evidence binding, completion evaluator) | `backend/src/common/graph-api-provider-observability-acceptance.spec.ts`; D2 `backend/src/common/graph-api-provider-observability-policy-helper.spec.ts`; D3/D4 cases above |
+
+**Detect, contain, reverse.**
+
+- **Detect.** `provider_callback_total` by outcome, acknowledgement latency, `reconciliation_age_seconds`, `abuse_budget_denied_total`, evidence-incomplete count at build time, canary scan.
+- **Contain.** Per-provider enabled flag in the signed profile (default off); disabling blocks new effects but keeps reconciliation; conservative per-origin cap if the quota store fails.
+- **Reverse.** Revert routes; receipts stay; counters expire; budget changes roll back as versioned configuration.
+
+### 3. Completion path
+
+| State | What makes it true for this feature |
+|-------|-------------------------------------|
+| IMPLEMENTED | Every D2 to D5 anchor in `features/anchors/BPB-API-PROVIDER-OBSERVABILITY.json` is written and the code has landed through short-lived `feature/55-*` branches into `dev` by pull request; D2 first, then D3, D4 and D5, each from current `dev`. |
+| VERIFIED | Every anchor passes in its canonical check on the exact tree: backend battery run then check (Docker daemon verified first), coverage gate 99/99/99/81, `tsc --noEmit`, lint, OpenAPI freshness, the semgrep ratchet, and the retained revert-fail-restore-pass mutation log for each guard named in the Success Criteria. |
+| CODE-CONVERGED | The frozen zero anchor plus two qualifying fresh-process exact repeats against the unchanged, content-addressed anchor are valid (MASTERPIECE_WORKFLOW); the sweep counter proves this state only. |
+| RELEASE-READY | Exact artifact bound to evidence (tree hash plus catalogue digest), fixtures for payment and non-payment callbacks green, fault-injection run green, budgets calibrated for a school behind one NAT (LB-34), telemetry configured per LB-26 with the Sentry canary test passed or `SENTRY_DSN` unset, runbooks present. |
+| PRODUCTION-COMPLETE | Reached with `BP-OPS-SIGNAL-001` in the first production release: signals healthy and canary-free through the observation window, no provider callback enabled in release 1, and every follow-up owned. A provider callback row reaches this state only in a later profile. |
+
+**Owned follow-ups and FIXED-NOT-LIVE.** Nothing here may be called FIXED-NOT-LIVE without a named owner action:
+
+- Telemetry configuration and canary test (LB-26): owner Milton Adina; Sentry stays unset until the canary passes.
+- Budget calibration (LB-33, LB-34) and receipt retention (LB-08): owner with counsel.
+- Fire-and-forget audit replacement (`BP-AUDIT-ATOMICITY-001`): audit features; FIXED-NOT-LIVE for any callback until closed.
+- ADR-007 acceptance for artifact binding: release-authority lane (TRUST-R1/R2).

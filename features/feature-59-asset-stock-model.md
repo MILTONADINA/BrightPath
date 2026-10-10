@@ -1,0 +1,733 @@
+# Feature: Asset and Stock Model
+
+**Feature ID:** 59
+**BrightPath feature:** BPB-ASSET-STOCK-MODEL
+**Branch pattern:** `feature/59-asset-stock-model`
+**Status:** Draft
+**Created:** 2026-10-09
+**Input:** Model assets and consumable stock as versioned policy, immutable transactions and derived balances, so identity, custody, carrying value, maintenance state and on-hand quantity can never be overwritten, double-counted or conflated across specialist classes.
+**Graph tasks:** PRODUCT-D1-BPB-ASSET-STOCK-MODEL (spec) · PRODUCT-D2..D5-BPB-ASSET-STOCK-MODEL (implementation)
+**Depends on:** [Feature 62 — Institution Model](feature-62-institution-model.md) (school-leaf organization scope); finance features for exact-money rules (`INV-MONEY-*`) and the private-file lifecycle for evidence; [Feature 58 — Asset and Stock Journeys](feature-58-asset-stock-journeys.md) consumes this model
+**Related:** PRODUCT_SPEC `BP-BLUEPRINT-0749-001` .. `BP-BLUEPRINT-0756-001`; candidate family `BP-ASSET-001`; BLUEPRINT.md section 26 (lines 7499-7572); PLATFORM_INVARIANTS_SPEC `INV-MONEY-002/003/009`, `INV-TRUTH-012/016`, `INV-TENANCY-001/002`; ADR-006; owner decisions LB-07-FINANCE, OWNER-FILE-001
+
+---
+
+## User Stories
+
+### US-59.1: Asset classes are enabled one at a time under their own policy
+**As a** school administrator or bursar configuring asset categories  
+**I want to** version category, accounting, unit, maintenance and safety policy per asset class and approve workflows per class  
+**So that** enabling office furniture never silently enables hazardous or clinical stock, and valuation always uses an approved policy version
+
+**Priority:** P1  
+**Independent test:** Enable the furniture class; try to use a hazardous/clinical class without its contract and see it stay disabled; change a depreciation rate on a category label and see valuation unchanged  
+**Acceptance scenarios:** see ### US-59.1 under Acceptance Criteria  
+**Requirements:** BP-BLUEPRINT-0749-001, BP-BLUEPRINT-0750-001, BP-BLUEPRINT-0756-001
+
+### US-59.2: Asset identity, custody and value are derived
+**As a** asset officer or storekeeper  
+**I want to** register an asset with a stable school-scoped identity, acquisition evidence and exact purchase money, and transfer custody separately from legal ownership  
+**So that** carrying value, location and holder come from transactions and cannot be overwritten, and a handover never changes who owns the asset
+
+**Priority:** P1  
+**Independent test:** Try to overwrite current_value and attach a public photo URL (both refused); transfer custody to another school and see ownership unchanged until a separate approved ownership transaction  
+**Acceptance scenarios:** see ### US-59.2 under Acceptance Criteria  
+**Requirements:** BP-BLUEPRINT-0751-001, BP-BLUEPRINT-0753-001
+
+### US-59.3: Maintenance completes only from inspected work
+**As a** maintenance lead and independent inspector  
+**I want to** record maintenance with the exact work order, performer, cost and inspection before an asset returns to service  
+**So that** a vendor timeout or an uninspected record can never mark a repair complete
+
+**Priority:** P1  
+**Independent test:** Post a maintenance completion with no acceptance evidence; the asset stays out of service and no completed state exists  
+**Acceptance scenarios:** see ### US-59.3 under Acceptance Criteria  
+**Requirements:** BP-BLUEPRINT-0752-001
+
+### US-59.4: Stock is a ledger of signed movements
+**As a** storekeeper  
+**I want to** record receipts, issues, returns, transfers, disposals, adjustments and reservations as signed movements and keep physical counts and variances apart from the ledger  
+**So that** on-hand, available, in-transit, quarantined and committed quantities are always derived and a count never overwrites history
+
+**Priority:** P1  
+**Independent test:** Receipt 10, reserve 4, release 2, issue 3 under one unit: on_hand 7, active reservations 2, available 5; replay each request and see one movement  
+**Acceptance scenarios:** see ### US-59.4 under Acceptance Criteria  
+**Requirements:** BP-BLUEPRINT-0754-001, BP-BLUEPRINT-0755-001
+
+---
+
+## Requirements
+
+### Functional Requirements
+
+- **FR-001** (BP-BLUEPRINT-0749-001): Asset and stock capabilities MUST be enabled per asset class. Enabling a class (for example ordinary furniture) MUST NOT enable hazardous, clinical, medical, laboratory or food stock; each specialist class MUST remain denied until its own accounting, safety, custody, expiry and access contract is supplied and approved.
+- **FR-002** (BP-BLUEPRINT-0750-001): Category, accounting, unit/currency, maintenance/inspection, data-classification and effective-window policy MUST be immutable versions. Depreciation method, rate and useful life MUST be read from the approved accounting-policy version in force on the valuation date; a mutable number on a category row (the current `asset_categories.depreciation_rate`) MUST NOT be a valuation input.
+- **FR-003** (BP-BLUEPRINT-0750-001): A category lacking a required unit, currency, maintenance/inspection rule, data class or effective window MUST deny the affected valuation or operation with a typed reason; the system MUST NOT fall back to a default rate, currency or unit.
+- **FR-004** (BP-BLUEPRINT-0751-001): An asset MUST have a stable school-scoped identity (asset code, barcode, serial) bound to acquisition evidence, exact purchase money and currency, warranty, and versioned condition, custody and location records; a conflicting identity MUST be refused and MUST NOT overwrite the historical asset.
+- **FR-005** (BP-BLUEPRINT-0751-001): Carrying value MUST be derived from immutable source transactions and the approved policy version; `assets.current_value` MUST NOT be writable by clients and a public `photo_url` MUST NOT exist - evidence is a private file referenced by id under the file lifecycle.
+- **FR-006** (BP-BLUEPRINT-0752-001): A maintenance completion MUST bind the exact asset and work-order version, the authorized performer, school-local and canonical instants, parts/meter findings, cost with currency and finance reference, the inspection result and the next-due rule. Missing or stale acceptance MUST prevent return to service, and correction MUST retain the original work and approval provenance.
+- **FR-007** (BP-BLUEPRINT-0753-001): Custody transfer between schools MUST be a distinct scoped handover with a release record and a receipt record over the exact source and destination references, the current base custody version, reservations and approvals; rejected, cancelled and indeterminate outcomes MUST stay explicit under replay.
+- **FR-008** (BP-BLUEPRINT-0753-001): Legal ownership MUST change only through a separately approved ownership transaction with its own acceptance and recovery; free-text location or physical handover MUST NOT change ownership.
+- **FR-009** (BP-BLUEPRINT-0754-001): On-hand and available stock MUST be projections of an append-only ledger of signed movements (receipt, return, issue, inbound/outbound transfer, disposal, authorized adjustment) and single-counted active reservations (hold, release, consumption) under one exact unit and sign convention; replays MUST retain one movement and each movement MUST keep its lot, serial, expiry, source, destination, approval, reason and time.
+- **FR-010** (BP-BLUEPRINT-0754-001): The movement identity MUST be a stable operation identity bound to a durable idempotency key; a free-text `reference` inside a 10-minute window (current `assets-stores-transaction.helper.ts`) MUST NOT be the dedup rule.
+- **FR-011** (BP-BLUEPRINT-0755-001): The ledger, reservations, physical counts, variance investigations and authorized corrections MUST be separate records. A physical count MUST NOT overwrite `current_stock`; on-hand, available, in-transit, quarantined and committed quantities MUST stay distinct through reservation consumption and exact-value correction.
+- **FR-012** (BP-BLUEPRINT-0755-001): Incompatible units MUST NOT be mixed in one balance; valuation currency and method MUST come from the exact policy and never be silently selected; medical, laboratory, food and hazardous stock lacking its safety/expiry/access contract MUST stay disabled.
+- **FR-013** (BP-BLUEPRINT-0756-001): Approval workflows MUST be declared per asset class (actors, statuses, separation of duties, offline semantics). The same custody/approval recipe MUST NOT be applied to medical stock and office furniture; declaration review MUST require each enabled class's exact safety, accounting and offline semantics.
+- **FR-014** (BP-BLUEPRINT-0749-001, BP-BLUEPRINT-0750-001, BP-BLUEPRINT-0751-001, BP-BLUEPRINT-0752-001, BP-BLUEPRINT-0753-001, BP-BLUEPRINT-0754-001, BP-BLUEPRINT-0755-001, BP-BLUEPRINT-0756-001): Every query and write MUST explicitly predicate tenant, school-leaf `organization_id` and the resource (asset, item, work order) because Prisma uses `service_role` and bypasses RLS (`INV-TENANCY-001/002`); group-root administrators MUST NOT gain operational access without a leaf grant.
+- **FR-015** (BP-BLUEPRINT-0750-001, BP-BLUEPRINT-0751-001, BP-BLUEPRINT-0752-001, BP-BLUEPRINT-0754-001, BP-BLUEPRINT-0755-001): All money MUST be exact decimal with an ISO-4217 currency code on the same row and MUST NOT be summed across currencies (`INV-MONEY-002/003/009`); quantities MUST carry an explicit unit; a missing figure MUST render as unknown, not zero (`INV-TRUTH-012`).
+
+---
+
+## Assumptions
+
+- The asset/stock family (`BP-ASSET-001`) is a full-scope proposal, not in the 141 pilot-template rows or list A of `FIRST_SCHOOL_PORTAL_V1`; this model is specified now and built behind a disabled profile row.
+- No accounting policy, depreciation method, currency, procurement rule or hazardous-material rule is assumed; every such value is supplied by the school or regulator and versioned (LB-07-FINANCE, specialist contracts).
+- Evidence files (receipts, photos, inspection reports) use the private file lifecycle; OWNER-FILE-001 disables it in release 1, so evidence is a typed reference field until files ship.
+- Barcode, RFID and scanner hardware availability is a profile input (see [Feature 58](feature-58-asset-stock-journeys.md) 0763); a scan is an identity hint only, never custody proof.
+- Existing tables `assets`, `asset_categories`, `inventory_items`, `maintenance_requests` and the raw-SQL `store_items`/`store_transactions` hold live data; migrations are expand/contract and keep old columns read-only until cutover.
+
+---
+
+## Edge Cases
+
+- Two assets with the same barcode in one school: the second registration is refused with a conflict that names the first asset id, not merged.
+- Same barcode in two schools of one group: allowed (identity is school-scoped); a cross-school lookup by barcode returns only the caller's leaf.
+- A category has no effective accounting policy on the valuation date: valuation returns `POLICY_MISSING` and the register shows "unknown", not 0.
+- Receipt in kilograms against an item defined in litres: refused, no implicit conversion.
+- Stock issue would take on-hand below zero: refused; no negative balance is ever stored.
+- Reservation released twice by a retry: one release movement, available quantity increased once.
+- Physical count 12 against ledger 10: a variance record of +2 is opened for investigation; on-hand stays 10 until an authorized correction is appended.
+- Maintenance vendor timeout after the work was done: state remains `IN_PROGRESS` pending acceptance; nothing says completed.
+- An asset is transferred while a maintenance order is open: the transfer is refused or the order is carried with its provenance; it is never silently dropped.
+- Disposed asset appears in a register query: it stays listed with state `DISPOSED`, not hidden.
+
+---
+
+## Success Criteria
+
+- **SC-001**: All 8 acceptance-criterion entries have anchors for D1..D5 (40 anchor rows); every Gherkin scenario passes.
+- **SC-002**: The worked stock example (receipt 10, reserve 4, release 2, issue 3) yields on_hand 7, active reservations 2, available 5 under replay and concurrency tests.
+- **SC-003**: No API accepts a client-written `current_value`, `current_stock` or `photo_url`; contract test asserts the DTOs reject them.
+- **SC-004**: No completed-maintenance or returned-to-service state exists without a stored inspection acceptance (database constraint plus negative test).
+- **SC-005**: No cross-currency sum or mixed-unit balance is produced by any report or projection in the test corpus.
+
+---
+
+## Data Ownership & Isolation
+
+| Rule | Requirement |
+|------|-------------|
+| **Scope** | Tenant + owning school-leaf `organization_id` + asset/item id on every read and write. Asset identity (code, barcode, serial) is unique within a school leaf, not across the tenant. |
+| **Custody vs ownership** | Custody operations need the custody capability at both source and destination leaves; ownership transfer needs the separate ownership capability and an independent approver. A group-root admin without a leaf grant can do neither. |
+| **Class capability** | Each asset class has its own operation set; specialist classes (medical, laboratory, food, hazardous) need their specialist grant in addition. |
+| **Separation of duties** | The performer of maintenance cannot be the accepting inspector; the author of a disposal or adjustment cannot be its approver (class policy decides which pairs apply). |
+| **Direct object references** | Wrong-school or wrong-tenant ids answer `404` (not `403`); stale custody versions answer `409`. |
+| **Quarantined stock** | Quarantined quantities are readable only to roles holding the safety-hold capability. |
+| **Denial logging** | Operation id, denial class and hashed resource reference only. |
+
+---
+
+## Key Entities
+
+- **Asset category / policy version**: versioned category with unit/currency, maintenance, data-class and effective window, referencing an accounting-policy version.
+- **Accounting-policy version**: depreciation method, rate, life, rounding, currency; supplied by the school.
+- **Asset**: stable school-scoped identity with versions of condition, custody and location.
+- **Acquisition record**: transaction and evidence reference with exact purchase money and currency, warranty.
+- **Custody event**: append-only release/receipt/assignment/return record with base version.
+- **Ownership transaction**: separately approved legal ownership change.
+- **Work order / inspection / acceptance**: maintenance chain with performer, parts, cost, findings and independent acceptance.
+- **Stock item (catalog version)**: unit, class, lot/serial/expiry policy.
+- **Stock movement**: signed, append-only ledger row; **Reservation**: hold/release/consumption; **Physical count**, **Variance**, **Correction**.
+
+---
+
+## API Requirements
+
+Existing routes (`backend/src/assets`, `backend/src/maintenance`) are kept where compatible: `GET|POST|PATCH|DELETE /assets/categories`, `GET|POST|PATCH|DELETE /assets`, `POST /assets/:id/assign`, `POST /assets/:id/unassign`, `POST /assets/transfer`, `GET /assets/stores/items`, `GET|POST /assets/stores/transactions`, `GET|PATCH /assets/stores/requisitions`, `GET|POST|PATCH /maintenance/requests`. New operations are proposed (ids assigned by LB-09). Lists: `limit <= 100`, cursor. Mutations: `Idempotency-Key` + body `intent_id`. Rate limits: standard write throttle; scan-driven reads have a separate class.
+
+| Method | Path | Purpose | Notes / errors |
+|--------|------|---------|----------------|
+| `POST` | `/assets/categories/:id/policy-versions` | publish an immutable category policy version | body requires unit, currency, maintenance, data class, effective window, accounting-policy ref; `400`, `409` overlap, `422 POLICY_INCOMPLETE` |
+| `GET` | `/assets/:id/valuation?asOf=` | derived carrying value | `{ amount, currency, policyVersion, sources[] }` or `{ status: 'POLICY_MISSING' }`; never writable |
+| `GET` | `/assets/:id/custody-history` | append-only custody and location versions | page `<=100` |
+| `POST` | `/assets/custody-handovers` | release/receipt handover (distinct from ownership) | `{ intent_id, assetId, baseCustodyVersion, source, destination, reservationId? }`; `201`, `409 STALE_CUSTODY`, `422` |
+| `POST` | `/assets/ownership-transfers` | separately approved legal ownership change | requires independent approver; `403`, `409`, `422` |
+| `POST` | `/maintenance/work-orders/:id/completion` | complete only with inspection acceptance | `{ intent_id, workOrderVersion, performerRef, cost: { amount, currency }, financeRef, inspectionRef, nextDueRule }`; `422 ACCEPTANCE_MISSING` |
+| `POST` | `/assets/stores/movements` | append a signed movement | `{ intent_id, itemId, type, quantity, unit, lot?, serial?, expiry?, source?, destination?, reason }`; `409`, `422 UNIT_MISMATCH`, `422 NEGATIVE_STOCK` |
+| `POST` | `/assets/stores/reservations` | hold / release / consume | idempotent; counts once |
+| `GET` | `/assets/stores/items/:id/balance` | derived on-hand/available/in-transit/quarantined/committed | quantities with unit |
+| `POST` | `/assets/stores/counts` | record a physical count | opens a variance, never changes on-hand |
+| `POST` | `/assets/stores/variances/:id/corrections` | authorized correction movement | independent approver |
+
+DTO rules: class-validator on every body; unknown fields stripped and rejected (`current_value`, `current_stock`, `photo_url`, `tenant_id` are not accepted); decimals as strings; currency codes canonical ISO-4217 at ingress (`INV-MONEY-006`).
+
+---
+
+## Screen Requirements
+
+Portal (MUI v7): inventory/asset pages under `apps/portal/src/pages/inventory/*` and finance procurement views; asset-room mobile use is a native-app concern (Flutter, Material 3) and is not part of this model feature.
+
+- **Asset register**: paginated table with state chips including `DISPOSED`/`MISSING`, completeness banner ("N rows of M"), valuation column showing "Unknown - policy missing" when no policy applies; filter by class and school; no totals across currencies.
+- **Asset detail**: custody timeline, valuation sources, evidence references (private files by id), maintenance chain, "Transfer custody" and "Request ownership transfer" as separate actions.
+- **Stock item detail**: derived balance card (on-hand, available, in-transit, quarantined, committed with unit), movement ledger, reservations, counts and variances as separate tabs; "Record count" never edits the balance.
+- **States**: loading skeleton; empty ("No assets registered"); error alert with retry; denied ("This class is not enabled for your school"); online-only banner (no offline queue in the portal, LB-18). Accessibility: WCAG 2.2 AA; numbers with units read by screen reader.
+
+---
+
+## Data Model Requirements
+
+New tables (RLS on; `tenant_id` + school-leaf `organization_id` on each; money = `numeric(18,4)` + `currency char(3)`; quantities = `numeric(18,6)` + `unit`):
+
+| Table | Purpose and key constraints |
+|-------|------------------------------|
+| `asset_class_policy_versions` | category/accounting/unit/maintenance/safety policy; `unique(tenant_id, organization_id, class_code, version_no)`; immutable; `effective_from < effective_to`, no overlap per class |
+| `accounting_policy_versions` | method, rate, life, rounding, currency; referenced by class policy; immutable |
+| `asset_identities` | school-scoped `asset_code`, `barcode`, `serial`; `unique(organization_id, asset_code)`, `unique(organization_id, barcode)` |
+| `asset_acquisitions` | acquisition transaction ref, `purchase_amount`, `currency`, warranty, evidence file id |
+| `asset_custody_events` | append-only; `base_version`, `event_type`, holder, location, release/receipt ids, `unique(asset_id, version_no)` |
+| `asset_ownership_transactions` | separately approved; approver != requester constraint |
+| `maintenance_work_orders`, `maintenance_inspections`, `maintenance_acceptances` | work order version, performer, cost, findings, independent acceptance; check: `completed` requires an acceptance row |
+| `stock_items` (catalog versions) | class, unit, lot/serial/expiry policy |
+| `stock_movements` | append-only signed ledger; `unique(tenant_id, intent_id)`; `quantity <> 0`; unit equals item unit; lot/serial/expiry columns |
+| `stock_reservations` | hold/release/consumption states; counted once |
+| `stock_counts`, `stock_variances`, `stock_corrections` | separate records; correction requires approver |
+
+Existing tables: `assets.current_value`, `assets.photo_url`, `assets.location`, `assets.assigned_to` and `asset_categories.depreciation_rate` become read-only legacy columns and are removed in the contract step; `inventory_items.current_stock` and `store_items.current_quantity` become projections (materialised from the ledger) with a reconciliation job. `maintenance_requests` gains `organization_id` and links to work orders. Backfill creates one opening movement per item with reason `OPENING_BALANCE` and an acquisition record per asset from `purchase_*` columns; every migration has a reverse script; no cross-currency conversion in backfill.
+
+---
+
+## Security, Privacy & Offline
+
+- **Threats**: IDOR across schools via asset/item ids; barcode reuse to hijack identity; double allocation by concurrent assign/transfer; overwriting value or stock to hide loss (fraud); public photo URLs leaking asset locations; forged maintenance completion; specialist stock treated like furniture (safety harm); floating-point or mixed-currency totals.
+- **PII classes**: assignee/staff references and locations (low); invoices and supplier details (business-confidential); no learner data. Hazardous/clinical stock data may carry safety-sensitive handling data (restricted class).
+- **Audit events** (atomic with the mutation): `asset.registered`, `asset.custody.released|received`, `asset.ownership.approved`, `maintenance.completed|rejected`, `stock.movement.appended`, `stock.reservation.changed`, `stock.count.recorded`, `stock.variance.corrected`, `asset.valuation.denied`.
+- **Offline**: online-only for the portal. Native scanning of assets/stock is a separate admitted offline operation (see Feature 58 0765); this model only defines the revalidation tuple (principal, tenant, school, asset/item, base version).
+- **Signals**: `stock_equation_mismatch`, `unit_policy_missing`, `ownership_transition_denied`. Recovery (source): freeze affected movements, reconcile counts and reservation history, quarantine unsafe stock and append an authorized variance correction.
+
+---
+
+## Non-Functional Requirements
+
+| Area | Requirement |
+|------|-------------|
+| **Performance (p95)** | Movement append under 250 ms; balance read under 150 ms (indexed projection); register page (100 rows) under 500 ms; valuation read under 300 ms. |
+| **Data budget** | Register page under 40 KB gzipped; stock balance card under 5 KB. |
+| **Scale** | Per school: up to 20,000 asset rows and 5,000 stock items with 500,000 movements; per-item row lock serialises movements (as today, `FOR UPDATE`); no table scan for balance (projection maintained transactionally). |
+| **Availability / RPO / RTO** | Ledger writes are transactional: RPO 0 for acknowledged movements. Projection rebuild from the ledger completes within the profile recovery window. |
+| **Localisation** | Units and currencies per school; local number formats; school-local time for work and counts. |
+| **Accessibility** | WCAG 2.2 AA; units and signs read aloud. |
+| **Retention** | Ledger, custody, valuation and disposal records are retained per the school's accounting/audit retention; no hard delete of a movement. |
+
+---
+
+## Observability & Operations
+
+- **Logs**: structured, redacted: operation id, asset/item id hashes, versions, outcomes; never supplier contact details or free text.
+- **Metrics**: `stock_equation_mismatch_total`, `stock_negative_attempt_total`, `asset_custody_conflict_total`, `maintenance_acceptance_missing_total`, `asset_policy_missing_total`, `projection_rebuild_seconds`.
+- **Alerts / SLO**: page on any `stock_equation_mismatch` (projection != ledger sum); alert on `custody_ack_age` beyond the profile window; 99.5 percent of movement appends succeed or return a typed refusal.
+- **Audit**: events above, searchable.
+- **Runbook**: "Stock projection mismatch": freeze movements for the item, replay the ledger, compare, append a correction; "Barcode conflict".
+- **Support tooling**: read-only ledger and custody viewer for administrators; no operator access to school asset data by default.
+
+---
+
+## Failure Modes & Recovery
+
+| Failure | Detection | User-visible behaviour | Recovery |
+|---------|-----------|------------------------|----------|
+| Duplicate movement request | `unique(intent_id)` | Original movement returned | None |
+| Lost response after movement commit | Retry finds movement | Same result | None |
+| Concurrent assign/transfer of one asset | Base-version compare-and-set | Loser gets `409 STALE_CUSTODY` | Reload and retry |
+| Receiver loses acknowledgement | Handover pending age | Handover shows "awaiting receipt" | Reconcile same handover id; no second allocation |
+| Projection drifts from ledger | Reconciliation job | Item flagged "recalculating" | Rebuild from ledger |
+| Vendor timeout in maintenance | No acceptance row | Order `IN_PROGRESS` | Inspector accepts or rejects later |
+| Policy missing at valuation | `POLICY_MISSING` | "Unknown" displayed | Publish the policy version |
+| Revoked access mid-flow | Scope check | `403`/`404`, draft preserved | Reassign |
+| Partial write | Single transaction | Full rollback | Retry |
+
+---
+
+## Rollout, Migration & Feature Flags
+
+- **Release-profile gating**: asset/stock operations are absent from `FIRST_SCHOOL_PORTAL_V1`; enabled per class by a later signed profile. Existing `/assets` and `/maintenance` routes stay denied by `ReleaseAdmissionGuard` in production.
+- **Migration order**: (1) add policy/identity/ledger tables; (2) backfill opening balances and acquisition records in batches; (3) dual-write movements and legacy columns; (4) switch reads to projections; (5) make legacy columns read-only then drop. Each step reversible until (5).
+- **Import**: spreadsheet/CSV import of existing registers is a later feature (files disabled in release 1); until then entry is typed.
+- **Flag / kill-switch**: profile row per asset class; hazardous/clinical classes have no row until their contract exists.
+- **Rollback**: switch reads back to legacy columns (kept in sync until step 5); the ledger is never deleted.
+
+---
+
+## Dependencies, Risks & Open Questions
+
+| Risk | Mitigation |
+|------|------------|
+| Specialist classes (medical, food, hazardous) need domain safety rules nobody has supplied | Keep disabled; require named contract; escalate to owner |
+| Backfill of historic `current_stock` hides past errors | Opening-balance movement is labelled; variance review before cutover |
+| Free-text `reference` dedup relied on by storekeepers | Provide generated `intent_id`; keep reference as a note |
+| Overlap with finance asset/valuation features | Valuation reads the finance policy; this feature does not post journals |
+| Large `finance` write-path set in the graph | D3/D4 tests are chosen from assets/maintenance specs; finance procurement specs only for commitment ACs (Feature 58) |
+
+**Upstream**: Feature 62 (leaf scope), file lifecycle, finance policy rows. **Downstream**: Feature 58 journeys.
+
+**Open questions**
+1. Which accounting-policy fields does the school's auditor require (method list, rounding)? - owner/bursar via LB-07-FINANCE, before D2.
+2. Is legal ownership ever held by a group root rather than a leaf? - owner topology decision (LB-04, ADR-006).
+3. Which specialist classes are in scope for a future profile? - owner decision; none assumed.
+4. Do we keep `store_items` as a separate table or merge into the stock catalog? - engineering lead (design review before the first migration).
+
+---
+
+## Testing Strategy & Quality Gates
+
+Anchor mix for this feature: JEST-CASE x32, SPEC-CASE x8.
+
+| Layer | Plan for this feature |
+|---|---|
+| Unit (Jest, mocked Prisma) | Policy helper (`graph-asset-stock-model-policy-helper.spec.ts`): class enablement, valuation policy resolution (`POLICY_MISSING`), stock equation (on-hand, available, in-transit, quarantined, committed), maintenance acceptance rule, custody-vs-ownership separation. Services (`assets.service`, `assets-stores.service`, `maintenance-requests.service`) with mocked Prisma. |
+| Integration (real PostgreSQL via the canonical Docker battery) | Real PostgreSQL: append-only triggers on ledger, custody and valuation inputs; `unique(tenant_id, intent_id)`; per-item `FOR UPDATE` serialisation under 50 concurrent movements; CHECK that `completed` needs an acceptance row; projection equals ledger sum after random sequences; RLS on every new table. |
+| Contract (OpenAPI + generated TypeScript/Dart clients) | OpenAPI for policy-version, valuation, custody-handover, ownership, completion, movement, reservation, count and correction operations; DTOs reject `current_value`, `current_stock`, `photo_url`, `tenant_id`; both client projections regenerated. |
+| End-to-end (Playwright, portal) | Playwright (portal): register shows "Unknown - policy missing" and completeness banner; custody transfer and ownership request are separate actions; stock detail records a count without changing on-hand. |
+| Device (Flutter integration_test) | Not in this feature (native scanning belongs to Feature 58 / native features). |
+| Load / performance (k6) | k6: 100 movements/second across 1,000 items for 5 minutes: p95 under 250 ms, zero equation mismatches, no negative balance. |
+
+**Security and isolation negative cases (each is a required test):**
+
+- Cross-school and cross-tenant asset/item ids answer `404` on every route.
+- Reused barcode/serial across schools in one group does not leak or collide.
+- Group-root admin without leaf grant cannot move custody or stock.
+- Maintenance performer cannot accept their own work; disposal author cannot approve.
+- Specialist class operations are denied without their grant.
+- Client-written valuation/stock/photo fields are rejected.
+
+**Mutation proofs (revert, watch fail, restore, watch pass):**
+
+- Allow `current_value` writes and watch the 0751 anchor fail; remove.
+- Let a count overwrite on-hand and watch the 0755 anchor fail; restore.
+- Subtract the reservation twice in the projection and watch the 0754 example fail; restore.
+- Drop the acceptance CHECK and watch the 0752 anchor fail; restore.
+
+Standard gates for every task of this feature: `docker info` first (a dead daemon makes a run exit 0 with an empty log), then `node scripts/canonical-backend-verification.mjs run` followed immediately by `check`; coverage gate 99/99/99/81 (lines/statements/functions/branches); `bash scripts/ci-local-gates.sh` including the `tsc` gate (ts-jest is transpile-only); god-file caps (backend services <= 200 lines, controllers <= 150, portal source <= 300, Flutter lib <= 200; specs exempt, extract `-helper.ts` files instead); `backend/openapi.json` freshness (`cd backend && npm run swagger:export`) and regenerated TypeScript/Dart projections; semgrep invariants ratchet (`scripts/semgrep-invariants-ratchet.sh`, finding count may not exceed `.semgrep-baseline`); portal `pnpm --filter @brightpath/portal test`; Flutter `flutter test` with `FLUTTER_SUPPRESS_ANALYTICS=true`. Every guard is proven by a mutation proof (revert the guard, watch the anchor fail, restore, watch it pass) and recorded in `scripts/masterpiece/state.json` with the clause id (`spec_clauses`).
+
+---
+
+## DevSecOps & Supply Chain
+
+**STRIDE per operation group**
+
+| Threat | Scenario | Control |
+|---|---|---|
+| Spoofing | A user claims to be the receiving principal of a handover | Receiver identity from session; receipt bound to the handover id |
+| Tampering | Overwriting value or stock to hide loss | Append-only ledger/custody; derived projections; audit events |
+| Repudiation | Storekeeper denies an issue | Atomic audit with intent id and actor |
+| Information disclosure | Asset locations or photos exposed; wrong-school reads | Private evidence only; leaf predicates; no public URL |
+| Denial of service | Scan floods or huge ledger reads | Page <= 100; scan throttle class; indexed projections |
+| Elevation of privilege | Group-root or clerk approves own disposal; furniture grant used on hazardous stock | Separation of duties; per-class grants; leaf grant required |
+
+**OWASP API Top 10 / ASVS mapping**
+
+- API1 BOLA: asset/item ids scoped by tenant + leaf.
+- API3 Property level: DTO whitelist; no client-controlled value/stock.
+- API4 Resource consumption: page limits, ledger paging.
+- API6 Sensitive flows: disposal, ownership transfer and corrections need independent approval and idempotency.
+
+- OWASP API Top 10 mapping for this feature is given per row; ASVS V4 (access control), V5 (validation), V7 (error handling and logging) and V13 (API) are the controlling chapters.
+
+**SAST / DAST / semgrep:** Semgrep rules: raw SQL on `store_*`/`stock_*` tables must include the tenant predicate (`storeWriteScopeSql` pattern); no `UPDATE ... SET current_stock/current_quantity` outside the projection job. Baseline must not grow.
+
+**Secrets:** None. Barcode/RFID scanner credentials, if any, belong to the device/provider lane and never enter ledger payloads.
+
+**Dependencies and SBOM:** No new runtime dependency planned. A barcode library for the native app needs licence/CVE review and lockfile pin in its own feature.
+
+**Least privilege:** `service_role` queries carry explicit tenant + leaf + resource predicates; raw SQL parameterised (existing `Prisma.sql` pattern); no `anon` grants.
+
+---
+
+## Code Quality & Consistency
+
+**Layering.** controller (`assets*.controller.ts`, `maintenance-*.controller.ts`) -> service (`assets.service.ts`, `assets-stores.service.ts`) -> helpers (`assets-stores-transaction.helper.ts`, `assets-assignment-cas.helper.ts`, `assets-transfer-execution.helper.ts`, new `stock-equation.helper.ts`, `asset-valuation.helper.ts`).
+
+**Reuse (named modules).**
+
+- `assets-stores-scope.helper.ts` (`storeWriteScopeSql`) for leaf predicates
+- `assets-assignment-cas.helper.ts` compare-and-set pattern (extend to base custody version)
+- `assets-transfer-batch.helper.ts`/`assets-transfer-execution.helper.ts` for transfers
+- `asset-fk-guard.ts` for FK/tenant validation
+- `maintenance-request-update.helper.ts`
+- portal `InventoryManagement.tsx`
+
+**Naming and errors.** Registered error codes (`CLASS_NOT_ENABLED`, `POLICY_MISSING`, `UNIT_MISMATCH`, `NEGATIVE_STOCK`, `STALE_CUSTODY`, `ACCEPTANCE_MISSING`); ledger terms (receipt, issue, return, adjustment, hold, release, consume) used exactly; money fields end `_amount` with `_currency`.
+
+**File-size caps.** Services <= 200 lines, controllers <= 150: `assets.service.ts` and `assets-stores.service.ts` must not grow; add helper files.
+
+**Generated code.** Prisma client, OpenAPI and projections via pinned scripts only.
+
+**Sibling consistency.** Share the ledger/idempotency pattern with Feature 58 and the finance features; align role names with RBAC.md capabilities.
+
+---
+
+## UX Content, Design System & Accessibility
+
+**Design system.** MUI v7 `Table`, `Chip`, `Tabs`, `Dialog`, `Alert`, `sx`/`styled`; no Tailwind; money and quantity components always render the unit.
+
+**Information architecture.** Assets (Register, Detail with Custody / Maintenance / Valuation tabs), Stock (Items, Movements, Reservations, Counts & Variances). Ownership transfer sits under the asset's overflow menu, separate from Transfer custody.
+
+**Copy and microcopy (plain language, say what to do).**
+
+| Situation | Text |
+|---|---|
+| Policy missing | Value unknown - no approved accounting policy applies on this date. |
+| Class not enabled | This kind of asset or stock is not enabled for your school. |
+| Stale custody | This asset changed hands while you were working. Reload to see the latest. |
+| Negative stock | There is not enough stock for this issue. Check the balance and try again. |
+| Count variance | The count differs from the ledger by +2. A variance review has been opened; the balance is unchanged. |
+
+**Localisation / RTL readiness.** Units and currencies per school; local number formats; school-local time; strings externalised; logical properties for RTL readiness.
+
+**Responsive and low-bandwidth.** Pages <= 40 KB gzipped; server paging; no photos in lists; works on constrained networks.
+
+**WCAG 2.2 AA checks and how they are tested.**
+
+| Check | How tested |
+|---|---|
+| Quantities announced with unit and sign | Axe + manual screen reader pass |
+| Keyboard: tables, tabs and dialogs | Vitest + testing-library; Playwright |
+| State chips have text | Axe |
+| Contrast >= 4.5:1 | Axe color-contrast |
+| Error summaries focus management on movement form | testing-library focus test |
+
+---
+
+## Compliance & Data Governance
+
+**Data classes and minimisation.**
+
+| Class | Examples in this feature | Minimisation rule |
+|---|---|---|
+| Business records | asset register, valuation, movements | Retained per accounting/audit schedule |
+| Staff references | assignee, performer, approver ids | Ids only in logs; names via directory |
+| Supplier data | names, tax ids on acquisitions | Business confidential; minimal fields |
+| Restricted safety data | hazardous/clinical stock handling | Only when a specialist class is enabled |
+
+**Lawful basis and consent.** School as controller for its records; supplier personal data (contact persons) on a business-contract basis; no learner data.
+
+**Retention and deletion.** Ledger, custody, valuation and disposal records are retained per the school's accounting/audit retention (LB-07-FINANCE, LB-08); no deletion of movements; erasure of staff references by pseudonymisation only.
+
+**Subject access / export.** Staff access/correction via school HR process; ledger entries are corrected by forward corrections, not edits.
+
+**Cross-border transfer.** Hosting region per LB-28; no provider receives asset data in this feature.
+
+**Processors.** Hosting only (Vercel, Supabase).
+
+**Audit trail.** Atomic audit events listed in Security.
+
+All values that need a legal or policy decision are tracked in owner decision LB-08 (legal matrix) and are not invented here.
+
+---
+
+## Documentation & Support
+
+- Swagger for every new operation, including error codes and the worked stock example.
+- Storekeeper guide: movements, reservations, counts and variances (what counts do and do not change).
+- Asset officer guide: registering assets, custody handover vs ownership transfer.
+- Accountant guide: policy versions and why value is shown as unknown when a policy is missing.
+- Runbook: stock projection mismatch, barcode conflict.
+- Release notes; route classification and RBAC capability list updated; support route: school administrator, then platform support without content access.
+
+---
+
+## Blueprint Reconciliation
+
+BLUEPRINT.md chapter 26 ("Asset Management", lines 7499-7572) is explicitly the nonterminal `BP-ASSET-001` candidate family: its field sketches are "domain-discovery input, not an approved migration". Candidates BP-CAND-0749..0756 reconcile it as `ACCEPTED` future specifications; profile cells `BP_GLOBAL_AC_001..012` remain `PENDING` for all eight rows.
+
+| Requirement | Kind | Candidate(s) | BLUEPRINT.md source | Disposition |
+|---|---|---|---|---|
+| `BP-BLUEPRINT-0749-001` | control prerequisite | BP-CAND-0749 | L7499 26.1 Overview | DECISION::BP-BLUEPRINT-0749-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0750-001` | control prerequisite | BP-CAND-0750 | L7512 asset_categories | DECISION::BP-BLUEPRINT-0750-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0751-001` | control prerequisite | BP-CAND-0751 | L7520 assets | DECISION::BP-BLUEPRINT-0751-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0752-001` | atomic requirement | BP-CAND-0752 | L7531 asset_maintenance | DECISION::BP-BLUEPRINT-0752-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0753-001` | atomic requirement | BP-CAND-0753 | L7539 asset_transfers | DECISION::BP-BLUEPRINT-0753-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0754-001` | control prerequisite | BP-CAND-0754 | L7551 inventory_items | DECISION::BP-BLUEPRINT-0754-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0755-001` | control prerequisite | BP-CAND-0755 | L7561 inventory_items | DECISION::BP-BLUEPRINT-0755-001 / APPROVED_REQUIREMENT (future specification) |
+| `BP-BLUEPRINT-0756-001` | control prerequisite | BP-CAND-0756 | L7572 26.3 Workflows | DECISION::BP-BLUEPRINT-0756-001 / APPROVED_REQUIREMENT (future specification) |
+
+**Contradictions and resolutions**
+
+| # | Blueprint statement | Contradicts | Resolution |
+|---|---------------------|-------------|------------|
+| 1 | Carrying value derives from immutable transactions (line 7520). | `assets.current_value` is a writable column. | Resolved by this feature: derived valuation; column becomes legacy read-only. |
+| 2 | Evidence follows the private file lifecycle; no public photo URL. | `assets.photo_url` and `store_*` evidence fields. | Resolved: reference by file id; until files ship, evidence is a typed reference. OPEN part: file lifecycle disabled by OWNER-FILE-001. |
+| 3 | Depreciation comes from the approved accounting policy (line 7512). | `asset_categories.depreciation_rate` mutable number. | Resolved by policy versions. |
+| 4 | Movement ledger with stable operation identity (line 7551). | Stock helper uses free-text `reference` + 10-minute window. | Resolved: durable `intent_id` unique key. |
+| 5 | Specialist classes are separately required (line 7499 note). | None; consistent with PRODUCT_SPEC. | Kept. |
+| 6 | Asset family exists in full-scope proposal. | Release profile: no asset rows in list A. | Resolved by scope: disabled in V1. |
+| 7 | Blueprint sketches use unspecified money columns. | `INV-MONEY-*` demands currency on every money row. | Resolved: `numeric(18,4)` + ISO currency. OPEN: whether sub-unit currencies need integer minor units - decision id LB-07-FINANCE. |
+
+---
+
+## Acceptance Criteria (Gherkin)
+
+### US-59.1 — Asset classes are enabled one at a time under their own policy
+
+#### Scenario: Furniture can be enabled without enabling hazardous or clinical stock
+*Acceptance criteria:* BP-BLUEPRINT-0749-AC-001
+
+*   **Given** the ordinary-furniture asset class is enabled with its approved policy
+*   **And** no specialist safety, custody or access contract exists for hazardous or clinical stock
+*   **When** an administrator enables furniture assets
+*   **And** the same administrator then tries to enable the hazardous or clinical class, and a user tries to register or move hazardous/clinical stock
+*   **Then** furniture operations succeed under their own contract
+*   **And** enabling the specialist class and every hazardous or clinical operation are denied with a typed `CLASS_NOT_ENABLED` reason until that class's own accounting, safety, custody and access contract is supplied and approved
+*   **And** specialist accounting, safety, custody and access contracts remain separately required
+
+#### Scenario: Valuation uses approved policy versions, not a category label
+*Acceptance criteria:* BP-BLUEPRINT-0750-AC-001
+
+*   **Given** a category with an approved accounting-policy version effective on the valuation date
+*   **And** a second category lacking unit, currency, maintenance or effective-window policy
+*   **When** someone changes a depreciation rate directly on the category label
+*   **And** valuation is requested for assets of both categories
+*   **Then** the label change does not alter valuation
+*   **And** valuation uses the approved version's method, rate and life and immutable source transactions
+*   **And** the incomplete category denies the affected valuation or operation and shows "unknown"
+
+#### Scenario: Approval recipe is declared per asset class
+*Acceptance criteria:* BP-BLUEPRINT-0756-AC-001
+
+*   **Given** office furniture with a simple custody approval recipe
+*   **And** medical stock with different safety, accounting and offline semantics
+*   **When** the furniture recipe is applied to medical stock
+*   **And** a class declaration is submitted for review
+*   **Then** the generic reuse is rejected
+*   **And** review requires each enabled class's exact safety, accounting and offline semantics
+
+---
+
+### US-59.2 — Asset identity, custody and value are derived
+
+#### Scenario: Value and evidence cannot be overwritten
+*Acceptance criteria:* BP-BLUEPRINT-0751-AC-001
+
+*   **Given** a registered asset with stable school-scoped identity, acquisition evidence and exact purchase money and currency
+*   **When** a client writes `current_value` or attaches a public photo URL
+*   **And** a second registration reuses the barcode with different acquisition data
+*   **Then** both writes are refused
+*   **And** carrying value remains derived from transactions and evidence stays a private file reference
+*   **And** the conflicting identity is refused and the historical asset is unchanged
+
+#### Scenario: Custody handover never changes legal ownership
+*Acceptance criteria:* BP-BLUEPRINT-0753-AC-001
+
+*   **Given** an asset owned by school A held in custody by school A
+*   **And** a destination school B with an authorized receiving principal
+*   **When** custody is transferred to school B without an ownership transaction
+*   **And** the handover is replayed, rejected, cancelled or left indeterminate
+*   **Then** a distinct scoped handover and receipt exist with the exact base custody version
+*   **And** legal ownership is unchanged until a separately approved ownership transaction is accepted
+*   **And** rejected, cancelled and indeterminate outcomes stay explicit under replay
+
+---
+
+### US-59.3 — Maintenance completes only from inspected work
+
+#### Scenario: Maintenance completes only with current acceptance evidence
+*Acceptance criteria:* BP-BLUEPRINT-0752-AC-001
+
+*   **Given** an open work order for an asset that is out of service
+*   **And** a vendor timeout or an uninspected maintenance record
+*   **When** the completion is posted without current acceptance evidence
+*   **And** a complete record is later posted with acceptance by an independent inspector
+*   **Then** no completed repair or return-to-service state is created for the first
+*   **And** the second binds asset and work-order version, performer, instants, parts/meter findings, cost/currency/finance reference, inspection and next-due rule
+*   **And** a correction retains the original work and approval provenance
+
+---
+
+### US-59.4 — Stock is a ledger of signed movements
+
+#### Scenario: On-hand and available stock derive from signed movements
+*Acceptance criteria:* BP-BLUEPRINT-0754-AC-001
+
+*   **Given** an item with one exact unit of measure and zero stock
+*   **When** receipt 10, reserve 4, release 2 and issue 3 are recorded under that exact unit and sign convention, then every request is replayed
+*   **Then** on_hand is 7, active reservations are 2 and available is 5
+*   **And** the reservation is not subtracted twice and the release is not added twice
+*   **And** replays retain one movement with lot/serial/expiry, source/destination, approval, reason and time
+
+*   **Given** the same item after that sequence
+*   **When** a return, an inbound and an outbound transfer, a disposal, an authorized adjustment and a hold, release and consumption are each recorded in a separate run, with each request replayed
+*   **Then** each run keeps one signed movement under the same unit and sign convention
+*   **And** the resulting on_hand, active reservations and available equal the signed sum of the retained movements, with each active reservation counted once
+
+#### Scenario: Counts and variances never overwrite the ledger
+*Acceptance criteria:* BP-BLUEPRINT-0755-AC-001
+
+*   **Given** a ledger balance of 10 and a physical count of 12
+*   **And** a medical or food item without its safety and expiry contract
+*   **When** a user tries to overwrite `current_stock` with the count or to mix incompatible units
+*   **And** the count is recorded and a variance is investigated
+*   **Then** the ledger is unchanged and a separate variance investigation and authorized correction are required
+*   **And** on-hand, available, in-transit, quarantined and committed quantities stay distinct
+*   **And** the specialist item stays disabled and valuation currency/method are never silently chosen
+
+---
+
+---
+
+## Test Coverage Map
+
+This map has 40 rows: each of the 8 PRODUCT_SPEC acceptance-criterion entries (ac_map) appears once per graph task D1..D5, exactly matching `features/anchors/BPB-ASSET-STOCK-MODEL.json`. D1 rows are `SPEC-CASE requirement-trace` (specification task). D2 rows are policy-helper cases, D3 rows are service/domain cases, D4 rows are controller/DTO or surface cases, D5 rows are acceptance cases. "Case status" says whether the named case already exists in the live repository ("existing case") or must be written ("new case, declared file" = added to an already declared spec file; "new case, new file" = the file itself is new and listed under `new_paths`). No test in the live repository was found that fully proves a criterion unless a row says "existing case".
+
+| Scenario | Task | Requirement | AC | Executable anchor | Case status |
+|----------|------|-------------|----|-------------------|-------------|
+| Furniture can be enabled without enabling hazardous or clinical stock | D1 | `BP-BLUEPRINT-0749-001` | `BP-BLUEPRINT-0749-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Valuation uses approved policy versions, not a category label | D1 | `BP-BLUEPRINT-0750-001` | `BP-BLUEPRINT-0750-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Value and evidence cannot be overwritten | D1 | `BP-BLUEPRINT-0751-001` | `BP-BLUEPRINT-0751-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Maintenance completes only with current acceptance evidence | D1 | `BP-BLUEPRINT-0752-001` | `BP-BLUEPRINT-0752-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Custody handover never changes legal ownership | D1 | `BP-BLUEPRINT-0753-001` | `BP-BLUEPRINT-0753-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| On-hand and available stock derive from signed movements | D1 | `BP-BLUEPRINT-0754-001` | `BP-BLUEPRINT-0754-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Counts and variances never overwrite the ledger | D1 | `BP-BLUEPRINT-0755-001` | `BP-BLUEPRINT-0755-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Approval recipe is declared per asset class | D1 | `BP-BLUEPRINT-0756-001` | `BP-BLUEPRINT-0756-AC-001` | `SPEC-CASE requirement-trace` | spec trace |
+| Furniture can be enabled without enabling hazardous or clinical stock | D2 | `BP-BLUEPRINT-0749-001` | `BP-BLUEPRINT-0749-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0749-AC-001: Furniture can be enabled without enabling hazardous or clinical stock` | new case, new file |
+| Valuation uses approved policy versions, not a category label | D2 | `BP-BLUEPRINT-0750-001` | `BP-BLUEPRINT-0750-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0750-AC-001: Valuation uses approved policy versions, not a category label` | new case, new file |
+| Value and evidence cannot be overwritten | D2 | `BP-BLUEPRINT-0751-001` | `BP-BLUEPRINT-0751-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0751-AC-001: Value and evidence cannot be overwritten` | new case, new file |
+| Maintenance completes only with current acceptance evidence | D2 | `BP-BLUEPRINT-0752-001` | `BP-BLUEPRINT-0752-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0752-AC-001: Maintenance completes only with current acceptance evidence` | new case, new file |
+| Custody handover never changes legal ownership | D2 | `BP-BLUEPRINT-0753-001` | `BP-BLUEPRINT-0753-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0753-AC-001: Custody handover never changes legal ownership` | new case, new file |
+| On-hand and available stock derive from signed movements | D2 | `BP-BLUEPRINT-0754-001` | `BP-BLUEPRINT-0754-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0754-AC-001: On-hand and available stock derive from signed movements` | new case, new file |
+| Counts and variances never overwrite the ledger | D2 | `BP-BLUEPRINT-0755-001` | `BP-BLUEPRINT-0755-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0755-AC-001: Counts and variances never overwrite the ledger` | new case, new file |
+| Approval recipe is declared per asset class | D2 | `BP-BLUEPRINT-0756-001` | `BP-BLUEPRINT-0756-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0756-AC-001: Approval recipe is declared per asset class` | new case, new file |
+| Furniture can be enabled without enabling hazardous or clinical stock | D3 | `BP-BLUEPRINT-0749-001` | `BP-BLUEPRINT-0749-AC-001` | `JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0749-001 BP-BLUEPRINT-0749-AC-001: Furniture can be enabled without enabling hazardous or clinical stock` | new case, declared file |
+| Valuation uses approved policy versions, not a category label | D3 | `BP-BLUEPRINT-0750-001` | `BP-BLUEPRINT-0750-AC-001` | `JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0750-001 BP-BLUEPRINT-0750-AC-001: Valuation uses approved policy versions, not a category label` | new case, declared file |
+| Value and evidence cannot be overwritten | D3 | `BP-BLUEPRINT-0751-001` | `BP-BLUEPRINT-0751-AC-001` | `JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0751-001 BP-BLUEPRINT-0751-AC-001: Value and evidence cannot be overwritten` | new case, declared file |
+| Maintenance completes only with current acceptance evidence | D3 | `BP-BLUEPRINT-0752-001` | `BP-BLUEPRINT-0752-AC-001` | `JEST-CASE backend/src/maintenance/maintenance-requests.service.spec.ts::BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only with current acceptance evidence` | new case, declared file |
+| Custody handover never changes legal ownership | D3 | `BP-BLUEPRINT-0753-001` | `BP-BLUEPRINT-0753-AC-001` | `JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0753-001 BP-BLUEPRINT-0753-AC-001: Custody handover never changes legal ownership` | new case, declared file |
+| On-hand and available stock derive from signed movements | D3 | `BP-BLUEPRINT-0754-001` | `BP-BLUEPRINT-0754-AC-001` | `JEST-CASE backend/src/assets/assets-stores-transaction.helper.spec.ts::BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0754-AC-001: On-hand and available stock derive from signed movements` | new case, declared file |
+| Counts and variances never overwrite the ledger | D3 | `BP-BLUEPRINT-0755-001` | `BP-BLUEPRINT-0755-AC-001` | `JEST-CASE backend/src/assets/assets-stores.service.spec.ts::BP-BLUEPRINT-0755-001 BP-BLUEPRINT-0755-AC-001: Counts and variances never overwrite the ledger` | new case, declared file |
+| Approval recipe is declared per asset class | D3 | `BP-BLUEPRINT-0756-001` | `BP-BLUEPRINT-0756-AC-001` | `JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0756-001 BP-BLUEPRINT-0756-AC-001: Approval recipe is declared per asset class` | new case, declared file |
+| Furniture can be enabled without enabling hazardous or clinical stock | D4 | `BP-BLUEPRINT-0749-001` | `BP-BLUEPRINT-0749-AC-001` | `JEST-CASE backend/src/assets/assets.controller.spec.ts::BP-BLUEPRINT-0749-001 BP-BLUEPRINT-0749-AC-001: Furniture can be enabled without enabling hazardous or clinical stock` | new case, declared file |
+| Valuation uses approved policy versions, not a category label | D4 | `BP-BLUEPRINT-0750-001` | `BP-BLUEPRINT-0750-AC-001` | `JEST-CASE backend/src/assets/asset-categories.controller.spec.ts::BP-BLUEPRINT-0750-001 BP-BLUEPRINT-0750-AC-001: Valuation uses approved policy versions, not a category label` | new case, declared file |
+| Value and evidence cannot be overwritten | D4 | `BP-BLUEPRINT-0751-001` | `BP-BLUEPRINT-0751-AC-001` | `JEST-CASE backend/src/assets/assets.controller.spec.ts::BP-BLUEPRINT-0751-001 BP-BLUEPRINT-0751-AC-001: Value and evidence cannot be overwritten` | new case, declared file |
+| Maintenance completes only with current acceptance evidence | D4 | `BP-BLUEPRINT-0752-001` | `BP-BLUEPRINT-0752-AC-001` | `JEST-CASE backend/src/maintenance/maintenance-requests.controller.spec.ts::BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only with current acceptance evidence` | new case, declared file |
+| Custody handover never changes legal ownership | D4 | `BP-BLUEPRINT-0753-001` | `BP-BLUEPRINT-0753-AC-001` | `JEST-CASE backend/src/assets/assets.controller.spec.ts::BP-BLUEPRINT-0753-001 BP-BLUEPRINT-0753-AC-001: Custody handover never changes legal ownership` | new case, declared file |
+| On-hand and available stock derive from signed movements | D4 | `BP-BLUEPRINT-0754-001` | `BP-BLUEPRINT-0754-AC-001` | `JEST-CASE backend/src/assets/assets-stores.controller.spec.ts::BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0754-AC-001: On-hand and available stock derive from signed movements` | new case, declared file |
+| Counts and variances never overwrite the ledger | D4 | `BP-BLUEPRINT-0755-001` | `BP-BLUEPRINT-0755-AC-001` | `JEST-CASE backend/src/assets/assets-stores.controller.spec.ts::BP-BLUEPRINT-0755-001 BP-BLUEPRINT-0755-AC-001: Counts and variances never overwrite the ledger` | new case, declared file |
+| Approval recipe is declared per asset class | D4 | `BP-BLUEPRINT-0756-001` | `BP-BLUEPRINT-0756-AC-001` | `JEST-CASE backend/src/assets/asset-inventory.controller.spec.ts::BP-BLUEPRINT-0756-001 BP-BLUEPRINT-0756-AC-001: Approval recipe is declared per asset class` | new case, declared file |
+| Furniture can be enabled without enabling hazardous or clinical stock | D5 | `BP-BLUEPRINT-0749-001` | `BP-BLUEPRINT-0749-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0749-AC-001: Furniture can be enabled without enabling hazardous or clinical stock` | new case, new file |
+| Valuation uses approved policy versions, not a category label | D5 | `BP-BLUEPRINT-0750-001` | `BP-BLUEPRINT-0750-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0750-AC-001: Valuation uses approved policy versions, not a category label` | new case, new file |
+| Value and evidence cannot be overwritten | D5 | `BP-BLUEPRINT-0751-001` | `BP-BLUEPRINT-0751-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0751-AC-001: Value and evidence cannot be overwritten` | new case, new file |
+| Maintenance completes only with current acceptance evidence | D5 | `BP-BLUEPRINT-0752-001` | `BP-BLUEPRINT-0752-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0752-AC-001: Maintenance completes only with current acceptance evidence` | new case, new file |
+| Custody handover never changes legal ownership | D5 | `BP-BLUEPRINT-0753-001` | `BP-BLUEPRINT-0753-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0753-AC-001: Custody handover never changes legal ownership` | new case, new file |
+| On-hand and available stock derive from signed movements | D5 | `BP-BLUEPRINT-0754-001` | `BP-BLUEPRINT-0754-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0754-AC-001: On-hand and available stock derive from signed movements` | new case, new file |
+| Counts and variances never overwrite the ledger | D5 | `BP-BLUEPRINT-0755-001` | `BP-BLUEPRINT-0755-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0755-AC-001: Counts and variances never overwrite the ledger` | new case, new file |
+| Approval recipe is declared per asset class | D5 | `BP-BLUEPRINT-0756-001` | `BP-BLUEPRINT-0756-AC-001` | `JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0756-AC-001: Approval recipe is declared per asset class` | new case, new file |
+
+---
+
+## Agent implementation request
+
+Copy when asking an agent to implement this feature (`@` this file):
+
+```text
+Implement Feature 59 (BPB-ASSET-STOCK-MODEL) from @features/feature-59-asset-stock-model.md on branch `feature/59-asset-stock-model`.
+
+Scope: D2 policy helpers (class enablement, valuation policy resolution, stock equation, acceptance rule), D3 assets and maintenance services, D4 controllers and DTOs, D5 acceptance. Do not post accounting journals, do not enable specialist classes, do not add procurement payment effects (Feature 58).
+
+Map every Gherkin scenario in the Test Coverage Map to its anchor in features/anchors/BPB-ASSET-STOCK-MODEL.json; a case marked "new" is written in the named declared file (or the listed new path) with exactly the anchor case name.
+Order: migrations and Prisma schema -> DTOs and policy helpers (D2) -> services (D3) -> controllers, portal and native surfaces (D4) -> acceptance cases (D5).
+Run the canonical backend verification (docker info first, then `node scripts/canonical-backend-verification.mjs run` and `check`), regenerate backend/openapi.json plus the TypeScript and Dart projections through the pinned scripts, and update the living reference docs named in this file.
+Do not implement behavior that is not in this spec. A disabled row must have no reachable success path in the active release profile.
+```
+
+**Reference updates for this feature:** `docs/architecture/ROUTE_CLASSIFICATION.md`, `docs/architecture/RBAC.md` (asset capabilities), `backend/openapi.json` and generated clients, `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` (new clause if a stock-equation invariant is added).
+
+---
+
+## Definition of Done
+
+- [ ] every anchor in the Test Coverage Map implemented and passing in its canonical check (`CANONICAL-SPECIFICATION-V1` for D1, `CANONICAL-BACKEND-V1` or the surface recipe for D2-D5)
+- [ ] migrations applied and reversible; Prisma schema, `backend/openapi.json` and generated TypeScript/Dart clients regenerated through the pinned scripts and the whole diff reviewed
+- [ ] isolation / authorization negative tests pass (cross-tenant, cross-school, cross-resource, stale-grant, group-root-without-leaf)
+- [ ] UX states (loading, empty, error, offline/online-only, denied) and accessibility verified on the surfaces this feature touches; docs and living reference updated
+- [ ] graph product completion recorded; release-profile status updated and no surface claims a row the active profile has not enabled
+- [ ] database constraint test: a maintenance row cannot be `completed` without an acceptance row
+- [ ] stock equation property test (random movement sequences) proves projection equals ledger sum and never negative
+- [ ] DTO contract test proves `current_value`, `current_stock`, `photo_url`, `tenant_id` are rejected
+
+---
+
+## Out of Scope
+
+- Acquisition, assignment, triage, disposal, replenishment, reports, device inputs and offline scan journeys: [Feature 58 — Asset and Stock Journeys](feature-58-asset-stock-journeys.md).
+- Accounting journals, general ledger posting, tax: finance features.
+- Medical, laboratory, food and hazardous stock rules: separate specialist features with named safety contracts.
+- Fleet, library items, ICT device inventory and equipment of departments: their own `BP-DEPT-*` families.
+- Spreadsheet import/export and attachments (files disabled in release 1).
+- Native scanner UI and offline queue: native features and the API-sync feature ([Feature 57](feature-57-api-sync.md)).
+
+---
+
+## Release Status
+
+| Row | State |
+|-----|-------|
+| `BP-BLUEPRINT-0749-001` .. `0756-001` | Not in list A, B or C of `FIRST_SCHOOL_PORTAL_V1` (asset family is a full-scope proposal row `BP-ASSET-001`). Disabled; routes absent or denied. |
+| Waiting on owner decisions | Accounting policy values and currency (LB-07-FINANCE), asset-class scope, specialist contracts, file evidence (OWNER-FILE-001). |
+| Post-launch | Ordinary furniture/equipment class first; consumable stock second; specialist classes only after their contracts. |
+
+---
+
+## Masterpiece Conformance
+
+Guiding question: if this spec is followed strictly, does it produce the PRODUCTION-COMPLETE outcome defined in `docs/architecture/MASTERPIECE_WORKFLOW.md`? Answer for this feature:
+
+**1. Specification integrity** - evidence that this spec is the correct, current, complete-enough expression of the intended outcome, and what would prove it wrong.
+
+- PRODUCT_SPEC `BP-BLUEPRINT-0749..0756-001` are derived from BLUEPRINT.md chapter 26 (lines 7499-7572), itself marked a nonterminal candidate family; reconciliation accepts them only as future specifications.
+- Live schema and code were read: mutable `current_value`, `photo_url`, `depreciation_rate`, `current_stock` and a 10-minute free-text dedup rule each contradict a clause; the model replaces them with versions, ledger and projection.
+- Release profile and owner decisions show the asset family is not enabled in release 1, so no value claim is made now.
+
+*Falsifiers (any of these returns the work to the earliest affected phase and repairs the clause before code is made green):*
+
+- The school's auditor requires a different valuation basis than policy-version-derived carrying value.
+- A real stock process cannot fit a single signed-ledger model (for example consignment stock).
+- Specialist safety rules (medical, food, hazardous) arrive and conflict with the generic movement model.
+- Operations show barcode identity is not unique per school.
+
+**2. Implementation conformance** - requirement -> AC -> decision -> implementation boundary -> independent evidence -> production signal -> recovery control:
+
+| Requirement | AC | Decision | Implementation boundary | Independent evidence | Production signal | Recovery control |
+|---|---|---|---|---|---|---|
+| `BP-BLUEPRINT-0749-001` | `BP-BLUEPRINT-0749-AC-001` | DECISION::BP-BLUEPRINT-0749-001 | PRODUCT-D2..D5-BPB-ASSET-STOCK-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | stock_equation_mismatch, unit_policy_missing and ownership_transition_denied | Freeze affected movements, reconcile counts and reservation history, quarantine unsafe stock and append an authorized variance correction. |
+| `BP-BLUEPRINT-0750-001` | `BP-BLUEPRINT-0750-AC-001` | DECISION::BP-BLUEPRINT-0750-001 | PRODUCT-D2..D5-BPB-ASSET-STOCK-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | stock_equation_mismatch, unit_policy_missing and ownership_transition_denied | Freeze affected movements, reconcile counts and reservation history, quarantine unsafe stock and append an authorized variance correction. |
+| `BP-BLUEPRINT-0751-001` | `BP-BLUEPRINT-0751-AC-001` | DECISION::BP-BLUEPRINT-0751-001 | PRODUCT-D2..D5-BPB-ASSET-STOCK-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | stock_equation_mismatch, unit_policy_missing and ownership_transition_denied | Freeze affected movements, reconcile counts and reservation history, quarantine unsafe stock and append an authorized variance correction. |
+| `BP-BLUEPRINT-0752-001` | `BP-BLUEPRINT-0752-AC-001` | DECISION::BP-BLUEPRINT-0752-001 | PRODUCT-D2..D5-BPB-ASSET-STOCK-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | stock_equation_mismatch, unit_policy_missing and ownership_transition_denied | Freeze affected movements, reconcile counts and reservation history, quarantine unsafe stock and append an authorized variance correction. |
+| `BP-BLUEPRINT-0753-001` | `BP-BLUEPRINT-0753-AC-001` | DECISION::BP-BLUEPRINT-0753-001 | PRODUCT-D2..D5-BPB-ASSET-STOCK-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | stock_equation_mismatch, unit_policy_missing and ownership_transition_denied | Freeze affected movements, reconcile counts and reservation history, quarantine unsafe stock and append an authorized variance correction. |
+| `BP-BLUEPRINT-0754-001` | `BP-BLUEPRINT-0754-AC-001` | DECISION::BP-BLUEPRINT-0754-001 | PRODUCT-D2..D5-BPB-ASSET-STOCK-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | stock_equation_mismatch, unit_policy_missing and ownership_transition_denied | Freeze affected movements, reconcile counts and reservation history, quarantine unsafe stock and append an authorized variance correction. |
+| `BP-BLUEPRINT-0755-001` | `BP-BLUEPRINT-0755-AC-001` | DECISION::BP-BLUEPRINT-0755-001 | PRODUCT-D2..D5-BPB-ASSET-STOCK-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | stock_equation_mismatch, unit_policy_missing and ownership_transition_denied | Freeze affected movements, reconcile counts and reservation history, quarantine unsafe stock and append an authorized variance correction. |
+| `BP-BLUEPRINT-0756-001` | `BP-BLUEPRINT-0756-AC-001` | DECISION::BP-BLUEPRINT-0756-001 | PRODUCT-D2..D5-BPB-ASSET-STOCK-MODEL | D5 acceptance anchors (plus D2-D4 layer anchors) in the Test Coverage Map | stock_equation_mismatch, unit_policy_missing and ownership_transition_denied | Freeze affected movements, reconcile counts and reservation history, quarantine unsafe stock and append an authorized variance correction. |
+
+*Detect:* Stock-equation property test, `stock_equation_mismatch` metric, DTO contract tests, semgrep rules on raw SQL and legacy columns.
+
+*Contain:* Profile row per asset class; specialist classes have no row; the old columns become read-only before removal.
+
+*Reverse:* Switch reads back to legacy columns (dual-written); the ledger and custody history are append-only and are never deleted.
+
+**3. Completion path**
+
+| State | What makes it true for this feature |
+|---|---|
+| IMPLEMENTED | Policy, identity, custody, valuation, maintenance and ledger tables and services merged; legacy columns read-only. |
+| VERIFIED | 40 anchors pass with recorded mutation proofs and the worked stock example under concurrency. |
+| CODE-CONVERGED | Two fresh-process exact-repeat zeros against the unchanged anchor. |
+| RELEASE-READY | A profile enables the ordinary furniture class after accounting policy values (LB-07-FINANCE) and approvals exist. |
+| PRODUCTION-COMPLETE | A term of live use with zero projection-vs-ledger mismatches and every valuation either derived or explicitly unknown. |
+
+*Critical journeys and SLO signals:* Critical journeys: register asset, move stock, complete maintenance; signals `stock_equation_mismatch`, `unit_policy_missing`, `ownership_transition_denied`.
+
+*Observation window:* One school term after the first class is enabled.
+
+*Owned follow-ups:* Specialist classes, spreadsheet import, journal posting. Owner: engineering lead; bursar for policy.
+
+*FIXED-NOT-LIVE rule:* nothing in this feature may be reported fixed-but-not-live without a named owner action; the owner actions are: accounting policy values and currency, asset-class scope, and evidence-file decision (OWNER-FILE-001).
+
+---
+

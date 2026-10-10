@@ -1,0 +1,545 @@
+# Feature: Offline Boundaries per Surface
+
+**Feature ID:** 27
+**BrightPath feature:** BPA-OFFLINE-BOUNDARIES
+**Branch pattern:** `feature/27-offline-boundaries`
+**Status:** Draft
+**Created:** 2026-10-09
+**Input:** Each delivery surface (marketing, portal, PWA fallback, native) retains offline only what its own approved boundary names, so an installed service worker, a draft or an app install can never widen into a general offline promise or cache private data.
+**Graph tasks:** PRODUCT-D1-BPA-OFFLINE-BOUNDARIES (spec) · PRODUCT-D2..D5-BPA-OFFLINE-BOUNDARIES (implementation)
+**Depends on:** [BPB-API-SYNC](feature-57-api-sync.md) (allowlisted operation records and replay); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, credential and event-feed custody); [BPA-COMMUNICATION-MODERATION](feature-09-communication-moderation.md) (message classes that must stay online-only until admitted)
+**Related:** BP-MARKETING-OFFLINE-BOUNDARY-001, BP-PORTAL-OFFLINE-BOUNDARY-001, BP-PWA-OFFLINE-BOUNDARY-001, BP-NATIVE-OFFLINE-BOUNDARY-001 (one AC each); CLAUDE.md rule 6 and surface table; ADR-005 (BFF cookie, no provider token in browser JavaScript); owner decisions LB-18, J-C23, OWNER-UX-001 (2026-10-07); FIRST_SCHOOL_PORTAL_V1 section 6; OFFLINE_SYNC.md; BLUEPRINT.md 11.1
+
+---
+
+## User Stories
+
+### US-27.1: Marketing retains only public, content-addressed assets
+**As a** prospective customer on a poor connection  
+**I want** the marketing site to keep only its approved, versioned public assets for offline use  
+**So that** repeat visits are cheap on data without any authenticated response or tenant data ever being stored in a browser cache
+
+**Priority:** P2  
+**Independent test:** Install the marketing service worker, visit a public page and then an authenticated URL reachable by accident; inspect Cache Storage: only content-addressed public assets are present and nothing from the authenticated response.  
+**Acceptance scenarios:** see ### US-27.1 under Acceptance Criteria
+
+### US-27.2: Portal persists business data only under an approved custody class
+**As a** school administrator using the web portal  
+**I want** the portal to save nothing locally unless one workflow has an explicit custody approval, and then only as a visibly local draft  
+**So that** a closed laptop or shared browser never holds school records and a draft can never silently replay as a general mutation after reconnect
+
+**Priority:** P1  
+**Independent test:** Disable the network on a portal form without custody approval and type; reload and inspect IndexedDB and localStorage: no business data. Repeat on the one approved draft: it is labelled "saved on this device only" and reconnect does not submit it.  
+**Acceptance scenarios:** see ### US-27.2 under Acceptance Criteria
+
+### US-27.3: PWA fallback keeps only the approved projection or intent per journey
+**As a** staff member using the PWA fallback where a profile admits it  
+**I want** each admitted journey to own its IndexedDB projection or intent and nothing else  
+**So that** unrelated routes and signed private file URLs never appear in a cache or replay inventory
+
+**Priority:** P2  
+**Independent test:** With one journey admitted, list Cache Storage, IndexedDB and the replay inventory: only that journey's projection/intent appear; a signed file URL visited earlier is absent.  
+**Acceptance scenarios:** see ### US-27.3 under Acceptance Criteria
+
+### US-27.4: Native offline support activates only proven daily operations
+**As a** teacher or field staff member with the native app  
+**I want** only the operations the release profile proves for offline use (for example attendance capture and commit) to work offline  
+**So that** installing the app cannot turn on any other offline route, and an unadmitted payment-settlement operation is unavailable both online and offline
+
+**Priority:** P1  
+**Independent test:** On a profile that proves attendance only, put the device in airplane mode: attendance capture works and queues; the payment-settlement entry is absent online and offline; a separately admitted settlement entry shows "needs connection" and settles only after authoritative reconciliation.  
+**Acceptance scenarios:** see ### US-27.4 under Acceptance Criteria
+
+---
+
+## Requirements
+
+### Functional Requirements
+
+- **FR-001** (BP-MARKETING-OFFLINE-BOUNDARY-001): The marketing surface MAY retain offline only versioned, content-addressed public static assets named in an approved asset manifest; its service worker (if any) MUST be scoped to those assets and MUST NOT cache a navigation, API or authenticated response.
+- **FR-002** (BP-MARKETING-OFFLINE-BOUNDARY-001): A response that carries a session cookie, an `Authorization` header, tenant data or `Cache-Control: no-store` MUST NOT enter any marketing cache even when reached through an incidental URL (open redirect, deep link, mis-routed path); marketing needs no authenticated offline business data.
+- **FR-003** (BP-NATIVE-OFFLINE-BOUNDARY-001): Native offline support MUST activate per named daily operation only after that operation has passed release admission with exact profile evidence; installing the app MUST NOT enable any offline route.
+- **FR-004** (BP-NATIVE-OFFLINE-BOUNDARY-001): A payment-settlement (or any other effectful provider) operation that is not admitted MUST be unavailable both online and offline; an operation admitted separately MUST require connectivity and authoritative reconciliation and MUST NOT queue a settlement as if it were done.
+- **FR-005** (BP-NATIVE-OFFLINE-BOUNDARY-001): Offline records MUST be generated, allowlisted operation records with durable intent, explicit conflict and indeterminate states and custody-aware quarantine or purge; arbitrary HTTP mutations are never queued.
+- **FR-006** (BP-PORTAL-OFFLINE-BOUNDARY-001): Portal offline behavior MUST be limited to an explicitly approved read projection or retained draft; a workflow with no custody approval MUST persist no business data in IndexedDB, localStorage, Cache Storage or service-worker state.
+- **FR-007** (BP-PORTAL-OFFLINE-BOUNDARY-001): An approved draft MUST be visibly labelled as local to this device, MUST be bound to one principal, tenant and school, MUST be purged on sign-out and revocation, and MUST NOT replay a general mutation after reconnect; submission is a new online action through the BFF.
+- **FR-008** (BP-PORTAL-OFFLINE-BOUNDARY-001): The portal MUST NOT keep or replay a queue of arbitrary HTTP requests; the generic offline mutation queue, its header-bearing stored entries and the stale service worker MUST be disabled, purged and retired (LB-18).
+- **FR-009** (BP-PWA-OFFLINE-BOUNDARY-001): PWA offline support MUST be supplemental and partitioned by approved journey: each admitted journey declares its own IndexedDB stores, projection and intent types, retention and purge rules, and no store is shared across journeys.
+- **FR-010** (BP-PWA-OFFLINE-BOUNDARY-001): Cache and replay inventories MUST contain only resources and intents belonging to an admitted journey; unrelated routes, private signed file URLs and generic writes MUST never be cached or replayed.
+- **FR-011** (BP-PWA-OFFLINE-BOUNDARY-001): PWA mode MUST be a profile switch that can be turned off; with it off no service worker registers, an already installed worker is unregistered within one visit and all stores are purged.
+
+---
+
+## Assumptions
+
+- FIRST_SCHOOL_PORTAL_V1 is online-only (LB-18): the offline-capable portion of every enabled journey is none, PWA mode is off, native apps are not in the profile and the portal write queue is disabled and purged. The four boundaries are therefore specified once and proved as "nothing leaks" in this release; any later positive offline journey needs its own profile row, review and receipt.
+- The four requirements are control prerequisites (`Kind: CONTROL_PREREQUISITE`); they are never enabled as journeys, only referenced, and each carries one acceptance criterion.
+- Existing code that must be retired or proved harmless: `apps/portal/public/service-worker.js`, `apps/portal/public/sw-cleanup.js`, `apps/portal/src/lib/offline/*` (queue-manager, offline-replay, indexedDB), and the Flutter offline modules under `apps/flutter/lib/core/offline/`. This feature does not rewrite them; it fixes the boundary they must satisfy.
+- Marketing has no authenticated offline data requirement (CLAUDE.md rule 6); whether it ships any service worker at all is an OWNER-UX-001 decision (an asset-only worker is an allowed alternative).
+- Catalogue operation ids are assigned by LB-09; anchors use register ids until then.
+
+## Edge Cases
+
+- A user signs in on a shared device after another principal: stores are keyed to principal, tenant and school and purged on sign-out; the second principal never sees the first one's draft.
+- Storage quota exhausted or the browser clears site data mid-draft: the draft is lost visibly (the UI already said "this device only"); no half-written store is trusted.
+- A signed private file URL is opened from a cached page: it is never added to a cache or replay inventory and expires on its own.
+- A service worker from an older build is still installed: the retirement worker unregisters it, clears caches and stays for at least the longest session lifetime plus 30 days (LB-18).
+- A route is moved under a cached path prefix (marketing path collides with an app route): the worker matches exact content-addressed asset URLs, not prefixes.
+- The device is rooted/jailbroken, or the user is a minor on a shared phone: native custody follows feature 26; this feature adds no weaker path.
+- Settlement result arrives while the app is offline: the result is read after reconnect from the authenticated backend; push or provider acceptance is never treated as read or settled.
+- A profile later admits a second native journey: the new journey needs its own admission; the first journey's admission does not extend.
+
+## Success Criteria
+
+- **SC-001**: Marketing: 0 authenticated or tenant-bearing responses in any marketing cache after the incidental-URL test; every cached entry is content-addressed and in the approved manifest (AC-001 marketing).
+- **SC-002**: Portal: 0 business-data rows in IndexedDB, localStorage and Cache Storage for a workflow with no custody approval; the one approved draft is labelled local and 0 general mutations replay after reconnect.
+- **SC-003**: PWA: the cache and replay inventories list only the admitted journey's stores; 0 private signed URLs and 0 unrelated routes appear.
+- **SC-004**: Native: the set of offline-enabled routes equals the set of admitted operations exactly; the unadmitted settlement operation is absent in both online and offline modes.
+- **SC-005**: All 4 acceptance entries bound to this feature (one Gherkin scenario per distinct AC id) have an executable anchor in each of the four implementation tasks D2-D5 and a `SPEC-CASE requirement-trace` row in D1; `features/anchors/BPA-OFFLINE-BOUNDARIES.json` and `check_specs.py` agree row for row.
+- **SC-006**: No claim of enablement, availability or release-readiness is made by this feature; its Release Status section is the only statement of profile standing, and it is derived from `FIRST_SCHOOL_PORTAL_V1` and the owner decisions of 2026-10-07.
+
+---
+
+## Data Ownership & Isolation
+
+Offline stores are not a second authorization boundary: every replayed intent is re-authorized by NestJS against the current principal, tenant, school and resource predicates.
+
+| Rule | Requirement |
+|---|---|
+| **Store key** | Each local store is keyed by principal, tenant, leaf school and journey id; a different principal never reads it. |
+| **Scope at replay** | Replay re-checks current capability, relationship, scope and profile generation at the server; a revoked or narrowed authority denies replay and moves work to visible attention. |
+| **Custody class** | Which data classes may be held locally is an owner/legal decision per journey; absence of an approval means no local storage. |
+| **Roles** | Role names grant nothing; rank never lets a user enable an offline surface. |
+| **Operator** | The platform operator holds no school-content capability and cannot read any device-held store. |
+| **Delegation ceiling** | No grantor can delegate an offline operation outside the school's admitted profile. |
+
+---
+
+## Key Entities
+
+- **Surface boundary**: per-surface rule naming the only resources and intents that may be retained offline.
+- **Asset manifest (marketing)**: content-addressed list of public versioned assets.
+- **Custody approval (portal)**: reviewed record that one workflow may hold one data class as a local draft or read projection.
+- **Journey partition (PWA)**: journey id with its stores, projection/intent types, retention and purge rule.
+- **Admitted native operation**: catalogue operation with exact profile evidence for offline use.
+- **Allowlisted operation record**: generated record type queued for replay; never an arbitrary request.
+- **Cache / replay inventory**: machine-readable list of everything a surface currently retains or can replay.
+
+---
+
+## API Requirements
+
+Target operation classes (paths assigned by LB-09; all enabled operations are online in V1).
+
+| Operation class | Current neighbour | Authorization predicate | Notes |
+|---|---|---|---|
+| Boundary manifest read (per surface and profile) | to be generated from the release profile | authenticated principal; no data | Lists the admitted offline journeys; empty in V1. |
+| Offline pack list/create/download | `GET/POST /lms/offline/packs`, `POST /lms/offline/packs/:id/download` | capability + admission + resource predicate | Disabled in V1; paginated at most 100 per page. |
+| Preload | `GET /offline/preload` | capability + admission | Only admitted-journey resources. |
+| Allowlisted replay | `POST /sync/:table`, `POST /sync/record/:table` | capability + durable idempotency + re-authorization | Rejects any record type not in the generated allowlist; never replays arbitrary HTTP. |
+| PWA install record | `POST /lms/pwa/install` | capability + admission | Returns typed unavailable when PWA mode is off. |
+| Authenticated responses | every authenticated route | n/a | Must send `Cache-Control: no-store` (and `Vary` as needed) so no shared or service-worker cache keeps them. |
+
+DTOs are class-validator validated; unknown fields are rejected. Errors use the single error envelope (feature 25). Idempotency follows each operation's declared effect cardinality; rate limits apply to all offline endpoints.
+
+---
+
+## Screen Requirements
+
+**Marketing (Next.js + MUI):** no offline-specific screen; the offline fallback page shows only public, static text and a "try again" action. States: loading, offline, error.
+
+**Portal (MUI):** with offline disallowed, an explicit offline banner ("You are offline. Nothing is saved on this device."), disabled submit controls with an accessible explanation, and for the one approved draft a persistent "Saved on this device only" chip with a Discard action and a Submit action that is enabled only online. States: loading, empty, error, offline, denied (no custody approval), purged-on-sign-out notice. WCAG 2.2 AA; banner announced politely to assistive technology; no colour-only state.
+
+**PWA fallback:** install prompt only when the profile admits it; per-journey "available offline" badge and storage-used indicator; clear-data control. Absent when PWA mode is off.
+
+**Native (Flutter, Material 3 / Cupertino):** an Offline section listing only admitted operations with their status (ready, queued, needs attention, needs connection); unadmitted operations are absent. A settlement entry (when separately admitted) shows "needs connection" and never "saved". Touch targets at least 48 dp; TalkBack/VoiceOver labels; text scaling; low-end Android memory profile measured.
+
+---
+
+## Data Model Requirements
+
+- No tenant business table is added by this feature. It adds a control-plane `surface_offline_boundary` projection derived from the release profile: `profile_id`, `surface` (marketing|portal|pwa|native), `journey_id`, `catalogue_operation_id`, `custody_class`, `retention_rule`, `purge_rule`, `effective_from/to`. Closed control-plane class, no `tenant_id`, RLS deny-all for non-service roles, independently reviewed per `INV-AUTHZ-028`.
+- Device-side (not Postgres): PWA IndexedDB stores named per journey; Flutter Drift/SQLite tables for allowlisted operation records with `owner_principal`, `tenant_id`, `school_id`, `intent_id`, state (`queued|syncing|conflict|indeterminate|attention`), no raw request bodies or headers, no provider token.
+- Migrations only under `supabase/migrations/`; reversible; no hand edits to `supabase/config.toml` or generated Supabase types.
+
+---
+
+## Security, Privacy & Offline
+
+**Threats.** (1) A service worker caches authenticated or tenant data and serves it to the next user. (2) A generic queue replays a stale Bearer-token request. (3) A signed private URL persists in cache. (4) An install enables every offline route. (5) Payment settlement queued offline and presented as done. (6) Shared-device data bleed.
+
+**Controls.** `no-store` on authenticated responses; marketing worker scoped to content-addressed assets; portal queue disabled and purged, retirement worker unregistering old registrations; per-journey stores keyed to principal/tenant/school; allowlisted generated operation records only; purge on sign-out, revocation and profile withdrawal; settlement only online with authoritative reconciliation.
+
+**PII classes.** Learner and staff records are the protected classes; none may be written to a store without a custody approval. Evidence of absence is part of the acceptance tests (inventory dumps).
+
+**Audit events.** Boundary manifest change; queue purge executed; attention state entered; admitted-operation change. No payload content in audit.
+
+**Offline-capable portion.** FIRST_SCHOOL_PORTAL_V1: none. Allowed later only per the four boundaries above and only for allowlisted operations; the portal and PWA never replay a general mutation; native replays allowlisted records and surfaces conflicts instead of overwriting. Recovery point: server-acknowledged writes only; device-held input is lost with the device and the UI says so.
+
+---
+
+## Non-Functional Requirements
+
+**Performance.** Boundary checks are build-time and install-time (manifest comparison) plus a cheap runtime guard; they add no request. Measured budgets (recorded as profile evidence): marketing worker cache under a fixed byte budget declared in the manifest; PWA storage per journey capped and reported to the user; native queue bounded by a profile-declared item/byte limit, after which capture refuses before showing "saved". Cold start and memory are measured on a current, obtainable low-end Android phone on a constrained network (CLAUDE.md rule 7); no number here is a claim.
+
+**Scale.** One school, up to 150 staff devices; queue sizes are per device and bounded.
+
+**Availability / RPO / RTO.** Server RPO per LB-32. Offline stores have no RPO; their loss is surfaced.
+
+**Localisation.** English-only UI in V1; all boundary copy uses keys so later locales add text only.
+
+**Accessibility.** WCAG 2.2 AA for banner, chip and dialogs; native platform guidance.
+
+**Data retention.** Local drafts and queues are purged on sign-out, revocation, profile withdrawal and a profile-declared maximum age; none is kept by default.
+
+---
+
+## Observability & Operations
+
+- **Logs:** client diagnostics are off for the first school (LB-26: browser diagnostics off); backend logs record purge acknowledgements and denied replays with correlation ids, never payloads.
+- **Metrics:** `offline_replay_denied_total{reason}`, `offline_queue_attention_total`, `service_worker_registration_total` (should be zero in V1), `authenticated_cacheable_response_total` (should be zero).
+- **Alerts:** any authenticated response without `no-store`; any service worker registration seen in V1; replay of a non-allowlisted record type.
+- **Runbooks:** "retire a stale service worker", "purge a device queue after revocation", "withdraw an offline journey".
+- **Support tooling:** inventory dump commands for QA (cache, IndexedDB, replay) that run locally and never upload content.
+
+---
+
+## Failure Modes & Recovery
+
+| Failure | Detection | User-visible behaviour | Reconciliation | Recovery |
+|---|---|---|---|---|
+| Network loss on a portal form | `navigator.onLine` plus failed request | Offline banner; nothing saved on device unless approved draft | None needed | Retry online; input lost with the tab, said so |
+| Approved draft reconnects | online event | Draft stays local; user presses Submit | One online submission with a new intent id | Discard or submit |
+| Stale worker still installed | registration scan on load | Silent unregister and cache clear | n/a | Retirement worker stays through session lifetime + 30 days |
+| Duplicate/lost response on allowlisted replay | same `intent_id` | One outcome | Durable idempotency returns same effect set | Status read |
+| Revoked access mid-flow | next boundary check | Action removed; replay denied; queue moves to attention | Initiated external effects enter restricted reconciliation | New grant |
+| Native settlement attempted offline | operation absent or "needs connection" | No queued settlement | Authoritative reconciliation only | Reconnect and read status |
+| Storage exhausted | quota error | Capture refused before "saved" | n/a | Free space; export not offered |
+
+---
+
+## Rollout, Migration & Feature Flags
+
+- **Gating:** each surface boundary is a profile row; V1 ships all four as "nothing retained". Flags: `VITE_ENABLE_PWA=false`, `VITE_ENABLE_OFFLINE_MODE=false` (LB-18); kill-switch is the self-unregistering worker at the old path.
+- **Migration order:** (1) ship retirement worker and purge routine; (2) disable queue path; (3) remove stale worker file; (4) add inventory tests; (5) only then consider any positive journey. Expand/contract for the control-plane projection; reversible.
+- **Data import:** none.
+- **Rollback:** re-enable a flag only with an approved custody record; never re-enable the generic queue.
+
+---
+
+## Dependencies, Risks & Open Questions
+
+**Upstream:** ADR-005 BFF; LB-18 retirement work; feature 26 custody; BPB-API-SYNC allowlist. **Downstream:** any later offline journey (typed offline, tertiary attendance, LMS offline) inherits these four boundaries.
+
+| Risk | Mitigation |
+|---|---|
+| Old workers keep serving stale code | Retirement worker + load-time purge + test of old-profile registration removal |
+| Developers treat "draft" as a mutation queue | Custody approval required per workflow; replay inventory test |
+| Install of native app read as enabling everything | Admitted-operation list is the only source; test enumerates routes |
+| Incidental URL caches authenticated data | Exact-asset matching; no-store assertions |
+
+**Open questions.** (1) Asset-only marketing worker or none (OWNER-UX-001 q1, owner). (2) Which, if any, portal workflow gets a draft custody approval after V1 (owner/legal, post-launch). (3) Native offline attendance admission evidence cohort (profile, post-launch).
+
+---
+
+## Testing Strategy & Quality Gates
+
+| Layer | What is proved | Anchor home |
+|---|---|---|
+| Unit (policy helper) | Boundary rules per surface: allowed contents tables, "no custody approval means no storage", unadmitted native operation absent | D2 `graph-offline-boundaries-policy-helper.spec.ts` |
+| Integration | Backend allowlist rejects non-generated record types; authenticated responses are `no-store`; PWA install record refused when PWA mode is off | D3 `offline.controller.spec.ts`, `sync-record.controller.spec.ts`, `offline-preload.service.spec.ts`, `sync-offline-authz.spec.ts` |
+| Contract | OpenAPI lists no offline operation outside the profile; replay record types equal the generated allowlist | D3 + `sync-generated-contract.integration.spec.ts` (shared with other features, not claimed here) |
+| End-to-end (Playwright, chromium) | Marketing cache holds only manifest assets; PWA inventory contains only the admitted journey; old-profile service worker removed within one visit | D4 `service-worker-boundary.spec.ts`, `pwa-offline-boundary.spec.ts`; D5 `pwa-offline-boundary.spec.ts` |
+| Component (Vitest) | Portal draft chip, offline banner, purge on sign-out | D4 `portal-offline-custody.test.ts` |
+| Device (Flutter) | Offline route list equals admitted operations on a low-end Android device; airplane-mode attendance queues; settlement absent | D4 `native_offline_boundary_test.dart`; D5 `native_offline_boundary_test.dart` (integration_test) |
+
+**Gates:** canonical backend verification `run` then `check`; `bash scripts/ci-local-gates.sh` (tsc gate); coverage 99/99/99/81; `openapi-freshness`; semgrep ratchet; god-file caps; the portal service-worker proof gate already in CI (`pwa-critical-precache.check.ts` stays for a profile that enables PWA, and is replaced by the "no service worker registers" proof for V1); Flutter: `FLUTTER_SUPPRESS_ANALYTICS=true flutter test` and the integration lane on a device.
+
+**Mutation proof** for each boundary: re-enable the cache/queue path, watch the inventory test fail, restore.
+
+---
+
+## DevSecOps & Supply Chain
+
+**STRIDE.** Spoofing: cached page served as another user (store keyed to principal, purge on sign-out). Tampering: injected replay record (allowlist + server re-authorization). Repudiation: purge and attention events audited. Information disclosure: authenticated response cached or signed URL persisted (`no-store`, exact-asset matching, inventory tests). Denial of service: unbounded cache/queue (declared byte and item budgets). Elevation: install enabling routes (admitted-operation list is the only source).
+
+**OWASP mapping.** ASVS V3 session management and V8 data protection (client storage), V14 configuration; API2 broken authentication (no bearer in stored headers), API5 function-level authorization, API9 inventory. Mobile: OWASP MASVS-STORAGE (no sensitive data in plain stores) and MASVS-AUTH.
+
+**Tooling.** Semgrep rules: no `caches.put`/`localStorage.setItem` of business data outside an approved custody module; no `Request` replay with `Authorization`; ratchet may not grow. Secrets: none stored on device except through the platform secure adapter owned by feature 26. Dependencies: no new service-worker library (an asset-only worker, if used, is hand-written and tiny); any proposed Workbox-style dependency needs licence, maintenance and CVE review. SBOM unchanged. Least privilege: service role is not used by any client path.
+
+---
+
+## Code Quality & Consistency
+
+Layering follows controller -> service -> helper with DTOs (class-validator) and the shared error envelope. Reuse and extend, do not duplicate: `apps/portal/src/lib/offline/*` is retired or reduced, not copied; `apps/portal/e2e/offline-service-worker-policy.ts` and `pwa-critical-precache.check.ts` are reused as the proof harness; `apps/flutter/lib/core/offline/*` (sync_enqueue, sync_owner_scope, offline_error) are reused; backend `offline/` and `sync/` modules keep their structure. Names: `*.helper.ts`, `*.service.ts`; Flutter files snake_case. Caps: portal file at most 300 lines, Flutter lib 200, services 200, controllers 150. Generated code untouched. Consistency: boundary vocabulary (`surface`, `journey`, `custody_class`) identical in features 25, 26, 28 and BPB-API-SYNC.
+
+---
+
+## UX Content, Design System & Accessibility
+
+Web: MUI v7 `Alert`, `Chip` ("Saved on this device only"), `Snackbar` (polite live region) styled with the existing theme tokens through `sx`; native: Material 3 `Banner`/`Chip`, Cupertino equivalents on iOS. Information architecture: offline status is a global, non-modal banner; drafts show where they live (form header), not in a hidden menu. Copy examples: "You are offline. Nothing is saved on this device." / "Saved on this device only. Submit when you are online." / "Needs a connection to finish." Errors say what to do. Localisation keys and logical (start/end) layout for RTL readiness. Responsive and low-bandwidth: no offline assets beyond the manifest; the banner has no images. WCAG 2.2 AA: banner announced politely, focus not stolen; keyboard-operable Discard/Submit; 4.5:1 contrast; 48 dp targets; tested with axe (Playwright), screen reader passes (NVDA, TalkBack) and Flutter semantics tests.
+
+---
+
+## Compliance & Data Governance
+
+**Data classes at risk locally:** learner records, staff records, attendance, grades, finance, signed file URLs (all personal or confidential); none may be stored without a custody approval. **Minimisation:** drafts hold only fields of that form; no files; no tokens. **Lawful basis / consent:** local storage of personal data on a user's device is a processing step that the LB-08 matrix must name for any later offline journey; none is approved in V1. **Retention / deletion:** purge on sign-out, revocation, profile withdrawal and a declared maximum age; deletion cannot be claimed for bytes the user exported. **Subject access / export:** device-held drafts are not a system of record; the server record answers access requests. **Cross-border:** device storage follows the user; no cloud sync of stores. **Processor obligations:** no new processor. **Audit trail:** boundary changes and purges recorded (no content). Links: LB-08 legal matrix, LB-18, LB-26 (browser diagnostics off).
+
+---
+
+## Documentation & Support
+
+Update `docs/architecture/OFFLINE_SYNC.md` and `guardrails/SURFACE_GUARDRAILS.md` with the four boundary tables; Swagger decorators on touched endpoints and regenerated OpenAPI; runbooks "retire a stale service worker", "purge a device queue after revocation", "withdraw an offline journey"; teacher/administrator guide section "What works offline" stating plainly that in the first release nothing does; release notes list the retirement of the old service worker and portal queue; support script for "my draft disappeared" (explains local-only drafts and purge on sign-out); QA guide for the inventory dump tests.
+
+---
+
+## Blueprint Reconciliation
+
+BLUEPRINT.md 11.1 (Surface and journey envelope) rows at lines 2394-2398 are the source of the four requirements; all four candidates are `ACCEPTED` future specifications whose canonical Blueprint approval still awaits the captured independent review.
+
+### Source spans
+
+| Candidate | BLUEPRINT.md lines | Section | Owning requirement | Reviewed outcome | Disposition |
+|---|---|---|---|---|---|
+| `BP-CAND-0304` | 2394-2394 | 11. Offline & Degraded Operation > 11.1 Surface and journey envelope > Independent proof | `BP-MARKETING-OFFLINE-BOUNDARY-001` | Marketing offline retention contains only public versioned assets. | ACCEPTED |
+| `BP-CAND-0305` | 2395-2395 | 11. Offline & Degraded Operation > 11.1 Surface and journey envelope > Independent proof | `BP-PORTAL-OFFLINE-BOUNDARY-001` | Portal offline behavior is an explicitly approved limited projection or draft. | ACCEPTED |
+| `BP-CAND-0306` | 2396-2396 | 11. Offline & Degraded Operation > 11.1 Surface and journey envelope > Independent proof | `BP-PWA-OFFLINE-BOUNDARY-001` | PWA offline support is supplemental and partitioned by approved journey. | ACCEPTED |
+| `BP-CAND-0307` | 2397-2398 | 11. Offline & Degraded Operation > 11.1 Surface and journey envelope > Independent proof | `BP-NATIVE-OFFLINE-BOUNDARY-001` | Native offline support activates only proven daily operations. | ACCEPTED |
+
+### Contradictions and resolutions
+
+| # | BLUEPRINT.md / source statement | Conflicts with | Resolution | Status |
+|---|---|---|---|---|
+| C1 | BLUEPRINT.md 11.1 portal row: "optional, explicitly approved read projections or retained drafts" | LB-18 and FIRST_SCHOOL_PORTAL_V1 section 6: portal is online-only; queue disabled and purged | Blueprint row is the ceiling for a later profile; V1 enables none. Retained drafts need a per-workflow custody approval | Resolved (LB-18, J-C23) |
+| C2 | BLUEPRINT.md 11.1 PWA row: supplemental IndexedDB support | Profile section 6: PWA mode off, no service worker | Same: ceiling, not V1 behavior | Resolved (LB-18) |
+| C3 | BLUEPRINT.md 11.1 Flutter row: offline-first for named daily journeys | FIRST_SCHOOL_PORTAL_V1 section 4: native not part of the profile; attendance runs in the portal online-only | Offline-first applies only after a native profile admits a journey | Resolved (OWNER-UX-001-Q2, LB-06-F16) |
+| C4 | CLAUDE.md surface table routes daily attendance to the native app | Owner decision: attendance in the portal, online-only, for this cohort | Interim portal exception recorded; native stays the target surface and its offline admission is post-launch | Resolved (OWNER-UX-001-Q2) |
+| C5 | Repo state: `apps/portal/public/service-worker.js` and `src/lib/offline/queue-manager.ts` replay requests with provider Bearer tokens | ADR-005 and CLAUDE.md rule 3/6: no provider token in browser JavaScript; never queue arbitrary HTTP mutations | Retire per LB-18 before activation; this feature adds the inventory proof | OPEN until implemented (decision LB-18) |
+| C6 | Declared graph write paths for this package are `backend/src/offline/**` and `backend/src/sync/**` only | Marketing, portal, Playwright, Vitest, Dart and device tests are outside them | Declared `new_paths` for those anchors; catalogue boundary amendment | OPEN (catalogue reconciliation of decision anchors `PRODUCT-D4-BPA-OFFLINE-BOUNDARIES::decision` and `PRODUCT-D5-BPA-OFFLINE-BOUNDARIES::decision` in PRODUCT_DEVELOPMENT_PLAN.md; owner: engineering lead) |
+| C7 | AC (native): unadmitted payment-settlement is unavailable online and offline | Flutter has `lib/features/payments` code today; profile has no payment provider (section 8) | Surface stays dark: operation absent by profile, not by build flag alone | Resolved (profile section 8); implementation check OPEN (decision LB-18; profile section 8) |
+
+---
+
+## Acceptance Criteria (Gherkin)
+
+### US-27.1 — Marketing retains only public, content-addressed assets
+
+
+#### Scenario: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache
+
+*   **Given** the marketing site with an approved manifest of content-addressed public assets and its service worker installed
+*   **When** a visitor loads public pages and then reaches an authenticated or tenant-bearing URL through an incidental link
+*   **Then** Cache Storage holds approved content-addressed public assets and nothing else
+*   **And** no authenticated response and no tenant data is cached, and a repeat offline visit serves only public assets
+*   **And** the outcome is recorded against `BP-MARKETING-OFFLINE-BOUNDARY-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: Authenticated response reached through an incidental URL is never cached (`BP-MARKETING-OFFLINE-BOUNDARY-AC-001`)
+
+*   **Given** a marketing page link that redirects to an authenticated portal URL
+*   **When** the visitor follows it while the marketing service worker is active
+*   **Then** the response carries `no-store`, is not written to Cache Storage and is not served from cache on a repeat visit
+*   **And** the inventory dump lists only manifest assets
+
+---
+
+### US-27.2 — Portal persists business data only under an approved custody class
+
+
+#### Scenario: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data
+
+*   **Given** a portal workflow with no custody approval and a second workflow with one approved draft class
+*   **When** the network is lost and the user enters data in both, then the connection returns
+*   **Then** the first workflow persists no business data in any browser store
+*   **And** the approved draft is visibly labelled as saved on this device only
+*   **And** after reconnect the draft is not submitted and no general mutation is replayed; submission is a new online action
+*   **And** the outcome is recorded against `BP-PORTAL-OFFLINE-BOUNDARY-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: Sign-out and revocation purge the approved draft (`BP-PORTAL-OFFLINE-BOUNDARY-AC-001`)
+
+*   **Given** one approved local draft for principal A
+*   **When** principal A signs out, or A's relationship is revoked from another session
+*   **Then** the draft store is purged at the next boundary and principal B on the same browser sees nothing of it
+*   **And** a retirement worker removes any old-profile registration within one visit and the purge routine runs on load
+
+#### Scenario: Retired generic queue cannot replay a Bearer request (`BP-PORTAL-OFFLINE-BOUNDARY-AC-001`)
+
+*   **Given** a browser profile that still holds entries from the old generic queue
+*   **When** the portal loads after the LB-18 release
+*   **Then** the entries are purged from IndexedDB without being sent and no request is replayed with a provider token
+*   **And** no business data is written to IndexedDB or localStorage by a workflow without a custody approval
+
+---
+
+### US-27.3 — PWA fallback keeps only the approved projection or intent per journey
+
+
+#### Scenario: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent
+
+*   **Given** a profile that admits one PWA journey with a declared IndexedDB projection or intent type
+*   **When** the journey is used offline and the user earlier opened unrelated routes and a signed private file URL
+*   **Then** only the admitted journey's projection or intent is retained in IndexedDB
+*   **And** unrelated routes and signed private URLs are absent from the cache inventory and from the replay inventory
+*   **And** the outcome is recorded against `BP-PWA-OFFLINE-BOUNDARY-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: PWA mode off registers no service worker (`BP-PWA-OFFLINE-BOUNDARY-AC-001`)
+
+*   **Given** FIRST_SCHOOL_PORTAL_V1 with PWA mode off
+*   **When** a fresh browser profile loads the portal, and separately an old-profile registration exists
+*   **Then** a fresh profile registers no service worker and the old registration is removed within one visit
+*   **And** Cache Storage and IndexedDB hold no business data
+
+---
+
+### US-27.4 — Native offline support activates only proven daily operations
+
+
+#### Scenario: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route
+
+*   **Given** a native install on a profile whose exact evidence proves attendance capture and commit offline and admits no payment settlement
+*   **When** the app is installed and used in airplane mode
+*   **Then** attendance works offline and queues an allowlisted operation record
+*   **And** installing the app enables no other offline route
+*   **And** the unadmitted payment-settlement operation is unavailable both online and offline
+*   **And** a separately admitted settlement operation requires connectivity and authoritative reconciliation, and installing Flutter activates neither it nor any other unadmitted offline journey
+*   **And** the outcome is recorded against `BP-NATIVE-OFFLINE-BOUNDARY-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: Settlement result read only after authoritative reconciliation (`BP-NATIVE-OFFLINE-BOUNDARY-AC-001`)
+
+*   **Given** a separately admitted settlement operation and a device that went offline after initiation
+*   **When** the device reconnects and a push or provider acceptance arrives first
+*   **Then** the screen shows "pending reconciliation" until the authenticated read proves settled, returned or indeterminate
+*   **And** push, interface-online and provider acceptance never stand in for reachability, read or settlement
+
+---
+
+## Test Coverage Map
+
+One row per `ac_map` entry of every graph task; the same rows, in the same order, are in `features/anchors/BPA-OFFLINE-BOUNDARIES.json`. D1 rows are specification traces; D2-D5 rows are executable. Anchors whose file is not in the task's declared write paths are listed under `new_paths` in the anchors file and in the open items of this feature.
+
+| Scenario | Task | Requirement | AC | Executable anchor |
+|---|---|---|---|---|
+| BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache | D1 | `BP-MARKETING-OFFLINE-BOUNDARY-001` | `BP-MARKETING-OFFLINE-BOUNDARY-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route | D1 | `BP-NATIVE-OFFLINE-BOUNDARY-001` | `BP-NATIVE-OFFLINE-BOUNDARY-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data | D1 | `BP-PORTAL-OFFLINE-BOUNDARY-001` | `BP-PORTAL-OFFLINE-BOUNDARY-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent | D1 | `BP-PWA-OFFLINE-BOUNDARY-001` | `BP-PWA-OFFLINE-BOUNDARY-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache | D2 | `BP-MARKETING-OFFLINE-BOUNDARY-001` | `BP-MARKETING-OFFLINE-BOUNDARY-AC-001` | `JEST-CASE backend/src/common/graph-offline-boundaries-policy-helper.spec.ts::policy: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache` |
+| BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route | D2 | `BP-NATIVE-OFFLINE-BOUNDARY-001` | `BP-NATIVE-OFFLINE-BOUNDARY-AC-001` | `JEST-CASE backend/src/common/graph-offline-boundaries-policy-helper.spec.ts::policy: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route` |
+| BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data | D2 | `BP-PORTAL-OFFLINE-BOUNDARY-001` | `BP-PORTAL-OFFLINE-BOUNDARY-AC-001` | `JEST-CASE backend/src/common/graph-offline-boundaries-policy-helper.spec.ts::policy: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data` |
+| BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent | D2 | `BP-PWA-OFFLINE-BOUNDARY-001` | `BP-PWA-OFFLINE-BOUNDARY-AC-001` | `JEST-CASE backend/src/common/graph-offline-boundaries-policy-helper.spec.ts::policy: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent` |
+| BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache | D3 | `BP-MARKETING-OFFLINE-BOUNDARY-001` | `BP-MARKETING-OFFLINE-BOUNDARY-AC-001` | `JEST-CASE backend/src/offline/offline.controller.spec.ts::primitive: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache` |
+| BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route | D3 | `BP-NATIVE-OFFLINE-BOUNDARY-001` | `BP-NATIVE-OFFLINE-BOUNDARY-AC-001` | `JEST-CASE backend/src/sync/sync-offline-authz.spec.ts::primitive: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route` |
+| BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data | D3 | `BP-PORTAL-OFFLINE-BOUNDARY-001` | `BP-PORTAL-OFFLINE-BOUNDARY-AC-001` | `JEST-CASE backend/src/sync/sync-record.controller.spec.ts::primitive: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data` |
+| BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent | D3 | `BP-PWA-OFFLINE-BOUNDARY-001` | `BP-PWA-OFFLINE-BOUNDARY-AC-001` | `JEST-CASE backend/src/offline/offline-preload.service.spec.ts::primitive: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent` |
+| BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache | D4 | `BP-MARKETING-OFFLINE-BOUNDARY-001` | `BP-MARKETING-OFFLINE-BOUNDARY-AC-001` | `PLAYWRIGHT-CASE apps/marketing/e2e/service-worker-boundary.spec.ts::chromium::journey: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache` |
+| BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route | D4 | `BP-NATIVE-OFFLINE-BOUNDARY-001` | `BP-NATIVE-OFFLINE-BOUNDARY-AC-001` | `DART-CASE apps/flutter/test/core/offline/native_offline_boundary_test.dart::journey: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route` |
+| BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data | D4 | `BP-PORTAL-OFFLINE-BOUNDARY-001` | `BP-PORTAL-OFFLINE-BOUNDARY-AC-001` | `VITEST-CASE apps/portal/src/tests/lib/offline/portal-offline-custody.test.ts::journey: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data` |
+| BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent | D4 | `BP-PWA-OFFLINE-BOUNDARY-001` | `BP-PWA-OFFLINE-BOUNDARY-AC-001` | `PLAYWRIGHT-CASE apps/portal/e2e/pwa-offline-boundary.spec.ts::chromium::journey: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent` |
+| BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache | D5 | `BP-MARKETING-OFFLINE-BOUNDARY-001` | `BP-MARKETING-OFFLINE-BOUNDARY-AC-001` | `JEST-CASE backend/src/common/graph-offline-boundaries-acceptance.spec.ts::acceptance: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache` |
+| BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route | D5 | `BP-NATIVE-OFFLINE-BOUNDARY-001` | `BP-NATIVE-OFFLINE-BOUNDARY-AC-001` | `DEVICE-CASE apps/flutter/integration_test/native_offline_boundary_test.dart::acceptance: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route` |
+| BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data | D5 | `BP-PORTAL-OFFLINE-BOUNDARY-001` | `BP-PORTAL-OFFLINE-BOUNDARY-AC-001` | `JEST-CASE backend/src/common/graph-offline-boundaries-acceptance.spec.ts::acceptance: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data` |
+| BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent | D5 | `BP-PWA-OFFLINE-BOUNDARY-001` | `BP-PWA-OFFLINE-BOUNDARY-AC-001` | `PLAYWRIGHT-CASE apps/portal/e2e/pwa-offline-boundary.spec.ts::chromium::acceptance: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent` |
+
+---
+
+## Agent implementation request
+
+Copy when asking an agent to implement this feature (`@` this file and its anchors file):
+
+```text
+Implement Feature 27 from @features/feature-27-offline-boundaries.md on branch `feature/27-offline-boundaries`.
+
+Use @features/anchors/BPA-OFFLINE-BOUNDARIES.json as the executable contract: every row is a test to create or extend, in the named file, with exactly the quoted case name. New files are declared under `new_paths`.
+Order: policy helper (D2) -> backend allowlist/no-store/replay primitives (D3) -> marketing, portal, PWA and Flutter journey checks (D4) -> acceptance incl. device lane (D5).
+Retire, do not extend, the generic portal queue and the stale service worker (LB-18). Never queue arbitrary HTTP mutations; never call Supabase business APIs from clients.
+Regenerate OpenAPI and client projections only via the pinned scripts; run the canonical backend verification then its `check`; for Flutter set FLUTTER_SUPPRESS_ANALYTICS=true.
+Do not implement behavior not in this spec.
+```
+
+---
+
+## Definition of Done
+
+- [ ] every anchor in `features/anchors/BPA-OFFLINE-BOUNDARIES.json` implemented and passing in its canonical check (D2 helper spec, D3 primitives, D4 journeys, D5 acceptance); no anchor weakened to pass
+- [ ] migrations applied and reversible; OpenAPI + generated TypeScript and Dart clients regenerated through the pinned scripts and the whole diff reviewed
+- [ ] isolation / authorization negative tests pass (two tenants, two sibling leaves, separately constructed authorized and forbidden actors)
+- [ ] UX states + accessibility verified; docs and living reference updated
+- [ ] graph product completion recorded; release-profile status updated
+- [ ] inventory dump tests (Cache Storage, IndexedDB, localStorage, replay list) show exactly the allowed contents for each surface, with a mutation proof for each boundary
+- [ ] stale service worker and generic portal queue retired; old-profile registration is removed within one visit (LB-18 evidence)
+- [ ] native offline-route list equals the admitted operation list; settlement operation absent online and offline
+
+---
+
+## Out of Scope
+
+- Positive offline journeys for portal, PWA or native (typed offline, LMS offline, tertiary attendance capture): features [BPA-TYPED-OFFLINE](feature-39-typed-offline.md), [BPB-LMS-OFFLINE-EXPERIENCE](feature-69-lms-offline-experience.md), [BPB-TERTIARY-ATTENDANCE-CAPTURE](feature-85-tertiary-attendance-capture.md).
+- Conflict, repair, intent and pull semantics: [BPB-API-SYNC](feature-57-api-sync.md).
+- Error envelope and attention states: feature 25 [BPA-NATIVE-OFFLINE-JOURNEYS](feature-25-native-offline-journeys.md).
+- Country-profile bounding of offline operations: feature 28 [BPA-OFFLINE-RECOVERY](feature-28-offline-recovery.md).
+- Native credential custody, push wake and event-feed catch-up: feature 26 [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md).
+- Payment provider settlement itself: [BPA-FINANCE-COLLECTION](feature-19-finance-collection.md).
+- Whether marketing ships a service worker at all (owner decision OWNER-UX-001).
+
+---
+
+## Release Status
+
+| Row | Standing in FIRST_SCHOOL_PORTAL_V1 | Evidence |
+|---|---|---|
+| `BP-MARKETING-OFFLINE-BOUNDARY-001`, `BP-PORTAL-OFFLINE-BOUNDARY-001`, `BP-PWA-OFFLINE-BOUNDARY-001`, `BP-NATIVE-OFFLINE-BOUNDARY-001` | Full-scope control prerequisites (register profile FULL_SCOPE_PROPOSAL_UNAPPROVED), not in lists A, B or C or the profile's control list; their V1 content is "nothing retained", stated by profile section 6 | Profile section 6; LB-18; register |
+| `BP-OFFLINE-PRELOAD-001`, `BP-OFFLINE-INTENT-001`, `BP-OFFLINE-PULL-001`, `BP-OFFLINE-SEND-001`, `BP-OFFLINE-CONFLICT-001`, `BP-OFFLINE-REPAIR-001` | Disabled (list C) | Profile section 3C |
+| Native app, PWA mode, portal write queue | Not in profile / off / disabled and purged | Profile sections 4 and 6; LB-18 |
+
+**Waiting on owner decisions:** marketing service worker (OWNER-UX-001 q1); signed profile receipts (LB-05); ADR-007 envelope. **Post-launch:** every positive offline journey, each with its own admission, evidence cohort and receipt.
+
+### Register standing of each bound requirement
+
+Generated from `PRODUCT_REQUIREMENT_REGISTER.csv` and `FIRST_SCHOOL_PORTAL_V1.md` (sections 3A, 3B, 3C and the control-prerequisite list); the register disposition `APPROVED_REQUIREMENT` is a preparer's label, not approval.
+
+| Requirement | Kind | Register profile | FIRST_SCHOOL_PORTAL_V1 standing |
+|---|---|---|---|
+| `BP-MARKETING-OFFLINE-BOUNDARY-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
+| `BP-NATIVE-OFFLINE-BOUNDARY-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
+| `BP-PORTAL-OFFLINE-BOUNDARY-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
+| `BP-PWA-OFFLINE-BOUNDARY-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
+
+
+---
+
+## Masterpiece Conformance
+
+Guiding question: if this spec is followed strictly, does it produce the PRODUCTION-COMPLETE outcome defined in `docs/architecture/MASTERPIECE_WORKFLOW.md`? This section answers it for this feature without claiming any state the evidence does not yet support.
+
+### 1. Specification integrity
+
+Evidence: PRODUCT_SPEC criteria `BP-MARKETING/PORTAL/PWA/NATIVE-OFFLINE-BOUNDARY-AC-001`; BLUEPRINT.md 11.1 rows (`BP-CAND-0304..0307`, ACCEPTED); CLAUDE.md rule 6 and the surface table; owner decisions LB-18 (online-only, retire queue and stale worker), J-C23 (retirement-worker test wording), OWNER-UX-001 q1/q2; FIRST_SCHOOL_PORTAL_V1 sections 4 and 6; the observed repo state (`service-worker.js`, `queue-manager.ts` replaying Bearer tokens). The criteria are purely about what is retained, so the correct expression is an inventory of allowed contents per surface.
+
+**Falsifiers (evidence that would prove this specification wrong):**
+
+- An inventory dump after the incidental-URL, sign-out or shared-device tests still contains an authenticated response, a business-data row, a private signed URL or another principal's draft.
+- The owner decides a first-release journey needs a portal draft or PWA support (then the per-workflow custody approval and journey partition must be specified before release; this spec treats them as post-launch).
+- Installing the native app enables any route not in the admitted-operation list (the enumeration test fails).
+- An old-profile service worker survives more than one visit (the retirement design is wrong).
+
+### 2. Implementation conformance
+
+Chain, kept whole for every one of the 4 acceptance entries: requirement (FR list) -> acceptance criterion (Gherkin scenario) -> decision (owner decisions and ADRs in Related and Blueprint Reconciliation) -> implementation boundary (graph tasks `PRODUCT-D2..D5-BPA-OFFLINE-BOUNDARIES` and the write paths in the anchors file) -> independent evidence (the anchor named in the Test Coverage Map, with a revert/restore mutation proof) -> production signal (Observability & Operations) -> recovery control (Failure Modes & Recovery and Rollout). The two fresh-process exact-repeat zeros required for code convergence are taken against the unchanged, content-addressed anchor set `features/anchors/BPA-OFFLINE-BOUNDARIES.json`; learning may change this contract only before the zero anchor.
+
+Detection: `authenticated_cacheable_response_total` and `service_worker_registration_total` must be zero in V1; replay of a non-allowlisted record type alerts. Containment: self-unregistering worker, purge routine on load, profile flag off, server-side allowlist rejection. Reversal: re-enable a surface only with an approved custody record and a new profile row; never re-enable the generic queue.
+
+### 3. Completion path
+
+| State | What makes it true for this feature |
+|---|---|
+| IMPLEMENTED | Retirement worker, purge routine, no-store headers, allowlist rejection and the four inventory tests are merged; stale worker file removed. |
+| VERIFIED | All 16 anchors (4 requirements x D2-D5, incl. Playwright, Vitest, Dart and device cases) pass with revert/restore proofs and the Flutter lane run with FLUTTER_SUPPRESS_ANALYTICS=true on a low-end Android device. |
+| CODE-CONVERGED | Engineering-graph `next` reports no open node for the feature. Two fresh-process exact-repeat zeros against the unchanged anchor set `features/anchors/BPA-OFFLINE-BOUNDARIES.json`; no weakened or deleted anchor. |
+| RELEASE-READY | LB-18 evidence attached to the release receipt (fresh profile registers no worker; old registration removed within one visit; no business data in IndexedDB or localStorage). |
+| PRODUCTION-COMPLETE | Observation window on the deployed first-school artifact shows zero service-worker registrations and zero cacheable authenticated responses; support has handled "my draft disappeared" with the documented answer. |
+
+**Owned follow-ups (nothing here may be FIXED-NOT-LIVE without a named owner action):**
+
+- Owner: decide asset-only marketing worker or none (OWNER-UX-001 q1).
+- Release lane: ship the retirement worker at the old path and keep it through the longest session lifetime plus 30 days (LB-18).
+- Owner/legal: any future portal draft or PWA journey requires a named custody approval (post-launch).
+- Engineering lead: amend declared write paths so the portal/marketing/Flutter test files are within the D4/D5 boundary.

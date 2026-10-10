@@ -1,4 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import {
   LeaveBalanceTxHelper,
@@ -138,6 +140,18 @@ describe('LeaveBalanceTxHelper', () => {
         }),
       },
     ]);
+  });
+
+  it('has no code default entitlements anywhere in the leave module source', () => {
+    const dir = __dirname;
+    const sources = readdirSync(dir)
+      .filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'))
+      .map((f) => readFileSync(join(dir, f), 'utf8'));
+
+    expect(sources.length).toBeGreaterThan(5);
+    for (const source of sources) {
+      expect(source).not.toMatch(/DEFAULT_DAYS|getDefaultDays/);
+    }
   });
 
   describe('balance', () => {

@@ -22919,6 +22919,7 @@
               "enum": [
                 "pending",
                 "approved",
+                "partially_approved",
                 "rejected",
                 "cancelled"
               ]
@@ -22983,6 +22984,7 @@
               "enum": [
                 "pending",
                 "approved",
+                "partially_approved",
                 "rejected",
                 "cancelled"
               ]

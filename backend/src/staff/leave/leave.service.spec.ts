@@ -26,6 +26,7 @@ import {
   intent,
   refused,
   uniqueError,
+  validates,
   type Row,
   type World,
 } from '../../../test/support/work-and-leave-memory-db';
@@ -419,6 +420,29 @@ describe('LeaveService', () => {
 
       expect(approved.data).toHaveLength(1);
       expect(approved.data[0]).toMatchObject({ status: 'approved' });
+    });
+
+    it('filters the queue to partially approved requests, the state a partial decision writes', async () => {
+      const w = createWorld();
+      await seed(w, '30');
+      const head = (await file(w)) as Row;
+      await w.leaveService.decide(actor(HOD), String(head.id), {
+        ...verdict(),
+        decision: 'PARTIAL',
+        approved_days: '2',
+        reason: 'Cover is limited',
+      });
+
+      const partial = await w.leaveService.findAll(actor(HOD), {
+        status: 'partially_approved',
+      } as never);
+
+      expect(partial.data).toEqual([
+        expect.objectContaining({ status: 'partially_approved' }),
+      ]);
+      await expect(
+        validates(LeaveRequestQueryDto, { status: 'partially_approved' }),
+      ).resolves.toBeDefined();
     });
 
     it('rejects a malformed cursor and accepts the previous cursor version', async () => {

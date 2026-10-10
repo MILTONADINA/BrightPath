@@ -31,6 +31,7 @@ export enum LeaveType {
 export enum LeaveStatus {
   PENDING = 'pending',
   APPROVED = 'approved',
+  PARTIALLY_APPROVED = 'partially_approved',
   REJECTED = 'rejected',
   CANCELLED = 'cancelled',
 }

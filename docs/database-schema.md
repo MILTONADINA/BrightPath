@@ -308,6 +308,24 @@ the sweep records its release); no counter exists. The legacy `available_copies`
 written only by the legacy borrow/return routes, which are refused for a tenant that
 has switched on the `library.custody` flag.
 
+**Loss correction and custody.** A loss review changes custody only through the same
+compare-and-set every transition uses. A `LOST` report corrected to `DAMAGED` with no
+open loan appends a `CORRECTION` transition `LOST -> AVAILABLE` (a mistaken report on a
+shelf copy is not a dead end); with an open loan nothing moves there and the
+borrower's return releases the copy (`RETURN` permits `LOST -> AVAILABLE`). A
+`DAMAGED` report corrected to `LOST` marks the copy lost by the `LOSS` transition, and
+refuses for a copy that is reserved, retired or already moved. A review never creates a
+fine or an obligation. A copy that is genuinely gone leaves the shelf by `RETIRE`.
+
+**Hold length (activation blocker, LB-07).** The end of a hold is stated by the caller
+and bounded by provisional safety ceilings in `LIBRARY_HOLD_CEILING_DAYS` (14 days for
+a borrower reserving for themselves, 366 for a desk role; beyond them the answer is
+`422 LIBRARY.RESERVATION.EXPIRY_TOO_FAR`). The ceilings are a floor against hoarding,
+not policy: the school's maximum hold length and any per-borrower limit on concurrent
+holds are policy values the school signs (LB-07), and BrightPath invents neither. There
+is no per-borrower limit yet, so no release profile may enable self-service
+reservations until a signed value replaces the ceilings and a limit exists.
+
 **Rollback.** The migration ends with a rehearsed rollback block that drops everything
 it adds in dependency order (nothing in the legacy tables is dropped or rewritten).
 

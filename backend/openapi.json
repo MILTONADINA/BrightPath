@@ -28434,10 +28434,32 @@
         "operationId": "LibraryStudentController_findReservations",
         "parameters": [
           {
-            "name": "studentId",
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque continuation cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
             "required": false,
             "in": "query",
             "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "description": "Only the holds of this learner",
+            "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -28461,10 +28483,7 @@
                       ]
                     },
                     "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/LibraryReservationResponseDto"
-                      }
+                      "$ref": "#/components/schemas/LibraryReservationPageResponseDto"
                     },
                     "message": {
                       "type": "string"
@@ -29126,6 +29145,180 @@
         "summary": "Log usage of a shared resource",
         "tags": [
           "Library"
+        ]
+      }
+    },
+    "/api/v1/feature-flags": {
+      "get": {
+        "description": "Returns all feature flags with tenant-specific overrides applied. Non-admin users see flags resolved for their tenant.",
+        "operationId": "FeatureFlagsController_getAllFlags",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "List of feature flags"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List all feature flags for the current tenant",
+        "tags": [
+          "Feature Flags"
+        ]
+      },
+      "post": {
+        "operationId": "FeatureFlagsController_createFlag",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeatureFlagDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Feature flag created"
+          },
+          "409": {
+            "description": "Flag key already exists"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a new feature flag (platform admin)",
+        "tags": [
+          "Feature Flags"
+        ]
+      }
+    },
+    "/api/v1/feature-flags/{key}": {
+      "patch": {
+        "operationId": "FeatureFlagsController_updateFlag",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "Feature flag key (kebab-case)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeatureFlagDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Feature flag updated"
+          },
+          "404": {
+            "description": "Flag not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a feature flag default (platform admin)",
+        "tags": [
+          "Feature Flags"
+        ]
+      }
+    },
+    "/api/v1/feature-flags/{key}/override": {
+      "post": {
+        "description": "Creates or updates a per-tenant feature flag override. Tenant-scoped admins (ADMIN/OWNER) may only target their OWN tenant (the body tenant_id is rejected if it differs); only PLATFORM_ADMIN may target an arbitrary tenant. If omitted, the caller's tenant is used.",
+        "operationId": "FeatureFlagsController_setOverride",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "Feature flag key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTenantOverrideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Override set"
+          },
+          "403": {
+            "description": "Cross-tenant override forbidden"
+          },
+          "404": {
+            "description": "Flag not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Set per-tenant override",
+        "tags": [
+          "Feature Flags"
+        ]
+      },
+      "delete": {
+        "description": "Removes the tenant override so the global default applies.",
+        "operationId": "FeatureFlagsController_removeOverride",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "Feature flag key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Override removed"
+          },
+          "404": {
+            "description": "Override not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Remove per-tenant override (platform admin)",
+        "tags": [
+          "Feature Flags"
         ]
       }
     },
@@ -61371,180 +61564,6 @@
         ]
       }
     },
-    "/api/v1/feature-flags": {
-      "get": {
-        "description": "Returns all feature flags with tenant-specific overrides applied. Non-admin users see flags resolved for their tenant.",
-        "operationId": "FeatureFlagsController_getAllFlags",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "List of feature flags"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List all feature flags for the current tenant",
-        "tags": [
-          "Feature Flags"
-        ]
-      },
-      "post": {
-        "operationId": "FeatureFlagsController_createFlag",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateFeatureFlagDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Feature flag created"
-          },
-          "409": {
-            "description": "Flag key already exists"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a new feature flag (platform admin)",
-        "tags": [
-          "Feature Flags"
-        ]
-      }
-    },
-    "/api/v1/feature-flags/{key}": {
-      "patch": {
-        "operationId": "FeatureFlagsController_updateFlag",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "description": "Feature flag key (kebab-case)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateFeatureFlagDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Feature flag updated"
-          },
-          "404": {
-            "description": "Flag not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update a feature flag default (platform admin)",
-        "tags": [
-          "Feature Flags"
-        ]
-      }
-    },
-    "/api/v1/feature-flags/{key}/override": {
-      "post": {
-        "description": "Creates or updates a per-tenant feature flag override. Tenant-scoped admins (ADMIN/OWNER) may only target their OWN tenant (the body tenant_id is rejected if it differs); only PLATFORM_ADMIN may target an arbitrary tenant. If omitted, the caller's tenant is used.",
-        "operationId": "FeatureFlagsController_setOverride",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "description": "Feature flag key",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetTenantOverrideDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Override set"
-          },
-          "403": {
-            "description": "Cross-tenant override forbidden"
-          },
-          "404": {
-            "description": "Flag not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Set per-tenant override",
-        "tags": [
-          "Feature Flags"
-        ]
-      },
-      "delete": {
-        "description": "Removes the tenant override so the global default applies.",
-        "operationId": "FeatureFlagsController_removeOverride",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "description": "Feature flag key",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Override removed"
-          },
-          "404": {
-            "description": "Override not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Remove per-tenant override (platform admin)",
-        "tags": [
-          "Feature Flags"
-        ]
-      }
-    },
     "/api/v1/messages/channels": {
       "get": {
         "operationId": "MessagePrefsController_listChannels",
@@ -78647,6 +78666,24 @@
           "status"
         ]
       },
+      "LibraryReservationPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryReservationResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/LibraryCursorMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "LibraryBorrowingResponseDto": {
         "type": "object",
         "properties": {
@@ -79336,6 +79373,68 @@
             "description": "Free-form telemetry metadata"
           }
         }
+      },
+      "CreateFeatureFlagDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Unique key for the feature flag (kebab-case)",
+            "example": "new-dashboard"
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable name",
+            "example": "New Dashboard"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of what this flag controls"
+          },
+          "default_enabled": {
+            "type": "boolean",
+            "description": "Whether the flag is enabled by default for all tenants",
+            "default": false
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ]
+      },
+      "UpdateFeatureFlagDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Human-readable name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of what this flag controls"
+          },
+          "default_enabled": {
+            "type": "boolean",
+            "description": "Global default enabled state"
+          }
+        }
+      },
+      "SetTenantOverrideDto": {
+        "type": "object",
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "description": "Tenant ID (defaults to the requesting user's tenant)"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the feature should be enabled for this tenant",
+            "example": true
+          }
+        },
+        "required": [
+          "enabled"
+        ]
       },
       "CreateVehicleDto": {
         "type": "object",
@@ -93711,68 +93810,6 @@
           "has_more",
           "resync_required",
           "retry_after_ms"
-        ]
-      },
-      "CreateFeatureFlagDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "description": "Unique key for the feature flag (kebab-case)",
-            "example": "new-dashboard"
-          },
-          "name": {
-            "type": "string",
-            "description": "Human-readable name",
-            "example": "New Dashboard"
-          },
-          "description": {
-            "type": "string",
-            "description": "Description of what this flag controls"
-          },
-          "default_enabled": {
-            "type": "boolean",
-            "description": "Whether the flag is enabled by default for all tenants",
-            "default": false
-          }
-        },
-        "required": [
-          "key",
-          "name"
-        ]
-      },
-      "UpdateFeatureFlagDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Human-readable name"
-          },
-          "description": {
-            "type": "string",
-            "description": "Description of what this flag controls"
-          },
-          "default_enabled": {
-            "type": "boolean",
-            "description": "Global default enabled state"
-          }
-        }
-      },
-      "SetTenantOverrideDto": {
-        "type": "object",
-        "properties": {
-          "tenant_id": {
-            "type": "string",
-            "description": "Tenant ID (defaults to the requesting user's tenant)"
-          },
-          "enabled": {
-            "type": "boolean",
-            "description": "Whether the feature should be enabled for this tenant",
-            "example": true
-          }
-        },
-        "required": [
-          "enabled"
         ]
       },
       "UpdateOptInDto": {

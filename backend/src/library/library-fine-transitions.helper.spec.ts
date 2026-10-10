@@ -1191,6 +1191,26 @@ describe('Library D4 joined journey', () => {
       expect(rowsOf('library_fine_obligations')).toHaveLength(0);
     });
 
+    it("still answers with the ledger's own refusal when the refused fact cannot be written", async () => {
+      const create = db.prisma.audit_logs.create.bind(db.prisma.audit_logs);
+      jest
+        .spyOn(db.prisma.audit_logs, 'create')
+        .mockImplementation(((args: { data: { action: string } }) =>
+          args.data.action === 'library.ledger.refused'
+            ? Promise.reject(new Error('audit store down'))
+            : create(args)) as never);
+      ledger.postObligation.mockRejectedValueOnce(
+        new ConflictException({ code: 'LEDGER.PERIOD_CLOSED' }),
+      );
+      const refused = await refusal(assess(librarian));
+      // The caller learns the real reason; the lost journal write masks nothing.
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(refused.response.code).toBe('LEDGER.PERIOD_CLOSED');
+      expect(facts('library.ledger.pending')).toHaveLength(1);
+      expect(facts('library.ledger.refused')).toHaveLength(0);
+      expect(rowsOf('library_fine_obligations')).toHaveLength(0);
+    });
+
     it('keeps an unknown failure pending and logs it as indeterminate', async () => {
       const error = jest
         .spyOn(Logger.prototype, 'error')

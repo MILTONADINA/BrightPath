@@ -286,6 +286,56 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       await expect(service.expireReservations()).resolves.toBe(0);
     });
 
+    /** `count` reserved copies of one title, the first and last by id holding a lapsed hold. */
+    async function reservedShelf(count: number) {
+      const title = await newTitle();
+      const copies: string[] = [];
+      for (let n = 0; n < count; n += 1) {
+        const copy = await db.prisma.library_copies.create({
+          data: {
+            tenant_id: TENANT,
+            organization_id: S1,
+            title_id: title.id,
+            copy_identifier: `P-${n}`,
+            custody_state: 'RESERVED',
+          },
+        });
+        copies.push(copy.id);
+      }
+      // The derivation reads the copies in id order, a page at a time.
+      const ordered = [...copies].sort();
+      const lapsedIds = new Set([ordered[0], ordered[ordered.length - 1]]);
+      for (const id of copies) {
+        await db.prisma.library_reservations.create({
+          data: {
+            tenant_id: TENANT,
+            organization_id: S1,
+            target_kind: 'COPY',
+            target_id: id,
+            status: 'active',
+            expiry_date: new Date(
+              START.getTime() + (lapsedIds.has(id) ? -DAY : DAY),
+            ),
+            intent_id: intent(),
+          },
+        });
+      }
+      return async () =>
+        (await service.listTitles(librarian, {} as any)).data[0].availability;
+    }
+
+    it('counts lapsed holds on every page when one title has more reserved copies than a page', async () => {
+      // 501 copies: the lapsed holds sit on the first page and on the second.
+      const shelf = await reservedShelf(501);
+      expect(await shelf()).toMatchObject({ available: 2, reserved: 499 });
+    });
+
+    it('stops reading holds at the scan cap, so a copy beyond it stays reserved and is never shown available wrongly', async () => {
+      // 5,001 copies: the page that would hold the last one is past the cap.
+      const shelf = await reservedShelf(5001);
+      expect(await shelf()).toMatchObject({ available: 1, reserved: 5000 });
+    });
+
     it('refuses the lapsed holder a loan on the stale reservation, and the copy stays lendable', async () => {
       const title = await newTitle();
       const copy = await newCopy(title.id, 'C-001');
@@ -511,6 +561,20 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
           ?.custody_evidence.prior,
       ).toMatchObject({ copy_state: 'AVAILABLE' });
       await expect(lend(copy.id)).resolves.toMatchObject({ copy_id: copy.id });
+    });
+
+    it('still records the correction when the copy row can no longer be read', async () => {
+      // Not reachable in production (a copy is never deleted and the composite key
+      // keeps it): the correction is a fact about the report and must still stand,
+      // with custody simply left alone.
+      const title = await newTitle();
+      const copy = await newCopy(title.id, 'C-001');
+      const loss = await record(copy.id);
+      rows('library_copies').length = 0;
+      await expect(
+        review(loss.id, { decision: 'CORRECT', corrected_kind: 'DAMAGED' }),
+      ).resolves.toMatchObject({ state: 'CORRECTED', latest_version: 2 });
+      expect(moves(copy.id).map((m) => m.event)).toEqual(['REGISTER', 'LOSS']);
     });
 
     it('does not move a copy that is still out on loan; its return releases it', async () => {

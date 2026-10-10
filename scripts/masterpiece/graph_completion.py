@@ -368,7 +368,8 @@ for group, names in enumerate((
 for group, names in enumerate((
     ('test_specification_dispatch_parse_replay', 'test_actual_canonical_specification_structure_and_catalogue',
      'test_specification_scope_uses_declared_d1_namespace', 'test_closed_recipe_protected_and_d1_mixing_refuse',
-     'test_shared_acceptance_merges_requirement_pair_cases_under_one_criterion'),
+     'test_shared_acceptance_merges_requirement_pair_cases_under_one_criterion',
+     'test_shared_acceptance_report_requires_every_pair_case_executed'),
     ('test_portal_dispatch_parse_replay', 'test_marketing_dispatch_parse_replay',
      'test_native_and_sdk_generation_dispatch_parse_replay', 'test_shared_consumer_generation_dispatch_parse_replay',
      'test_sdk_contract_checks_dispatch_and_protected_publication_refuses', 'test_multisurface_dispatch_parse_replay'),

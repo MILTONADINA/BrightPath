@@ -947,6 +947,33 @@ class SurfaceRecipes(unittest.TestCase):
                 with self.assertRaisesRegex(graph.GraphError, 'duplicate AC case mapping|unique per-AC'):
                     product.recipe(node)
 
+    def test_shared_acceptance_report_requires_every_pair_case_executed(self):
+        # A shared AC's criterion lists every (requirement, AC) pair's case; the
+        # backend and surface reports must refuse when any listed case did not run.
+        def shared(node, anchor):
+            entry = node['payload']['ac_map'][0]
+            node['payload']['ac_map'].append({**entry, 'requirement_id': 'REQ-CHILD',
+                                              'verification': {**entry['verification'], 'anchor': anchor}})
+            return node
+        attempt = {'id': 'SYNTHETIC-ATTEMPT', 'binding': 'SYNTHETIC-S1'}
+        subrun = self.home / 'backend-shared'
+        subrun.mkdir(mode=0o700)
+        commands = product.fixed_worker(self.root, subrun, self.env['backend'])
+        executed = 'JEST-CASE backend/src/synthetic.spec.ts::synthetic exact case'
+        node = self.declaration(product.RECIPE, ['backend/src/new.ts'], executed)
+        product.report(subrun, attempt, shared(node, executed), self.env['backend'], commands)
+        node = shared(self.declaration(product.RECIPE, ['backend/src/new.ts'], executed),
+                      'JEST-CASE backend/src/synthetic.spec.ts::child case never executed')
+        with self.assertRaisesRegex(graph.GraphError, 'did not execute every exact AC case'):
+            product.report(subrun, attempt, node, self.env['backend'], commands)
+        executed = 'VITEST-CASE apps/portal/src/unit.test.ts::synthetic case'
+        run, attempt, commands, value = self.execute(shared(self.declaration(product.WEB, ['apps/portal/src/new.ts'], executed), executed))
+        self.assertEqual(value['criteria'], {'AC-SYNTHETIC': [executed]})
+        node = shared(self.declaration(product.WEB, ['apps/portal/src/new.ts'], executed),
+                      'VITEST-CASE apps/portal/src/unit.test.ts::child case never executed')
+        with self.assertRaisesRegex(graph.GraphError, 'did not execute every exact local AC case'):
+            product.report(run, attempt, node, self.env, commands)
+
     def test_parsers_skip_partial_duplicate_wrong_source_and_expected_failures(self):
         dart = self.dart_stream('apps/flutter/test/unit_test.dart')
         for value in (dart[:-1], [*dart[:-1], dart[-2], dart[-1]],

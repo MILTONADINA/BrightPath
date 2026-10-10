@@ -12,10 +12,10 @@ Binding conventions repeated in every file: the backend API is canonical; every 
 
 ## How these specs feed the BrightPath graph
 
-1. **Spec to anchors.** For each feature `<ID>`, `features/anchors/<ID>.json` lists one executable anchor per `ac_map` entry of every task `PRODUCT-D1..D5-<ID>` in `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`, in order, as `{"requirement", "acceptance", "anchor"}`. Anchors use only the graph grammar: `JEST-CASE`, `VITEST-CASE`, `PLAYWRIGHT-CASE`, `DART-CASE`, `DEVICE-CASE`, `NODE-CASE`, and `SPEC-CASE requirement-trace` for D1 specification tasks only. The anchor file must be one of the task's write paths (existing test files are preferred; a new file is declared under `new_paths`).
-2. **Anchors to catalogue.** A `GRAPH-TASKS` scope turns the anchors and the specs into the task catalogue entries. Receipts from that scope, not these files, are what the graph consumes; these files are the reviewed input.
-3. **Catalogue to admissible tasks.** Graph admission makes a task admissible only when its prerequisites are proved: `GRAPH-SETUP` and `BLUEPRINT-SEMANTICS`, then D1 before D2 to D5 of the same feature, plus the cross-feature `requires` edges (a D3 of one feature before the D4/D5 of another) that determine the implementation order below.
-4. **Admissible tasks to one-shot implementation.** An implementation agent receives one task, the feature file and the `Agent implementation request` block, and implements the layer in one pass inside the declared write paths. Completion needs the anchors green in their canonical check on the exact tree, then the content-addressed zero anchor and two fresh-process exact-repeat zeros (`docs/architecture/MASTERPIECE_WORKFLOW.md`).
+1. **Spec to anchors.** For each feature `<ID>`, `features/anchors/<ID>.json` lists one executable anchor per `ac_map` entry of every task `PRODUCT-D1..D5-<ID>` in `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`, in order, as `{"requirement", "acceptance", "anchor"}`. Anchors use only the graph grammar: `JEST-CASE`, `VITEST-CASE`, `PLAYWRIGHT-CASE`, `DART-CASE`, `DEVICE-CASE`, `NODE-CASE`, and `SPEC-CASE requirement-trace` for D1 specification tasks only. The anchor file must be one of the task's write paths (existing test files are preferred; a new file is declared under `new_paths`). Confirmed (DC-1).
+2. **Anchors to catalogue.** A `GRAPH-TASKS` scope turns the anchors and the specs into the task catalogue entries. Receipts from that scope, not these files, are what the graph consumes; these files are the reviewed input. Confirmed (DC-2).
+3. **Catalogue to admissible tasks.** Graph admission makes a task admissible only when its prerequisites are proved: `GRAPH-SETUP` and `BLUEPRINT-SEMANTICS`, then D1 before D2 to D5 of the same feature, plus the cross-feature `requires` edges (a D3 of one feature before the D4/D5 of another) that determine the implementation order below. Confirmed (DC-3): `user_invitations_v2` is contracted and later dropped.
+4. **Admissible tasks to one-shot implementation.** An implementation agent receives one task, the feature file and the `Agent implementation request` block, and implements the layer in one pass inside the declared write paths. Completion needs the anchors green in their canonical check on the exact tree, then the content-addressed zero anchor and two fresh-process exact-repeat zeros (`docs/architecture/MASTERPIECE_WORKFLOW.md`). Confirmed (DC-4, STRUCT-CLOSED-CLASS).
 5. **No approval by completion.** Finishing a graph task records evidence only. Requirement approval, owner decisions, release-profile activation (ADR-007, Proposed) and any release claim remain separate, owner-held steps. Each file's `Release Status` and `Masterpiece Conformance` sections list the FIXED-NOT-LIVE items and their owners.
 
 Branches: each feature uses `feature/<NN>-<short-name>` from current `dev` and returns through a pull request to `dev`. This spec set itself lives on `feature/feature-specs-2026-10-09`.
@@ -37,7 +37,7 @@ Where a feature file says something different, this list wins and the file is a 
 11. **Feature flags only narrow.** A server flag or kill switch can only narrow what the signed profile admits; it never enables an operation the profile does not list.
 12. **Recovery claims.** No RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist (OWNER-OPS-001-TARGETS, AMENDED). After that, RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (at most 26 h since the last success), the latest real-artifact restore receipt is at most 35 days old and the school keeps paper registers and receipt books; the RTO is then replaced by the measured staging-drill value plus 50 percent. "Acknowledged commits are durable in the primary database" is a durability statement, not an RPO.
 13. **Observation window.** For `FIRST_SCHOOL_PORTAL_V1`: 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and solo on-call (OWNER-OPS-001-ONCALL). A later profile names its own window (planning default 28 days); "one school term" is an OPEN recommendation, not an approved value.
-14. **Numeric thresholds.** UX_SPEC section 9 and OWNER-UX-001 approve no numeric budgets, and SECURITY_SPEC 1.2 / OWNER-OPS-001 make limits provisional. Every number a file introduces (latency, bytes, alert multiplier, retention, limit) is labelled "provisional planning value" or "OPEN, recommended default" with an owner; retention periods are never defaulted in code and stay with counsel (LB-08).
+14. **Numeric thresholds.** UX_SPEC section 9 and OWNER-UX-001 approve no numeric budgets, and SECURITY_SPEC 1.2 / OWNER-OPS-001 make limits provisional. Every number a file introduces (latency, bytes, alert multiplier, retention, limit) is labelled "provisional planning value" or "OPEN, recommended default" with an owner (for values decided on 2026-10-09, cite the decision id with its DECIDED-PENDING-EVIDENCE label instead); retention periods are never defaulted in code and stay with counsel (LB-08).
 15. **Decided auth values** (cite them, never call them OPEN): purpose-bound step-up of current password plus fresh TOTP, valid 15 minutes, for grant/invitation/revoke-all/factor/password/tenant-lifecycle operations (LB-06-F08); TOTP-only MFA for operators and administrators (OWNER-IDENTITY-001 as amended by LB-06-F08, effective at receipt R1); invitation expiry 72 h (OWNER-INVITE-001); BFF ceremony values recovery 1800 s, setup 259200 s, issuance 3 per account and purpose per hour, claim attempts 3, verification 3 per 900 s (AUTH-CEREMONY-LIFETIMES).
 16. **Accessibility.** WCAG 2.2 AA; interactive targets at least 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7), with the 24 px WCAG floor only as a recorded exception. Copy uses `{currency}` and `{amount}` placeholders, never a literal currency amount (CLAUDE.md rule 7).
 17. **Existing assets that are not there.** There is no `features/reference/` directory and the series does not create one: reference updates go to `backend/openapi.json` (regenerated), `docs/database-schema.md`, `docs/architecture/RBAC.md` and `docs/architecture/ROUTE_CLASSIFICATION.md`. There is no SBOM generator (feature 80 owns creating it). There is no `GET /health/ready`: the public probes are `GET /health` and `GET /health/detailed` (tenant-data-free) and operator readiness is `GET /platform/system/health`. The marketing-claim check is gate `[21]` (INV-TRUTH-027); a new check needs its own clause (gate `[41]`).
@@ -65,38 +65,33 @@ An independent audit of all 97 specs against the Masterpiece (production-complet
 
 The checker (`{"features": 97, "problems": 0}`) checks only structure and anchors, so it does not show that the content is right. The evidence for the content is the snapshot diff and the before/after pattern counts from the cross-spec pass. Examples: `44 px`/`44 dp` touch targets went from 55 to 1, `/api/v1` route prefixes from 68 to 0, references to the missing `features/reference/*.md` files from 18 to 0, and disabled-operation answers that used 403/404 or other codes from 28 to 1 (history text in O-53-4). The binding results are the "Cross-spec conventions" above.
 
-Design changes made by the consistency pass that still need owner or lead confirmation:
+Design changes made by the consistency pass, all confirmed on 2026-10-09 (DC-1 to DC-5, see "Owner decisions 2026-10-09" below):
 
 1. `lms_attempts` was split into `lms_assignment_attempts` (65) and `lms_quiz_attempts` (71).
 2. Feature 81's `security_incidents*` tables were renamed `privacy_incidents*`, because the live `security_incidents` table is feature 33's physical-security log.
 3. Feature 96 adds its revocation columns to feature 21's `identity_invitations` instead of expanding `user_invitations_v2`.
 4. `CONTROL_PLANE_GLOBAL` was folded into feature 14's proposed class vocabulary (`PLATFORM_CATALOGUE`, `PROVISIONING`, `CONTROL_PLANE`).
-5. `RELEASE.OPERATION.DISABLED` is a working code name; O-53-4 decides its final status.
+5. `RELEASE.OPERATION.DISABLED` is the final registered name with status `404`; `RELEASE.AUTHORITY.UNAVAILABLE` (`503`) covers a release-authority outage (DC-5, O-53-4).
 
-Not swept: capability, event and metric names were checked for shape only (see convention 20). Also not swept: GET routes with side effects outside feature 47, a row-by-row `tenant_id` check on child tables, and the `first_name`/`last_name` migration (BP-LOCALE-NAMES).
+Not swept: capability, event and metric names were checked for shape only (see convention 20). Also not swept: GET routes with side effects outside feature 47, a row-by-row `tenant_id` check on child tables, and the `first_name`/`last_name` migration (BP-LOCALE-NAMES; ownership decided in O-11-1, the per-model migrations are not yet written).
 
-### Open owner decisions (deduplicated)
+### Owner decisions 2026-10-09 (formerly "Open owner decisions")
 
-- **Decided, evidence still needed:** OWNER-OPS-001-TARGETS. Any RPO/RTO statement needs 7 green nights and a real-artifact restore receipt first.
-- **Open, with an owner:**
-  - LB-08 counsel matrix and retention periods (15 specs)
-  - LB-07 school policy values (8 specs)
-  - LB-34 rate-limit calibration
-  - LB-33 performance budgets
-  - LB-11 error-registry freeze
-  - OWNER-UX-001 numeric budgets
-  - LB-04-FACTS
-  - PROFILE-R1 approval and the ADR-007 envelope
-  - O-53-4, the disabled-operation status (due TRUST-R2, 2026-11-16)
-  - Alert thresholds under OPS-ALERTING-001
-  - Successors to OWNER-EXPORT-001 and OWNER-FILE-001
-  - OWNER-IDENTITY-001 follow-ups: SameSite, alumni and applicant credentials, and widening the MFA population
-- **Structural, no owner assigned:**
-  - A catalogue-level rebind of `PRODUCT_DEVELOPMENT_TASKS.json` that adds `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` and `packages/**` to the write paths. Without it, almost no spec's tables can be delivered.
-  - Approval of feature 14's closed catalogue class names.
-  - The `first_name`/`last_name` NOT NULL VarChar(100) name-column migration (BP-LOCALE-NAMES).
-- **Proposed decision ids not yet in the owner queue** (labelled proposed in the files): OWNER-TVET-001 and OWNER-TRANSCRIPT-001.
-- **Consolidations:** recognition is specified twice (feature 03 and feature 63), and the five design changes listed above need confirmation.
+On 2026-10-09 the owner delegated every open item above ("for all decisions, i let you make them all using the advisor.") and directed the structural fix ("let graph's task catalogue let features touch the files they need."). The 199 decisions are recorded with full text, rationale and authorities in `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md`, section "Decisions 2026-10-09 (owner delegation via advisor)", on branch `feature/owner-decisions-2026-10-07` (JSON twin key `supplement_2026_10_09`). Each affected spec carries them in a "Decisions applied 2026-10-09" block at the end of its "Dependencies, Risks & Open Questions" section; that block governs over any older open label or recommended default in the spec. A decision enables nothing by itself: enablement still needs the signed receipts (PROFILE-R1, PROFILE-R2, TRUST-R1, TRUST-R2). The deciding, advising and challenging agents are one session tree, so this is not an independent review (LB-06-K14).
+
+Counts: 156 DECIDED, 32 DECIDED-PENDING-EVIDENCE (the default binds as the provisional target until the named evidence exists), 11 OWNER-ONLY (not decided; the owner's act).
+
+- **Former structural items, now decided:**
+  - STRUCT-CATALOGUE-REBIND: one governed GRAPH-TASKS data rebind adds `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` and `packages/**` (generated outputs only) to the D3/D4 tasks that need them, plus `docs/database-schema.md`, `docs/architecture/RBAC.md`, `docs/architecture/ROUTE_CLASSIFICATION.md` (D3/D4) and `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` (D1, see O-12-3). It is executed by the catalogue-rebind lane (`feature/catalogue-rebind-2026-10-09`), not by these specs, and has not landed here. Until its receipt exists a D3 that needs a migration is not IMPLEMENTED or VERIFIED, and `new_paths` in an anchors file still never widens graph scope.
+  - STRUCT-MODULE-PATH-WIDEN: per-feature module and test paths are a separate per-feature GRAPH-TASKS edit, not covered by the four-glob rebind.
+  - STRUCT-CLOSED-CLASS (with DC-4): exactly three closed classes, `PLATFORM_CATALOGUE`, `PROVISIONING` and `CONTROL_PLANE`.
+  - O-11-1: feature 24 owns the shared `full_name` helper; each record owner migrates its own model by expand/backfill/contract.
+  - STRUCT-RECOGNITION: two projections kept, one shared recognition-consent helper owned by feature 63.
+  - STRUCT-PROPOSED-IDS: OWNER-TVET-001, OWNER-TRANSCRIPT-001, OWNER-SAAS-LIFECYCLE-001, OWNER-TRANSPORT-FAMILY-001, OWNER-SECURITY-FAMILY-001 and OWNER-NATIVE-SECURITY-001 are queued as DEFERRED with triggers in `OWNER_DECISION_QUEUE.md`.
+  - STRUCT-GLOBAL-AC-PENDING: the disposition rule is decided; the cell values stay owner-only (second blind review, then receipts).
+- **Former owner items, now decided:** O-53-4 and DC-5 (`404 RELEASE.OPERATION.DISABLED`, `503 RELEASE.AUTHORITY.UNAVAILABLE`), LB-11 (one error registry, frozen at TRUST-R1), OWNER-EXPORT-FILE-SUCCESSORS, OWNER-IDENTITY-001-SAMESITE (`SameSite=Lax`), OWNER-IDENTITY-001-MFA-WIDEN, OWNER-IDENTITY-001-NATIVE-CUSTODY, OWNER-IDENTITY-001-EXTERNAL-CREDENTIALS, OWNER-ARTIFACT-001-MIGRATIONS and every per-spec `O-NN-K` item.
+- **Decided, evidence still needed (DECIDED-PENDING-EVIDENCE):** O-19-6, LB-08-RETENTION, LB-08-MATRIX-QUESTIONS, LB-08-RIGHTS-MANUAL, LB-08-SUPPRESSION, LB-07-VALUES, LB-34, O-21-1, LB-33, O-56-1, OWNER-UX-001-BUDGETS, OPS-ALERTING-THRESHOLDS, O-05-3, O-06-1, O-06-2, O-17-6, O-34-2, O-35-1, O-36-1, O-38-6, O-42-4, O-58-2, O-59-5, O-62-4, O-63-1, O-63-4, O-65-2, O-76-2, O-78-5, O-81-2, O-81-3, O-93-2. This includes LB-08-RETENTION and LB-08-MATRIX-QUESTIONS (counsel's matrix), LB-33 and OWNER-UX-001-BUDGETS (measurement), LB-34 (staging load run), OPS-ALERTING-THRESHOLDS (alert volume over staging and the observation window) and O-81-3 (no RPO/RTO statement before 7 green nights and a real-artifact restore receipt; formerly listed as OWNER-OPS-001-TARGETS).
+- **Owner-only (not decided, stay open):** STRUCT-GLOBAL-AC-PENDING, LB-08-COUNSEL-ENGAGE, LB-07-SCHOOL-FACTS, LB-04-FACTS, PROFILE-R1-ENVELOPE, O-10-2, O-18-2, OWNER-UX-001-DEVICE, O-75-3, TERTIARY-INSTITUTION-FACTS, OWNER-ONLY-ACTIONS.
 
 ## Feature catalog
 

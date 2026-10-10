@@ -11,6 +11,7 @@ import {
   ADMIN,
   ADMIN_X,
   HOD,
+  HOD2,
   O1,
   HQ,
   S1,
@@ -94,6 +95,20 @@ const verdict = (
 const ledger = (w: World, type: string) =>
   w.rows('leave_balance_ledger').filter((e) => e.entry_type === type);
 
+/** The stored head row: responses are projections, the table is the record. */
+const stored = (w: World, id: unknown) =>
+  w.rows('staff_leave_requests').find((r) => r.id === id) as Row;
+
+/** Internal bookkeeping and confidential free text a response must not carry. */
+const INTERNAL = [
+  'tenant_id',
+  'organization_id',
+  'intent_id',
+  'request_digest',
+  'approved_by',
+  'approved_at',
+];
+
 describe('LeaveService', () => {
   afterEach(() => jest.restoreAllMocks());
 
@@ -119,12 +134,17 @@ describe('LeaveService', () => {
 
       expect(head).toMatchObject({
         staff_id: S1,
-        tenant_id: T,
-        organization_id: O1,
         leave_type: 'annual',
         status: 'pending',
         version: 1,
       });
+      // the leaf and tenant are stamped server-side on the stored head; the
+      // response is the requester's projection, never the raw table row
+      expect(stored(w, head!.id)).toMatchObject({
+        tenant_id: T,
+        organization_id: O1,
+      });
+      for (const field of INTERNAL) expect(head).not.toHaveProperty(field);
       expect(w.rows('leave_request_versions')).toEqual([
         expect.objectContaining({
           leave_request_id: head!.id,
@@ -190,8 +210,8 @@ describe('LeaveService', () => {
         total_days: 1,
       });
 
-      expect(head).toMatchObject({ total_days: 2 });
-      expect(head!.requested_days).toMatchObject({ n: 2 });
+      expect(stored(w, head!.id)).toMatchObject({ total_days: 2 });
+      expect(head).toMatchObject({ requested_days: '2.00' });
     });
 
     it('R6-22: stamps the tenant and the caller own staff id; a body staff_id is never trusted', async () => {
@@ -206,7 +226,8 @@ describe('LeaveService', () => {
 
       expect(dto.staff_id).toBe(S1);
       expect(dto.tenant_id).toBe(T);
-      expect(head).toMatchObject({ staff_id: S1, tenant_id: T });
+      expect(head).toMatchObject({ staff_id: S1 });
+      expect(stored(w, head!.id)).toMatchObject({ tenant_id: T });
     });
 
     it('R6-22: a caller with no staff row cannot file and nothing is written', async () => {
@@ -306,7 +327,7 @@ describe('LeaveService', () => {
         end_date: '2026-06-01',
         requested_days: '0.50',
       });
-      expect(sick!.requested_days).toMatchObject({ n: 0.5 });
+      expect(sick!.requested_days).toBe('0.50');
 
       await refused(
         () =>
@@ -547,11 +568,9 @@ describe('LeaveService', () => {
         verdict(),
       );
 
-      expect(done).toMatchObject({
-        status: 'approved',
-        version: 2,
-        approved_by: HOD,
-      });
+      expect(done).toMatchObject({ status: 'approved', version: 2 });
+      expect(stored(w, head.id)).toMatchObject({ approved_by: HOD });
+      for (const field of INTERNAL) expect(done).not.toHaveProperty(field);
       expect(ledger(w, 'DEBIT')).toEqual([
         expect.objectContaining({ days: expect.objectContaining({ n: -3 }) }),
       ]);
@@ -726,10 +745,12 @@ describe('LeaveService', () => {
         reason: 'Cover is limited',
       });
 
-      expect(rejected).toMatchObject({
-        status: 'rejected',
+      expect(rejected).toMatchObject({ status: 'rejected' });
+      // the stored head keeps the reason; an ordinary manager's response does not
+      expect(stored(w, a.id)).toMatchObject({
         rejection_reason: 'Short staffed',
       });
+      expect(rejected).not.toHaveProperty('rejection_reason');
       expect(partial).toMatchObject({ status: 'partially_approved' });
       expect(ledger(w, 'DEBIT')).toEqual([
         expect.objectContaining({ days: expect.objectContaining({ n: -2 }) }),
@@ -826,8 +847,8 @@ describe('LeaveService', () => {
 
       await expect(
         w.leaveService.reject(actor(HOD), String(head.id), 'Short staffed'),
-      ).resolves.toMatchObject({
-        status: 'rejected',
+      ).resolves.toMatchObject({ status: 'rejected' });
+      expect(stored(w, head.id)).toMatchObject({
         rejection_reason: 'Short staffed',
       });
     });
@@ -1186,5 +1207,161 @@ describe('LeaveService', () => {
         WL_CODES.AUTHORITY_UNAVAILABLE,
       );
     });
+  });
+});
+
+describe('LeaveService decision authority and confidential evidence', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const sensitive = (extra: Partial<CreateLeaveRequestDto> = {}) => ({
+    reason: 'Funeral of my mother - cancer',
+    reason_category: 'BEREAVEMENT',
+    evidence: { category: 'BEREAVEMENT', reference: 'PAPER-1' },
+    ...extra,
+  });
+
+  it('lets only the designated decider decide or cancel for the school, and shows only them the whole request', async () => {
+    const w = createWorld();
+    await seed(w);
+    const head = (await file(
+      w,
+      U1,
+      sensitive({ designated_decider_user_id: HOD }),
+    )) as Row;
+
+    // another manager of the same leaf, who is not an HR role, is refused
+    await refused(
+      () => w.leaveService.decide(actor(HOD2), String(head.id), verdict()),
+      403,
+      WL_CODES.LEAVE_NOT_DESIGNATED,
+    );
+    await refused(
+      () => w.leaveService.cancel(actor(HOD2), String(head.id)),
+      403,
+      WL_CODES.LEAVE_NOT_DESIGNATED,
+    );
+    expect(stored(w, head.id)).toMatchObject({ status: 'pending', version: 1 });
+    expect(ledger(w, 'DEBIT')).toEqual([]);
+
+    // the designated decider decides, and their response is the whole request
+    const done = await w.leaveService.decide(
+      actor(HOD),
+      String(head.id),
+      verdict(),
+    );
+    expect(done).toMatchObject({
+      status: 'approved',
+      reason: 'Funeral of my mother - cancer',
+      designated_decider_user_id: HOD,
+    });
+    for (const field of ['tenant_id', 'intent_id', 'request_digest']) {
+      expect(done).not.toHaveProperty(field);
+    }
+    expect(
+      w.rows('audit_logs').find((a) => a.action === 'leave.decided')?.changes,
+    ).not.toHaveProperty('fallback_for');
+  });
+
+  it('allows an HR role to stand in for the designated decider, audited with who was stood in for', async () => {
+    const w = createWorld();
+    await seed(w);
+    const head = (await file(
+      w,
+      U1,
+      sensitive({ designated_decider_user_id: HOD }),
+    )) as Row;
+
+    const done = await w.leaveService.decide(
+      actor(ADMIN),
+      String(head.id),
+      verdict(),
+    );
+
+    expect(done).toMatchObject({ status: 'approved' });
+    // the stand-in is an ordinary manager of the response: category and dates
+    expect(done).not.toHaveProperty('reason');
+    expect(JSON.stringify(done)).not.toMatch(/Funeral|cancer|PAPER-1/);
+    expect(
+      w.rows('audit_logs').find((a) => a.action === 'leave.decided')?.changes,
+    ).toMatchObject({ fallback_for: HOD });
+  });
+
+  it('gives an ordinary manager, who decides or cancels, only the category and dates', async () => {
+    const w = createWorld();
+    await seed(w);
+    const a = (await file(w, U1, sensitive())) as Row;
+    const b = (await file(
+      w,
+      U1,
+      sensitive({ start_date: '2026-07-01', end_date: '2026-07-01' }),
+    )) as Row;
+
+    const decided = await w.leaveService.decide(
+      actor(HOD),
+      String(a.id),
+      verdict(),
+    );
+    const cancelled = await w.leaveService.cancel(actor(ADMIN), String(b.id));
+
+    for (const response of [decided, cancelled]) {
+      expect(JSON.stringify(response)).not.toMatch(/Funeral|cancer|PAPER-1/);
+      for (const field of [
+        'reason',
+        'rejection_reason',
+        'handover_notes',
+        'supporting_document_url',
+        'designated_decider_user_id',
+        'tenant_id',
+        'intent_id',
+        'request_digest',
+      ]) {
+        expect(response).not.toHaveProperty(field);
+      }
+      expect(response).toMatchObject({
+        reason_category: 'BEREAVEMENT',
+        leave_type: 'annual',
+      });
+    }
+  });
+
+  it('reads the evidence only as the requester, the designated decider or someone who actually decided; a cancellation decides nothing', async () => {
+    const w = createWorld();
+    await seed(w);
+    const cancelledByAdmin = (await file(w, U1, sensitive())) as Row;
+    const decidedByHod = (await file(
+      w,
+      U1,
+      sensitive({ start_date: '2026-07-01', end_date: '2026-07-01' }),
+    )) as Row;
+
+    // an administrator who merely cancels is recorded on a CANCELLED decision
+    // but never becomes a reader of the confidential evidence
+    await w.leaveService.cancel(actor(ADMIN), String(cancelledByAdmin.id));
+    expect(
+      w
+        .rows('leave_decisions')
+        .some((d) => d.decided_by === ADMIN && d.decision === 'CANCELLED'),
+    ).toBe(true);
+    await refused(
+      () =>
+        w.leaveService.readEvidence(actor(ADMIN), String(cancelledByAdmin.id)),
+      404,
+    );
+
+    // the manager who decided may read what they decided on; a bystander may not
+    await w.leaveService.decide(actor(HOD), String(decidedByHod.id), verdict());
+    await expect(
+      w.leaveService.readEvidence(actor(HOD), String(decidedByHod.id)),
+    ).resolves.toMatchObject({
+      evidence: [expect.objectContaining({ evidence_ref: 'PAPER-1' })],
+    });
+    await refused(
+      () => w.leaveService.readEvidence(actor(HOD2), String(decidedByHod.id)),
+      404,
+    );
+    // the requester always reads their own
+    await expect(
+      w.leaveService.readEvidence(actor(U1), String(decidedByHod.id)),
+    ).resolves.toMatchObject({ evidence: expect.any(Array) });
   });
 });

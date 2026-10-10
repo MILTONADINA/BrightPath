@@ -1316,17 +1316,45 @@ describe('WorkAndLeaveHelper', () => {
       );
     });
 
-    it('reads the approved days of a leave decision, never a requested figure', async () => {
-      const w = createWorld();
+    /** A decision as the pipeline leaves it: taken ON version 1, head moved to 2. */
+    const decided = (
+      w: World,
+      head: { version: number; status: string } | null,
+    ) => {
       const decision = randomUUID();
+      const request = randomUUID();
+      const snapshot = randomUUID();
+      if (head) {
+        w.rows('staff_leave_requests').push({
+          id: request,
+          tenant_id: T,
+          organization_id: O1,
+          staff_id: S3,
+          ...head,
+        });
+      }
+      w.rows('leave_request_versions').push({
+        id: snapshot,
+        tenant_id: T,
+        leave_request_id: request,
+        version: 1,
+      });
       w.rows('leave_decisions').push({
         id: decision,
         tenant_id: T,
         organization_id: O1,
+        leave_request_id: request,
+        leave_request_version_id: snapshot,
         staff_id: S3,
         decision: 'APPROVED',
         approved_days: { n: 2, toFixed: (d: number) => (2).toFixed(d) },
       });
+      return decision;
+    };
+
+    it('reads the approved days of a leave decision, never a requested figure', async () => {
+      const w = createWorld();
+      const decision = decided(w, { version: 2, status: 'approved' });
 
       await expect(
         w.helper.admitPayrollTimeInput(
@@ -1334,6 +1362,27 @@ describe('WorkAndLeaveHelper', () => {
           input(decision, { source_kind: 'LEAVE', staff_id: S3 }),
         ),
       ).resolves.toMatchObject({ unit: 'DAYS', quantity: '2.00' });
+    });
+
+    it('refuses a leave decision its request has moved past, or whose request cannot be read', async () => {
+      const w = createWorld();
+      for (const head of [
+        { version: 3, status: 'cancelled' }, // approved, then cancelled
+        { version: 3, status: 'approved' }, // a later decision moved the head on
+        { version: 2, status: 'cancelled' }, // the head no longer stands approved
+        null, // the request is gone: nothing proves the decision is current
+      ]) {
+        await refused(
+          () =>
+            w.helper.admitPayrollTimeInput(
+              actor(ADMIN),
+              input(decided(w, head), { source_kind: 'LEAVE', staff_id: S3 }),
+            ),
+          422,
+          WL_CODES.PAYROLL_CONFLICTING,
+        );
+      }
+      expect(w.rows('payroll_time_inputs')).toEqual([]);
     });
   });
 

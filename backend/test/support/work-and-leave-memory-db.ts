@@ -503,6 +503,7 @@ export const U2 = 'c1000000-0000-0000-0000-000000000002';
 export const UX = 'c2000000-0000-0000-0000-000000000001';
 export const ADMIN = 'ad000000-0000-0000-0000-000000000001'; // admin of O1
 export const HOD = 'a0000000-0000-0000-0000-000000000003'; // HOD of O1 (staff row S3)
+export const HOD2 = 'a0000000-0000-0000-0000-000000000005'; // a second HOD of O1 (no staff row)
 export const ADMIN_X = 'ad000000-0000-0000-0000-000000000002'; // admin of the sibling leaf O2
 /** An admin whose only role row has organization_id NULL: legacy debt, grants nothing. */
 export const ROOT = 'ad000000-0000-0000-0000-000000000003';
@@ -583,6 +584,7 @@ export function createWorld(): World {
   seed('user_roles', [
     role(ADMIN, O1, 'admin'),
     role(HOD, O1, 'hod'),
+    role(HOD2, O1, 'hod'),
     role(ADMIN_X, O2, 'admin'),
     role(ROOT, null, 'admin'),
     role(HQ, O1, 'principal'),

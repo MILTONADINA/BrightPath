@@ -53,6 +53,21 @@ const termBody = (extra: Partial<D.TermVersionDto> = {}): D.TermVersionDto => ({
   ...extra,
 });
 
+/** Fields no ordinary manager's (or payroll's) leave response may carry. */
+const CONFIDENTIAL_FIELDS = [
+  'reason',
+  'rejection_reason',
+  'handover_notes',
+  'supporting_document_url',
+  'designated_decider_user_id',
+  'tenant_id',
+  'organization_id',
+  'intent_id',
+  'request_digest',
+  'approved_by',
+  'approved_at',
+];
+
 describe('graph-work-and-leave acceptance', () => {
   afterEach(() => jest.restoreAllMocks());
 
@@ -635,6 +650,18 @@ describe('graph-work-and-leave acceptance', () => {
       (r) => r.status === 'rejected',
     ) as PromiseRejectedResult;
     expect(loser.reason).toMatchObject({ code: 'LEAVE.BALANCE.INSUFFICIENT' });
+    // And the decision response is the manager's projection, not the raw head:
+    // category and dates only, no free text, evidence or internal bookkeeping
+    const decided = (
+      race.find((r) => r.status === 'fulfilled') as PromiseFulfilledResult<
+        Record<string, unknown>
+      >
+    ).value;
+    expect(decided).toMatchObject({ status: 'approved', version: 2 });
+    for (const field of CONFIDENTIAL_FIELDS) {
+      expect(decided).not.toHaveProperty(field);
+    }
+    expect(JSON.stringify(decided)).not.toMatch(/Funeral|Errand|PAPER-044/);
     expect((await w.leave.getBalance(S1, actor(U1)))[0]).toMatchObject({
       remaining_days: '0.00',
       policy_confirmed: true,
@@ -671,7 +698,21 @@ describe('graph-work-and-leave acceptance', () => {
     ).toBe(true);
     // And the cancellation refunds the debit exactly once
     const winner = race[0].status === 'fulfilled' ? bereaved : other;
-    await w.leave.cancel(String(winner.id), {}, actor(U1));
+    const cancelledByOwner = await w.leave.cancel(
+      String(winner.id),
+      {},
+      actor(U1),
+    );
+    // (the requester sees their own request, never the table's bookkeeping)
+    expect(cancelledByOwner).toMatchObject({ status: 'cancelled' });
+    for (const field of [
+      'tenant_id',
+      'organization_id',
+      'intent_id',
+      'request_digest',
+    ]) {
+      expect(cancelledByOwner).not.toHaveProperty(field);
+    }
     expect((await w.leave.getBalance(S1, actor(U1)))[0].remaining_days).toBe(
       '1.00',
     );
@@ -753,6 +794,18 @@ describe('graph-work-and-leave acceptance', () => {
           String(r.reason).startsWith('Reconciled from paper record'),
         ),
     ).toHaveLength(1);
+    // And a manager who cancels on the school's behalf gets the same minimum:
+    // the cancellation response never carries the requester's free text
+    const cancelledByManager = await w.leave.cancel(
+      String(trip.id),
+      {},
+      actor(ADMIN),
+    );
+    expect(cancelledByManager).toMatchObject({ status: 'cancelled' });
+    for (const field of CONFIDENTIAL_FIELDS) {
+      expect(cancelledByManager).not.toHaveProperty(field);
+    }
+    expect(JSON.stringify(cancelledByManager)).not.toMatch(/Trip/);
   });
 
   it('BP-EMPLOYMENT-PERFORMANCE-AC-001 Ratings and absence never change pay or employment', async () => {

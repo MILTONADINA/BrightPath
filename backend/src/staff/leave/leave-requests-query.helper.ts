@@ -1,17 +1,15 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import {
-  formatDays,
-  fromDbDate,
-  projectLeaveRequest,
-  type LeaveRow,
-  type LeaveViewer,
-} from '../../common/graph-work-and-leave-policy-helper';
+import { toDbDate } from '../../common/graph-work-and-leave-policy-helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 import { LeaveStatus } from './dto/create-leave-request.dto';
-import { toDbDate } from '../../common/graph-work-and-leave-policy-helper';
+import {
+  STAFF_INCLUDE,
+  projectRequest,
+  type LeaveReader,
+} from './leave-projection.helper';
 
 // R71-05: an existing OPEN (pending) leave request for the same staff + type +
 // span — the legacy idempotency key for createRequest when the caller sends no
@@ -33,27 +31,6 @@ export function findOpenLeaveRequest(
       status: LeaveStatus.PENDING,
     },
   });
-}
-
-// R58: nest profiles so the staff name resolves on each returned request row.
-const STAFF_INCLUDE = {
-  staff: {
-    select: {
-      id: true,
-      staff_number: true,
-      profiles: { select: { full_name: true } },
-    },
-  },
-} satisfies Prisma.staff_leave_requestsInclude;
-
-type RequestRow = Prisma.staff_leave_requestsGetPayload<{
-  include: typeof STAFF_INCLUDE;
-}>;
-
-/** Who is reading: their own staff row decides SELF, designation decides DECIDER. */
-export interface LeaveReader {
-  userId: string;
-  ownStaffId: string | null;
 }
 
 const INVALID_CURSOR = 'Invalid pagination cursor';
@@ -86,37 +63,6 @@ function decodeCursor(
   }
 }
 
-/** A request row as the API shows it: calendar days and exact decimal days. */
-function plain(row: RequestRow): LeaveRow {
-  return {
-    id: row.id,
-    staff_id: row.staff_id,
-    staff: row.staff,
-    leave_type: row.leave_type,
-    reason_category: row.reason_category,
-    start_date: fromDbDate(row.start_date),
-    end_date: fromDbDate(row.end_date),
-    status: row.status ?? LeaveStatus.PENDING,
-    requested_days:
-      row.requested_days?.toFixed(2) ?? formatDays(row.total_days * 100),
-    decided_days: row.decided_days?.toFixed(2) ?? null,
-    version: row.version,
-    created_at: row.created_at,
-    reason: row.reason,
-    rejection_reason: row.rejection_reason,
-    handover_notes: row.handover_notes,
-    supporting_document_url: row.supporting_document_url,
-    designated_decider_user_id: row.designated_decider_user_id,
-  };
-}
-
-function viewerOf(row: RequestRow, reader: LeaveReader): LeaveViewer {
-  if (reader.ownStaffId !== null && row.staff_id === reader.ownStaffId)
-    return 'SELF';
-  if (row.designated_decider_user_id === reader.userId) return 'DECIDER';
-  return 'MANAGER';
-}
-
 async function leaveRequestPage(
   prisma: PrismaService,
   where: Prisma.staff_leave_requestsWhereInput,
@@ -140,9 +86,7 @@ async function leaveRequestPage(
   const page = rows.slice(0, limit);
   const next = rows.length > limit ? rows[limit] : undefined;
   return {
-    data: page.map((row) =>
-      projectLeaveRequest(plain(row), viewerOf(row, reader)),
-    ),
+    data: page.map((row) => projectRequest(row, reader)),
     meta: {
       total,
       limit,
@@ -218,6 +162,9 @@ export async function readLeaveEvidence(
   const requester =
     reader.ownStaffId !== null && head.staff_id === reader.ownStaffId;
   const designated = head.designated_decider_user_id === reader.userId;
+  // A recorded decider is someone who actually decided (approved, partly
+  // approved or rejected). A cancellation is not a decision: whoever merely
+  // cancelled, owner or manager, gains no access to the confidential evidence.
   const recorded =
     !requester && !designated
       ? await prisma.leave_decisions.findFirst({
@@ -225,6 +172,7 @@ export async function readLeaveEvidence(
             tenant_id: tenantId,
             leave_request_id: head.id,
             decided_by: reader.userId,
+            decision: { not: 'CANCELLED' },
           },
           select: { id: true },
         })

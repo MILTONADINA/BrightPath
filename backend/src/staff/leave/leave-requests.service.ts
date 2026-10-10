@@ -17,8 +17,11 @@ import {
   findAllLeaveRequests,
   findLeaveRequestsByStaff,
   readLeaveEvidence,
-  type LeaveReader,
 } from './leave-requests-query.helper';
+import {
+  readProjectedRequest,
+  type LeaveReader,
+} from './leave-projection.helper';
 
 /** Leave requests: thin orchestration over the transactional helpers. */
 @Injectable()
@@ -43,8 +46,24 @@ export class LeaveRequestsService {
     };
   }
 
-  createRequest(createDto: CreateLeaveRequestDto, callerUserId: string) {
-    return createLeaveRequest(this.deps, createDto, callerUserId);
+  /**
+   * Every request this service returns after a write is re-read and projected
+   * for its caller (leave-projection.helper): the requester sees their own
+   * request in full, the designated decider the whole request, and any other
+   * manager only the category and dates.
+   */
+  private async projected(id: string, tenantId: string, userId: string) {
+    return readProjectedRequest(
+      this.prisma,
+      tenantId,
+      id,
+      await this.readerOf(userId, tenantId),
+    );
+  }
+
+  async createRequest(createDto: CreateLeaveRequestDto, callerUserId: string) {
+    const head = await createLeaveRequest(this.deps, createDto, callerUserId);
+    return this.projected(head.id, createDto.tenant_id, callerUserId);
   }
 
   async findAll(
@@ -77,13 +96,14 @@ export class LeaveRequestsService {
     );
   }
 
-  decide(
+  async decide(
     id: string,
     tenantId: string,
     deciderUserId: string,
     dto: DecideRequest,
   ) {
-    return decideLeaveRequest(this.deps, id, tenantId, deciderUserId, dto);
+    await decideLeaveRequest(this.deps, id, tenantId, deciderUserId, dto);
+    return this.projected(id, tenantId, deciderUserId);
   }
 
   approve(id: string, tenantId: string, approverId: string) {
@@ -97,8 +117,14 @@ export class LeaveRequestsService {
     });
   }
 
-  cancel(id: string, tenantId: string, actorUserId: string, intentId?: string) {
-    return cancelLeaveRequest(this.deps, id, tenantId, actorUserId, intentId);
+  async cancel(
+    id: string,
+    tenantId: string,
+    actorUserId: string,
+    intentId?: string,
+  ) {
+    await cancelLeaveRequest(this.deps, id, tenantId, actorUserId, intentId);
+    return this.projected(id, tenantId, actorUserId);
   }
 
   async readEvidence(id: string, tenantId: string, actorUserId: string) {

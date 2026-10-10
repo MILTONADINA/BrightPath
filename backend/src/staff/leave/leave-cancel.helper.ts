@@ -11,6 +11,7 @@ import {
   requestDigest,
 } from '../../common/graph-work-and-leave-policy-helper';
 import {
+  HR_ROLES,
   WorkLeaveException,
   translateWorkLeaveError,
 } from '../dto/work-and-leave.dto';
@@ -78,6 +79,33 @@ async function organizationOf(tx: Tx, head: Head): Promise<string> {
   return staff.organization_id;
 }
 
+/**
+ * A request that names a decider (the confidential-evidence rule) is decided,
+ * or cancelled on the school's behalf, only by that person. An HR role of the
+ * leaf may stand in when the designated decider cannot act; that is an explicit
+ * fallback, audited with the name of who was stood in for. Anyone else is told
+ * the request is assigned to another decider. A request that names nobody is
+ * open to any manager of the leaf (the interim authority model).
+ */
+async function designatedFallback(
+  deps: LeaveDeps,
+  tenantId: string,
+  actorUserId: string,
+  organizationId: string,
+  designated: string | null | undefined,
+): Promise<string | null> {
+  if (!designated || designated === actorUserId) return null;
+  const hr = await deps.selfStaff.managedScope(tenantId, actorUserId, HR_ROLES);
+  if (!hr.leaves.includes(organizationId)) {
+    throw new WorkLeaveException(
+      WL_CODES.LEAVE_NOT_DESIGNATED,
+      403,
+      'This request is assigned to another decider.',
+    );
+  }
+  return designated;
+}
+
 export interface DecideInput {
   tenantId: string;
   requestId: string;
@@ -89,6 +117,8 @@ export interface DecideInput {
   /** Version the decider reviewed; absent for the deprecated one-click routes. */
   expectedVersion?: number;
   halfDaysAllowed: boolean;
+  /** The designated decider an HR role stood in for (audited), if any. */
+  fallbackFor?: string | null;
   intentId: string;
   digest: string;
 }
@@ -239,6 +269,7 @@ export async function decideLeaveRequestTx(
         decision: i.decision,
         approved_days: plan.approved_days,
         version: head.version + 1,
+        ...(i.fallbackFor ? { fallback_for: i.fallbackFor } : {}),
       },
       status: 'success',
     },
@@ -253,6 +284,8 @@ export interface CancelInput {
   requesterUserId: string;
   /** School-local calendar day the refund takes effect. */
   today: string;
+  /** The designated decider an HR role stood in for (audited), if any. */
+  fallbackFor?: string | null;
   intentId: string;
   digest: string;
 }
@@ -364,6 +397,7 @@ export async function cancelLeaveRequestTx(
       changes: {
         refunded: plan.refund?.days ?? '0.00',
         version: head.version + 1,
+        ...(i.fallbackFor ? { fallback_for: i.fallbackFor } : {}),
       },
       status: 'success',
     },
@@ -395,6 +429,7 @@ export async function decideLeaveRequest(
       organization_id: true,
       leave_type: true,
       start_date: true,
+      designated_decider_user_id: true,
     },
   });
   if (!head) throw new NotFoundException('Leave request not found');
@@ -404,6 +439,13 @@ export async function decideLeaveRequest(
   // The decider must manage this leaf school: another school's manager is
   // told the request does not exist.
   await deps.selfStaff.assertScope(tenantId, deciderUserId, organizationId);
+  const fallbackFor = await designatedFallback(
+    deps,
+    tenantId,
+    deciderUserId,
+    organizationId,
+    head.designated_decider_user_id,
+  );
   const requesterUserId = await deps.selfStaff.userIdOfStaff(
     head.staff_id,
     tenantId,
@@ -437,6 +479,7 @@ export async function decideLeaveRequest(
         reason: dto.reason,
         expectedVersion: dto.expected_version,
         halfDaysAllowed,
+        fallbackFor,
         intentId: dto.intent_id ?? randomUUID(),
         digest,
       }),
@@ -459,15 +502,27 @@ export async function cancelLeaveRequest(
 ) {
   const head = await deps.prisma.staff_leave_requests.findFirst({
     where: { id, tenant_id: tenantId },
-    select: { staff_id: true, organization_id: true },
+    select: {
+      staff_id: true,
+      organization_id: true,
+      designated_decider_user_id: true,
+    },
   });
   if (!head) throw new NotFoundException('Leave request not found');
   const own = await deps.selfStaff.findSelfStaffId(actorUserId, tenantId);
+  let fallbackFor: string | null = null;
   if (own !== head.staff_id) {
     const organizationId =
       head.organization_id ??
       (await deps.selfStaff.organizationOfStaff(head.staff_id, tenantId));
     await deps.selfStaff.assertScope(tenantId, actorUserId, organizationId);
+    fallbackFor = await designatedFallback(
+      deps,
+      tenantId,
+      actorUserId,
+      organizationId,
+      head.designated_decider_user_id,
+    );
   }
   const requesterUserId = await deps.selfStaff.userIdOfStaff(
     head.staff_id,
@@ -482,6 +537,7 @@ export async function cancelLeaveRequest(
         actorUserId,
         requesterUserId,
         today,
+        fallbackFor,
         intentId,
         digest: requestDigest({ op: 'leave.cancel', id }),
       }),

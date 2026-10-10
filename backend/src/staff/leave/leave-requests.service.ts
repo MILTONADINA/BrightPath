@@ -57,6 +57,7 @@ export class LeaveRequestsService {
       tenantId,
       query,
       await this.readerOf(actorUserId, tenantId),
+      await this.selfStaff.managedScope(tenantId, actorUserId),
     );
   }
 

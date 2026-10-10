@@ -1,7 +1,6 @@
 import { Body, Controller, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { LeaveService } from './leave.service';
-import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
 import { RejectLeaveRequestDto } from './dto/reject-leave-request.dto';
 import { DenyLeaveRequestDto } from './dto/deny-leave-request.dto';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
@@ -21,20 +20,10 @@ import * as D from '../dto/work-and-leave.dto';
 @Controller('staff/leave')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LeaveController {
-  constructor(
-    private readonly leaveService: LeaveService,
-    private readonly selfStaff: LeaveSelfStaffHelper,
-  ) {}
+  constructor(private readonly leaveService: LeaveService) {}
 
   @Op('POST requests', 'Create a leave request (self)')
-  async createRequest(@Body() dto: CreateLeaveRequestDto, @Wl() a: WlActor) {
-    // R6-22: never trust the body staff_id; the caller's own staff id and the
-    // tenant are stamped server-side AFTER validation.
-    dto.tenant_id = a.tenantId;
-    dto.staff_id = await this.selfStaff.resolveSelfStaffId(
-      a.userId,
-      a.tenantId,
-    );
+  createRequest(@Body() dto: CreateLeaveRequestDto, @Wl() a: WlActor) {
     return this.leaveService.createRequest(dto, a);
   }
 
@@ -44,12 +33,11 @@ export class LeaveController {
   }
 
   @Op('GET requests/staff/:staffId', 'Requests of a staff member')
-  async findByStaff(
+  findByStaff(
     @Id('staffId') sid: string,
     @Query() q: LeaveRequestQueryDto,
     @Wl() a: WlActor,
   ) {
-    await this.selfStaff.assertManagerOrSelf(a, sid);
     return this.leaveService.findByStaff(a, sid, q);
   }
 
@@ -83,8 +71,7 @@ export class LeaveController {
   }
 
   @Op('GET balance/:staffId', 'Exact balance from the ledger')
-  async getBalance(@Id('staffId') sid: string, @Wl() a: WlActor) {
-    await this.selfStaff.assertManagerOrSelf(a, sid);
+  getBalance(@Id('staffId') sid: string, @Wl() a: WlActor) {
     return this.leaveService.getBalance(a, sid);
   }
 

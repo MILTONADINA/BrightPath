@@ -152,14 +152,26 @@ async function leaveRequestPage(
   };
 }
 
-/** Keyset-paged queue for managers: category and dates, never the reason. */
+/** The leaves a manager may read: a group-root grant is tenant-wide. */
+export interface ManagedScope {
+  groupRoot: boolean;
+  leaves: string[];
+}
+
+/**
+ * Keyset-paged queue for managers: category and dates, never the reason. A
+ * leaf manager sees only their own leaf schools (Prisma bypasses RLS, so the
+ * leaf predicate is explicit); a caller who manages none sees an empty queue.
+ */
 export function findAllLeaveRequests(
   prisma: PrismaService,
   tenantId: string,
   query: LeaveRequestQueryDto,
   reader: LeaveReader,
+  scope: ManagedScope,
 ) {
   const where: Prisma.staff_leave_requestsWhereInput = { tenant_id: tenantId };
+  if (!scope.groupRoot) where.organization_id = { in: scope.leaves };
   if (query.status) where.status = query.status;
   return leaveRequestPage(prisma, where, query, reader);
 }

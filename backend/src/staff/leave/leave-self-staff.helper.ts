@@ -103,6 +103,31 @@ export class LeaveSelfStaffHelper {
   }
 
   /**
+   * The leaves where the caller holds one of `allowed`: `groupRoot` is a
+   * tenant-wide grant (organization_id NULL), `leaves` are the named leaf schools.
+   */
+  async managedScope(
+    tenantId: string,
+    callerUserId: string,
+    allowed: readonly AppRole[] = MANAGER_ROLES,
+  ): Promise<{ groupRoot: boolean; leaves: string[] }> {
+    const rows = await this.prisma.user_roles.findMany({
+      where: { user_id: callerUserId, tenant_id: tenantId },
+      select: { role: true, organization_id: true },
+      take: 100,
+    });
+    let groupRoot = false;
+    const leaves = new Set<string>();
+    for (const row of rows) {
+      const role = normalizeRole(row.role);
+      if (!role || !allowed.includes(role)) continue;
+      if (row.organization_id === null) groupRoot = true;
+      else leaves.add(row.organization_id);
+    }
+    return { groupRoot, leaves: [...leaves] };
+  }
+
+  /**
    * Does the caller hold one of `allowed` for the leaf school (or tenant-wide)?
    * Another leaf's manager is answered exactly like a missing record.
    */
@@ -112,19 +137,11 @@ export class LeaveSelfStaffHelper {
     organizationId: string | null,
     allowed: readonly AppRole[] = MANAGER_ROLES,
   ): Promise<void> {
-    const rows = await this.prisma.user_roles.findMany({
-      where: { user_id: callerUserId, tenant_id: tenantId },
-      select: { role: true, organization_id: true },
-      take: 100,
-    });
-    const covers = rows.some((row) => {
-      const role = normalizeRole(row.role);
-      if (!role || !allowed.includes(role)) return false;
-      return (
-        row.organization_id === null || row.organization_id === organizationId
-      );
-    });
-    if (!covers) {
+    const scope = await this.managedScope(tenantId, callerUserId, allowed);
+    if (
+      !scope.groupRoot &&
+      (organizationId === null || !scope.leaves.includes(organizationId))
+    ) {
       throw new NotFoundException('Leave request not found');
     }
   }

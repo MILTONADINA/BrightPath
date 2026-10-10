@@ -15,6 +15,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { NotUrl } from '../../dto/work-and-leave.dto';
 
 export enum LeaveType {
   ANNUAL = 'annual',
@@ -62,6 +63,7 @@ export class LeaveEvidenceDto {
   @IsString()
   @MinLength(1)
   @MaxLength(200)
+  @NotUrl()
   reference!: string;
 }
 

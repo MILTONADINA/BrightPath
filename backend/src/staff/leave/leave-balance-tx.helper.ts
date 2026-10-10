@@ -29,6 +29,13 @@ import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
 
 type Client = Prisma.TransactionClient;
 
+/** Entries that add to what was granted; the rest are consumption and its refund. */
+const CREDIT_ENTRIES: ReadonlySet<string> = new Set([
+  'OPENING_LEGACY',
+  'ACCRUAL',
+  'ADJUSTMENT',
+]);
+
 /** What the leave pipelines need besides a transaction. */
 export interface LeaveDeps {
   prisma: PrismaService;
@@ -105,7 +112,11 @@ export class LeaveBalanceTxHelper {
     return balanceFromSum(total._sum.days?.toFixed(2) ?? null);
   }
 
-  /** Every leave type with entries: remaining, total credited, used, provenance. */
+  /**
+   * Every leave type with entries: remaining (the exact SUM), credited (opening,
+   * accrual and net adjustments), used (consumption net of refunds) and whether
+   * a policy version supplied any of it. remaining = credited - used.
+   */
   async balances(client: Client, tenantId: string, staffId: string) {
     const rows = await client.leave_balance_ledger.groupBy({
       by: ['leave_type_ref', 'entry_type', 'provenance'],
@@ -126,10 +137,8 @@ export class LeaveBalanceTxHelper {
       };
       const sum = balanceFromSum(row._sum.days?.toFixed(2) ?? null).hundredths;
       entry.remaining += sum;
-      if (sum > 0) entry.credited += sum;
-      if (row.entry_type === 'DEBIT' || row.entry_type === 'EXPIRY') {
-        entry.used += -sum;
-      }
+      if (CREDIT_ENTRIES.has(row.entry_type)) entry.credited += sum;
+      else entry.used += -sum;
       if (row.provenance === 'POLICY') entry.policy = true;
       byType.set(row.leave_type_ref, entry);
     }

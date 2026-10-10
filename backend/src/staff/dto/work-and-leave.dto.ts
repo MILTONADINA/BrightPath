@@ -283,12 +283,18 @@ const Intent = () =>
     IsUUID(),
   );
 
+/** A reference is an identifier, never a link: URLs do not belong in generic fields. */
+export const NOT_A_URL = /^(?![\s\S]*:\/\/)/;
+export const NotUrl = () =>
+  Matches(NOT_A_URL, { message: 'must be a reference, not a URL' });
+
 const Ref = (description: string) =>
   applyDecorators(
     ApiPropertyOptional({ description, maxLength: 200 }),
     IsOptional(),
     IsString(),
     MaxLength(200),
+    NotUrl(),
   );
 
 // ───────────────────────────── employment terms and notice ─────────────────────────────
@@ -826,6 +832,7 @@ export class EmergencyRecordDto {
   @IsString()
   @MinLength(1)
   @MaxLength(200)
+  @NotUrl()
   paper_ref!: string;
 
   @Intent()

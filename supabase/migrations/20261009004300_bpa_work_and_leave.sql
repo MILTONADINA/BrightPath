@@ -1066,6 +1066,22 @@ CREATE POLICY payroll_time_inputs_no_client_access ON public.payroll_time_inputs
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 
 -- ---------------------------------------------------------------------------
+-- Kill switch. The server-evaluated admission flag is registered OFF: off means
+-- absent (a byte-identical 404), and a tenant override can only exist for a
+-- registered key (tenant_feature_overrides.feature_key references
+-- feature_flags.key). Enabling is a deliberate per-tenant act, never a default.
+-- ---------------------------------------------------------------------------
+INSERT INTO public.feature_flags (key, name, description, is_enabled, default_enabled)
+VALUES (
+  'staff.hr.enabled',
+  'Staff work, time and leave',
+  'Admits the employment terms, schedule, time, timesheet, leave, assessment and payroll time input operations. Off means absent.',
+  false,
+  false
+)
+ON CONFLICT (key) DO NOTHING;
+
+-- ---------------------------------------------------------------------------
 -- Rollback (manual; the expanded schema may also simply stay, per the rollout
 -- plan "disable the flag, keep the schema"). Legacy tables are untouched except
 -- for the additive staff_leave_requests columns, trigger and indexes below.
@@ -1088,6 +1104,7 @@ CREATE POLICY payroll_time_inputs_no_client_access ON public.payroll_time_inputs
 --     DROP COLUMN IF EXISTS designated_decider_user_id, DROP COLUMN IF EXISTS reason_category,
 --     DROP COLUMN IF EXISTS decided_days, DROP COLUMN IF EXISTS requested_days,
 --     DROP COLUMN IF EXISTS version, DROP COLUMN IF EXISTS organization_id;
+--   DELETE FROM public.feature_flags WHERE key = 'staff.hr.enabled';
 --   DROP FUNCTION IF EXISTS public.wl_payroll_input_guard(), public.wl_leave_request_defaults(),
 --     public.wl_time_observation_guard(), public.wl_reconcile_once_guard(),
 --     public.wl_leave_ledger_guard(), public.wl_schedule_version_guard(),

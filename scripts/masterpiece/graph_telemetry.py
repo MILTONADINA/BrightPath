@@ -535,7 +535,9 @@ def _tbl(head, rows):
 
 def render_md(rep):
     c, o, sb = rep["cycles"], rep["owner_figures_min"], lambda s: f"{s['median']} ({s['min']}-{s['max']})" if s.get("n") else "n/a"
-    ck, fp = rep["checks"], rep["first_pass"]["checks"]
+    ck, fp, gb = rep["checks"], rep["first_pass"]["checks"], rep["graph_b"]
+    ident, cert, sm = rep["records"]["identical_test_sets"], rep["first_pass"]["certification"], rep["modules"]["slow_summary"] or {}
+    fph = (gb.get("first_pass") or {}).get("heads") or {}
     sections = [
         ("Owner figures against measured (median, range)", ["Measure", "Owner", "Measured"], [
             ["Pair: Projection start to first green Runtime", o["pair"], sb(c["pair_min"])],
@@ -550,7 +552,14 @@ def render_md(rep):
              r["cli_min"], r["wait_min"], r["outcome"]] for r in rep["rounds"]]),
         ("Waste ranked (minutes; categories overlap)", ["Rank", "Item", "Minutes", "Note"],
          [[i + 1, w["key"], w["minutes"], w["note"]] for i, w in enumerate(rep["waste"])]),
-        ("Runtime modules (median minutes)", ["Module", "Runs", "Median", "Max", "Share %"],
+        ("Other measures", ["Measure", "Value"], [
+            ["Renewal records re-citing an identical test-id set", f"{ident['identical']}/{ident['consecutive_pairs']}"],
+            ["Records not accepted; minutes voided by them", f"{rep['records']['not_accepted']}/{rep['records']['total']}; {c['voided_min_total']}"],
+            ["First-pass certification (bindings with records)", f"{cert['clean']}/{cert['bindings']}"],
+            ["Runtime non-pass to next green, minutes (median)", ck["time_to_recertify"].get(R, {}).get("min", {}).get("median")],
+            ["Tests of 60 s or more; latest run: count, share of test time", f"{len(rep['modules']['slow_tests'])}; {sm.get('slow_tests')}, {sm.get('slow_share_pct')}%"],
+            ["Graph B: runs passed; heads whose first run passed", f"{gb.get('pass')}/{gb.get('runs')}; {fph.get('success')}/{fph.get('heads')}"]]),
+        ("Runtime modules (median minutes; max is wall-clock and can include sleep)", ["Module", "Runs", "Median", "Max", "Share %"],
          [[m["module"], m["runs"], m["median_min"], m["max_min"], m["share_pct"]] for m in rep["modules"]["modules"][:10]]),
         ("INDETERMINATE signatures", ["Signature", "Count", "Active min"],
          [[s["signature"], s["count"], s["active_min"]] for s in rep["failures"]["indeterminate"]]),

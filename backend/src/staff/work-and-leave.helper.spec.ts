@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import * as policy from '../common/graph-work-and-leave-policy-helper';
 import { WL_CODES } from '../common/graph-work-and-leave-policy-helper';
 import * as D from './dto/work-and-leave.dto';
 import {
@@ -1530,6 +1531,77 @@ describe('WorkAndLeaveHelper', () => {
         );
       }
       expect(w.rows('payroll_time_inputs')).toEqual([]);
+    });
+  });
+
+  describe('structural guards run on the live paths', () => {
+    it('refuses to publish a schedule whose plan would create a clock event, timesheet, leave decision or payroll input', async () => {
+      const w = createWorld();
+      const row = await w.helper.draftSchedule(actor(ADMIN), draft());
+      const plan = policy.planSchedulePublish;
+      jest
+        .spyOn(policy, 'planSchedulePublish')
+        .mockImplementation((...args) => ({
+          ...plan(...args),
+          side_effects: {
+            time_observations: 0,
+            timesheets: 1,
+            leave_decisions: 0,
+            payroll_inputs: 0,
+          },
+        }));
+
+      await refused(
+        () =>
+          w.helper.publishSchedule(actor(ADMIN), row.id, {
+            notice_ref: 'N',
+            intent_id: intent(),
+          }),
+        422,
+        WL_CODES.SCHEDULE_NOT_EVIDENCE,
+      );
+      expect(w.rows('work_schedule_versions')[0]).toMatchObject({
+        status: 'DRAFT',
+      });
+    });
+
+    it('refuses to record an assessment whose plan would commit a pay, promotion, discipline or termination effect', async () => {
+      const w = createWorld();
+      await w.helper.publishCriteria(actor(ADMIN), {
+        organization_id: O1,
+        expected_version: 0,
+        effective_from: '2026-01-01',
+        criteria: [{ code: 'C1', label: 'Planning' }],
+        permitted_sources: [],
+        intent_id: intent(),
+      });
+      const plan = policy.planAssessment;
+      jest.spyOn(policy, 'planAssessment').mockImplementation((input) => ({
+        ...plan(input),
+        effects: {
+          pay: 'RAISE',
+          promotion: null,
+          discipline: null,
+          termination: null,
+        } as never,
+      }));
+
+      await refused(
+        () =>
+          w.helper.recordAssessment(actor(HOD), {
+            staff_id: S1,
+            criteria_version: 1,
+            purpose: 'PERFORMANCE_REVIEW',
+            ratings: { C1: 1 },
+            reasons: 'Observed',
+            sources: [],
+            expected_version: 0,
+            intent_id: intent(),
+          }),
+        422,
+        WL_CODES.EFFECT_NOT_ADMITTED,
+      );
+      expect(w.rows('performance_assessment_versions')).toEqual([]);
     });
   });
 

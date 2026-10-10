@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { WL_CODES } from '../../common/graph-work-and-leave-policy-helper';
+import { decideLeaveRequestTx } from './leave-cancel.helper';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
 import {
@@ -1488,4 +1489,53 @@ describe('LeaveService concurrent actors on ONE request', () => {
       }
     },
   );
+});
+
+describe('LeaveService payroll cutoff (policy-only until a profile supplies one)', () => {
+  it('records cutoff_applied false for every decision: no payroll cohort or cutoff date exists to read', async () => {
+    const w = createWorld();
+    await seed(w);
+    const head = (await file(w)) as Row;
+
+    await w.leaveService.decide(actor(HOD), String(head.id), verdict());
+
+    expect(w.rows('leave_decisions')).toEqual([
+      expect.objectContaining({ cutoff_applied: false }),
+    ]);
+  });
+
+  it('carries a cutoff a profile supplies through to the decision and its effective state', async () => {
+    const w = createWorld();
+    await seed(w);
+    const head = (await file(w)) as Row;
+
+    await w.prisma.$transaction((tx: never) =>
+      decideLeaveRequestTx(tx, w.ledger, {
+        tenantId: T,
+        requestId: String(head.id),
+        deciderUserId: HOD,
+        requesterUserId: U1,
+        decision: 'PARTIAL',
+        approvedDays: '2',
+        reason: 'Cover is limited',
+        expectedVersion: 1,
+        halfDaysAllowed: false,
+        cutoffPassed: true,
+        intentId: intent(),
+        digest: 'd',
+      }),
+    );
+
+    // the approved portion is the effective state; the decision says the cutoff applied
+    expect(w.rows('leave_decisions')).toEqual([
+      expect.objectContaining({ cutoff_applied: true, decision: 'PARTIAL' }),
+    ]);
+    expect(stored(w, head.id)).toMatchObject({
+      status: 'partially_approved',
+      decided_days: expect.objectContaining({ n: 2 }),
+    });
+    expect(ledger(w, 'DEBIT')).toEqual([
+      expect.objectContaining({ days: expect.objectContaining({ n: -2 }) }),
+    ]);
+  });
 });

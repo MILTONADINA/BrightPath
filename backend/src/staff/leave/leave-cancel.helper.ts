@@ -106,6 +106,16 @@ async function designatedFallback(
   return designated;
 }
 
+/**
+ * The payroll cutoff is a fact of the frozen payroll cohort, which BPA-PAYROLL
+ * owns and which does not exist yet: no cohort or cutoff date is readable here.
+ * Until a profile supplies one (DecideInput.cutoffPassed), this pipeline
+ * honestly records `cutoff_applied = false`; the rule itself (the approved
+ * portion stays effective at the cutoff, payroll reads only that portion) is
+ * the policy-only planLeaveDecision input, proved on the pure function.
+ */
+const NO_CUTOFF_SOURCE = false;
+
 export interface DecideInput {
   tenantId: string;
   requestId: string;
@@ -119,6 +129,8 @@ export interface DecideInput {
   halfDaysAllowed: boolean;
   /** The designated decider an HR role stood in for (audited), if any. */
   fallbackFor?: string | null;
+  /** Whether the payroll cutoff has passed; supplied by a profile that has one. */
+  cutoffPassed?: boolean;
   intentId: string;
   digest: string;
 }
@@ -182,7 +194,7 @@ export async function decideLeaveRequestTx(
     reason: i.reason ?? undefined,
     requester_user_id: i.requesterUserId,
     decider_user_id: i.deciderUserId,
-    cutoff_passed: false,
+    cutoff_passed: i.cutoffPassed ?? NO_CUTOFF_SOURCE,
   });
   const now = new Date();
   const granted = plan.request_state !== 'rejected';

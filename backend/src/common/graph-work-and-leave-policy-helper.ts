@@ -22,6 +22,19 @@
  *  - an assessment records exact criteria and source versions and can commit no
  *    pay, promotion, discipline or termination effect;
  *  - payroll admits only approved, non-superseded versions.
+ *
+ * Policy-only rules (the profile that enables them builds their runtime input;
+ * until then they are proved on these pure functions, and the structural
+ * guarantee is the absence of any route or table write):
+ *  - evaluateQrScan / evaluateCardRead: QR and card capture are not built
+ *    (O-43-1b), so no scan or card read reaches them;
+ *  - interpretUnavailableReading: a denied, missing or failed reading is a GAP
+ *    for every channel; the only channel built (MANUAL) has no reading to fail;
+ *  - the payroll cutoff of planLeaveDecision: the cutoff is a fact of the frozen
+ *    payroll cohort (BPA-PAYROLL), so the pipeline passes no cutoff yet.
+ * Wired at runtime: assertScheduleIsPlanOnly (publish), assertNoEmploymentEffect
+ * (assessments) and the ledger reconciliation behind the divergence signal
+ * (findLedgerMismatches / leaveDivergenceSignal, every balance read).
  */
 import { createHash } from 'node:crypto';
 

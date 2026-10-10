@@ -1,5 +1,7 @@
+import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { LeaveBalanceService } from './leave-balance.service';
+import { WL_SIGNALS } from '../../common/graph-work-and-leave-policy-helper';
 import { WorkAndLeaveController } from '../work-and-leave.controller';
 import * as D from '../dto/work-and-leave.dto';
 import {
@@ -7,6 +9,8 @@ import {
   O1,
   S1,
   T,
+  actor,
+  U1,
   createWorld,
   intent,
   routesOf,
@@ -117,6 +121,108 @@ describe('LeaveBalanceService', () => {
     const second = await w.balance.reconcileEmergency(T, record.id, ADMIN);
 
     expect(second).toEqual({ request_id: first.request_id, replayed: true });
+  });
+
+  describe('reconciliation behind every balance read (FR-012)', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    /** A request approved for `days`, decided the way the pipeline writes it. */
+    async function approved(w: World, days: string) {
+      await w.leave.policy(
+        {
+          organization_id: O1,
+          expected_version: 0,
+          effective_from: '2026-01-01',
+          leave_types: [
+            { code: 'annual', label: 'Annual', half_days_allowed: false },
+          ],
+          authority_ref: 'SIGNED',
+          intent_id: intent(),
+        },
+        actor(ADMIN),
+      );
+      await accrue(w, '5.00');
+      const head = await w.leave.createRequest(
+        {
+          tenant_id: T,
+          staff_id: S1,
+          leave_type: 'annual',
+          start_date: '2026-06-01',
+          end_date: '2026-06-0' + days.charAt(0),
+          total_days: Number(days),
+          reason: 'Trip',
+        } as never,
+        actor(U1),
+      );
+      await w.leave.decide(
+        String(head.id),
+        { expected_version: 1, decision: 'APPROVED', intent_id: intent() },
+        actor(ADMIN),
+      );
+    }
+
+    it('emits the mismatch signal when a decision has no matching debit, and still returns the exact balance', async () => {
+      const w = createWorld();
+      await approved(w, '2');
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+
+      // consistent: the decision and its debit are one transaction
+      await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
+        expect.objectContaining({ remaining_days: '3.00', used_days: '2.00' }),
+      ]);
+      expect(warn).not.toHaveBeenCalled();
+
+      // something wrote around the pipeline: the debit goes missing
+      const rows = w.rows('leave_balance_ledger');
+      const at = rows.findIndex((e) => e.entry_type === 'DEBIT');
+      rows.splice(at, 1);
+      const after = await w.balance.getBalance(S1, T);
+
+      expect(after).toEqual([
+        expect.objectContaining({ remaining_days: '5.00' }),
+      ]);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const logged = JSON.parse(String(warn.mock.calls[0][0])) as {
+        signal: string;
+        staff_id: string;
+      };
+      expect(logged).toEqual({
+        signal: WL_SIGNALS.LEAVE_MISMATCH,
+        staff_id: S1,
+      });
+    });
+
+    it('reads a cancelled approval as consistent: its debit stays and the refund is a separate entry', async () => {
+      const w = createWorld();
+      await approved(w, '2');
+      const request = w.rows('staff_leave_requests')[0];
+      await w.leave.cancel(String(request.id), {}, actor(U1));
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+
+      await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
+        expect.objectContaining({ remaining_days: '5.00' }),
+      ]);
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('reports exactly the request versions whose debit is missing or different', async () => {
+      const w = createWorld();
+      await approved(w, '2');
+      expect(await w.ledger.divergence(w.prisma as never, T, S1)).toEqual([]);
+
+      const debit = w
+        .rows('leave_balance_ledger')
+        .find((e) => e.entry_type === 'DEBIT')!;
+      const version = String(debit.leave_request_version_id);
+      debit.days = { n: -1, toFixed: (d: number) => (-1).toFixed(d) };
+      expect(await w.ledger.divergence(w.prisma as never, T, S1)).toEqual([
+        version,
+      ]);
+      // another employee, another tenant: nothing to reconcile
+      expect(
+        await w.ledger.divergence(w.prisma as never, T, randomUUID()),
+      ).toEqual([]);
+    });
   });
 
   it('is constructed over the shared ledger helper', () => {

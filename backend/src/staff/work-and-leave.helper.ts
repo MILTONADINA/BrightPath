@@ -32,6 +32,8 @@ import {
   admitCaptureChannel,
   approvedMinutesTotal,
   assertCapabilityConfig,
+  assertNoEmploymentEffect,
+  assertScheduleIsPlanOnly,
   bindNoticeToVersion,
   buildTimesheetDraft,
   classifyDayEvidence,
@@ -722,6 +724,9 @@ export class WorkAndLeaveHelper {
               draft.version,
               { notice_ref: dto.notice_ref },
             );
+            // A schedule is planned work: publishing creates no clock event,
+            // timesheet, leave decision or payroll input (FR-003).
+            assertScheduleIsPlanOnly(plan.side_effects);
             if (plan.close_prior) {
               await this.exactlyOne(
                 tx.work_schedule_versions.updateMany({
@@ -1614,6 +1619,10 @@ export class WorkAndLeaveHelper {
               corrects_version: dto.corrects_version ?? null,
               declared_conflict: dto.declared_conflict === true,
             });
+            // No rating, absence, health datum or model commits a pay, promotion,
+            // discipline or termination effect (FR-013): a plan that ever carried
+            // one is refused before anything is written.
+            assertNoEmploymentEffect(plan.effects);
             let assessmentId: string;
             if (head) {
               await this.exactlyOne(

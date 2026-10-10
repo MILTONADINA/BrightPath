@@ -1,5 +1,8 @@
-import { Injectable } from '@nestjs/common';
-import { formatDays } from '../../common/graph-work-and-leave-policy-helper';
+import { Injectable, Logger } from '@nestjs/common';
+import {
+  formatDays,
+  leaveDivergenceSignal,
+} from '../../common/graph-work-and-leave-policy-helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   EmergencyRecordDto,
@@ -18,6 +21,7 @@ import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
 
 @Injectable()
 export class LeaveBalanceService {
+  private readonly logger = new Logger(LeaveBalanceService.name);
   private readonly deps: LeaveDeps;
 
   constructor(
@@ -35,6 +39,15 @@ export class LeaveBalanceService {
    */
   async getBalance(staffId: string, tenantId: string) {
     const rows = await this.ledger.balances(this.prisma, tenantId, staffId);
+    // Every balance read reconciles the ledger with the decisions behind it; a
+    // divergence emits the `leave balance/conflict/cutoff mismatch` signal
+    // (opaque ids and a count only) and never changes what is returned.
+    const signal = leaveDivergenceSignal(
+      await this.ledger.divergence(this.prisma, tenantId, staffId),
+    );
+    if (signal) {
+      this.logger.warn(JSON.stringify({ signal, staff_id: staffId }));
+    }
     return rows.map((r) => ({
       staff_id: staffId,
       leave_type: r.leaveType,

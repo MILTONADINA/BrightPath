@@ -5,6 +5,7 @@ import {
   WL_CODES,
   balanceFromSum,
   classifyReplay,
+  findLedgerMismatches,
   formatDays,
   fromDbDate,
   planEmergencyReconcile,
@@ -149,6 +150,46 @@ export class LeaveBalanceTxHelper {
       used: e.used,
       policyConfirmed: e.policy,
     }));
+  }
+
+  /**
+   * Reconciliation read (FR-012, AC-001): the leave request versions whose
+   * approved days are not matched by exactly that debit in the ledger. A
+   * committed decision and its debit are one transaction, so this is empty
+   * unless something wrote around the pipeline (direct SQL, a partial restore);
+   * the caller turns a non-empty answer into the divergence signal.
+   */
+  async divergence(
+    client: Client,
+    tenantId: string,
+    staffId: string,
+  ): Promise<string[]> {
+    const decisions = await client.leave_decisions.findMany({
+      where: {
+        tenant_id: tenantId,
+        staff_id: staffId,
+        decision: { in: ['APPROVED', 'PARTIAL'] },
+      },
+      select: { leave_request_version_id: true, approved_days: true },
+      take: 500,
+    });
+    if (decisions.length === 0) return [];
+    const debits = await client.leave_balance_ledger.findMany({
+      where: { tenant_id: tenantId, staff_id: staffId, entry_type: 'DEBIT' },
+      select: { leave_request_version_id: true, entry_type: true, days: true },
+      take: 1000,
+    });
+    return findLedgerMismatches(
+      decisions.map((d) => ({
+        leave_request_version_id: d.leave_request_version_id,
+        approved_days: d.approved_days.toFixed(2),
+      })),
+      debits.map((e) => ({
+        leave_request_version_id: e.leave_request_version_id,
+        entry_type: e.entry_type,
+        days: e.days.toFixed(2),
+      })),
+    );
   }
 
   /** Append one ledger entry (takes the same lock as the database guard). */

@@ -970,4 +970,20 @@ describe('BPA-TRANSPORT D3', () => {
       service.listRouteVersions('route-9', TENANT, {}, 'u-officer'),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it('rejects a route with more stops than can be published or previewed whole', async () => {
+    const db = makeDb();
+    const service = routesFor(db);
+    const many = Array.from({ length: 101 }, (_, i) =>
+      stopRow(i + 1, `Stop ${i + 1}`, '06:00', '14:00', null),
+    );
+    db.route_stops.findMany.mockResolvedValue(many);
+    await expect(
+      service.publishRoute('route-1', TENANT, intent(30), 'u-officer'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.listRouteVersions('route-1', TENANT, {}, 'u-officer'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(db.versions).toHaveLength(0);
+  });
 });

@@ -2,11 +2,14 @@ import 'reflect-metadata';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import {
+  AssignStudentDto,
   CreateVehicleDto,
   CreateDriverDto,
   CreateRouteDto,
   ReorderStopsDto,
   StopOrderItemDto,
+  UpdateVehicleDto,
+  VehicleEvidenceDto,
 } from './transport.dto';
 
 describe('CreateVehicleDto', () => {
@@ -222,5 +225,93 @@ describe('ReorderStopsDto', () => {
     const dto = plainToInstance(ReorderStopsDto, { stops: makeStops(100) });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'stops')).toBe(false);
+  });
+});
+
+describe('BPA-TRANSPORT vehicle evidence and trip assignment DTOs', () => {
+  const UUID = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+  const props = async (cls: any, plain: Record<string, unknown>) =>
+    (await validate(plainToInstance(cls, plain))).map((e) => e.property);
+  const vehicle = {
+    vehicle_registration: 'KAA 123B',
+    vehicle_type: 'bus',
+    capacity: 30,
+    organization_id: UUID,
+  };
+
+  it('validates nested safety evidence on create and update', async () => {
+    const evidence = [
+      {
+        kind: 'insurance',
+        expires_at: '2027-01-15T00:00:00.000Z',
+        reference: 'policy-1',
+      },
+      { kind: 'capacity', reference: 'plate-30' },
+    ];
+    expect(await props(CreateVehicleDto, { ...vehicle, evidence })).toEqual([]);
+    expect(await props(UpdateVehicleDto, { evidence })).toEqual([]);
+    expect(
+      await props(CreateVehicleDto, {
+        ...vehicle,
+        evidence: [{ kind: 'Insurance!', reference: '' }],
+      }),
+    ).toContain('evidence');
+    expect(
+      await props(CreateVehicleDto, {
+        ...vehicle,
+        evidence: [{ kind: 'insurance', expires_at: 'soon', reference: 'x' }],
+      }),
+    ).toContain('evidence');
+    expect(
+      await props(CreateVehicleDto, {
+        ...vehicle,
+        evidence: Array.from({ length: 21 }, () => ({
+          kind: 'insurance',
+          reference: 'x',
+        })),
+      }),
+    ).toContain('evidence');
+    expect(await props(UpdateVehicleDto, { evidence: 'insurance' })).toContain(
+      'evidence',
+    );
+  });
+
+  it('publishes the evidence array type for both vehicle schemas', () => {
+    for (const cls of [CreateVehicleDto, UpdateVehicleDto]) {
+      const meta = Reflect.getMetadata(
+        'swagger/apiModelProperties',
+        cls.prototype,
+        'evidence',
+      );
+      expect(meta.type()).toEqual([VehicleEvidenceDto]);
+    }
+  });
+
+  it('requires a route for a route assignment and consent plus intent for a trip assignment', async () => {
+    expect(
+      await props(AssignStudentDto, { studentId: UUID, routeId: UUID }),
+    ).toEqual([]);
+    expect(await props(AssignStudentDto, { studentId: UUID })).toContain(
+      'routeId',
+    );
+    expect(
+      await props(AssignStudentDto, {
+        studentId: UUID,
+        tripId: UUID,
+        consentRef: 'consent-1',
+        intentId: UUID,
+      }),
+    ).toEqual([]);
+    expect(
+      (await props(AssignStudentDto, { studentId: UUID, tripId: UUID })).sort(),
+    ).toEqual(['consentRef', 'intentId']);
+    expect(
+      await props(AssignStudentDto, {
+        studentId: UUID,
+        tripId: UUID,
+        consentRef: 'c'.repeat(101),
+        intentId: 'x',
+      }),
+    ).toEqual(expect.arrayContaining(['consentRef', 'intentId']));
   });
 });

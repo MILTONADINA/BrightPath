@@ -13,6 +13,8 @@ describe('TransportRouteStopsController', () => {
     updateRouteStop: jest.fn(),
     deleteRouteStop: jest.fn(),
     reorderRouteStops: jest.fn(),
+    publishRoute: jest.fn(),
+    listRouteVersions: jest.fn(),
   };
 
   const mockReq = (
@@ -161,6 +163,48 @@ describe('TransportRouteStopsController', () => {
       try {
         await controller.reorderStops('r1', {} as any, {} as any);
       } catch {}
+    });
+  });
+
+  describe('BPA-TRANSPORT route versions', () => {
+    const authed = (tenant_id?: string) =>
+      ({ user: { tenant_id, sub: 'u-1' } }) as any;
+
+    it('publishRoute delegates route, tenant, intent and actor', () => {
+      mockTransportService.publishRoute.mockReturnValue('v1');
+      expect(
+        controller.publishRoute(
+          'r1',
+          { intent_id: 'i1' } as any,
+          authed('tenant-1'),
+        ),
+      ).toBe('v1');
+      expect(mockTransportService.publishRoute).toHaveBeenCalledWith(
+        'r1',
+        'tenant-1',
+        'i1',
+        'u-1',
+      );
+    });
+
+    it('listRouteVersions delegates route, tenant, query and actor; a missing tenant is empty', () => {
+      mockTransportService.listRouteVersions.mockReturnValue('page');
+      expect(
+        controller.listRouteVersions('r1', { limit: 5 }, authed('tenant-1')),
+      ).toBe('page');
+      expect(mockTransportService.listRouteVersions).toHaveBeenCalledWith(
+        'r1',
+        'tenant-1',
+        { limit: 5 },
+        'u-1',
+      );
+      controller.listRouteVersions('r1', {}, authed());
+      expect(mockTransportService.listRouteVersions).toHaveBeenLastCalledWith(
+        'r1',
+        '',
+        {},
+        'u-1',
+      );
     });
   });
 });

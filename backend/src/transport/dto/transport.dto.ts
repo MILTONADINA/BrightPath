@@ -12,8 +12,10 @@ import {
   IsNotEmpty,
   Matches,
   MaxLength,
+  MinLength,
   Min,
   Max,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -23,6 +25,41 @@ import { Type } from 'class-transformer';
 import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // ============ VEHICLES ============
+
+/** One piece of school-required safety evidence (kinds are the school's own list). */
+export class VehicleEvidenceDto {
+  @ApiProperty({
+    description:
+      'Evidence kind, e.g. capacity, insurance, inspection, service. "capacity" is always required.',
+    example: 'insurance',
+  })
+  @Matches(/^[a-z][a-z0-9_]{0,39}$/)
+  kind!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'When the evidence lapses; omit for evidence that never expires',
+  })
+  @IsOptional()
+  @IsDateString()
+  expires_at?: string;
+
+  @ApiProperty({
+    description:
+      'Reference to the document or record (policy number, certificate id)',
+    maxLength: 255,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  reference!: string;
+}
+
+const EVIDENCE_PROPERTY_DOC = {
+  description:
+    'Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.',
+  type: () => [VehicleEvidenceDto],
+};
 
 export class CreateVehicleDto {
   @ApiProperty({
@@ -109,6 +146,14 @@ export class CreateVehicleDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => VehicleEvidenceDto)
+  evidence?: VehicleEvidenceDto[];
 }
 
 export class UpdateVehicleDto {
@@ -183,6 +228,14 @@ export class UpdateVehicleDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => VehicleEvidenceDto)
+  evidence?: VehicleEvidenceDto[];
 }
 
 // ============ DRIVERS ============
@@ -544,12 +597,45 @@ export class AssignStudentDto {
   @IsUUID()
   studentId!: string;
 
-  @ApiProperty({ description: 'Route ID', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Route ID (required unless tripId is given)',
+    format: 'uuid',
+  })
+  @ValidateIf((o: AssignStudentDto) => o.tripId === undefined)
   @IsUUID()
-  routeId!: string;
+  routeId?: string;
 
   @ApiPropertyOptional({ description: 'Stop ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()
   stopId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Assign the learner to this trip: capacity, vehicle records, custody and consent are checked in one serializable transaction.',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  tripId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Reference to the recorded guardian consent (required with tripId)',
+    maxLength: 100,
+  })
+  @ValidateIf((o: AssignStudentDto) => o.tripId !== undefined)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  consentRef?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Idempotency intent id (required with tripId); a replay returns the first assignment',
+    format: 'uuid',
+  })
+  @ValidateIf((o: AssignStudentDto) => o.tripId !== undefined)
+  @IsUUID()
+  intentId?: string;
 }

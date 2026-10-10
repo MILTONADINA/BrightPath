@@ -28968,6 +28968,151 @@
         ]
       }
     },
+    "/api/v1/transport/routes/{routeId}/publish": {
+      "post": {
+        "operationId": "TransportRouteStopsController_publishRoute",
+        "parameters": [
+          {
+            "name": "routeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishRouteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoutePublicationDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish the next immutable route version",
+        "tags": [
+          "Transport"
+        ]
+      }
+    },
+    "/api/v1/transport/routes/{routeId}/versions": {
+      "get": {
+        "operationId": "TransportRouteStopsController_listRouteVersions",
+        "parameters": [
+          {
+            "name": "routeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "before_version",
+            "required": false,
+            "in": "query",
+            "description": "Return versions older than this one",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RouteVersionsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Route version history plus the draft projection",
+        "tags": [
+          "Transport"
+        ]
+      }
+    },
     "/api/v1/transport/drivers/{driverId}/assign-vehicle": {
       "post": {
         "operationId": "TransportAssignmentsController_assignDriverToVehicle",
@@ -29038,8 +29183,205 @@
         ]
       }
     },
+    "/api/v1/transport/incidents": {
+      "post": {
+        "operationId": "TransportAssignmentsController_recordIncident",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordIncidentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecordIncidentResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a transport incident report",
+        "tags": [
+          "Transport"
+        ]
+      },
+      "get": {
+        "operationId": "TransportAssignmentsController_listIncidents",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from meta.nextCursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IncidentListResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List incident reports (minimum fields, no text)",
+        "tags": [
+          "Transport"
+        ]
+      }
+    },
+    "/api/v1/transport/incidents/{id}/escalations": {
+      "post": {
+        "description": "Records who, to which authority class, when and why. The server makes no outbound call.",
+        "operationId": "TransportAssignmentsController_escalateIncident",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscalateIncidentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EscalationResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a human escalation to the independent emergency authority",
+        "tags": [
+          "Transport"
+        ]
+      }
+    },
     "/api/v1/transport/assignments": {
       "post": {
+        "description": "With tripId: one serializable transaction checks eligibility, custody and consent, vehicle records and capacity; a lost race is a 409, never an over-full trip.",
         "operationId": "TransportStudentAssignmentsController_assignStudent",
         "parameters": [],
         "requestBody": {
@@ -29054,7 +29396,7 @@
         },
         "responses": {
           "201": {
-            "description": "Student assigned to route"
+            "description": "Student assigned"
           }
         },
         "security": [
@@ -29062,7 +29404,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Assign a student to a transport route",
+        "summary": "Assign a student to a transport route, or to a trip (tripId)",
         "tags": [
           "Transport"
         ]
@@ -29324,6 +29666,281 @@
           }
         ],
         "summary": "Update a trip (status/fields)",
+        "tags": [
+          "Transport"
+        ]
+      }
+    },
+    "/api/v1/transport/trips/{tripId}/boardings": {
+      "post": {
+        "operationId": "TransportTripsController_board",
+        "parameters": [
+          {
+            "name": "tripId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordBoardingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BoardingResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record boarding against the current trip",
+        "tags": [
+          "Transport"
+        ]
+      }
+    },
+    "/api/v1/transport/trips/{tripId}/alightings": {
+      "post": {
+        "operationId": "TransportTripsController_alight",
+        "parameters": [
+          {
+            "name": "tripId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAlightingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlightingResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record release to a verified recipient",
+        "tags": [
+          "Transport"
+        ]
+      }
+    },
+    "/api/v1/transport/trips/{tripId}/manifest": {
+      "get": {
+        "operationId": "TransportTripsController_manifest",
+        "parameters": [
+          {
+            "name": "tripId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ManifestResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The operator's minimum manifest for this trip",
+        "tags": [
+          "Transport"
+        ]
+      }
+    },
+    "/api/v1/transport/trips/{tripId}/handovers/{eventId}/resolutions": {
+      "post": {
+        "operationId": "TransportTripsController_resolveHandover",
+        "parameters": [
+          {
+            "name": "tripId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveHandoverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HandoverResolutionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Clear an uncertain handover (a named officer, not its recorder)",
         "tags": [
           "Transport"
         ]
@@ -77253,6 +77870,29 @@
           }
         }
       },
+      "VehicleEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Evidence kind, e.g. capacity, insurance, inspection, service. \"capacity\" is always required.",
+            "example": "insurance"
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "When the evidence lapses; omit for evidence that never expires"
+          },
+          "reference": {
+            "type": "string",
+            "description": "Reference to the document or record (policy number, certificate id)",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "kind",
+          "reference"
+        ]
+      },
       "CreateVehicleDto": {
         "type": "object",
         "properties": {
@@ -77320,6 +77960,13 @@
           "notes": {
             "type": "string",
             "description": "Notes"
+          },
+          "evidence": {
+            "description": "Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleEvidenceDto"
+            }
           }
         },
         "required": [
@@ -77433,6 +78080,13 @@
           "notes": {
             "type": "string",
             "description": "Notes"
+          },
+          "evidence": {
+            "description": "Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleEvidenceDto"
+            }
           }
         }
       },
@@ -77669,6 +78323,171 @@
           "stops"
         ]
       },
+      "PublishRouteDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency intent id"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "MinimumStopDto": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string",
+            "description": "Coarse stop label"
+          },
+          "pickupTime": {
+            "type": "string",
+            "nullable": true,
+            "example": "06:40"
+          },
+          "dropoffTime": {
+            "type": "string",
+            "nullable": true,
+            "example": "14:55"
+          }
+        },
+        "required": [
+          "order",
+          "label",
+          "pickupTime",
+          "dropoffTime"
+        ]
+      },
+      "RoutePublicationDto": {
+        "type": "object",
+        "properties": {
+          "routeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "published"
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stops": {
+            "description": "Stops and times only; never a learner or an address",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinimumStopDto"
+            }
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when the first publication for this intent was returned"
+          }
+        },
+        "required": [
+          "routeId",
+          "state",
+          "version",
+          "publishedAt",
+          "stops",
+          "replayed"
+        ]
+      },
+      "RouteVersionsMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number"
+          },
+          "nextBeforeVersion": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "nextBeforeVersion"
+        ]
+      },
+      "RouteDraftDto": {
+        "type": "object",
+        "properties": {
+          "routeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft"
+            ]
+          },
+          "stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinimumStopDto"
+            }
+          },
+          "learners": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Always empty: a draft reveals no learner"
+          },
+          "ridersEnrolled": {
+            "type": "number",
+            "description": "Always 0: a draft enrolls no rider"
+          }
+        },
+        "required": [
+          "routeId",
+          "state",
+          "stops",
+          "learners",
+          "ridersEnrolled"
+        ]
+      },
+      "RouteVersionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoutePublicationDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RouteVersionsMetaDto"
+          },
+          "draft": {
+            "description": "The current unpublished stops, minimum projection",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RouteDraftDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "draft"
+        ]
+      },
       "AssignDriverToVehicleDto": {
         "type": "object",
         "properties": {
@@ -77682,6 +78501,319 @@
           "vehicleId"
         ]
       },
+      "RecordIncidentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated report id (replay key)"
+          },
+          "trip_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "example": "breakdown",
+            "description": "Lower-case token"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Sensitive free text"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captured_at": {
+            "type": "string",
+            "example": "2026-10-12T07:05:00.000Z"
+          },
+          "location_present": {
+            "type": "boolean"
+          },
+          "stop_label": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id",
+          "trip_id",
+          "kind",
+          "captured_at"
+        ]
+      },
+      "IncidentLocationDto": {
+        "type": "object",
+        "properties": {
+          "present": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "description": "Coarse stop label only"
+          }
+        },
+        "required": [
+          "present",
+          "label"
+        ]
+      },
+      "IncidentReportDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tripId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "recordKind": {
+            "type": "string",
+            "enum": [
+              "report"
+            ]
+          },
+          "isFinding": {
+            "type": "boolean",
+            "description": "Always false: a report is not a finding"
+          },
+          "safetyStatus": {
+            "type": "string",
+            "enum": [
+              "unconfirmed"
+            ]
+          },
+          "outboundContact": {
+            "type": "string",
+            "enum": [
+              "never"
+            ],
+            "description": "Recording never contacts police or any external party"
+          },
+          "escalationState": {
+            "type": "string",
+            "enum": [
+              "none",
+              "escalated"
+            ]
+          },
+          "location": {
+            "$ref": "#/components/schemas/IncidentLocationDto"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tripId",
+          "kind",
+          "recordKind",
+          "isFinding",
+          "safetyStatus",
+          "outboundContact",
+          "escalationState",
+          "location",
+          "capturedAt"
+        ]
+      },
+      "RecordIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "incident": {
+            "$ref": "#/components/schemas/IncidentReportDto"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "description": "True when the stored report was returned"
+          }
+        },
+        "required": [
+          "incident",
+          "duplicate"
+        ]
+      },
+      "IncidentListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tripId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "escalationState": {
+            "type": "string",
+            "enum": [
+              "none",
+              "escalated"
+            ]
+          },
+          "location": {
+            "$ref": "#/components/schemas/IncidentLocationDto"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tripId",
+          "kind",
+          "escalationState",
+          "location",
+          "capturedAt"
+        ]
+      },
+      "IncidentListMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "nextCursor"
+        ]
+      },
+      "IncidentListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "description": "Minimum fields; no incident text",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentListItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/IncidentListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "EscalateIncidentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency intent id"
+          },
+          "authority_class": {
+            "type": "string",
+            "example": "emergency_services",
+            "description": "Lower-case token"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "intent_id",
+          "authority_class",
+          "reason"
+        ]
+      },
+      "EscalationRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authorityClass": {
+            "type": "string"
+          },
+          "escalatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "authorityClass",
+          "escalatedAt"
+        ]
+      },
+      "EscalatedIncidentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "escalationState": {
+            "type": "string",
+            "enum": [
+              "escalated"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "escalationState"
+        ]
+      },
+      "EscalationResponseDto": {
+        "type": "object",
+        "properties": {
+          "escalation": {
+            "$ref": "#/components/schemas/EscalationRecordDto"
+          },
+          "incident": {
+            "$ref": "#/components/schemas/EscalatedIncidentDto"
+          },
+          "outboundContact": {
+            "type": "string",
+            "enum": [
+              "never"
+            ],
+            "description": "The server makes no outbound call"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "description": "True when the first escalation was returned"
+          }
+        },
+        "required": [
+          "escalation",
+          "incident",
+          "outboundContact",
+          "duplicate"
+        ]
+      },
       "AssignStudentDto": {
         "type": "object",
         "properties": {
@@ -77692,18 +78824,32 @@
           },
           "routeId": {
             "type": "string",
-            "description": "Route ID",
+            "description": "Route ID (required unless tripId is given)",
             "format": "uuid"
           },
           "stopId": {
             "type": "string",
             "description": "Stop ID",
             "format": "uuid"
+          },
+          "tripId": {
+            "type": "string",
+            "description": "Assign the learner to this trip: capacity, vehicle records, custody and consent are checked in one serializable transaction.",
+            "format": "uuid"
+          },
+          "consentRef": {
+            "type": "string",
+            "description": "Reference to the recorded guardian consent (required with tripId)",
+            "maxLength": 100
+          },
+          "intentId": {
+            "type": "string",
+            "description": "Idempotency intent id (required with tripId); a replay returns the first assignment",
+            "format": "uuid"
           }
         },
         "required": [
-          "studentId",
-          "routeId"
+          "studentId"
         ]
       },
       "TransportStatsResponseDto": {
@@ -77855,6 +79001,344 @@
             "type": "string"
           }
         }
+      },
+      "RecordBoardingDto": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated event id; replaying it returns the recorded event"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captured_at": {
+            "type": "string",
+            "example": "2026-10-12T06:40:00.000Z"
+          },
+          "location_present": {
+            "type": "boolean",
+            "description": "Whether a location was captured; coordinates are never sent"
+          },
+          "stop_label": {
+            "type": "string",
+            "description": "Coarse stop label only",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "event_id",
+          "student_id",
+          "captured_at"
+        ]
+      },
+      "CustodyEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tripId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "boarded",
+              "alighted",
+              "uncertain",
+              "uncertain_resolved"
+            ]
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolvesEventId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The uncertain event a resolution clears"
+          }
+        },
+        "required": [
+          "id",
+          "tripId",
+          "studentId",
+          "kind",
+          "capturedAt"
+        ]
+      },
+      "BoardingResponseDto": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/CustodyEventDto"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "description": "True when the learner was already recorded as boarded"
+          },
+          "physicalHeadcountRequired": {
+            "type": "boolean",
+            "description": "Always true: the app never replaces the physical headcount"
+          },
+          "headcountPrompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "event",
+          "duplicate",
+          "physicalHeadcountRequired",
+          "headcountPrompt"
+        ]
+      },
+      "RecordAlightingDto": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated event id; replaying it returns the recorded event"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captured_at": {
+            "type": "string",
+            "example": "2026-10-12T06:40:00.000Z"
+          },
+          "location_present": {
+            "type": "boolean",
+            "description": "Whether a location was captured; coordinates are never sent"
+          },
+          "stop_label": {
+            "type": "string",
+            "description": "Coarse stop label only",
+            "maxLength": 100
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "uncertain"
+            ],
+            "description": "\"uncertain\" records a handover that could not be confirmed"
+          },
+          "recipient_ref": {
+            "type": "string",
+            "description": "Reference of the recipient on the current handover authority",
+            "maxLength": 100
+          },
+          "verification_ref": {
+            "type": "string",
+            "description": "Reference of the recipient verification (ID check, code, ...)",
+            "maxLength": 100
+          },
+          "recipient_phone": {
+            "type": "string",
+            "description": "Accepted only to be ignored: a stored phone number never authorizes release",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "event_id",
+          "student_id",
+          "captured_at",
+          "outcome"
+        ]
+      },
+      "AlightingResponseDto": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/CustodyEventDto"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "alighted",
+              "uncertain"
+            ]
+          },
+          "duplicate": {
+            "type": "boolean",
+            "description": "True when the one prior transition was returned"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "description": "Shown while a handover is uncertain"
+          }
+        },
+        "required": [
+          "event",
+          "state",
+          "duplicate",
+          "message"
+        ]
+      },
+      "ManifestLearnerDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "admissionNumber": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "assigned",
+              "boarded",
+              "alighted",
+              "uncertain"
+            ]
+          }
+        },
+        "required": [
+          "studentId",
+          "name",
+          "admissionNumber",
+          "state"
+        ]
+      },
+      "ManifestCountsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "assigned": {
+            "type": "number"
+          },
+          "boarded": {
+            "type": "number"
+          },
+          "alighted": {
+            "type": "number"
+          },
+          "uncertain": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "assigned",
+          "boarded",
+          "alighted",
+          "uncertain"
+        ]
+      },
+      "ManifestResponseDto": {
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tripDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "learners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManifestLearnerDto"
+            }
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ManifestCountsDto"
+          },
+          "progressText": {
+            "type": "string",
+            "example": "11 of 12 learners recorded"
+          },
+          "physicalHeadcountRequired": {
+            "type": "boolean",
+            "description": "Always true: the physical headcount remains"
+          },
+          "headcountPrompt": {
+            "type": "string"
+          },
+          "overCapacity": {
+            "type": "boolean",
+            "description": "More learners assigned than the vehicle capacity"
+          }
+        },
+        "required": [
+          "tripId",
+          "tripDate",
+          "learners",
+          "counts",
+          "progressText",
+          "physicalHeadcountRequired",
+          "headcountPrompt",
+          "overCapacity"
+        ]
+      },
+      "ResolveHandoverDto": {
+        "type": "object",
+        "properties": {
+          "resolution_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client id of the resolution event"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "verification_ref": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "recipient_ref": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "resolution_id",
+          "reason",
+          "verification_ref"
+        ]
+      },
+      "HandoverResolutionResponseDto": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/CustodyEventDto"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "alighted"
+            ]
+          },
+          "duplicate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "event",
+          "state",
+          "duplicate"
+        ]
       },
       "TransportFuelLogResponseDto": {
         "type": "object",

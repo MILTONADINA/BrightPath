@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportAssignmentsController } from './transport-assignments.controller';
 import { TransportService } from './transport.service';
+import { TransportIncidentsService } from './transport-incidents.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
@@ -11,6 +12,12 @@ describe('TransportAssignmentsController', () => {
   const mockTransportService = {
     assignDriverToVehicle: jest.fn(),
     endDriverAssignment: jest.fn(),
+  };
+
+  const mockIncidents = {
+    record: jest.fn(),
+    list: jest.fn(),
+    escalate: jest.fn(),
   };
 
   const mockReq = (
@@ -25,6 +32,7 @@ describe('TransportAssignmentsController', () => {
       controllers: [TransportAssignmentsController],
       providers: [
         { provide: TransportService, useValue: mockTransportService },
+        { provide: TransportIncidentsService, useValue: mockIncidents },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -104,6 +112,36 @@ describe('TransportAssignmentsController', () => {
         '',
         'u1',
       );
+    });
+  });
+
+  describe('BPA-TRANSPORT incidents', () => {
+    const authed = (sub = 'u-9') => ({ user: { sub } }) as any;
+
+    it('recordIncident delegates the actor and body to the incidents service', () => {
+      mockIncidents.record.mockReturnValue('recorded');
+      const dto = { id: 'i1', trip_id: 't1', kind: 'delay' } as any;
+      expect(controller.recordIncident(authed(), dto)).toBe('recorded');
+      expect(mockIncidents.record).toHaveBeenCalledWith('u-9', dto);
+    });
+
+    it('listIncidents delegates the actor and query', () => {
+      mockIncidents.list.mockReturnValue('page');
+      expect(controller.listIncidents(authed(), { limit: 5 })).toBe('page');
+      expect(mockIncidents.list).toHaveBeenCalledWith('u-9', { limit: 5 });
+    });
+
+    it('escalateIncident delegates the actor, incident id and body', () => {
+      mockIncidents.escalate.mockReturnValue('escalated');
+      const dto = {
+        intent_id: 'e1',
+        authority_class: 'school_leadership',
+        reason: 'r',
+      } as any;
+      expect(controller.escalateIncident(authed('u-2'), 'i1', dto)).toBe(
+        'escalated',
+      );
+      expect(mockIncidents.escalate).toHaveBeenCalledWith('u-2', 'i1', dto);
     });
   });
 });

@@ -1,10 +1,12 @@
 import {
   Controller,
+  Get,
   Post,
   Patch,
   Delete,
   Body,
   Param,
+  Query,
   UseGuards,
   Req,
   ParseUUIDPipe,
@@ -17,6 +19,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { Throttle } from '@nestjs/throttler';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -26,6 +29,14 @@ import {
   UpdateRouteStopDto,
   ReorderStopsDto,
 } from './dto/transport.dto';
+import {
+  PublishRouteDto,
+  RoutePublishResponse,
+  RouteVersionListQueryDto,
+  RouteVersionsResponse,
+} from './dto/transport-trips.dto';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.helper';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -34,7 +45,6 @@ import {
 export class TransportRouteStopsController {
   constructor(private readonly transportService: TransportService) {}
 
-  // ========== ROUTE STOPS ==========
   @Post('routes/:routeId/stops')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Add a stop to a route' })
@@ -104,5 +114,37 @@ export class TransportRouteStopsController {
       tenantId,
       req.user?.sub ?? '',
     );
+  }
+
+  @Post('routes/:routeId/publish')
+  @Roles(...TRANSPORT_OPERATION_ROLES)
+  @Throttle({ long: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Publish the next immutable route version' })
+  @RoutePublishResponse()
+  publishRoute(
+    @Param('routeId', ParseUUIDPipe) routeId: string,
+    @Body() dto: PublishRouteDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const { tenant_id: tenant = '', sub } = req.user;
+    return this.transportService.publishRoute(
+      routeId,
+      tenant,
+      dto.intent_id,
+      sub,
+    );
+  }
+
+  @Get('routes/:routeId/versions')
+  @Roles(...TRANSPORT_OPERATION_ROLES)
+  @ApiOperation({ summary: 'Route version history plus the draft projection' })
+  @RouteVersionsResponse()
+  listRouteVersions(
+    @Param('routeId', ParseUUIDPipe) routeId: string,
+    @Query() query: RouteVersionListQueryDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const { tenant_id: tenant = '', sub } = req.user;
+    return this.transportService.listRouteVersions(routeId, tenant, query, sub);
   }
 }

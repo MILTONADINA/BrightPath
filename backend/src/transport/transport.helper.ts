@@ -5,6 +5,7 @@ import {
   HttpException,
   Logger,
   NotFoundException,
+  PayloadTooLargeException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
@@ -1184,6 +1185,48 @@ const resolutionView = (row: CustodyRow, duplicate: boolean) => ({
   duplicate,
 });
 
+type ManifestStudent = Prisma.studentsGetPayload<{
+  select: typeof STUDENT_IDENTITY_SELECT;
+}>;
+
+/** Pure: the learners with their derived custody state, and the per-state counts. */
+function summariseManifest(
+  students: readonly ManifestStudent[],
+  events: ReadonlyArray<{ student_id: string; kind: string }>,
+) {
+  const learners = students.map((student) => ({
+    studentId: student.id,
+    name:
+      student.profiles?.full_name ??
+      `${student.first_name} ${student.last_name}`,
+    admissionNumber: student.admission_number,
+    state: deriveCustodyState({
+      assigned: true,
+      events: events
+        .filter((event) => event.student_id === student.id)
+        .map((event) => ({ kind: event.kind as CustodyEventKind })),
+    }),
+  }));
+  const count = (state: string) =>
+    learners.filter((learner) => learner.state === state).length;
+  return {
+    learners,
+    counts: {
+      total: learners.length,
+      assigned: count('assigned'),
+      boarded: count('boarded'),
+      alighted: count('alighted'),
+      uncertain: count('uncertain'),
+    },
+  };
+}
+
+/** A trip manifest is complete or rejected; a silent prefix would make every count a lie. */
+const MANIFEST_LIMIT = 200;
+const MANIFEST_EVENT_LIMIT = 1000;
+const manifestTooLarge = () =>
+  new PayloadTooLargeException('This trip manifest is too large to serve');
+
 /** US-38.4/5: the operator's minimum manifest; counts, never "all aboard". */
 export async function getManifest(
   prisma: PrismaService,
@@ -1200,46 +1243,26 @@ export async function getManifest(
     where: { ...base, trip_id: access.trip.id, status: 'assigned' },
     select: { student_id: true },
     orderBy: { created_at: 'asc' },
-    take: 200,
+    take: MANIFEST_LIMIT + 1,
   });
-  const [students, events] = await Promise.all([
-    prisma.students.findMany({
-      where: {
-        id: { in: assigned.map((row) => row.student_id) },
-        ...base,
-        deleted_at: null,
-      },
-      select: STUDENT_IDENTITY_SELECT,
-      take: 200,
-    }),
-    prisma.transport_custody_events.findMany({
-      where: { ...base, trip_id: access.trip.id },
-      select: { student_id: true, kind: true },
-      take: 1000,
-    }),
-  ]);
-  const learners = students.map((student) => ({
-    studentId: student.id,
-    name:
-      student.profiles?.full_name ??
-      `${student.first_name} ${student.last_name}`,
-    admissionNumber: student.admission_number,
-    state: deriveCustodyState({
-      assigned: true,
-      events: events
-        .filter((event) => event.student_id === student.id)
-        .map((event) => ({ kind: event.kind as CustodyEventKind })),
-    }),
-  }));
-  const count = (state: string) =>
-    learners.filter((learner) => learner.state === state).length;
-  const counts = {
-    total: learners.length,
-    assigned: count('assigned'),
-    boarded: count('boarded'),
-    alighted: count('alighted'),
-    uncertain: count('uncertain'),
-  };
+  if (assigned.length >= MANIFEST_LIMIT + 1) throw manifestTooLarge();
+  const students = await prisma.students.findMany({
+    where: {
+      id: { in: assigned.map((row) => row.student_id) },
+      ...base,
+      deleted_at: null,
+    },
+    select: STUDENT_IDENTITY_SELECT,
+    take: MANIFEST_LIMIT + 1,
+  });
+  if (students.length >= MANIFEST_LIMIT + 1) throw manifestTooLarge();
+  const events = await prisma.transport_custody_events.findMany({
+    where: { ...base, trip_id: access.trip.id },
+    select: { student_id: true, kind: true },
+    take: MANIFEST_EVENT_LIMIT + 1,
+  });
+  if (events.length >= MANIFEST_EVENT_LIMIT + 1) throw manifestTooLarge();
+  const { learners, counts } = summariseManifest(students, events);
   await auditTransport(
     prisma,
     ctx,
@@ -1303,12 +1326,15 @@ function toStopInputs(rows: route_stops[]): RouteStopInput[] {
   }));
 }
 
-const STOP_ROWS = (tenantId: string, routeId: string) =>
+/** A route is published or previewed whole; more stops than this is rejected, never truncated. */
+const STOP_LIMIT = 100;
+const STOP_QUERY = (tenantId: string, routeId: string) =>
   ({
     where: { route_id: routeId, transport_routes: { tenant_id: tenantId } },
     orderBy: { stop_order: 'asc' },
-    take: 100,
   }) satisfies Prisma.route_stopsFindManyArgs;
+const tooManyStops = () =>
+  new BadRequestException(`A route may have at most ${STOP_LIMIT} stops`);
 
 async function loadOfficerRoute(
   prisma: PrismaService,
@@ -1372,9 +1398,11 @@ export async function publishRouteVersion(
           if (replay.route_id !== routeId) throw intentConflict();
           return versionView(replay, true);
         }
-        const stopRows = await tx.route_stops.findMany(
-          STOP_ROWS(tenantId, routeId),
-        );
+        const stopRows = await tx.route_stops.findMany({
+          ...STOP_QUERY(tenantId, routeId),
+          take: STOP_LIMIT + 1,
+        });
+        if (stopRows.length >= STOP_LIMIT + 1) throw tooManyStops();
         if (stopRows.length === 0) {
           throw new BadRequestException('Route has no stops to publish');
         }
@@ -1448,8 +1476,12 @@ export async function listRouteVersions(
       orderBy: { version: 'desc' },
       take: limit + 1,
     }),
-    prisma.route_stops.findMany(STOP_ROWS(tenantId, routeId)),
+    prisma.route_stops.findMany({
+      ...STOP_QUERY(tenantId, routeId),
+      take: STOP_LIMIT + 1,
+    }),
   ]);
+  if (draftRows.length >= STOP_LIMIT + 1) throw tooManyStops();
   const page = rows.slice(0, limit);
   return {
     data: page.map((row) => versionView(row, false)),

@@ -13,6 +13,10 @@ describe('TransportTripsController', () => {
     today: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
+    recordBoarding: jest.fn(),
+    recordAlighting: jest.fn(),
+    getManifest: jest.fn(),
+    resolveHandover: jest.fn(),
   };
   const req = (sub = 'user-1') =>
     ({ user: { sub } }) as unknown as AuthenticatedRequest;
@@ -61,5 +65,23 @@ describe('TransportTripsController', () => {
     const dto = { status: 'completed' as const };
     controller.update(req('a'), 't1', dto);
     expect(svc.update).toHaveBeenCalledWith('a', 't1', dto);
+  });
+
+  describe('BPA-TRANSPORT custody', () => {
+    it('board / alight / manifest / resolve delegate the actor, trip and body', () => {
+      const dto = { event_id: 'e1' } as any;
+      svc.recordBoarding.mockReturnValue('b');
+      svc.recordAlighting.mockReturnValue('a');
+      svc.getManifest.mockReturnValue('m');
+      svc.resolveHandover.mockReturnValue('r');
+      expect(controller.board(req('u1'), 't1', dto)).toBe('b');
+      expect(controller.alight(req('u1'), 't1', dto)).toBe('a');
+      expect(controller.manifest(req('u1'), 't1')).toBe('m');
+      expect(controller.resolveHandover(req('u2'), 't1', 'ev1', dto)).toBe('r');
+      expect(svc.recordBoarding).toHaveBeenCalledWith('u1', 't1', dto);
+      expect(svc.recordAlighting).toHaveBeenCalledWith('u1', 't1', dto);
+      expect(svc.getManifest).toHaveBeenCalledWith('u1', 't1');
+      expect(svc.resolveHandover).toHaveBeenCalledWith('u2', 't1', 'ev1', dto);
+    });
   });
 });

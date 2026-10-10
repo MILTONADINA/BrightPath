@@ -1,8 +1,10 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   Param,
+  Query,
   UseGuards,
   Req,
   ParseUUIDPipe,
@@ -13,20 +15,38 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { Throttle } from '@nestjs/throttler';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AssignDriverToVehicleDto } from './dto/transport.dto';
+import {
+  EscalateIncidentDto,
+  EscalationResponseDto,
+  IncidentListQueryDto,
+  IncidentListResponseDto,
+  RecordIncidentDto,
+  RecordIncidentResponseDto,
+} from './dto/transport-trips.dto';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { TransportIncidentsService } from './transport-incidents.service';
+import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.helper';
+import { TRANSPORT_OPERATOR_ROLES } from './transport.helper';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportAssignmentsController {
-  constructor(private readonly transportService: TransportService) {}
+  constructor(
+    private readonly transportService: TransportService,
+    private readonly incidents: TransportIncidentsService,
+  ) {}
 
   @Post('drivers/:driverId/assign-vehicle')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
@@ -60,5 +80,48 @@ export class TransportAssignmentsController {
       tenantId,
       req.user?.sub ?? '',
     );
+  }
+
+  // ===== BPA-TRANSPORT incidents: a report, never a finding; no outbound call =====
+  @Post('incidents')
+  @Roles(...TRANSPORT_OPERATOR_ROLES)
+  @Throttle({ long: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Record a transport incident report' })
+  @ApiCreatedResponse({ type: RecordIncidentResponseDto })
+  recordIncident(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: RecordIncidentDto,
+  ) {
+    return this.incidents.record(req.user.sub, dto);
+  }
+
+  @Get('incidents')
+  @Roles(...TRANSPORT_OPERATOR_ROLES)
+  @Throttle({ long: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: 'List incident reports (minimum fields, no text)' })
+  @ApiOkResponse({ type: IncidentListResponseDto })
+  listIncidents(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: IncidentListQueryDto,
+  ) {
+    return this.incidents.list(req.user.sub, query);
+  }
+
+  @Post('incidents/:id/escalations')
+  @Roles(...TRANSPORT_OPERATION_ROLES)
+  @Throttle({ long: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Record a human escalation to the independent emergency authority',
+    description:
+      'Records who, to which authority class, when and why. The server makes no outbound call.',
+  })
+  @ApiCreatedResponse({ type: EscalationResponseDto })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  escalateIncident(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: EscalateIncidentDto,
+  ) {
+    return this.incidents.escalate(req.user.sub, id, dto);
   }
 }

@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  PayloadTooLargeException,
 } from '@nestjs/common';
 import { TransportTripsService } from './transport-trips.service';
 import { Prisma } from '@prisma/client';
@@ -1081,5 +1082,33 @@ describe('BPA-TRANSPORT D3', () => {
     expect(refused.getResponse()).toMatchObject({
       code: 'TRANSPORT.TRIP.WRONG',
     });
+  });
+
+  it('rejects an oversized manifest instead of serving a silent prefix', async () => {
+    const tooMany = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        student_id: uid(5000 + i),
+        id: uid(5000 + i),
+        kind: 'boarded',
+      }));
+    const assignedFlood = makeDb();
+    assignedFlood.transport_trip_assignments.findMany.mockResolvedValueOnce(
+      tooMany(201),
+    );
+    await expect(
+      serviceFor(assignedFlood).getManifest('u-officer', TRIP_ID),
+    ).rejects.toBeInstanceOf(PayloadTooLargeException);
+    const studentFlood = makeDb();
+    studentFlood.students.findMany.mockResolvedValueOnce(tooMany(201));
+    await expect(
+      serviceFor(studentFlood).getManifest('u-officer', TRIP_ID),
+    ).rejects.toBeInstanceOf(PayloadTooLargeException);
+    const eventFlood = makeDb();
+    eventFlood.transport_custody_events.findMany.mockResolvedValueOnce(
+      tooMany(1001),
+    );
+    await expect(
+      serviceFor(eventFlood).getManifest('u-officer', TRIP_ID),
+    ).rejects.toBeInstanceOf(PayloadTooLargeException);
   });
 });

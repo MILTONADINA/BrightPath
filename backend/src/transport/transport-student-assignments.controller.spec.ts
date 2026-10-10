@@ -10,6 +10,7 @@ describe('TransportStudentAssignmentsController', () => {
 
   const mockTransportService = {
     assignStudentToRoute: jest.fn(),
+    assignLearnerToTrip: jest.fn(),
     removeStudentFromRoute: jest.fn(),
     findStudentAssignments: jest.fn(),
     getTransportStats: jest.fn(),
@@ -123,6 +124,30 @@ describe('TransportStudentAssignmentsController', () => {
         '',
         '',
       );
+    });
+  });
+
+  describe('assignStudent (BPA-TRANSPORT trip assignment)', () => {
+    it('routes a request with tripId to the serializable trip assignment', () => {
+      mockTransportService.assignLearnerToTrip.mockReturnValue('assigned');
+      const data = {
+        studentId: 's1',
+        tripId: 't1',
+        consentRef: 'c1',
+        intentId: 'i1',
+      } as any;
+      expect(controller.assignStudent(data, mockReq())).toBe('assigned');
+      expect(mockTransportService.assignLearnerToTrip).toHaveBeenCalledWith(
+        {
+          tenantId: 'tenant-1',
+          tripId: 't1',
+          studentId: 's1',
+          consentRef: 'c1',
+          intentId: 'i1',
+        },
+        'user-1',
+      );
+      expect(mockTransportService.assignStudentToRoute).not.toHaveBeenCalled();
     });
   });
 });

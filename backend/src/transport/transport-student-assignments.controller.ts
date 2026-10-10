@@ -18,12 +18,16 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { Throttle } from '@nestjs/throttler';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AssignStudentDto } from './dto/transport.dto';
-import { TRANSPORT_STATS_ROLES } from './transport-read-organization-scope.helper';
+import {
+  TRANSPORT_OPERATION_ROLES,
+  TRANSPORT_STATS_ROLES,
+} from './transport-read-organization-scope.helper';
 import { TransportStatsResponse } from './transport-money.swagger';
 
 @ApiTags('Transport')
@@ -34,14 +38,32 @@ export class TransportStudentAssignmentsController {
   constructor(private readonly transportService: TransportService) {}
 
   @Post('assignments')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Assign a student to a transport route' })
-  @ApiResponse({ status: 201, description: 'Student assigned to route' })
+  @Roles(...TRANSPORT_OPERATION_ROLES)
+  @Throttle({ long: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Assign a student to a transport route, or to a trip (tripId)',
+    description:
+      'With tripId: one serializable transaction checks eligibility, custody and consent, vehicle records and capacity; a lost race is a 409, never an over-full trip.',
+  })
+  @ApiResponse({ status: 201, description: 'Student assigned' })
   assignStudent(@Body() data: AssignStudentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
+    const actor = req.user?.sub ?? '';
+    if (data.tripId) {
+      return this.transportService.assignLearnerToTrip(
+        {
+          tenantId,
+          tripId: data.tripId,
+          studentId: data.studentId,
+          consentRef: data.consentRef as string,
+          intentId: data.intentId as string,
+        },
+        actor,
+      );
+    }
     return this.transportService.assignStudentToRoute(
-      { ...data, tenantId },
-      req.user?.sub ?? '',
+      { ...data, routeId: data.routeId as string, tenantId },
+      actor,
     );
   }
 

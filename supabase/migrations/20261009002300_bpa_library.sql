@@ -745,7 +745,9 @@ WHERE f.status = 'pending'
 
 -- ---------------------------------------------------------------------------
 -- Access: browser roles get nothing; the backend service role gets exactly the
--- verbs each table needs (append-only tables have no UPDATE or DELETE).
+-- verbs each table needs (append-only tables have no UPDATE or DELETE). The
+-- REVOKE includes service_role so that a platform default ACL (GRANT ALL on new
+-- tables) cannot widen the explicit grants below.
 -- ---------------------------------------------------------------------------
 ALTER TABLE public.library_titles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.library_copies ENABLE ROW LEVEL SECURITY;
@@ -767,7 +769,7 @@ REVOKE ALL ON TABLE
   public.library_fine_policy_versions, public.library_fine_obligations,
   public.library_fine_appeals, public.library_intents,
   public.library_backfill_quarantine
-FROM anon, authenticated;
+FROM anon, authenticated, service_role;
 
 GRANT SELECT, INSERT, UPDATE ON TABLE
   public.library_titles, public.library_copies, public.library_licences,

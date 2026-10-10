@@ -38,7 +38,7 @@ DEFINITIONS = {
 }
 NOT_CAPTURED = ["timestamps in the store's own tables (file birth and mtime are the only clock)",
                 "machine sleep and host load during renewals, reviews and CLI steps",
-                "next, assign, rebind and scope install durations; independent review minutes; renewal timing before r2"]
+                "next, assign, rebind and scope install durations; independent review minutes; renewal timing for rounds run outside claude-reviews"]
 
 
 def _times(path):

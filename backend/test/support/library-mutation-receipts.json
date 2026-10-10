@@ -1,0 +1,662 @@
+{
+  "version": 1,
+  "generated_at": "2026-10-10T21:06:14.857Z",
+  "base_commit": "096c2f6fd008bd55bd82becec222f2898f59533c",
+  "specs": [
+    "src/common/graph-library-policy-helper.spec.ts",
+    "src/library/library.controller.spec.ts",
+    "src/library/library-fines.controller.spec.ts",
+    "src/library/library.service.spec.ts",
+    "src/library/library-fine-transitions.helper.spec.ts",
+    "src/common/graph-library-acceptance.spec.ts"
+  ],
+  "baseline": {
+    "tests": 262,
+    "passed": 262
+  },
+  "source_sha256": {
+    "backend/src/library/library-circulation.service.ts": "7992c8d5f39b1430f1148f7419de4c8f69e195dfb93136c8ff9b2ae4cbd515a1",
+    "backend/src/library/library-fine-transitions.helper.ts": "c7e691b8b270977f477cc589320e2e1b211797990eaec28f2a791aaf9af5d515",
+    "backend/src/library/library-reservation-cancel.helper.ts": "4fa01223acf75942081640ca93d41604e833a993213da41131f97f1ebb449fa5",
+    "backend/src/library/library-return.helper.ts": "450d27d777fbad6c23f7cd7b7c9396f3621b21b68ec7ca0daab06f48ae1dc4cf",
+    "backend/src/library/library.helper.ts": "7913886f2c37b9a29f286f4fe3b8b6b45f131e69156953ea9cdcece356aa2dd1"
+  },
+  "summary": {
+    "mutants": 60,
+    "killed": 57,
+    "survived": 3,
+    "invalid": 0,
+    "unexpected": 0
+  },
+  "results": [
+    {
+      "id": "school:reviseLibraryTitle:library_titles",
+      "kind": "school-scope",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance BP-LIBRARY-CATALOGUE-AC-001 changing bibliographic metadata creates no available physical copy",
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route",
+        "Library D4 joined journey school isolation a librarian of another school can neither lend, return, retire, report nor revise this school's records",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a librarian of ANOTHER SCHOOL of the same tenant is refused every operation on this school's records"
+      ]
+    },
+    {
+      "id": "tenant:reviseLibraryTitle:library_titles",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance isolation: sibling school and foreign tenant a TENANT-WIDE desk and head of another tenant, and its borrower, get a 404 from every write route",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE caller of another tenant is refused every operation on this tenant's records"
+      ]
+    },
+    {
+      "id": "school:listLibraryTitles:library_titles",
+      "kind": "school-scope",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant reads never cross a school or a tenant"
+      ]
+    },
+    {
+      "id": "tenant:listLibraryTitles:library_titles",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant reads never cross a school or a tenant"
+      ]
+    },
+    {
+      "id": "school:retireLibraryCopy:library_copies",
+      "kind": "school-scope",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey school isolation a librarian of another school can neither lend, return, retire, report nor revise this school's records",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a librarian of ANOTHER SCHOOL of the same tenant is refused every operation on this school's records",
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route"
+      ]
+    },
+    {
+      "id": "tenant:retireLibraryCopy:library_copies",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE caller of another tenant is refused every operation on this tenant's records"
+      ]
+    },
+    {
+      "id": "school:changeLibraryLicence:library_licences",
+      "kind": "school-scope",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey licence registration and change refuses a stale edit, invalid terms and a licence of another school",
+        "Library D4 joined journey school isolation a librarian of another school can neither lend, return, retire, report nor revise this school's records",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a librarian of ANOTHER SCHOOL of the same tenant is refused every operation on this school's records",
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route"
+      ]
+    },
+    {
+      "id": "tenant:changeLibraryLicence:library_licences",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance isolation: sibling school and foreign tenant a TENANT-WIDE desk and head of another tenant, and its borrower, get a 404 from every write route",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE caller of another tenant is refused every operation on this tenant's records"
+      ]
+    },
+    {
+      "id": "school:recordLibraryLoss:library_copies",
+      "kind": "school-scope",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route",
+        "Library D4 joined journey school isolation a librarian of another school can neither lend, return, retire, report nor revise this school's records",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a librarian of ANOTHER SCHOOL of the same tenant is refused every operation on this school's records"
+      ]
+    },
+    {
+      "id": "tenant:recordLibraryLoss:library_copies",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE caller of another tenant is refused every operation on this tenant's records"
+      ]
+    },
+    {
+      "id": "school:reviewLibraryLoss:library_losses",
+      "kind": "school-scope",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant a librarian of ANOTHER SCHOOL of the same tenant is refused every operation on this school's records",
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant are refused every fine operation"
+      ]
+    },
+    {
+      "id": "tenant:reviewLibraryLoss:library_losses",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance isolation: sibling school and foreign tenant a TENANT-WIDE desk and head of another tenant, and its borrower, get a 404 from every write route",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE caller of another tenant is refused every operation on this tenant's records",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE desk and head of another tenant, and its borrower, are refused every fine operation"
+      ]
+    },
+    {
+      "id": "school:commitLibraryLoan:library_copies",
+      "kind": "school-scope",
+      "file": "backend/src/library/library-return.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route",
+        "Library D4 joined journey school isolation a librarian of another school can neither lend, return, retire, report nor revise this school's records",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a librarian of ANOTHER SCHOOL of the same tenant is refused every operation on this school's records"
+      ]
+    },
+    {
+      "id": "tenant:commitLibraryLoan:library_copies",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library-return.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE caller of another tenant is refused every operation on this tenant's records"
+      ]
+    },
+    {
+      "id": "school:recordLibraryReturn:library_loans",
+      "kind": "school-scope",
+      "file": "backend/src/library/library-return.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey school isolation a librarian of another school can neither lend, return, retire, report nor revise this school's records",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a librarian of ANOTHER SCHOOL of the same tenant is refused every operation on this school's records",
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route"
+      ]
+    },
+    {
+      "id": "tenant:recordLibraryReturn:library_loans",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library-return.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE caller of another tenant is refused every operation on this tenant's records"
+      ]
+    },
+    {
+      "id": "school:reserveLibraryTarget:library_copies",
+      "kind": "school-scope",
+      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant a librarian of ANOTHER SCHOOL of the same tenant is refused every operation on this school's records",
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route"
+      ]
+    },
+    {
+      "id": "school:reserveLibraryTarget:library_licences",
+      "kind": "school-scope",
+      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a librarian of ANOTHER SCHOOL of the same tenant is refused every operation on this school's records"
+      ]
+    },
+    {
+      "id": "school:cancelLibraryReservation:library_reservations",
+      "kind": "school-scope",
+      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a librarian of ANOTHER SCHOOL of the same tenant is refused every operation on this school's records"
+      ]
+    },
+    {
+      "id": "tenant:cancelLibraryReservation:library_reservations",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE caller of another tenant is refused every operation on this tenant's records"
+      ]
+    },
+    {
+      "id": "school:resolveFineSource:library_losses",
+      "kind": "school-scope",
+      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant are refused every fine operation"
+      ]
+    },
+    {
+      "id": "tenant:resolveFineSource:library_losses",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance isolation: sibling school and foreign tenant a TENANT-WIDE desk and head of another tenant, and its borrower, get a 404 from every write route",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE desk and head of another tenant, and its borrower, are refused every fine operation"
+      ]
+    },
+    {
+      "id": "school:decideLibraryFineAppeal:library_fine_obligations",
+      "kind": "school-scope",
+      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant are refused every fine operation"
+      ]
+    },
+    {
+      "id": "tenant:decideLibraryFineAppeal:library_fine_obligations",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance isolation: sibling school and foreign tenant a TENANT-WIDE desk and head of another tenant, and its borrower, get a 404 from every write route",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE desk and head of another tenant, and its borrower, are refused every fine operation"
+      ]
+    },
+    {
+      "id": "school:findReservations:library_reservations",
+      "kind": "school-scope",
+      "file": "backend/src/library/library-circulation.service.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant reads never cross a school or a tenant",
+        "Library D4 joined journey facade reads lists the claims of the librarian school"
+      ]
+    },
+    {
+      "id": "audit:library.title.revised@createLibraryTitle",
+      "kind": "audit-write",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal"
+      ]
+    },
+    {
+      "id": "audit:library.title.revised@reviseLibraryTitle",
+      "kind": "audit-write",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal"
+      ]
+    },
+    {
+      "id": "audit:library.copy.registered",
+      "kind": "audit-write",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey replays and audit atomicity an audit failure rolls the whole effect back with it",
+        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal"
+      ]
+    },
+    {
+      "id": "audit:library.copy.retired",
+      "kind": "audit-write",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal"
+      ]
+    },
+    {
+      "id": "audit:library.licence.registered",
+      "kind": "audit-write",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal"
+      ]
+    },
+    {
+      "id": "audit:library.licence.changed",
+      "kind": "audit-write",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey licence registration and change changes terms against the version the editor saw, once per intent",
+        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal"
+      ]
+    },
+    {
+      "id": "audit:library.loss.recorded",
+      "kind": "audit-write",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal"
+      ]
+    },
+    {
+      "id": "audit:library.loss.corrected|library.loss.reviewed",
+      "kind": "audit-write",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal"
+      ]
+    },
+    {
+      "id": "audit:library.loan.committed",
+      "kind": "audit-write",
+      "file": "backend/src/library/library-return.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal"
+      ]
+    },
+    {
+      "id": "audit:library.return.recorded",
+      "kind": "audit-write",
+      "file": "backend/src/library/library-return.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal",
+        "Library D4 joined journey a return is recorded once two terminals scanning the same loan at once record one return and answer both"
+      ]
+    },
+    {
+      "id": "audit:library.reservation.expired@releaseExpiredFor",
+      "kind": "audit-write",
+      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey rows that change between the check and the transaction a stale hold is released by the next claim on the same copy"
+      ]
+    },
+    {
+      "id": "audit:library.reservation.expired@expireTenantReservations",
+      "kind": "audit-write",
+      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey every effect appends one audit fact the expiry sweep records each lapsed hold as the system, once"
+      ]
+    },
+    {
+      "id": "audit:library.reservation.created",
+      "kind": "audit-write",
+      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal"
+      ]
+    },
+    {
+      "id": "audit:library.reservation.cancelled",
+      "kind": "audit-write",
+      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal"
+      ]
+    },
+    {
+      "id": "audit:library.fine.assessed",
+      "kind": "audit-write",
+      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey BP-LIBRARY-FINE-APPEAL-AC-001 a timely appeal preserves disputed value",
+        "Library D4 joined journey finance-ledger calls are journaled, bounded and replayable writes one pending fact before the call and one assessed fact with the effect"
+      ]
+    },
+    {
+      "id": "audit:library.appeal.filed",
+      "kind": "audit-write",
+      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey BP-LIBRARY-FINE-APPEAL-AC-001 a timely appeal preserves disputed value"
+      ]
+    },
+    {
+      "id": "audit:library.appeal.decided",
+      "kind": "audit-write",
+      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey BP-LIBRARY-FINE-APPEAL-AC-001 a timely appeal preserves disputed value"
+      ]
+    },
+    {
+      "id": "audit:library.appeal.reversed",
+      "kind": "audit-write",
+      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey BP-LIBRARY-FINE-APPEAL-AC-001 a timely appeal preserves disputed value"
+      ]
+    },
+    {
+      "id": "cas:tenant",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey casCopyTransition is bound to tenant, school, version and state moves a copy only for the exact tenant, school, version and state"
+      ]
+    },
+    {
+      "id": "cas:school",
+      "kind": "school-scope",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey casCopyTransition is bound to tenant, school, version and state moves a copy only for the exact tenant, school, version and state"
+      ]
+    },
+    {
+      "id": "cas:version",
+      "kind": "guard",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey casCopyTransition is bound to tenant, school, version and state moves a copy only for the exact tenant, school, version and state"
+      ]
+    },
+    {
+      "id": "cas:state",
+      "kind": "guard",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey loss recording and review refusals refuses an unknown copy or loan, and a copy that is held for someone",
+        "Library D4 joined journey casCopyTransition is bound to tenant, school, version and state moves a copy only for the exact tenant, school, version and state"
+      ]
+    },
+    {
+      "id": "tenant:readTitle",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant a replay never returns a row of another tenant, even one filed under the same school"
+      ]
+    },
+    {
+      "id": "tenant:readCopy",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant a replay never returns a row of another tenant, even one filed under the same school"
+      ]
+    },
+    {
+      "id": "tenant:retireLibraryCopy:inner",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "EQUIVALENT",
+      "result": "SURVIVED",
+      "failing_tests": []
+    },
+    {
+      "id": "tenant:commitInTransaction:copy",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library-return.helper.ts",
+      "expect": "EQUIVALENT",
+      "result": "SURVIVED",
+      "failing_tests": []
+    },
+    {
+      "id": "tenant:recordLibraryReturn:inner",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library-return.helper.ts",
+      "expect": "EQUIVALENT",
+      "result": "SURVIVED",
+      "failing_tests": []
+    },
+    {
+      "id": "guard:return:open-loan-only",
+      "kind": "guard",
+      "file": "backend/src/library/library-return.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey a return is recorded once two terminals scanning the same loan at once record one return and answer both"
+      ]
+    },
+    {
+      "id": "school:listLibraryTitles:availability",
+      "kind": "school-scope",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant the shelf counts only the caller's own school and tenant, even beside a stray row"
+      ]
+    },
+    {
+      "id": "tenant:readTitleAvailability:counts",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant the shelf counts only the caller's own school and tenant, even beside a stray row"
+      ]
+    },
+    {
+      "id": "tenant:fileLibraryFineAppeal:fine",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE desk and head of another tenant, and its borrower, are refused every fine operation"
+      ]
+    },
+    {
+      "id": "tenant:reserveLibraryTarget:target",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE caller of another tenant is refused every operation on this tenant's records"
+      ]
+    },
+    {
+      "id": "guard:cancel:ownership",
+      "kind": "guard",
+      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey a hold belongs to its holder another borrower or a teacher cannot cancel it; the holder and the desk can"
+      ]
+    },
+    {
+      "id": "school:resolveFineSource:library_loans",
+      "kind": "school-scope",
+      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant are refused every fine operation"
+      ]
+    },
+    {
+      "id": "tenant:resolveFineSource:library_loans",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library acceptance isolation: sibling school and foreign tenant a TENANT-WIDE desk and head of another tenant, and its borrower, get a 404 from every write route",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE desk and head of another tenant, and its borrower, are refused every fine operation"
+      ]
+    }
+  ]
+}

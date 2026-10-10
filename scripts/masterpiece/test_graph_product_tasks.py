@@ -82,10 +82,12 @@ class BlueprintTaskCatalogTests(unittest.TestCase):
     def test_projection_binds_every_candidate_requirement_and_acceptance(self):
         projected = [key for key, node in self.nodes.items() if product_tasks.is_reconciliation_task(node)]
         self.assertEqual(projected, [task["id"] for task in self.tasks])
-        self.assertEqual(self.requires["BLUEPRINT-RECONCILIATION"], set(projected) | {"GRAPH-SETUP", "source:contract", "BP-REVIEW-CAPTURE"})
+        self.assertEqual(self.requires["BLUEPRINT-RECONCILIATION"], set(projected) | {"GRAPH-TOOL-PARITY", "source:contract", "BP-REVIEW-CAPTURE"})
         self.assertIn("BLUEPRINT-RECONCILIATION", self.requires["BLUEPRINT-SEMANTICS"])
         first = self.tasks[0]
-        self.assertEqual(self.requires[first["id"]], {"GRAPH-SETUP"})
+        self.assertEqual(self.requires[first["id"]], {"GRAPH-TOOL-PARITY"})
+        self.assertNotIn('GRAPH-SETUP', self.requires[first['id']])
+        self.assertEqual(self.requires['D1'] & {'BLUEPRINT-SEMANTICS'}, {'BLUEPRINT-SEMANTICS'})
         for candidate in first["candidate_ids"]:
             self.assertIn({"from": first["id"], "to": candidate, "type": "derived_from"}, self.value["edges"])
         for requirement in first["requirement_ids"]:

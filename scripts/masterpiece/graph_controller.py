@@ -17,6 +17,9 @@ CONTROL_IDENTITIES = {
     "graph_bootstrap": "id,request_sha,response_sha",
     "graph_completion": "id,task,request_sha,response_sha",
     "graph_setup_installations": "id,request_sha,response_sha",
+    "graph_ordered_setup": "id,request_sha,response_sha,progress_sha",
+    "graph_ordered_corrections": "id,request_sha",
+    "graph_ordered_correction_events": "correction,seq,kind,previous_sha,sha",
     "graph_scopes": "id,request_sha,response_sha,closure_sha",
     "graph_attempt_epochs": "attempt,epoch",
     "graph_executions": "id,scope,base_sha",
@@ -32,33 +35,50 @@ def control_snapshot(directory):
         tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         state = {name: [tuple(row) for row in db.execute(f"SELECT {columns} FROM {name} ORDER BY rowid")]
                  if name in tables else None for name, columns in CONTROL_IDENTITIES.items()}
+        from scripts.masterpiece import graph_feature_semantics as features
+        from scripts.masterpiece import graph_reservations as reservations
+        state['graph_feature_semantics'] = features.control_snapshot(db)
+        state['graph_reservations'] = reservations.control_snapshot(db)
+        from scripts.masterpiece import graph_admission
+        state['graph_native_starts'] = graph_admission.native_control_snapshot(db)
+        from scripts.masterpiece import graph_execution
+        state['graph_reservation_workers'] = graph_execution.reservation_control_snapshot(db)
     state['graph_ge_bridge'] = runtime.bridge_identity(directory)
+    from scripts.masterpiece import graph_ge_bridge
+    state['graph_ge_reservation_transports'] = graph_ge_bridge.transport_control_snapshot(directory)
     return state
 
 
 def next_work(directory, *, review_round=None, include_handoff=True, include_scope=True,
-              include_capture=True, include_lifecycle=True, include_bridge=True):
+              include_capture=True, include_lifecycle=True, include_bridge=True,
+              workstream=None, for_reservation=False):
     return next_observation(directory, review_round=review_round,
                             include_handoff=include_handoff, include_scope=include_scope,
                             include_capture=include_capture, include_lifecycle=include_lifecycle,
-                            include_bridge=include_bridge)['primary']
+                            include_bridge=include_bridge, workstream=workstream,
+                            for_reservation=for_reservation)['primary']
 
 
 def next_observation(directory, *, review_round=None, include_handoff=True, include_scope=True,
-                     include_capture=True, include_lifecycle=True, include_bridge=True):
+                     include_capture=True, include_lifecycle=True, include_bridge=True,
+                     workstream=None, for_reservation=False):
     """One invocation's validated facts; never a reusable approval cache.
 
     Early branches leave unobserved components explicitly unavailable. Neither
     primary selection nor its subordinate projections escape the terminal fences.
     """
     directory = runtime.safe_directory(directory)
+    if (type(for_reservation) is not bool or
+            (workstream not in {'graph', 'product'} if for_reservation else workstream is not None)):
+        raise graph.GraphError('workstream selection requires the closed reservation mode')
     before = control_snapshot(directory)
     source_observation = {}
     observations = {'bootstrap': None, 'completion': None, 'canonical': None}
     result = select_work(directory, source_observation, observations, review_round=review_round,
                          include_handoff=include_handoff, include_scope=include_scope,
                          include_capture=include_capture, include_lifecycle=include_lifecycle,
-                         include_bridge=include_bridge)
+                            include_bridge=include_bridge, workstream=workstream,
+                            for_reservation=for_reservation)
     # Source replay precedes the last control read. This is an observation,
     # never permission to bypass subsequent lease/owner/source checks.
     if "execution" in source_observation:
@@ -85,7 +105,8 @@ def next_observation(directory, *, review_round=None, include_handoff=True, incl
 
 
 def select_work(directory, source_observation, observations, *, review_round=None, include_handoff=True,
-                include_scope=True, include_capture=True, include_lifecycle=True, include_bridge=True):
+                include_scope=True, include_capture=True, include_lifecycle=True, include_bridge=True,
+                workstream=None, for_reservation=False):
     if include_bridge:
         bridge = runtime.bridge_record(directory)
         if bridge is not None and bridge['state'] in runtime.BRIDGE_FENCED_STATES:
@@ -118,8 +139,17 @@ def select_work(directory, source_observation, observations, *, review_round=Non
         return {'action': 'WAIT_GENERATED_CAPTURE' if live else 'RECONCILE_GENERATED_CAPTURE',
             'attempt': row['id'], 'adapter': 'generated-reconcile',
             'automatic_retry': False, 'implementation_authority': False, 'completion_authority': False}
+    from scripts.masterpiece import graph_execution
+    ordered = graph_execution.ordered_selection(directory, include_handoff=include_handoff, include_scope=include_scope,
+                                                source_observation=source_observation)
+    if ordered is not None:
+        return ordered
     if include_scope:
-        from scripts.masterpiece import graph_execution
+        isolated = graph_execution.reservation_fences(directory) if not for_reservation else []
+        if isolated:
+            return {'action': 'WAIT_ISOLATED_WORKERS' if all(v['state'] == 'RUNNING' for v in isolated)
+                    else 'RECONCILE_ISOLATED_WORKERS', 'reservations': isolated,
+                    'automatic_retry': False, 'implementation_authority': False, 'completion_authority': False}
         execution = graph_execution.recommendation(directory)
         if execution is not None:
             source_observation.update(execution=execution['execution'],
@@ -194,6 +224,9 @@ def select_work(directory, source_observation, observations, *, review_round=Non
             available.add(item["id"])
             evidenced[item["id"]] = item
     available = graph_authorities.compose_available(value, available, authority)
+    from scripts.masterpiece import graph_feature_semantics as features
+    feature_status = features.observe(directory, value)
+    observations['features'] = feature_status
     from scripts.masterpiece import graph_handoffs
     handoff = graph_handoffs.observe(directory, value)
     if include_handoff and handoff["storage"] == "NEEDS_INITIALIZATION":
@@ -201,6 +234,17 @@ def select_work(directory, source_observation, observations, *, review_round=Non
                 "command": ["python3", "-B", "scripts/masterpiece/engineering_graph.py", "init-handoffs",
                             "--evidence-dir", str(directory)], "existing_attempts_preserved": True}
     active, owned_nodes = handoff.get("active"), None
+    if for_reservation:
+        if active is None or active['state'] != 'RESUMABLE':
+            return {'action': 'BLOCKED', 'reason': 'current canonical integration ownership is required',
+                    'graph_sha256': graph.digest(value), 'implementation_authority': False,
+                    'completion_authority': False}
+        with runtime.connect(directory) as db:
+            record = graph_handoffs.current_record(db)
+            integration = {key: record[key] for key in ('id', 'owner', 'seq', 'head_sha')}
+        return _select_pending(directory, value, nodes, prerequisites, local, authority, available, None,
+                               feature_status=feature_status, workstream=workstream,
+                               integration_handoff=integration, completion=completion, bootstrap=bootstrap)
     if active is not None:
         target = nodes.get(active["node"], {})
         if target.get("kind") not in {"candidate", "requirement", "task"} or target.get("authority") != "engineering":
@@ -213,7 +257,10 @@ def select_work(directory, source_observation, observations, *, review_round=Non
                     "evidence": evidenced[active["node"]], "graph_sha256": graph.digest(value), "automatic_release": False}
         if include_handoff:
             waiting = sorted(prerequisites.get(active["node"], {"removed-task"}) - available)
-            revalidate = active["state"] == "REVALIDATION_REQUIRED" or bool(waiting)
+            feature_required, feature_proof = _feature_requirement(target, prerequisites, feature_status)
+            feature_changed = feature_required and (feature_proof is None or
+                active['selection'].get('feature_review_reference') != feature_proof['reference'])
+            revalidate = active["state"] == "REVALIDATION_REQUIRED" or bool(waiting) or feature_changed
             result = {"action": "REVALIDATE_HANDOFF" if revalidate else "RESUME_HANDOFF",
                       "node": active["node"], "handoff": active, "graph_sha256": graph.digest(value)}
             if not revalidate and active['node'] == 'H1-HARNESS':
@@ -226,13 +273,59 @@ def select_work(directory, source_observation, observations, *, review_round=Non
                 result['automatic_retry'] = False
             if revalidate:
                 result["waiting_on"] = waiting
+                if feature_changed:
+                    result['feature_review'] = 'MISSING_STALE_OR_REBIND_REQUIRED'
                 result["prerequisite_action"] = _select_pending(directory, value, nodes, prerequisites, local, authority,
-                                                               available, owned_nodes)
-            return result
-    return _select_pending(directory, value, nodes, prerequisites, local, authority, available, owned_nodes)
+                                                               available, owned_nodes, feature_status=feature_status)
+            from scripts.masterpiece import graph_admission
+            return graph_admission.native_guidance(directory, result, target, local['binding'])
+    return _select_pending(directory, value, nodes, prerequisites, local, authority, available, owned_nodes,
+                           feature_status=feature_status)
 
 
-def _select_pending(directory, value, nodes, prerequisites, local, authority, available, owned_nodes):
+def _feature_requirement(node, prerequisites, status):
+    """D1 document preparation remains presemantic; feature proof is task-local."""
+    from scripts.masterpiece import graph_product_tasks as product
+    if (not product.is_development_task(node)
+            or product.declarations.specification_task(node['payload'])):
+        return False, None
+    recorded = any(item['id'] == node['id'] for item in status['tasks'])
+    required = recorded or 'BLUEPRINT-SEMANTICS' not in prerequisites[node['id']]
+    return required, status['available'].get(node['id'])
+
+
+def _prerequisite_bindings(keys, nodes, prerequisites, completion, authority):
+    """Bind the selected dependencies, without including unrelated task receipts."""
+    retained = dict(completion['available'])
+    canonical = {item['id']: item for item in authority['authority_evidence']}
+    derived = {}
+
+    def bind(key):
+        node = nodes[key]
+        children = [child for child in prerequisites[key]
+                    if nodes[child].get('payload', {}).get('package') == key]
+        if node['kind'] == 'task' and 'write_paths' not in node.get('payload', {}) and children:
+            # completed_packages derives aggregates from all declared inputs;
+            # their retained node-only digest cannot bind changing child receipts.
+            if key not in derived:
+                derived[key] = graph.digest({'node': node,
+                    'prerequisites': {child: bind(child) for child in sorted(prerequisites[key])}})
+            return derived[key]
+        if key in retained:
+            return retained[key]
+        if key in canonical:
+            result = graph.digest(canonical[key])
+        else:
+            raise graph.GraphError('selected prerequisite has no current receipt identity: ' + key)
+        retained[key] = result
+        return result
+
+    return {key: bind(key) for key in sorted(keys)}
+
+
+def _select_pending(directory, value, nodes, prerequisites, local, authority, available, owned_nodes,
+                    *, feature_status=None, workstream=None, integration_handoff=None,
+                    completion=None, bootstrap=None):
     """Pure final decision from this invocation's observations, not admission."""
     for item in local["checks"]:
         if item["state"] in {"RETRY_REQUIRED", "INDETERMINATE"}:
@@ -248,7 +341,7 @@ def _select_pending(directory, value, nodes, prerequisites, local, authority, av
     # Gates require their registered authorities, not a generic agent handoff.
     # Separate canonical review handoff, only after actual local predecessors
     # and explicit owner release. This does not supply semantic authority.
-    if (owned_nodes is None and "BLUEPRINT-SEMANTICS" in nodes
+    if (workstream is None and owned_nodes is None and "BLUEPRINT-SEMANTICS" in nodes
             and "BLUEPRINT-SEMANTICS" not in available
             and not prerequisites["BLUEPRINT-SEMANTICS"] - available
             and "BP-REVIEW-CAPTURE" in available):
@@ -259,13 +352,18 @@ def _select_pending(directory, value, nodes, prerequisites, local, authority, av
     # Canonical and owner gates have closed producers; they never enter the
     # generic engineering handoff namespace. Priority is compared below.
     lifecycle = None
-    if (graph.ROOT / 'scripts/masterpiece/graph_lifecycle.py').is_file():
+    if workstream is None and (graph.ROOT / 'scripts/masterpiece/graph_lifecycle.py').is_file():
         from scripts.masterpiece import graph_lifecycle
         lifecycle = graph_lifecycle.pending(value, available, owned_nodes=owned_nodes)
     eligible = [node for key, node in nodes.items() if key not in available and node["kind"] == "task"
                 and node["authority"] == "engineering" and node.get("payload", {}).get("write_paths")
                 and not prerequisites[key] - available
                 and (owned_nodes is None or key in owned_nodes)]
+    if workstream is not None:
+        from scripts.masterpiece import graph_product_tasks as product
+        eligible = [node for node in eligible if
+                    (product.is_development_task(node) if workstream == 'product'
+                     else product.is_setup_task(node))]
     eligible.sort(key=lambda node: (-node["priority"], node["id"]))
     if lifecycle is not None and (not eligible or nodes[lifecycle['node']]['priority'] > eligible[0]['priority']):
         return lifecycle
@@ -273,8 +371,39 @@ def _select_pending(directory, value, nodes, prerequisites, local, authority, av
         return {"action": "BLOCKED", "graph_sha256": graph.digest(value),
                 "authority_blockers": authority["blockers"], "automatic_scope_reduction": False}
     selected = eligible[0]
+    feature_status = feature_status or {'tasks': [], 'available': {}}
+    feature_required, feature_proof = _feature_requirement(selected, prerequisites, feature_status)
+    if feature_required and feature_proof is None:
+        if workstream is None:
+            # Establish ordinary review ownership before asking for semantics.
+            # This handoff has no write scope; admission still requires the exact
+            # accepted feature reference and an explicit handoff rebind.
+            return {'action': 'REVIEW_OR_DECOMPOSE', 'node': selected['id'],
+                'graph_sha256': graph.digest(value), 'source_binding': local['binding'],
+                'inputs': selected['payload'], 'unresolved': selected['gaps'],
+                'authority': 'engineering review/decomposition only', 'adapter': 'feature-prepare',
+                'feature_review_required': True, 'implementation_approval': False,
+                'completion_authority': False, 'authority_blockers': authority['blockers']}
+        return {'action': 'PREPARE_FEATURE_REVIEW', 'node': selected['id'],
+                'graph_sha256': graph.digest(value), 'source_binding': local['binding'],
+                'inputs': selected['payload'], 'adapter': 'feature-prepare',
+                'implementation_authority': False, 'completion_authority': False,
+                **({'workstream': workstream, 'feature_reference': None,
+                    'prerequisites': _prerequisite_bindings(prerequisites[selected['id']], nodes,
+                                                           prerequisites, completion, authority),
+                    'integration_handoff': integration_handoff} if workstream is not None else {})}
+    if workstream is not None:
+        return {'action': 'RESERVE_TASK', 'node': selected['id'], 'workstream': workstream,
+                'graph_sha256': graph.digest(value), 'source_binding': local['binding'],
+                'inputs': selected['payload'],
+                'prerequisites': _prerequisite_bindings(prerequisites[selected['id']], nodes,
+                                                       prerequisites, completion, authority),
+                'feature_reference': feature_proof['reference'] if feature_proof is not None else None,
+                'integration_handoff': integration_handoff,
+                'implementation_authority': False, 'completion_authority': False}
     return {"action": "REVIEW_OR_DECOMPOSE", "node": selected["id"],
             "graph_sha256": graph.digest(value), "source_binding": local["binding"], "inputs": selected["payload"],
             "unresolved": selected["gaps"], "authority": "engineering review/decomposition only",
             "implementation_approval": False, "completion_authority": False,
-            "authority_blockers": authority["blockers"]}
+            "authority_blockers": authority["blockers"],
+            **({'feature_review_reference': feature_proof['reference']} if feature_proof is not None else {})}

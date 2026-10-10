@@ -31,6 +31,7 @@ PRODUCT_SPEC_PATH = "docs/product/PRODUCT_SPEC.md"
 BLUEPRINT_PATH = "BLUEPRINT.md"
 PACKAGE = "BLUEPRINT-RECONCILIATION"
 KIND = "BRIGHTPATH_BLUEPRINT_RECONCILIATION_TASK_CATALOG"
+CORE_PREREQUISITES = ("GRAPH-TOOL-PARITY",)
 DOCUMENTATION_WRITE_PATHS = (
     "docs/architecture/BLUEPRINT_RECONCILIATION.json",
     "docs/architecture/BLUEPRINT_RECONCILIATION.md",
@@ -191,7 +192,7 @@ def build_catalog(root: Path | str = ROOT, *, payloads=None) -> dict:
                 "id": identifier,
                 "title": f"Reconcile Blueprint chapter {segment['chapter_index']}: {segment['chapter_heading']}",
                 "package": PACKAGE,
-                "requires": ["GRAPH-SETUP"],
+                "requires": list(CORE_PREREQUISITES),
                 "authority": "engineering",
                 "priority": 200 - index,
                 "source": {

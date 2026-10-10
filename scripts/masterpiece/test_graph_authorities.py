@@ -609,8 +609,15 @@ class ReferenceTests(unittest.TestCase):
              patch.object(scopes.workspace, 'compare', return_value={'state': 'NOT_APPLIED'}), \
              patch.object(scopes.policy, 'candidate'), \
              patch.object(scopes, 'witness', return_value='synthetic-witness'):
-            request = scopes.create('/private/synthetic-store', active['owner'], active['id'], 0,
-                                    'synthetic-separate-reviewer', proposal)
+            # Native consultation is outside this synthetic authority fixture.
+            # Isolate only that prerequisite during creation; semantic authority,
+            # scope replay and revocation below still use their real logic.
+            with patch('scripts.masterpiece.graph_admission.proposal_task_start',
+                       autospec=True, return_value=None) as native_start:
+                request = scopes.create('/private/synthetic-store', active['owner'], active['id'], 0,
+                                        'synthetic-separate-reviewer', proposal)
+            native_start.assert_called_once_with(Path('/private/synthetic-store'), proposal,
+                                                 current=True, fresh=True)
             self.assertEqual(request['state'], 'SCOPE_REVIEW_PENDING')
             self.assertFalse(request['implementation_authority'])
             row = scopes.opened(self.db)

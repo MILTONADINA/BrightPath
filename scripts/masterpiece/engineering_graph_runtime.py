@@ -31,6 +31,8 @@ TASKS = {
 # explicit cancellation. Historical TIMEOUT diagnostics remain replayable.
 WORKER_TIMEOUT_SECONDS = {"GRAPH-PROJECTION": None, "GRAPH-RUNTIME": None}
 INHERITED_LEASES = ()
+# Shared by script-entry and imported execution modules; no CLI/environment input.
+_NATIVE_PUBLICATION_SELECTION = ContextVar('native_publication_selection', default=None)
 ADMITTED_NODE = None
 DIAGNOSTIC_PREFIX = b'GRAPH_RUNNER_DIAGNOSTIC '
 DIAGNOSTIC_FIELDS = {'schema_version', 'attempt', 'state', 'phase', 'reason',
@@ -132,7 +134,7 @@ def _source_binding(value, *, inverse=False):
     for path in sorted((ROOT / "scripts/masterpiece").glob("*.py")):
         relative = str(path.relative_to(ROOT))
         closure[relative] = graph.read_source(ROOT, relative)[1]
-    from scripts.masterpiece.graph_tasks import SETUP_TASKS, exact_path
+    from scripts.masterpiece.graph_tasks import SETUP_TASKS, exact_input_path
     from scripts.masterpiece import graph_product_tasks as product_tasks
     nodes = graph.validate(value)[0]
     legacy = not any(key == "source:product_declarations" or
@@ -150,7 +152,7 @@ def _source_binding(value, *, inverse=False):
             for field in ("input_paths", "write_paths"):
                 recovery_inputs.update(payload.get(field, []))
         for relative in sorted(recovery_inputs):
-            exact_path(relative, ROOT, graph.GraphError)
+            exact_input_path(relative, ROOT, graph.GraphError)
             declaration_sources[relative] = graph.read_source(ROOT, relative)[1] if (ROOT / relative).exists() else None
     elif legacy:
         # INV-VERIFY-052: retained pre-declaration graphs remain recovery inputs
@@ -160,7 +162,7 @@ def _source_binding(value, *, inverse=False):
         declaration_sources = {}
         for relative in ("docs/product/PRODUCT_DEVELOPMENT_TASKS.json",
                          "docs/product/PRODUCT_TASK_BOUNDARIES.json"):
-            exact_path(relative, ROOT, graph.GraphError)
+            exact_input_path(relative, ROOT, graph.GraphError)
             if (ROOT / relative).exists():
                 raise graph.GraphError("legacy recovery binding requires absent product catalogues")
             declaration_sources[relative] = None
@@ -169,7 +171,7 @@ def _source_binding(value, *, inverse=False):
         for node in nodes.values():
             if node["kind"] == "artifact" and "path" in node["payload"]:
                 relative = node["payload"]["path"]
-                exact_path(relative, ROOT, graph.GraphError)
+                exact_input_path(relative, ROOT, graph.GraphError)
                 declaration_sources[relative] = graph.read_source(ROOT, relative)[1]
     else:
         has_product_tasks = any(node['id'].startswith('PRODUCT-') for node in nodes.values())
@@ -190,7 +192,7 @@ def _source_binding(value, *, inverse=False):
         if node["id"] in SETUP_TASKS:
             inputs.update(node["payload"]["write_paths"])
     for relative in sorted(inputs):
-        exact_path(relative, ROOT, graph.GraphError)
+        exact_input_path(relative, ROOT, graph.GraphError)
         path = ROOT / relative
         if path.exists():
             before = path.stat()
@@ -209,7 +211,7 @@ def _source_binding(value, *, inverse=False):
                 raise graph.GraphError("product declaration input changed during capture")
     if inverse or legacy:
         for relative, expected in declaration_sources.items():
-            exact_path(relative, ROOT, graph.GraphError)
+            exact_input_path(relative, ROOT, graph.GraphError)
             actual = graph.read_source(ROOT, relative)[1] if (ROOT / relative).exists() else None
             if actual != expected:
                 raise graph.GraphError("legacy recovery input changed during capture")
@@ -221,7 +223,7 @@ def _source_binding(value, *, inverse=False):
         from scripts.masterpiece.graph_dashboard import toolchain_binding
         toolchain = toolchain_binding(ROOT)
     for relative, expected in declaration_witnesses.items():
-        exact_path(relative, ROOT, graph.GraphError)
+        exact_input_path(relative, ROOT, graph.GraphError)
         target = ROOT / relative
         if (file_witness(target.stat()) if target.exists() else None) != expected:
             raise graph.GraphError("product declaration input mode/identity changed during capture")
@@ -399,13 +401,15 @@ def bridge_controller_alive(record):
 
 @contextmanager
 def lease(directory, *, create=False, admit_work=True, capture_recovery=None,
-          lifecycle_operation=None, bridge_operation=False, bridge_recovery=False):
+          lifecycle_operation=None, bridge_operation=False, bridge_recovery=False, reservation_operation=False):
+    if type(reservation_operation) is not bool:
+        raise graph.GraphError("closed isolated reservation operation required")
     path = checked_file(directory, "execution.lock")
     flags = os.O_RDWR | os.O_NOFOLLOW | (os.O_CREAT if create else 0)
     descriptor = os.open(path, flags, 0o600)
     try:
         try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(descriptor, fcntl.LOCK_EX | (0 if reservation_operation else fcntl.LOCK_NB))
         except BlockingIOError:
             raise graph.GraphError("RUNNING: another graph execution holds the lease") from None
         bridge = bridge_record(directory) if not create else None
@@ -437,6 +441,8 @@ def lease(directory, *, create=False, admit_work=True, capture_recovery=None,
             from scripts.masterpiece import graph_execution
             if graph_execution.live_groups(directory):
                 raise graph.GraphError('RUNNING: retained application descendants prohibit every writer')
+            if not reservation_operation and graph_execution.reservation_fences(directory):
+                raise graph.GraphError('ISOLATED_HELD: isolated worker is active or uncertain; observe/reconcile before canonical writes')
         if not create and admit_work:
             storage_growth(directory)
         yield descriptor
@@ -453,6 +459,11 @@ STORAGE_INTENT_FIELDS = {'schema_version', 'id', 'protocol', 'store', 'authoriza
                          'from_mode', 'to_mode', 'logical_sha256', 'artifacts_sha256', 'sqlite_version', 'history'}
 STORAGE_HISTORY_FIELDS = {'scope_request_sha', 'scope_review_sha', 'scope_closure_sha',
                           'execution_base_sha', 'handoff_base_sha', 'execution_seq', 'execution_head'}
+STORAGE_COMPLETION_AUTH_FIELDS = {'request', 'request_sha', 'response_sha', 'owner', 'handoff',
+                                  'seq', 'head_sha', 'graph_sha', 'binding', 'attempts', 'epoch',
+                                  'scope', 'scope_owner', 'scope_handoff', 'scope_seq', 'scope_head_sha'}
+STORAGE_COMPLETION_HISTORY_FIELDS = {'scope_request_sha', 'scope_review_sha', 'scope_closure_sha',
+                                     'scope_handoff_base_sha', 'handoff_base_sha'}
 _STORAGE_RECOVERY_READS = ContextVar('graph_storage_recovery_reads', default=None)
 
 
@@ -460,6 +471,24 @@ def storage_identity(directory):
     path = checked_file(directory, 'attempts.sqlite3')
     info = path.stat()
     return {'path': str(path), 'device': info.st_dev, 'inode': info.st_ino}
+
+
+STORAGE_IDENTITY_FIELDS = frozenset({'path', 'device', 'inode'})
+
+
+def storage_same_store(directory, recorded):
+    """A recorded store is this store when its path and inode match.
+
+    The device number is kept as observation history only: macOS assigns it
+    when the volume is mounted, so it legitimately changes across reboots of a
+    store that must survive them. A copied or re-created store still gets a
+    new inode and is refused.
+    """
+    current = storage_identity(directory)
+    return (isinstance(recorded, dict) and set(recorded) == STORAGE_IDENTITY_FIELDS
+            and isinstance(recorded['path'], str)
+            and all(type(recorded[key]) is int for key in ('device', 'inode'))
+            and (recorded['path'], recorded['inode']) == (current['path'], current['inode']))
 
 
 def storage_wal_bytes(directory):
@@ -542,11 +571,16 @@ def storage_records(directory):
             raise graph.GraphError('storage result without immutable intent')
         return None, None
     if (not isinstance(intent, dict) or set(intent) != STORAGE_INTENT_FIELDS
-            or type(intent['schema_version']) is not int or intent['schema_version'] != 1
-            or intent['protocol'] != 'GRAPH-WAL-TRANSITION-V1'
+            or type(intent['schema_version']) is not int or intent['schema_version'] not in {1, 2}
+            or intent['protocol'] != 'GRAPH-WAL-TRANSITION-V' + str(intent['schema_version'])
             or intent['from_mode'] != 'delete' or intent['to_mode'] != 'wal'
-            or graph.digest(intent['store']) != graph.digest(storage_identity(directory))):
+            or not storage_same_store(directory, intent['store'])):
         raise graph.GraphError('invalid storage intent or changed store identity')
+    if intent['schema_version'] == 2:
+        storage_completion_record(intent)
+        if result is not None and graph.digest(result) != graph.digest(storage_result(intent)):
+            raise graph.GraphError('storage result does not match immutable intent')
+        return intent, result
     auth = intent['authorization']
     if not isinstance(auth, dict) or set(auth) != STORAGE_AUTH_FIELDS:
         raise graph.GraphError('invalid storage authorization history')
@@ -571,6 +605,37 @@ def storage_records(directory):
     if result is not None and graph.digest(result) != graph.digest(storage_result(intent)):
         raise graph.GraphError('storage result does not match immutable intent')
     return intent, result
+
+
+def storage_digest(value):
+    return isinstance(value, str) and len(value) == 64 and all(char in '0123456789abcdef' for char in value)
+
+
+def storage_uuid(value):
+    try:
+        return isinstance(value, str) and str(uuid.UUID(value)) == value
+    except (ValueError, AttributeError, TypeError):
+        return False
+
+
+def storage_completion_record(intent):
+    """V2 has its own exact field set; V1 remains an unchanged strict branch."""
+    auth, history = intent['authorization'], intent['history']
+    if (not storage_uuid(intent['id']) or not isinstance(auth, dict)
+            or set(auth) != STORAGE_COMPLETION_AUTH_FIELDS
+            or not isinstance(history, dict) or set(history) != STORAGE_COMPLETION_HISTORY_FIELDS
+            or not all(storage_uuid(auth[key]) for key in ('request', 'handoff', 'scope', 'scope_handoff'))
+            or any(not isinstance(auth[key], str) or not auth[key] or len(auth[key]) > 128
+                   for key in ('owner', 'scope_owner'))
+            or any(type(auth[key]) is not int or not 0 <= auth[key] <= 10000 for key in ('seq', 'scope_seq'))
+            or not isinstance(auth['attempts'], dict) or set(auth['attempts']) != set(TASKS)
+            or not all(storage_uuid(value) for value in auth['attempts'].values())
+            or not isinstance(intent['sqlite_version'], str) or len(intent['sqlite_version']) > 64
+            or not all(storage_digest(value) for value in (
+                intent['logical_sha256'], intent['artifacts_sha256'], auth['request_sha'],
+                auth['response_sha'], auth['head_sha'], auth['graph_sha'], auth['binding'],
+                auth['epoch'], auth['scope_head_sha'], *history.values()))):
+        raise graph.GraphError('invalid V2 storage completion history')
 
 
 def storage_declaration(request):
@@ -671,8 +736,205 @@ def storage_history(db, authorization, expected=None):
     return history
 
 
+def storage_handoff_prefix(db, identifier, owner, seq, expected_head):
+    """Replay a frozen D handoff prefix, allowing later valid release/events."""
+    from scripts.masterpiece import graph_handoffs as handoffs
+    row = db.execute('SELECT * FROM graph_handoffs WHERE id=?', (identifier,)).fetchone()
+    if row is None:
+        raise graph.GraphError('storage completion handoff origin is missing')
+    base = graph.strict_json(row['base'])
+    selection = base.get('selection') if isinstance(base, dict) else None
+    if (not isinstance(base, dict) or graph.digest(base) != row['base_sha'] or base.get('id') != identifier
+            or base.get('owner') != owner or not isinstance(selection, dict)
+            or selection.get('node') != 'GRAPH-DASHBOARD'
+            or seq > row['seq']):
+        raise graph.GraphError('storage completion handoff origin changed')
+    head, count = row['base_sha'], 0
+    for event in db.execute('SELECT * FROM graph_handoff_events WHERE handoff=? AND seq<=? ORDER BY seq',
+                            (identifier, seq)):
+        count += 1
+        payload = graph.strict_json(event['payload'])
+        if (event['seq'] != count or event['previous_sha'] != head
+                or event['kind'] not in {'CHECKPOINT', 'REBOUND'}
+                or event['sha'] != handoffs.event_digest(identifier, count, event['kind'], payload, head)):
+            raise graph.GraphError('storage completion handoff prefix changed')
+        head = event['sha']
+    if count != seq or head != expected_head:
+        raise graph.GraphError('storage completion handoff head changed')
+    return row['base_sha']
+
+
+def storage_handoff_closure_prefix(db, identifier, seq, head, closure_head):
+    """A D closure may follow later legal events on its originating handoff."""
+    from scripts.masterpiece import graph_handoffs as handoffs
+    if not storage_digest(closure_head):
+        raise graph.GraphError('storage completion closure head is invalid')
+    if closure_head == head:
+        return
+    retained = db.execute('SELECT seq FROM graph_handoffs WHERE id=?', (identifier,)).fetchone()
+    if retained is None or type(retained['seq']) is not int or retained['seq'] <= seq:
+        raise graph.GraphError('storage completion closure exceeds retained D handoff')
+    limit = min(retained['seq'], 10000)
+    for event in db.execute('SELECT * FROM graph_handoff_events WHERE handoff=? AND seq>? AND seq<=? ORDER BY seq',
+                            (identifier, seq, limit)):
+        seq += 1
+        payload = graph.strict_json(event['payload'])
+        if (event['seq'] != seq or event['previous_sha'] != head
+                or event['kind'] not in {'CHECKPOINT', 'REBOUND'}
+                or event['sha'] != handoffs.event_digest(identifier, seq, event['kind'], payload, head)):
+            raise graph.GraphError('storage completion closure is not a legal D handoff prefix')
+        head = event['sha']
+        if head == closure_head:
+            return
+    raise graph.GraphError('storage completion closure head is absent from D handoff history')
+
+
+def storage_completion_history(db, authorization, expected=None):
+    """Replay immutable V2 records only from the supplied SQLite snapshot."""
+    try:
+        row = db.execute('SELECT * FROM graph_completion WHERE id=?', (authorization['request'],)).fetchone()
+        scope = db.execute('SELECT * FROM graph_scopes WHERE id=?', (authorization['scope'],)).fetchone()
+    except sqlite3.Error as error:
+        raise graph.GraphError('storage completion historical authority is missing') from error
+    if row is None or scope is None or row['response'] is None or scope['response'] is None or scope['closure'] is None:
+        raise graph.GraphError('storage completion historical authority is missing')
+    request = graph.strict_json(row['request'])
+    response = graph.strict_json(row['response'])
+    if (row['id'] != authorization['request'] or row['task'] != 'GRAPH-DASHBOARD'
+            or graph.digest(request) != row['request_sha'] or row['request_sha'] != authorization['request_sha']
+            or hashlib.sha256(row['response'].encode()).hexdigest() != row['response_sha']
+            or row['response_sha'] != authorization['response_sha']
+            or request.get('id') != row['id'] or request.get('task') != row['task']
+            or request.get('owner') != authorization['owner']
+            or request.get('handoff') != authorization['handoff']
+            or request.get('seq') != authorization['seq']
+            or request.get('head_sha') != authorization['head_sha']
+            or request.get('graph_sha256') != authorization['graph_sha']
+            or request.get('binding') != authorization['binding']
+            or request.get('attempts') != authorization['attempts']
+            or request.get('reviewer') == request.get('owner')
+            or response.get('request_id') != row['id']
+            or response.get('request_sha256') != row['request_sha']
+            or response.get('reviewer') != request.get('reviewer')
+            or response.get('binding') != authorization['binding']
+            or response.get('findings') != [] or response.get('in_scope_limitations') != []
+            or response.get('exclusions') != request.get('exclusions')):
+        raise graph.GraphError('storage completion historical review changed')
+    criteria, assessments = request.get('criteria'), response.get('criteria')
+    if (not isinstance(criteria, list) or not criteria or not isinstance(assessments, list)
+            or len(criteria) != len(assessments) or not isinstance(request.get('tests'), dict)
+            or any(not isinstance(item, dict) or item.get('id') != key
+                   or item.get('tests') != request['tests'].get(key)
+                   or not isinstance(item.get('scopes'), list)
+                   for key, item in zip(criteria, assessments))
+            or not any(authorization['scope'] in item['scopes'] for item in assessments)):
+        raise graph.GraphError('storage completion historical criteria changed')
+    descriptor = next((item for item in request.get('scopes', [])
+                       if isinstance(item, dict) and item.get('id') == authorization['scope']), None)
+    for field in ('request', 'response', 'closure'):
+        raw = scope[field]
+        if not isinstance(raw, str) or hashlib.sha256(raw.encode()).hexdigest() != scope[field + '_sha']:
+            raise graph.GraphError('storage completion historical scope bytes changed')
+    scope_request, scope_response, closure = (graph.strict_json(scope[field])
+                                               for field in ('request', 'response', 'closure'))
+    if not all(isinstance(item, dict) for item in (scope_request, scope_response, closure)):
+        raise graph.GraphError('storage completion historical scope shape changed')
+    proposal = scope_request.get('proposal', {})
+    if not isinstance(proposal, dict) or not isinstance(closure.get('application'), dict):
+        raise graph.GraphError('storage completion historical D application changed')
+    if (descriptor is None or descriptor.get('purpose') != 'IMPLEMENTATION'
+            or descriptor.get('application') != 'MATCHES_PROPOSAL'
+            or descriptor.get('reconciliations') != []
+            or descriptor.get('handoff') != authorization['scope_handoff']
+            or any(descriptor.get(key) != scope[field] for key, field in (
+                ('request_sha256', 'request_sha'), ('review_sha256', 'response_sha'),
+                ('closure_sha256', 'closure_sha')))
+            or scope_request.get('id') != scope['id']
+            or scope_response.get('request_id') != scope['id']
+            or scope_response.get('request_sha256') != scope['request_sha']
+            or scope_response.get('reviewer') != scope_request.get('reviewer')
+            or scope_response.get('exclusions') != scope_request.get('exclusions')
+            or scope_response.get('decision') != 'ACCEPT'
+            or scope_response.get('findings') != [] or scope_response.get('limitations') != []
+            or proposal.get('task') != 'GRAPH-DASHBOARD'
+            or proposal.get('owner') != authorization['scope_owner']
+            or proposal.get('handoff') != authorization['scope_handoff']
+            or proposal.get('seq') != authorization['scope_seq']
+            or scope_request.get('handoff_head') != authorization['scope_head_sha']
+            or closure.get('application', {}).get('state') != 'MATCHES_PROPOSAL'):
+        raise graph.GraphError('storage completion historical D scope changed')
+    scope_base_sha = storage_handoff_prefix(db, authorization['scope_handoff'],
+        authorization['scope_owner'], authorization['scope_seq'], authorization['scope_head_sha'])
+    storage_handoff_closure_prefix(db, authorization['scope_handoff'], authorization['scope_seq'],
+                                   authorization['scope_head_sha'], closure.get('handoff_head'))
+    history = {'scope_request_sha': scope['request_sha'], 'scope_review_sha': scope['response_sha'],
+               'scope_closure_sha': scope['closure_sha'],
+               'scope_handoff_base_sha': scope_base_sha,
+               'handoff_base_sha': storage_handoff_prefix(db, authorization['handoff'],
+                   authorization['owner'], authorization['seq'], authorization['head_sha'])}
+    if expected is not None and graph.digest(history) != graph.digest(expected):
+        raise graph.GraphError('storage completion proof no longer matches its immutable intent')
+    return history
+
+
+def storage_completion_authorization(directory, owner, handoff, seq, request_id):
+    """Current independent D completion is a gate for this fixed storage effect."""
+    from scripts.masterpiece import graph_completion as completion
+    from scripts.masterpiece import graph_handoffs as handoffs, graph_repairs as repairs
+    if not storage_uuid(request_id):
+        raise graph.GraphError('storage completion selector is invalid')
+    view = completion.observe(directory, include_product=False)
+    selected = next((item for item in view['tasks'] if item['id'] == 'GRAPH-DASHBOARD'), None)
+    if (selected is None or selected['state'] != 'CURRENT_ENGINEERING_COMPLETION'
+            or selected.get('request_id') != request_id):
+        raise graph.GraphError('storage transition requires current independent D completion')
+    with connect(directory) as db:
+        record = handoffs.current_record(db)
+        row = db.execute("SELECT * FROM graph_completion WHERE task='GRAPH-DASHBOARD' ORDER BY rowid DESC LIMIT 1").fetchone()
+        if (record is None or record['node'] != 'GRAPH-DASHBOARD'
+                or (record['id'], record['owner'], record['seq']) != (handoff, owner, seq)
+                or row is None or row['id'] != request_id or row['response'] is None):
+            raise graph.GraphError('storage completion ownership or latest request changed')
+        request = graph.strict_json(row['request'])
+        response = graph.strict_json(row['response'])
+        eligible = set(completion.implementation_scopes(request['scopes']))
+        reviewed = {scope for item in response['criteria'] for scope in item['scopes']}
+        named = sorted(eligible & reviewed)
+        candidates = [item for item in request['scopes'] if item['id'] in named
+                      and item['purpose'] == 'IMPLEMENTATION'
+                      and item['application'] == 'MATCHES_PROPOSAL'
+                      and item['reconciliations'] == []]
+        if (not candidates or request['binding'] != view['binding']
+                or selected['request_sha256'] != row['request_sha']
+                or selected['review_sha256'] != row['response_sha']
+                or (request['owner'], request['handoff'], request['seq'], request['head_sha']) !=
+                   (owner, handoff, seq, record['head_sha'])
+                or repairs.recovery_epoch(db) != repairs.attempt_epoch(db, request['attempts']['GRAPH-PROJECTION'])
+                or repairs.recovery_epoch(db) != repairs.attempt_epoch(db, request['attempts']['GRAPH-RUNTIME'])):
+            raise graph.GraphError('storage completion source, epoch or applied D scope changed')
+        scope = db.execute('SELECT request FROM graph_scopes WHERE id=?', (candidates[0]['id'],)).fetchone()
+        if scope is None:
+            raise graph.GraphError('storage completion D scope disappeared')
+        origin = graph.strict_json(scope['request'])
+        auth = {'request': request_id, 'request_sha': row['request_sha'],
+                'response_sha': row['response_sha'], 'owner': owner, 'handoff': handoff,
+                'seq': seq, 'head_sha': record['head_sha'], 'graph_sha': request['graph_sha256'],
+                'binding': request['binding'], 'attempts': request['attempts'],
+                'epoch': repairs.recovery_epoch(db), 'scope': candidates[0]['id'],
+                'scope_owner': origin['proposal']['owner'],
+                'scope_handoff': origin['proposal']['handoff'], 'scope_seq': origin['proposal']['seq'],
+                'scope_head_sha': origin['handoff_head']}
+        storage_completion_history(db, auth)
+    # The historical origin read can outlive the initial current-source
+    # observation. Replay current completion after closing that snapshot so a
+    # source/engine change during it cannot authorize the next storage effect.
+    if completion.observe(directory, include_product=False) != view:
+        raise graph.GraphError('storage completion changed during historical replay')
+    return auth
+
+
 def storage_result(intent):
-    return {'schema_version': 1, 'state': 'WAL_ENABLED', 'intent_sha256': graph.digest(intent),
+    return {'schema_version': intent['schema_version'], 'state': 'WAL_ENABLED', 'intent_sha256': graph.digest(intent),
             'store': intent['store'], 'logical_sha256': intent['logical_sha256'],
             'artifacts_sha256': intent['artifacts_sha256']}
 
@@ -703,7 +965,10 @@ def storage_state(directory, db=None):
     mode = db.execute('PRAGMA journal_mode').fetchone()[0]
     intent, result = storage_records(directory)
     if intent is not None:
-        storage_history(db, intent['authorization'], intent['history'])
+        if intent['schema_version'] == 1:
+            storage_history(db, intent['authorization'], intent['history'])
+        else:
+            storage_completion_history(db, intent['authorization'], intent['history'])
     state = 'STORAGE_RECONCILIATION_REQUIRED'
     if mode == 'delete' and intent is None:
         state = 'LEGACY_DELETE'
@@ -825,7 +1090,7 @@ def storage_point(name):
 
 def storage_preservation_fence(directory, snapshot, identity, records, boundary):
     """Leaf fence after semantic replay; never an authorization substitute."""
-    if (storage_identity(directory) != identity
+    if (not storage_same_store(directory, identity)
             or storage_records(directory) != records
             or storage_fingerprint(directory) != snapshot):
         raise graph.GraphError('storage evidence changed ' + boundary)
@@ -844,7 +1109,7 @@ def storage_acknowledge(directory, owner, handoff, seq, execution_id, intent, re
     with storage_connection(directory) as db:
         state = storage_state(directory, db)
         record = handoffs.current_record(db)
-        if (state['mode'] != 'wal' or storage_identity(directory) != intent['store']
+        if (state['mode'] != 'wal' or not storage_same_store(directory, intent['store'])
                 or storage_records(directory) != (intent, result)
                 or record is None or record['node'] != 'GRAPH-DASHBOARD'
                 or (record['id'], record['owner'], record['seq'], record['head_sha']) !=
@@ -861,13 +1126,120 @@ def storage_acknowledge(directory, owner, handoff, seq, execution_id, intent, re
             'result_sha256': graph.digest(acknowledged), 'authority': 'HISTORICAL_STORAGE_ONLY'}
 
 
-def storage_wal(directory, owner, handoff, seq, execution_id, *, reconcile=False):
+def storage_acknowledge_completion(directory, owner, handoff, seq, request_id, intent, result):
+    """V2 WAL acknowledgment uses frozen history, never current completion."""
+    from scripts.masterpiece import graph_handoffs as handoffs
+    authorization = intent['authorization']
+    if (authorization['owner'], authorization['handoff'], authorization['seq'],
+            authorization['request']) != (owner, handoff, seq, request_id):
+        raise graph.GraphError('storage acknowledgement requires the original owner/completion')
+    snapshot = {key: intent[key] for key in ('logical_sha256', 'artifacts_sha256')}
+    if result is None and storage_fingerprint(directory) != snapshot:
+        raise graph.GraphError('storage evidence changed before acknowledgement')
+    with storage_connection(directory) as db:
+        state = storage_state(directory, db)
+        record = handoffs.current_record(db) if result is None else None
+        if (state['mode'] != 'wal' or not storage_same_store(directory, intent['store'])
+                or storage_records(directory) != (intent, result)
+                or (result is None and (record is None or record['node'] != 'GRAPH-DASHBOARD'
+                    or (record['id'], record['owner'], record['seq'], record['head_sha']) !=
+                    (handoff, owner, seq, authorization['head_sha'])))):
+            raise graph.GraphError('storage historical acknowledgement authority changed')
+    if result is None:
+        storage_preservation_fence(directory, snapshot, intent['store'], (intent, None),
+                                   'during historical completion acknowledgement')
+        storage_publish(directory, STORAGE_RESULT, storage_result(intent))
+    else:
+        if not storage_same_store(directory, intent['store']) or storage_records(directory) != (intent, result):
+            raise graph.GraphError('storage completed receipt identity changed')
+        storage_sync_directory(directory)
+    return {'state': 'WAL_ENABLED', 'reused': result is not None,
+            'result_sha256': graph.digest(storage_result(intent)), 'authority': 'HISTORICAL_STORAGE_ONLY'}
+
+
+def storage_wal_completion(directory, owner, handoff, seq, request_id, *, reconcile=False):
+    """GRAPH-WAL-TRANSITION-V2: reviewed D completion permits a fixed legacy switch."""
+    token = _STORAGE_RECOVERY_READS.set(str(directory))
+    try:
+        with lease(directory, admit_work=not reconcile):
+            intent, result = storage_records(directory)
+            if intent is not None and intent['schema_version'] != 2:
+                raise graph.GraphError('storage selector does not match retained protocol')
+            current = storage_state(directory)
+            if intent is not None and current['mode'] == 'wal':
+                if result is None and not reconcile:
+                    raise graph.GraphError('pending storage intent requires explicit reconciliation')
+                return storage_acknowledge_completion(directory, owner, handoff, seq,
+                                                      request_id, intent, result)
+            if (current['state'] != ('LEGACY_DELETE' if intent is None else 'STORAGE_RECONCILIATION_REQUIRED')
+                    or current['mode'] != 'delete' or (intent is None and reconcile)
+                    or (intent is not None and not reconcile)):
+                raise graph.GraphError('storage transition lacks an admissible DELETE intent')
+            authorization = storage_completion_authorization(directory, owner, handoff, seq, request_id)
+            identity, snapshot = storage_identity(directory), storage_fingerprint(directory)
+            with storage_connection(directory) as db:
+                history = storage_completion_history(db, authorization,
+                    intent['history'] if intent is not None else None)
+            if intent is None:
+                intent = {'schema_version': 2, 'id': str(uuid.uuid4()),
+                          'protocol': 'GRAPH-WAL-TRANSITION-V2', 'store': identity,
+                          'authorization': authorization, 'from_mode': 'delete', 'to_mode': 'wal',
+                          **snapshot, 'history': history, 'sqlite_version': sqlite3.sqlite_version}
+                if (storage_completion_authorization(directory, owner, handoff, seq, request_id) != authorization
+                        or storage_identity(directory) != identity
+                        or storage_state(directory)['state'] != 'LEGACY_DELETE'):
+                    raise graph.GraphError('storage completion authority changed before intent publication')
+                storage_preservation_fence(directory, snapshot, identity, (None, None),
+                                           'before completion intent publication')
+                storage_publish(directory, STORAGE_INTENT, intent)
+                storage_point('AFTER_INTENT')
+            elif (intent['authorization'] != authorization or not storage_same_store(directory, intent['store'])
+                    or {key: intent[key] for key in snapshot} != snapshot
+                    or intent['history'] != history):
+                raise graph.GraphError('pending storage completion intent changed')
+            # Every DELETE-mode attempt, including recovery, needs fresh current
+            # completion immediately before the effect. Historical-only replay
+            # is reserved for explicit reconciliation after a completed switch.
+            if (storage_completion_authorization(directory, owner, handoff, seq, request_id) != authorization
+                    or storage_state(directory)['mode'] != 'delete'):
+                raise graph.GraphError('storage completion authority changed before mode switch')
+            storage_preservation_fence(directory, snapshot, intent['store'], (intent, None),
+                                       'before completion mode switch')
+            storage_sync_directory(directory)
+            if not storage_same_store(directory, intent['store']):
+                raise graph.GraphError('storage identity changed before completion transition')
+            with storage_connection(directory, writable=True) as db:
+                if db.execute('PRAGMA synchronous').fetchone()[0] < 2:
+                    raise graph.GraphError('storage transition requires FULL durability')
+                if db.execute('PRAGMA journal_mode').fetchone()[0] != 'delete':
+                    raise graph.GraphError('storage mode changed before completion transition')
+                if db.execute('PRAGMA journal_mode=WAL').fetchone()[0] != 'wal':
+                    raise graph.GraphError('SQLite refused WAL transition')
+            storage_point('AFTER_SWITCH')
+            if (storage_state(directory)['mode'] != 'wal'
+                    or storage_completion_authorization(directory, owner, handoff, seq, request_id) != authorization):
+                raise graph.GraphError('storage completion authority changed before result publication')
+            storage_preservation_fence(directory, snapshot, intent['store'], (intent, None),
+                                       'before completion result publication')
+            result = storage_result(intent)
+            storage_publish(directory, STORAGE_RESULT, result)
+            storage_point('AFTER_RESULT')
+            return {'state': 'WAL_ENABLED', 'reused': False, 'result_sha256': graph.digest(result)}
+    finally:
+        _STORAGE_RECOVERY_READS.reset(token)
+
+
+def storage_wal(directory, owner, handoff, seq, execution_id=None, *, request_id=None, reconcile=False):
     """GRAPH-WAL-TRANSITION-V1: explicit owned transition, never an observer write."""
     directory = safe_directory(directory)
+    if (execution_id is None) == (request_id is None):
+        raise graph.GraphError('storage transition requires exactly one execution or completion selector')
     if type(seq) is not int or seq < 0:
         raise graph.GraphError('storage transition requires a nonnegative integer sequence')
     if sqlite3.sqlite_version_info < (3, 51, 3):
         raise graph.GraphError('WAL requires the admitted patched SQLite engine')
+    if request_id is not None:
+        return storage_wal_completion(directory, owner, handoff, seq, request_id, reconcile=reconcile)
     token = _STORAGE_RECOVERY_READS.set(str(directory))
     try:
         with lease(directory, admit_work=not reconcile):
@@ -888,7 +1260,7 @@ def storage_wal(directory, owner, handoff, seq, execution_id, *, reconcile=False
                     # Reuse preserves the historical receipt, not its old whole-
                     # store fingerprint after legitimate later evidence writes.
                     if (storage_authorization(directory, owner, handoff, seq, execution_id) != authorization
-                            or storage_identity(directory) != intent['store']
+                            or not storage_same_store(directory, intent['store'])
                             or storage_records(directory) != (intent, result)):
                         raise graph.GraphError('storage reuse authority or identity changed')
                     storage_sync_directory(directory)
@@ -927,7 +1299,7 @@ def storage_wal(directory, owner, handoff, seq, execution_id, *, reconcile=False
             storage_sync_directory(directory)
             if current['mode'] not in {'delete', 'wal'}:
                 raise graph.GraphError('unadmitted storage transition mode')
-            if storage_identity(directory) != intent['store']:
+            if not storage_same_store(directory, intent['store']):
                 raise graph.GraphError('storage identity changed before transition')
             with storage_connection(directory, writable=True) as db:
                 if db.execute('PRAGMA synchronous').fetchone()[0] < 2:
@@ -1129,7 +1501,7 @@ def project(directory, value, current_binding, *, running=False):
     live_groups = [attempt["id"] for attempt in attempts if group_alive(attempt.get("process_group"))]
     if (ROOT / 'scripts/masterpiece/graph_execution.py').is_file():
         from scripts.masterpiece import graph_execution
-        live_groups.extend(item['execution'] for item in graph_execution.live_groups(directory))
+        live_groups.extend(item['execution'] for item in graph_execution._selection_live_groups(directory))
     latest = {attempt["task"]: attempt for attempt in attempts}
     complete, task_states, receipt_sizes = set(), [], {}
     for key, task in check_graph(value).items():
@@ -1195,9 +1567,15 @@ def observe(directory):
         with lease(directory, admit_work=False):
             pass
     except graph.GraphError as error:
-        if not str(error).startswith("RUNNING:"):
+        if str(error).startswith("ISOLATED_HELD:"):
+            # Only this read-only projection may continue while an isolated
+            # worker is live or uncertain. Every writer still refuses the lease.
+            # Do not label an unrelated check process running from this fence.
+            pass
+        elif str(error).startswith("RUNNING:"):
+            running = True
+        else:
             raise
-        running = True
     return project(directory, value, current, running=running)
 
 
@@ -1279,6 +1657,9 @@ def execute_locked(directory, descriptor, task_id=None, *, retry=False, join=Non
             same_epoch = epoch == graph_repairs.recovery_epoch(db)
         phase = 'SOURCE'
         same_source = current == binding(graph.build())
+        if join is not None:
+            from scripts.masterpiece import graph_execution
+            graph_execution.terminal_revalidation(directory, join, attempt)
         unchanged = same_source and same_epoch
         state = "PASSED" if valid and unchanged else "FAILED" if unchanged else "STALE"
         reason = ('STALE_SOURCE' if not same_source else 'STALE_GENERATION' if not same_epoch

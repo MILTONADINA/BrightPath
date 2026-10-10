@@ -86,7 +86,7 @@ class ControllerTests(unittest.TestCase):
             observed = controller.next_observation(self.directory)
             self.assertEqual(observed['primary']['node'], 'GRAPH-DASHBOARD')
             self.assertEqual(set(observed), {'primary', 'observations'})
-            self.assertEqual(set(observed['observations']), {'bootstrap', 'completion', 'canonical'})
+            self.assertEqual(set(observed['observations']), {'bootstrap', 'completion', 'canonical', 'features'})
             self.assertEqual(observed['observations']['bootstrap']['id'], 'GRAPH-TASKS')
             self.assertEqual(observed['observations']['completion']['tasks'], [])
             self.assertEqual(observed['observations']['canonical'], self.authority)
@@ -297,10 +297,34 @@ class ControllerTests(unittest.TestCase):
         # Synthetic predecessor receipts exercise scheduling only; they do not
         # create a completion handler or supply real completion authority.
         pending = {'GRAPH-AGENT-LAUNCH', 'GRAPH-PR-PUBLICATION', 'GRAPH-DETECTOR-COMPAT'}
-        with self.renewal_evidence(tuple(sorted(SETUP_TASKS - pending))):
+        completed = SETUP_TASKS - pending
+        with self.renewal_evidence(tuple(sorted(completed))):
+            selected = controller.next_work(self.directory)
+        # Core setup makes the higher-priority reconciliation lane eligible;
+        # unfinished agent declarations must not starve that product work.
+        self.assertEqual((selected['action'], selected['node']),
+                         ('REVIEW_OR_DECOMPOSE', 'BP-RECON-001'))
+        self.assertFalse(selected['implementation_approval'])
+        self.assertFalse(selected['completion_authority'])
+        # Isolate the remaining graph-lane ordering with explicit receipt doubles,
+        # as in the combined Blueprint-prerequisite fixture above.
+        completed.update(node['id'] for node in self.value['nodes']
+                         if node.get('payload', {}).get('package') == 'BLUEPRINT-RECONCILIATION')
+        with self.renewal_evidence(tuple(sorted(completed))):
+            result = controller.next_work(self.directory)
+        self.assertEqual((result['action'], result['node']),
+                         ('PREPARE_BLUEPRINT_MATRIX', 'BLUEPRINT-SEMANTICS'))
+        self.assertFalse(result['implementation_authority'])
+        self.assertFalse(result['completion_authority'])
+        # Reconciliation receipts cannot substitute for semantic approval. Supply
+        # that separate authority double before checking the graph-lane ordering.
+        self.authority = controller.graph_authorities.project(self.value, {
+            'BLUEPRINT-SEMANTICS': {'authority': 'synthetic canonical proof only'}}, [])
+        with self.renewal_evidence(tuple(sorted(completed))):
             result = controller.next_work(self.directory)
         self.assertEqual((result['action'], result['node']),
                          ('REVIEW_OR_DECOMPOSE', 'GRAPH-AGENT-LAUNCH'))
+        self.assertFalse(result['implementation_approval'])
         self.assertFalse(result['completion_authority'])
 
     def test_failed_check_routes_to_repair_not_automatic_retry(self):
@@ -551,3 +575,167 @@ class LifecycleBoundaryTests(unittest.TestCase):
         self.assertEqual(result['action'], 'RECONCILE_BLUEPRINT_CAPTURE')
         self.assertFalse(result['implementation_authority'])
         self.assertFalse(result['completion_authority'])
+
+
+class FeatureConsumerSelectionTests(unittest.TestCase):
+    """Real selection logic over synthetic receipt facts; never live approvals."""
+    @classmethod
+    def setUpClass(cls):
+        from scripts.masterpiece import graph_product_tasks as product
+        cls.source = graph.build()
+        cls.behavior = next(node for node in cls.source['nodes']
+            if product.is_development_task(node) and node['payload']['package'] == 'D3')
+        cls.documents = next(node for node in cls.source['nodes']
+            if product.is_development_task(node) and product.declarations.specification_task(node['payload']))
+
+    def fixture(self, node=None, *, global_gate=False):
+        import copy
+        node = copy.deepcopy(node or self.behavior)
+        node['payload']['requires'] = ['GRAPH-TOOL-PARITY'] + (['BLUEPRINT-SEMANTICS'] if global_gate else [])
+        dependencies = {node['id']: set(node['payload']['requires']), 'GRAPH-TOOL-PARITY': set(),
+                        'BLUEPRINT-SEMANTICS': set()}
+        nodes = {node['id']: node,
+            'GRAPH-TOOL-PARITY': {'id': 'GRAPH-TOOL-PARITY', 'kind': 'task', 'authority': 'engineering',
+                                 'priority': 1, 'gaps': [], 'payload': {'write_paths': ['synthetic']}},
+            'BLUEPRINT-SEMANTICS': {'id': 'BLUEPRINT-SEMANTICS', 'kind': 'gate', 'payload': {}}}
+        self.integration = {'id': '00000000-0000-4000-8000-000000000009', 'owner': 'integrator',
+                            'seq': 2, 'head_sha': 'd' * 64}
+        return node, nodes, dependencies
+
+    def select(self, fixture, status, *, available=None, receipts=None):
+        node, nodes, dependencies = fixture
+        return controller._select_pending(Path('/synthetic-unused-evidence'), {'fixture': 'selection-only'}, nodes,
+            dependencies, {'checks': [], 'binding': 'a' * 64},
+            {'blockers': [], 'authority_evidence': []},
+            available if available is not None else {'GRAPH-TOOL-PARITY'}, None,
+            feature_status=status, workstream='product', integration_handoff=self.integration,
+            completion={'available': receipts or {'GRAPH-TOOL-PARITY': 'b' * 64}}, bootstrap={})
+
+    def test_primary_feature_review_to_reservation_and_supersession_refusal(self):
+        fixture = self.fixture(); task = fixture[0]['id']
+        pending = self.select(fixture, {'tasks': [], 'available': {}})
+        self.assertEqual((pending['action'], pending['node']), ('PREPARE_FEATURE_REVIEW', task))
+        reference = {'request_id': '00000000-0000-4000-8000-000000000010',
+                     'request_sha256': 'c' * 64, 'review_sha256': 'e' * 64}
+        accepted = self.select(fixture, {'tasks': [{'id': task}], 'available': {task: {'reference': reference}}})
+        self.assertEqual(accepted['action'], 'RESERVE_TASK')
+        self.assertEqual(accepted['feature_reference'], reference)
+        self.assertEqual(accepted['integration_handoff'], self.integration)
+        self.assertFalse(accepted['implementation_authority']); self.assertFalse(accepted['completion_authority'])
+        superseded = self.select(fixture, {'tasks': [{'id': task, 'state': 'REVIEW_PENDING'}], 'available': {}})
+        self.assertEqual(superseded['action'], 'PREPARE_FEATURE_REVIEW')
+
+    def test_feature_receipt_cannot_supply_missing_local_or_global_prerequisites(self):
+        fixture = self.fixture(global_gate=True); task = fixture[0]['id']
+        status = {'tasks': [{'id': task}], 'available': {task: {'reference': {'synthetic': 'not-authority'}}}}
+        self.assertEqual(self.select(fixture, status)['action'], 'BLOCKED')
+        fixture = self.fixture(); self.assertEqual(self.select(fixture, status, available=set())['action'], 'BLOCKED')
+
+    def test_presemantic_document_task_still_uses_explicit_document_route(self):
+        fixture = self.fixture(self.documents)
+        selected = self.select(fixture, {'tasks': [], 'available': {}})
+        self.assertEqual(selected['action'], 'RESERVE_TASK')
+        self.assertIsNone(selected['feature_reference'])
+        self.assertFalse(selected['completion_authority'])
+
+    def test_aggregate_binding_changes_with_child_receipt_without_node_change(self):
+        nodes = {'D1': {'kind': 'task', 'payload': {}},
+                 'A': {'kind': 'task', 'payload': {'write_paths': ['a'], 'package': 'D1'}},
+                 'B': {'kind': 'task', 'payload': {'write_paths': ['b'], 'package': 'D1'}}}
+        dependencies = {'D1': {'A', 'B'}, 'A': set(), 'B': set()}
+        completion = {'available': {'D1': 'same-node-only-digest', 'A': 'a' * 64, 'B': 'b' * 64}}
+        first = controller._prerequisite_bindings({'D1'}, nodes, dependencies, completion, {'authority_evidence': []})
+        completion['available']['B'] = 'c' * 64
+        second = controller._prerequisite_bindings({'D1'}, nodes, dependencies, completion, {'authority_evidence': []})
+        self.assertNotEqual(first, second)
+        self.assertNotEqual(first['D1'], completion['available']['D1'])
+        del completion['available']['A']
+        with self.assertRaisesRegex(graph.GraphError, 'no current receipt'):
+            controller._prerequisite_bindings({'D1'}, nodes, dependencies, completion, {'authority_evidence': []})
+
+    def test_review_handoff_bootstraps_feature_approval_then_requires_explicit_rebind(self):
+        import copy
+        from scripts.masterpiece import graph_feature_semantics as features
+        from scripts.masterpiece import graph_scopes as scopes
+        value = copy.deepcopy(self.source)
+        target = next(n for n in value['nodes'] if n['id'] == self.behavior['id'])
+        target['priority'] = 1000000  # Isolate the task, never operational priority.
+        target['payload']['requires'] = ['GRAPH-TOOL-PARITY']
+        value['edges'] = [e for e in value['edges'] if not (e['from'] == target['id'] and e['type'] == 'requires')]
+        value['edges'].append({'from': target['id'], 'to': 'GRAPH-TOOL-PARITY', 'type': 'requires'})
+        with tempfile.TemporaryDirectory(prefix='synthetic-feature-handoff-') as temporary:
+            directory = Path(temporary).resolve()
+            runtime.initialize(directory); handoffs.initialize(directory)
+            with patch.object(graph, 'build', return_value=value), \
+                 patch.object(runtime, 'binding', return_value='d' * 64):
+                local = runtime.observe(directory)
+            local.update(binding='d' * 64, checks=[{**c, 'state': 'VERIFIED_LOCAL_CHECK'} for c in local['checks']])
+            completed = {'binding': local['binding'], 'tasks': [{'id': key, 'state': 'CURRENT_ENGINEERING_COMPLETION'}
+                         for key in SETUP_TASKS if key != 'GRAPH-TASKS'],
+                         'available': {key: 'a' * 64 for key in SETUP_TASKS}}
+            semantic = {'tasks': [], 'available': {}}
+            authority = {'graph_sha256': graph.digest(value), 'authority_evidence': [], 'blockers': []}
+            # Source/check/semantic producers are explicit fixture doubles.
+            # Primary selection and persistent handoff event transitions are real.
+            with patch.object(graph, 'build', return_value=value), \
+                 patch.object(runtime, 'binding', return_value='d' * 64), \
+                 patch.object(runtime, 'observe', return_value=local), \
+                 patch.object(controller.graph_bootstrap, 'observe', return_value={'id': 'GRAPH-TASKS', 'state': 'CURRENT_ENGINEERING_EVIDENCE'}), \
+                 patch.object(controller.graph_completion, 'observe', return_value=completed), \
+                 patch.object(controller.graph_authorities, 'status', return_value=authority), \
+                 patch.object(features, 'observe', side_effect=lambda *a, **k: copy.deepcopy(semantic)):
+                selected = controller.next_work(directory)
+                self.assertEqual(selected['action'], 'REVIEW_OR_DECOMPOSE')
+                self.assertEqual(selected['adapter'], 'feature-prepare')
+                assigned = handoffs.assign(directory, 'feature-owner', expected_graph=graph.digest(value))['active']
+                self.assertEqual(assigned['write_scope'], [])
+                pending = controller.next_work(directory)
+                self.assertEqual(pending['action'], 'REVALIDATE_HANDOFF')
+                with runtime.connect(directory) as db:
+                    record = handoffs.current_record(db)
+                with self.assertRaises(graph.GraphError):
+                    scopes.eligible(directory, record)
+                primary = controller.next_work(directory, workstream='product', for_reservation=True)
+                self.assertEqual(primary['action'], 'PREPARE_FEATURE_REVIEW')
+                self.assertEqual(primary['integration_handoff']['id'], assigned['id'])
+                self.assertEqual(primary['integration_handoff']['owner'], 'feature-owner')
+                reference = {'request_id': '00000000-0000-4000-8000-000000000011',
+                             'request_sha256': 'b' * 64, 'review_sha256': 'c' * 64}
+                semantic.update(tasks=[{'id': target['id']}], available={target['id']: {'reference': reference}})
+                self.assertEqual(controller.next_work(directory)['action'], 'REVALIDATE_HANDOFF')
+                handoffs.rebind(directory, assigned['id'], 'feature-owner', 0, expected_graph=graph.digest(value),
+                                reason='Bind exact independently reviewed feature reference; fixture only')
+                resumed = controller.next_work(directory)
+                self.assertEqual(resumed['action'], 'RESUME_HANDOFF')
+                self.assertEqual(resumed['handoff']['selection']['feature_review_reference'], reference)
+                self.assertEqual(resumed['handoff']['write_scope'], [])
+                self.assertFalse(resumed['handoff']['completion_authority'])
+
+    def test_isolated_worker_allows_read_only_check_observation_but_no_canonical_writer(self):
+        from scripts.masterpiece import graph_execution as execution
+        with tempfile.TemporaryDirectory(prefix='synthetic-reservation-observation-') as temporary:
+            directory = Path(temporary).resolve()
+            runtime.initialize(directory)
+            # Only source and isolated process facts are fixture doubles. The
+            # SQLite projection, read-only observer and writer lease are real.
+            with patch.object(runtime, 'binding', return_value='d' * 64), \
+                 patch.object(graph, 'build', return_value=self.source):
+                for state, action in [('RUNNING', 'WAIT_ISOLATED_WORKERS'),
+                                      ('RECONCILIATION_REQUIRED', 'RECONCILE_ISOLATED_WORKERS')]:
+                    fence = [{'reservation_id': 'fixture-only', 'state': state,
+                              'head_sha256': 'e' * 64}]
+                    with self.subTest(state=state), \
+                         patch.object(execution, 'reservation_fences', return_value=fence):
+                        observed = runtime.observe(directory)
+                        self.assertEqual(observed['live_process_attempts'], [])
+                        self.assertFalse(observed['semantic_approval_authority'])
+                        self.assertTrue(all(c['state'] != 'VERIFIED_LOCAL_CHECK' for c in observed['checks']))
+                        for admit_work in (True, False):
+                            with self.assertRaisesRegex(graph.GraphError, 'ISOLATED_HELD'):
+                                with runtime.lease(directory, admit_work=admit_work):
+                                    self.fail('Isolated worker must still fence every canonical writer')
+                        selected = controller.select_work(directory, {},
+                            {'bootstrap': None, 'completion': None, 'canonical': None})
+                        self.assertEqual(selected['action'], action)
+                        self.assertFalse(selected['implementation_authority'])
+                        self.assertFalse(selected['completion_authority'])

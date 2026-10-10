@@ -26,7 +26,9 @@ import {
   findStudentAssignmentsForActor,
 } from './transport-assignment-scope.helper';
 import {
+  assertRoutePublished,
   assignLearnerToTrip,
+  endTripAssignment,
   type AssignLearnerInput,
 } from './transport.helper';
 
@@ -67,6 +69,8 @@ export class TransportAssignmentsService {
         data.tenantId,
       );
     }
+    // FR-011: a draft (never published) route enrolls no rider.
+    await assertRoutePublished(this.prisma, data.tenantId, data.routeId);
 
     // start_date is @db.Date — tenant-local date, not UTC-truncated new Date().
     const startDate = await this.localDate(data.tenantId);
@@ -95,6 +99,15 @@ export class TransportAssignmentsService {
     actorUserId = MISSING_TRANSPORT_ACTOR,
   ) {
     return assignLearnerToTrip(this.prisma, data, actorUserId);
+  }
+
+  /** Ends a learner's seat on a trip; refused while the learner is on board. */
+  endTripAssignment(
+    assignmentId: string,
+    tenantId: string,
+    actorUserId = MISSING_TRANSPORT_ACTOR,
+  ) {
+    return endTripAssignment(this.prisma, tenantId, actorUserId, assignmentId);
   }
 
   async removeStudentFromRoute(

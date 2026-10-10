@@ -28540,6 +28540,65 @@
         ]
       }
     },
+    "/api/v1/transport/vehicles/{id}/records": {
+      "get": {
+        "operationId": "TransportVehicleRecordsController_records",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VehicleRecordsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Records status of one vehicle (records complete / incomplete)",
+        "tags": [
+          "Transport"
+        ]
+      }
+    },
     "/api/v1/transport/drivers": {
       "post": {
         "operationId": "TransportDriversController_createDriver",
@@ -29448,6 +29507,66 @@
           }
         ],
         "summary": "List student transport assignments",
+        "tags": [
+          "Transport"
+        ]
+      }
+    },
+    "/api/v1/transport/trip-assignments/{id}/end": {
+      "post": {
+        "description": "Idempotent. Refused with 409 while the learner is on board: custody must first be handed over or resolved.",
+        "operationId": "TransportStudentAssignmentsController_endTripAssignment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EndTripAssignmentResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "End a learner's seat on a trip",
         "tags": [
           "Transport"
         ]
@@ -78090,6 +78209,68 @@
           }
         }
       },
+      "VehicleBlockerDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "capacity_invalid",
+              "policy_unconfigured",
+              "capacity_stale",
+              "evidence_missing",
+              "evidence_expired"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "description": "The evidence kind that is not current"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "VehicleRecordsResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "records_complete",
+              "records_incomplete"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "records complete",
+              "records incomplete"
+            ]
+          },
+          "assignable": {
+            "type": "boolean",
+            "description": "False while the records are incomplete: no new assignment"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleBlockerDto"
+            }
+          }
+        },
+        "required": [
+          "vehicleId",
+          "status",
+          "label",
+          "assignable",
+          "blockers"
+        ]
+      },
       "CreateDriverDto": {
         "type": "object",
         "properties": {
@@ -78850,6 +79031,53 @@
         },
         "required": [
           "studentId"
+        ]
+      },
+      "TripAssignmentViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tripId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "assigned",
+              "ended",
+              "cancelled"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "tripId",
+          "studentId",
+          "status"
+        ]
+      },
+      "EndTripAssignmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "assignment": {
+            "$ref": "#/components/schemas/TripAssignmentViewDto"
+          },
+          "ended": {
+            "type": "boolean",
+            "description": "True when this call ended the seat, false when it had ended"
+          }
+        },
+        "required": [
+          "assignment",
+          "ended"
         ]
       },
       "TransportStatsResponseDto": {

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TransportRoutesService } from './transport-routes.service';
+import { TransportAssignmentsService } from './transport-assignments.service';
 import { createTripWithLockedVehicle } from './transport-trip-create-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { findForbiddenFields } from '../common/graph-transport-policy-helper';
@@ -747,6 +748,47 @@ describe('BPA-TRANSPORT D3', () => {
     });
     expect(JSON.stringify(history)).not.toContain('Acacia');
 
+    // FR-011: a draft enrolls no rider on EITHER path. The legacy route
+    // assignment used to seat a learner on a route nobody had published; it is
+    // refused until a version exists, and then goes through.
+    const enrolDb: any = {
+      ...db,
+      $transaction: jest.fn(async (work: (tx: unknown) => unknown) =>
+        work(enrolDb),
+      ),
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
+      students: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'stu-1', organization_id: ORG }),
+      },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+      academic_years: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'ay-1' }),
+      },
+      transport_assignments: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        count: jest.fn().mockResolvedValue(0),
+        create: jest.fn(async ({ data }: Row) => ({ id: 'ta-1', ...data })),
+      },
+    };
+    const enrol = () =>
+      new TransportAssignmentsService(enrolDb).assignStudentToRoute(
+        { studentId: 'stu-1', routeId: 'route-1', tenantId: TENANT },
+        'u-admin',
+      );
+    const refusedRider: any = await enrol().catch((e) => e);
+    expect(refusedRider).toBeInstanceOf(ConflictException);
+    expect(refusedRider.getResponse()).toMatchObject({
+      code: 'TRANSPORT.ROUTE.NOT_PUBLISHED',
+    });
+    expect(enrolDb.transport_assignments.create).not.toHaveBeenCalled();
+    expect(enrolDb.$transaction).not.toHaveBeenCalled();
+
     // Publishing creates version 1: an immutable snapshot of stops and times
     // only (no address text, no learner), reported as the minimum projection.
     const v1: any = await service.publishRoute(
@@ -774,6 +816,9 @@ describe('BPA-TRANSPORT D3', () => {
     expect(JSON.stringify(stored.stops)).not.toContain('Acacia');
     expect(findForbiddenFields(v1)).toEqual([]);
     const snapshotV1 = JSON.stringify(db.versions[0]);
+    // Once a version is published the same legacy enrolment is admitted.
+    expect(await enrol()).toMatchObject({ id: 'ta-1', route_id: 'route-1' });
+    expect(enrolDb.transport_assignments.create).toHaveBeenCalledTimes(1);
 
     // A trip scheduled now keeps version 1 ...
     const created: Row[] = [];

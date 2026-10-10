@@ -9,6 +9,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { TransportAssignmentsService } from './transport-assignments.service';
 import { TransportTripsService } from './transport-trips.service';
+import { isSerializationConflict } from './transport-assignment-idempotency.helper';
 import {
   TRANSPORT_COPY,
   findForbiddenFields,
@@ -27,6 +28,8 @@ describe('TransportAssignmentsService', () => {
       count: jest.fn(),
     },
     route_stops: { findFirst: jest.fn(), count: jest.fn() },
+    // FR-011: only a route with a published version enrolls riders.
+    transport_route_versions: { findFirst: jest.fn() },
     academic_years: { findFirst: jest.fn() },
     transport_drivers: { findFirst: jest.fn(), count: jest.fn() },
     transport_vehicles: { findFirst: jest.fn(), count: jest.fn() },
@@ -87,6 +90,10 @@ describe('TransportAssignmentsService', () => {
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: 'ay-current',
       });
+      mockPrismaService.transport_route_versions.findFirst.mockResolvedValue({
+        id: 'rv-1',
+        version: 1,
+      });
     };
 
     it('throws when student is not in the caller tenant', async () => {
@@ -101,6 +108,40 @@ describe('TransportAssignmentsService', () => {
       expect(
         mockPrismaService.transport_assignments.create,
       ).not.toHaveBeenCalled();
+    });
+
+    /**
+     * FR-011 / ROUTE-AC-001: a draft (never published) route enrolls no rider.
+     * The trip path already refused; the legacy route path created the
+     * assignment anyway.
+     */
+    it('REGRESSION: refuses to enroll a rider on a route that was never published', async () => {
+      ok();
+      mockPrismaService.transport_route_versions.findFirst.mockResolvedValue(
+        null,
+      );
+      const refused = await service
+        .assignStudentToRoute({
+          studentId: 's1',
+          routeId: 'r1',
+          tenantId: 'tenant-1',
+        })
+        .catch((error: unknown) => error);
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect((refused as ConflictException).getResponse()).toMatchObject({
+        code: 'TRANSPORT.ROUTE.NOT_PUBLISHED',
+      });
+      expect(
+        mockPrismaService.transport_route_versions.findFirst,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', route_id: 'r1' },
+        }),
+      );
+      expect(
+        mockPrismaService.transport_assignments.create,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
     });
 
     it('throws when route is not in the caller tenant', async () => {
@@ -261,6 +302,91 @@ describe('TransportAssignmentsService', () => {
         }),
       ).resolves.toEqual({ id: 'a1' });
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
+    });
+
+    /**
+     * Observed against a real PostgreSQL 17 with Prisma 7 + adapter-pg: a
+     * serialization conflict detected at COMMIT reaches the caller as the raw
+     * DriverAdapterError (cause TransactionWriteConflict), not as P2034. About
+     * a third of 21 racers for one seat got it and, unrecognised, turned into
+     * an HTTP 500 instead of being retried to a domain answer.
+     */
+    const commitTimeConflict = () =>
+      Object.assign(new Error('TransactionWriteConflict'), {
+        name: 'DriverAdapterError',
+        cause: { kind: 'TransactionWriteConflict' },
+      });
+
+    it('REGRESSION: retries a commit-time driver-adapter write conflict, not only P2034', async () => {
+      ok();
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
+      mockPrismaService.transport_assignments.create.mockResolvedValue({
+        id: 'a1',
+      });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrismaService.$transaction
+        .mockRejectedValueOnce(commitTimeConflict())
+        .mockRejectedValueOnce(commitTimeConflict());
+      await expect(
+        service.assignStudentToRoute({
+          studentId: 's1',
+          routeId: 'r1',
+          tenantId: 'tenant-1',
+        }),
+      ).resolves.toEqual({ id: 'a1' });
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(3);
+    });
+
+    it('REGRESSION: a commit-time conflict that never clears ends as a retryable 409, never a 500', async () => {
+      ok();
+      mockPrismaService.$transaction.mockRejectedValue(commitTimeConflict());
+      const refused: any = await service
+        .assignStudentToRoute({
+          studentId: 's1',
+          routeId: 'r1',
+          tenantId: 'tenant-1',
+        })
+        .catch((e: unknown) => e);
+      expect(refused).toBeInstanceOf(ConflictException);
+      mockPrismaService.$transaction.mockReset();
+      mockPrismaService.$transaction.mockImplementation((arg: unknown) =>
+        typeof arg === 'function'
+          ? (arg as (tx: unknown) => unknown)(mockPrismaService)
+          : Promise.resolve(arg),
+      );
+    });
+
+    it('does not mistake other driver-adapter or plain errors for a serialization conflict', () => {
+      expect(isSerializationConflict(commitTimeConflict())).toBe(true);
+      expect(
+        isSerializationConflict(
+          new Prisma.PrismaClientKnownRequestError('x', {
+            code: 'P2034',
+            clientVersion: 'test',
+          }),
+        ),
+      ).toBe(true);
+      for (const other of [
+        Object.assign(new Error('x'), {
+          name: 'DriverAdapterError',
+          cause: { kind: 'UniqueConstraintViolation' },
+        }),
+        Object.assign(new Error('x'), {
+          name: 'OtherError',
+          cause: { kind: 'TransactionWriteConflict' },
+        }),
+        new Prisma.PrismaClientKnownRequestError('x', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+        new Error('plain'),
+        null,
+        undefined,
+      ]) {
+        expect(isSerializationConflict(other)).toBe(false);
+      }
     });
 
     it('maps a lost-race P2002 (partial unique index) to a 400 (R81)', async () => {
@@ -904,14 +1030,31 @@ describe('BPA-TRANSPORT D3', () => {
   const PAST = new Date(Date.now() - 30 * 86_400_000);
   const FUTURE = new Date(Date.now() + 30 * 86_400_000);
   type Row = Record<string, any>;
-  const matches = (row: Row, where: Row = {}) =>
-    Object.entries(where).every(([key, value]) =>
-      value === undefined
-        ? true
-        : value && typeof value === 'object' && 'in' in value
-          ? (value as { in: unknown[] }).in.includes(row[key])
-          : row[key] === value,
-    );
+  // The Prisma operators the transport queries use, evaluated for real so a
+  // dropped or mangled predicate (revocation, window, school) is DETECTED by
+  // the rows the double returns rather than hidden by an ignore-everything stub.
+  const time = (value: unknown) => (value as Date).getTime();
+  const matches = (row: Row, where: Row = {}): boolean =>
+    Object.entries(where).every(([key, value]) => {
+      if (value === undefined) return true;
+      if (key === 'OR') return (value as Row[]).some((w) => matches(row, w));
+      if (key === 'AND') return (value as Row[]).every((w) => matches(row, w));
+      const cell = row[key] ?? null;
+      if (value instanceof Date)
+        return cell !== null && time(cell) === time(value);
+      if (value && typeof value === 'object') {
+        const op = value as Row;
+        return (
+          (!('in' in op) || op.in.includes(cell)) &&
+          (!('not' in op) || cell !== op.not) &&
+          (!('lte' in op) || (cell !== null && time(cell) <= time(op.lte))) &&
+          (!('lt' in op) || (cell !== null && time(cell) < time(op.lt))) &&
+          (!('gt' in op) || (cell !== null && time(cell) > time(op.gt))) &&
+          (!('gte' in op) || (cell !== null && time(cell) >= time(op.gte)))
+        );
+      }
+      return cell === value;
+    });
   const serializationFailure = () =>
     new Prisma.PrismaClientKnownRequestError('serialization failure', {
       code: 'P2034',
@@ -1089,7 +1232,20 @@ describe('BPA-TRANSPORT D3', () => {
           async ({ where }: Row) =>
             assignments.filter((a) => matches(a, where)).length,
         ),
+        updateMany: jest.fn(async ({ where, data }: Row) => {
+          const hit = assignments.filter((a) => matches(a, where));
+          hit.forEach((a) => Object.assign(a, data));
+          return { count: hit.length };
+        }),
       },
+      // The row lock the end operation takes: the seat, scoped to the tenant.
+      $queryRaw: jest.fn(async (query: { values: string[] }) => {
+        const [id, tenant] = query.values;
+        const seat = assignments.find(
+          (a) => a.id === id && a.tenant_id === tenant,
+        );
+        return seat ? [{ ...seat }] : [];
+      }),
       transport_custody_events: {
         findFirst: jest.fn(
           async ({ where }: Row) =>
@@ -1105,8 +1261,13 @@ describe('BPA-TRANSPORT D3', () => {
         }),
       },
       transport_handover_authorities: {
-        findMany: jest.fn(async ({ where }: Row) =>
-          authorities.filter((a) => matches(a, where)),
+        findMany: jest.fn(async ({ where, orderBy, take }: Row) =>
+          authorities
+            .filter((a) => matches(a, where))
+            .sort((a, b) =>
+              orderBy ? time(b.valid_from) - time(a.valid_from) : 0,
+            )
+            .slice(0, take ?? authorities.length),
         ),
       },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
@@ -1236,6 +1397,100 @@ describe('BPA-TRANSPORT D3', () => {
       replayed: false,
       assignment: { studentId: uid(1004), status: 'assigned' },
     });
+
+    // The guardian's custody authority is judged by the ONE window rule: a
+    // revoked, lapsed or not-yet-valid authority grants nothing, however many
+    // historic rows precede the current one.
+    const windowDb = makeDb({ capacity: 5, seatsTaken: 0 });
+    windowDb.settings.guardian_assignment_enabled = true;
+    windowDb.guardianLinks.push({
+      tenant_id: TENANT,
+      student_id: uid(1010),
+      guardian_id: 'guardian-row-1',
+    });
+    const authorityRow = (override: Row = {}) => ({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      student_id: uid(1010),
+      recipient_ref: 'guardian-row-1',
+      valid_from: PAST,
+      valid_to: FUTURE,
+      revoked_at: null,
+      ...override,
+    });
+    const asWindowGuardian = () =>
+      assign(assigner(windowDb), uid(1010), {}, 'u-parent').catch((e) => e);
+    for (const [label, override] of [
+      ['revoked', { revoked_at: new Date() }],
+      [
+        'expired',
+        { valid_from: new Date(PAST.getTime() - 9e8), valid_to: PAST },
+      ],
+      [
+        'future-dated',
+        { valid_from: FUTURE, valid_to: new Date(FUTURE.getTime() + 9e8) },
+      ],
+    ] as Array<[string, Row]>) {
+      windowDb.authorities.splice(
+        0,
+        windowDb.authorities.length,
+        authorityRow(override),
+      );
+      const refused = await asWindowGuardian();
+      expect([label, refused]).toEqual([label, expect.any(ForbiddenException)]);
+      expect(refused.getResponse()).toMatchObject({
+        code: 'TRANSPORT.CONSENT.REQUIRED',
+      });
+    }
+    expect(windowDb.assignments).toHaveLength(0);
+    // A current authority behind sixty lapsed ones is still found.
+    windowDb.authorities.splice(
+      0,
+      windowDb.authorities.length,
+      ...Array.from({ length: 60 }, (_, i) =>
+        authorityRow({
+          valid_from: new Date(PAST.getTime() - (i + 2) * 86_400_000),
+          valid_to: PAST,
+        }),
+      ),
+      authorityRow(),
+    );
+    expect(await asWindowGuardian()).toMatchObject({
+      replayed: false,
+      assignment: { studentId: uid(1010), status: 'assigned' },
+    });
+    // The authority read names the guardian, the learner, the school and the
+    // current window - the judge is the predicate AND the pure rule.
+    const guardianQuery =
+      windowDb.transport_handover_authorities.findMany.mock.calls.at(-1)[0];
+    expect(guardianQuery.where).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      student_id: uid(1010),
+      recipient_ref: 'guardian-row-1',
+      revoked_at: null,
+    });
+
+    // A replay is answered only AFTER authorization: a guardian without custody
+    // who names a learner that already holds a seat is refused exactly as for
+    // an unassigned learner and never sees the assignment (FR-004).
+    await assign(guardianService, uid(1007), {}, 'u-officer');
+    const probe = await assign(
+      guardianService,
+      uid(1007),
+      {},
+      'u-parent',
+    ).catch((e) => e);
+    expect(probe).toBeInstanceOf(ForbiddenException);
+    expect(probe.getResponse()).toMatchObject({
+      code: 'TRANSPORT.CONSENT.REQUIRED',
+    });
+    expect(JSON.stringify(probe.getResponse())).not.toContain(uid(1007));
+    expect(JSON.stringify(probe.getResponse())).not.toContain('asg-');
+    // ... while the officer who holds the authority still gets the replay.
+    expect(
+      await assign(guardianService, uid(1007), {}, 'u-officer'),
+    ).toMatchObject({ replayed: true, assignment: { studentId: uid(1007) } });
 
     // A foreign tenant, school or trip is a 404; an unrelated actor is refused.
     await expect(
@@ -1531,5 +1786,222 @@ describe('BPA-TRANSPORT D3', () => {
     expect(
       JSON.stringify(db.audit_logs.create.mock.calls[0][0].data),
     ).not.toContain(TRIP);
+  });
+
+  // ---- converge: the seat lifecycle (end, replay, assign again) -----------
+  const seatOf = (db: any, student: string) =>
+    db.assignments.find((a: Row) => a.student_id === student);
+  const endSeat = (
+    db: unknown,
+    id: string,
+    tenant = TENANT,
+    actor = 'u-officer',
+  ) => assigner(db).endTripAssignment(id, tenant, actor);
+  const eventRow = (student: string, kind: string, n: number) => ({
+    id: uid(n),
+    tenant_id: TENANT,
+    organization_id: ORG,
+    trip_id: TRIP,
+    student_id: student,
+    kind,
+    recorded_by: 'u-driver',
+    captured_at: new Date(),
+  });
+
+  it('ends a seat once, frees its place, and leaves history in place', async () => {
+    const db = makeDb({ capacity: 1, seatsTaken: 0 });
+    const service = assigner(db);
+    const first: any = await assign(service, uid(1301));
+    const seat = seatOf(db, uid(1301));
+    expect(
+      (await assign(service, uid(1302)).catch((e) => e)).getResponse(),
+    ).toMatchObject({ code: 'TRANSPORT.CAPACITY.EXCEEDED' });
+
+    const ended: any = await endSeat(db, first.assignment.id);
+    expect(ended).toEqual({
+      ended: true,
+      assignment: {
+        id: seat.id,
+        tripId: TRIP,
+        studentId: uid(1301),
+        status: 'ended',
+      },
+    });
+    // The row stays (history is retained) with a status and an end time.
+    expect(seat).toMatchObject({ status: 'ended', ended_at: expect.any(Date) });
+    expect(
+      db.audit_logs.create.mock.calls.map((c: any) => c[0].data.action),
+    ).toContain('transport.assignment.ended');
+    // The scope: tenant and school on the write, exactly the locked seat.
+    expect(db.transport_trip_assignments.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: seat.id,
+          tenant_id: TENANT,
+          organization_id: ORG,
+          status: 'assigned',
+        }),
+      }),
+    );
+
+    // Ending it again changes nothing and audits nothing more.
+    const audits = db.audit_logs.create.mock.calls.length;
+    const again: any = await endSeat(db, first.assignment.id);
+    expect(again).toMatchObject({
+      ended: false,
+      assignment: { status: 'ended' },
+    });
+    expect(db.audit_logs.create.mock.calls).toHaveLength(audits);
+
+    // The freed place goes to the next learner.
+    expect(await assign(service, uid(1302))).toMatchObject({ replayed: false });
+  });
+
+  it('refuses to end a seat while the learner is on board, and ends it once handed over', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    const service = assigner(db);
+    const learner = uid(1311);
+    const { assignment }: any = await assign(service, learner);
+    db.events.push(eventRow(learner, 'boarded', 1));
+    for (const withheld of [undefined, 'uncertain']) {
+      if (withheld) db.events.push(eventRow(learner, 'uncertain', 2));
+      const refused: any = await endSeat(db, assignment.id).catch((e) => e);
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(refused.getResponse()).toMatchObject({
+        code: 'TRANSPORT.CUSTODY.OPEN',
+      });
+      expect(seatOf(db, learner).status).toBe('assigned');
+    }
+    // A resolved handover (and a normal release) closes custody.
+    db.events.push({
+      ...eventRow(learner, 'uncertain_resolved', 3),
+      resolves_event_id: uid(2),
+    });
+    expect(await endSeat(db, assignment.id)).toMatchObject({ ended: true });
+    // A refusal is counted by reason only: no learner, seat or trip identifier.
+    expect(JSON.stringify(db.audit_logs.create.mock.calls)).toContain(
+      'transport.assignment.denied',
+    );
+  });
+
+  it('shows a foreign or unknown seat to nobody: tenant, school and role scope the end', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    const { assignment }: any = await assign(assigner(db), uid(1321));
+    await expect(endSeat(db, uid(9999))).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(endSeat(db, assignment.id, 'tenant-2')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    db.roles['u-officer-other'] = [
+      { role: 'transport_officer', organization_id: 'org-9' },
+    ];
+    await expect(
+      endSeat(db, assignment.id, TENANT, 'u-officer-other'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    // An actor with no transport capability is refused before any seat is read.
+    await expect(
+      endSeat(db, assignment.id, TENANT, 'u-parent'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(seatOf(db, uid(1321)).status).toBe('assigned');
+    // The seat lock names the tenant as well as the seat.
+    expect(db.$queryRaw.mock.calls[0][0].strings.join('?')).toContain(
+      'tenant_id',
+    );
+  });
+
+  it('a retried create never resurrects an ended seat, but a new request assigns it again', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    const service = assigner(db);
+    const learner = uid(1331);
+    const { assignment }: any = await assign(service, learner);
+    await endSeat(db, assignment.id);
+
+    // The retry of the ORIGINAL request (same intent) is a replay: it reports
+    // the truth - the seat has ended - and takes no seat.
+    const retried: any = await assign(service, learner);
+    expect(retried).toMatchObject({
+      replayed: true,
+      assignment: { id: assignment.id, status: 'ended' },
+    });
+    expect(seatOf(db, learner).status).toBe('ended');
+
+    // A new request (new intent) re-seats the learner on the SAME row.
+    const fresh: any = await assign(service, learner, { intentId: uid(9331) });
+    expect(fresh).toMatchObject({
+      replayed: false,
+      assignment: { id: assignment.id, status: 'assigned' },
+    });
+    expect(
+      db.assignments.filter((a: Row) => a.student_id === learner),
+    ).toHaveLength(1);
+    expect(seatOf(db, learner)).toMatchObject({
+      status: 'assigned',
+      ended_at: null,
+      intent_id: uid(9331),
+    });
+    expect(
+      db.audit_logs.create.mock.calls.map((c: any) => c[0].data.action),
+    ).toContain('transport.assignment.reassigned');
+    // Re-seating still obeys capacity and consent like any assignment.
+    const noConsent: any = await endSeat(db, assignment.id).then(() =>
+      assign(service, learner, { intentId: uid(9332), consentRef: ' ' }).catch(
+        (e) => e,
+      ),
+    );
+    expect(noConsent).toBeInstanceOf(ForbiddenException);
+    expect(seatOf(db, learner).status).toBe('ended');
+  });
+
+  it('refuses to seat again when a concurrent writer already re-seated the learner', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    const service = assigner(db);
+    const { assignment }: any = await assign(service, uid(1341));
+    await endSeat(db, assignment.id);
+    db.transport_trip_assignments.updateMany.mockResolvedValueOnce({
+      count: 0,
+    });
+    const lost: any = await assign(service, uid(1341), {
+      intentId: uid(9341),
+    }).catch((e) => e);
+    expect(lost).toBeInstanceOf(ConflictException);
+    expect(lost.getMessage?.() ?? lost.message).toMatch(/changed concurrently/);
+  });
+
+  it('answers a request id reused for another learner as an intent conflict, never a 500', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    // The unique index on the intent fires although no row of THIS learner
+    // exists: the id belongs to a different request.
+    db.$transaction.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('unique', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
+    );
+    const refused: any = await assign(assigner(db), uid(1351)).catch((e) => e);
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(refused.getResponse()).toMatchObject({
+      code: 'TRANSPORT.INTENT.CONFLICT',
+    });
+  });
+
+  it('reads and decides everything FR-003 names inside the one serializable transaction', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    await assign(assigner(db), uid(1361));
+    const opened = db.$transaction.mock.invocationCallOrder[0];
+    for (const read of [
+      db.transport_trips.findFirst,
+      db.transport_vehicles.findFirst,
+      db.students.findFirst,
+      db.tenant_settings.findFirst,
+      db.transport_vehicle_evidence.findMany,
+      db.transport_trip_assignments.findFirst,
+      db.transport_trip_assignments.count,
+    ]) {
+      expect(read.mock.invocationCallOrder[0]).toBeGreaterThan(opened);
+    }
+    expect(db.$transaction.mock.calls[0][1]).toMatchObject({
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    });
   });
 });

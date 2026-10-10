@@ -687,3 +687,51 @@ export const RoutePublishResponse = () =>
   ApiCreatedResponse({ type: RoutePublicationDto });
 export const RouteVersionsResponse = () =>
   ApiOkResponse({ type: RouteVersionsResponseDto });
+
+// ============ TRIP SEATS AND VEHICLE RECORDS ============
+
+export class TripAssignmentViewDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) tripId!: string;
+  @ApiProperty({ format: 'uuid' }) studentId!: string;
+  @ApiProperty({ enum: ['assigned', 'ended', 'cancelled'] }) status!: string;
+}
+
+export class EndTripAssignmentResponseDto {
+  @ApiProperty({ type: () => TripAssignmentViewDto })
+  assignment!: TripAssignmentViewDto;
+  @ApiProperty({
+    description: 'True when this call ended the seat, false when it had ended',
+  })
+  ended!: boolean;
+}
+
+export class VehicleBlockerDto {
+  @ApiProperty({
+    enum: [
+      'capacity_invalid',
+      'policy_unconfigured',
+      'capacity_stale',
+      'evidence_missing',
+      'evidence_expired',
+    ],
+  })
+  code!: string;
+  @ApiPropertyOptional({ description: 'The evidence kind that is not current' })
+  kind?: string;
+}
+
+/** "records complete" / "records incomplete" - never a claim that a vehicle is safe or fit. */
+export class VehicleRecordsResponseDto {
+  @ApiProperty({ format: 'uuid' }) vehicleId!: string;
+  @ApiProperty({ enum: ['records_complete', 'records_incomplete'] })
+  status!: string;
+  @ApiProperty({ enum: ['records complete', 'records incomplete'] })
+  label!: string;
+  @ApiProperty({
+    description: 'False while the records are incomplete: no new assignment',
+  })
+  assignable!: boolean;
+  @ApiProperty({ type: () => [VehicleBlockerDto] })
+  blockers!: VehicleBlockerDto[];
+}

@@ -10,9 +10,36 @@ const SERIALIZABLE_ATTEMPTS = 3;
 export const CONTENDED_SERIALIZABLE_ATTEMPTS = 6;
 
 /**
- * Prisma surfaces a PostgreSQL serialisation abort as P2034. Retrying is
- * required here: without it, two students contending for the last route seat
- * produce an HTTP 500 for the loser instead of a clean "full capacity" 400.
+ * A PostgreSQL serialisation abort (SQLSTATE 40001) in either shape Prisma 7 +
+ * adapter-pg reports it: a PrismaClientKnownRequestError P2034 when a statement
+ * is aborted, or - when the conflict is detected at COMMIT, as it routinely is
+ * under last-seat contention - the raw DriverAdapterError whose cause is a
+ * TransactionWriteConflict. Observed against a real server: about a third of
+ * 21 racers for one seat received the raw shape, which no retry recognised and
+ * the global filter turned into an HTTP 500.
+ */
+export function isSerializationConflict(error: unknown): boolean {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2034'
+  ) {
+    return true;
+  }
+  const candidate = error as {
+    name?: unknown;
+    cause?: { kind?: unknown } | null;
+  } | null;
+  return (
+    candidate?.name === 'DriverAdapterError' &&
+    candidate.cause?.kind === 'TransactionWriteConflict'
+  );
+}
+
+/**
+ * Prisma surfaces a PostgreSQL serialisation abort as P2034 (or the raw
+ * commit-time shape above). Retrying is required here: without it, two
+ * students contending for the last route seat produce an HTTP 500 for the
+ * loser instead of a clean "full capacity" 400.
  * The failed transaction was rolled back, so replaying the callback is safe.
  */
 export async function runSerializableTransportTransaction<T>(
@@ -28,10 +55,7 @@ export async function runSerializableTransportTransaction<T>(
       });
     } catch (error) {
       attempts += 1;
-      const retryable =
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2034';
-      if (!retryable) throw error;
+      if (!isSerializationConflict(error)) throw error;
       if (attempts >= maxAttempts) {
         // P2034 is not mapped by the global Prisma error mapper. Leaking the
         // final abort would turn ordinary seat/driver contention into HTTP 500;

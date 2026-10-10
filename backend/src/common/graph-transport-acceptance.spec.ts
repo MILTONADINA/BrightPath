@@ -18,6 +18,7 @@ import { TransportFleetService } from '../transport/transport-fleet.service';
 import { TransportIncidentsService } from '../transport/transport-incidents.service';
 import { TransportModule } from '../transport/transport.module';
 import { createTripWithLockedVehicle } from '../transport/transport-trip-create-helper';
+import { endLearnerTripAssignments } from '../transport/transport.helper';
 import { ReleaseAdmissionGuard } from './guards/release-admission.guard';
 import * as policy from './graph-transport-policy-helper';
 
@@ -46,7 +47,8 @@ const UNIQUES: Record<string, Array<(r: Row) => string | null>> = {
     (r) => `${r.tenant_id}|intent|${r.intent_id}`,
   ],
   transport_custody_events: [
-    (r) => `id|${r.id}`,
+    // The client uuid is unique PER TENANT (primary key (tenant_id, id)).
+    (r) => `${r.tenant_id}|id|${r.id}`,
     (r) =>
       ['boarded', 'alighted', 'uncertain'].includes(r.kind)
         ? `${r.tenant_id}|${r.trip_id}|${r.student_id}|${r.kind}`
@@ -56,9 +58,11 @@ const UNIQUES: Record<string, Array<(r: Row) => string | null>> = {
         ? `${r.tenant_id}|res|${r.resolves_event_id}`
         : null,
   ],
-  transport_incidents: [(r) => `id|${r.id}`],
+  transport_incidents: [(r) => `${r.tenant_id}|id|${r.id}`],
   transport_incident_escalations: [
     (r) => `${r.tenant_id}|intent|${r.intent_id}`,
+    // An incident is escalated once, whatever intent id the second act carries.
+    (r) => `${r.tenant_id}|incident|${r.incident_id}`,
   ],
   transport_route_versions: [
     (r) => `${r.tenant_id}|${r.route_id}|${r.version}`,
@@ -91,6 +95,8 @@ const TABLE_NAMES = [
   'transport_routes',
   'route_stops',
   'audit_logs',
+  'academic_years',
+  'transport_assignments',
 ];
 
 const tick = () => Promise.resolve();
@@ -103,13 +109,25 @@ function matches(row: Row, where: Row = {}): boolean {
     if (cond === undefined) return true;
     if (key === 'OR') return (cond as Row[]).some((w) => matches(row, w));
     if (key === 'AND') return (cond as Row[]).every((w) => matches(row, w));
+    const cell = row[key] ?? null; // a column never written reads as NULL
     if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
-      if ('in' in cond) return (cond as any).in.includes(row[key]);
-      if ('not' in cond) return !same(row[key], (cond as any).not);
-      if ('lt' in cond) return row[key] < (cond as any).lt;
-      return true; // relation filters are modelled by the specific delegates
+      const op = cond as Row;
+      const knownOperator = ['in', 'not', 'lt', 'lte', 'gt', 'gte'].some(
+        (name) => name in op,
+      );
+      if (!knownOperator) return true; // relation filters: the specific delegates
+      const at = (value: unknown) =>
+        value instanceof Date ? value.getTime() : (value as number);
+      return (
+        (!('in' in op) || op.in.includes(cell)) &&
+        (!('not' in op) || !same(cell, op.not)) &&
+        (!('lt' in op) || (cell !== null && at(cell) < at(op.lt))) &&
+        (!('lte' in op) || (cell !== null && at(cell) <= at(op.lte))) &&
+        (!('gt' in op) || (cell !== null && at(cell) > at(op.gt))) &&
+        (!('gte' in op) || (cell !== null && at(cell) >= at(op.gte)))
+      );
     }
-    return same(row[key], cond);
+    return same(cell, cond);
   });
 }
 function ordered(rows: Row[], orderBy?: Row | Row[]): Row[] {
@@ -152,6 +170,16 @@ class World {
   failures: Array<{ key: string; error: Error }> = [];
   seq = 0;
   retries = 0;
+  /** The database's custody transition trigger; off only for the control run. */
+  enforceTriggers = true;
+  /** One-shot gates: a matching insert waits for `until`, ordering two writers. */
+  private gates: Array<{
+    match: (name: string, data: Row) => boolean;
+    until: Promise<void>;
+  }> = [];
+  holdWhen(match: (name: string, data: Row) => boolean, until: Promise<void>) {
+    this.gates.push({ match, until });
+  }
   readonly prisma: any;
   constructor() {
     const root: Scope = {
@@ -170,7 +198,9 @@ class World {
         Prisma.TransactionIsolationLevel.Serializable
       ) {
         // READ COMMITTED: writes are visible immediately; a failure undoes this
-        // transaction's inserts. Unique indexes are the only arbiter of races.
+        // transaction's inserts. The unique indexes and the custody transition
+        // trigger are the arbiters of races between writers that both passed
+        // the application's verdict on stale reads.
         const inserted: Array<[string, Row]> = [];
         const direct: Scope = {
           ...root,
@@ -232,7 +262,24 @@ class World {
   }
 
   private client(scope: Scope) {
-    const out: Row = { $queryRaw: async () => [{ id: 'locked' }] };
+    const out: Row = {
+      $queryRaw: async (query: { strings?: string[]; values?: unknown[] }) => {
+        const text = (query.strings ?? []).join('?');
+        if (text.includes('to_regclass')) return [{ present: true }];
+        if (
+          text.includes('transport_trip_assignments') &&
+          text.includes('FOR UPDATE')
+        ) {
+          // The seat row lock the end operation takes: the seat of this tenant.
+          const [id, tenant] = query.values ?? [];
+          const seat = scope
+            .rows('transport_trip_assignments')
+            .find((r) => r.id === id && r.tenant_id === tenant);
+          return seat ? [{ ...seat }] : [];
+        }
+        return [{ id: 'locked' }];
+      },
+    };
     for (const name of TABLE_NAMES) out[name] = this.delegate(name, scope);
     out.profiles = {
       findUnique: async ({ where }: Row) => {
@@ -240,6 +287,7 @@ class World {
         return scope.rows('profiles').find((r) => r.id === where.id) ?? null;
       },
     };
+    out.tenants = { findUnique: async () => ({ timezone: 'UTC' }) };
     out.driver_vehicle_assignments = {
       findMany: async ({ where }: Row) => {
         await tick();
@@ -265,6 +313,50 @@ class World {
       },
     };
     return out;
+  }
+
+  /**
+   * The BEFORE INSERT trigger of transport_custody_events, as the database
+   * applies it to the writer that reaches the insert (committed rows only):
+   * boarding needs a current seat, a handover needs a boarded learner and no
+   * earlier handover, a release never stacks on an uncertain one, and a
+   * resolution names another actor's uncertain event. Refusals surface exactly
+   * as Prisma 7 + adapter-pg reports a check violation.
+   */
+  private enforceCustodyTransition(scope: Scope, data: Row) {
+    if (!this.enforceTriggers) return;
+    const sameLearner = (r: Row) =>
+      r.tenant_id === data.tenant_id &&
+      r.trip_id === data.trip_id &&
+      r.student_id === data.student_id;
+    const prior = scope.rows('transport_custody_events').filter(sameLearner);
+    const has = (kind: string) => prior.some((r) => r.kind === kind);
+    const seat = scope.rows('transport_trip_assignments').find(sameLearner);
+    const refuse = (): never => {
+      throw new Prisma.PrismaClientKnownRequestError('check violation', {
+        code: 'P2039',
+        clientVersion: 'test',
+        meta: { driverAdapterError: { cause: { originalCode: '23514' } } },
+      });
+    };
+    const handover = data.kind === 'alighted' || data.kind === 'uncertain';
+    if (data.kind === 'boarded' && seat?.status !== 'assigned') refuse();
+    if (
+      handover &&
+      (!has('boarded') || has('alighted') || has('uncertain_resolved'))
+    ) {
+      refuse();
+    }
+    if (data.kind === 'alighted' && has('uncertain')) refuse();
+    if (data.kind === 'uncertain_resolved') {
+      const target = prior.find(
+        (r) =>
+          r.id === data.resolves_event_id &&
+          r.kind === 'uncertain' &&
+          r.recorded_by !== data.recorded_by,
+      );
+      if (!target) refuse();
+    }
   }
 
   private delegate(name: string, scope: Scope) {
@@ -308,6 +400,11 @@ class World {
       create: async ({ data }: Row) => {
         await tick();
         guard('create');
+        const gate = this.gates.findIndex((g) => g.match(name, data));
+        if (gate >= 0) await this.gates.splice(gate, 1)[0].until;
+        if (name === 'transport_custody_events') {
+          this.enforceCustodyTransition(scope, data);
+        }
         scope.touch(name, true);
         const taken = new Set(rows().flatMap(keysOf));
         if (keysOf(data).some((k) => taken.has(k))) throw p2002();
@@ -382,6 +479,7 @@ function seedWorld(options: SeedOptions = {}) {
     'u-driver',
     'u-parent',
     'u-nobody',
+    'u-admin',
   ]) {
     world.tables.profiles.push({ id: user, tenant_id: TENANT });
   }
@@ -409,6 +507,18 @@ function seedWorld(options: SeedOptions = {}) {
     tenant_id: TENANT,
     role: 'parent',
     organization_id: ORG,
+  });
+  // The legacy route assignment is an admin/principal act (TRANSPORT_WRITE_ROLES).
+  world.insert('user_roles', {
+    user_id: 'u-admin',
+    tenant_id: TENANT,
+    role: 'admin',
+    organization_id: ORG,
+  });
+  world.insert('academic_years', {
+    id: 'ay-1',
+    tenant_id: TENANT,
+    is_current: true,
   });
   world.insert('driver_vehicle_assignments', {
     tenant_id: TENANT,
@@ -675,12 +785,18 @@ const alight = (
   );
 
 /** The adverse custody script shared by ALIGHT, BOARD and CHILD-CUSTODY. */
-async function custodyAdversaries(): Promise<{
+async function custodyAdversaries(
+  options: { triggers?: boolean } = {},
+): Promise<{
   violations: string[];
   notes: Row;
 }> {
   const s = seedWorld({ learners: 6 });
   const { world } = s;
+  // Mutants of the application policy run WITHOUT the database trigger: the
+  // trigger would otherwise contain them (defense in depth) and hide that the
+  // application layer is itself wrong. The real policy is judged with both.
+  world.enforceTriggers = options.triggers !== false;
   const violations: string[] = [];
   const notes: Row = {};
   // Unverified releases for learner 1 (boarded): phone only, other learner's
@@ -805,6 +921,64 @@ async function custodyAdversaries(): Promise<{
   violations.push(...custodyViolations(world, 'after sync: '));
   notes.events = world.all('transport_custody_events').length;
   return { violations, notes };
+}
+
+/**
+ * Two devices that synced at the same moment: a verified release and an
+ * uncertain report for one boarded learner, BOTH in flight (each decided on a
+ * read that did not yet contain the other). Whichever lands first must be the
+ * only custody change; the loser is told the recorded transition or refused
+ * with a typed reason - never a second event, never an untyped failure.
+ */
+async function crossKindRaces(triggers = true) {
+  const s = seedWorld({ learners: 4 });
+  s.world.enforceTriggers = triggers;
+  const violations: string[] = [];
+  await board(s, learnerId(1), 'race-b1');
+  await board(s, learnerId(2), 'race-b2');
+  const release = (n: number, id: string) =>
+    alight(s, learnerId(n), id, {
+      recipient_ref: `guardian-${n}`,
+      verification_ref: 'id',
+    });
+  const uncertain = (n: number, id: string) =>
+    alight(s, learnerId(n), id, { outcome: 'uncertain' });
+  // Both writers decide on a read that holds neither event; the gate then lets
+  // exactly one insert land first (the other waits, as it would on the row lock).
+  const lands = (kind: string, after: Promise<unknown>) => {
+    let open!: () => void;
+    const until = new Promise<void>((resolve) => (open = resolve));
+    s.world.holdWhen(
+      (name, data) => name === 'transport_custody_events' && data.kind === kind,
+      until,
+    );
+    return after.then((outcome) => (open(), outcome));
+  };
+  // Learner 1: the release lands first; the uncertain report arrives second.
+  const releaseFirst = release(1, 'race-r1');
+  const [r1, u1] = await Promise.all([
+    lands('uncertain', releaseFirst),
+    uncertain(1, 'race-u1'),
+  ]);
+  // Learner 2: the uncertain report lands first; the release arrives second.
+  const uncertainFirst = uncertain(2, 'race-u2');
+  const [u2, r2] = await Promise.all([
+    lands('alighted', uncertainFirst),
+    release(2, 'race-r2'),
+  ]);
+  const outcomes = { r1, u1, u2, r2 } as Record<string, any>;
+  for (const [name, outcome] of Object.entries(outcomes)) {
+    if (!outcome.ok && outcome.code.startsWith('UNEXPECTED'))
+      violations.push(`${name}: an untyped failure: ${outcome.code}`);
+  }
+  violations.push(...custodyViolations(s.world, 'race: '));
+  const kindsOf = (n: number) =>
+    s.world
+      .all('transport_custody_events')
+      .filter((e) => e.student_id === learnerId(n))
+      .map((e) => e.kind)
+      .sort();
+  return { violations, outcomes, kinds: [kindsOf(1), kindsOf(2)] };
 }
 
 /**
@@ -1008,6 +1182,35 @@ describe('BPA-TRANSPORT D5', () => {
         .filter((e) => e.kind === 'alighted'),
     ).toHaveLength(1);
 
+    // The interleaving the single-threaded scenarios above cannot show: a verified
+    // release and an uncertain report racing for one boarded learner (in either
+    // order). One custody change each; the uncertain report is never buried
+    // under a release and a release never lands over an uncertain handover.
+    const raced = await crossKindRaces();
+    expect(raced.violations).toEqual([]);
+    expect(raced.kinds).toEqual([
+      ['alighted', 'boarded'],
+      ['boarded', 'uncertain'],
+    ]);
+    const { r1, u1, u2, r2 } = raced.outcomes;
+    // Learner 1: the release won and the late uncertain report is simply told
+    // the one recorded transition (no second custody change, no 500).
+    expect(r1.value).toMatchObject({ duplicate: false, state: 'alighted' });
+    expect(u1.value).toMatchObject({ duplicate: true, state: 'alighted' });
+    // Learner 2: the uncertain handover won and stays open for a human; the
+    // late release is refused exactly as if it had arrived second in time.
+    expect(u2.value).toMatchObject({ duplicate: false, state: 'uncertain' });
+    expect(r2).toMatchObject({
+      ok: false,
+      code: 'TRANSPORT.HANDOVER.UNCERTAIN_OPEN',
+    });
+    // Control: without the database serialising the two writers the same race
+    // buries the uncertain report - this scenario really detects that failure.
+    const unserialised = await crossKindRaces(false);
+    expect(unserialised.violations.join(' ')).toContain(
+      'released although a handover is uncertain',
+    );
+
     // Mutants must be caught: (1) the boarded flag alone authorizes release,
     // (2) a phone number authorizes, (3) a retry clears an uncertain handover.
     const authorizeOnBoarded = (input: Row) =>
@@ -1023,10 +1226,8 @@ describe('BPA-TRANSPORT D5', () => {
         ? { outcome: 'alight', custodyChange: true }
         : real('evaluateAlighting')(input);
     for (const mutant of [authorizeOnBoarded, authorizeOnPhone, retryClears]) {
-      const broken = await withMutant(
-        'evaluateAlighting',
-        mutant,
-        custodyAdversaries,
+      const broken = await withMutant('evaluateAlighting', mutant, () =>
+        custodyAdversaries({ triggers: false }),
       );
       expect(broken.violations.length).toBeGreaterThan(0);
     }
@@ -1187,6 +1388,197 @@ describe('BPA-TRANSPORT D5', () => {
     ).toBe(true);
     expect(g.world.all('transport_trip_assignments')).toHaveLength(0);
     expect((await asParent({}, 5)).ok).toBe(true);
+    // The guardian's authority is judged by the ONE window rule: revoked, lapsed
+    // and not-yet-valid authorities grant nothing, however much history precedes.
+    const windowed = async (override: Row) => {
+      const w = seedWorld({ capacity: 10, learners: 0 });
+      w.world.insert('students', {
+        id: 'child',
+        tenant_id: TENANT,
+        organization_id: ORG,
+        deleted_at: null,
+      });
+      w.world.insert('guardians', {
+        id: 'guardian-row',
+        tenant_id: TENANT,
+        user_id: 'u-parent',
+      });
+      w.world.all('tenant_settings')[0].settings.guardian_assignment_enabled =
+        true;
+      w.world.insert('student_guardians', {
+        tenant_id: TENANT,
+        student_id: 'child',
+        guardian_id: 'guardian-row',
+      });
+      for (let n = 0; n < 60; n += 1)
+        w.world.insert('transport_handover_authorities', {
+          tenant_id: TENANT,
+          organization_id: ORG,
+          student_id: 'child',
+          recipient_ref: 'guardian-row',
+          valid_from: new Date(PAST.getTime() - (n + 2) * 86_400_000),
+          valid_to: PAST,
+          revoked_at: null,
+        });
+      w.world.insert('transport_handover_authorities', {
+        tenant_id: TENANT,
+        organization_id: ORG,
+        student_id: 'child',
+        recipient_ref: 'guardian-row',
+        valid_from: PAST,
+        valid_to: FUTURE,
+        revoked_at: null,
+        ...override,
+      });
+      const outcome = await attempt(() =>
+        w.assignments.assignLearnerToTrip(
+          {
+            tenantId: TENANT,
+            tripId: TRIP,
+            studentId: 'child',
+            consentRef: 'consent',
+            intentId: 'window',
+          },
+          'u-parent',
+        ),
+      );
+      return { outcome, seats: w.world.all('transport_trip_assignments') };
+    };
+    for (const [label, override] of [
+      ['revoked', { revoked_at: new Date() }],
+      [
+        'lapsed',
+        { valid_from: new Date(PAST.getTime() - 9e8), valid_to: PAST },
+      ],
+      [
+        'future-dated',
+        { valid_from: FUTURE, valid_to: new Date(FUTURE.getTime() + 9e8) },
+      ],
+    ] as Array<[string, Row]>) {
+      const refused = await windowed(override);
+      expect([label, (refused.outcome as any).code]).toEqual([
+        label,
+        'TRANSPORT.CONSENT.REQUIRED',
+      ]);
+      expect(refused.seats).toHaveLength(0);
+    }
+    // ... and a CURRENT authority behind sixty lapsed ones is still found.
+    const current = await windowed({});
+    expect(current.outcome.ok).toBe(true);
+    expect(current.seats).toHaveLength(1);
+
+    // A replay is answered only AFTER authorization (FR-004): a guardian with no
+    // custody who names a learner that already holds a seat - even under that
+    // seat's own intent id - is refused and never shown the assignment.
+    const probeAlreadyAssigned = async () => {
+      const p = seedWorld({ capacity: 10, learners: 1 });
+      p.world.insert('guardians', {
+        id: 'guardian-row',
+        tenant_id: TENANT,
+        user_id: 'u-parent',
+      });
+      p.world.all('tenant_settings')[0].settings.guardian_assignment_enabled =
+        true;
+      return attempt(() =>
+        p.assignments.assignLearnerToTrip(
+          {
+            tenantId: TENANT,
+            tripId: TRIP,
+            studentId: learnerId(1),
+            consentRef: 'consent',
+            intentId: 'seed-intent-1',
+          },
+          'u-parent',
+        ),
+      );
+    };
+    const probed = await probeAlreadyAssigned();
+    expect(probed).toMatchObject({
+      ok: false,
+      code: 'TRANSPORT.CONSENT.REQUIRED',
+    });
+    expect(JSON.stringify((probed as any).error.getResponse())).not.toContain(
+      'transport_trip_assignments-',
+    );
+    // Mutant: answering the replay BEFORE the guardian is authorized leaks it.
+    const replayFirst = (input: Row) =>
+      input.alreadyAssigned
+        ? { outcome: 'already_assigned' }
+        : real('evaluateAssignment')(input);
+    expect(
+      (
+        await withMutant(
+          'evaluateAssignment',
+          replayFirst,
+          probeAlreadyAssigned,
+        )
+      ).ok,
+    ).toBe(true);
+
+    // A learner who withdraws keeps no seat: the cascade ends it (history is
+    // retained), capacity is regained and the manifest lists only live learners.
+    const w = seedWorld({ capacity: 3, learners: 3 });
+    w.world.insert('students', {
+      id: 'waiting',
+      tenant_id: TENANT,
+      organization_id: ORG,
+      deleted_at: null,
+    });
+    const seatFor = (student: string, n: number) =>
+      attempt(() =>
+        w.assignments.assignLearnerToTrip(
+          {
+            tenantId: TENANT,
+            tripId: TRIP,
+            studentId: student,
+            consentRef: 'c',
+            intentId: `waiting-${n}`,
+          },
+          'u-officer',
+        ),
+      );
+    expect(await seatFor('waiting', 1)).toMatchObject({
+      ok: false,
+      code: 'TRANSPORT.CAPACITY.EXCEEDED',
+    });
+    w.world.all('students').find((r) => r.id === learnerId(1))!.deleted_at =
+      new Date();
+    expect(
+      await endLearnerTripAssignments(
+        w.world.prisma,
+        TENANT,
+        learnerId(1),
+        new Date(),
+      ),
+    ).toBe(1);
+    expect((await seatFor('waiting', 2)).ok).toBe(true);
+    const retained = w.world
+      .all('transport_trip_assignments')
+      .find((a) => a.student_id === learnerId(1))!;
+    expect(retained).toMatchObject({ status: 'ended' });
+    expect(retained.ended_at).toBeInstanceOf(Date);
+    const roster = await w.trips.getManifest('u-officer', TRIP);
+    expect(roster.learners.map((l: Row) => l.studentId).sort()).toEqual(
+      [learnerId(2), learnerId(3), 'waiting'].sort(),
+    );
+
+    // An officer ends a seat on purpose and can seat the learner again.
+    const second = w.world
+      .all('transport_trip_assignments')
+      .find((a) => a.student_id === learnerId(2))!;
+    expect(
+      await w.assignments.endTripAssignment(second.id, TENANT, 'u-officer'),
+    ).toMatchObject({ ended: true, assignment: { status: 'ended' } });
+    expect((await seatFor(learnerId(2), 3)) as any).toMatchObject({
+      ok: true,
+      value: { replayed: false },
+    });
+    expect(
+      w.world
+        .all('transport_trip_assignments')
+        .filter((a) => a.student_id === learnerId(2)),
+    ).toHaveLength(1);
+
     // Other tenants, other schools and unknown trips reveal nothing.
     const foreign = await attempt(() =>
       g.assignments.assignLearnerToTrip(
@@ -1427,6 +1819,109 @@ describe('BPA-TRANSPORT D5', () => {
       return violations;
     };
     expect(await scenario()).toEqual([]);
+
+    // A seat cannot be ended while the learner is on board, and an ended seat
+    // can no longer board anyone: the current assignment holds for the whole
+    // custody window (FR-007).
+    const e = seedWorld({ learners: 2 });
+    const seatOf = (n: number) =>
+      e.world
+        .all('transport_trip_assignments')
+        .find((a) => a.student_id === learnerId(n))!;
+    await board(e, learnerId(1), 'end-b1');
+    const onBoard = await attempt(() =>
+      e.assignments.endTripAssignment(seatOf(1).id, TENANT, 'u-officer'),
+    );
+    expect(onBoard).toMatchObject({
+      ok: false,
+      code: 'TRANSPORT.CUSTODY.OPEN',
+    });
+    expect(seatOf(1).status).toBe('assigned');
+    await alight(e, learnerId(1), 'end-a1', {
+      recipient_ref: 'guardian-1',
+      verification_ref: 'id',
+    });
+    expect(
+      (
+        await attempt(() =>
+          e.assignments.endTripAssignment(seatOf(1).id, TENANT, 'u-officer'),
+        )
+      ).ok,
+    ).toBe(true);
+    await e.assignments.endTripAssignment(seatOf(2).id, TENANT, 'u-officer');
+    expect(await board(e, learnerId(2), 'end-b2')).toMatchObject({
+      ok: false,
+      code: 'TRANSPORT.TRIP.WRONG',
+    });
+    expect(custodyViolations(e.world)).toEqual([]);
+
+    // A client uuid another tenant already used neither collides nor answers
+    // differently: both tenants record the same event id independently.
+    const t = seedWorld({ learners: 1 });
+    t.world.tables.profiles.push({ id: 'u-t2', tenant_id: 'tenant-2' });
+    t.world.insert('user_roles', {
+      user_id: 'u-t2',
+      tenant_id: 'tenant-2',
+      role: 'transport_officer',
+      organization_id: 'org-9',
+    });
+    t.world.insert('transport_vehicles', {
+      id: 'veh-t2',
+      tenant_id: 'tenant-2',
+      organization_id: 'org-9',
+      capacity: 30,
+    });
+    t.world.insert('transport_trips', {
+      id: 'trip-t2',
+      tenant_id: 'tenant-2',
+      vehicle_id: 'veh-t2',
+      route_id: null,
+      route_version_id: 'rv-t2',
+      trip_date: new Date('2026-10-12'),
+    });
+    t.world.insert('students', {
+      id: 'learner-t2',
+      tenant_id: 'tenant-2',
+      organization_id: 'org-9',
+      deleted_at: null,
+    });
+    t.world.insert('transport_trip_assignments', {
+      tenant_id: 'tenant-2',
+      organization_id: 'org-9',
+      trip_id: 'trip-t2',
+      student_id: 'learner-t2',
+      status: 'assigned',
+      intent_id: 'i-t2',
+      consent_ref: 'c',
+    });
+    t.world.insert('transport_handover_authorities', {
+      tenant_id: 'tenant-2',
+      organization_id: 'org-9',
+      student_id: 'learner-t2',
+      recipient_ref: 'g-t2',
+      valid_from: PAST,
+      valid_to: FUTURE,
+      revoked_at: null,
+    });
+    const mine = await board(t, learnerId(1), 'shared-uuid');
+    const theirs = await board(
+      t,
+      'learner-t2',
+      'shared-uuid',
+      'u-t2',
+      'trip-t2',
+    );
+    expect(mine.ok && theirs.ok).toBe(true);
+    expect(
+      t.world
+        .all('transport_custody_events')
+        .filter((ev) => ev.id === 'shared-uuid')
+        .map((ev) => ev.tenant_id)
+        .sort(),
+    ).toEqual(['tenant-1', 'tenant-2']);
+    expect(JSON.stringify((mine as any).value)).not.toContain('tenant-2');
+    expect(JSON.stringify((theirs as any).value)).not.toContain(learnerId(1));
+
     // A revoked-permission check that ignores revocation must be caught.
     const ignoresRevocation = (input: Row) =>
       real('evaluateAlighting')({
@@ -1738,6 +2233,19 @@ describe('BPA-TRANSPORT D5', () => {
       );
       if (enrol.ok || (enrol as any).code === undefined)
         violations.push('a rider was enrolled on a draft route');
+      // The legacy route assignment is a draft's other door: shut as well.
+      const legacy = await attempt(() =>
+        s.assignments.assignStudentToRoute(
+          { studentId: learnerId(1), routeId: 'route-1', tenantId: TENANT },
+          'u-admin',
+        ),
+      );
+      if (legacy.ok || (legacy as any).code !== 'TRANSPORT.ROUTE.NOT_PUBLISHED')
+        violations.push(
+          `a rider was enrolled on a draft route through the legacy assignment (${legacy.ok ? 'seated' : (legacy as any).code})`,
+        );
+      if (s.world.all('transport_assignments').length > 0)
+        violations.push('the legacy assignment wrote a rider on a draft');
       // Mixed versions: publish v1, schedule trip A, revise, publish v2, schedule trip B.
       const v1: any = await s.routes.publishRoute(
         'route-1',
@@ -1745,6 +2253,17 @@ describe('BPA-TRANSPORT D5', () => {
         'intent-1',
         'u-officer',
       );
+      // Once a version is published the same legacy enrolment is admitted.
+      const published = await attempt(() =>
+        s.assignments.assignStudentToRoute(
+          { studentId: learnerId(1), routeId: 'route-1', tenantId: TENANT },
+          'u-admin',
+        ),
+      );
+      if (!published.ok)
+        violations.push(
+          `a published route refused the legacy assignment (${(published as any).code})`,
+        );
       const tripCreate = async (day: string) => {
         const created: Row[] = [];
         const tx: any = {

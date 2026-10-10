@@ -16,6 +16,7 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
@@ -24,6 +25,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AssignStudentDto } from './dto/transport.dto';
+import { EndTripAssignmentResponseDto } from './dto/transport-trips.dto';
 import {
   TRANSPORT_OPERATION_ROLES,
   TRANSPORT_STATS_ROLES,
@@ -64,6 +66,27 @@ export class TransportStudentAssignmentsController {
     return this.transportService.assignStudentToRoute(
       { ...data, routeId: data.routeId as string, tenantId },
       actor,
+    );
+  }
+
+  @Post('trip-assignments/:id/end')
+  @Roles(...TRANSPORT_OPERATION_ROLES)
+  @Throttle({ long: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({
+    summary: "End a learner's seat on a trip",
+    description:
+      'Idempotent. Refused with 409 while the learner is on board: custody must first be handed over or resolved.',
+  })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiOkResponse({ type: EndTripAssignmentResponseDto })
+  endTripAssignment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
+    return this.transportService.endTripAssignment(
+      id,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
     );
   }
 

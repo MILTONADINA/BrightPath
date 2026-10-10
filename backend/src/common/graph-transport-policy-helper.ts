@@ -19,7 +19,18 @@
 
 // --------------------------------------------------------------- vocabulary
 
-/** Working capability labels (RBAC.md has no dotted vocabulary yet). */
+/**
+ * Working capability labels (RBAC.md has no dotted vocabulary yet).
+ *
+ * STAND-IN: no service or guard consumes these labels. Until ADR-007 admits an
+ * operation catalogue the capabilities are enforced by ROLE SETS in
+ * transport.helper.ts - TRANSPORT_OFFICER_ROLES (manage vehicles, publish
+ * routes, assign, end a seat, resolve a handover, escalate an incident) and
+ * TRANSPORT_OPERATOR_ROLES (board, alight, record an incident; officers plus
+ * drivers). Board and alight therefore share one role set; the independence
+ * the Data Ownership table asks for exists today only where it matters most:
+ * resolve and escalate need an officer who is NOT the recorder (O-38-6).
+ */
 export const TRANSPORT_CAPABILITIES = [
   'transport.vehicle.manage',
   'transport.route.publish',
@@ -43,7 +54,8 @@ export type TransportRefusalReason =
   | 'handover_uncertain_open'
   | 'handover_not_open'
   | 'actor_not_authorized'
-  | 'route_not_published';
+  | 'route_not_published'
+  | 'custody_open';
 
 export interface TransportRefusalDescriptor {
   readonly status: 403 | 404 | 409;
@@ -115,6 +127,11 @@ export const TRANSPORT_REFUSALS: Readonly<
     409,
     'TRANSPORT.ROUTE.NOT_PUBLISHED',
     'TRANSPORT_ROUTE_NOT_PUBLISHED',
+  ),
+  custody_open: refusal(
+    409,
+    'TRANSPORT.CUSTODY.OPEN',
+    'TRANSPORT_CUSTODY_OPEN',
   ),
 };
 
@@ -313,9 +330,13 @@ export type AssignmentVerdict =
 
 /**
  * FR-003/FR-004: eligibility facts are resolved by the caller from scoped
- * queries; this decides authority, consent, route, vehicle and capacity in
- * that order. A guardian needs the school-enabled path, verified custody and a
- * consent reference; an officer needs the recorded consent reference too.
+ * queries; this decides authority, consent, replay, route, vehicle and
+ * capacity in that order. A guardian needs the school-enabled path, verified
+ * custody and a consent reference; an officer needs the recorded consent
+ * reference too. A replay (`alreadyAssigned`) is answered only AFTER the
+ * caller is authorized, so a guardian without custody who names an assigned
+ * learner is refused exactly like one who names an unassigned learner - the
+ * answer never reveals that the learner holds a seat.
  */
 export function evaluateAssignment(input: AssignmentInput): AssignmentVerdict {
   const refuse = (reason: TransportRefusalReason): AssignmentVerdict => ({
@@ -323,13 +344,13 @@ export function evaluateAssignment(input: AssignmentInput): AssignmentVerdict {
     reason,
   });
   if (input.actor.kind === 'other') return refuse('actor_not_authorized');
-  if (input.alreadyAssigned) return { outcome: 'already_assigned' };
   const guardianAuthorized =
     input.actor.kind !== 'guardian' ||
     (input.actor.pathEnabled && input.actor.custodyVerified);
   if (!guardianAuthorized || !hasText(input.consentRef)) {
     return refuse('consent_required');
   }
+  if (input.alreadyAssigned) return { outcome: 'already_assigned' };
   if (!input.routePublished) return refuse('route_not_published');
   if (!input.vehicleRecords.assignable) {
     return refuse('vehicle_records_incomplete');
@@ -358,6 +379,28 @@ export function projectAssignmentView(row: {
   };
 }
 
+export type AssignmentEndVerdict =
+  | { outcome: 'end' }
+  | { outcome: 'already_ended' }
+  | { outcome: 'refused'; reason: 'custody_open' };
+
+/**
+ * An officer ends a learner's seat on a trip. The end is idempotent (an
+ * assignment that is not `assigned` is already ended) and is refused while the
+ * learner is on board: custody must first be handed over or resolved, so the
+ * "current assignment" FR-007 requires holds for the whole custody window.
+ */
+export function evaluateAssignmentEnd(input: {
+  status: string;
+  state: CustodyState;
+}): AssignmentEndVerdict {
+  if (input.status !== 'assigned') return { outcome: 'already_ended' };
+  if (input.state === 'boarded' || input.state === 'uncertain') {
+    return { outcome: 'refused', reason: 'custody_open' };
+  }
+  return { outcome: 'end' };
+}
+
 // ------------------------------------------------------------------ custody
 
 export type CustodyEventKind =
@@ -369,6 +412,12 @@ export type CustodyState =
  * FR-005: custody state is derived from the append-only events plus the
  * assignment. An assignment alone is `assigned`, never `boarded`; an
  * `uncertain` event stays `uncertain` until a resolution event exists.
+ *
+ * Fail-conservative (FR-002): an unresolved `uncertain` event wins over a
+ * release. The database serialises custody writes per learner and trip, so a
+ * release and an uncertain report can no longer both commit; should the two
+ * ever coexist anyway, the learner must stay visible as uncertain for a named
+ * human rather than read as safely handed over.
  */
 export function deriveCustodyState(input: {
   assigned: boolean;
@@ -376,8 +425,8 @@ export function deriveCustodyState(input: {
 }): CustodyState {
   const has = (kind: CustodyEventKind) =>
     input.events.some((event) => event.kind === kind);
+  if (has('uncertain') && !has('uncertain_resolved')) return 'uncertain';
   if (has('alighted') || has('uncertain_resolved')) return 'alighted';
-  if (has('uncertain')) return 'uncertain';
   if (has('boarded')) return 'boarded';
   return input.assigned ? 'assigned' : 'unassigned';
 }

@@ -553,4 +553,120 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       }),
     ).rejects.toBeInstanceOf(ConflictException);
   });
+
+  // ---- converge: a lost race never dereferences a winner that is not there --
+  const unique = () =>
+    new Prisma.PrismaClientKnownRequestError('unique', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
+  const stored = (n: number, extra: Row = {}) => ({
+    id: uid(n),
+    tenant_id: TENANT,
+    organization_id: ORG,
+    trip_id: TRIP,
+    kind: 'delay',
+    location_present: false,
+    stop_label: null,
+    escalation_state: 'none',
+    recorded_by: 'u-driver',
+    captured_at: new Date(at),
+    ...extra,
+  });
+
+  it('settles a concurrent escalation under ANOTHER intent id on the escalation that won (one per incident)', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.incidents.push(stored(33));
+    db.transport_incident_escalations.create.mockImplementationOnce(
+      async () => {
+        db.escalations.push({
+          id: 'esc-first',
+          tenant_id: TENANT,
+          organization_id: ORG,
+          incident_id: uid(33),
+          authority_class: 'emergency_services',
+          escalated_at: new Date(),
+          intent_id: uid(90),
+        });
+        throw unique();
+      },
+    );
+    const result = await service.escalate('u-officer', uid(33), {
+      intent_id: uid(91),
+      authority_class: 'school_leadership',
+      reason: 'second thoughts',
+    });
+    expect(result).toMatchObject({
+      duplicate: true,
+      outboundContact: 'never',
+      escalation: { id: 'esc-first', authorityClass: 'emergency_services' },
+    });
+    // The winner is found by the incident OR the intent, both tenant-scoped.
+    expect(
+      db.transport_incident_escalations.findFirst.mock.calls.map(
+        (call: any) => call[0].where,
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        { tenant_id: TENANT, intent_id: uid(91) },
+        { tenant_id: TENANT, incident_id: uid(33) },
+      ]),
+    );
+  });
+
+  it('answers an escalation that lost to nothing we can find as an intent conflict, never a TypeError', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.incidents.push(stored(34));
+    db.transport_incident_escalations.create.mockRejectedValueOnce(unique());
+    const refused: any = await service
+      .escalate('u-officer', uid(34), {
+        intent_id: uid(92),
+        authority_class: 'school_leadership',
+        reason: 'r',
+      })
+      .catch((e) => e);
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(refused.getResponse()).toMatchObject({
+      code: 'TRANSPORT.INTENT.CONFLICT',
+    });
+  });
+
+  it('answers a report whose id was taken by a request we cannot find as an intent conflict, never a TypeError', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.transport_incidents.create.mockRejectedValueOnce(unique());
+    const refused: any = await service
+      .record('u-driver', {
+        id: uid(35),
+        trip_id: TRIP,
+        kind: 'delay',
+        captured_at: at,
+      } as any)
+      .catch((e) => e);
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(refused.getResponse()).toMatchObject({
+      code: 'TRANSPORT.INTENT.CONFLICT',
+    });
+  });
+
+  it("a lost race for a report id that another trip already used is an intent conflict, not that trip's report", async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.transport_incidents.create.mockImplementationOnce(async () => {
+      db.incidents.push(stored(36, { trip_id: uid(999) }));
+      throw unique();
+    });
+    const refused: any = await service
+      .record('u-driver', {
+        id: uid(36),
+        trip_id: TRIP,
+        kind: 'delay',
+        captured_at: at,
+      } as any)
+      .catch((e) => e);
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(JSON.stringify(refused.getResponse())).not.toContain(uid(999));
+  });
 });

@@ -47,6 +47,7 @@ export class TransportFacadeHelper {
 
   assignStudentToRoute(data: { studentId: string; routeId: string; stopId?: string; tenantId: string }, actor: string) { return this.assignments.assignStudentToRoute(data, actor); } // prettier-ignore
   assignLearnerToTrip(data: AssignLearnerInput, actor: string) { return this.assignments.assignLearnerToTrip(data, actor); } // prettier-ignore
+  endTripAssignment(id: string, tenant: string, actor: string) { return this.assignments.endTripAssignment(id, tenant, actor); } // prettier-ignore
   removeStudentFromRoute(id: string, tenant: string, actor: string) { return this.assignments.removeStudentFromRoute(id, tenant, actor); } // prettier-ignore
   findStudentAssignments(tenant: string, filters?: { routeId?: string; studentId?: string; active?: boolean }, actor?: string) { return this.assignments.findStudentAssignments(tenant, filters, actor); } // prettier-ignore
   assignDriverToVehicle(data: { driverId: string; vehicleId: string; tenantId: string }, actor: string) { return this.assignments.assignDriverToVehicle(data, actor); } // prettier-ignore

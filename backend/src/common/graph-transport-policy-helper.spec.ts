@@ -9,6 +9,7 @@ import {
   deriveCustodyState,
   evaluateAlighting,
   evaluateAssignment,
+  evaluateAssignmentEnd,
   evaluateCapacity,
   evaluateHandoverResolution,
   evaluateIncidentEscalation,
@@ -141,6 +142,25 @@ describe('BPA-TRANSPORT D2', () => {
         events: [{ kind: 'boarded' }, { kind: 'uncertain' }],
       }),
     ).toBe('uncertain');
+
+    // Fail-conservative: should a release and an uncertain report ever coexist
+    // (two devices that synced at the same moment), the unresolved uncertain
+    // handover wins - it can neither be read as safely handed over nor dropped
+    // out of the uncertain count - and only a resolution clears it.
+    const coexisting = [
+      { kind: 'boarded' as const },
+      { kind: 'alighted' as const },
+      { kind: 'uncertain' as const },
+    ];
+    expect(deriveCustodyState({ assigned: true, events: coexisting })).toBe(
+      'uncertain',
+    );
+    expect(
+      deriveCustodyState({
+        assigned: true,
+        events: [...coexisting, { kind: 'uncertain_resolved' as const }],
+      }),
+    ).toBe('alighted');
   });
 
   it('BP-TRANSPORT-ASSIGN-AC-001: competing assignments respect capacity; guardian needs custody and consent', () => {
@@ -195,6 +215,79 @@ describe('BPA-TRANSPORT D2', () => {
       seatsRemaining: 26,
     });
     expect(TRANSPORT_REFUSALS.consent_required.status).toBe(403);
+
+    // A replay is answered only AFTER authorization: a guardian without
+    // custody, without consent, or while the path is disabled who names a
+    // learner that already holds a seat is refused exactly as for any other
+    // learner, and never receives the assignment back (FR-004).
+    const guardianReplay = (
+      pathEnabled: boolean,
+      custodyVerified: boolean,
+      consentRef: string | null,
+    ) =>
+      evaluateAssignment({
+        ...base,
+        actor: { kind: 'guardian', pathEnabled, custodyVerified },
+        consentRef,
+        alreadyAssigned: true,
+        capacity: { capacity: 30, seatsInUse: 3 },
+      });
+    for (const unauthorized of [
+      guardianReplay(true, false, 'consent-1'),
+      guardianReplay(false, true, 'consent-1'),
+      guardianReplay(true, true, null),
+      guardianReplay(false, false, null),
+    ]) {
+      expect(unauthorized).toEqual({
+        outcome: 'refused',
+        reason: 'consent_required',
+      });
+    }
+    expect(guardianReplay(true, true, 'consent-1')).toEqual({
+      outcome: 'already_assigned',
+    });
+    expect(
+      evaluateAssignment({
+        ...base,
+        actor: { kind: 'other' },
+        alreadyAssigned: true,
+        capacity: { capacity: 30, seatsInUse: 3 },
+      }),
+    ).toEqual({ outcome: 'refused', reason: 'actor_not_authorized' });
+    expect(
+      evaluateAssignment({
+        ...base,
+        alreadyAssigned: true,
+        consentRef: null,
+        capacity: { capacity: 30, seatsInUse: 3 },
+      }),
+    ).toEqual({ outcome: 'refused', reason: 'consent_required' });
+
+    // Ending a seat is idempotent and is refused while the learner is on board,
+    // so the current assignment FR-007 requires holds for the whole custody
+    // window; a learner who never boarded or has been handed over can be ended.
+    expect(
+      evaluateAssignmentEnd({ status: 'assigned', state: 'assigned' }),
+    ).toEqual({ outcome: 'end' });
+    expect(
+      evaluateAssignmentEnd({ status: 'assigned', state: 'alighted' }),
+    ).toEqual({ outcome: 'end' });
+    for (const state of ['boarded', 'uncertain'] as const) {
+      expect(evaluateAssignmentEnd({ status: 'assigned', state })).toEqual({
+        outcome: 'refused',
+        reason: 'custody_open',
+      });
+    }
+    for (const status of ['ended', 'cancelled']) {
+      expect(evaluateAssignmentEnd({ status, state: 'boarded' })).toEqual({
+        outcome: 'already_ended',
+      });
+    }
+    expect(TRANSPORT_REFUSALS.custody_open).toEqual({
+      status: 409,
+      code: 'TRANSPORT.CUSTODY.OPEN',
+      workingLabel: 'TRANSPORT_CUSTODY_OPEN',
+    });
 
     // An officer needs the recorded consent reference too; other actors nothing.
     expect(
@@ -810,6 +903,13 @@ describe('graph-transport-policy-helper (policy detail)', () => {
     expect(state(true, 'boarded', 'uncertain', 'uncertain_resolved')).toBe(
       'alighted',
     );
+    // An unresolved uncertain report dominates a release in every event order.
+    expect(state(true, 'boarded', 'alighted', 'uncertain')).toBe('uncertain');
+    expect(state(true, 'boarded', 'uncertain', 'alighted')).toBe('uncertain');
+    expect(state(true, 'uncertain', 'alighted', 'boarded')).toBe('uncertain');
+    expect(
+      state(true, 'boarded', 'alighted', 'uncertain', 'uncertain_resolved'),
+    ).toBe('alighted');
   });
 
   it('applies the authority window and revocation exactly', () => {

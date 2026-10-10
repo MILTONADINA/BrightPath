@@ -640,4 +640,45 @@ describe('BPA-TRANSPORT D3', () => {
       'role',
     );
   });
+
+  it("counts the vehicle's own insurance and service dates as valid through their whole day", async () => {
+    jest.useFakeTimers();
+    try {
+      const db = makeDb();
+      db.settings.value = policyOf('insurance', 'service');
+      sync(db, [evidence('capacity')]);
+      Object.assign(db.vehicle, {
+        insurance_policy: 'POL-7',
+        insurance_expiry: new Date('2026-10-12T00:00:00.000Z'),
+        last_service_date: new Date('2026-09-01T00:00:00.000Z'),
+        next_service_due: new Date('2026-10-12T00:00:00.000Z'),
+      });
+      const fleet = fleetFor(db);
+      // A @db.Date value is midnight UTC of its day; the record stays current
+      // until that day is over, so an officer is not blocked on the expiry day.
+      jest.setSystemTime(new Date('2026-10-12T23:59:59.000Z'));
+      expect(
+        await fleet.getVehicleRecords('veh-1', TENANT, 'u-admin'),
+      ).toMatchObject({
+        status: 'records_complete',
+        blockers: [],
+      });
+      jest.setSystemTime(new Date('2026-10-13T00:00:00.000Z'));
+      const next: any = await fleet.getVehicleRecords(
+        'veh-1',
+        TENANT,
+        'u-admin',
+      );
+      expect(next.status).toBe('records_incomplete');
+      expect(next.blockers).toEqual(
+        expect.arrayContaining([
+          { code: 'evidence_expired', kind: 'insurance' },
+          { code: 'evidence_expired', kind: 'service' },
+        ]),
+      );
+      expect(next.label).toBe('records incomplete');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

@@ -1,7 +1,6 @@
 import {
   Injectable,
   NotFoundException,
-  BadRequestException,
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -11,13 +10,20 @@ import {
   assertDriverInTenant,
 } from './transport-tenant-guards';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
-import { createTripWithLockedVehicle } from './transport-trip-create-helper';
+import {
+  assertTripStatusChangeAllowed,
+  createTripWithLockedVehicle,
+} from './transport-trip-create-helper';
 import {
   TRANSPORT_OPERATION_ROLES,
   authorizedTransportVehicleIds,
 } from './transport-read-organization-scope.helper';
 import { assertTransportTripOrganizations } from './transport-operation-scope.helper';
-import { TransportCustodyOperations } from './transport.helper';
+import {
+  TRANSPORT_TRIPS_UNAPPLIED_OMIT,
+  TransportCustodyOperations,
+  assertTripRouteUnpinned,
+} from './transport.helper';
 
 /**
  * Transport trips (portal TransportTrip). Tenant is resolved from the caller's
@@ -52,6 +58,7 @@ export class TransportTripsService extends TransportCustodyOperations {
     );
     return this.prisma.transport_trips.findMany({
       where: { tenant_id: tenantId, vehicle_id: { in: vehicleIds } },
+      omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
       orderBy: { trip_date: 'desc' },
       take: Math.min(limit, TransportTripsService.MAX_TAKE),
     });
@@ -66,10 +73,8 @@ export class TransportTripsService extends TransportCustodyOperations {
       userId,
       TRANSPORT_OPERATION_ROLES,
     );
-    // "Today" must be the TENANT-LOCAL calendar day, not server-UTC — on Vercel
-    // the backend runs UTC, so getDate() would return yesterday's/tomorrow's
-    // trips for a non-UTC tenant near midnight. trip_date is @db.Date (stored as
-    // midnight-UTC of the date), so match [localDate, localDate+1) in UTC.
+    // "Today" is the TENANT-LOCAL day, not server-UTC (Vercel runs UTC).
+    // trip_date is @db.Date (midnight-UTC of the date): match [day, day+1).
     const localDate = await resolveTenantLocalDate(this.prisma, tenantId); // YYYY-MM-DD
     const start = new Date(localDate);
     const end = new Date(start);
@@ -80,6 +85,7 @@ export class TransportTripsService extends TransportCustodyOperations {
         vehicle_id: { in: vehicleIds },
         trip_date: { gte: start, lt: end },
       },
+      omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
       orderBy: { departure_time: 'asc' },
       take: TransportTripsService.MAX_TAKE,
     });
@@ -98,6 +104,7 @@ export class TransportTripsService extends TransportCustodyOperations {
     const row = tenantId
       ? await this.prisma.transport_trips.findFirst({
           where: { id, tenant_id: tenantId, vehicle_id: { in: vehicleIds } },
+          omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
         })
       : null;
     if (!row) throw new NotFoundException('Trip not found');
@@ -115,9 +122,8 @@ export class TransportTripsService extends TransportCustodyOperations {
       dto.route_id,
       dto.driver_id,
     );
-    // A caller-supplied route/driver must ALSO belong to the caller's tenant —
-    // the FK alone is satisfied by any real UUID, so without this a trip could
-    // be attached to another tenant's route/driver (cross-tenant integrity).
+    // The FK alone is satisfied by any real UUID: a route/driver must ALSO
+    // belong to the caller's tenant or a trip could cross tenants.
     if (dto.route_id)
       await assertRouteInTenant(this.prisma, dto.route_id, tenantId);
     if (dto.driver_id)
@@ -150,23 +156,15 @@ export class TransportTripsService extends TransportCustodyOperations {
       dto.route_id ?? existing.route_id,
       dto.driver_id ?? existing.driver_id,
     );
-    // R77: terminal state-machine guard (mirrors maintenance-requests). A bare
-    // `status: dto.status` write would let a completed/cancelled trip be flipped
-    // back to scheduled/in_progress, resurrecting a finished trip into live
-    // rosters/dashboards. Refuse a STATUS change off a terminal row; benign
-    // non-status field edits stay allowed.
-    if (
-      dto.status !== undefined &&
-      dto.status !== existing.status &&
-      (existing.status === 'completed' || existing.status === 'cancelled')
-    ) {
-      throw new BadRequestException(
-        `Trip is ${existing.status} and its status cannot be changed`,
-      );
-    }
-    // A repointed route/driver must belong to the caller's tenant too.
-    if (dto.route_id)
+    assertTripStatusChangeAllowed(existing.status, dto.status);
+    // A repointed route/driver must belong to the caller's tenant too, and a
+    // trip scheduled on a route version keeps its route (FR-012).
+    if (dto.route_id) {
       await assertRouteInTenant(this.prisma, dto.route_id, tenantId);
+      if (dto.route_id !== existing.route_id) {
+        await assertTripRouteUnpinned(this.prisma, tenantId, id);
+      }
+    }
     if (dto.driver_id)
       await assertDriverInTenant(this.prisma, dto.driver_id, tenantId);
     const changed = await this.prisma.transport_trips.updateMany({
@@ -195,6 +193,7 @@ export class TransportTripsService extends TransportCustodyOperations {
     }
     return this.prisma.transport_trips.findFirst({
       where: { id, tenant_id: tenantId, vehicle_id: existing.vehicle_id },
+      omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
     });
   }
 }

@@ -11,6 +11,7 @@ describe('TransportStudentAssignmentsController', () => {
   const mockTransportService = {
     assignStudentToRoute: jest.fn(),
     assignLearnerToTrip: jest.fn(),
+    endTripAssignment: jest.fn(),
     removeStudentFromRoute: jest.fn(),
     findStudentAssignments: jest.fn(),
     getTransportStats: jest.fn(),
@@ -148,6 +149,27 @@ describe('TransportStudentAssignmentsController', () => {
         'user-1',
       );
       expect(mockTransportService.assignStudentToRoute).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('endTripAssignment (BPA-TRANSPORT seat lifecycle)', () => {
+    it('ends the seat with the caller tenant and actor from the session', () => {
+      mockTransportService.endTripAssignment.mockReturnValue('ended');
+      expect(controller.endTripAssignment('seat-1', mockReq())).toBe('ended');
+      expect(mockTransportService.endTripAssignment).toHaveBeenCalledWith(
+        'seat-1',
+        'tenant-1',
+        'user-1',
+      );
+    });
+
+    it('never takes the tenant or actor from the client when the session is empty', () => {
+      controller.endTripAssignment('seat-1', {} as any);
+      expect(mockTransportService.endTripAssignment).toHaveBeenCalledWith(
+        'seat-1',
+        '',
+        '',
+      );
     });
   });
 });

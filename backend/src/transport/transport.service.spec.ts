@@ -1344,6 +1344,9 @@ describe('TransportService', () => {
         assign: jest
           .spyOn(TransportAssignmentsService.prototype, 'assignLearnerToTrip')
           .mockResolvedValue('assigned' as never),
+        end: jest
+          .spyOn(TransportAssignmentsService.prototype, 'endTripAssignment')
+          .mockResolvedValue('ended' as never),
       };
       try {
         const query = { limit: 10, before_version: 4 };
@@ -1366,6 +1369,9 @@ describe('TransportService', () => {
         await expect(
           service.assignLearnerToTrip(input, 'actor-1'),
         ).resolves.toBe('assigned');
+        await expect(
+          service.endTripAssignment('seat-1', 'tenant-1', 'actor-1'),
+        ).resolves.toBe('ended');
         expect(spies.records).toHaveBeenCalledWith(
           'veh-1',
           'tenant-1',
@@ -1384,6 +1390,7 @@ describe('TransportService', () => {
           'actor-1',
         );
         expect(spies.assign).toHaveBeenCalledWith(input, 'actor-1');
+        expect(spies.end).toHaveBeenCalledWith('seat-1', 'tenant-1', 'actor-1');
       } finally {
         Object.values(spies).forEach((spy) => spy.mockRestore());
       }

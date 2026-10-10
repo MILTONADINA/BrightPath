@@ -4,9 +4,12 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Logger,
   PayloadTooLargeException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { TransportTripsService } from './transport-trips.service';
+import { isTransitionRefusal } from './transport.helper';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -384,6 +387,131 @@ describe('TransportTripsService', () => {
       expect(data.updated_at).toBeInstanceOf(Date);
     });
   });
+
+  // INV-CONTRACT-008: the legacy trip API must keep working on a deployment
+  // that has not applied the transport migration yet, and must say so honestly
+  // (a 503 naming the migration) where a feature truly needs it.
+  describe('applied-schema boundary (legacy trip API)', () => {
+    const UNAPPLIED = { organization_id: true, route_version_id: true };
+    const missingTable = (name: string) =>
+      Object.assign(new Error(`relation "public.${name}" does not exist`), {
+        code: '42P01',
+      });
+
+    it('projects every legacy read around the columns the migration adds', async () => {
+      withTenant();
+      prisma.transport_trips.findMany.mockResolvedValue([]);
+      prisma.transport_trips.findFirst.mockResolvedValue({
+        id: 't1',
+        status: 'scheduled',
+      });
+      await service.list('u1');
+      await service.today('u1');
+      await service.findOne('u1', 't1');
+      await service.update('u1', 't1', { notes: 'n' });
+      for (const call of prisma.transport_trips.findMany.mock.calls) {
+        expect(call[0].omit).toEqual(UNAPPLIED);
+      }
+      for (const call of prisma.transport_trips.findFirst.mock.calls) {
+        expect(call[0].omit).toEqual(UNAPPLIED);
+      }
+      expect(prisma.transport_trips.findMany).toHaveBeenCalledTimes(2);
+      expect(prisma.transport_trips.findFirst).toHaveBeenCalledTimes(3);
+    });
+
+    it('creates a trip without writing a column the migration adds, and without a published route', async () => {
+      withTenant();
+      prisma.transport_trips.create.mockResolvedValue({ id: 'new' });
+      await service.create('u1', {
+        vehicle_id: 'v1',
+        route_id: 'r1',
+        trip_date: '2026-07-14',
+      });
+      const call = prisma.transport_trips.create.mock.calls[0][0];
+      // The school is derived from the vehicle by the migration's trigger.
+      expect(call.data).not.toHaveProperty('organization_id');
+      expect(call.data).not.toHaveProperty('route_version_id');
+      expect(call.omit).toEqual(UNAPPLIED);
+    });
+
+    it('pins the published route version a trip is scheduled on (and only then needs the migration)', async () => {
+      withTenant();
+      prisma.transport_route_versions.findFirst.mockResolvedValueOnce({
+        id: 'rv-9',
+        version: 3,
+      });
+      prisma.transport_trips.create.mockResolvedValue({ id: 'new' });
+      await service.create('u1', {
+        vehicle_id: 'v1',
+        route_id: 'r1',
+        trip_date: '2026-07-14',
+      });
+      const call = prisma.transport_trips.create.mock.calls[0][0];
+      expect(call.data.route_version_id).toBe('rv-9');
+      expect(call.omit).toEqual(UNAPPLIED);
+    });
+
+    it('answers a 503 naming the migration when a routed trip needs a table the deployment lacks', async () => {
+      withTenant();
+      prisma.transport_route_versions.findFirst.mockRejectedValueOnce(
+        missingTable('transport_route_versions'),
+      );
+      const unavailable: any = await service
+        .create('u1', {
+          vehicle_id: 'v1',
+          route_id: 'r1',
+          trip_date: '2026-07-14',
+        })
+        .catch((e) => e);
+      expect(unavailable).toBeInstanceOf(ServiceUnavailableException);
+      expect(unavailable.message).toContain('20261009003800_bpa_transport.sql');
+      expect(prisma.transport_trips.create).not.toHaveBeenCalled();
+      // A trip with no route never touches the migration at all.
+      prisma.transport_trips.create.mockResolvedValue({ id: 'plain' });
+      await expect(
+        service.create('u1', { vehicle_id: 'v1', trip_date: '2026-07-14' }),
+      ).resolves.toEqual({ id: 'plain' });
+    });
+
+    it('refuses to repoint a trip scheduled on a route version (typed 409), but not a re-sent route or an unpinned trip', async () => {
+      withTenant();
+      prisma.transport_trips.findFirst.mockImplementation(
+        async ({ select }: any) =>
+          select
+            ? { route_version_id: 'rv-1' }
+            : { id: 't1', status: 'scheduled', route_id: 'r1' },
+      );
+      prisma.transport_routes.findFirst.mockResolvedValue({
+        id: 'r2',
+        organization_id: 'org-1',
+      });
+      const refused: any = await service
+        .update('u1', 't1', { route_id: 'r2' })
+        .catch((e) => e);
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(refused.getResponse()).toMatchObject({
+        code: 'TRANSPORT.TRIP.ROUTE_VERSION_PINNED',
+      });
+      expect(prisma.transport_trips.updateMany).not.toHaveBeenCalled();
+      // The same route again is not a change, so the pin is not even read.
+      prisma.transport_trips.findFirst.mockClear();
+      await service.update('u1', 't1', { route_id: 'r1' });
+      expect(
+        prisma.transport_trips.findFirst.mock.calls.some(
+          (c: any) => c[0].select,
+        ),
+      ).toBe(false);
+      // A trip that was never pinned can still move to another route.
+      prisma.transport_trips.findFirst.mockImplementation(
+        async ({ select }: any) =>
+          select
+            ? { route_version_id: null }
+            : { id: 't1', status: 'scheduled', route_id: 'r1' },
+      );
+      await service.update('u1', 't1', { route_id: 'r2' });
+      expect(prisma.transport_trips.updateMany).toHaveBeenCalledTimes(2);
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -412,16 +540,36 @@ describe('BPA-TRANSPORT D3', () => {
     revoked_at: null,
     ...overrides,
   });
+  // The Prisma operators the transport queries use, evaluated for real so a
+  // dropped or mangled predicate (revocation, window, school) is DETECTED by
+  // the rows the double returns rather than hidden by an ignore-everything stub.
+  const time = (value: unknown) => (value as Date).getTime();
   const matches = (
     row: Record<string, unknown>,
     where: Record<string, unknown> = {},
-  ) =>
+  ): boolean =>
     Object.entries(where).every(([key, value]) => {
       if (value === undefined) return true;
-      if (value && typeof value === 'object' && 'in' in value) {
-        return (value as { in: unknown[] }).in.includes(row[key]);
+      if (key === 'OR') {
+        return (value as Array<Record<string, unknown>>).some((w) =>
+          matches(row, w),
+        );
       }
-      return row[key] === value;
+      const cell = row[key] ?? null;
+      if (value instanceof Date) {
+        return cell !== null && time(cell) === time(value);
+      }
+      if (value && typeof value === 'object') {
+        const op = value as Record<string, any>;
+        return (
+          (!('in' in op) || op.in.includes(cell)) &&
+          (!('not' in op) || cell !== op.not) &&
+          (!('lte' in op) || (cell !== null && time(cell) <= time(op.lte))) &&
+          (!('lt' in op) || (cell !== null && time(cell) < time(op.lt))) &&
+          (!('gt' in op) || (cell !== null && time(cell) > time(op.gt)))
+        );
+      }
+      return cell === value;
     });
 
   /** Prisma double: stateful custody events and assignments, scripted rest. */
@@ -514,8 +662,13 @@ describe('BPA-TRANSPORT D3', () => {
         deleteMany: jest.fn(),
       },
       transport_handover_authorities: {
-        findMany: jest.fn(async ({ where }: any) =>
-          authorities.filter((a) => matches(a, where)),
+        findMany: jest.fn(async ({ where, orderBy, take }: any) =>
+          authorities
+            .filter((a) => matches(a, where))
+            .sort((a, b) =>
+              orderBy ? time(b.valid_from) - time(a.valid_from) : 0,
+            )
+            .slice(0, take ?? authorities.length),
         ),
       },
       students: {
@@ -1152,5 +1305,369 @@ describe('BPA-TRANSPORT D3', () => {
     await expect(
       serviceFor(eventFlood).getManifest('u-officer', TRIP_ID),
     ).rejects.toBeInstanceOf(PayloadTooLargeException);
+  });
+
+  // ---- converge: lost races settle on the winner, exact authority reads ----
+  // The transition trigger's refusal reaches Prisma 7 + adapter-pg as a known
+  // request error (P2039) whose driver cause carries the SQLSTATE.
+  const transitionRefusal = (originalCode = '23514') =>
+    new Prisma.PrismaClientKnownRequestError('check violation', {
+      code: 'P2039',
+      clientVersion: 'test',
+      meta: { driverAdapterError: { cause: { originalCode } } },
+    });
+  const handoverRow = (
+    studentId: string,
+    n: number,
+    kind: string,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    ...boardedRow(studentId, n),
+    kind,
+    recipient_ref: 'guardian-1',
+    verification_ref: 'id-1',
+    ...extra,
+  });
+  const confirmed = (extra: Record<string, unknown> = {}) =>
+    dto({
+      outcome: 'confirmed',
+      recipient_ref: 'guardian-1',
+      verification_ref: 'id-1',
+      ...extra,
+    });
+
+  it('recognises only a check violation from the adapter as a custody transition refusal', () => {
+    expect(isTransitionRefusal(transitionRefusal())).toBe(true);
+    expect(isTransitionRefusal(transitionRefusal('23505'))).toBe(false);
+    expect(isTransitionRefusal(uniqueViolation())).toBe(false);
+    expect(isTransitionRefusal(new Error('boom'))).toBe(false);
+    expect(isTransitionRefusal(undefined)).toBe(false);
+  });
+
+  it('settles a lost race on the committed winner: a release beats a concurrent uncertain report', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    aboard(db);
+    db.transport_custody_events.create.mockImplementationOnce(async () => {
+      db.events.push(handoverRow(STUDENT, 71, 'alighted'));
+      throw transitionRefusal();
+    });
+    const result = await service.recordAlighting(
+      'u-officer',
+      TRIP_ID,
+      dto({ outcome: 'uncertain' }),
+    );
+    // The loser is handed the ONE recorded transition; no second custody change.
+    expect(result).toMatchObject({
+      duplicate: true,
+      state: 'alighted',
+      event: { id: uid(71) },
+    });
+    expect(db.events.map((e: any) => e.kind)).toEqual(['boarded', 'alighted']);
+    expect(db.transport_custody_events.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('settles a lost race on the committed winner: an uncertain report beats a concurrent release', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    aboard(db);
+    db.transport_custody_events.create.mockImplementationOnce(async () => {
+      db.events.push(
+        handoverRow(STUDENT, 72, 'uncertain', {
+          recipient_ref: null,
+          verification_ref: null,
+        }),
+      );
+      throw transitionRefusal();
+    });
+    const refused: any = await service
+      .recordAlighting('u-officer', TRIP_ID, confirmed())
+      .catch((e) => e);
+    // The release is refused exactly as if it had arrived second in time, and
+    // the uncertain handover stays visible for a human.
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(refused.getResponse()).toMatchObject({
+      code: 'TRANSPORT.HANDOVER.UNCERTAIN_OPEN',
+    });
+    expect(db.events.map((e: any) => e.kind)).toEqual(['boarded', 'uncertain']);
+    expect(
+      (await service.getManifest('u-officer', TRIP_ID)).counts,
+    ).toMatchObject({ uncertain: 1 });
+  });
+
+  it('settles a boarding that lost its seat mid-flight as a wrong-trip refusal', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.transport_custody_events.create.mockImplementationOnce(async () => {
+      db.assignments[0].status = 'ended';
+      throw transitionRefusal();
+    });
+    const refused: any = await service
+      .recordBoarding('u-officer', TRIP_ID, dto())
+      .catch((e) => e);
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(refused.getResponse()).toMatchObject({
+      code: 'TRANSPORT.TRIP.WRONG',
+    });
+    expect(db.events).toHaveLength(0);
+  });
+
+  it('rethrows the original cause when the same append loses a race twice', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    const refusal = transitionRefusal();
+    db.transport_custody_events.create.mockRejectedValue(refusal);
+    await expect(
+      service.recordBoarding('u-officer', TRIP_ID, dto()),
+    ).rejects.toBe(refusal);
+    // Decided twice, written twice, never silently turned into a success.
+    expect(db.transport_custody_events.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('a resolution that loses the race is answered from the committed resolution', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.events.push(boardedRow(STUDENT_2, 73), {
+      ...boardedRow(STUDENT_2, 74),
+      kind: 'uncertain',
+      recorded_by: 'u-driver',
+    });
+    db.transport_custody_events.create.mockImplementationOnce(async () => {
+      db.events.push({
+        ...boardedRow(STUDENT_2, 75),
+        kind: 'uncertain_resolved',
+        resolves_event_id: uid(74),
+        recorded_by: 'u-officer-2',
+      });
+      throw uniqueViolation();
+    });
+    const cleared = await service.resolveHandover(
+      'u-officer',
+      TRIP_ID,
+      uid(74),
+      {
+        resolution_id: uid(76),
+        reason: 'ID checked',
+        verification_ref: 'id-2',
+      },
+    );
+    expect(cleared).toMatchObject({ duplicate: true, event: { id: uid(75) } });
+  });
+
+  it('reads the authority that decides the question, not an arbitrary prefix of history', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    aboard(db);
+    // Eighty lapsed or revoked rows pile up before the one current authority;
+    // a capped, unordered read would miss it and refuse a verified release.
+    db.authorities.splice(
+      0,
+      db.authorities.length,
+      ...Array.from({ length: 80 }, (_, i) =>
+        authority(STUDENT, {
+          valid_from: new Date(PAST.getTime() - (i + 1) * 86_400_000),
+          valid_to: PAST,
+          revoked_at: i % 2 ? PAST : null,
+        }),
+      ),
+      authority(STUDENT),
+    );
+    const released = await service.recordAlighting(
+      'u-officer',
+      TRIP_ID,
+      confirmed(),
+    );
+    expect(released).toMatchObject({ duplicate: false, state: 'alighted' });
+    // Revocation, window, recipient and school are all in the PREDICATE.
+    const query = db.transport_handover_authorities.findMany.mock.calls[0][0];
+    expect(query).toMatchObject({
+      take: 1,
+      where: {
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        student_id: STUDENT,
+        recipient_ref: 'guardian-1',
+        revoked_at: null,
+      },
+    });
+    expect(query.where.valid_from).toEqual({ lte: expect.any(Date) });
+    expect(query.where.OR).toEqual([
+      { valid_to: null },
+      { valid_to: { gt: expect.any(Date) } },
+    ]);
+  });
+
+  it('tells a stale authority from an unverified recipient', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    aboard(db);
+    db.authorities.splice(
+      0,
+      db.authorities.length,
+      authority(STUDENT, { valid_to: PAST }),
+    );
+    const stale: any = await service
+      .recordAlighting('u-officer', TRIP_ID, confirmed())
+      .catch((e) => e);
+    expect(stale).toBeInstanceOf(ConflictException);
+    expect(stale.getResponse()).toMatchObject({
+      code: 'TRANSPORT.AUTHORITY.STALE',
+    });
+    // The fallback read names the recipient's LATEST row, newest first.
+    const latest = db.transport_handover_authorities.findMany.mock.calls[1][0];
+    expect(latest).toMatchObject({
+      take: 1,
+      where: { recipient_ref: 'guardian-1', student_id: STUDENT },
+    });
+    expect(latest.orderBy).toEqual([{ valid_from: 'desc' }, { id: 'desc' }]);
+    expect(latest.where.revoked_at).toBeUndefined();
+
+    db.authorities.splice(0, db.authorities.length);
+    const unknown: any = await service
+      .recordAlighting('u-officer', TRIP_ID, confirmed({ event_id: uid(61) }))
+      .catch((e) => e);
+    expect(unknown).toBeInstanceOf(ForbiddenException);
+    expect(unknown.getResponse()).toMatchObject({
+      code: 'TRANSPORT.HANDOVER.UNVERIFIED',
+    });
+  });
+
+  it('boarding needs any current authority of the learner, scoped to the school', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    await service.recordBoarding('u-officer', TRIP_ID, dto());
+    const query = db.transport_handover_authorities.findMany.mock.calls[0][0];
+    expect(query.where).toMatchObject({
+      tenant_id: 'tenant-1',
+      organization_id: 'org-1',
+      student_id: STUDENT,
+      revoked_at: null,
+    });
+    expect(query.where).not.toHaveProperty('recipient_ref');
+    expect(query.take).toBe(1);
+    // A learner who has already boarded is not judged against authority again.
+    db.transport_handover_authorities.findMany.mockClear();
+    await service.recordBoarding(
+      'u-officer',
+      TRIP_ID,
+      dto({ event_id: uid(62) }),
+    );
+    expect(db.transport_handover_authorities.findMany).not.toHaveBeenCalled();
+  });
+
+  it('scopes the custody, manifest and learner reads to the tenant and the school', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    await service.recordBoarding('u-officer', TRIP_ID, dto());
+    const school = { tenant_id: 'tenant-1', organization_id: 'org-1' };
+    expect(db.transport_trip_assignments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          ...school,
+          trip_id: TRIP_ID,
+          student_id: STUDENT,
+          status: 'assigned',
+        }),
+      }),
+    );
+    expect(db.transport_custody_events.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { ...school, trip_id: TRIP_ID, student_id: STUDENT },
+      }),
+    );
+    await service.getManifest('u-officer', TRIP_ID);
+    expect(db.transport_trip_assignments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { ...school, trip_id: TRIP_ID, status: 'assigned' },
+      }),
+    );
+    // A withdrawn learner is never listed, whatever rows remain.
+    expect(db.students.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ ...school, deleted_at: null }),
+      }),
+    );
+    expect(db.transport_custody_events.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { ...school, trip_id: TRIP_ID } }),
+    );
+  });
+
+  it('keeps a stop label only when a location was actually captured', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    await service.recordBoarding(
+      'u-officer',
+      TRIP_ID,
+      dto({ location_present: false, stop_label: 'Main gate' }),
+    );
+    expect(
+      db.transport_custody_events.create.mock.calls[0][0].data,
+    ).toMatchObject({ location_present: false, stop_label: null });
+  });
+
+  it('raises and clears the open-uncertain signal that a human is watching', async () => {
+    const log = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+    try {
+      const db = makeDb();
+      const service = serviceFor(db);
+      aboard(db);
+      await service.recordAlighting(
+        'u-officer',
+        TRIP_ID,
+        dto({ outcome: 'uncertain' }),
+      );
+      const lines = () => log.mock.calls.map((call) => String(call[0]));
+      expect(lines()).toContainEqual(
+        expect.stringContaining(
+          '"signal":"transport_uncertain_handover_open","reason":"raised"',
+        ),
+      );
+      const uncertain = db.events.find((e: any) => e.kind === 'uncertain');
+      await service.resolveHandover('u-officer-2', TRIP_ID, uncertain.id, {
+        resolution_id: uid(77),
+        reason: 'Handed to the guardian at the school office',
+        verification_ref: 'id-3',
+      });
+      expect(lines()).toContainEqual(
+        expect.stringContaining(
+          '"signal":"transport_uncertain_handover_open","reason":"cleared"',
+        ),
+      );
+      // No learner, trip or recipient identifier in any signal line.
+      expect(lines().join(' ')).not.toContain(STUDENT);
+      expect(lines().join(' ')).not.toContain(TRIP_ID);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('lets any operator assigned to the vehicle run a trip that names another driver (vehicle-level policy)', async () => {
+    const db = makeDb();
+    db.user_roles.findMany.mockResolvedValue([
+      { role: 'driver', organization_id: null },
+    ]);
+    db.driver_vehicle_assignments.findMany.mockResolvedValue([
+      {
+        id: 'dva-1',
+        vehicle_id: 'veh-1',
+        route_id: null,
+        created_at: new Date(),
+      },
+    ]);
+    const original = db.transport_trips.findFirst.getMockImplementation();
+    db.transport_trips.findFirst.mockImplementation(async (args: any) => {
+      const trip = await original(args);
+      return trip && { ...trip, driver_id: 'drv-someone-else' };
+    });
+    // The attendant who scans the children is assigned to the vehicle, not
+    // named on the trip; the spec defines an operator by the vehicle.
+    const boarded = await serviceFor(db).recordBoarding(
+      'u-attendant',
+      TRIP_ID,
+      dto(),
+    );
+    expect(boarded.duplicate).toBe(false);
   });
 });

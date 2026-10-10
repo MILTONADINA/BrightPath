@@ -113,17 +113,63 @@ describe('LeaveService', () => {
   afterEach(() => jest.restoreAllMocks());
 
   describe('createRequest', () => {
-    it('should throw if insufficient leave balance', async () => {
+    it('refuses an insufficient balance as a coded 409 that names the balance and the request', async () => {
       const w = createWorld();
       await seed(w, '2');
 
-      const failure = file(w);
-
-      await expect(failure).rejects.toBeInstanceOf(BadRequestException);
-      await expect(failure).rejects.toThrow(
-        'Insufficient leave balance. Remaining: 2.00 days',
+      const failure = await refused(
+        () => file(w),
+        409,
+        WL_CODES.LEAVE_BALANCE_INSUFFICIENT,
       );
+
+      expect(failure.details).toEqual({
+        balance_days: '2.00',
+        requested_days: '3.00',
+      });
       expect(w.rows('staff_leave_requests')).toEqual([]);
+    });
+
+    it('binds every field of the request to its intent: a changed retry is a conflict, a faithful retry survives a later balance drop', async () => {
+      const w = createWorld();
+      await seed(w, '4');
+      const one = intent();
+      const first = (await file(w, U1, {
+        intent_id: one,
+        end_date: '2026-06-03',
+      })) as Row;
+
+      // the balance falls below the request after it was filed (another request
+      // is approved), yet the retry of the first still returns the first
+      const other = (await file(w, U1, {
+        start_date: '2026-07-01',
+        end_date: '2026-07-02',
+      })) as Row;
+      await w.leaveService.decide(actor(HOD), String(other.id), verdict());
+      await expect(
+        file(w, U1, { intent_id: one, end_date: '2026-06-03' }),
+      ).resolves.toMatchObject({ id: first.id });
+
+      // any changed field under the same intent is refused, nothing is written
+      const before = w.rows('staff_leave_requests').length;
+      for (const change of [
+        { reason: 'A different reason' },
+        { designated_decider_user_id: HOD },
+        { reason_category: 'HEALTH' },
+        { evidence: { category: 'HEALTH', reference: 'PAPER-9' } },
+      ]) {
+        await refused(
+          () =>
+            file(w, U1, {
+              intent_id: one,
+              end_date: '2026-06-03',
+              ...change,
+            }),
+          409,
+          WL_CODES.INTENT_CONFLICT,
+        );
+      }
+      expect(w.rows('staff_leave_requests')).toHaveLength(before);
     });
 
     it('should create a pending request when the balance is sufficient, with its first version and an audit fact', async () => {
@@ -267,23 +313,17 @@ describe('LeaveService', () => {
       expect(head).toMatchObject({ staff_id: S1 });
     });
 
-    it('R35-02: writes only allowlisted columns; the legacy attachment_url is remapped, never sent as-is', async () => {
+    it('R35-02: writes only allowlisted columns; a stray attachment_url that slips past validation is never stored or returned', async () => {
       const w = createWorld();
       await seed(w);
 
       const head = (await file(w, U1, {
         attachment_url: 'https://files.example/cert.pdf',
-      })) as Row;
+      } as never)) as Row;
 
       expect(head).not.toHaveProperty('attachment_url');
-      expect(head.supporting_document_url).toBe(
-        'https://files.example/cert.pdf',
-      );
-      const plain = (await file(w, U1, {
-        start_date: '2026-07-01',
-        end_date: '2026-07-01',
-      })) as Row;
-      expect(plain.supporting_document_url).toBeNull();
+      expect(head).not.toHaveProperty('supporting_document_url');
+      expect(stored(w, head.id).supporting_document_url ?? null).toBeNull();
     });
 
     it('keeps confidential evidence in the restricted table as a category and a typed reference', async () => {

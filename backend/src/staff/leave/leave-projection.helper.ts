@@ -58,7 +58,6 @@ export function plain(row: RequestRow): LeaveRow {
     reason: row.reason,
     rejection_reason: row.rejection_reason,
     handover_notes: row.handover_notes,
-    supporting_document_url: row.supporting_document_url,
     designated_decider_user_id: row.designated_decider_user_id,
   };
 }

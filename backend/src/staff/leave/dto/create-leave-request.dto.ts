@@ -5,7 +5,6 @@ import {
   IsDateString,
   IsInt,
   IsOptional,
-  IsUrl,
   Min,
   Max,
   MaxLength,
@@ -141,19 +140,6 @@ export class CreateLeaveRequestDto {
   @IsString()
   @MaxLength(2000)
   reason!: string;
-
-  @ApiPropertyOptional({
-    description:
-      'DEPRECATED (removed in the contract step): a URL in a generic field. ' +
-      'Send `evidence` (category and typed reference) instead.',
-    example: 'https://storage.example.com/docs/medical-cert.pdf',
-    maxLength: 2048,
-    deprecated: true,
-  })
-  @IsOptional()
-  @IsUrl()
-  @MaxLength(2048)
-  attachment_url?: string;
 
   @ApiPropertyOptional({
     description:

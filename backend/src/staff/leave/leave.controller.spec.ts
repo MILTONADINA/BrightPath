@@ -235,7 +235,9 @@ describe('graph-work-and-leave D3 contract', () => {
     ).rejects.toBeDefined();
 
     // Confidentiality: evidence is a category plus a typed reference, never a
-    // URL; the legacy URL column and default-entitlement knobs are not fields.
+    // URL. The legacy wire field was `attachment_url` (stored in the
+    // supporting_document_url column), so BOTH names, and the default-entitlement
+    // knob, are refused as unknown fields.
     await expect(
       validates(CreateLeaveRequestDto, {
         ...create,
@@ -251,7 +253,11 @@ describe('graph-work-and-leave D3 contract', () => {
         },
       }),
     ).rejects.toBeDefined();
-    for (const field of ['supporting_document_url', 'leave_days_default']) {
+    for (const field of [
+      'attachment_url',
+      'supporting_document_url',
+      'leave_days_default',
+    ]) {
       await expect(
         validates(CreateLeaveRequestDto, { ...create, [field]: 'x' }),
       ).rejects.toBeDefined();

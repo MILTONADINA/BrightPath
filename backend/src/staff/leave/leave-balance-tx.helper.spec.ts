@@ -157,6 +157,27 @@ describe('LeaveBalanceTxHelper', () => {
     }
   });
 
+  it('writes and returns no URL in a generic field: the retired attachment channel is gone from the leave module source', () => {
+    const dir = __dirname;
+    const sources = [
+      ...readdirSync(dir)
+        .filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'))
+        .map((f) => readFileSync(join(dir, f), 'utf8')),
+      ...readdirSync(join(dir, 'dto'))
+        .filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'))
+        .map((f) => readFileSync(join(dir, 'dto', f), 'utf8')),
+    ];
+
+    expect(sources.length).toBeGreaterThan(8);
+    for (const source of sources) {
+      // evidence is a category plus a typed reference; the legacy column stays
+      // in the table until the contract step but nothing here reads or writes it
+      expect(source).not.toMatch(
+        /attachment_url|attachmentUrl|supporting_document_url|IsUrl/,
+      );
+    }
+  });
+
   describe('balance', () => {
     it('is zero for a type with no ledger entries: there are no code default entitlements', async () => {
       const w = createWorld();

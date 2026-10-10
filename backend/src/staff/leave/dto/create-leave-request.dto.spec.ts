@@ -18,14 +18,9 @@ const base = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe('CreateLeaveRequestDto', () => {
-  it('validates a well-formed DTO (with and without attachment_url)', async () => {
-    const withDoc = plainToInstance(
-      CreateLeaveRequestDto,
-      base({ attachment_url: 'https://storage.example.com/docs/cert.pdf' }),
-    );
-    const withoutDoc = plainToInstance(CreateLeaveRequestDto, base());
-    expect(await validate(withDoc)).toHaveLength(0);
-    expect(await validate(withoutDoc)).toHaveLength(0);
+  it('validates a well-formed DTO', async () => {
+    const dto = plainToInstance(CreateLeaveRequestDto, base());
+    expect(await validate(dto)).toHaveLength(0);
   });
 
   // ===================== R38-05 tenant_id server-authoritative =============
@@ -130,27 +125,37 @@ describe('CreateLeaveRequestDto', () => {
     expect(errors.find((e) => e.property === 'total_days')).toBeUndefined();
   });
 
-  // ===================== R35-02 attachment_url bounds =====================
-  it('R35-02: rejects a non-URL attachment_url', async () => {
+  // ===================== no URL travels in a generic field =================
+  // Evidence is a category plus a typed reference (BLUEPRINT 8.1): the legacy
+  // `attachment_url` wire field (which was stored in supporting_document_url) is
+  // no longer a field, so the global whitelist refuses it outright.
+  it.each([
+    'https://storage.example.com/docs/cert.pdf',
+    'not a url',
+    `https://storage.example.com/${'a'.repeat(2048)}`,
+  ])('refuses the retired attachment_url field (%s)', async (value) => {
     const dto = plainToInstance(
       CreateLeaveRequestDto,
-      base({ attachment_url: 'not a url' }),
+      base({ attachment_url: value }),
     );
-    const errors = await validate(dto);
-    const urlError = errors.find((e) => e.property === 'attachment_url');
-    expect(urlError).toBeDefined();
-    expect(urlError?.constraints).toHaveProperty('isUrl');
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors.find((e) => e.property === 'attachment_url')).toBeDefined();
   });
 
-  it('R35-02: rejects an over-length attachment_url (>2048)', async () => {
-    const longUrl = `https://storage.example.com/${'a'.repeat(2048)}`;
+  it('refuses supporting_document_url the same way', async () => {
     const dto = plainToInstance(
       CreateLeaveRequestDto,
-      base({ attachment_url: longUrl }),
+      base({ supporting_document_url: 'https://files.example/cert.pdf' }),
     );
-    const errors = await validate(dto);
-    const urlError = errors.find((e) => e.property === 'attachment_url');
-    expect(urlError).toBeDefined();
-    expect(urlError?.constraints).toHaveProperty('maxLength');
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(
+      errors.find((e) => e.property === 'supporting_document_url'),
+    ).toBeDefined();
   });
 });

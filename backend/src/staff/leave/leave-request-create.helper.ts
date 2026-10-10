@@ -69,8 +69,6 @@ export interface NewLeaveRequest {
   totalDays: number;
   reason: string;
   reasonCategory?: string | null;
-  /** Legacy wire field kept until the contract step; never a new evidence path. */
-  attachmentUrl?: string | null;
   evidence?: { category: string; reference: string } | null;
   designatedDeciderUserId?: string | null;
   intentId: string;
@@ -96,7 +94,6 @@ export function buildLeaveRequestCreateData(
     requested_days: n.requestedDays,
     reason: n.reason,
     reason_category: n.reasonCategory ?? null,
-    supporting_document_url: n.attachmentUrl ?? null,
     designated_decider_user_id: n.designatedDeciderUserId ?? null,
     status: LeaveStatus.PENDING,
     version: 1,
@@ -218,24 +215,9 @@ export async function createLeaveRequest(
     }
     requested = formatDays(part);
   }
-  const balance = await deps.ledger.balance(
-    deps.prisma,
-    tenantId,
-    staffId,
-    createDto.leave_type,
-  );
-  if (balance.hundredths < parseDays(requested)) {
-    throw new BadRequestException(
-      `Insufficient leave balance. Remaining: ${balance.days} days`,
-    );
-  }
-  if (createDto.designated_decider_user_id) {
-    await deps.selfStaff.assertScope(
-      tenantId,
-      createDto.designated_decider_user_id,
-      staff.organization_id,
-    );
-  }
+  // Every client-supplied field that defines the request is bound to the
+  // intent: a changed retry under the same intent is a conflict, never a
+  // silent return of the original.
   const intentId = createDto.intent_id ?? randomUUID();
   const digest = requestDigest({
     op: 'leave.request',
@@ -244,9 +226,14 @@ export async function createLeaveRequest(
     start: day(createDto.start_date),
     end: day(createDto.end_date),
     requested,
+    reason: createDto.reason,
     category: createDto.reason_category,
     evidence: createDto.evidence,
+    designated: createDto.designated_decider_user_id ?? null,
   });
+  // A retry returns the committed request BEFORE the balance is re-judged: the
+  // balance may have moved since, and the original answer must not turn into a
+  // refusal.
   if (createDto.intent_id) {
     const prior = await deps.prisma.staff_leave_requests.findFirst({
       where: { tenant_id: tenantId, intent_id: createDto.intent_id },
@@ -265,6 +252,27 @@ export async function createLeaveRequest(
     );
     if (open) return open;
   }
+  const balance = await deps.ledger.balance(
+    deps.prisma,
+    tenantId,
+    staffId,
+    createDto.leave_type,
+  );
+  if (balance.hundredths < parseDays(requested)) {
+    throw new WorkLeaveException(
+      WL_CODES.LEAVE_BALANCE_INSUFFICIENT,
+      409,
+      'There is not enough leave left for this request.',
+      { balance_days: balance.days, requested_days: requested },
+    );
+  }
+  if (createDto.designated_decider_user_id) {
+    await deps.selfStaff.assertScope(
+      tenantId,
+      createDto.designated_decider_user_id,
+      staff.organization_id,
+    );
+  }
   try {
     return await deps.prisma.$transaction((tx) =>
       createLeaveRequestTx(tx, {
@@ -279,7 +287,6 @@ export async function createLeaveRequest(
         totalDays,
         reason: createDto.reason,
         reasonCategory: createDto.reason_category,
-        attachmentUrl: createDto.attachment_url,
         evidence: createDto.evidence
           ? {
               category: createDto.evidence.category,

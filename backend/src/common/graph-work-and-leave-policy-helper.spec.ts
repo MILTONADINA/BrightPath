@@ -1,4 +1,5 @@
 import {
+  MAX_PAYROLL_MINUTES,
   CAPTURE_CHANNELS,
   BUILT_CHANNELS,
   DAY_EVIDENCE_STATUSES,
@@ -1431,7 +1432,50 @@ describe('graph-work-and-leave policy', () => {
       capture(() =>
         planPayrollTimeInput({ ...base, source: { ...leave, quantity: '0' } }),
       ),
-    ).toMatchObject({ code: WL_CODES.PAYROLL_UNAPPROVED });
+    ).toMatchObject({ code: WL_CODES.PAYROLL_QUANTITY_INVALID, status: 422 });
+    // A normal month of approved time is far above 10,000 minutes: the quantity
+    // is validated as minutes (a whole number up to a full 62-day period), not as
+    // leave days, and anything outside that is a quantity error, never "unapproved".
+    for (const minutes of [
+      '10000',
+      '10560',
+      '29760',
+      String(MAX_PAYROLL_MINUTES),
+    ]) {
+      expect(
+        planPayrollTimeInput({
+          ...base,
+          source: { ...timesheet, id: `month-${minutes}`, quantity: minutes },
+        }),
+      ).toMatchObject({ unit: 'MINUTES', quantity: `${minutes}.00` });
+    }
+    for (const quantity of [
+      String(MAX_PAYROLL_MINUTES + 1),
+      '100000',
+      '0',
+      '-5',
+      '10.5',
+      '12abc',
+      '',
+    ]) {
+      expect(
+        capture(() =>
+          planPayrollTimeInput({
+            ...base,
+            source: { ...timesheet, quantity },
+          }),
+        ),
+      ).toMatchObject({ code: WL_CODES.PAYROLL_QUANTITY_INVALID, status: 422 });
+    }
+    // A source measured in the wrong unit for its kind is refused the same way.
+    expect(
+      capture(() =>
+        planPayrollTimeInput({
+          ...base,
+          source: { ...timesheet, unit: 'DAYS' as const, quantity: '2' },
+        }),
+      ),
+    ).toMatchObject({ code: WL_CODES.PAYROLL_QUANTITY_INVALID });
     // One input per cohort, employee and source kind; a later correction is an
     // attributable adjustment that links the input it adjusts.
     const existing = [
@@ -2009,6 +2053,6 @@ describe('graph-work-and-leave policy helpers', () => {
           adjusts_id: null,
         }),
       ),
-    ).toMatchObject({ code: WL_CODES.PAYROLL_UNAPPROVED, status: 422 });
+    ).toMatchObject({ code: WL_CODES.PAYROLL_QUANTITY_INVALID, status: 422 });
   });
 });

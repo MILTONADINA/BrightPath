@@ -110,6 +110,12 @@ const STALE_TERMS: Refusals = {
   ],
 };
 
+/** Request states whose decided days may reach payroll. */
+const PAYABLE_LEAVE_STATES: readonly string[] = [
+  'approved',
+  'partially_approved',
+];
+
 const withoutIntent = (dto: object): Record<string, unknown> => {
   const { intent_id: _intent, ...rest } = dto as Record<string, unknown>;
   void _intent;
@@ -1952,9 +1958,40 @@ export class WorkAndLeaveHelper {
       id: decision.id,
       state: decision.decision,
       staff_id: decision.staff_id,
-      superseded: false,
+      superseded: await this.leaveDecisionSuperseded(
+        tx,
+        actor.tenantId,
+        decision,
+      ),
       quantity: decision.approved_days.toFixed(2),
       unit: 'DAYS',
     };
+  }
+
+  /**
+   * A leave decision is payable only while the request still stands where the
+   * decision left it: the head moved exactly one version (the one this decision
+   * produced) and is still approved or partly approved. A later cancellation or
+   * decision moves the head on, so the earlier decision can no longer be paid;
+   * the correction is an attributable adjustment, not a second admission.
+   */
+  private async leaveDecisionSuperseded(
+    tx: Tx,
+    tenantId: string,
+    decision: { leave_request_id: string; leave_request_version_id: string },
+  ): Promise<boolean> {
+    const decidedOn = await tx.leave_request_versions.findFirst({
+      where: { tenant_id: tenantId, id: decision.leave_request_version_id },
+      select: { version: true },
+    });
+    const head = await tx.staff_leave_requests.findFirst({
+      where: { id: decision.leave_request_id, tenant_id: tenantId },
+      select: { version: true, status: true },
+    });
+    if (!decidedOn || !head) return true;
+    return (
+      head.version !== decidedOn.version + 1 ||
+      !PAYABLE_LEAVE_STATES.includes(head.status ?? '')
+    );
   }
 }

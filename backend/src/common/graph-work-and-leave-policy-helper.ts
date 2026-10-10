@@ -106,6 +106,7 @@ export const WL_CODES = {
   REASONS_REQUIRED: 'PERFORMANCE.REASONS.REQUIRED',
   EFFECT_NOT_ADMITTED: 'PERFORMANCE.EFFECT.NOT_ADMITTED',
   PAYROLL_UNAPPROVED: 'PAYROLL.INPUT.UNAPPROVED_SOURCE',
+  PAYROLL_QUANTITY_INVALID: 'PAYROLL.INPUT.QUANTITY_INVALID',
   PAYROLL_CONFLICTING: 'PAYROLL.INPUT.CONFLICTING_VERSIONS',
   PAYROLL_SCOPE: 'PAYROLL.INPUT.SCOPE',
   PAYROLL_DUPLICATE: 'PAYROLL.INPUT.DUPLICATE',
@@ -1918,6 +1919,43 @@ const APPROVED_STATES: Record<PayrollSource['kind'], readonly string[]> = {
   LEAVE: ['APPROVED', 'PARTIAL'],
 };
 
+/** The unit each source kind is measured in (the table CHECK repeats this). */
+const SOURCE_UNIT: Record<PayrollSource['kind'], PayrollSource['unit']> = {
+  TIMESHEET: 'MINUTES',
+  LEAVE: 'DAYS',
+};
+
+/** A period is at most 62 days (daysBetween), so a timesheet is at most this many minutes. */
+export const MAX_PAYROLL_MINUTES = 62 * 24 * 60;
+
+const WHOLE_MINUTES = /^[1-9]\d{0,4}$/;
+
+/**
+ * The approved quantity in hundredths, validated for the unit it is measured
+ * in: minutes are a positive whole number up to a full 62-day period, days are
+ * the exact two-place decimal of the leave ledger. The leave-days pattern must
+ * not be reused for minutes: a normal month is above 10,000 minutes.
+ */
+function payrollQuantity(source: PayrollSource): number {
+  const invalid = (): never => {
+    throw new WlPolicyError(
+      WL_CODES.PAYROLL_QUANTITY_INVALID,
+      422,
+      'The approved quantity is not one payroll can admit.',
+      { unit: source.unit },
+    );
+  };
+  if (source.unit !== SOURCE_UNIT[source.kind]) return invalid();
+  if (source.unit === 'MINUTES') {
+    if (!WHOLE_MINUTES.test(source.quantity)) return invalid();
+    const minutes = Number(source.quantity);
+    return minutes > MAX_PAYROLL_MINUTES ? invalid() : minutes * 100;
+  }
+  if (!UNSIGNED_DAYS.test(source.quantity)) return invalid();
+  const days = toHundredths(source.quantity);
+  return days <= 0 ? invalid() : days;
+}
+
 /** Admit an approved, current source version into a cohort, or an adjustment. */
 export function planPayrollTimeInput(input: {
   cohort_id: string;
@@ -1957,9 +1995,7 @@ export function planPayrollTimeInput(input: {
       'That source version was superseded; use its current version.',
     );
   }
-  if (!UNSIGNED_DAYS.test(source.quantity)) unapproved();
-  const quantity = toHundredths(source.quantity);
-  if (quantity <= 0) unapproved();
+  const quantity = payrollQuantity(source);
 
   const sameSlot = (row: PayrollInputView): boolean =>
     row.cohort_id === input.cohort_id &&

@@ -781,6 +781,50 @@ describe('graph-work-and-leave D4 behaviour', () => {
       source_id: partial,
     });
     expect(w.rows('payroll_time_inputs')).toHaveLength(1);
+
+    // An approval that was later cancelled (and refunded) is superseded: the
+    // request no longer stands where the decision left it, so its days cannot
+    // enter payroll, while the cohort keeps exactly the one admitted input.
+    const stay = await w.leave.createRequest(
+      {
+        tenant_id: T,
+        staff_id: S1,
+        leave_type: 'annual',
+        start_date: '2026-08-03',
+        end_date: '2026-08-03',
+        total_days: 1,
+        reason: 'Visit',
+      },
+      actor(U1),
+    );
+    await w.leave.decide(
+      String(stay.id),
+      {
+        decision: 'APPROVED',
+        expected_version: 1,
+        intent_id: intent(),
+      },
+      actor(HOD),
+    );
+    const approvedThenCancelled = String(w.rows('leave_decisions')[2].id);
+    await w.leave.cancel(String(stay.id), { intent_id: intent() }, actor(U1));
+    await refused(
+      () =>
+        w.wl.payroll(
+          {
+            cohort_id: randomUUID(),
+            staff_id: S1,
+            source_kind: 'LEAVE',
+            source_id: approvedThenCancelled,
+            policy_ref: 'CALC-1',
+            intent_id: intent(),
+          },
+          actor(ADMIN),
+        ),
+      422,
+      'PAYROLL.INPUT.CONFLICTING_VERSIONS',
+    );
+    expect(w.rows('payroll_time_inputs')).toHaveLength(1);
   });
 });
 

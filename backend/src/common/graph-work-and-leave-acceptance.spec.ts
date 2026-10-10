@@ -1501,6 +1501,109 @@ describe('graph-work-and-leave acceptance', () => {
       actor(ADMIN),
     );
     expect(leaveInput).toMatchObject({ unit: 'DAYS', quantity: '2.00' });
+    // And an approval that was later cancelled (and refunded) is superseded, so
+    // conflicting leave versions are rejected and the cohort is unchanged
+    const visit = await w.leave.createRequest(
+      {
+        tenant_id: T,
+        staff_id: S2,
+        leave_type: 'annual',
+        start_date: '2026-08-03T00:00:00Z',
+        end_date: '2026-08-03T00:00:00Z',
+        total_days: 1,
+        reason: 'Visit',
+      },
+      actor(U2),
+    );
+    await w.leave.decide(
+      String(visit.id),
+      { expected_version: 1, decision: 'APPROVED', intent_id: intent() },
+      actor(HOD),
+    );
+    const cancelledLater = String(w.rows('leave_decisions')[1].id);
+    await w.leave.cancel(String(visit.id), { intent_id: intent() }, actor(U2));
+    const inputsBefore = w.rows('payroll_time_inputs').length;
+    await refused(
+      () =>
+        w.wl.payroll(
+          {
+            cohort_id: randomUUID(),
+            staff_id: S2,
+            source_kind: 'LEAVE',
+            source_id: cancelledLater,
+            policy_ref: 'CALC-1',
+            intent_id: intent(),
+          },
+          actor(ADMIN),
+        ),
+      422,
+      'PAYROLL.INPUT.CONFLICTING_VERSIONS',
+    );
+    expect(w.rows('payroll_time_inputs')).toHaveLength(inputsBefore);
+    // A normal month of approved time is far above 10,000 minutes and is
+    // admitted as minutes (22 weekdays of 8 hours); it is not refused as if it
+    // were leave days
+    const weekdays: string[] = [];
+    for (let day = 2; day <= 31; day += 1) {
+      const date = new Date(Date.UTC(2026, 2, day));
+      if (date.getUTCDay() >= 1 && date.getUTCDay() <= 5) {
+        weekdays.push(date.toISOString().slice(0, 10));
+      }
+    }
+    expect(weekdays).toHaveLength(22);
+    const march = await w.hod.prepareTimesheet(
+      {
+        staff_id: S1,
+        period_start: '2026-03-02',
+        period_end: '2026-03-31',
+        intent_id: intent(),
+      },
+      actor(ADMIN),
+    );
+    const marchCorrected = await w.hod.correctTimesheet(
+      march.id,
+      {
+        expected_version: 1,
+        entries: weekdays.map((date) => ({ date, approved_minutes: 480 })),
+        reason: 'Full month, worked as scheduled',
+        intent_id: intent(),
+      },
+      actor(ADMIN),
+    );
+    const marchApproved = await w.hod.approveTimesheet(
+      march.id,
+      {
+        expected_version: marchCorrected.version,
+        review: {
+          disputed_entries: true,
+          leave_overlap: true,
+          unresolved_days: true,
+        },
+        intent_id: intent(),
+      },
+      actor(ADMIN),
+    );
+    expect(marchApproved.state).toBe('APPROVED');
+    const marchVersion = String(
+      w
+        .rows('timesheet_versions')
+        .find(
+          (v) =>
+            v.timesheet_id === march.id && v.version === marchApproved.version,
+        )?.id,
+    );
+    const monthInput = await w.wl.payroll(
+      {
+        cohort_id: randomUUID(),
+        staff_id: S1,
+        source_kind: 'TIMESHEET',
+        source_id: marchVersion,
+        policy_ref: 'CALC-1',
+        intent_id: intent(),
+      },
+      actor(ADMIN),
+    );
+    expect(monthInput).toMatchObject({ unit: 'MINUTES', quantity: '10560.00' });
   });
 
   it('BP-EMPLOYMENT-PERFORMANCE-AC-002 Assessments record exact criteria, refuse conflicts and keep one version on replay', async () => {

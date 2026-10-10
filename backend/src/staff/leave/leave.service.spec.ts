@@ -25,6 +25,7 @@ import {
   createWorld,
   intent,
   refused,
+  uniqueError,
   type Row,
   type World,
 } from '../../../test/support/work-and-leave-memory-db';
@@ -984,6 +985,108 @@ describe('LeaveService', () => {
 
       await expect(w.leaveService.getBalance(actor(U1), S1)).resolves.toEqual(
         [],
+      );
+    });
+  });
+
+  describe('edge cases', () => {
+    it('refuses a cursor whose id is empty or missing', async () => {
+      const w = createWorld();
+      await seed(w);
+      const cursor = (payload: object) =>
+        Buffer.from(JSON.stringify(payload)).toString('base64url');
+
+      for (const after of [
+        cursor({ version: 3, position: 'at', id: '' }),
+        cursor({ version: 3, position: 'at' }),
+      ]) {
+        await expect(
+          w.leaveService.findAll(actor(HOD), { after } as never),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      }
+    });
+
+    it('turns a database refusal while filing into the explicit conflict answer', async () => {
+      const w = createWorld();
+      await seed(w);
+      w.db.intercept = (call) =>
+        call.table === 'staff_leave_requests' && call.op === 'create'
+          ? Promise.reject(uniqueError(['tenant_id', 'staff_id', 'start_date']))
+          : undefined;
+
+      await refused(() => file(w), 409, WL_CODES.INTENT_CONFLICT);
+      expect(w.rows('leave_request_versions')).toEqual([]);
+    });
+
+    it('answers a request that vanishes while it is being decided or cancelled with not found', async () => {
+      const w = createWorld();
+      await seed(w);
+      const head = (await file(w)) as Row;
+      w.db.intercept = (call) =>
+        call.table === 'staff_leave_requests' &&
+        call.op === 'findFirst' &&
+        call.inTxn
+          ? null
+          : undefined;
+
+      await expect(
+        w.leaveService.decide(actor(HOD), String(head.id), verdict()),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        w.leaveService.cancel(actor(U1), String(head.id)),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('resolves the school of a request that predates the backfill from its staff member', async () => {
+      const w = createWorld();
+      await seed(w);
+      const legacy = (id: string, staffId: string) =>
+        w.rows('staff_leave_requests').push({
+          id,
+          tenant_id: T,
+          organization_id: null,
+          staff_id: staffId,
+          leave_type: 'annual',
+          start_date: new Date('2026-06-01T00:00:00Z'),
+          end_date: new Date('2026-06-01T00:00:00Z'),
+          total_days: 1,
+          status: 'pending',
+          version: 1,
+          created_at: new Date(),
+        });
+      legacy('legacy-1', S1);
+      legacy('legacy-orphan', randomUUID());
+
+      // a manager of the staff member's school may cancel it
+      await expect(
+        w.leaveService.cancel(actor(HOD), 'legacy-1'),
+      ).resolves.toMatchObject({ status: 'cancelled' });
+      // a request whose staff member no longer exists cannot be decided
+      await expect(
+        w.leaveService.decide(actor(ROOT), 'legacy-orphan', verdict()),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('treats a leave type the policy does not define as whole days only', async () => {
+      const w = createWorld();
+      await seed(w);
+      const head = (await file(w, U1, {
+        start_date: '2026-06-01',
+        end_date: '2026-06-01',
+      })) as Row;
+      // the type disappears from the policy in force after the request was filed
+      const policy = w.rows('leave_policy_versions')[0];
+      policy.rules = { leave_types: [TYPES[1]] };
+
+      await refused(
+        () =>
+          w.leaveService.decide(actor(HOD), String(head.id), {
+            ...verdict(),
+            decision: 'PARTIAL',
+            approved_days: '0.50',
+            reason: 'Half day',
+          }),
+        422,
       );
     });
   });

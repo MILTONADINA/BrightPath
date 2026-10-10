@@ -4,6 +4,14 @@ import { StaffHodService } from './staff-hod.service';
 import { WorkAndLeaveHelper } from './work-and-leave.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { randomUUID } from 'node:crypto';
+import { WorkAndLeaveController } from './work-and-leave.controller';
+import * as D from './dto/work-and-leave.dto';
+import {
+  routeLines,
+  routesOf,
+  validates,
+} from '../../test/support/work-and-leave-memory-db';
 
 describe('StaffHodController', () => {
   let controller: StaffHodController;
@@ -165,6 +173,135 @@ describe('StaffHodController', () => {
         undefined,
         undefined,
       );
+    });
+  });
+});
+
+describe('graph-work-and-leave D3 contract', () => {
+  const uuid = () => randomUUID();
+  const assessment = {
+    staff_id: uuid(),
+    criteria_version: 1,
+    purpose: 'PERFORMANCE_REVIEW',
+    ratings: { C1: 2 },
+    reasons: 'Observed three lessons',
+    sources: [{ kind: 'OBSERVATION_NOTES', id: uuid(), version: 1 }],
+    expected_version: 0,
+    intent_id: uuid(),
+  };
+  const byHandler = (handler: string) =>
+    routesOf(WorkAndLeaveController).find((r) => r.handler === handler);
+
+  it('BP-EMPLOYMENT-PERFORMANCE-AC-001 Ratings and absence never change pay or employment', async () => {
+    // No route couples an assessment to pay, promotion, discipline or termination.
+    const lines = [
+      ...routeLines(WorkAndLeaveController),
+      ...routeLines(StaffHodController),
+    ];
+    expect(
+      lines.filter(
+        (r) =>
+          /assess|rating|performance/i.test(r) &&
+          /pay|promot|disciplin|terminat|salary/i.test(r),
+      ),
+    ).toEqual([]);
+    // The assessment body refuses any effect field: a rating can only be a record.
+    await expect(validates(D.AssessmentDto, assessment)).resolves.toBeDefined();
+    for (const effect of [
+      'pay',
+      'promotion',
+      'discipline',
+      'termination',
+      'salary',
+      'employment_status',
+    ]) {
+      await expect(
+        validates(D.AssessmentDto, { ...assessment, [effect]: 'APPLY' }),
+      ).rejects.toBeDefined();
+    }
+    // Health, protected traits and opaque analytics are never an assessment input.
+    expect(D.ASSESSMENT_SOURCE_KINDS.join(' ')).not.toMatch(
+      /HEALTH|PROTECTED|OPAQUE|ANALYTIC/,
+    );
+    await expect(
+      validates(D.CriteriaDto, {
+        organization_id: uuid(),
+        expected_version: 0,
+        effective_from: '2026-01-01',
+        criteria: [{ code: 'C1', label: 'Planning' }],
+        permitted_sources: ['HEALTH'],
+        intent_id: uuid(),
+      }),
+    ).rejects.toBeDefined();
+    // The employee reads, responds and appeals through their own operations; the
+    // assessor operation is line management only and criteria are HR only.
+    expect(byHandler('assess')).toMatchObject({
+      verb: 'POST',
+      path: 'staff/assessments',
+      roles: D.MANAGER_ROLES,
+    });
+    expect(byHandler('criteria')).toMatchObject({
+      path: 'staff/assessments/criteria',
+      roles: D.HR_ROLES,
+    });
+    for (const handler of ['assessment', 'respond', 'appeal']) {
+      expect(byHandler(handler)?.selfService).toBe(true);
+    }
+  });
+
+  it('BP-EMPLOYMENT-PERFORMANCE-AC-002 Assessments record exact criteria, refuse conflicts and keep one version on replay', async () => {
+    // The exact criteria version, each source with its version, the assessment
+    // version the caller saw and a durable intent are all mandatory.
+    for (const field of [
+      'criteria_version',
+      'sources',
+      'expected_version',
+      'intent_id',
+      'reasons',
+      'ratings',
+    ]) {
+      const { [field]: _omit, ...rest } = assessment as Record<string, unknown>;
+      void _omit;
+      await expect(validates(D.AssessmentDto, rest)).rejects.toBeDefined();
+    }
+    await expect(
+      validates(D.AssessmentDto, {
+        ...assessment,
+        sources: [{ kind: 'OBSERVATION_NOTES', id: uuid() }],
+      }),
+    ).rejects.toBeDefined();
+    // A correction links the prior version; a conflict can be declared, not hidden.
+    await expect(
+      validates(D.AssessmentDto, {
+        ...assessment,
+        assessment_id: uuid(),
+        expected_version: 1,
+        corrects_version: 1,
+        declared_conflict: true,
+      }),
+    ).resolves.toMatchObject({ corrects_version: 1, declared_conflict: true });
+    // The employee's response and appeal name the assessment version they answer.
+    await expect(
+      validates(D.AssessmentResponseDto, {
+        kind: 'ACCOMMODATION',
+        body: 'A later slot',
+        intent_id: uuid(),
+      }),
+    ).rejects.toBeDefined();
+    await expect(
+      validates(D.AssessmentAppealDto, {
+        assessment_version: 1,
+        body: 'I appeal',
+        intent_id: uuid(),
+      }),
+    ).resolves.toBeDefined();
+    expect(byHandler('respond')).toMatchObject({
+      verb: 'POST',
+      path: 'staff/assessments/:id/responses',
+    });
+    expect(byHandler('appeal')).toMatchObject({
+      verb: 'POST',
+      path: 'staff/assessments/:id/appeals',
     });
   });
 });

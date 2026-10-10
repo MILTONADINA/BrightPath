@@ -237,9 +237,19 @@ class Gate {
   }
 }
 
+/** A call about to run against the double; a defined return value replaces it. */
+export interface Intercepted {
+  table: string;
+  op: string;
+  args: Row;
+  inTxn: boolean;
+}
+
 export class MemoryDb {
   tables: Record<string, Row[]> = {};
   writes: string[] = [];
+  /** Test hook: return a defined value to answer the call instead of the double. */
+  intercept?: (call: Intercepted) => unknown;
   gates = new Map<string, Gate>();
   gate(key: string): Gate {
     let gate = this.gates.get(key);
@@ -259,7 +269,7 @@ interface Txn {
   locks: Gate[];
 }
 
-function uniqueError(fields: string[]): Error {
+export function uniqueError(fields: string[]): Error {
   return Object.assign(new Error('Unique constraint failed'), {
     code: 'P2002',
     meta: {
@@ -325,7 +335,7 @@ export function makeClient(db: MemoryDb, txn?: Txn): Row {
         if (clash) throw uniqueError(fields);
       }
     };
-    return {
+    const ops: Record<string, (args: Row) => Promise<unknown>> = {
       findFirst: async (args: Row = {}) => {
         const r = filter({ ...args, take: undefined })[0];
         return r ? select(r, args) : null;
@@ -428,6 +438,20 @@ export function makeClient(db: MemoryDb, txn?: Txn): Row {
         }));
       },
     };
+    return Object.fromEntries(
+      Object.entries(ops).map(([op, run]) => [
+        op,
+        async (args: Row) => {
+          const answer = db.intercept?.({
+            table,
+            op,
+            args: args ?? {},
+            inTxn: txn !== undefined,
+          });
+          return answer !== undefined ? answer : run(args);
+        },
+      ]),
+    );
   };
 
   const client: Row = {

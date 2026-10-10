@@ -1,6 +1,20 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StaffByUserService } from './staff-by-user.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  WL_CODES,
+  evaluateCardRead,
+  evaluateQrScan,
+} from '../common/graph-work-and-leave-policy-helper';
+import {
+  ADMIN,
+  O1,
+  S1,
+  S2,
+  actor,
+  createWorld,
+  refused,
+} from '../../test/support/work-and-leave-memory-db';
 
 describe('StaffByUserService', () => {
   let service: StaffByUserService;
@@ -152,5 +166,137 @@ describe('StaffByUserService', () => {
         { id: 'u-2', full_name: 'Unnamed' },
       ]);
     });
+  });
+});
+
+describe('graph-work-and-leave D4 behaviour', () => {
+  /** The identity lookup over a double that records the query it is asked. */
+  const lookup = () => {
+    const findFirst = jest.fn().mockResolvedValue({ id: 'staff-1' });
+    const service = new StaffByUserService({ staff: { findFirst } } as never);
+    return { service, findFirst };
+  };
+  const flatKeys = (value: unknown): string[] =>
+    value !== null && typeof value === 'object'
+      ? Object.entries(value).flatMap(([k, v]) => [k, ...flatKeys(v)])
+      : [];
+  const CREDENTIAL =
+    /card|qr|rfid|device|token|biometric|template|embedding|fingerprint|lat|lon|gps|geo/i;
+
+  it('BP-EMPLOYMENT-CLOCK-CARD-AC-001 A reassigned or duplicated card cannot clock another employee', async () => {
+    // Given card capture is not admitted here, so it cannot even be switched on
+    const w = createWorld();
+    await refused(
+      () =>
+        w.wl.capability(
+          'CARD',
+          { organization_id: O1, enabled: true },
+          actor(ADMIN),
+        ),
+      422,
+      WL_CODES.NOT_BUILT,
+    );
+    // And a card was reassigned from employee A to employee B and a duplicate exists
+    const bindings = [
+      { card_ref: 'card-9', staff_id: S2, state: 'ACTIVE' as const },
+      { card_ref: 'card-9', staff_id: S1, state: 'REVOKED' as const },
+    ];
+    // When the old or duplicate card is presented as A
+    const asA = evaluateCardRead({
+      read: { card_ref: 'card-9', claimed_staff_id: S1, read_hash: 'r1' },
+      bindings,
+      seen_read_hashes: [],
+    });
+    // Then the event is untrusted against the current binding and the identity stays reviewable
+    expect(asA).toMatchObject({
+      trusted: false,
+      reason: 'REASSIGNED',
+      creates_trusted_event: false,
+      identity_reviewable: true,
+    });
+    // And card presence is not an approved timesheet or a payroll amount
+    expect(asA).toMatchObject({
+      is_approved_timesheet: false,
+      is_payroll_amount: false,
+    });
+    // And a replayed read does not create a second trusted event
+    expect(
+      evaluateCardRead({
+        read: { card_ref: 'card-9', claimed_staff_id: S2, read_hash: 'r2' },
+        bindings,
+        seen_read_hashes: ['r2'],
+      }),
+    ).toMatchObject({ trusted: false, reason: 'REPLAYED' });
+    // And the identity lookup is keyed by the authenticated user only, so no card selects another employee
+    const { service, findFirst } = lookup();
+    await service.findByUserId('u-A', 't-1');
+    const query = findFirst.mock.calls[0][0] as {
+      where: object;
+      select: object;
+    };
+    expect(query.where).toEqual({
+      tenant_id: 't-1',
+      deleted_at: null,
+      OR: [{ user_id: 'u-A' }, { profile_id: 'u-A' }],
+    });
+    expect(flatKeys(query).filter((k) => CREDENTIAL.test(k))).toEqual([]);
+    expect(
+      w.rows('time_observations').filter((o) => o.source === 'CARD'),
+    ).toEqual([]);
+  });
+
+  it('BP-EMPLOYMENT-CLOCK-QR-AC-001 A copied or replayed QR creates no trusted clock event', async () => {
+    // Given QR capture is not admitted here, so it cannot even be switched on
+    const w = createWorld();
+    await refused(
+      () =>
+        w.wl.capability(
+          'QR',
+          { organization_id: O1, enabled: true },
+          actor(ADMIN),
+        ),
+      422,
+      WL_CODES.NOT_BUILT,
+    );
+    // When a copied or replayed QR is scanned, or a wrong device or person binding is used
+    const binding = { staff_id: S1, device_id: 'dev-1' };
+    const scan = { token_hash: 'h1', device_id: 'dev-1', claimed_staff_id: S1 };
+    const results = [
+      evaluateQrScan({ scan, binding, seen_token_hashes: ['h1'] }),
+      evaluateQrScan({
+        scan: { ...scan, device_id: 'dev-9' },
+        binding,
+        seen_token_hashes: [],
+      }),
+      evaluateQrScan({
+        scan: { ...scan, claimed_staff_id: S2 },
+        binding,
+        seen_token_hashes: [],
+      }),
+    ];
+    // Then no trusted clock event is created and the failure is an observation gap, not misconduct proof
+    for (const result of results) {
+      expect(result).toMatchObject({
+        trusted: false,
+        creates_trusted_event: false,
+        observation_gap: true,
+        misconduct_evidence: false,
+      });
+    }
+    // And the attempt is audited with opaque ids only
+    expect(results[0].audit).toEqual({
+      event: 'time.observation.disputed',
+      reason: 'REPLAYED',
+      staff_id: S1,
+    });
+    // And the staff identity lookup carries no QR token, so a scan cannot select an employee
+    const { service, findFirst } = lookup();
+    await service.findByUserId('u-A', 't-1');
+    expect(
+      flatKeys(findFirst.mock.calls[0][0]).filter((k) => CREDENTIAL.test(k)),
+    ).toEqual([]);
+    expect(
+      w.rows('time_observations').filter((o) => o.source === 'QR'),
+    ).toEqual([]);
   });
 });

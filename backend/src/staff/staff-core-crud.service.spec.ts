@@ -2,6 +2,21 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { WL_CODES } from '../common/graph-work-and-leave-policy-helper';
+import {
+  ADMIN,
+  O1,
+  S1,
+  U1,
+  actor,
+  createWorld,
+  intent,
+  refused,
+} from '../../test/support/work-and-leave-memory-db';
+import {
+  recordAccess,
+  touchedFeature43,
+} from '../../test/support/recording-prisma';
 
 describe('StaffCoreCrudService', () => {
   let service: StaffCoreCrudService;
@@ -608,6 +623,176 @@ describe('StaffCoreCrudService', () => {
       const result = await service.findOne('staff-1', 't-1');
 
       expect(result).toEqual({ id: 'staff-1' });
+    });
+  });
+});
+
+describe('graph-work-and-leave D4 behaviour', () => {
+  /** The service over a prisma double that records every model it touches. */
+  const crud = () => {
+    const updateUserById = jest
+      .fn()
+      .mockResolvedValue({ data: {}, error: null });
+    const { proxy, touched } = recordAccess({
+      staff: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'staff-1', user_id: 'user-1' }),
+        update: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      subject_assignments: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      classes: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+        groupBy: jest.fn().mockResolvedValue([{ role: 'teacher' }]),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      profiles: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      user_sessions: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      $executeRaw: jest.fn().mockResolvedValue(0),
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([
+          { target_is_owner: false, owner_would_remain: false },
+        ]),
+      $transaction: jest.fn(function (this: unknown, operation: unknown) {
+        return typeof operation === 'function'
+          ? (operation as (tx: unknown) => unknown)(this)
+          : Promise.all(operation as Promise<unknown>[]);
+      }),
+    });
+    const service = new StaffCoreCrudService(
+      proxy as never,
+      {
+        auth: { admin: { updateUserById } },
+      } as never,
+    );
+    return {
+      service,
+      touched,
+      staff: (proxy as unknown as { staff: Record<string, jest.Mock> }).staff,
+    };
+  };
+
+  it('BP-EMPLOYMENT-CHANGE-AC-001 Concurrent term change is rejected on a stale base', async () => {
+    // Given a staff member whose terms are effective-dated versions
+    const w = createWorld();
+    const base = {
+      effective_from: '2026-01-01',
+      reason: 'Hire',
+      intent_id: intent(),
+    };
+    await w.wl.terms(
+      S1,
+      { expected_version: 0, ...base, compensation_ref: 'C1' },
+      actor(ADMIN),
+    );
+    await w.wl.terms(
+      S1,
+      {
+        expected_version: 1,
+        effective_from: '2026-06-01',
+        reason: 'Raise',
+        intent_id: intent(),
+        compensation_ref: 'C2',
+      },
+      actor(ADMIN),
+    );
+    // When the generic staff edit carries term fields and a base version
+    const { service, touched, staff } = crud();
+    await service.update('staff-1', 't-1', {
+      designation: 'Senior Teacher',
+      compensation_ref: 'C3',
+      schedule_ref: 'S3',
+      location_ref: 'L3',
+      benefits_ref: 'B3',
+      notice_ref: 'N3',
+      expected_version: 2,
+      effective_from: '2026-09-01',
+    } as never);
+    // Then only real staff columns are written, and the term history is never touched
+    const data = staff.update.mock.calls[0][0].data as Record<string, unknown>;
+    expect(Object.keys(data).sort()).toEqual(['designation', 'updated_at']);
+    expect(touchedFeature43(touched)).toEqual([]);
+    // And the versioned operation is the only path: a stale base is rejected with both versions
+    const stale = await refused(
+      () =>
+        w.wl.terms(
+          S1,
+          {
+            expected_version: 1,
+            effective_from: '2026-09-01',
+            reason: 'Late',
+            intent_id: intent(),
+          },
+          actor(ADMIN),
+        ),
+      409,
+      WL_CODES.TERMS_STALE_BASE,
+    );
+    expect(stale.details).toMatchObject({
+      expected_version: 1,
+      current_version: 2,
+    });
+    // And prior terms persist as readable history
+    const history = (await w.wl.history(S1, {}, actor(ADMIN))).data;
+    expect(history.map((v) => v.compensation_ref)).toEqual(['C2', 'C1']);
+  });
+
+  it('BP-EMPLOYMENT-CLOCK-MANUAL-AC-001 Manual entry records source, uncertainty and corrections', async () => {
+    // Given manual entry is admitted and an entry was corrected
+    const w = createWorld();
+    await w.wl.capability(
+      'MANUAL',
+      { organization_id: O1, enabled: true },
+      actor(ADMIN),
+    );
+    const mine = await w.wl.manual(
+      {
+        observed_at: '2026-03-09T07:55:00Z',
+        uncertainty_seconds: 900,
+        intent_id: intent(),
+      },
+      actor(U1),
+    );
+    await w.wl.manual(
+      {
+        observed_at: '2026-03-09T07:40:00Z',
+        uncertainty_seconds: 300,
+        corrects_id: mine.id,
+        intent_id: intent(),
+      },
+      actor(U1),
+    );
+    // When the staff record is edited or the employee is offboarded
+    const { service, touched, staff } = crud();
+    await service.update('staff-1', 't-1', {
+      designation: 'Teacher',
+      observed_at: '2026-03-09T08:00:00Z',
+      uncertainty_seconds: 0,
+      source: 'MANUAL',
+    } as never);
+    await service.remove('staff-1', 't-1', 'admin-user');
+    // Then neither path writes, reads or deletes time evidence
+    expect(touchedFeature43(touched)).toEqual([]);
+    expect(
+      Object.keys(staff.update.mock.calls[0][0].data as object).sort(),
+    ).toEqual(['designation', 'updated_at']);
+    // And the original observation and its correction both stay readable
+    const rows = w.rows('time_observations').filter((r) => r.staff_id === S1);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      source: 'MANUAL',
+      uncertainty_seconds: 900,
+      id: mine.id,
+    });
+    expect(rows[1]).toMatchObject({
+      corrects_id: mine.id,
+      uncertainty_seconds: 300,
     });
   });
 });

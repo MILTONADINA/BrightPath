@@ -5,6 +5,23 @@ import { StaffByUserService } from './staff-by-user.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { APP_ROLES } from '../auth/app-roles';
+import { BadRequestException, ParseUUIDPipe } from '@nestjs/common';
+import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
+import { randomUUID } from 'node:crypto';
+import { StaffController } from './staff.controller';
+import { StaffHodController } from './staff-hod.controller';
+import { WorkAndLeaveController } from './work-and-leave.controller';
+import * as D from './dto/work-and-leave.dto';
+import { WL_CODES } from '../common/graph-work-and-leave-policy-helper';
+import {
+  ADMIN,
+  O1,
+  actor,
+  createWorld,
+  refused,
+  routeLines,
+  validates,
+} from '../../test/support/work-and-leave-memory-db';
 
 describe('StaffByUserController', () => {
   let controller: StaffByUserController;
@@ -98,5 +115,95 @@ describe('StaffByUserController', () => {
     const req = { user: { sub: 'caller' } } as any;
     expect(await controller.listTeachers(req)).toEqual([]);
     expect(staffByUser.listTeachers).toHaveBeenCalledWith('');
+  });
+});
+
+describe('graph-work-and-leave D3 contract', () => {
+  const routes = () =>
+    routeLines(
+      StaffByUserController,
+      StaffController,
+      StaffHodController,
+      WorkAndLeaveController,
+    );
+  /** The pipe Nest runs on the `userId` route parameter of the identity lookup. */
+  const userIdPipe = (): ParseUUIDPipe => {
+    const args = Reflect.getMetadata(
+      ROUTE_ARGS_METADATA,
+      StaffByUserController,
+      'findByUserId',
+    ) as Record<string, { pipes?: Array<new () => ParseUUIDPipe> }>;
+    const Pipe = Object.values(args).flatMap((a) => a.pipes ?? [])[0];
+    return new Pipe();
+  };
+
+  it('BP-EMPLOYMENT-CLOCK-CARD-AC-001 A reassigned or duplicated card cannot clock another employee', async () => {
+    // No card-event operation exists: card capture is not admitted here.
+    expect(routes().filter((r) => /card|rfid|badge/i.test(r))).toEqual([]);
+    // Capture settings name the channel, and an unbuilt channel has no success path.
+    expect(D.CAPTURE_CHANNEL_VALUES).toContain('CARD');
+    const w = createWorld();
+    await refused(
+      () =>
+        w.wl.capability(
+          'CARD',
+          { organization_id: O1, enabled: true },
+          actor(ADMIN),
+        ),
+      422,
+      WL_CODES.NOT_BUILT,
+    );
+    // The identity lookup takes only an authenticated user UUID, so a card
+    // number cannot select (or clock) another employee.
+    await expect(
+      userIdPipe().transform('CARD-0042', { type: 'param' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      userIdPipe().transform(randomUUID(), { type: 'param' }),
+    ).resolves.toBeDefined();
+    // And another user can be resolved only by an HR-equivalent role (no IDOR).
+    const staffByUser = { findByUserId: jest.fn(), listTeachers: jest.fn() };
+    const controller = new StaffByUserController(staffByUser as never);
+    expect(() =>
+      controller.findByUserId(randomUUID(), {
+        user: { sub: 'someone-else', tenant_id: 't-1' },
+        userRoles: [APP_ROLES.TEACHER],
+      } as never),
+    ).toThrow(ForbiddenException);
+  });
+
+  it('BP-EMPLOYMENT-CLOCK-QR-AC-001 A copied or replayed QR creates no trusted clock event', async () => {
+    // No QR-scan operation exists: QR capture is not admitted here.
+    expect(routes().filter((r) => /\bqr\b|scan/i.test(r))).toEqual([]);
+    expect(D.CAPTURE_CHANNEL_VALUES).toContain('QR');
+    const w = createWorld();
+    await refused(
+      () =>
+        w.wl.capability(
+          'QR',
+          { organization_id: O1, enabled: true },
+          actor(ADMIN),
+        ),
+      422,
+      WL_CODES.NOT_BUILT,
+    );
+    // An attendance entry cannot be QR-origin, and cannot carry a scan token,
+    // a device binding or a replay hash: those would be the trusted fields.
+    const entry = {
+      observed_at: '2026-03-09T07:55:00Z',
+      uncertainty_seconds: 300,
+      intent_id: randomUUID(),
+    };
+    await expect(validates(D.ManualEntryDto, entry)).resolves.toBeDefined();
+    for (const forged of [
+      { source: 'QR' },
+      { token_hash: 'h1' },
+      { device_id: 'dev-1' },
+      { qr: 'payload' },
+    ]) {
+      await expect(
+        validates(D.ManualEntryDto, { ...entry, ...forged }),
+      ).rejects.toBeDefined();
+    }
   });
 });

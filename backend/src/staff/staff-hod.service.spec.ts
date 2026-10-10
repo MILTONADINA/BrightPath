@@ -1,6 +1,22 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StaffHodService } from './staff-hod.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { WL_CODES } from '../common/graph-work-and-leave-policy-helper';
+import {
+  ADMIN,
+  HOD,
+  O1,
+  ROOT,
+  S1,
+  S3,
+  T,
+  U1,
+  actor,
+  createWorld,
+  intent,
+  refused,
+  type World,
+} from '../../test/support/work-and-leave-memory-db';
 
 describe('StaffHodService', () => {
   let service: StaffHodService;
@@ -236,5 +252,214 @@ describe('StaffHodService', () => {
       mockPrisma.organizations.findFirst.mockResolvedValue(null);
       expect(await service.institutionLevel('t-1')).toEqual({ level: null });
     });
+  });
+});
+
+describe('graph-work-and-leave D4 behaviour', () => {
+  /** Staff are active, as the eligible-HOD read requires. */
+  const school = (w: World) => {
+    for (const row of w.rows('staff')) row.employment_status = 'active';
+    return new StaffHodService(w.prisma as never);
+  };
+  const publishCriteria = (w: World) =>
+    w.wl.criteria(
+      {
+        organization_id: O1,
+        expected_version: 0,
+        effective_from: '2026-01-01',
+        criteria: [{ code: 'C1', label: 'Planning' }],
+        permitted_sources: ['ABSENCE_RECORD', 'OBSERVATION_NOTES'],
+        intent_id: intent(),
+      },
+      actor(ADMIN),
+    );
+  const assessment = (staff_id: string, extra: object = {}) => ({
+    staff_id,
+    criteria_version: 1,
+    purpose: 'PERFORMANCE_REVIEW',
+    ratings: { C1: 1 },
+    reasons: 'Observed three lessons',
+    sources: [],
+    expected_version: 0,
+    intent_id: intent(),
+    ...extra,
+  });
+
+  it('BP-EMPLOYMENT-PERFORMANCE-AC-001 Ratings and absence never change pay or employment', async () => {
+    const w = createWorld();
+    const hod = school(w);
+    await publishCriteria(w);
+    const before = JSON.stringify(w.rows('staff'));
+    // Given an assessment with a low rating, an absence record and a health-related input
+    // When the assessment is recorded
+    const recorded = await w.wl.assess(
+      assessment(S1, {
+        sources: [{ kind: 'ABSENCE_RECORD', id: 'abs-1', version: 1 }],
+      }) as never,
+      actor(HOD),
+    );
+    await refused(
+      () =>
+        w.wl.assess(
+          assessment(S1, {
+            sources: [{ kind: 'HEALTH', id: 'h-1', version: 1 }],
+          }) as never,
+          actor(HOD),
+        ),
+      422,
+      WL_CODES.SOURCE_FORBIDDEN,
+    );
+    // Then no pay, discipline or employment record changed
+    expect(recorded.effects).toEqual({
+      pay: null,
+      promotion: null,
+      discipline: null,
+      termination: null,
+    });
+    expect(JSON.stringify(w.rows('staff'))).toBe(before);
+    expect(w.rows('payroll_time_inputs')).toEqual([]);
+    // And the employee is still eligible and active: nothing derived a status from the rating
+    const eligible = await hod.eligibleHod(T, O1);
+    expect(eligible.map((e) => e.id)).toContain(S1);
+    // And the employee can inspect the evidence, respond and appeal
+    const view = await w.wl.assessment(recorded.assessment_id, actor(U1));
+    expect(view).toMatchObject({ can_respond: true, can_appeal: true });
+    await w.wl.respond(
+      recorded.assessment_id,
+      {
+        assessment_version: 1,
+        kind: 'RESPONSE',
+        body: 'My view',
+        intent_id: intent(),
+      },
+      actor(U1),
+    );
+    await w.wl.appeal(
+      recorded.assessment_id,
+      { assessment_version: 1, body: 'I appeal', intent_id: intent() },
+      actor(U1),
+    );
+    expect(w.rows('performance_responses').map((r) => r.kind)).toEqual([
+      'RESPONSE',
+      'APPEAL',
+    ]);
+  });
+
+  it('BP-EMPLOYMENT-PERFORMANCE-AC-002 Assessments record exact criteria, refuse conflicts and keep one version on replay', async () => {
+    const w = createWorld();
+    const hod = school(w);
+    await publishCriteria(w);
+    // Given an authorized assessor chosen from the eligible heads of department
+    const assessor = (await hod.eligibleHod(T, O1)).find((c) =>
+      c.user_roles.some((r) => r.role === 'hod'),
+    );
+    expect(assessor?.id).toBe(S3);
+    // When the assessor records an assessment and the request is replayed
+    const dto = assessment(S1) as never;
+    const first = await w.wl.assess(dto, actor(HOD));
+    const replay = await w.wl.assess(dto, actor(HOD));
+    // Then replay preserves one assessment and the exact criteria are retained
+    expect(replay).toMatchObject({
+      replayed: true,
+      assessment_id: first.assessment_id,
+    });
+    expect(w.rows('performance_assessments')).toHaveLength(1);
+    expect(w.rows('performance_assessment_versions')[0]).toMatchObject({
+      reasons: 'Observed three lessons',
+      criteria_version_id: expect.any(String),
+    });
+    // And an assessor cannot assess themselves
+    await refused(
+      () => w.wl.assess(assessment(S3) as never, actor(HOD)),
+      409,
+      WL_CODES.ASSESSMENT_CONFLICT,
+    );
+    // And a correction links the prior version, a stale one is refused
+    const fix = await w.wl.assess(
+      assessment(S1, {
+        assessment_id: first.assessment_id,
+        expected_version: 1,
+        corrects_version: 1,
+        reasons: 'Corrected',
+      }) as never,
+      actor(HOD),
+    );
+    expect(fix.version).toBe(2);
+    expect(w.rows('performance_assessment_versions')[1]).toMatchObject({
+      corrects_version: 1,
+    });
+    await refused(
+      () =>
+        w.wl.assess(
+          assessment(S1, {
+            assessment_id: first.assessment_id,
+            expected_version: 1,
+            corrects_version: 1,
+          }) as never,
+          actor(HOD),
+        ),
+      409,
+      WL_CODES.ASSESSMENT_STALE,
+    );
+  });
+
+  it('BP-EMPLOYMENT-TIMESHEET-APPROVE-AC-001 Clock events and schedules cannot self-approve a timesheet', async () => {
+    const w = createWorld();
+    const hod = school(w);
+    const prepare = (staff_id: string, user: string) =>
+      w.hod.prepareTimesheet(
+        {
+          staff_id,
+          period_start: '2026-03-09',
+          period_end: '2026-03-09',
+          intent_id: intent(),
+        },
+        actor(user),
+      );
+    // Given the head of department and a teacher of the department each have a draft timesheet
+    expect((await hod.eligibleHod(T, O1)).map((e) => e.id)).toEqual(
+      expect.arrayContaining([S1, S3]),
+    );
+    const teacher = await prepare(S1, HOD);
+    const own = await prepare(S3, ROOT);
+    // When clock events and schedule totals are computed, the result is only a draft
+    expect(teacher).toMatchObject({ state: 'DRAFT', version: 1 });
+    expect(teacher.approved_by ?? null).toBeNull();
+    // Then the head of department cannot approve their own timesheet
+    await refused(
+      () =>
+        w.hod.approveTimesheet(
+          own.id,
+          { expected_version: 1, review: {}, intent_id: intent() } as never,
+          actor(HOD),
+        ),
+      403,
+      WL_CODES.TIMESHEET_SELF_APPROVAL,
+    );
+    // And approval of a colleague creates a NEW version and keeps the draft
+    const approved = await w.hod.approveTimesheet(
+      teacher.id,
+      { expected_version: 1, review: {}, intent_id: intent() } as never,
+      actor(HOD),
+    );
+    expect(approved).toMatchObject({
+      version: 2,
+      state: 'APPROVED',
+      approved_by: HOD,
+    });
+    expect(
+      w.rows('timesheet_versions').filter((v) => v.timesheet_id === teacher.id),
+    ).toHaveLength(2);
+    // And a stale version needs a fresh review
+    await refused(
+      () =>
+        w.hod.approveTimesheet(
+          teacher.id,
+          { expected_version: 1, review: {}, intent_id: intent() } as never,
+          actor(ADMIN),
+        ),
+      409,
+      WL_CODES.TIMESHEET_STALE,
+    );
   });
 });

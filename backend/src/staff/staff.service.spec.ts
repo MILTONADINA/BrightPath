@@ -5,6 +5,28 @@ import { StaffCoreCrudService } from './staff-core-crud.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { Logger } from '@nestjs/common';
+import { createStaffDatabaseRows } from './staff-core-create.helper';
+import {
+  WL_CODES,
+  interpretUnavailableReading,
+} from '../common/graph-work-and-leave-policy-helper';
+import {
+  ADMIN,
+  ADMIN_X,
+  HOD,
+  O1,
+  S1,
+  U1,
+  actor,
+  createWorld,
+  intent,
+  refused,
+} from '../../test/support/work-and-leave-memory-db';
+import {
+  recordAccess,
+  touchedFeature43,
+} from '../../test/support/recording-prisma';
 
 describe('StaffService', () => {
   let service: StaffService;
@@ -1236,5 +1258,315 @@ describe('StaffService', () => {
         /* guard */
       }
     });
+  });
+});
+
+describe('graph-work-and-leave D4 behaviour', () => {
+  /** Raw biometric material and location fields, in the spellings clients use. */
+  const SMUGGLED = {
+    biometric_template: 'AAAA',
+    fingerprint: 'FFFF',
+    face_embedding: [0.1, 0.2],
+    latitude: -1.2864,
+    longitude: 36.8172,
+    gps: '-1.28,36.81',
+  };
+
+  const staffServices = () => {
+    const { proxy, touched } = recordAccess({
+      staff: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+        update: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+      },
+    });
+    const audit = { log: jest.fn() };
+    const crud = new StaffCoreCrudService(proxy as never, {} as never);
+    const core = new StaffCoreService(
+      proxy as never,
+      {} as never,
+      audit as never,
+      crud,
+    );
+    const service = new StaffService(
+      proxy as never,
+      {} as never,
+      audit as never,
+      core,
+      {} as never,
+    );
+    return {
+      service,
+      touched,
+      staff: (proxy as unknown as { staff: Record<string, jest.Mock> }).staff,
+    };
+  };
+
+  /** A transaction double for the staff-provisioning writer. */
+  const provisioning = () => {
+    const { proxy, touched } = recordAccess({
+      profiles: { upsert: jest.fn().mockResolvedValue({}) },
+      public_users: { upsert: jest.fn().mockResolvedValue({}) },
+      staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+      user_roles: { create: jest.fn().mockResolvedValue({}) },
+    });
+    return {
+      tx: proxy,
+      touched,
+      db: proxy as unknown as Record<string, Record<string, jest.Mock>>,
+    };
+  };
+  const createDto = {
+    fullName: 'Jane Doe',
+    email: 'jane@school.edu',
+    role: 'teacher',
+    hireDate: '2026-01-15',
+  };
+  const provision = (tx: unknown, extra: object = {}) =>
+    createStaffDatabaseRows({
+      tx: tx as never,
+      auditService: { log: jest.fn() } as never,
+      createStaffDto: { ...createDto, ...extra } as never,
+      creatorId: 'admin-1',
+      tenantId: 't-1',
+      organizationId: 'org-1',
+      userId: 'user-1',
+      staffNumber: 'STF-1',
+    });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('BP-EMPLOYMENT-CLOCK-BIOMETRIC-AC-001 Biometric capture is off and never enrolled through ordinary access', async () => {
+    // Given a tenant with ordinary identity and device access and no accepted biometric impact assessment
+    const w = createWorld();
+    // When a user attempts to enrol biometrics or submit a biometric-origin time observation
+    await refused(
+      () =>
+        w.wl.capability(
+          'BIOMETRIC',
+          { organization_id: O1, enabled: true },
+          actor(ADMIN),
+        ),
+      422,
+      WL_CODES.APPROVAL_REQUIRED,
+    );
+    await refused(
+      () =>
+        w.wl.capability(
+          'BIOMETRIC',
+          {
+            organization_id: O1,
+            enabled: true,
+            impact_assessment_id: 'IA-1',
+            accessible_alternative_id: 'ALT-1',
+          },
+          actor(ADMIN),
+        ),
+      422,
+      WL_CODES.NOT_BUILT,
+    );
+    // Then the capability is off and nothing was stored
+    expect(w.rows('capture_capabilities')).toEqual([]);
+    expect(w.rows('time_observations')).toEqual([]);
+    // And ordinary staff paths refuse raw templates instead of storing them
+    const { service, staff } = staffServices();
+    for (const field of [
+      'biometric_template',
+      'fingerprint',
+      'face_embedding',
+    ]) {
+      await expect(
+        service.update('staff-1', 't-1', {
+          designation: 'Teacher',
+          [field]: SMUGGLED[field as keyof typeof SMUGGLED],
+        } as never),
+      ).rejects.toMatchObject({ code: WL_CODES.MONITORING_FIELD });
+    }
+    expect(staff.update).not.toHaveBeenCalled();
+    const { tx, db, touched } = provisioning();
+    await expect(
+      provision(tx, { biometric_template: 'AAAA' }),
+    ).rejects.toMatchObject({
+      code: WL_CODES.MONITORING_FIELD,
+    });
+    expect(db.staff.create).not.toHaveBeenCalled();
+    expect(touchedFeature43(touched)).toEqual([]);
+    // And a failed capture is an observation gap that establishes no misconduct
+    expect(interpretUnavailableReading('BIOMETRIC', 'FAILED')).toEqual({
+      state: 'GAP',
+      infers_absence: false,
+      adverse_outcome: false,
+      misconduct_evidence: false,
+    });
+  });
+
+  it('BP-EMPLOYMENT-TIME-EVIDENCE-AC-001 Missing clock event is unresolved evidence, not absence', async () => {
+    // Given a staff member scheduled to work with no clock event, and capture beyond manual disabled
+    const w = createWorld();
+    const schedule = await w.wl.draft(
+      {
+        staff_id: S1,
+        expected_version: 0,
+        effective_from: '2026-03-02',
+        shifts: [{ weekday: 1, starts_at: '08:00', ends_at: '16:00' }],
+        intent_id: intent(),
+      },
+      actor(ADMIN),
+    );
+    await w.wl.publish(
+      schedule.id,
+      { notice_ref: 'N-1', intent_id: intent() },
+      actor(ADMIN),
+    );
+    expect(w.rows('capture_capabilities')).toEqual([]);
+    // When the day is reviewed and the timesheet is prepared
+    const sheet = await w.hod.prepareTimesheet(
+      {
+        staff_id: S1,
+        period_start: '2026-03-09',
+        period_end: '2026-03-09',
+        intent_id: intent(),
+      },
+      actor(HOD),
+    );
+    // Then the day shows unresolved time evidence rather than absence
+    const [day] = sheet.entries as Array<{
+      status: string;
+      proposed_minutes: number;
+    }>;
+    expect(day).toMatchObject({ status: 'UNRESOLVED', proposed_minutes: 0 });
+    expect(JSON.stringify(sheet)).not.toMatch(/ABSENT|absent/);
+    // And scheduled work, observed capture, approved timesheet, leave and payroll input stay distinct
+    expect(sheet).toMatchObject({ state: 'DRAFT' });
+    for (const table of [
+      'time_observations',
+      'leave_decisions',
+      'payroll_time_inputs',
+    ]) {
+      expect(w.rows(table)).toEqual([]);
+    }
+    // And the staff directory derives no absence either: it counts stored statuses only
+    const count = jest.fn().mockResolvedValue(0);
+    const { proxy } = recordAccess({
+      staff: { count },
+      subject_assignments: { findMany: jest.fn() },
+    });
+    const crud = new StaffCoreCrudService(proxy as never, {} as never);
+    const stats = await new StaffService(
+      proxy as never,
+      {} as never,
+      {} as never,
+      new StaffCoreService(proxy as never, {} as never, {} as never, crud),
+      {} as never,
+    ).getStats('t-1');
+    const asked = count.mock.calls.map(
+      (c) =>
+        (c[0] as { where: { employment_status?: string } }).where
+          .employment_status,
+    );
+    expect(asked.filter(Boolean).sort()).toEqual(['active', 'on_leave']);
+    expect(Object.keys(stats)).not.toContain('absent');
+    // And biometric or location capture stays disabled while a manual timesheet remains available
+    await refused(
+      () =>
+        w.wl.capability(
+          'LOCATION',
+          { organization_id: O1, enabled: true },
+          actor(ADMIN),
+        ),
+      422,
+    );
+    await w.wl.capability(
+      'MANUAL',
+      { organization_id: O1, enabled: true },
+      actor(ADMIN),
+    );
+    await expect(
+      w.wl.manual(
+        {
+          staff_id: S1,
+          observed_at: '2026-03-09T08:05:00Z',
+          uncertainty_seconds: 600,
+          intent_id: intent(),
+        },
+        actor(HOD),
+      ),
+    ).resolves.toMatchObject({ source: 'MANUAL' });
+  });
+
+  it('BP-EMPLOYMENT-CLOCK-LOCATION-AC-001 Location is not collected by ordinary attendance', async () => {
+    // Given ordinary staff attendance is enabled and the location capability is off
+    const w = createWorld();
+    await w.wl.capability(
+      'MANUAL',
+      { organization_id: O1, enabled: true },
+      actor(ADMIN),
+    );
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    // When a staff member records attendance without a location
+    const entry = await w.wl.manual(
+      {
+        observed_at: '2026-03-09T07:55:00Z',
+        uncertainty_seconds: 300,
+        intent_id: intent(),
+      },
+      actor(U1),
+    );
+    // Then no location is requested or stored on the observation
+    expect(entry).toMatchObject({ staff_id: S1, source: 'MANUAL' });
+    const stored = w.rows('time_observations')[0];
+    expect(
+      Object.keys(stored).filter((k) => /lat|lon|loc|gps|geo|coord/i.test(k)),
+    ).toEqual([]);
+    // And location smuggled into attendance or a staff record is refused, not stored
+    await expect(
+      w.helper.recordManualObservation(actor(U1), {
+        observed_at: '2026-03-09T08:55:00Z',
+        uncertainty_seconds: 300,
+        intent_id: intent(),
+        latitude: -1.28,
+        longitude: 36.81,
+      } as never),
+    ).rejects.toMatchObject({ code: WL_CODES.MONITORING_FIELD });
+    const { service, staff } = staffServices();
+    for (const field of ['latitude', 'longitude', 'gps']) {
+      await expect(
+        service.update('staff-1', 't-1', {
+          designation: 'Teacher',
+          [field]: SMUGGLED[field as keyof typeof SMUGGLED],
+        } as never),
+      ).rejects.toMatchObject({ code: WL_CODES.MONITORING_FIELD });
+    }
+    expect(staff.update).not.toHaveBeenCalled();
+    expect(w.rows('time_observations')).toHaveLength(1);
+    // And enabling location later requires its approvals, and another school's admin cannot
+    await refused(
+      () =>
+        w.wl.capability(
+          'LOCATION',
+          { organization_id: O1, enabled: true },
+          actor(ADMIN),
+        ),
+      422,
+      WL_CODES.APPROVAL_REQUIRED,
+    );
+    await refused(
+      () =>
+        w.wl.capability(
+          'LOCATION',
+          { organization_id: O1, enabled: true },
+          actor(ADMIN_X),
+        ),
+      404,
+    );
+    // And the unauthorized-monitoring signal stays at zero
+    expect(
+      warn.mock.calls.filter((c) =>
+        String(c[0]).includes(
+          'unresolved_time_capture_or_unauthorized_monitoring',
+        ),
+      ),
+    ).toEqual([]);
   });
 });

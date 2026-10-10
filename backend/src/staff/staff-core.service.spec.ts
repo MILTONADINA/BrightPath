@@ -4,6 +4,19 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { StaffCoreService } from './staff-core.service';
+import { StaffCoreCrudService } from './staff-core-crud.service';
+import { createStaffDatabaseRows } from './staff-core-create.helper';
+import {
+  ADMIN,
+  S1,
+  actor,
+  createWorld,
+  intent,
+} from '../../test/support/work-and-leave-memory-db';
+import {
+  recordAccess,
+  touchedFeature43,
+} from '../../test/support/recording-prisma';
 
 describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask)', () => {
   const $transaction = jest.fn();
@@ -328,5 +341,112 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     await expect(svc.create(dto, 'creator-1', 'tenant-1')).rejects.toThrow(
       'auth rollback could not be confirmed',
     );
+  });
+});
+
+describe('graph-work-and-leave D4 behaviour', () => {
+  const shifts = (starts_at: string) => [
+    { weekday: 1, starts_at, ends_at: '16:00' },
+  ];
+
+  it('BP-EMPLOYMENT-WORK-SCHEDULE-AC-001 A schedule is planned work and changes keep the prior schedule', async () => {
+    // Given a published schedule and an employee with notice obligations
+    const w = createWorld();
+    const first = await w.wl.draft(
+      {
+        staff_id: S1,
+        expected_version: 0,
+        effective_from: '2026-01-05',
+        shifts: shifts('08:00'),
+        intent_id: intent(),
+      },
+      actor(ADMIN),
+    );
+    await w.wl.publish(
+      first.id,
+      { notice_ref: 'NOTICE-1', intent_id: intent() },
+      actor(ADMIN),
+    );
+    // When a staff member is provisioned or edited, no schedule is created, replaced or closed
+    const { proxy: db, touched } = recordAccess({
+      profiles: { upsert: jest.fn().mockResolvedValue({}) },
+      public_users: { upsert: jest.fn().mockResolvedValue({}) },
+      staff: {
+        create: jest.fn().mockResolvedValue({ id: 'staff-9' }),
+        findFirst: jest.fn().mockResolvedValue({ id: 'staff-9' }),
+        update: jest.fn().mockResolvedValue({ id: 'staff-9' }),
+      },
+      user_roles: { create: jest.fn().mockResolvedValue({}) },
+    });
+    await createStaffDatabaseRows({
+      tx: db as never,
+      auditService: { log: jest.fn() } as never,
+      createStaffDto: {
+        fullName: 'Jane Doe',
+        email: 'j@s.edu',
+        role: 'teacher',
+        hireDate: '2026-01-15',
+      } as never,
+      creatorId: 'admin-1',
+      tenantId: 't-1',
+      organizationId: 'org-1',
+      userId: 'user-9',
+      staffNumber: 'STF-9',
+    });
+    const core = new StaffCoreService(
+      db as never,
+      {} as never,
+      { log: jest.fn() } as never,
+      new StaffCoreCrudService(db as never, {} as never),
+    );
+    await core.update('staff-9', 't-1', {
+      designation: 'Teacher',
+      schedule_ref: 'S9',
+      shifts: shifts('09:00'),
+    } as never);
+    expect(touchedFeature43(touched)).toEqual([]);
+    const staff = (db as unknown as { staff: Record<string, jest.Mock> }).staff;
+    expect(
+      Object.keys(staff.update.mock.calls[0][0].data as object).sort(),
+    ).toEqual(['designation', 'updated_at']);
+    // When the schedule is changed for a later effective date
+    const second = await w.wl.draft(
+      {
+        staff_id: S1,
+        expected_version: 1,
+        effective_from: '2026-02-02',
+        shifts: shifts('09:00'),
+        intent_id: intent(),
+      },
+      actor(ADMIN),
+    );
+    const published = await w.wl.publish(
+      second.id,
+      { notice_ref: 'NOTICE-2', intent_id: intent() },
+      actor(ADMIN),
+    );
+    // Then the prior effective schedule is preserved for its dates
+    const prior = w
+      .rows('work_schedule_versions')
+      .find((r) => r.id === first.id);
+    expect((prior?.effective_to as Date).toISOString().slice(0, 10)).toBe(
+      '2026-02-01',
+    );
+    expect(prior?.shifts).toEqual(shifts('08:00'));
+    // And the employee notice obligation is recorded
+    expect(published).toMatchObject({
+      status: 'PUBLISHED',
+      notice_ref: 'NOTICE-2',
+    });
+    // And the schedule is not a clock event, approved timesheet, leave decision or payroll input
+    for (const table of [
+      'time_observations',
+      'timesheets',
+      'timesheet_versions',
+      'leave_decisions',
+      'payroll_time_inputs',
+    ]) {
+      expect(w.rows(table)).toEqual([]);
+    }
   });
 });

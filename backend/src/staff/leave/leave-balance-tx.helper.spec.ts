@@ -24,6 +24,7 @@ import {
   createWorld,
   intent,
   refused,
+  uniqueError,
   type Row,
   type World,
 } from '../../../test/support/work-and-leave-memory-db';
@@ -365,6 +366,32 @@ describe('publishLeavePolicy', () => {
   });
 });
 
+describe('publishLeavePolicy swap', () => {
+  it('loses the compare-and-swap when the prior version closes under the publisher', async () => {
+    const w = createWorld();
+    await publishLeavePolicy(deps(w), T, ADMIN, policyDto());
+    w.db.intercept = (call) =>
+      call.table === 'leave_policy_versions' &&
+      call.op === 'updateMany' &&
+      call.inTxn
+        ? { count: 0 }
+        : undefined;
+
+    await refused(
+      () =>
+        publishLeavePolicy(
+          deps(w),
+          T,
+          ADMIN,
+          policyDto({ expected_version: 1, effective_from: '2026-09-01' }),
+        ),
+      409,
+      WL_CODES.POLICY_STALE_BASE,
+    );
+    expect(w.rows('leave_policy_versions')).toHaveLength(1);
+  });
+});
+
 describe('postLeaveEntry', () => {
   const entry = (extra: Partial<D.LedgerEntryDto> = {}): D.LedgerEntryDto =>
     ({
@@ -502,6 +529,20 @@ describe('manual emergency leave (outage procedure)', () => {
     await expect(
       recordEmergencyLeave(deps(w), T, ADMIN, { ...dto, paper_ref: 'OTHER' }),
     ).rejects.toBeDefined();
+  });
+
+  it('turns a database refusal while recording into the explicit conflict answer', async () => {
+    const w = createWorld();
+    w.db.intercept = (call) =>
+      call.table === 'manual_emergency_leave_records' && call.op === 'create'
+        ? Promise.reject(uniqueError(['tenant_id', 'intent_id']))
+        : undefined;
+
+    await refused(
+      () => recordEmergencyLeave(deps(w), T, ADMIN, record()),
+      409,
+      WL_CODES.INTENT_CONFLICT,
+    );
   });
 
   it('answers an unknown staff member or another school with not found', async () => {

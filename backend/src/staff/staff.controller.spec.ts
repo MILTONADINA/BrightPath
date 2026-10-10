@@ -4,6 +4,20 @@ import { StaffAssignmentsController } from './staff-assignments.controller';
 import { StaffService } from './staff.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { randomUUID } from 'node:crypto';
+import { DECORATORS } from '@nestjs/swagger';
+import { WorkAndLeaveController } from './work-and-leave.controller';
+import { StaffHodController } from './staff-hod.controller';
+import { StaffByUserController } from './staff-by-user.controller';
+import { CreateStaffDto } from './dto/create-staff.dto';
+import { UpdateStaffDto } from './dto/update-staff.dto';
+import * as D from './dto/work-and-leave.dto';
+import { DAY_EVIDENCE_STATUSES } from '../common/graph-work-and-leave-policy-helper';
+import {
+  routeLines,
+  routesOf,
+  validates,
+} from '../../test/support/work-and-leave-memory-db';
 
 describe('StaffController', () => {
   let controller: StaffController;
@@ -455,5 +469,175 @@ describe('StaffController', () => {
         ),
       );
     } catch (_) {}
+  });
+});
+
+describe('graph-work-and-leave D3 contract', () => {
+  const uuid = () => randomUUID();
+  const staffBody = {
+    fullName: 'Jane Doe',
+    email: 'jane@school.edu',
+    role: 'teacher',
+    hireDate: '2026-01-15',
+  };
+  const manual = {
+    observed_at: '2026-03-09T07:55:00Z',
+    uncertainty_seconds: 300,
+    intent_id: uuid(),
+  };
+  const everyRoute = () =>
+    routeLines(
+      StaffController,
+      StaffByUserController,
+      StaffHodController,
+      WorkAndLeaveController,
+    );
+
+  it('BP-EMPLOYMENT-CLOCK-BIOMETRIC-AC-001 Biometric capture is off and never enrolled through ordinary access', async () => {
+    // No route enrols, stores or reads biometric material.
+    expect(
+      everyRoute().filter((r) =>
+        /biometric|enrol|fingerprint|face|template/i.test(r),
+      ),
+    ).toEqual([]);
+    // Staff create and update payloads refuse raw templates, so a general staff
+    // record cannot carry them.
+    for (const field of [
+      'biometric_template',
+      'fingerprint',
+      'face_embedding',
+    ]) {
+      await expect(
+        validates(CreateStaffDto, { ...staffBody, [field]: 'AAAA' }),
+      ).rejects.toBeDefined();
+      await expect(
+        validates(UpdateStaffDto, { designation: 'Teacher', [field]: 'AAAA' }),
+      ).rejects.toBeDefined();
+    }
+    // A manual entry cannot be biometric-origin: the source is server-derived.
+    await expect(
+      validates(D.ManualEntryDto, { ...manual, source: 'BIOMETRIC' }),
+    ).rejects.toBeDefined();
+    // Capture settings are an HR-only operation that defaults to off: enabling
+    // a channel is the explicit act, never the default.
+    const capability = routesOf(WorkAndLeaveController).find(
+      (r) => r.handler === 'capability',
+    );
+    expect(capability).toMatchObject({
+      verb: 'PUT',
+      path: 'staff/capture-capabilities/:channel',
+      roles: D.HR_ROLES,
+    });
+    expect(
+      Reflect.getMetadata(
+        DECORATORS.API_MODEL_PROPERTIES,
+        D.CapabilityDto.prototype,
+        'impact_assessment_id',
+      ),
+    ).toBeDefined();
+  });
+
+  it('BP-EMPLOYMENT-CLOCK-LOCATION-AC-001 Location is not collected by ordinary attendance', async () => {
+    // The attendance entry has no location field: a location is not requested.
+    const properties = Reflect.getMetadata(
+      DECORATORS.API_MODEL_PROPERTIES_ARRAY,
+      D.ManualEntryDto.prototype,
+    ) as string[];
+    expect(properties.map((p) => p.replace(':', ''))).toEqual(
+      expect.arrayContaining([
+        'observed_at',
+        'uncertainty_seconds',
+        'intent_id',
+      ]),
+    );
+    expect(
+      properties.filter((p) => /lat|lon|loc|gps|geo|coord/i.test(p)),
+    ).toEqual([]);
+    // A location smuggled into attendance or a staff record is refused outright.
+    for (const field of ['latitude', 'longitude', 'location', 'gps']) {
+      await expect(
+        validates(D.ManualEntryDto, { ...manual, [field]: 1 }),
+      ).rejects.toBeDefined();
+      await expect(
+        validates(CreateStaffDto, { ...staffBody, [field]: 'x' }),
+      ).rejects.toBeDefined();
+    }
+    // Turning location capture on is gated by necessity, privacy, alternatives
+    // and retention approvals: the setting body carries both approval ids.
+    await expect(
+      validates(D.CapabilityDto, {
+        organization_id: uuid(),
+        enabled: true,
+        impact_assessment_id: 'IA-1',
+        accessible_alternative_id: 'ALT-1',
+      }),
+    ).resolves.toBeDefined();
+  });
+
+  it('BP-EMPLOYMENT-CLOCK-MANUAL-AC-001 Manual entry records source, uncertainty and corrections', async () => {
+    // One self-service operation: the helper proves the caller is the subject
+    // or a manager of the subject's school, so no role label gates it.
+    const route = routesOf(WorkAndLeaveController).find(
+      (r) => r.handler === 'manual',
+    );
+    expect(route).toMatchObject({
+      verb: 'POST',
+      path: 'staff/time-observations/manual',
+      selfService: true,
+    });
+    // The time uncertainty is mandatory and bounded; a correction names the
+    // entry it corrects; the source and the enterer are server-derived.
+    await expect(validates(D.ManualEntryDto, manual)).resolves.toBeDefined();
+    const { uncertainty_seconds: _u, ...noUncertainty } = manual;
+    void _u;
+    await expect(
+      validates(D.ManualEntryDto, noUncertainty),
+    ).rejects.toBeDefined();
+    await expect(
+      validates(D.ManualEntryDto, { ...manual, corrects_id: uuid() }),
+    ).resolves.toMatchObject({ corrects_id: expect.any(String) });
+    for (const forged of [
+      { source: 'MANUAL' },
+      { entered_by: uuid() },
+      { state: 'ACCEPTED' },
+    ]) {
+      await expect(
+        validates(D.ManualEntryDto, { ...manual, ...forged }),
+      ).rejects.toBeDefined();
+    }
+  });
+
+  it('BP-EMPLOYMENT-TIME-EVIDENCE-AC-001 Missing clock event is unresolved evidence, not absence', () => {
+    // The day-evidence vocabulary has an unresolved state and no absence state.
+    expect(DAY_EVIDENCE_STATUSES).toEqual(
+      expect.arrayContaining([
+        'UNRESOLVED',
+        'OBSERVED',
+        'DISPUTED',
+        'ON_LEAVE',
+      ]),
+    );
+    expect(DAY_EVIDENCE_STATUSES.join(' ')).not.toMatch(/ABSENT|MISCONDUCT/i);
+    // Scheduled work, observed capture, approved timesheet, leave and payroll
+    // input are distinct operations with distinct authority.
+    const byHandler = (c: { prototype: object }, h: string) =>
+      routesOf(c).find((r) => r.handler === h);
+    expect(byHandler(WorkAndLeaveController, 'draft')?.path).toBe(
+      'staff/schedules',
+    );
+    expect(byHandler(WorkAndLeaveController, 'manual')?.path).toBe(
+      'staff/time-observations/manual',
+    );
+    expect(byHandler(StaffHodController, 'prepareTimesheet')?.path).toBe(
+      'timesheets',
+    );
+    expect(byHandler(StaffHodController, 'approveTimesheet')?.path).toBe(
+      'timesheets/:id/approve',
+    );
+    expect(byHandler(WorkAndLeaveController, 'payroll')?.path).toBe(
+      'payroll/time-inputs',
+    );
+    // No route marks anyone absent or records misconduct from a missing event.
+    expect(everyRoute().filter((r) => /absen|misconduct/i.test(r))).toEqual([]);
   });
 });

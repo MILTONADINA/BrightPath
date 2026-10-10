@@ -51,10 +51,12 @@ The rows overlap, so do not add them.
 |---|---|---|---|---|
 | 1 | Runtime attempts that did not pass | 1,382.4 | 23.0 | 8 failed (1,104) and 8 stopped or crashed (278). Two more rows never closed and are not counted here |
 | 2 | Work voided by rejections | 1,265.5 | 21.1 | r11 TOOL-PARITY 652, r10 AGENT-LAUNCH 573, r2 DASHBOARD 41. Two more records were prepared and never recorded, and no times were kept for them |
-| 3 | Waiting inside renewals | 973.2 | 16.2 | Time between the prepare and record commands. It includes any sleep (the Phase 0 report found a lid-closed stretch of about 144 minutes in r10) |
+| 3 | Waiting inside renewals | 973.2 | 16.2 | Time between commands: hand-off to a reviewer, the review, idle. It may include sleep, but no instance is proven |
 | 4 | Machine asleep during checks | 675.2 | 11.3 | Wall minus active. One Runtime run on 3 Oct accounts for 440 of it |
 | 5 | Avoidable tail of failed runs | 657.8 | 11.0 | Inside row 1. Seven failed Runtime runs kept going another 34 to 135 minutes after the first failing test file had finished. The first failure landed 4 to 137 minutes in. This is 14% of all Runtime minutes |
 | 6 | Runtime rows that never closed | 129.5 | 2.2 | 2 rows with no end record. Only the time up to the last log write is known |
+
+Sleep also sits inside commands. r10's EXECUTION prepare took 154 minutes, about 144 of them with the lid closed (Phase 0 report), so r10's command minutes are 308 against 97 to 142 in r2 to r9. r11's are 247 because its commands were slow throughout (about 25 minutes per prepare).
 
 ## What keeps happening
 

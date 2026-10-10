@@ -1,62 +1,478 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import {
+  WL_CODES,
+  classifyReplay,
+  formatDays,
+  fromDbDate,
+  planLeaveCancel,
+  planLeaveDecision,
+  requestDigest,
+} from '../../common/graph-work-and-leave-policy-helper';
+import {
+  WorkLeaveException,
+  translateWorkLeaveError,
+} from '../dto/work-and-leave.dto';
+import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { LeaveStatus } from './dto/create-leave-request.dto';
-import { LeaveBalanceTxHelper } from './leave-balance-tx.helper';
+import {
+  LeaveBalanceTxHelper,
+  type LeaveDeps,
+} from './leave-balance-tx.helper';
+
+type Tx = Prisma.TransactionClient;
+
+type Head = NonNullable<
+  Awaited<ReturnType<Tx['staff_leave_requests']['findFirst']>>
+>;
+
+const SYSTEM = 'legacy';
+
+/** Requested days of a head row: exact decimal, falling back to the legacy Int. */
+function requestedDays(head: Head): string {
+  return head.requested_days?.toFixed(2) ?? formatDays(head.total_days * 100);
+}
 
 /**
- * Cancel a leave request race-safely inside the caller's transaction.
- *
- * The refund is keyed on the ACTUAL prior status via a compare-and-set FROM
- * APPROVED — never a pre-read snapshot. A concurrent approve() (PENDING→APPROVED
- * + debitForApproval) can commit under READ COMMITTED between a pre-read and the
- * cancel write; the old code decided the refund from the stale snapshot, so it
- * cancelled the now-approved request WITHOUT refunding the debited days — the
- * staff member silently lost that leave allocation.
- *
- * Order: try APPROVED→CANCELLED first (count>0 ⇒ it WAS approved ⇒ refund the
- * balance); otherwise cancel any other non-terminal status without a refund; if
- * neither matched, it is already cancelled. Only the winner of two concurrent
- * cancels transitions+refunds, so there is no double-refund either.
+ * The snapshot a decision is taken ON. Requests that predate the migration
+ * backfill have none yet, so it is written lazily from the head row.
+ */
+async function versionRowOf(tx: Tx, head: Head, organizationId: string) {
+  const existing = await tx.leave_request_versions.findFirst({
+    where: {
+      tenant_id: head.tenant_id,
+      leave_request_id: head.id,
+      version: head.version,
+    },
+  });
+  if (existing) return existing;
+  return tx.leave_request_versions.create({
+    data: {
+      tenant_id: head.tenant_id,
+      organization_id: organizationId,
+      leave_request_id: head.id,
+      staff_id: head.staff_id,
+      version: head.version,
+      state: head.status ?? LeaveStatus.PENDING,
+      leave_type_ref: head.leave_type,
+      start_date: head.start_date,
+      end_date: head.end_date,
+      requested_days: requestedDays(head),
+      decided_days: head.decided_days,
+      reason_category: head.reason_category,
+      created_by: head.approved_by ?? head.staff_id,
+      intent_id: randomUUID(),
+      request_digest: SYSTEM,
+    },
+  });
+}
+
+async function organizationOf(tx: Tx, head: Head): Promise<string> {
+  if (head.organization_id) return head.organization_id;
+  const staff = await tx.staff.findFirst({
+    where: { id: head.staff_id, tenant_id: head.tenant_id },
+    select: { organization_id: true },
+  });
+  if (!staff) throw new NotFoundException('Leave request not found');
+  return staff.organization_id;
+}
+
+export interface DecideInput {
+  tenantId: string;
+  requestId: string;
+  deciderUserId: string;
+  requesterUserId: string;
+  decision: 'APPROVED' | 'PARTIAL' | 'REJECTED';
+  approvedDays?: string;
+  reason?: string | null;
+  /** Version the decider reviewed; absent for the deprecated one-click routes. */
+  expectedVersion?: number;
+  halfDaysAllowed: boolean;
+  intentId: string;
+  digest: string;
+}
+
+/**
+ * Decide one leave request: ONE effective decision per version, ONE ledger
+ * entry, ONE new request version, in the caller's transaction. The advisory lock
+ * serialises deciders per (staff, leave type); the head row is
+ * compare-and-swapped on (version, status), so the loser of a race gets a
+ * conflict naming the state the winner left, never a second debit.
+ */
+export async function decideLeaveRequestTx(
+  tx: Tx,
+  ledger: LeaveBalanceTxHelper,
+  i: DecideInput,
+) {
+  const where = { id: i.requestId, tenant_id: i.tenantId };
+  const replay = await tx.leave_decisions.findFirst({
+    where: { tenant_id: i.tenantId, intent_id: i.intentId },
+  });
+  if (replay) {
+    classifyReplay(replay.request_digest, i.digest);
+    return tx.staff_leave_requests.findFirst({ where });
+  }
+  const head = await tx.staff_leave_requests.findFirst({ where });
+  if (!head) throw new NotFoundException('Leave request not found');
+  if (i.expectedVersion !== undefined && head.version !== i.expectedVersion) {
+    throw new WorkLeaveException(
+      WL_CODES.LEAVE_STALE_VERSION,
+      409,
+      'The request changed after you opened it.',
+      {
+        expected_version: i.expectedVersion,
+        current_version: head.version,
+        status: head.status,
+      },
+    );
+  }
+  if (head.status !== LeaveStatus.PENDING) {
+    throw new WorkLeaveException(
+      WL_CODES.LEAVE_STALE_VERSION,
+      409,
+      'This request was already decided.',
+      { current_version: head.version, status: head.status },
+    );
+  }
+  const organizationId = await organizationOf(tx, head);
+  await ledger.lock(tx, i.tenantId, head.staff_id, head.leave_type);
+  const balance = await ledger.balance(
+    tx,
+    i.tenantId,
+    head.staff_id,
+    head.leave_type,
+  );
+  const plan = planLeaveDecision({
+    decision: i.decision,
+    requested_days: requestedDays(head),
+    approved_days: i.approvedDays,
+    balance_days: balance.days,
+    half_days_allowed: i.halfDaysAllowed,
+    reason: i.reason ?? undefined,
+    requester_user_id: i.requesterUserId,
+    decider_user_id: i.deciderUserId,
+    cutoff_passed: false,
+  });
+  const now = new Date();
+  const granted = plan.request_state !== 'rejected';
+  const moved = await tx.staff_leave_requests.updateMany({
+    where: { ...where, version: head.version, status: LeaveStatus.PENDING },
+    data: {
+      status: plan.request_state,
+      version: head.version + 1,
+      decided_days: plan.approved_days,
+      approved_by: i.deciderUserId,
+      approved_at: granted ? now : null,
+      rejection_reason: granted ? null : (i.reason ?? null),
+      updated_at: now,
+    },
+  });
+  if (moved.count !== 1) {
+    throw new WorkLeaveException(
+      WL_CODES.LEAVE_STALE_VERSION,
+      409,
+      'The request changed after you opened it.',
+      { current_version: head.version },
+    );
+  }
+  const decided = await versionRowOf(tx, head, organizationId);
+  await tx.leave_decisions.create({
+    data: {
+      tenant_id: i.tenantId,
+      organization_id: organizationId,
+      leave_request_id: head.id,
+      leave_request_version_id: decided.id,
+      staff_id: head.staff_id,
+      decision: i.decision,
+      approved_days: plan.approved_days,
+      requested_by_user_id: i.requesterUserId,
+      decided_by: i.deciderUserId,
+      reason: i.reason ?? null,
+      cutoff_applied: plan.effective_at_cutoff,
+      intent_id: i.intentId,
+      request_digest: i.digest,
+    },
+  });
+  await tx.leave_request_versions.create({
+    data: {
+      tenant_id: i.tenantId,
+      organization_id: organizationId,
+      leave_request_id: head.id,
+      staff_id: head.staff_id,
+      version: head.version + 1,
+      state: plan.request_state,
+      leave_type_ref: head.leave_type,
+      start_date: head.start_date,
+      end_date: head.end_date,
+      requested_days: requestedDays(head),
+      decided_days: plan.approved_days,
+      reason_category: head.reason_category,
+      created_by: i.deciderUserId,
+      intent_id: i.intentId,
+      request_digest: i.digest,
+    },
+  });
+  if (plan.ledger_entry) {
+    await ledger.post(tx, {
+      tenantId: i.tenantId,
+      organizationId,
+      staffId: head.staff_id,
+      leaveType: head.leave_type,
+      entryType: 'DEBIT',
+      days: plan.ledger_entry.days,
+      provenance: 'MANUAL',
+      requestVersionId: decided.id,
+      effectiveOn: fromDbDate(head.start_date) as string,
+      intentId: i.intentId,
+      createdBy: i.deciderUserId,
+    });
+  }
+  await tx.audit_logs.create({
+    data: {
+      tenant_id: i.tenantId,
+      user_id: i.deciderUserId,
+      action: 'leave.decided',
+      resource_type: 'staff_leave_request',
+      resource_id: head.id,
+      changes: {
+        decision: i.decision,
+        approved_days: plan.approved_days,
+        version: head.version + 1,
+      },
+      status: 'success',
+    },
+  });
+  return tx.staff_leave_requests.findFirst({ where });
+}
+
+export interface CancelInput {
+  tenantId: string;
+  requestId: string;
+  actorUserId: string;
+  requesterUserId: string;
+  /** School-local calendar day the refund takes effect. */
+  today: string;
+  intentId: string;
+}
+
+/**
+ * Cancel a request race-safely inside the caller's transaction. The state that
+ * gets refunded is the head row's ACTUAL state at the compare-and-swap, never a
+ * pre-read snapshot (a concurrent decision can commit between a read and the
+ * write): only the winner of two concurrent cancels transitions and refunds, so
+ * a debit is refunded exactly once.
  */
 export async function cancelLeaveRequestTx(
-  tx: Prisma.TransactionClient,
-  balanceTx: LeaveBalanceTxHelper,
-  ids: { id: string; tenantId: string; staffId: string },
-): Promise<void> {
-  const { id, tenantId, staffId } = ids;
-  const request = await tx.staff_leave_requests.findFirst({
-    where: { id, tenant_id: tenantId, staff_id: staffId },
+  tx: Tx,
+  ledger: LeaveBalanceTxHelper,
+  i: CancelInput,
+) {
+  const where = { id: i.requestId, tenant_id: i.tenantId };
+  const head = await tx.staff_leave_requests.findFirst({ where });
+  if (!head) throw new NotFoundException('Leave request not found');
+  const plan = planLeaveCancel({
+    state: head.status ?? LeaveStatus.PENDING,
+    decided_days: head.decided_days?.toFixed(2) ?? null,
   });
-  if (!request) throw new NotFoundException('Leave request not found');
-
-  const where = { id, tenant_id: tenantId, staff_id: staffId };
-  const data = { status: LeaveStatus.CANCELLED, updated_at: new Date() };
-
-  const refunded = await tx.staff_leave_requests.updateMany({
-    where: { ...where, status: LeaveStatus.APPROVED },
-    data,
-  });
-  if (refunded.count > 0) {
-    await balanceTx.adjust(
-      tx,
-      request.staff_id,
-      request.leave_type,
-      request.total_days,
-      tenantId,
-      1,
-      new Date(request.start_date).getUTCFullYear(),
-    );
-    return;
-  }
-
-  const cancelled = await tx.staff_leave_requests.updateMany({
-    where: {
-      ...where,
-      status: { notIn: [LeaveStatus.CANCELLED, LeaveStatus.APPROVED] },
+  const organizationId = await organizationOf(tx, head);
+  if (plan.refund)
+    await ledger.lock(tx, i.tenantId, head.staff_id, head.leave_type);
+  const now = new Date();
+  const moved = await tx.staff_leave_requests.updateMany({
+    where: { ...where, version: head.version, status: head.status },
+    data: {
+      status: plan.request_state,
+      version: head.version + 1,
+      updated_at: now,
     },
-    data,
   });
-  if (cancelled.count === 0) {
-    throw new BadRequestException('Request is already cancelled');
+  if (moved.count !== 1) {
+    throw new WorkLeaveException(
+      WL_CODES.LEAVE_TERMINAL,
+      409,
+      'This request was already changed or closed.',
+      { current_version: head.version },
+    );
+  }
+  const cancelled = await versionRowOf(tx, head, organizationId);
+  await tx.leave_decisions.create({
+    data: {
+      tenant_id: i.tenantId,
+      organization_id: organizationId,
+      leave_request_id: head.id,
+      leave_request_version_id: cancelled.id,
+      staff_id: head.staff_id,
+      decision: 'CANCELLED',
+      approved_days: 0,
+      requested_by_user_id: i.requesterUserId,
+      decided_by: i.actorUserId,
+      intent_id: i.intentId,
+      request_digest: SYSTEM,
+    },
+  });
+  await tx.leave_request_versions.create({
+    data: {
+      tenant_id: i.tenantId,
+      organization_id: organizationId,
+      leave_request_id: head.id,
+      staff_id: head.staff_id,
+      version: head.version + 1,
+      state: plan.request_state,
+      leave_type_ref: head.leave_type,
+      start_date: head.start_date,
+      end_date: head.end_date,
+      requested_days: requestedDays(head),
+      decided_days: head.decided_days,
+      reason_category: head.reason_category,
+      created_by: i.actorUserId,
+      intent_id: i.intentId,
+      request_digest: SYSTEM,
+    },
+  });
+  if (plan.refund) {
+    await ledger.post(tx, {
+      tenantId: i.tenantId,
+      organizationId,
+      staffId: head.staff_id,
+      leaveType: head.leave_type,
+      entryType: 'REFUND',
+      days: plan.refund.days,
+      provenance: 'MANUAL',
+      requestVersionId: cancelled.id,
+      effectiveOn: i.today,
+      intentId: i.intentId,
+      createdBy: i.actorUserId,
+    });
+  }
+  await tx.audit_logs.create({
+    data: {
+      tenant_id: i.tenantId,
+      user_id: i.actorUserId,
+      action: 'leave.cancelled',
+      resource_type: 'staff_leave_request',
+      resource_id: head.id,
+      changes: {
+        refunded: plan.refund?.days ?? '0.00',
+        version: head.version + 1,
+      },
+      status: 'success',
+    },
+  });
+  return tx.staff_leave_requests.findFirst({ where });
+}
+
+/** What a decision needs; LeaveDecisionDto satisfies it, the one-click routes omit most. */
+export interface DecideRequest {
+  decision: 'APPROVED' | 'PARTIAL' | 'REJECTED';
+  approved_days?: string;
+  reason?: string;
+  expected_version?: number;
+  intent_id?: string;
+}
+
+/** One decision pipeline for decisions, approvals and rejections. */
+export async function decideLeaveRequest(
+  deps: LeaveDeps,
+  id: string,
+  tenantId: string,
+  deciderUserId: string,
+  dto: DecideRequest,
+) {
+  const head = await deps.prisma.staff_leave_requests.findFirst({
+    where: { id, tenant_id: tenantId },
+    select: {
+      staff_id: true,
+      organization_id: true,
+      leave_type: true,
+      start_date: true,
+    },
+  });
+  if (!head) throw new NotFoundException('Leave request not found');
+  const organizationId =
+    head.organization_id ??
+    (await deps.selfStaff.organizationOfStaff(head.staff_id, tenantId));
+  // The decider must manage this leaf school: another school's manager is
+  // told the request does not exist.
+  await deps.selfStaff.assertScope(tenantId, deciderUserId, organizationId);
+  const requesterUserId = await deps.selfStaff.userIdOfStaff(
+    head.staff_id,
+    tenantId,
+  );
+  const policy = await deps.ledger.effectivePolicy(
+    deps.prisma,
+    tenantId,
+    organizationId,
+    head.start_date.toISOString().slice(0, 10),
+  );
+  const halfDaysAllowed =
+    policy?.leaveTypes.find((t) => t.code === head.leave_type)
+      ?.half_days_allowed ?? false;
+  const digest = requestDigest({
+    op: 'leave.decide',
+    id,
+    decision: dto.decision,
+    approvedDays: dto.approved_days,
+    reason: dto.reason,
+    expectedVersion: dto.expected_version,
+  });
+  try {
+    return await deps.prisma.$transaction((tx) =>
+      decideLeaveRequestTx(tx, deps.ledger, {
+        tenantId,
+        requestId: id,
+        deciderUserId,
+        requesterUserId,
+        decision: dto.decision,
+        approvedDays: dto.approved_days,
+        reason: dto.reason,
+        expectedVersion: dto.expected_version,
+        halfDaysAllowed,
+        intentId: dto.intent_id ?? randomUUID(),
+        digest,
+      }),
+    );
+  } catch (error) {
+    throw translateWorkLeaveError(error);
+  }
+}
+
+/** Owner or decider cancels; a debited request is refunded exactly once. */
+export async function cancelLeaveRequest(
+  deps: LeaveDeps,
+  id: string,
+  tenantId: string,
+  actorUserId: string,
+) {
+  const head = await deps.prisma.staff_leave_requests.findFirst({
+    where: { id, tenant_id: tenantId },
+    select: { staff_id: true, organization_id: true },
+  });
+  if (!head) throw new NotFoundException('Leave request not found');
+  const own = await deps.selfStaff.findSelfStaffId(actorUserId, tenantId);
+  if (own !== head.staff_id) {
+    const organizationId =
+      head.organization_id ??
+      (await deps.selfStaff.organizationOfStaff(head.staff_id, tenantId));
+    await deps.selfStaff.assertScope(tenantId, actorUserId, organizationId);
+  }
+  const requesterUserId = await deps.selfStaff.userIdOfStaff(
+    head.staff_id,
+    tenantId,
+  );
+  const today = await resolveTenantLocalDate(deps.prisma, tenantId);
+  try {
+    return await deps.prisma.$transaction((tx) =>
+      cancelLeaveRequestTx(tx, deps.ledger, {
+        tenantId,
+        requestId: id,
+        actorUserId,
+        requesterUserId,
+        today,
+        intentId: randomUUID(),
+      }),
+    );
+  } catch (error) {
+    throw translateWorkLeaveError(error);
   }
 }

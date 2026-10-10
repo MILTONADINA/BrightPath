@@ -47,6 +47,9 @@ export type WlSignal = (typeof WL_SIGNALS)[keyof typeof WL_SIGNALS];
  */
 export const WL_CODES = {
   DISABLED: 'RELEASE.OPERATION.DISABLED',
+  AUTHORITY_UNAVAILABLE: 'RELEASE.AUTHORITY.UNAVAILABLE',
+  NOT_FOUND: 'EMPLOYMENT.RESOURCE.NOT_FOUND',
+  FORBIDDEN: 'EMPLOYMENT.ACCESS.DENIED',
   PAYLOAD_INVALID: 'EMPLOYMENT.PAYLOAD.INVALID',
   DATE_INVALID: 'EMPLOYMENT.DATE.INVALID',
   INTENT_CONFLICT: 'EMPLOYMENT.INTENT.CONFLICT',
@@ -74,6 +77,17 @@ export const WL_CODES = {
   TIMESHEET_REVIEW_REQUIRED: 'EMPLOYMENT.TIMESHEET.REVIEW_REQUIRED',
   TIMESHEET_STALE: 'EMPLOYMENT.TIMESHEET.STALE_VERSION',
   TIMESHEET_ALREADY_APPROVED: 'EMPLOYMENT.TIMESHEET.ALREADY_APPROVED',
+  TIMESHEET_EXISTS: 'EMPLOYMENT.TIMESHEET.EXISTS',
+  TIMESHEET_PERIOD_INVALID: 'EMPLOYMENT.TIMESHEET.PERIOD_INVALID',
+  TIMESHEET_CORRECTION_INVALID: 'EMPLOYMENT.TIMESHEET.CORRECTION_INVALID',
+  POLICY_STALE_BASE: 'LEAVE.POLICY.STALE_BASE',
+  POLICY_OVERLAP: 'LEAVE.POLICY.OVERLAP',
+  LEAVE_STALE_VERSION: 'LEAVE.REQUEST.STALE_VERSION',
+  LEAVE_TYPE_UNKNOWN: 'LEAVE.TYPE.NOT_IN_POLICY',
+  LEAVE_EVIDENCE_INVALID: 'LEAVE.EVIDENCE.INVALID',
+  CAPABILITY_CHANNEL_INVALID: 'TIME.CAPABILITY.CHANNEL_INVALID',
+  ASSESSMENT_ID_REQUIRED: 'PERFORMANCE.ASSESSMENT.ID_REQUIRED',
+  CRITERIA_STALE_BASE: 'PERFORMANCE.CRITERIA.STALE_BASE',
   LEAVE_DAYS_INVALID: 'LEAVE.DAYS.INVALID',
   LEAVE_DECISION_INVALID: 'LEAVE.DECISION.INVALID',
   LEAVE_PARTIAL_INVALID: 'LEAVE.DECISION.PARTIAL_INVALID',
@@ -166,6 +180,41 @@ export function classifyReplay(
   );
 }
 
+/**
+ * SQLSTATE of a database refusal as Prisma 7 with the pg driver adapter reports
+ * it: P2002 for a unique violation, P2039 wrapping the original code (23P01
+ * exclusion, 23514 check, 23000 append-only trigger) for everything else.
+ */
+export function dbErrorCode(error: unknown): string | null {
+  const e = error as {
+    code?: unknown;
+    meta?: { driverAdapterError?: { cause?: { originalCode?: unknown } } };
+  } | null;
+  const original = e?.meta?.driverAdapterError?.cause?.originalCode;
+  if (typeof original === 'string') return original;
+  return typeof e?.code === 'string' ? e.code : null;
+}
+
+/** Column names of a unique violation (empty when the error is not one). */
+export function uniqueViolationFields(error: unknown): string[] {
+  const e = error as {
+    code?: unknown;
+    meta?: {
+      target?: unknown;
+      driverAdapterError?: { cause?: { constraint?: { fields?: unknown } } };
+    };
+  } | null;
+  if (e?.code !== 'P2002') return [];
+  const fields = e.meta?.driverAdapterError?.cause?.constraint?.fields;
+  const target = e.meta?.target;
+  const list = Array.isArray(fields)
+    ? fields
+    : Array.isArray(target)
+      ? target
+      : [];
+  return list.filter((f): f is string => typeof f === 'string');
+}
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** School-local calendar day, `YYYY-MM-DD`, validated as a real date. */
@@ -190,6 +239,39 @@ export function addDays(date: string, days: number): string {
   const base = new Date(`${assertIsoDate(date)}T00:00:00.000Z`);
   base.setUTCDate(base.getUTCDate() + days);
   return base.toISOString().slice(0, 10);
+}
+
+/** `@db.Date` columns are calendar days stored at UTC midnight. */
+export function toDbDate(isoDay: string): Date {
+  return new Date(`${assertIsoDate(isoDay)}T00:00:00.000Z`);
+}
+
+export function fromDbDate(value: Date | null | undefined): string | null {
+  return value ? value.toISOString().slice(0, 10) : null;
+}
+
+/** School-local calendar day of an instant in the tenant's IANA timezone. */
+export function localDay(instant: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(instant);
+}
+
+/** Every day of a period, inclusive, as school-local calendar days. */
+export function daysBetween(
+  start: string,
+  end: string,
+  maxDays = 62,
+): string[] {
+  const from = assertIsoDate(start);
+  const to = assertIsoDate(end);
+  const span = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+  if (!(span >= 0) || span + 1 > maxDays) {
+    throw new WlPolicyError(
+      WL_CODES.TIMESHEET_PERIOD_INVALID,
+      422,
+      `A period runs from one day to at most ${maxDays} days.`,
+    );
+  }
+  return Array.from({ length: span + 1 }, (_, i) => addDays(from, i));
 }
 
 /** ISO weekday of a school-local day: Monday = 1 ... Sunday = 7. */
@@ -1255,6 +1337,98 @@ export function computeLedgerBalance(
   return { hundredths, days: formatDays(hundredths) };
 }
 
+/** Balance from a database SUM (exact decimal text, null when no entries). */
+export function balanceFromSum(sum: string | null): {
+  hundredths: number;
+  days: string;
+} {
+  const hundredths = sum === null ? 0 : parseSignedDays(sum);
+  return { hundredths, days: formatDays(hundredths) };
+}
+
+/** A leave policy version supplied by the employer: CAS, no overlap, close the prior. */
+export function planPolicyVersion(
+  history: readonly {
+    id: string;
+    version: number;
+    effective_from: string;
+    effective_to: string | null;
+  }[],
+  request: { expected_version: number; effective_from: string },
+): {
+  version: number;
+  effective_from: string;
+  close_prior: { id: string; effective_to: string } | null;
+} {
+  const from = assertIsoDate(request.effective_from);
+  const latest = latestOf(history);
+  const current = latest?.version ?? 0;
+  if (request.expected_version !== current) {
+    throw new WlPolicyError(
+      WL_CODES.POLICY_STALE_BASE,
+      409,
+      'The leave policy changed after you opened it.',
+      { expected_version: request.expected_version, current_version: current },
+    );
+  }
+  if (!latest) return { version: 1, effective_from: from, close_prior: null };
+  const overlaps =
+    from <= latest.effective_from ||
+    (latest.effective_to !== null && from <= latest.effective_to);
+  if (overlaps) {
+    throw new WlPolicyError(
+      WL_CODES.POLICY_OVERLAP,
+      409,
+      'A new leave policy must start after the one in force.',
+      { conflicting_version: latest.version },
+    );
+  }
+  return {
+    version: current + 1,
+    effective_from: from,
+    close_prior:
+      latest.effective_to === null
+        ? { id: latest.id, effective_to: addDays(from, -1) }
+        : null,
+  };
+}
+
+/** What a manual ledger posting may be: accruals follow the policy, the rest are manual acts. */
+export function planLedgerPost(input: {
+  entry_type: 'ACCRUAL' | 'ADJUSTMENT' | 'EXPIRY';
+  days: string;
+  policy_has_type: boolean;
+}): {
+  entry_type: 'ACCRUAL' | 'ADJUSTMENT' | 'EXPIRY';
+  days: string;
+  provenance: 'POLICY' | 'MANUAL';
+} {
+  const signed = parseSignedDays(input.days);
+  if (
+    signed === 0 ||
+    (input.entry_type === 'ACCRUAL' && signed < 0) ||
+    (input.entry_type === 'EXPIRY' && signed > 0)
+  ) {
+    throw new WlPolicyError(
+      WL_CODES.LEAVE_DAYS_INVALID,
+      422,
+      'An accrual adds days, an expiry removes them, and no entry is zero.',
+    );
+  }
+  if (input.entry_type === 'ACCRUAL' && !input.policy_has_type) {
+    throw new WlPolicyError(
+      WL_CODES.LEAVE_TYPE_UNKNOWN,
+      422,
+      'Accruals follow a leave policy version that defines the leave type.',
+    );
+  }
+  return {
+    entry_type: input.entry_type,
+    days: formatDays(signed),
+    provenance: input.entry_type === 'ACCRUAL' ? 'POLICY' : 'MANUAL',
+  };
+}
+
 export interface LeaveDecisionInput {
   decision: 'APPROVED' | 'PARTIAL' | 'REJECTED';
   requested_days: string;
@@ -1419,6 +1593,8 @@ export type LeaveRow = Record<string, unknown> & { status: string };
 export const LEAVE_MANAGER_FIELDS = [
   'id',
   'staff_id',
+  'staff',
+  'created_at',
   'leave_type',
   'reason_category',
   'start_date',
@@ -1433,6 +1609,7 @@ export const LEAVE_MANAGER_FIELDS = [
 export const LEAVE_PAYROLL_FIELDS = [
   'id',
   'staff_id',
+  'staff',
   'leave_type',
   'start_date',
   'end_date',

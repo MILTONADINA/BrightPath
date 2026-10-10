@@ -1,108 +1,520 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import {
+  WL_CODES,
+  balanceFromSum,
+  classifyReplay,
+  formatDays,
+  fromDbDate,
+  planEmergencyReconcile,
+  planLedgerPost,
+  planPolicyVersion,
+  requestDigest,
+  toDbDate,
+  uniqueViolationFields,
+  type LedgerEntryType,
+} from '../../common/graph-work-and-leave-policy-helper';
+import {
+  EmergencyRecordDto,
+  HR_ROLES,
+  LeavePolicyDto,
+  LedgerEntryDto,
+  WorkLeaveException,
+  translateWorkLeaveError,
+} from '../dto/work-and-leave.dto';
+import { createLeaveRequestTx } from './leave-request-create.helper';
+import { PrismaService } from '../../prisma/prisma.service';
+import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
+
+type Client = Prisma.TransactionClient;
+
+/** What the leave pipelines need besides a transaction. */
+export interface LeaveDeps {
+  prisma: PrismaService;
+  ledger: LeaveBalanceTxHelper;
+  selfStaff: LeaveSelfStaffHelper;
+}
+
+export interface LedgerPost {
+  tenantId: string;
+  organizationId: string;
+  staffId: string;
+  leaveType: string;
+  entryType: LedgerEntryType;
+  /** Signed exact decimal days, e.g. "-1.00". */
+  days: string;
+  provenance: 'POLICY' | 'LEGACY' | 'MANUAL';
+  policyVersionId?: string | null;
+  requestVersionId?: string | null;
+  reason?: string | null;
+  effectiveOn: string;
+  intentId: string;
+  createdBy: string;
+}
+
+export interface LeaveTypeRule {
+  code: string;
+  label?: string;
+  half_days_allowed?: boolean;
+  evidence_category?: string;
+  pay_effect?: string;
+  notice_days?: number;
+}
 
 /**
- * LeaveBalanceTxHelper — adjusts a staff leave balance ON a supplied prisma
- * transaction handle so the balance write commits/rolls back together with the
- * leave-request status flip (R6-06). Extracted from LeaveRequestsService to keep
- * that service under the backend god-file limit while preserving atomicity.
- *
- * sign = -1 debits (approve), sign = +1 refunds (cancel of an approved request).
+ * LeaveBalanceTxHelper — the leave balance is the SUM of an append-only ledger
+ * (feature 43). Writers are serialised per (tenant, staff, leave type) with a
+ * transaction-scoped advisory lock whose key matches the database guard
+ * trigger, so a decision and its ledger entry commit together and the balance
+ * can never go negative under concurrent decisions. There is no stored
+ * remaining-days column and no code default entitlement: a type with no ledger
+ * entries has a zero balance until the school supplies a policy version.
  */
 @Injectable()
 export class LeaveBalanceTxHelper {
-  private static readonly DEFAULT_DAYS: Record<string, number> = {
-    annual: 21,
-    sick: 14,
-    maternity: 90,
-    paternity: 14,
-    unpaid: 30,
-    bereavement: 5,
-    study: 10,
-    other: 5,
-  };
-
-  /**
-   * Atomically debit a leave balance for an approval. The create-time check in
-   * LeaveRequestsService.createRequest is a TOCTOU window — two PENDING requests
-   * can both pass it then both approve, over-drawing the balance. This guards the
-   * debit in the WHERE clause itself (`remaining_days >= days`): a read-then-check
-   * would re-open the same race. If no row matches (insufficient balance), the
-   * conditional updateMany returns count===0 and we throw, rolling back the
-   * caller's enclosing $transaction (including the status flip) so the approval
-   * fails cleanly instead of over-drawing.
-   */
-  async debitForApproval(
-    tx: Prisma.TransactionClient,
-    staffId: string,
-    leaveType: string,
-    days: number,
-    tenantId: string,
-    year: number = new Date().getFullYear(),
-  ) {
-    const debited = await tx.staff_leave_balances.updateMany({
-      where: {
-        tenant_id: tenantId,
-        staff_id: staffId,
-        leave_type: leaveType,
-        year,
-        remaining_days: { gte: days },
-      },
-      data: {
-        used_days: { increment: days },
-        remaining_days: { decrement: days },
-      },
-    });
-
-    if (debited.count === 0) {
-      throw new BadRequestException(
-        'Insufficient leave balance to approve this request',
-      );
-    }
+  lockKey(tenantId: string, staffId: string, leaveType: string): string {
+    return `${tenantId}:${staffId}:${leaveType}`;
   }
 
-  async adjust(
-    tx: Prisma.TransactionClient,
+  async lock(
+    tx: Client,
+    tenantId: string,
     staffId: string,
     leaveType: string,
-    days: number,
-    tenantId: string,
-    sign: 1 | -1,
-    year: number = new Date().getFullYear(),
-  ) {
-    const base = LeaveBalanceTxHelper.DEFAULT_DAYS[leaveType] || 0;
-    const debit = sign === -1 ? days : 0;
+  ): Promise<void> {
+    const key = this.lockKey(tenantId, staffId, leaveType);
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+  }
 
-    await tx.staff_leave_balances.upsert({
+  /** Exact balance of one leave type: SUM of the ledger, two decimals. */
+  async balance(
+    client: Client,
+    tenantId: string,
+    staffId: string,
+    leaveType: string,
+  ): Promise<{ hundredths: number; days: string }> {
+    const total = await client.leave_balance_ledger.aggregate({
       where: {
-        tenant_id_staff_id_leave_type_year: {
-          tenant_id: tenantId,
-          staff_id: staffId,
-          leave_type: leaveType,
-          year,
-        },
-      },
-      create: {
-        staff_id: staffId,
-        leave_type: leaveType,
         tenant_id: tenantId,
-        year,
-        total_days: base,
-        used_days: debit,
-        remaining_days: base - debit,
+        staff_id: staffId,
+        leave_type_ref: leaveType,
       },
-      // sign=-1 (approve) debits: used +days / remaining -days.
-      // sign=+1 (cancel of approved) refunds: used -days / remaining +days.
-      update:
-        sign === -1
-          ? {
-              used_days: { increment: days },
-              remaining_days: { decrement: days },
-            }
-          : {
-              used_days: { decrement: days },
-              remaining_days: { increment: days },
-            },
+      _sum: { days: true },
     });
+    return balanceFromSum(total._sum.days?.toFixed(2) ?? null);
+  }
+
+  /** Every leave type with entries: remaining, total credited, used, provenance. */
+  async balances(client: Client, tenantId: string, staffId: string) {
+    const rows = await client.leave_balance_ledger.groupBy({
+      by: ['leave_type_ref', 'entry_type', 'provenance'],
+      where: { tenant_id: tenantId, staff_id: staffId },
+      _sum: { days: true },
+      orderBy: { leave_type_ref: 'asc' },
+    });
+    const byType = new Map<
+      string,
+      { remaining: number; credited: number; used: number; policy: boolean }
+    >();
+    for (const row of rows) {
+      const entry = byType.get(row.leave_type_ref) ?? {
+        remaining: 0,
+        credited: 0,
+        used: 0,
+        policy: false,
+      };
+      const sum = balanceFromSum(row._sum.days?.toFixed(2) ?? null).hundredths;
+      entry.remaining += sum;
+      if (sum > 0) entry.credited += sum;
+      if (row.entry_type === 'DEBIT' || row.entry_type === 'EXPIRY') {
+        entry.used += -sum;
+      }
+      if (row.provenance === 'POLICY') entry.policy = true;
+      byType.set(row.leave_type_ref, entry);
+    }
+    return [...byType.entries()].map(([leaveType, e]) => ({
+      leaveType,
+      remaining: e.remaining,
+      credited: e.credited,
+      used: e.used,
+      policyConfirmed: e.policy,
+    }));
+  }
+
+  /** Append one ledger entry (takes the same lock as the database guard). */
+  async post(tx: Client, p: LedgerPost): Promise<void> {
+    await this.lock(tx, p.tenantId, p.staffId, p.leaveType);
+    await tx.leave_balance_ledger.create({
+      data: {
+        tenant_id: p.tenantId,
+        organization_id: p.organizationId,
+        staff_id: p.staffId,
+        leave_type_ref: p.leaveType,
+        entry_type: p.entryType,
+        days: p.days,
+        provenance: p.provenance,
+        policy_version_id: p.policyVersionId ?? null,
+        leave_request_version_id: p.requestVersionId ?? null,
+        reason: p.reason ?? null,
+        effective_on: toDbDate(p.effectiveOn),
+        intent_id: p.intentId,
+        created_by: p.createdBy,
+      },
+    });
+  }
+
+  /** The employer policy in force on a school-local day, or null. */
+  async effectivePolicy(
+    client: Client,
+    tenantId: string,
+    organizationId: string,
+    onDate: string,
+  ): Promise<{
+    id: string;
+    version: number;
+    leaveTypes: LeaveTypeRule[];
+  } | null> {
+    const day = toDbDate(onDate);
+    const row = await client.leave_policy_versions.findFirst({
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        effective_from: { lte: day },
+        OR: [{ effective_to: null }, { effective_to: { gte: day } }],
+      },
+      orderBy: { version: 'desc' },
+    });
+    if (!row) return null;
+    const rules = row.rules as { leave_types?: LeaveTypeRule[] } | null;
+    return {
+      id: row.id,
+      version: row.version,
+      leaveTypes: rules?.leave_types ?? [],
+    };
+  }
+}
+
+// ── Employer policy, manual postings and the outage procedure ────────────────
+
+/** Publish an employer policy version (compare-and-swap, no overlap). */
+export async function publishLeavePolicy(
+  deps: LeaveDeps,
+  tenantId: string,
+  actorUserId: string,
+  dto: LeavePolicyDto,
+) {
+  const org = await deps.prisma.organizations.findFirst({
+    where: { id: dto.organization_id, tenant_id: tenantId },
+    select: { id: true },
+  });
+  if (!org) throw new NotFoundException('Organization not found');
+  await deps.selfStaff.assertScope(tenantId, actorUserId, org.id, HR_ROLES);
+  const digest = requestDigest({
+    op: 'leave.policy',
+    ...dto,
+    intent_id: undefined,
+  });
+  try {
+    return await deps.prisma.$transaction(async (tx) => {
+      const prior = await tx.leave_policy_versions.findFirst({
+        where: { tenant_id: tenantId, intent_id: dto.intent_id },
+      });
+      if (prior) {
+        classifyReplay(prior.request_digest, digest);
+        return { id: prior.id, version: prior.version, replayed: true };
+      }
+      const history = await tx.leave_policy_versions.findMany({
+        where: { tenant_id: tenantId, organization_id: org.id },
+        orderBy: { version: 'desc' },
+        take: 100,
+      });
+      const plan = planPolicyVersion(
+        history.map((h) => ({
+          id: h.id,
+          version: h.version,
+          effective_from: fromDbDate(h.effective_from) as string,
+          effective_to: fromDbDate(h.effective_to),
+        })),
+        {
+          expected_version: dto.expected_version,
+          effective_from: dto.effective_from,
+        },
+      );
+      if (plan.close_prior) {
+        const closed = await tx.leave_policy_versions.updateMany({
+          where: {
+            id: plan.close_prior.id,
+            tenant_id: tenantId,
+            effective_to: null,
+          },
+          data: { effective_to: toDbDate(plan.close_prior.effective_to) },
+        });
+        if (closed.count !== 1) {
+          throw new WorkLeaveException(
+            WL_CODES.POLICY_STALE_BASE,
+            409,
+            'The leave policy changed after you opened it.',
+          );
+        }
+      }
+      const row = await tx.leave_policy_versions.create({
+        data: {
+          tenant_id: tenantId,
+          organization_id: org.id,
+          version: plan.version,
+          effective_from: toDbDate(plan.effective_from),
+          rules: {
+            leave_types: dto.leave_types,
+          } as unknown as Prisma.InputJsonValue,
+          authority_ref: dto.authority_ref,
+          created_by: actorUserId,
+          intent_id: dto.intent_id,
+          request_digest: digest,
+        },
+      });
+      await tx.audit_logs.create({
+        data: {
+          tenant_id: tenantId,
+          user_id: actorUserId,
+          action: 'leave.policy.published',
+          resource_type: 'leave_policy_version',
+          resource_id: row.id,
+          changes: {
+            version: row.version,
+            leave_types: dto.leave_types.length,
+          },
+          status: 'success',
+        },
+      });
+      return { id: row.id, version: row.version };
+    });
+  } catch (error) {
+    throw translateWorkLeaveError(error, {
+      stale: [
+        WL_CODES.POLICY_STALE_BASE,
+        'The leave policy changed after you opened it.',
+      ],
+      overlap: [
+        WL_CODES.POLICY_OVERLAP,
+        'A new leave policy must start after the one in force.',
+      ],
+    });
+  }
+}
+
+/** Post an accrual, adjustment or expiry for one employee and leave type. */
+export async function postLeaveEntry(
+  deps: LeaveDeps,
+  tenantId: string,
+  staffId: string,
+  actorUserId: string,
+  dto: LedgerEntryDto,
+) {
+  const staff = await deps.prisma.staff.findFirst({
+    where: { id: staffId, tenant_id: tenantId, deleted_at: null },
+    select: { id: true, organization_id: true },
+  });
+  if (!staff) throw new NotFoundException('Staff member not found');
+  await deps.selfStaff.assertScope(
+    tenantId,
+    actorUserId,
+    staff.organization_id,
+    HR_ROLES,
+  );
+  const policy = await deps.ledger.effectivePolicy(
+    deps.prisma,
+    tenantId,
+    staff.organization_id,
+    dto.effective_on,
+  );
+  const plan = planLedgerPost({
+    entry_type: dto.entry_type,
+    days: dto.days,
+    policy_has_type:
+      policy?.leaveTypes.some((t) => t.code === dto.leave_type) ?? false,
+  });
+  const post = () =>
+    deps.prisma.$transaction(async (tx) => {
+      await deps.ledger.post(tx, {
+        tenantId,
+        organizationId: staff.organization_id,
+        staffId,
+        leaveType: dto.leave_type,
+        entryType: plan.entry_type,
+        days: plan.days,
+        provenance: plan.provenance,
+        policyVersionId:
+          plan.provenance === 'POLICY'
+            ? (policy?.id ?? null)
+            : (dto.policy_version_id ?? null),
+        reason: dto.reason,
+        effectiveOn: dto.effective_on,
+        intentId: dto.intent_id,
+        createdBy: actorUserId,
+      });
+      await tx.audit_logs.create({
+        data: {
+          tenant_id: tenantId,
+          user_id: actorUserId,
+          action: 'leave.ledger.posted',
+          resource_type: 'staff',
+          resource_id: staffId,
+          changes: {
+            entry_type: plan.entry_type,
+            leave_type: dto.leave_type,
+          },
+          status: 'success',
+        },
+      });
+      return {
+        staff_id: staffId,
+        leave_type: dto.leave_type,
+        entry_type: plan.entry_type,
+        days: plan.days,
+      };
+    });
+  try {
+    return await post();
+  } catch (error) {
+    if (uniqueViolationFields(error).includes('intent_id')) {
+      return {
+        staff_id: staffId,
+        leave_type: dto.leave_type,
+        entry_type: plan.entry_type,
+        days: plan.days,
+        replayed: true,
+      };
+    }
+    throw translateWorkLeaveError(error, {
+      check: [
+        WL_CODES.LEAVE_BALANCE_INSUFFICIENT,
+        'The entry would take the balance below zero.',
+      ],
+    });
+  }
+}
+
+/** Paper record kept during an outage: minimum identity, reconciled once later. */
+export async function recordEmergencyLeave(
+  deps: LeaveDeps,
+  tenantId: string,
+  actorUserId: string,
+  dto: EmergencyRecordDto,
+) {
+  const staff = await deps.prisma.staff.findFirst({
+    where: { id: dto.staff_id, tenant_id: tenantId, deleted_at: null },
+    select: { id: true, organization_id: true },
+  });
+  if (!staff) throw new NotFoundException('Staff member not found');
+  await deps.selfStaff.assertScope(
+    tenantId,
+    actorUserId,
+    staff.organization_id,
+    HR_ROLES,
+  );
+  const digest = requestDigest({
+    op: 'leave.emergency',
+    ...dto,
+    intent_id: undefined,
+  });
+  const prior = await deps.prisma.manual_emergency_leave_records.findFirst({
+    where: { tenant_id: tenantId, intent_id: dto.intent_id },
+  });
+  if (prior) {
+    classifyReplay(prior.request_digest, digest);
+    return { id: prior.id, replayed: true };
+  }
+  try {
+    const row = await deps.prisma.manual_emergency_leave_records.create({
+      data: {
+        tenant_id: tenantId,
+        organization_id: staff.organization_id,
+        staff_id: staff.id,
+        leave_type_ref: dto.leave_type,
+        start_date: toDbDate(dto.start_date),
+        end_date: toDbDate(dto.end_date),
+        paper_ref: dto.paper_ref,
+        recorded_by: actorUserId,
+        intent_id: dto.intent_id,
+        request_digest: digest,
+      },
+    });
+    return { id: row.id };
+  } catch (error) {
+    throw translateWorkLeaveError(error);
+  }
+}
+
+/** Reconcile the paper record into ONE leave request; a second call returns it. */
+export async function reconcileEmergencyLeave(
+  deps: LeaveDeps,
+  tenantId: string,
+  recordId: string,
+  actorUserId: string,
+) {
+  const record = await deps.prisma.manual_emergency_leave_records.findFirst({
+    where: { id: recordId, tenant_id: tenantId },
+  });
+  if (!record) throw new NotFoundException('Emergency record not found');
+  await deps.selfStaff.assertScope(
+    tenantId,
+    actorUserId,
+    record.organization_id,
+    HR_ROLES,
+  );
+  const plan = planEmergencyReconcile(record);
+  if (!plan.create_request)
+    return { request_id: plan.request_id, replayed: true };
+  try {
+    return await deps.prisma.$transaction(async (tx) => {
+      const days =
+        Math.round(
+          (record.end_date.getTime() - record.start_date.getTime()) /
+            86_400_000,
+        ) + 1;
+      const head = await createLeaveRequestTx(tx, {
+        tenantId,
+        organizationId: record.organization_id,
+        staffId: record.staff_id,
+        createdBy: actorUserId,
+        leaveType: record.leave_type_ref,
+        startDate: fromDbDate(record.start_date) as string,
+        endDate: fromDbDate(record.end_date) as string,
+        requestedDays: formatDays(days * 100),
+        totalDays: days,
+        reason: `Reconciled from paper record ${record.paper_ref}`,
+        intentId: randomUUID(),
+        digest: requestDigest({ op: 'leave.emergency.reconcile', recordId }),
+      });
+      const claimed = await tx.manual_emergency_leave_records.updateMany({
+        where: {
+          id: record.id,
+          tenant_id: tenantId,
+          reconciled_request_id: null,
+        },
+        data: {
+          reconciled_request_id: head.id,
+          reconciled_at: new Date(),
+          reconciled_by: actorUserId,
+        },
+      });
+      if (claimed.count !== 1) {
+        throw new WorkLeaveException(
+          WL_CODES.INTENT_CONFLICT,
+          409,
+          'The record was already reconciled.',
+        );
+      }
+      return { request_id: head.id };
+    });
+  } catch (error) {
+    const again = await deps.prisma.manual_emergency_leave_records.findFirst({
+      where: { id: recordId, tenant_id: tenantId },
+      select: { reconciled_request_id: true },
+    });
+    if (again?.reconciled_request_id)
+      return { request_id: again.reconciled_request_id, replayed: true };
+    throw translateWorkLeaveError(error);
   }
 }

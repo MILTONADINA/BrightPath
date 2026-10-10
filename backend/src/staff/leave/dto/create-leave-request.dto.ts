@@ -9,7 +9,11 @@ import {
   Min,
   Max,
   MaxLength,
+  MinLength,
+  Matches,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export enum LeaveType {
@@ -28,6 +32,37 @@ export enum LeaveStatus {
   APPROVED = 'approved',
   REJECTED = 'rejected',
   CANCELLED = 'cancelled',
+}
+
+export class LeaveEvidenceDto {
+  @ApiProperty({
+    enum: [
+      'HEALTH',
+      'PREGNANCY',
+      'DISABILITY',
+      'FAMILY',
+      'BEREAVEMENT',
+      'OTHER',
+    ],
+  })
+  @IsEnum([
+    'HEALTH',
+    'PREGNANCY',
+    'DISABILITY',
+    'FAMILY',
+    'BEREAVEMENT',
+    'OTHER',
+  ])
+  category!: string;
+
+  @ApiProperty({
+    description: 'Typed reference such as a paper form number (never a URL)',
+    maxLength: 200,
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  reference!: string;
 }
 
 export class CreateLeaveRequestDto {
@@ -59,12 +94,16 @@ export class CreateLeaveRequestDto {
   staff_id!: string;
 
   @ApiProperty({
-    description: 'Type of leave',
-    enum: LeaveType,
+    description:
+      'Leave type code. The employer policy in force defines the valid codes; ' +
+      'the legacy codes remain accepted for balances carried over from before.',
     example: LeaveType.ANNUAL,
+    maxLength: 50,
   })
-  @IsEnum(LeaveType)
-  leave_type!: LeaveType;
+  @IsString()
+  @MinLength(1)
+  @MaxLength(50)
+  leave_type!: string;
 
   @ApiProperty({
     description: 'Start date of leave (ISO 8601)',
@@ -101,12 +140,63 @@ export class CreateLeaveRequestDto {
   reason!: string;
 
   @ApiPropertyOptional({
-    description: 'URL of supporting document',
+    description:
+      'DEPRECATED (removed in the contract step): a URL in a generic field. ' +
+      'Send `evidence` (category and typed reference) instead.',
     example: 'https://storage.example.com/docs/medical-cert.pdf',
     maxLength: 2048,
+    deprecated: true,
   })
   @IsOptional()
   @IsUrl()
   @MaxLength(2048)
   attachment_url?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Exact days requested, e.g. "2.50". Only part days where the effective ' +
+      'policy allows them; otherwise derived from the dates',
+    example: '2.50',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{1,4}(\.\d{1,2})?$/)
+  requested_days?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Reason category shown to managers instead of the free-text reason',
+    maxLength: 50,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  reason_category?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Confidential evidence: a category plus a typed reference (never a URL)',
+    type: LeaveEvidenceDto,
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LeaveEvidenceDto)
+  evidence?: LeaveEvidenceDto;
+
+  @ApiPropertyOptional({
+    description: 'Manager who will decide this request (same school)',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  designated_decider_user_id?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Client intent id: a retry of the same intent returns the committed request',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  intent_id?: string;
 }

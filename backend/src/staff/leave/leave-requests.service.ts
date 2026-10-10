@@ -1,192 +1,111 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { AppRole } from '../../auth/app-roles';
+import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
+import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
 import {
-  CreateLeaveRequestDto,
-  LeaveStatus,
-} from './dto/create-leave-request.dto';
-import { LeaveBalanceService } from './leave-balance.service';
-import { LeaveBalanceTxHelper } from './leave-balance-tx.helper';
+  LeaveBalanceTxHelper,
+  type LeaveDeps,
+} from './leave-balance-tx.helper';
 import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
-// prettier-ignore
-import { buildLeaveRequestCreateData, deriveLeaveDays } from './leave-request-create.helper';
+import {
+  cancelLeaveRequest,
+  decideLeaveRequest,
+  type DecideRequest,
+} from './leave-cancel.helper';
+import { createLeaveRequest } from './leave-request-create.helper';
 import {
   findAllLeaveRequests,
   findLeaveRequestsByStaff,
-  findOpenLeaveRequest,
+  readLeaveEvidence,
+  type LeaveReader,
 } from './leave-requests-query.helper';
-import { cancelLeaveRequestTx } from './leave-cancel.helper';
 
+/** Leave requests: thin orchestration over the transactional helpers. */
 @Injectable()
 export class LeaveRequestsService {
+  private readonly deps: LeaveDeps;
+
   constructor(
     private prisma: PrismaService,
-    private balanceService: LeaveBalanceService,
-    private balanceTx: LeaveBalanceTxHelper,
+    balanceTx: LeaveBalanceTxHelper,
     private selfStaff: LeaveSelfStaffHelper,
-  ) {}
-
-  async createRequest(createDto: CreateLeaveRequestDto, callerUserId: string) {
-    // R6-22: validate the target staff belongs to the caller (self) in-tenant
-    // before materialising a balance row or creating a request for them.
-    await this.selfStaff.assertSelf(
-      createDto.staff_id,
-      createDto.tenant_id,
-      callerUserId,
-    );
-
-    // R92: derive total_days server-side (untrusted client value could send 1
-    // for a 30-day span to dodge the balance check) + reject an inverted window.
-    createDto.total_days = deriveLeaveDays(createDto.start_date, createDto.end_date); // prettier-ignore
-
-    const balance = await this.balanceService.getOrCreateBalance(
-      createDto.staff_id,
-      createDto.leave_type,
-      createDto.tenant_id,
-      new Date(createDto.start_date).getUTCFullYear(),
-    );
-
-    const remainingDays = balance.remaining_days ?? 0;
-    if (remainingDays < createDto.total_days) {
-      throw new BadRequestException(
-        `Insufficient leave balance. Remaining: ${remainingDays} days`,
-      );
-    }
-
-    // R71-05: idempotency — return any existing open request on double-submit.
-    const existing = await findOpenLeaveRequest(this.prisma, createDto);
-    if (existing) return existing;
-
-    // R35-02: explicit allowlisted column map (attachment_url→
-    // supporting_document_url); a raw DTO spread threw Prisma 500.
-    return this.prisma.staff_leave_requests.create({
-      data: buildLeaveRequestCreateData(createDto),
-    });
-  }
-
-  findAll(tenantId: string, status?: LeaveStatus) {
-    return findAllLeaveRequests(this.prisma, tenantId, status);
-  }
-
-  findAllRequests(tenantId: string, status?: LeaveStatus) {
-    return this.findAll(tenantId, status);
-  }
-
-  findByStaff(staffId: string, tenantId: string) {
-    return findLeaveRequestsByStaff(this.prisma, staffId, tenantId);
-  }
-
-  async approve(
-    id: string,
-    tenantId: string,
-    approverId: string,
-    approverRoles?: readonly AppRole[],
   ) {
-    // R6-06: status guard, balance debit and status flip are ONE atomic unit. A
-    // conditional updateMany keyed on `status: pending` compare-and-sets the row;
-    // only the winner (count===1) debits, so concurrent approve()s can't double-
-    // debit and a debit can't be orphaned from its transition.
-    return this.prisma.$transaction(async (tx) => {
-      const request = await tx.staff_leave_requests.findFirst({
-        where: { id, tenant_id: tenantId },
-      });
-
-      if (!request) throw new NotFoundException('Leave request not found');
-
-      // R62: segregation of duties — a HOD cannot approve their own request.
-      await this.selfStaff.assertNotSelfApproval(
-        request.staff_id,
-        tenantId,
-        approverId,
-        approverRoles,
-      );
-
-      const transitioned = await tx.staff_leave_requests.updateMany({
-        where: { id, tenant_id: tenantId, status: LeaveStatus.PENDING },
-        data: {
-          status: LeaveStatus.APPROVED,
-          approved_by: approverId,
-          approved_at: new Date(),
-          updated_at: new Date(),
-        },
-      });
-
-      if (transitioned.count === 0) {
-        throw new BadRequestException('Only pending requests can be approved');
-      }
-
-      // R-LOW: enforce the balance ATOMICALLY at approve (create-time check is a
-      // TOCTOU window). The guarded debit throws on `remaining_days < total_days`,
-      // rolling back the status flip so we never over-draw.
-      await this.balanceTx.debitForApproval(
-        tx,
-        request.staff_id,
-        request.leave_type,
-        request.total_days,
-        tenantId,
-        new Date(request.start_date).getUTCFullYear(),
-      );
-
-      return tx.staff_leave_requests.findFirst({
-        where: { id, tenant_id: tenantId },
-      });
-    });
+    this.deps = { prisma, ledger: balanceTx, selfStaff };
   }
 
-  async reject(
-    id: string,
+  private async readerOf(
+    userId: string,
     tenantId: string,
-    approverId: string,
-    reason: string,
-    approverRoles?: readonly AppRole[],
-  ) {
-    // Sweep (same anti-pattern as approve): compare-and-set the status flip so a
-    // request that another approver transitioned between read and write cannot
-    // be rejected after the fact. No balance is touched on reject.
-    const request = await this.prisma.staff_leave_requests.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!request) throw new NotFoundException('Leave request not found');
+  ): Promise<LeaveReader> {
+    return {
+      userId,
+      ownStaffId: await this.selfStaff.findSelfStaffId(userId, tenantId),
+    };
+  }
 
-    // R62: segregation of duties — a HOD cannot reject/deny their own request.
-    await this.selfStaff.assertNotSelfApproval(
-      request.staff_id,
+  createRequest(createDto: CreateLeaveRequestDto, callerUserId: string) {
+    return createLeaveRequest(this.deps, createDto, callerUserId);
+  }
+
+  async findAll(
+    tenantId: string,
+    query: LeaveRequestQueryDto,
+    actorUserId: string,
+  ) {
+    return findAllLeaveRequests(
+      this.prisma,
       tenantId,
-      approverId,
-      approverRoles,
+      query,
+      await this.readerOf(actorUserId, tenantId),
     );
+  }
 
-    const transitioned = await this.prisma.staff_leave_requests.updateMany({
-      where: { id, tenant_id: tenantId, status: LeaveStatus.PENDING },
-      data: {
-        status: LeaveStatus.REJECTED,
-        approved_by: approverId,
-        rejection_reason: reason,
-        updated_at: new Date(),
-      },
-    });
-    if (transitioned.count === 0) {
-      throw new BadRequestException('Only pending requests can be rejected');
-    }
+  async findByStaff(
+    staffId: string,
+    tenantId: string,
+    query: LeaveRequestQueryDto,
+    actorUserId: string,
+  ) {
+    const reader = await this.readerOf(actorUserId, tenantId);
+    return findLeaveRequestsByStaff(
+      this.prisma,
+      staffId,
+      tenantId,
+      query,
+      reader,
+    );
+  }
 
-    return this.prisma.staff_leave_requests.findFirst({
-      where: { id, tenant_id: tenantId },
+  decide(
+    id: string,
+    tenantId: string,
+    deciderUserId: string,
+    dto: DecideRequest,
+  ) {
+    return decideLeaveRequest(this.deps, id, tenantId, deciderUserId, dto);
+  }
+
+  approve(id: string, tenantId: string, approverId: string) {
+    return this.decide(id, tenantId, approverId, { decision: 'APPROVED' });
+  }
+
+  reject(id: string, tenantId: string, approverId: string, reason: string) {
+    return this.decide(id, tenantId, approverId, {
+      decision: 'REJECTED',
+      reason,
     });
   }
 
-  async cancel(id: string, tenantId: string, staffId: string) {
-    // R6-06 + R13: the refund is keyed on a CAS FROM APPROVED (not a pre-read
-    // snapshot — a concurrent approve() can debit the balance between the read
-    // and the write); see cancelLeaveRequestTx. Atomic with the status flip.
-    return this.prisma.$transaction(async (tx) => {
-      await cancelLeaveRequestTx(tx, this.balanceTx, { id, tenantId, staffId });
-      return tx.staff_leave_requests.findFirst({
-        where: { id, tenant_id: tenantId },
-      });
-    });
+  cancel(id: string, tenantId: string, actorUserId: string) {
+    return cancelLeaveRequest(this.deps, id, tenantId, actorUserId);
+  }
+
+  async readEvidence(id: string, tenantId: string, actorUserId: string) {
+    return readLeaveEvidence(
+      this.prisma,
+      tenantId,
+      id,
+      await this.readerOf(actorUserId, tenantId),
+    );
   }
 }

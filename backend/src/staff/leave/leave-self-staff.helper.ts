@@ -3,41 +3,19 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
-import type { Request } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
-import { UserRole } from '../../auth/roles.decorator';
-import type { AppRole } from '../../auth/app-roles';
-
-/** Leadership roles that may read ANY in-tenant staff member's leave data. */
-const LEAVE_MANAGER_ROLES: readonly AppRole[] = [
-  UserRole.ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.HOD,
-];
+import { normalizeRole, type AppRole } from '../../auth/app-roles';
+import { MANAGER_ROLES } from '../dto/work-and-leave.dto';
 
 /**
- * Top authorities that may sign off leave without a superior — exempt from the
- * self-approval bar (a school's OWNER/PRINCIPAL/ADMIN often has no one above
- * them). Everyone else who can reach approve/reject (notably HOD) must not act
- * on their OWN request. Normalized forms (school_admin→admin).
- */
-const TOP_APPROVER_ROLES: readonly AppRole[] = [
-  UserRole.ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.OWNER,
-  UserRole.DEPUTY_PRINCIPAL,
-];
-
-/** Express request carrying the JWT user + RolesGuard-attached tenant roles. */
-type LeaveAuthRequest = Request & { userRoles?: AppRole[] };
-
-/**
- * LeaveSelfStaffHelper — validates that a body-supplied staff_id belongs to the
- * caller's tenant AND to the caller themselves before a @SkipRoles leave
- * endpoint acts on it (R6-22). The leave create endpoint is auth-only (any
- * tenant role), so the target staff_id can never be trusted raw; it must be
- * proven self. callerUserId is the verified JWT subject (profiles.id), matched
- * against staff.user_id / staff.profile_id like StaffByUserService.
+ * LeaveSelfStaffHelper — proves who a leave endpoint is acting for.
+ *
+ * A body-supplied staff_id is never trusted (R6-22): it must belong to the
+ * caller's tenant AND to the caller themselves before a @SkipRoles endpoint acts
+ * on it. callerUserId is the verified JWT subject (profiles.id), matched against
+ * staff.user_id / staff.profile_id like StaffByUserService. Manager access is
+ * scoped to the leaf school: a manager of one school is told another school's
+ * staff or request does not exist (feature 43, ADR-006).
  */
 @Injectable()
 export class LeaveSelfStaffHelper {
@@ -46,7 +24,12 @@ export class LeaveSelfStaffHelper {
   async assertSelf(staffId: string, tenantId: string, callerUserId: string) {
     const staff = await this.prisma.staff.findFirst({
       where: { id: staffId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true, user_id: true, profile_id: true },
+      select: {
+        id: true,
+        user_id: true,
+        profile_id: true,
+        organization_id: true,
+      },
     });
     if (!staff) {
       throw new NotFoundException('Staff member not found');
@@ -56,19 +39,19 @@ export class LeaveSelfStaffHelper {
         'You can only file a leave request for yourself',
       );
     }
+    return staff;
   }
 
   /**
    * R39-01 — resolve the caller's own staff PK (staff.id) from their verified
    * JWT subject. staff_leave_requests.staff_id is a FK to staff.id, but the JWT
    * `sub` is the auth user id (== staff.user_id / staff.profile_id), a DIFFERENT
-   * column. The self-service cancel path must filter ownership by the resolved
-   * staff.id, not the raw sub, or it always 404s for the legitimate owner.
+   * column. Null when the caller has no staff record (an administrator).
    */
-  async resolveSelfStaffId(
+  async findSelfStaffId(
     callerUserId: string,
     tenantId: string,
-  ): Promise<string> {
+  ): Promise<string | null> {
     const staff = await this.prisma.staff.findFirst({
       where: {
         OR: [{ user_id: callerUserId }, { profile_id: callerUserId }],
@@ -77,78 +60,99 @@ export class LeaveSelfStaffHelper {
       },
       select: { id: true },
     });
+    return staff?.id ?? null;
+  }
+
+  /** As {@link findSelfStaffId}, but a caller with no staff row is a 404. */
+  async resolveSelfStaffId(
+    callerUserId: string,
+    tenantId: string,
+  ): Promise<string> {
+    const id = await this.findSelfStaffId(callerUserId, tenantId);
+    if (!id) {
+      throw new NotFoundException('Staff member not found');
+    }
+    return id;
+  }
+
+  /** The leaf school of a staff member in this tenant. */
+  async organizationOfStaff(
+    staffId: string,
+    tenantId: string,
+  ): Promise<string> {
+    const staff = await this.prisma.staff.findFirst({
+      where: { id: staffId, tenant_id: tenantId },
+      select: { organization_id: true },
+    });
     if (!staff) {
       throw new NotFoundException('Staff member not found');
     }
-    return staff.id;
+    return staff.organization_id;
+  }
+
+  /** The auth user id of a staff member (the requester of their own leave). */
+  async userIdOfStaff(staffId: string, tenantId: string): Promise<string> {
+    const staff = await this.prisma.staff.findFirst({
+      where: { id: staffId, tenant_id: tenantId },
+      select: { user_id: true },
+    });
+    if (!staff) {
+      throw new NotFoundException('Staff member not found');
+    }
+    return staff.user_id;
+  }
+
+  /**
+   * Does the caller hold one of `allowed` for the leaf school (or tenant-wide)?
+   * Another leaf's manager is answered exactly like a missing record.
+   */
+  async assertScope(
+    tenantId: string,
+    callerUserId: string,
+    organizationId: string | null,
+    allowed: readonly AppRole[] = MANAGER_ROLES,
+  ): Promise<void> {
+    const rows = await this.prisma.user_roles.findMany({
+      where: { user_id: callerUserId, tenant_id: tenantId },
+      select: { role: true, organization_id: true },
+      take: 100,
+    });
+    const covers = rows.some((row) => {
+      const role = normalizeRole(row.role);
+      if (!role || !allowed.includes(role)) return false;
+      return (
+        row.organization_id === null || row.organization_id === organizationId
+      );
+    });
+    if (!covers) {
+      throw new NotFoundException('Leave request not found');
+    }
   }
 
   /**
    * R77 — object-level authz for the per-staff leave READ endpoints
-   * (requests/staff/:staffId, balance/:staffId). A manager role (ADMIN /
-   * PRINCIPAL / HOD) may read ANY in-tenant staffId. Everyone else (TEACHER and
-   * the other support roles the @Roles set permits) is confined to their OWN
-   * staff row, else any teacher could read a peer's leave history/balance. Roles
-   * come from the tenant-scoped, normalized `req.userRoles` RolesGuard attaches.
-   * The caller's own staff PK is resolved from their JWT subject first (sub ==
-   * staff.user_id/profile_id, a DIFFERENT column than the staff PK in :staffId),
-   * then compared PK-to-PK — a raw sub === staffId compare would never match.
+   * (requests/staff/:staffId, balance/:staffId). A staff member reads their OWN
+   * rows; a manager of the staff member's leaf school reads that school's staff.
+   * Anyone else (a peer, another school's manager) is told the staff member does
+   * not exist. The caller's own staff PK is resolved from their JWT subject
+   * first and compared PK-to-PK; manager scope comes from the tenant's role
+   * grants, not from a client-supplied value.
    */
   async assertManagerOrSelf(
-    req: LeaveAuthRequest,
+    actor: { tenantId: string; userId: string },
     staffId: string,
   ): Promise<void> {
-    const roles = req.userRoles ?? [];
-    const tenantId = req.user?.tenant_id ?? '';
-    if (roles.some((r) => LEAVE_MANAGER_ROLES.includes(r))) {
-      const target = await this.prisma.staff.findFirst({
-        where: { id: staffId, tenant_id: tenantId, deleted_at: null },
-        select: { id: true },
-      });
-      if (!target) throw new NotFoundException('Staff member not found');
-      return;
-    }
-    const ownStaffId = await this.resolveSelfStaffId(
-      req.user?.sub ?? '',
-      tenantId,
-    );
-    if (ownStaffId !== staffId) {
-      throw new ForbiddenException(
-        'You can only view your own leave information',
-      );
-    }
-  }
-
-  /**
-   * R62 — segregation of duties on leave approve/reject/deny. A non-top-authority
-   * approver (e.g. HOD, who the @Roles set permits) must not sign off their OWN
-   * request. Resolves the approver's staff.id (JWT sub == staff.user_id/
-   * profile_id, a DIFFERENT column than staff.id) and blocks when it equals the
-   * request's owner. Top authorities (ADMIN/PRINCIPAL/OWNER/DEPUTY) are exempt —
-   * they may have no superior. No staff record ⇒ can't be the owner ⇒ allowed.
-   */
-  async assertNotSelfApproval(
-    requestStaffId: string | null,
-    tenantId: string,
-    approverId: string,
-    approverRoles?: readonly AppRole[],
-  ): Promise<void> {
-    if ((approverRoles ?? []).some((r) => TOP_APPROVER_ROLES.includes(r))) {
-      return;
-    }
-    if (!requestStaffId) return;
-    const ownStaff = await this.prisma.staff.findFirst({
-      where: {
-        OR: [{ user_id: approverId }, { profile_id: approverId }],
-        tenant_id: tenantId,
-        deleted_at: null,
-      },
-      select: { id: true },
+    const target = await this.prisma.staff.findFirst({
+      where: { id: staffId, tenant_id: actor.tenantId, deleted_at: null },
+      select: { id: true, organization_id: true },
     });
-    if (ownStaff && ownStaff.id === requestStaffId) {
-      throw new ForbiddenException(
-        'You cannot approve or reject your own leave request',
-      );
-    }
+    if (!target) throw new NotFoundException('Staff member not found');
+    const own = await this.findSelfStaffId(actor.userId, actor.tenantId);
+    if (own === target.id) return;
+    await this.assertScope(
+      actor.tenantId,
+      actor.userId,
+      target.organization_id,
+    );
   }
 }

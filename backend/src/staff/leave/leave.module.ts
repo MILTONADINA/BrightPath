@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
 import { LeaveService } from './leave.service';
 import { LeaveRequestsService } from './leave-requests.service';
 import { LeaveBalanceService } from './leave-balance.service';
@@ -8,7 +9,7 @@ import { LeaveController } from './leave.controller';
 import { PrismaModule } from '../../prisma/prisma.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, FeatureFlagsModule],
   controllers: [LeaveController],
   providers: [
     LeaveService,

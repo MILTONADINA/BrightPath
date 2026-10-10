@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards, Req, Query } from '@nestjs/common';
+import { Body, Controller, Get, UseGuards, Req, Query } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -7,6 +7,9 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { StaffHodService } from './staff-hod.service';
+import { WorkAndLeaveHelper } from './work-and-leave.helper';
+import { Id, Op, Wl, type WlActor } from './dto/work-and-leave.dto';
+import * as D from './dto/work-and-leave.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -23,7 +26,10 @@ type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
 @Controller('staff')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StaffHodController {
-  constructor(private readonly hod: StaffHodService) {}
+  constructor(
+    private readonly hod: StaffHodService,
+    private readonly wl: WorkAndLeaveHelper,
+  ) {}
 
   private tenant(req: AuthedReq): Promise<string> {
     return this.hod.resolveTenantId(req.user?.tenant_id, req.user?.sub);
@@ -83,5 +89,39 @@ export class StaffHodController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async institutionLevel(@Req() req: AuthedReq) {
     return this.hod.institutionLevel(await this.tenant(req));
+  }
+
+  // ── Timesheets (feature 43): a human approves; events and totals never do ──
+
+  @Op('POST timesheets', 'Prepare a draft timesheet', 'MANAGER')
+  prepareTimesheet(@Body() dto: D.TimesheetPrepareDto, @Wl() a: WlActor) {
+    return this.wl.prepareTimesheet(a, dto);
+  }
+
+  @Op('GET timesheets/:id', 'Read a timesheet with its observations')
+  timesheet(@Id() id: string, @Wl() a: WlActor) {
+    return this.wl.getTimesheet(a, id);
+  }
+
+  @Op('POST timesheets/:id/approve', 'Approve a timesheet version', 'MANAGER')
+  approveTimesheet(
+    @Id() id: string,
+    @Body() dto: D.TimesheetDecisionDto,
+    @Wl() a: WlActor,
+  ) {
+    return this.wl.decideTimesheet(a, id, 'APPROVE', dto);
+  }
+
+  @Op(
+    'POST timesheets/:id/corrections',
+    'Correct a timesheet (new version)',
+    'MANAGER',
+  )
+  correctTimesheet(
+    @Id() id: string,
+    @Body() dto: D.TimesheetCorrectionDto,
+    @Wl() a: WlActor,
+  ) {
+    return this.wl.decideTimesheet(a, id, 'CORRECT', dto);
   }
 }

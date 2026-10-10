@@ -1,9 +1,22 @@
 import { BadRequestException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import {
-  CreateLeaveRequestDto,
-  LeaveStatus,
-} from './dto/create-leave-request.dto';
+  WL_CODES,
+  classifyReplay,
+  formatDays,
+  parseDays,
+  requestDigest,
+  toDbDate,
+} from '../../common/graph-work-and-leave-policy-helper';
+import {
+  WorkLeaveException,
+  translateWorkLeaveError,
+} from '../dto/work-and-leave.dto';
+import { type LeaveDeps } from './leave-balance-tx.helper';
+import { findOpenLeaveRequest } from './leave-requests-query.helper';
+import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
+import { LeaveStatus } from './dto/create-leave-request.dto';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -41,32 +54,244 @@ export function deriveLeaveDays(start: string, end: string): number {
   return Math.round((endDay - startDay) / MS_PER_DAY) + 1;
 }
 
+/** Everything a new leave request needs, already validated and server-derived. */
+export interface NewLeaveRequest {
+  tenantId: string;
+  organizationId: string;
+  staffId: string;
+  /** Auth user id of the requester (the actor of the audit fact). */
+  createdBy: string;
+  leaveType: string;
+  startDate: string;
+  endDate: string;
+  /** Exact decimal days, e.g. "3.00". */
+  requestedDays: string;
+  totalDays: number;
+  reason: string;
+  reasonCategory?: string | null;
+  /** Legacy wire field kept until the contract step; never a new evidence path. */
+  attachmentUrl?: string | null;
+  evidence?: { category: string; reference: string } | null;
+  designatedDeciderUserId?: string | null;
+  intentId: string;
+  digest: string;
+}
+
 /**
- * buildLeaveRequestCreateData — maps a validated CreateLeaveRequestDto onto an
- * EXPLICIT, allowlisted Prisma create payload for staff_leave_requests (R35-02).
- *
- * The previous `...createDto` spread leaked the DTO's `attachment_url` wire
- * field straight into Prisma.create(). staff_leave_requests has NO
- * attachment_url column — the real column is `supporting_document_url` — so
- * Prisma threw `Unknown argument 'attachment_url'` (500) on the @SkipRoles
- * POST /staff/leave/requests path, and the supporting-document feature was
- * silently dead even when omitted. The wire field stays `attachment_url`
- * (portal + Dart SDK contract is unchanged); it is remapped to the real column
- * here. No raw spread, so no future DTO-only field can reach the writer.
+ * Explicit, allowlisted column map for staff_leave_requests (R35-02): no raw
+ * spread, so no future DTO-only field can reach the writer. Dates are written
+ * as calendar-day Dates (Prisma rejects a bare YYYY-MM-DD string for @db.Date).
  */
 export function buildLeaveRequestCreateData(
-  dto: CreateLeaveRequestDto,
+  n: NewLeaveRequest,
 ): Prisma.staff_leave_requestsUncheckedCreateInput {
   return {
-    tenant_id: dto.tenant_id,
-    staff_id: dto.staff_id,
-    leave_type: dto.leave_type,
-    start_date: dto.start_date,
-    end_date: dto.end_date,
-    total_days: dto.total_days,
-    reason: dto.reason,
-    supporting_document_url: dto.attachment_url ?? null,
+    tenant_id: n.tenantId,
+    organization_id: n.organizationId,
+    staff_id: n.staffId,
+    leave_type: n.leaveType,
+    start_date: toDbDate(n.startDate),
+    end_date: toDbDate(n.endDate),
+    total_days: n.totalDays,
+    requested_days: n.requestedDays,
+    reason: n.reason,
+    reason_category: n.reasonCategory ?? null,
+    supporting_document_url: n.attachmentUrl ?? null,
+    designated_decider_user_id: n.designatedDeciderUserId ?? null,
     status: LeaveStatus.PENDING,
+    version: 1,
+    intent_id: n.intentId,
+    request_digest: n.digest,
     updated_at: new Date(),
   };
+}
+
+/**
+ * Create the request head, its version-1 snapshot, the restricted evidence row
+ * (category plus a typed reference, never a URL) and the audit fact in the
+ * caller's transaction, so a request is never half-written.
+ */
+export async function createLeaveRequestTx(
+  tx: Prisma.TransactionClient,
+  n: NewLeaveRequest,
+) {
+  const head = await tx.staff_leave_requests.create({
+    data: buildLeaveRequestCreateData(n),
+  });
+  await tx.leave_request_versions.create({
+    data: {
+      tenant_id: n.tenantId,
+      organization_id: n.organizationId,
+      leave_request_id: head.id,
+      staff_id: n.staffId,
+      version: 1,
+      state: LeaveStatus.PENDING,
+      leave_type_ref: n.leaveType,
+      start_date: toDbDate(n.startDate),
+      end_date: toDbDate(n.endDate),
+      requested_days: n.requestedDays,
+      reason_category: n.reasonCategory ?? null,
+      created_by: n.createdBy,
+      intent_id: n.intentId,
+      request_digest: n.digest,
+    },
+  });
+  if (n.evidence) {
+    await tx.leave_evidence.create({
+      data: {
+        tenant_id: n.tenantId,
+        organization_id: n.organizationId,
+        leave_request_id: head.id,
+        staff_id: n.staffId,
+        category: n.evidence.category,
+        evidence_ref: n.evidence.reference,
+        recorded_by: n.createdBy,
+      },
+    });
+  }
+  await tx.audit_logs.create({
+    data: {
+      tenant_id: n.tenantId,
+      user_id: n.createdBy,
+      action: 'leave.requested',
+      resource_type: 'staff_leave_request',
+      resource_id: head.id,
+      changes: {
+        staff_id: n.staffId,
+        leave_type: n.leaveType,
+        evidence_category: n.evidence?.category ?? null,
+      },
+      status: 'success',
+    },
+  });
+  return head;
+}
+
+const day = (iso: string): string => iso.slice(0, 10);
+
+/**
+ * File a leave request for the caller: derived days, the employer policy in
+ * force, an exact balance check, durable replay by intent (legacy: the open
+ * request for the same span), then head + version + evidence in one transaction.
+ */
+export async function createLeaveRequest(
+  deps: LeaveDeps,
+  createDto: CreateLeaveRequestDto,
+  callerUserId: string,
+) {
+  const { tenant_id: tenantId, staff_id: staffId } = createDto;
+  // R6-22: the target staff must be the caller (self) in-tenant.
+  const staff = await deps.selfStaff.assertSelf(
+    staffId,
+    tenantId,
+    callerUserId,
+  );
+  // R92: total days are derived from the dates, never from the client.
+  const totalDays = deriveLeaveDays(createDto.start_date, createDto.end_date);
+  const policy = await deps.ledger.effectivePolicy(
+    deps.prisma,
+    tenantId,
+    staff.organization_id,
+    day(createDto.start_date),
+  );
+  const rule = policy?.leaveTypes.find((t) => t.code === createDto.leave_type);
+  if (policy && !rule) {
+    throw new WorkLeaveException(
+      WL_CODES.LEAVE_TYPE_UNKNOWN,
+      422,
+      'That leave type is not in the school leave policy.',
+    );
+  }
+  let requested = formatDays(totalDays * 100);
+  if (createDto.requested_days !== undefined) {
+    const part = parseDays(createDto.requested_days);
+    if (
+      part <= 0 ||
+      part > totalDays * 100 ||
+      (part % 100 !== 0 && !rule?.half_days_allowed)
+    ) {
+      throw new WorkLeaveException(
+        WL_CODES.LEAVE_DAYS_INVALID,
+        422,
+        'The requested days do not fit the dates or the policy.',
+      );
+    }
+    requested = formatDays(part);
+  }
+  const balance = await deps.ledger.balance(
+    deps.prisma,
+    tenantId,
+    staffId,
+    createDto.leave_type,
+  );
+  if (balance.hundredths < parseDays(requested)) {
+    throw new BadRequestException(
+      `Insufficient leave balance. Remaining: ${balance.days} days`,
+    );
+  }
+  if (createDto.designated_decider_user_id) {
+    await deps.selfStaff.assertScope(
+      tenantId,
+      createDto.designated_decider_user_id,
+      staff.organization_id,
+    );
+  }
+  const intentId = createDto.intent_id ?? randomUUID();
+  const digest = requestDigest({
+    op: 'leave.request',
+    staffId,
+    type: createDto.leave_type,
+    start: day(createDto.start_date),
+    end: day(createDto.end_date),
+    requested,
+    category: createDto.reason_category,
+    evidence: createDto.evidence,
+  });
+  if (createDto.intent_id) {
+    const prior = await deps.prisma.staff_leave_requests.findFirst({
+      where: { tenant_id: tenantId, intent_id: createDto.intent_id },
+    });
+    if (prior) {
+      classifyReplay(prior.request_digest, digest);
+      return prior;
+    }
+  } else {
+    // R71-05: legacy idempotency — return any open request for the same span.
+    const open = await findOpenLeaveRequest(
+      deps.prisma,
+      tenantId,
+      staffId,
+      createDto,
+    );
+    if (open) return open;
+  }
+  try {
+    return await deps.prisma.$transaction((tx) =>
+      createLeaveRequestTx(tx, {
+        tenantId,
+        organizationId: staff.organization_id,
+        staffId,
+        createdBy: callerUserId,
+        leaveType: createDto.leave_type,
+        startDate: day(createDto.start_date),
+        endDate: day(createDto.end_date),
+        requestedDays: requested,
+        totalDays,
+        reason: createDto.reason,
+        reasonCategory: createDto.reason_category,
+        attachmentUrl: createDto.attachment_url,
+        evidence: createDto.evidence
+          ? {
+              category: createDto.evidence.category,
+              reference: createDto.evidence.reference,
+            }
+          : null,
+        designatedDeciderUserId: createDto.designated_decider_user_id,
+        intentId,
+        digest,
+      }),
+    );
+  } catch (error) {
+    throw translateWorkLeaveError(error);
+  }
 }

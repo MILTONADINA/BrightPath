@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { StaffService } from './staff.service';
 import { StaffCoreService } from './staff-core.service';
 import { StaffCoreCrudService } from './staff-core-crud.service';
@@ -11,8 +12,11 @@ import { StaffAssignmentsController } from './staff-assignments.controller';
 import { StaffHodController } from './staff-hod.controller';
 import { StaffByUserController } from './staff-by-user.controller';
 import { StaffHomeroomController } from './staff-homeroom.controller';
+import { WorkAndLeaveController } from './work-and-leave.controller';
+import { WorkAndLeaveHelper } from './work-and-leave.helper';
 
 @Module({
+  imports: [FeatureFlagsModule],
   providers: [
     StaffService,
     StaffCoreService,
@@ -21,6 +25,7 @@ import { StaffHomeroomController } from './staff-homeroom.controller';
     StaffHodService,
     StaffByUserService,
     StaffHomeroomService,
+    WorkAndLeaveHelper,
   ],
   controllers: [
     // StaffHodController and StaffByUserController are registered first so
@@ -32,6 +37,7 @@ import { StaffHomeroomController } from './staff-homeroom.controller';
     StaffController,
     StaffAssignmentsController,
     StaffHomeroomController,
+    WorkAndLeaveController,
   ],
   exports: [StaffService],
 })

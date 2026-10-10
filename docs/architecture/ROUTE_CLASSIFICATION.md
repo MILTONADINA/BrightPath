@@ -400,6 +400,45 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 
 ---
 
+### 18.1 Staff work, time and leave API (feature 43, BPA-WORK-AND-LEAVE)
+
+Every operation below is **absent** (a byte-identical 404, `RELEASE.OPERATION.DISABLED`)
+unless `staff.hr.enabled` is on for the tenant, and the portal `/hr/*` routes
+above follow the same admission. None is in the first release profile. Roles are
+the interim gate described in `RBAC.md`; the helper decides tenant, leaf and
+separation of duties. Surface: PRT (desktop-heavy), online-only; native and
+offline are a later profile. Success bodies and the error contract
+(400, 401, 403, 404, 409, 422, 429, 503) are published in `backend/openapi.json`.
+
+| Operation | Roles | Notes |
+|-----------|-------|-------|
+| `POST /staff/{id}/employment-terms`, `GET` (history) | HR; the employee reads their own | compare-and-swap on `expected_version`; nobody changes their own terms |
+| `POST /staff/{id}/employment-terms/{version}/notice-acknowledgements` | the employee or HR | binds notice or acceptance to the exact version |
+| `POST /staff/schedules`, `POST /staff/schedules/{id}/publish` | MANAGER | planned work only; publish is replayed by its persisted intent |
+| `POST /staff/time-observations/manual` | self or MANAGER | only MANUAL is built; QR, card, location and biometric have no route |
+| `PUT /staff/capture-capabilities/{channel}` | HR | OFF by default; monitoring needs both approval ids |
+| `POST /staff/timesheets`, `GET /staff/timesheets/{id}`, `POST .../approve`, `POST .../corrections` | MANAGER (read: self or MANAGER) | a human who is not the subject approves; always a new version |
+| `POST /staff/assessments/criteria`, `POST /staff/assessments`, `GET /staff/assessments/{id}`, `POST .../responses`, `POST .../appeals` | HR, MANAGER, the employee | ratings must name published criteria; evidence carries a `verified` mark |
+| `POST /payroll/time-inputs` | PAYROLL | approved, current sources only; minutes up to a full 62-day period |
+| `POST /staff/leave/requests`, `GET /staff/leave/requests` (queue), `GET .../requests/staff/{staffId}`, `GET .../balance/{staffId}` | self; MANAGER for the queue | keyset-paged (at most 100); category and dates for managers |
+| `POST /staff/leave/requests/{id}/decisions`, `POST .../cancel`, `GET .../requests/{id}/evidence` | MANAGER; requester or decider | designated decider enforced; evidence reads are audited |
+| `POST /staff/leave/policies`, `.../balance/{staffId}/entries`, `.../emergency-records`, `.../emergency-records/{id}/reconcile` | HR | no code defaults; no posting to your own balance |
+| `GET /principal/approvals/leave-requests` | principal roles | same admission and leaf scope; category, never the reason |
+
+**Deprecated aliases (expand step).** `POST /staff/leave/requests/{id}/approve`,
+`.../reject` and `.../deny` stay as deprecated aliases of the one decision
+operation so the portal can migrate. `attachment_url` is no longer a field of
+`POST /staff/leave/requests` (400): evidence is `evidence: { category,
+reference }`. **Contract step (owner confirmation needed, before any profile row
+of this feature is enabled; PROFILE-R1 target 2026-11-06 to 2026-11-13):** remove
+the three aliases, the deprecated `salary` field of `PATCH /staff/{id}` and the
+check that guards it, and move the portal (`useLeave.ts`, `lib/api/leave.ts`,
+`LeaveRequestDialog.tsx`, the staff form) onto `evidence`, the decision route and
+`employment-terms`. The `LeaveManagement` Vitest case of the D4 anchor is still
+to be authored with that portal work.
+
+---
+
 ## 19. Vendor Routes
 
 | Route | Page Component | Surface | UX Profile | Notes |

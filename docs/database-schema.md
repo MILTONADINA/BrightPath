@@ -247,6 +247,62 @@ Academic performance tracking.
 
 ---
 
+### Staff work, time and leave (feature 43, BPA-WORK-AND-LEAVE)
+
+Migrations `20261009004300_bpa_work_and_leave.sql` (expand and backfill) and
+`20261009004400_bpa_staff_employment_status_no_default.sql` (contract step for
+the probation default). Every table carries `tenant_id` and the leaf
+`organization_id` (ADR-006) with composite same-scope foreign keys, has RLS
+enabled with a deny-all policy for `anon` and `authenticated` (all access is
+through NestJS as `service_role`), and is behind the server-evaluated
+`staff.hr.enabled` flag, which is registered OFF. The database-only guarantees
+are proved on PostgreSQL by `supabase/migrations/tests/bpa_work_and_leave.test.mjs`
+(gate [17]).
+
+| Table | Purpose | Key constraints |
+|-------|---------|-----------------|
+| `employment_term_versions` | Effective-dated terms: schedule, location, compensation and benefits *references* (no amounts), reason, prior and corrected version, notice | EXCLUDE: no overlapping effective ranges per staff among live versions; append-only (only the end date may close, once; only `superseded_by_id` may be set, once); `wl_is_reference` on every `*_ref` |
+| `employment_notice_acknowledgements` | The employee notice or acceptance bound to one exact version | unique per (version, kind); append-only |
+| `work_schedule_versions` | Planned work only; no column references an observation, timesheet, leave decision or payroll input | EXCLUDE on published ranges; a published row must carry its notice and the publish intent and digest; append-only except closing the end date |
+| `capture_capabilities` | Per leaf and channel (MANUAL, QR, CARD, LOCATION, BIOMETRIC), default OFF | CHECK: LOCATION and BIOMETRIC can be enabled only with both approval ids |
+| `time_observations` | Observed capture events with source, uncertainty, state (ACCEPTED, DISPUTED, GAP) and correction link; there is no "absent" state | closed source enum; trigger: LOCATION and BIOMETRIC rows need an enabled capability of that channel with both approvals; append-only |
+| `timesheets`, `timesheet_versions` | A timesheet and its versions; events and totals propose, a human approves or corrects as a NEW version | approver differs from subject; approval columns match the APPROVED state; append-only |
+| `leave_policy_versions` | Employer-supplied leave types and rules (no code defaults) | EXCLUDE on effective ranges per leaf; closable only |
+| `leave_request_versions`, `leave_decisions` | A snapshot per request version and one decision per version | one decision per version; decider differs from requester except a cancellation; append-only |
+| `leave_balance_ledger` | The balance is the exact SUM of this append-only ledger (`numeric(6,2)`, never floating point) | trigger: a debit that would take the SUM below zero is refused (advisory lock per tenant, staff and type); unique per (tenant, staff, intent); sign and request-link CHECKs |
+| `leave_evidence` | Restricted partition: category plus a typed reference, no URL column | `wl_is_reference`; one row per category per request |
+| `manual_emergency_leave_records` | The paper procedure during an outage, minimum identity, reconciled exactly once | reconcile-once trigger; `wl_is_reference` on `paper_ref` |
+| `performance_criteria_versions`, `performance_assessments`, `performance_assessment_versions`, `performance_responses` | Published criteria, assessments with the exact criteria and source versions (each marked `verified` or not), the employee response and appeal | no foreign key to pay, promotion, discipline or termination tables; health, protected-trait and opaque-analytic sources refused; assessor differs from subject |
+| `payroll_time_inputs` | Approved, versioned time admitted into a frozen cohort; later corrections are adjustments | trigger: the source must be APPROVED and CURRENT (the head's current timesheet version, or the leave decision the request still stands on: no later decision or cancellation); one input per cohort, staff and kind unless it adjusts another |
+
+Changed legacy tables (expand only; nothing is dropped or rewritten):
+
+- `staff_leave_requests` becomes the request head: it gains `organization_id`
+  (backfilled from the staff row), `version`, `requested_days`, `decided_days`,
+  `reason_category`, `designated_decider_user_id` and the intent columns. The
+  free-text `reason` stays and is returned only to the requester and the
+  designated decider; the legacy `supporting_document_url` column is no longer
+  written or returned (it stays until the contract step).
+- `staff_leave_balances` is legacy: its latest year per staff and type with days
+  left becomes a `LEGACY` opening ledger entry, shown as "not confirmed by policy".
+- Both legacy tables previously kept tenant-wide permissive policies with no role
+  condition (`20260404000002_close_rls_gaps.sql`), so any tenant member could
+  read every request reason and approve one through the REST roles. The feature
+  migration drops every policy on them and applies the same deny-all policy and
+  client privilege revoke as the new tables.
+- `staff.employment_status` loses its `DEFAULT 'probation'` (second migration);
+  the column stays NOT NULL. Apply that migration only after the
+  `bulk-import-execute` edge function, which now writes `'active'` explicitly,
+  is deployed.
+
+**Typed references.** `wl_is_reference(text)` is the one rule for every typed
+reference column (`*_ref`, `evidence_ref`, `paper_ref`, capability ids): no
+scheme prefix (`http:`, `data:`, `javascript:`, `mailto:`), no protocol-relative
+`//host`, no control characters, no surrounding whitespace. The DTO layer applies
+the same rule.
+
+---
+
 ## Security Architecture
 
 ### Row-Level Security (RLS)

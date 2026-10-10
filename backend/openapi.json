@@ -14080,6 +14080,180 @@
         ]
       }
     },
+    "/api/v1/feature-flags": {
+      "get": {
+        "description": "Returns all feature flags with tenant-specific overrides applied. Non-admin users see flags resolved for their tenant.",
+        "operationId": "FeatureFlagsController_getAllFlags",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "List of feature flags"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List all feature flags for the current tenant",
+        "tags": [
+          "Feature Flags"
+        ]
+      },
+      "post": {
+        "operationId": "FeatureFlagsController_createFlag",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeatureFlagDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Feature flag created"
+          },
+          "409": {
+            "description": "Flag key already exists"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a new feature flag (platform admin)",
+        "tags": [
+          "Feature Flags"
+        ]
+      }
+    },
+    "/api/v1/feature-flags/{key}": {
+      "patch": {
+        "operationId": "FeatureFlagsController_updateFlag",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "Feature flag key (kebab-case)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeatureFlagDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Feature flag updated"
+          },
+          "404": {
+            "description": "Flag not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a feature flag default (platform admin)",
+        "tags": [
+          "Feature Flags"
+        ]
+      }
+    },
+    "/api/v1/feature-flags/{key}/override": {
+      "post": {
+        "description": "Creates or updates a per-tenant feature flag override. Tenant-scoped admins (ADMIN/OWNER) may only target their OWN tenant (the body tenant_id is rejected if it differs); only PLATFORM_ADMIN may target an arbitrary tenant. If omitted, the caller's tenant is used.",
+        "operationId": "FeatureFlagsController_setOverride",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "Feature flag key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTenantOverrideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Override set"
+          },
+          "403": {
+            "description": "Cross-tenant override forbidden"
+          },
+          "404": {
+            "description": "Flag not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Set per-tenant override",
+        "tags": [
+          "Feature Flags"
+        ]
+      },
+      "delete": {
+        "description": "Removes the tenant override so the global default applies.",
+        "operationId": "FeatureFlagsController_removeOverride",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "Feature flag key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Override removed"
+          },
+          "404": {
+            "description": "Override not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Remove per-tenant override (platform admin)",
+        "tags": [
+          "Feature Flags"
+        ]
+      }
+    },
     "/api/v1/students/create-with-profile": {
       "post": {
         "operationId": "StudentsCreateWithProfileController_create",
@@ -15563,7 +15737,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -15593,7 +15854,64 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetDetailResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -15633,7 +15951,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -15673,7 +16078,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16197,7 +16689,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermVersionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16245,7 +16824,64 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermVersionPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16293,7 +16929,84 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeAckResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16324,7 +17037,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleVersionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16364,7 +17164,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleVersionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16395,7 +17282,84 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeObservationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16435,7 +17399,94 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureCapabilityResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16466,7 +17517,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionedRecordResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16497,7 +17635,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentRecordedResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16527,7 +17752,64 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentViewResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16567,7 +17849,84 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentReplyRecordedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16607,7 +17966,84 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentReplyRecordedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16638,7 +18074,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollTimeInputResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16649,180 +18172,6 @@
         "summary": "Admit an approved input to a payroll cohort",
         "tags": [
           "Staff Work and Leave"
-        ]
-      }
-    },
-    "/api/v1/feature-flags": {
-      "get": {
-        "description": "Returns all feature flags with tenant-specific overrides applied. Non-admin users see flags resolved for their tenant.",
-        "operationId": "FeatureFlagsController_getAllFlags",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "List of feature flags"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List all feature flags for the current tenant",
-        "tags": [
-          "Feature Flags"
-        ]
-      },
-      "post": {
-        "operationId": "FeatureFlagsController_createFlag",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateFeatureFlagDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Feature flag created"
-          },
-          "409": {
-            "description": "Flag key already exists"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a new feature flag (platform admin)",
-        "tags": [
-          "Feature Flags"
-        ]
-      }
-    },
-    "/api/v1/feature-flags/{key}": {
-      "patch": {
-        "operationId": "FeatureFlagsController_updateFlag",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "description": "Feature flag key (kebab-case)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateFeatureFlagDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Feature flag updated"
-          },
-          "404": {
-            "description": "Flag not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update a feature flag default (platform admin)",
-        "tags": [
-          "Feature Flags"
-        ]
-      }
-    },
-    "/api/v1/feature-flags/{key}/override": {
-      "post": {
-        "description": "Creates or updates a per-tenant feature flag override. Tenant-scoped admins (ADMIN/OWNER) may only target their OWN tenant (the body tenant_id is rejected if it differs); only PLATFORM_ADMIN may target an arbitrary tenant. If omitted, the caller's tenant is used.",
-        "operationId": "FeatureFlagsController_setOverride",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "description": "Feature flag key",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetTenantOverrideDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Override set"
-          },
-          "403": {
-            "description": "Cross-tenant override forbidden"
-          },
-          "404": {
-            "description": "Flag not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Set per-tenant override",
-        "tags": [
-          "Feature Flags"
-        ]
-      },
-      "delete": {
-        "description": "Removes the tenant override so the global default applies.",
-        "operationId": "FeatureFlagsController_removeOverride",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "description": "Feature flag key",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Override removed"
-          },
-          "404": {
-            "description": "Override not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Remove per-tenant override (platform admin)",
-        "tags": [
-          "Feature Flags"
         ]
       }
     },
@@ -22893,7 +24242,84 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -22948,7 +24374,74 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveRequestPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -23013,7 +24506,64 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveRequestPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -23053,7 +24603,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -23083,7 +24720,94 @@
         ],
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -23123,7 +24847,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -23163,7 +24974,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -23203,7 +25101,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -23233,7 +25218,67 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LeaveBalanceResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -23263,7 +25308,64 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveEvidenceResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -23294,7 +25396,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionedRecordResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -23334,7 +25523,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerEntryResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -23365,7 +25641,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyRecordResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -23405,7 +25768,94 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The operation succeeded (or replayed its committed result)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyReconciledResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, parameter or query, or a field the contract does not have (e.g. attachment_url, supporting_document_url, location, biometric)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: stale base version, double decision, insufficient balance, or an intent id reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be accepted as asked: unapproved source, conflicting versions, invalid quantity, missing criteria, review required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The release authority is unavailable; retry (RELEASE.AUTHORITY.UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -59532,6 +61982,68 @@
           "hod_id"
         ]
       },
+      "CreateFeatureFlagDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Unique key for the feature flag (kebab-case)",
+            "example": "new-dashboard"
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable name",
+            "example": "New Dashboard"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of what this flag controls"
+          },
+          "default_enabled": {
+            "type": "boolean",
+            "description": "Whether the flag is enabled by default for all tenants",
+            "default": false
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ]
+      },
+      "UpdateFeatureFlagDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Human-readable name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of what this flag controls"
+          },
+          "default_enabled": {
+            "type": "boolean",
+            "description": "Global default enabled state"
+          }
+        }
+      },
+      "SetTenantOverrideDto": {
+        "type": "object",
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "description": "Tenant ID (defaults to the requesting user's tenant)"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the feature should be enabled for this tenant",
+            "example": true
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
       "CreateStudentWithProfileDto": {
         "type": "object",
         "properties": {
@@ -60436,6 +62948,295 @@
           "intent_id"
         ]
       },
+      "TimesheetResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "CORRECTED",
+              "APPROVED"
+            ]
+          },
+          "flags": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "disputed_entries, leave_overlap, unresolved_days"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "One entry per day: status, proposed and approved minutes"
+          },
+          "approved_by": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "prior_version_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "staff_id",
+          "period_start",
+          "period_end",
+          "version",
+          "state",
+          "flags",
+          "entries"
+        ]
+      },
+      "WlErrorBodyDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable DOMAIN.CATEGORY.SPECIFIC refusal code",
+            "example": "EMPLOYMENT.TERMS.STALE_BASE"
+          },
+          "message": {
+            "type": "string",
+            "description": "Plain-language reason; never a raw error"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Safe, structured facts such as the versions in conflict"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "WlErrorMetaDto": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "timestamp",
+          "path",
+          "method"
+        ]
+      },
+      "WlErrorEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "data": {
+            "type": "object",
+            "nullable": true,
+            "example": null
+          },
+          "error": {
+            "$ref": "#/components/schemas/WlErrorBodyDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/WlErrorMetaDto"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
+        ]
+      },
+      "TimeObservationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "QR",
+              "CARD",
+              "LOCATION",
+              "BIOMETRIC"
+            ]
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uncertainty_seconds": {
+            "type": "number",
+            "description": "Whole seconds of time uncertainty"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "DISPUTED",
+              "GAP"
+            ]
+          },
+          "corrects_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "entered_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "staff_id",
+          "source",
+          "observed_at",
+          "uncertainty_seconds",
+          "state",
+          "entered_by"
+        ]
+      },
+      "TimesheetDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "CORRECTED",
+              "APPROVED"
+            ]
+          },
+          "flags": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "disputed_entries, leave_overlap, unresolved_days"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "One entry per day: status, proposed and approved minutes"
+          },
+          "approved_by": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "prior_version_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "observations": {
+            "description": "The original observations behind the current version",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeObservationResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "staff_id",
+          "period_start",
+          "period_end",
+          "version",
+          "state",
+          "flags",
+          "entries",
+          "observations"
+        ]
+      },
       "TimesheetReviewDto": {
         "type": "object",
         "properties": {
@@ -60918,6 +63719,108 @@
           "intent_id"
         ]
       },
+      "TermVersionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02",
+            "nullable": true
+          },
+          "schedule_ref": {
+            "type": "object",
+            "nullable": true
+          },
+          "location_ref": {
+            "type": "object",
+            "nullable": true
+          },
+          "compensation_ref": {
+            "type": "object",
+            "nullable": true
+          },
+          "benefits_ref": {
+            "type": "object",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "prior_version_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "corrects_version_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "superseded_by_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "notice_ref": {
+            "type": "object",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when this is the committed result of an earlier retry"
+          }
+        },
+        "required": [
+          "id",
+          "staff_id",
+          "version",
+          "effective_from",
+          "reason",
+          "created_at"
+        ]
+      },
+      "TermVersionPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermVersionResponseDto"
+            }
+          },
+          "next_after_version": {
+            "type": "object",
+            "nullable": true,
+            "description": "Pass as after_version for the next (older) page; null at the end"
+          }
+        },
+        "required": [
+          "data",
+          "next_after_version"
+        ]
+      },
       "NoticeAckDto": {
         "type": "object",
         "properties": {
@@ -60937,6 +63840,34 @@
         "required": [
           "kind",
           "intent_id"
+        ]
+      },
+      "NoticeAckResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "NOTICE",
+              "ACCEPTANCE"
+            ]
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "term_version_id",
+          "kind"
         ]
       },
       "ShiftDto": {
@@ -60999,6 +63930,69 @@
           "effective_from",
           "shifts",
           "intent_id"
+        ]
+      },
+      "ScheduleVersionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED"
+            ]
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02",
+            "nullable": true
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Planned shifts only: weekday, starts_at, ends_at"
+          },
+          "notice_ref": {
+            "type": "object",
+            "nullable": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "staff_id",
+          "version",
+          "status",
+          "effective_from",
+          "shifts"
         ]
       },
       "SchedulePublishDto": {
@@ -61086,6 +64080,41 @@
           "enabled"
         ]
       },
+      "CaptureCapabilityResponseDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "QR",
+              "CARD",
+              "LOCATION",
+              "BIOMETRIC"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "impact_assessment_id": {
+            "type": "object",
+            "nullable": true
+          },
+          "accessible_alternative_id": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "organization_id",
+          "channel",
+          "enabled"
+        ]
+      },
       "CriterionDto": {
         "type": "object",
         "properties": {
@@ -61158,6 +64187,26 @@
           "intent_id"
         ]
       },
+      "VersionedRecordResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ]
+      },
       "SourceRefDto": {
         "type": "object",
         "properties": {
@@ -61215,7 +64264,8 @@
           "ratings": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Rating per criterion code"
+            "description": "Rating per criterion code of the criteria version: a number or a short label",
+            "maxProperties": 50
           },
           "reasons": {
             "type": "string",
@@ -61258,6 +64308,164 @@
           "intent_id"
         ]
       },
+      "AssessmentEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "True only when the server found this exact record in the employee scope; false when the id and version are what the assessor asserted"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "version",
+          "verified"
+        ]
+      },
+      "AssessmentRecordedResponseDto": {
+        "type": "object",
+        "properties": {
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "criteria_version": {
+            "type": "number"
+          },
+          "source_versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentEvidenceDto"
+            }
+          },
+          "effects": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Always null for pay, promotion, discipline and termination"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "assessment_id",
+          "version"
+        ]
+      },
+      "AssessmentReplyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_version": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "RESPONSE",
+              "ACCOMMODATION",
+              "APPEAL"
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "assessment_version",
+          "kind",
+          "body",
+          "created_at"
+        ]
+      },
+      "AssessmentViewResponseDto": {
+        "type": "object",
+        "properties": {
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "PERFORMANCE_REVIEW",
+              "DEVELOPMENT"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentEvidenceDto"
+            }
+          },
+          "criteria_version": {
+            "type": "number"
+          },
+          "reasons": {
+            "type": "string"
+          },
+          "ratings": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "can_respond": {
+            "type": "boolean"
+          },
+          "can_appeal": {
+            "type": "boolean"
+          },
+          "conflict_check": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Only the assessor sees the conflict check"
+          },
+          "responses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentReplyDto"
+            }
+          }
+        },
+        "required": [
+          "assessment_id",
+          "version",
+          "purpose",
+          "evidence",
+          "criteria_version",
+          "reasons",
+          "ratings",
+          "can_respond",
+          "can_appeal",
+          "responses"
+        ]
+      },
       "AssessmentResponseDto": {
         "type": "object",
         "properties": {
@@ -61287,6 +64495,33 @@
           "kind",
           "body",
           "intent_id"
+        ]
+      },
+      "AssessmentReplyRecordedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "RESPONSE",
+              "ACCOMMODATION",
+              "APPEAL"
+            ]
+          },
+          "assessment_version": {
+            "type": "number"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
         ]
       },
       "AssessmentAppealDto": {
@@ -61361,66 +64596,48 @@
           "intent_id"
         ]
       },
-      "CreateFeatureFlagDto": {
+      "PayrollTimeInputResponseDto": {
         "type": "object",
         "properties": {
-          "key": {
+          "id": {
             "type": "string",
-            "description": "Unique key for the feature flag (kebab-case)",
-            "example": "new-dashboard"
+            "format": "uuid"
           },
-          "name": {
+          "source_kind": {
             "type": "string",
-            "description": "Human-readable name",
-            "example": "New Dashboard"
+            "enum": [
+              "TIMESHEET",
+              "LEAVE"
+            ]
           },
-          "description": {
+          "source_id": {
             "type": "string",
-            "description": "Description of what this flag controls"
+            "format": "uuid"
           },
-          "default_enabled": {
-            "type": "boolean",
-            "description": "Whether the flag is enabled by default for all tenants",
-            "default": false
+          "unit": {
+            "type": "string",
+            "enum": [
+              "MINUTES",
+              "DAYS"
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact two-place decimal of the approved quantity",
+            "example": "10560.00"
+          },
+          "adjusts_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "replayed": {
+            "type": "boolean"
           }
         },
         "required": [
-          "key",
-          "name"
-        ]
-      },
-      "UpdateFeatureFlagDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Human-readable name"
-          },
-          "description": {
-            "type": "string",
-            "description": "Description of what this flag controls"
-          },
-          "default_enabled": {
-            "type": "boolean",
-            "description": "Global default enabled state"
-          }
-        }
-      },
-      "SetTenantOverrideDto": {
-        "type": "object",
-        "properties": {
-          "tenant_id": {
-            "type": "string",
-            "description": "Tenant ID (defaults to the requesting user's tenant)"
-          },
-          "enabled": {
-            "type": "boolean",
-            "description": "Whether the feature should be enabled for this tenant",
-            "example": true
-          }
-        },
-        "required": [
-          "enabled"
+          "id",
+          "source_kind"
         ]
       },
       "CreateGradeLevelDto": {
@@ -63453,13 +66670,6 @@
             "example": "Family vacation",
             "maxLength": 2000
           },
-          "attachment_url": {
-            "type": "string",
-            "description": "DEPRECATED (removed in the contract step): a URL in a generic field. Send `evidence` (category and typed reference) instead.",
-            "example": "https://storage.example.com/docs/medical-cert.pdf",
-            "maxLength": 2048,
-            "deprecated": true
-          },
           "requested_days": {
             "type": "string",
             "description": "Exact days requested, e.g. \"2.50\". Only part days where the effective policy allows them; otherwise derived from the dates",
@@ -63495,6 +66705,160 @@
           "end_date",
           "total_days",
           "reason"
+        ]
+      },
+      "LeaveStaffRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staff_number": {
+            "type": "object",
+            "nullable": true
+          },
+          "profiles": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "LeaveRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staff": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeaveStaffRefDto"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "leave_type": {
+            "type": "string"
+          },
+          "reason_category": {
+            "type": "object",
+            "nullable": true
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "partially_approved",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "requested_days": {
+            "type": "string",
+            "example": "3.00"
+          },
+          "decided_days": {
+            "type": "object",
+            "nullable": true,
+            "example": "2.00"
+          },
+          "version": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Requester and designated decider only"
+          },
+          "rejection_reason": {
+            "type": "object",
+            "nullable": true,
+            "description": "Requester and designated decider only"
+          },
+          "handover_notes": {
+            "type": "object",
+            "nullable": true,
+            "description": "Requester and designated decider only"
+          },
+          "designated_decider_user_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Requester and designated decider only"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "LeavePageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number",
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "object",
+            "nullable": true,
+            "description": "Pass as `after` for the next page"
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "LeaveRequestPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeaveRequestResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/LeavePageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "LeaveDecisionDto": {
@@ -63564,6 +66928,91 @@
             "format": "uuid"
           }
         }
+      },
+      "LeaveBalanceResponseDto": {
+        "type": "object",
+        "properties": {
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leave_type": {
+            "type": "string"
+          },
+          "total_days": {
+            "type": "string",
+            "example": "21.00"
+          },
+          "used_days": {
+            "type": "string",
+            "example": "3.00"
+          },
+          "remaining_days": {
+            "type": "string",
+            "example": "18.00",
+            "description": "The exact SUM of the ledger"
+          },
+          "policy_confirmed": {
+            "type": "boolean",
+            "description": "False when only a legacy opening supplied it (not confirmed by policy)"
+          }
+        },
+        "required": [
+          "staff_id",
+          "leave_type",
+          "total_days",
+          "used_days",
+          "remaining_days",
+          "policy_confirmed"
+        ]
+      },
+      "LeaveEvidenceItemDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "HEALTH",
+              "PREGNANCY",
+              "DISABILITY",
+              "FAMILY",
+              "BEREAVEMENT",
+              "OTHER"
+            ]
+          },
+          "evidence_ref": {
+            "type": "string",
+            "description": "A typed reference, never a URL"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "category",
+          "evidence_ref",
+          "created_at"
+        ]
+      },
+      "LeaveEvidenceResponseDto": {
+        "type": "object",
+        "properties": {
+          "leave_request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeaveEvidenceItemDto"
+            }
+          }
+        },
+        "required": [
+          "leave_request_id",
+          "evidence"
+        ]
       },
       "LeaveTypeRuleDto": {
         "type": "object",
@@ -63707,6 +67156,39 @@
           "intent_id"
         ]
       },
+      "LedgerEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leave_type": {
+            "type": "string"
+          },
+          "entry_type": {
+            "type": "string",
+            "enum": [
+              "ACCRUAL",
+              "ADJUSTMENT",
+              "EXPIRY"
+            ]
+          },
+          "days": {
+            "type": "string",
+            "example": "2.00"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "staff_id",
+          "leave_type",
+          "entry_type",
+          "days"
+        ]
+      },
       "EmergencyRecordDto": {
         "type": "object",
         "properties": {
@@ -63748,6 +67230,21 @@
           "intent_id"
         ]
       },
+      "EmergencyRecordResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
       "ReconcileDto": {
         "type": "object",
         "properties": {
@@ -63759,6 +67256,22 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "EmergencyReconciledResponseDto": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id"
         ]
       },
       "CreateBookDto": {

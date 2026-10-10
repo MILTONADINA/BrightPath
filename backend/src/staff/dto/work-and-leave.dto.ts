@@ -22,6 +22,7 @@ import {
   ApiOperation,
   ApiProperty,
   ApiPropertyOptional,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -51,6 +52,12 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { Roles } from '../../auth/roles.decorator';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
+import {
+  ERROR_RESPONSES,
+  FORBIDS_WITHOUT_ROLES,
+  OP_RESPONSES,
+  WlErrorEnvelopeDto,
+} from './work-and-leave-responses.dto';
 import { APP_ROLES, type AppRole } from '../../auth/app-roles';
 import {
   WL_CODES,
@@ -94,13 +101,29 @@ const HTTP: Record<'GET' | 'POST' | 'PUT', RequestMethod> = {
 };
 
 /**
- * One decorator per route: HTTP verb and path, role gate and Swagger summary.
- * Roles are only the coarse gate; scope, relationship and separation of duties
- * are decided in the helper against tenant and leaf-school predicates. A route
- * without roles is self-service (any authenticated principal): the helper then
- * proves the caller is the subject or a manager of the subject's leaf.
+ * One decorator per route: HTTP verb and path, role gate, Swagger summary AND
+ * the response contract. Roles are only the coarse gate; scope, relationship
+ * and separation of duties are decided in the helper against tenant and
+ * leaf-school predicates. A route without roles is self-service (any
+ * authenticated principal): the helper then proves the caller is the subject or
+ * a manager of the subject's leaf.
+ *
+ * The success type comes from OP_RESPONSES and the refusals from the spec's
+ * error contract, declared here once so no controller grows a decorator per
+ * status and every operation publishes the same, typed envelope.
  */
 export type RoleSet = 'HR' | 'MANAGER' | 'PAYROLL';
+
+/** Statuses an operation can answer with, by verb and whether a role gates it. */
+const refusalStatuses = (method: keyof typeof HTTP, gated: boolean) => [
+  400,
+  401,
+  ...(gated ? [403] : []),
+  404,
+  ...(method === 'GET' ? [] : [409, 422]),
+  429,
+  503,
+];
 
 export const Op = (
   route: `${keyof typeof HTTP} ${string}`,
@@ -109,10 +132,30 @@ export const Op = (
   deprecated = false,
 ) => {
   const [method, path] = route.split(' ') as [keyof typeof HTTP, string];
+  const success = OP_RESPONSES[route];
+  const gated = roleSet !== undefined || FORBIDS_WITHOUT_ROLES.has(route);
   return applyDecorators(
     RequestMapping({ method: HTTP[method], path }),
     ApiOperation({ summary, deprecated }),
     roleSet ? Roles(...ROLE_SETS[roleSet]) : SkipRoles(),
+    ...(success
+      ? [
+          ApiResponse({
+            status: method === 'POST' ? 201 : 200,
+            description:
+              'The operation succeeded (or replayed its committed result)',
+            type: success.type,
+            isArray: success.isArray,
+          }),
+        ]
+      : []),
+    ...refusalStatuses(method, gated).map((status) =>
+      ApiResponse({
+        status,
+        description: ERROR_RESPONSES[status],
+        type: WlErrorEnvelopeDto,
+      }),
+    ),
   );
 };
 

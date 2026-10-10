@@ -189,6 +189,17 @@ add('guard:return:open-loan-only', 'guard', R, return_guard,
     return_guard.replace("                  returned_at: null,\n", ''),
     'recordLibraryReturn: the returned_at IS NULL guard is removed from the loan update')
 
+avail_scope = ("      libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n"
+               "      page.data.map((row) => row.id),\n")
+add('school:listLibraryTitles:availability', 'school-scope', H, avail_scope,
+    "      {},\n      page.data.map((row) => row.id),\n",
+    'listLibraryTitles: the school scope is removed from the availability counts')
+avail_tenant = ("      where: {\n        tenant_id: tenantId,\n        ...scopeWhere,\n"
+                "        title_id: { in: [...titleIds] },\n      },\n      _count: { _all: true },\n")
+add('tenant:readTitleAvailability:counts', 'tenant-predicate', H, avail_tenant,
+    avail_tenant.replace("        tenant_id: tenantId,\n", ''),
+    'readTitleAvailability: the tenant predicate is removed from the custody counts')
+
 fine_lookup = "      where: { id: fineId, tenant_id: actor.tenantId },\n"
 add('tenant:fileLibraryFineAppeal:fine', 'tenant-predicate', F, fine_lookup,
     "      where: { id: fineId },\n",

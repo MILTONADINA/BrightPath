@@ -3054,6 +3054,30 @@ describe('Library D4 joined journey', () => {
         foreign.reservationId,
       ]);
     });
+
+    it("the shelf counts only the caller's own school and tenant, even beside a stray row", async () => {
+      // A copy filed under this school's title but another school, and one filed under
+      // this school but another tenant, are not integrity the database would allow
+      // (the composite keys forbid both); the counts must not rely on that alone.
+      const shelf = async () =>
+        (await service.listTitles(librarian, {} as any)).data[0].availability;
+      const before = await shelf();
+      for (const [tenant, school] of [
+        [TENANT, S2],
+        [TENANT_B, S1],
+      ]) {
+        await db.prisma.library_copies.create({
+          data: {
+            tenant_id: tenant,
+            organization_id: school,
+            title_id: own.titleId,
+            copy_identifier: `STRAY-${tenant.slice(0, 2)}`,
+            custody_state: 'AVAILABLE',
+          },
+        });
+      }
+      expect(await shelf()).toEqual(before);
+    });
   });
 
   describe('casCopyTransition is bound to tenant, school, version and state', () => {

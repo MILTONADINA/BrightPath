@@ -483,6 +483,24 @@
       "expect": "KILLED"
     },
     {
+      "id": "school:listLibraryTitles:availability",
+      "kind": "school-scope",
+      "file": "backend/src/library/library.helper.ts",
+      "find": "      libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n      page.data.map((row) => row.id),\n",
+      "replace": "      {},\n      page.data.map((row) => row.id),\n",
+      "description": "listLibraryTitles: the school scope is removed from the availability counts",
+      "expect": "KILLED"
+    },
+    {
+      "id": "tenant:readTitleAvailability:counts",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library.helper.ts",
+      "find": "      where: {\n        tenant_id: tenantId,\n        ...scopeWhere,\n        title_id: { in: [...titleIds] },\n      },\n      _count: { _all: true },\n",
+      "replace": "      where: {\n        ...scopeWhere,\n        title_id: { in: [...titleIds] },\n      },\n      _count: { _all: true },\n",
+      "description": "readTitleAvailability: the tenant predicate is removed from the custody counts",
+      "expect": "KILLED"
+    },
+    {
       "id": "tenant:fileLibraryFineAppeal:fine",
       "kind": "tenant-predicate",
       "file": "backend/src/library/library-fine-transitions.helper.ts",

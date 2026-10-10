@@ -529,7 +529,7 @@ def build(db, ev=None, repo=None, graph_b=None, as_of=None):
     checks, fails, rd = check_metrics(attempts, nulls), failure_metrics(attempts, nulls), round_metrics(rounds, attempts, records, nulls)
     ga = graph_a_metrics(repo) if repo else {"status": "not_checked", "rounds": None, "reason": "no --repo given"}
     if ga["status"] == "never_run":
-        nulls.miss("graph_a.rounds", "never run: no .loop-graph/state.json (reported as never run, not zero)")
+        nulls.miss("graph_a.rounds", "no run record: no .loop-graph/state.json (status never_run means no record, not zero)")
     bad = mins(sum(a["active_s"] or 0 for a in attempts if a["task"] == R and a["label"] in ("FAILED", "INDETERMINATE")))
     waste = sorted(({"key": k, "minutes": m, "note": n} for k, m, n in [
         ("runtime_non_pass_active", bad, "Runtime attempts that ended FAILED or INDETERMINATE"),

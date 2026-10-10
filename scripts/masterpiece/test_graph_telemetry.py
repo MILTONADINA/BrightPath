@@ -697,6 +697,8 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(rep["schema_version"], 1)
         self.assertEqual((rep["as_of"], rep["as_of_source"]), ("2026-09-23T21:46:40Z", "argument"))
         self.assertEqual(rep["graph_a"]["status"], "never_run")
+        ga_null = next(m for m in rep["null_metrics"] if m["metric"] == "graph_a.rounds")
+        self.assertTrue(ga_null["reason"].startswith("no run record"))  # absence of a record, not proof of no run
         self.assertEqual(rep["graph_b"]["status"], "ok")
         self.assertEqual(rep["cycles"]["rounds"], 3)
         self.assertTrue({"checks", "failures", "modules", "records", "rounds", "waste", "definitions",

@@ -130,11 +130,13 @@
  },
  "implementation_paths": {
   "PRODUCT-D3-BPA-OFFLINE-BOUNDARIES": [
-   "apps/flutter/lib/core/offline/native_offline_boundary.dart",
-   "apps/portal/src/lib/offline/portal-offline-custody.ts",
    "backend/src/offline/offline-boundaries.controller.ts",
    "backend/src/offline/offline-boundaries.helper.ts",
    "backend/src/offline/dto/offline-boundaries.dto.ts"
+  ],
+  "PRODUCT-D4-BPA-OFFLINE-BOUNDARIES": [
+   "apps/flutter/lib/core/offline/native_offline_boundary.dart",
+   "apps/portal/src/lib/offline/portal-offline-custody.ts"
   ]
  }
 }

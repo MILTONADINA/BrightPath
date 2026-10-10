@@ -501,7 +501,7 @@ BLUEPRINT.md sections 2.4-2.9 (core-school aggregates, attendance, report cards,
 | C7 | `BP-TRANSFER-INTERNAL-001`, `BP-DEBT-WRITEOFF-001` | Profile 3C: disabled (single standalone school; no refunds or aid in V1) | Specified; disabled | Resolved (profile 3C, LB-04) |
 | C8 | BLUEPRINT.md shows CBC, KCSE, WAEC and term examples | Examples are not defaults (BLUEPRINT.md 12; `BP-BLUEPRINT-0351-R03`) | Calendars and curricula are explicitly selected and independently admitted per institution | Resolved |
 | C9 | Statement/receipt text (0267-R01) mentions success redirect and provider acceptance | V1 has no payment provider (profile section 8); manual cash/bank recording only | Receipt rules still apply to manual settlement records; provider paths disabled | Resolved (profile section 8) |
-| C10 | Declared write paths are `backend/src/common/**` only | Domain modules own these records | Domain journey tests are `new_paths`; catalogue boundary amendment | OPEN (catalogue reconciliation of decision anchors `PRODUCT-D3-BPA-RECORD-BOUNDARIES::decision` and `PRODUCT-D4-BPA-RECORD-BOUNDARIES::decision` in PRODUCT_DEVELOPMENT_PLAN.md; owner: engineering lead) |
+| C10 | Declared write paths are `backend/src/common/**` only | Domain modules own these records | Domain journey tests are `new_paths`; catalogue boundary amendment | ADDRESSED IN CANDIDATE (candidate catalogue rebind on `feature/catalogue-rebind-2026-10-09`, effective only once installed with graph package 1d: the domain `*.record-boundary.spec.ts` files are D4 write paths, and because D4 names the native roster-conflict Dart case the backend-only recipe cannot execute, D4 is declared `CANONICAL-MULTISURFACE-V1` and owns that test and its `apps/flutter/lib` subject; owner: engineering lead) |
 | C11 | AC `BP-BLUEPRINT-0316-R03`, `0366-R03/R04` and `0186-R03` and FR-007: "bulk present requires deliberate confirmation / approved review" | LB-07-ATTENDANCE (decided 2026-10-07): no "mark all present" and no default-present in this release; FR-012 | Bulk present is the optional `BP-ATTENDANCE-BULK-001` operation (profile list B, recommended Disabled; FR-011 optional bulk) and does not exist in FIRST_SCHOOL_PORTAL_V1: the V1 proof is its absence (every learner starts UNMARKED, deliberate per-learner marking) and the conditional proof (any later approved bulk operation needs deliberate confirmation) is a fixture, not an enabled behaviour | Resolved (LB-07-ATTENDANCE); later-profile enablement OPEN (school policy sign-off) |
 
 ---
@@ -1864,7 +1864,7 @@ Do not implement behavior not in this spec.
 
 These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-RECORD-BOUNDARIES.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
 
-- `PRODUCT-D3-BPA-RECORD-BOUNDARIES`: `apps/flutter/lib/core/offline/attendance_roster_conflict.dart`
+- `PRODUCT-D4-BPA-RECORD-BOUNDARIES`: `apps/flutter/lib/core/offline/attendance_roster_conflict.dart`
 
 ---
 
@@ -1981,6 +1981,6 @@ Detection: default-present, in-place-update, orphan, mixed-currency and missing-
 - Owner/independent reviewer: onboarding row for existing learners (F-01 Path 1, J-C25).
 - Owner: whether report cards are enabled in the observation window (OWNER-EXPORT-001).
 - Counsel (LB-08): attendance/message retention and suppression threshold.
-- Engineering lead: amend declared write paths for domain modules; fix the stale Flutter "all present by default" comment and audit the native flow.
+- Engineering lead: install the candidate catalogue rebind on `feature/catalogue-rebind-2026-10-09`, effective only once installed with graph package 1d (domain-module tests on D4, D4 declared `CANONICAL-MULTISURFACE-V1` for its native roster-conflict case); fix the stale Flutter "all present by default" comment and audit the native flow.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

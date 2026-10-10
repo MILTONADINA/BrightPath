@@ -5,6 +5,7 @@ import https from 'node:https';
 import {
   ExecutionContext,
   HttpException,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -952,6 +953,18 @@ async function foreignActorProbes(s: Seed): Promise<string[]> {
 // ====================================================================== tests
 
 describe('BPA-TRANSPORT D5', () => {
+  let signalLog: jest.SpyInstance;
+  beforeAll(() => {
+    // The 200-way races and the replay storm emit thousands of structured signal
+    // lines; the scenarios assert on recorded state, never on log output.
+    signalLog = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+  });
+  afterAll(() => {
+    signalLog.mockRestore();
+  });
+
   it('BP-TRANSPORT-ALIGHT-AC-001: boarded flag or phone number cannot authorize release; replay idempotent; uncertainty visible', async () => {
     const baseline = await custodyAdversaries();
     expect(baseline.violations).toEqual([]);

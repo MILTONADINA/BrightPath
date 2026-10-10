@@ -1,50 +1,58 @@
 import { ForbiddenException } from '@nestjs/common';
-import { resolveReservationCaller } from './library-reservation-authz.guard';
+import { resolveLibraryBorrowerActor } from './library-reservation-authz.guard';
 import { PrismaService } from '../prisma/prisma.service';
 
 const TENANT = '7f1c9a2e-4b6d-4f8a-9c21-2a5e6d7b8c90';
 const USER = 'a3b8e1d2-5c4f-4a9b-8d62-1f0e9c7b6a54';
 const STUDENT = 'b1c2d3e4-6f70-4a8b-9c1d-2e3f4a5b6c7d';
+const STAFF = 'c2d3e4f5-7081-4b9c-8d2e-3f4a5b6c7d8e';
 const ORGANIZATION = 'f5a6b7c8-a3b4-4ec3-9051-6c7d8e9f0a12';
 
-describe('resolveReservationCaller (fail-closed reservation authz)', () => {
+/**
+ * Successor of the R46-01 fail-closed reservation authz regressions. The
+ * caller's authority over a borrower is derived from their ROLE rows in the
+ * target's school (never from the existence of a students row) and from their
+ * own verified borrower record, so each regression below is expressed against
+ * resolveLibraryBorrowerActor, the resolver every reserve and cancel uses.
+ */
+describe('resolveLibraryBorrowerActor (fail-closed borrower authz)', () => {
   const prisma: any = {
     user_roles: { findMany: jest.fn() },
     students: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn() },
   };
   const call = () =>
-    resolveReservationCaller(
+    resolveLibraryBorrowerActor(
       prisma as PrismaService,
-      USER,
-      TENANT,
+      { tenantId: TENANT, userId: USER },
       ORGANIZATION,
     );
 
-  afterEach(() => jest.clearAllMocks());
+  afterEach(() => jest.resetAllMocks());
 
-  it('DENIES when the userId is empty (identity unresolvable)', async () => {
+  it('DENIES when the caller identity is incomplete (no role lookup is made)', async () => {
     await expect(
-      resolveReservationCaller(
+      resolveLibraryBorrowerActor(
         prisma as PrismaService,
-        '',
-        TENANT,
+        { tenantId: TENANT, userId: '' },
+        ORGANIZATION,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      resolveLibraryBorrowerActor(
+        prisma as PrismaService,
+        { tenantId: '', userId: USER },
         ORGANIZATION,
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
   });
 
-  it('DENIES when the tenantId is empty (identity unresolvable)', async () => {
-    await expect(
-      resolveReservationCaller(prisma as PrismaService, USER, '', ORGANIZATION),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
-  });
-
-  it('DENIES when the caller holds no role in the tenant', async () => {
+  it('DENIES when the caller holds no role in the school', async () => {
     prisma.user_roles.findMany.mockResolvedValue([]);
     await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.students.findFirst).not.toHaveBeenCalled();
+    expect(prisma.staff.findFirst).not.toHaveBeenCalled();
   });
 
   it('DENIES when every stored role string is unrecognisable', async () => {
@@ -54,6 +62,8 @@ describe('resolveReservationCaller (fail-closed reservation authz)', () => {
 
   it('scopes and DB-deduplicates the complete role lookup', async () => {
     prisma.user_roles.findMany.mockResolvedValue([{ role: 'librarian' }]);
+    prisma.students.findFirst.mockResolvedValue(null);
+    prisma.staff.findFirst.mockResolvedValue(null);
     await call();
     expect(prisma.user_roles.findMany).toHaveBeenCalledWith({
       where: { user_id: USER, tenant_id: TENANT },
@@ -62,8 +72,8 @@ describe('resolveReservationCaller (fail-closed reservation authz)', () => {
     });
   });
 
-  it('INV-TRUTH-004: does not hide a staff grant behind 50 school-role rows', async () => {
-    prisma.user_roles.findMany.mockImplementation((args) =>
+  it('INV-TRUTH-004: does not hide a desk grant behind 50 school-role rows', async () => {
+    prisma.user_roles.findMany.mockImplementation((args: { take?: number }) =>
       Promise.resolve(
         args.take
           ? Array.from({ length: 50 }, () => ({ role: 'student' }))
@@ -73,81 +83,65 @@ describe('resolveReservationCaller (fail-closed reservation authz)', () => {
     prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
 
     await expect(call()).resolves.toEqual({
-      isEndUserOnly: false,
-      ownStudentId: null,
+      delegated: true,
+      own: { type: 'student', id: STUDENT },
     });
-    expect(prisma.students.findFirst).not.toHaveBeenCalled();
   });
 
   it.each([
     ['admin'],
     ['school_admin'], // legacy alias -> admin
     ['librarian'],
-    ['teacher'],
   ])(
-    'treats a %s caller as privileged staff (no student pin)',
+    'treats a %s caller as a desk role that may act for others',
     async (role) => {
       prisma.user_roles.findMany.mockResolvedValue([{ role }]);
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.staff.findFirst.mockResolvedValue({ id: STAFF });
       await expect(call()).resolves.toEqual({
-        isEndUserOnly: false,
-        ownStudentId: null,
+        delegated: true,
+        own: { type: 'staff', id: STAFF },
       });
-      expect(prisma.students.findFirst).not.toHaveBeenCalled();
     },
   );
 
-  // teacher IS one of the route's @Roles staff entries
-  // (library-circulation.controller.ts:107), so this promotion is intended.
-  it('treats a mixed student+teacher caller as staff', async () => {
-    prisma.user_roles.findMany.mockResolvedValue([
-      { role: 'student' },
-      { role: 'teacher' },
-    ]);
+  // A teacher may reserve for themself (library.reserve) but holds no desk
+  // authority: the route never authorised a teacher to act for another borrower.
+  it('does NOT delegate to a teacher, who acts only as themself', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+    prisma.students.findFirst.mockResolvedValue(null);
+    prisma.staff.findFirst.mockResolvedValue({ id: STAFF });
     await expect(call()).resolves.toEqual({
-      isEndUserOnly: false,
-      ownStudentId: null,
+      delegated: false,
+      own: { type: 'staff', id: STAFF },
     });
   });
 
-  // ...but a NON-route staff-tier role must NOT promote. A role-tier test
-  // (`getRoleLevel(role) < 80`) would have: tutorial_assistant sits at 46, so a
-  // caller admitted by their `student` role would have been silently upgraded
-  // from "restricted to their own reservations" to "may cancel anyone's" —
-  // wider than the fail-open bug this guard exists to close. RolesGuard matches
-  // exactly (roles.guard.ts:179), so this route never authorized that role as
-  // staff.
-  it('does NOT promote a student who also holds a non-route staff-tier role', async () => {
+  // A role-tier test (`getRoleLevel(role) < 80`) would have promoted a student
+  // who also holds tutorial_assistant (46); the desk set is an explicit
+  // allowlist so such a caller stays restricted to their own records.
+  it('does NOT delegate to a student who also holds a non-desk staff-tier role', async () => {
     prisma.user_roles.findMany.mockResolvedValue([
       { role: 'student' },
       { role: 'tutorial_assistant' },
     ]);
-    prisma.students.findFirst.mockResolvedValue({ id: 'stud-1' });
+    prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
     await expect(call()).resolves.toEqual({
-      isEndUserOnly: true,
-      ownStudentId: 'stud-1',
+      delegated: false,
+      own: { type: 'student', id: STUDENT },
     });
-    // It must still have gone looking for the caller's OWN student row.
-    expect(prisma.students.findFirst).toHaveBeenCalled();
+    expect(prisma.staff.findFirst).not.toHaveBeenCalled();
   });
 
-  it('promotes on librarian, the route role the module actually cares about', async () => {
-    prisma.user_roles.findMany.mockResolvedValue([{ role: 'librarian' }]);
-    await expect(call()).resolves.toEqual({
-      isEndUserOnly: false,
-      ownStudentId: null,
-    });
-    expect(prisma.students.findFirst).not.toHaveBeenCalled();
-  });
-
-  it('pins a STUDENT caller to their own live students row', async () => {
+  it('pins a STUDENT caller to their own live students row in this school', async () => {
     prisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
     prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
 
     await expect(call()).resolves.toEqual({
-      isEndUserOnly: true,
-      ownStudentId: STUDENT,
+      delegated: false,
+      own: { type: 'student', id: STUDENT },
     });
-    // students.profile_id / tenant_id / deleted_at — schema.prisma model students
+    // students.profile_id / tenant_id / deleted_at - schema.prisma model students
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
       where: {
         profile_id: USER,
@@ -159,12 +153,32 @@ describe('resolveReservationCaller (fail-closed reservation authz)', () => {
     });
   });
 
+  it('falls back to the caller own live staff row in this school', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+    prisma.students.findFirst.mockResolvedValue(null);
+    prisma.staff.findFirst.mockResolvedValue({ id: STAFF });
+
+    await call();
+    expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+      where: {
+        user_id: USER,
+        tenant_id: TENANT,
+        organization_id: ORGANIZATION,
+        deleted_at: null,
+      },
+      select: { id: true },
+    });
+  });
+
+  // The resolver reports "no borrower record" as `own: null`; every caller of
+  // it (reserve, cancel) then fails closed instead of promoting the account.
   it.each([['student'], ['parent']])(
-    'DENIES a %s-tier caller whose students row does not resolve',
+    'reports no own record for a %s-tier caller whose borrower rows do not resolve',
     async (role) => {
       prisma.user_roles.findMany.mockResolvedValue([{ role }]);
       prisma.students.findFirst.mockResolvedValue(null);
-      await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
+      prisma.staff.findFirst.mockResolvedValue(null);
+      await expect(call()).resolves.toEqual({ delegated: false, own: null });
     },
   );
 
@@ -176,8 +190,16 @@ describe('resolveReservationCaller (fail-closed reservation authz)', () => {
     prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
 
     await expect(call()).resolves.toEqual({
-      isEndUserOnly: true,
-      ownStudentId: STUDENT,
+      delegated: false,
+      own: { type: 'student', id: STUDENT },
     });
+  });
+
+  it('DENIES a caller whose only role is held in another school', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'librarian', organization_id: 'another-school' },
+    ]);
+    await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.students.findFirst).not.toHaveBeenCalled();
   });
 });

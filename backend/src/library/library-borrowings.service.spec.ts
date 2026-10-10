@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryBorrowingsService } from './library-borrowings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 
 describe('LibraryBorrowingsService', () => {
   let service: LibraryBorrowingsService;
@@ -727,7 +726,11 @@ describe('LibraryBorrowingsService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('should calculate fine for overdue return and create a fine', async () => {
+    // Feature 23 (FR-021, SC-004): the return path NEVER assesses a fine. A fine
+    // is only created by the policy-bound assess operation (school-signed fine
+    // policy version, exact integer minor units, finance-ledger port), so a late
+    // return of the legacy borrowing still succeeds but carries an exact zero.
+    it('records an overdue return without creating or computing any fine (FR-021)', async () => {
       const pastDue = new Date('2026-01-01');
       const borrowing = {
         id: 'bor-1',
@@ -738,7 +741,7 @@ describe('LibraryBorrowingsService', () => {
         due_date: pastDue,
         library_books: { id: 'b-1', organization_id: 'org-1' },
       };
-      const { txFineCreate } = mockReturnTransaction(borrowing);
+      const { txFineCreate, txUpdateMany } = mockReturnTransaction(borrowing);
 
       const result = await service.returnBook(
         'bor-1',
@@ -746,80 +749,40 @@ describe('LibraryBorrowingsService', () => {
         'librarian-1',
       );
 
-      expect(new Prisma.Decimal(result.fineAmount).isPositive()).toBe(true);
-      expect(txFineCreate).toHaveBeenCalled();
-      const fineData = txFineCreate.mock.calls[0][0].data;
-      expect(fineData.amount).toBeInstanceOf(Prisma.Decimal);
-      expect(fineData.amount.toFixed(2)).toBe(result.fineAmount);
-      expect(Number.isInteger(fineData.days_overdue)).toBe(true);
-    });
-
-    // R4-20 regression: the overdue fine MUST be created on the same tx handle
-    // passed to $transaction(cb) — never on the root prisma client outside the
-    // transaction. Before the fix the fine was created after/outside the
-    // atomic return, so a fine-create failure silently lost revenue. This test
-    // fails if the fine is ever moved back onto the non-transactional client.
-    it('should create the overdue fine INSIDE the same transaction (atomic)', async () => {
-      const pastDue = new Date('2026-01-01');
-      const borrowing = {
-        id: 'bor-1',
-        book_id: 'b-1',
-        borrower_id: 'student-1',
-        borrower_type: 'student',
-        returned_date: null,
-        due_date: pastDue,
-        library_books: { id: 'b-1', organization_id: 'org-1' },
-      };
-      const { txFineCreate } = mockReturnTransaction(borrowing);
-
-      await service.returnBook('bor-1', 'tenant-1', 'librarian-1');
-
-      // Fine created via the tx-scoped handle...
-      expect(txFineCreate).toHaveBeenCalledWith(
+      expect(result.fineAmount).toBe('0.00');
+      expect(txFineCreate).not.toHaveBeenCalled();
+      expect(mockPrismaService.library_fines.create).not.toHaveBeenCalled();
+      // The transition itself writes ONLY the returned date (no fine columns).
+      expect(txUpdateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({
-            borrowing_id: 'bor-1',
-            student_id: 'student-1',
-            fine_type: 'overdue',
-            status: 'pending',
-            tenant_id: 'tenant-1',
-          }),
+          data: { returned_date: expect.any(String) },
         }),
       );
-      // ...and NEVER via the non-transactional root prisma client.
-      expect(mockPrismaService.library_fines.create).not.toHaveBeenCalled();
     });
 
-    it('should roll back the return when the fine create fails (no lost revenue)', async () => {
-      const pastDue = new Date('2026-01-01');
+    // R4-20 successor: the return stays atomic. The transition and the stock
+    // bump share ONE interactive transaction, so a failure of the bump rolls the
+    // whole return back instead of committing a returned book whose stock was
+    // never restored.
+    it('should roll back the return when the stock bump fails (atomic)', async () => {
       const borrowing = {
         id: 'bor-1',
         book_id: 'b-1',
         borrower_id: 'student-1',
         borrower_type: 'student',
         returned_date: null,
-        due_date: pastDue,
+        due_date: new Date('2026-01-01'),
         library_books: { id: 'b-1', organization_id: 'org-1' },
       };
-      // The fine create throws inside the tx; because it shares the transaction,
-      // the whole return must reject (and thus roll back) rather than commit a
-      // returned book with an uncollectible fine.
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
-          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
-          // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue(borrowing),
             updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           },
-          library_books: {
-            update: jest.fn().mockResolvedValue({}),
-          },
-          $executeRaw: jest.fn().mockResolvedValue(1), // R74 stock cap (LEAST)
-          library_fines: {
-            create: jest.fn().mockRejectedValue(new Error('constraint')),
-          },
+          library_books: { update: jest.fn().mockResolvedValue({}) },
+          $executeRaw: jest.fn().mockRejectedValue(new Error('constraint')),
         };
         return cb(txMock);
       });
@@ -852,12 +815,10 @@ describe('LibraryBorrowingsService', () => {
       expect(mockPrismaService.library_fines.create).not.toHaveBeenCalled();
     });
 
-    // Branch: line 125 `fine > 0 && borrower_type === 'student'` — a STAFF
-    // borrower who returns late accrues a fine amount on the borrowing row
-    // (fine > 0) but the fine ROW is only persisted for students, so the
-    // second && arm is false and no library_fines.create runs. This exercises
-    // the false arm of the borrower_type check while fine > 0 is true.
-    it('computes an overdue fine for a STAFF borrower but does NOT create a fine row (line 125 second arm false)', async () => {
+    // A STAFF borrower returning late is treated exactly like a student: the
+    // return carries an exact zero fine and no fine row, and stock is still
+    // restored (R74: via the capped LEAST UPDATE).
+    it('returns a late STAFF borrowing with an exact zero fine and still restores stock', async () => {
       const pastDue = new Date('2026-01-01');
       const borrowing = {
         id: 'bor-1',
@@ -876,11 +837,8 @@ describe('LibraryBorrowingsService', () => {
         'librarian-1',
       );
 
-      // The fine is still calculated and stamped on the returned borrowing...
-      expect(new Prisma.Decimal(result.fineAmount).isPositive()).toBe(true);
-      // ...but no student fine row is persisted for a staff borrower.
+      expect(result.fineAmount).toBe('0.00');
       expect(txFineCreate).not.toHaveBeenCalled();
-      // Stock is still returned to inventory (R74: via the capped LEAST UPDATE).
       expect(txExecuteRaw).toHaveBeenCalled();
     });
   });

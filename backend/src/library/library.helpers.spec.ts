@@ -1,11 +1,8 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
 import {
   allocateLibraryBookCopy,
-  assertBookReservable,
   assertBorrowerInTenant,
   BorrowerClient,
-  findOrCreateActiveReservation,
   lockLiveLibraryBorrower,
   normalizeBookStockOnCreate,
 } from './library.helpers';
@@ -184,115 +181,5 @@ describe('library.helpers — live borrower row lock', () => {
       'FROM public.students',
     );
     expect(queryRaw.mock.calls[0][0].strings.join('')).toContain('FOR UPDATE');
-  });
-});
-
-describe('library.helpers — reservation lifecycle', () => {
-  it('rejects a retired title without treating zero availability as unreservable', () => {
-    expect(() => assertBookReservable({ is_active: false })).toThrow(
-      BadRequestException,
-    );
-    expect(() => assertBookReservable({ is_active: true })).not.toThrow();
-  });
-
-  it('expires a stale active hold before creating a fresh reservation', async () => {
-    let staleActiveExists = true;
-    const updateMany = jest.fn().mockImplementation(() => {
-      staleActiveExists = false;
-      return { count: 1 };
-    });
-    const findFirst = jest
-      .fn()
-      .mockImplementation(() =>
-        staleActiveExists ? { id: 'expired-reservation' } : null,
-      );
-    const create = jest.fn().mockResolvedValue({ id: 'fresh-reservation' });
-    const tx = {
-      library_reservations: { updateMany, findFirst, create },
-      $queryRaw: jest
-        .fn()
-        .mockResolvedValueOnce([{ id: 'student-1' }])
-        .mockResolvedValueOnce([{ is_active: true }]),
-    };
-    const prisma = {
-      $transaction: jest.fn(async (callback) => callback(tx)),
-      library_reservations: { findFirst: jest.fn() },
-    } as unknown as PrismaService;
-
-    await expect(
-      findOrCreateActiveReservation(prisma, {
-        bookId: 'book-1',
-        studentId: 'student-1',
-        tenantId: 'tenant-1',
-        organizationId: 'org-1',
-      }),
-    ).resolves.toEqual({ id: 'fresh-reservation' });
-    expect(updateMany).toHaveBeenCalledWith({
-      where: {
-        book_id: 'book-1',
-        student_id: 'student-1',
-        status: 'active',
-        expiry_date: { lte: expect.any(Date) },
-        tenant_id: 'tenant-1',
-      },
-      data: { status: 'expired', updated_at: expect.any(Date) },
-    });
-  });
-
-  it('re-checks the title under the reservation transaction lock', async () => {
-    const tx = {
-      $queryRaw: jest
-        .fn()
-        .mockResolvedValueOnce([{ id: 'student-1' }])
-        .mockResolvedValueOnce([{ is_active: false }]),
-      library_reservations: {
-        updateMany: jest.fn(),
-        findFirst: jest.fn(),
-        create: jest.fn(),
-      },
-    };
-    const prisma = {
-      $transaction: jest.fn(async (callback) => callback(tx)),
-      library_reservations: { findFirst: jest.fn() },
-    } as unknown as PrismaService;
-
-    await expect(
-      findOrCreateActiveReservation(prisma, {
-        bookId: 'book-1',
-        studentId: 'student-1',
-        tenantId: 'tenant-1',
-        organizationId: 'org-1',
-      }),
-    ).rejects.toThrow('retired');
-    expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
-    expect(tx.library_reservations.updateMany).not.toHaveBeenCalled();
-    expect(tx.library_reservations.create).not.toHaveBeenCalled();
-  });
-
-  it('rejects a student withdrawn after the pre-transaction check', async () => {
-    const tx = {
-      $queryRaw: jest.fn().mockResolvedValueOnce([]),
-      library_reservations: {
-        updateMany: jest.fn(),
-        findFirst: jest.fn(),
-        create: jest.fn(),
-      },
-    };
-    const prisma = {
-      $transaction: jest.fn(async (callback) => callback(tx)),
-      library_reservations: { findFirst: jest.fn() },
-    } as unknown as PrismaService;
-
-    await expect(
-      findOrCreateActiveReservation(prisma, {
-        bookId: 'book-1',
-        studentId: 'student-1',
-        tenantId: 'tenant-1',
-        organizationId: 'org-1',
-      }),
-    ).rejects.toThrow('Borrower not found');
-    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
-    expect(tx.library_reservations.updateMany).not.toHaveBeenCalled();
-    expect(tx.library_reservations.create).not.toHaveBeenCalled();
   });
 });

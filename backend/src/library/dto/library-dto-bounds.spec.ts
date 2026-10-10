@@ -1,6 +1,15 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateBookDto, UpdateBookDto, WaiveFineDto } from './library.dto';
+import {
+  AssessLibraryFineDto,
+  CommitLibraryLoanDto,
+  CreateBookDto,
+  DecideLibraryFineAppealDto,
+  FileLibraryFineAppealDto,
+  ListLibraryTitlesQueryDto,
+  RecordLibraryLossDto,
+  UpdateBookDto,
+} from './library.dto';
 
 /**
  * Regression guard for the "Unbounded money DTOs" audit finding (MED): the book
@@ -70,9 +79,11 @@ describe('library book DTO money bounds (purchase_price)', () => {
  * R39-03 regression: CreateBookDto/UpdateBookDto cover_image_url + notes were
  * @IsOptional()@IsString() with no @MaxLength (the columns are bare String?
  * TEXT) while every sibling field carried a bound; WaiveFineDto.reason was
- * @IsString()@IsNotEmpty() with no @MaxLength (waived_reason is bare String?
- * TEXT and written verbatim by library-circulation.service). An authenticated
- * librarian/admin could persist multi-MB strings (storage-bloat DoS).
+ * @IsString()@IsNotEmpty() with no @MaxLength (waived_reason was bare String?
+ * TEXT and written verbatim). An authenticated librarian/admin could persist
+ * multi-MB strings (storage-bloat DoS). The legacy waive/pay DTOs are gone
+ * (feature 23: fines settle only through the finance ledger); the same bound
+ * now guards every free-text field of the circulation, loss and appeal DTOs.
  */
 describe('library book DTO free-text bounds (cover_image_url / notes) (R39-03)', () => {
   const createBase = {
@@ -139,23 +150,163 @@ describe('library book DTO free-text bounds (cover_image_url / notes) (R39-03)',
   });
 });
 
-describe('WaiveFineDto.reason bounds (R39-03)', () => {
-  async function errorsFor(value: unknown) {
-    const dto = plainToInstance(WaiveFineDto, { reason: value });
+describe('library circulation DTO free-text bounds (R39-03 successor)', () => {
+  const INTENT = '11111111-2222-4333-8444-555555555555';
+  const SOURCE = '99999999-2222-4333-8444-555555555555';
+
+  async function errorsFor<T extends object>(
+    cls: new () => T,
+    payload: Record<string, unknown>,
+    prop: string,
+  ) {
+    const dto = plainToInstance(cls, { intent_id: INTENT, ...payload });
     const errors = await validate(dto);
-    return errors.filter((e) => e.property === 'reason');
+    return errors.filter((e) => e.property === prop);
   }
 
-  it('rejects an empty reason', async () => {
-    expect(await errorsFor('')).not.toHaveLength(0);
+  describe.each([
+    ['FileLibraryFineAppealDto', FileLibraryFineAppealDto, {}],
+    [
+      'DecideLibraryFineAppealDto',
+      DecideLibraryFineAppealDto,
+      { decision: 'UPHOLD' },
+    ],
+  ] as const)('%s.reasoning', (_name, cls, base) => {
+    it('rejects an empty reasoning', async () => {
+      expect(
+        await errorsFor(cls, { ...base, reasoning: '' }, 'reasoning'),
+      ).not.toHaveLength(0);
+    });
+
+    it('rejects an over-length reasoning (>2000)', async () => {
+      expect(
+        await errorsFor(
+          cls,
+          { ...base, reasoning: 'r'.repeat(2001) },
+          'reasoning',
+        ),
+      ).not.toHaveLength(0);
+    });
+
+    it('accepts an at-cap reasoning (2000)', async () => {
+      expect(
+        await errorsFor(
+          cls,
+          { ...base, reasoning: 'r'.repeat(2000) },
+          'reasoning',
+        ),
+      ).toHaveLength(0);
+    });
   });
 
-  it('rejects an over-length reason (>1000)', async () => {
-    expect(await errorsFor('r'.repeat(1001))).not.toHaveLength(0);
+  it('rejects a loss note that is empty or over 2000 characters', async () => {
+    const base = { copy_id: SOURCE, kind: 'LOST' };
+    expect(
+      await errorsFor(RecordLibraryLossDto, { ...base, notes: '' }, 'notes'),
+    ).not.toHaveLength(0);
+    expect(
+      await errorsFor(
+        RecordLibraryLossDto,
+        { ...base, notes: 'n'.repeat(2001) },
+        'notes',
+      ),
+    ).not.toHaveLength(0);
+    expect(
+      await errorsFor(
+        RecordLibraryLossDto,
+        { ...base, notes: 'n'.repeat(2000) },
+        'notes',
+      ),
+    ).toHaveLength(0);
   });
 
-  it('accepts an at-cap reason (1000)', async () => {
-    expect(await errorsFor('r'.repeat(1000))).toHaveLength(0);
+  it('requires a UUID intent_id on every effectful circulation DTO', async () => {
+    const dto = plainToInstance(CommitLibraryLoanDto, {
+      copy_id: SOURCE,
+      borrower_type: 'student',
+      borrower_id: SOURCE,
+      due_date: '2026-10-30',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'intent_id')).toBe(true);
+  });
+});
+
+describe('AssessLibraryFineDto exact money bounds (feature 23 FR-009)', () => {
+  const INTENT = '11111111-2222-4333-8444-555555555555';
+  const base = {
+    intent_id: INTENT,
+    source_kind: 'LOAN',
+    source_id: '99999999-2222-4333-8444-555555555555',
+    currency: 'KES',
+    policy_version: 'policy-2026-v1',
+  };
+
+  async function errorsFor(overrides: Record<string, unknown>, prop: string) {
+    const dto = plainToInstance(AssessLibraryFineDto, {
+      ...base,
+      ...overrides,
+    });
+    const errors = await validate(dto);
+    return errors.filter((e) => e.property === prop);
+  }
+
+  it('accepts an exact positive integer count of minor units', async () => {
+    expect(
+      await errorsFor({ amount_minor: 2500 }, 'amount_minor'),
+    ).toHaveLength(0);
+  });
+
+  it.each([
+    ['a float', 12.5],
+    ['zero', 0],
+    ['a negative value', -1],
+    ['a decimal string', '25.00'],
+    ['a value over the 2,000,000,000 cap', 2_000_000_001],
+  ])('rejects %s', async (_label, value) => {
+    expect(
+      await errorsFor({ amount_minor: value }, 'amount_minor'),
+    ).not.toHaveLength(0);
+  });
+
+  it('rejects an unsupported currency code and an empty policy version', async () => {
+    expect(
+      await errorsFor({ amount_minor: 100, currency: 'ZZZ' }, 'currency'),
+    ).not.toHaveLength(0);
+    expect(
+      await errorsFor({ amount_minor: 100, currency: 12 }, 'currency'),
+    ).not.toHaveLength(0);
+    expect(
+      await errorsFor(
+        { amount_minor: 100, policy_version: '' },
+        'policy_version',
+      ),
+    ).not.toHaveLength(0);
+  });
+
+  it('canonicalises a lower-case currency code instead of rejecting it', async () => {
+    const dto = plainToInstance(AssessLibraryFineDto, {
+      ...base,
+      amount_minor: 100,
+      currency: 'kes',
+    });
+    expect(dto.currency).toBe('KES');
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('bounds the optional free-text reason at 1000 characters', async () => {
+    expect(
+      await errorsFor(
+        { amount_minor: 100, reason: 'r'.repeat(1001) },
+        'reason',
+      ),
+    ).not.toHaveLength(0);
+    expect(
+      await errorsFor(
+        { amount_minor: 100, reason: 'r'.repeat(1000) },
+        'reason',
+      ),
+    ).toHaveLength(0);
   });
 });
 
@@ -233,5 +384,24 @@ describe('library book DTO organization_id (server-injected)', () => {
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'organization_id')).toBe(true);
+  });
+});
+
+describe('ListLibraryTitlesQueryDto page size', () => {
+  const errorsFor = async (limit: unknown) => {
+    const dto = plainToInstance(ListLibraryTitlesQueryDto, { limit });
+    return {
+      dto,
+      errors: (await validate(dto)).filter((e) => e.property === 'limit'),
+    };
+  };
+
+  it('coerces a query-string page size and bounds it to 1..100', async () => {
+    const ok = await errorsFor('20');
+    expect(ok.dto.limit).toBe(20);
+    expect(ok.errors).toHaveLength(0);
+    for (const bad of ['0', '101', '2.5', 'many']) {
+      expect((await errorsFor(bad)).errors).not.toHaveLength(0);
+    }
   });
 });

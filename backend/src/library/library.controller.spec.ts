@@ -1,9 +1,40 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import {
+  BadRequestException,
+  ConflictException,
+  RequestMethod,
+  ValidationPipe,
+} from '@nestjs/common';
+import { DECORATORS } from '@nestjs/swagger';
 import { LibraryController } from './library.controller';
+import { LibraryCirculationController } from './library-circulation.controller';
+import { LibraryStudentController } from './library-student.controller';
+import { LibraryFinesController } from './library-fines.controller';
 import { LibraryService } from './library.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY } from '../auth/roles.decorator';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { returnLibraryBook } from './library-return.helper';
+import {
+  CancelReservationQueryDto,
+  ChangeLibraryLicenceDto,
+  CommitLibraryLoanDto,
+  CreateLibraryTitleDto,
+  CreateReservationDto,
+  RecordLibraryLossDto,
+  RecordLibraryReturnDto,
+  RegisterLibraryCopyDto,
+  RegisterLibraryLicenceDto,
+  RetireLibraryCopyDto,
+  ReviewLibraryLossDto,
+  ReviseLibraryTitleDto,
+} from './dto/library.dto';
+import {
+  LibraryTitleListItemDto,
+  LibraryTitleResponseDto,
+} from './dto/library-money-response.dto';
 
 describe('LibraryController', () => {
   let controller: LibraryController;
@@ -89,10 +120,13 @@ describe('LibraryController', () => {
       const dto: any = { title: 'Test', author: 'Author', isbn: '123' };
       const result = await controller.createBook(dto, req);
       expect(result).toEqual({ id: 'b1', title: 'Test' });
+      // The school is derived by the service from the caller's role rows (see
+      // LibraryBooksService.createBook), never read or guessed in the controller.
       expect(service.createBook).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: 't1', organization_id: 'org-1' }),
+        expect.objectContaining({ tenant_id: 't1' }),
         'u1',
       );
+      expect(mockPrisma.organizations.findFirst).not.toHaveBeenCalled();
     });
 
     it('should use a client-supplied organization_id when present', async () => {
@@ -493,5 +527,558 @@ describe('LibraryController', () => {
     try {
       await controller.getStats({ user: {} } as any);
     } catch {}
+  });
+});
+
+// ===========================================================================
+// BPA-LIBRARY (feature 23) D3: the server primitives' contract at the HTTP
+// boundary - DTO validation (whitelist + forbidNonWhitelisted, bounded values,
+// closed vocabularies), the verified principal as the only source of scope,
+// the intent on every mutation, the capability role gate and rate bucket of
+// each route, and the documented response projections. The behaviour behind
+// the boundary is proven by the D4 journeys and the D5 acceptance suite.
+// ===========================================================================
+describe('Library D3 server primitive', () => {
+  const UUID = 'a0000000-0000-4000-8000-0000000000aa';
+  const INTENT = 'e0000000-0000-4000-8000-000000000001';
+  const req: any = { user: { tenant_id: 'tenant-1', sub: 'user-1' } };
+  const actor = { tenantId: 'tenant-1', userId: 'user-1' };
+  const service: Record<string, jest.Mock> = {};
+  const names = [
+    'createTitle',
+    'reviseTitle',
+    'listTitles',
+    'registerCopy',
+    'retireCopy',
+    'registerLicence',
+    'changeLicence',
+    'commitLoan',
+    'recordReturn',
+    'reserve',
+    'cancelReservation',
+    'recordLoss',
+    'reviewLoss',
+    'assessFine',
+    'borrowBook',
+  ];
+  let books: LibraryController;
+  let circulation: LibraryCirculationController;
+  let borrower: LibraryStudentController;
+  let fines: LibraryFinesController;
+  const pipe = new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  });
+  const check = (metatype: any, value: any, type: 'body' | 'query' = 'body') =>
+    pipe.transform(value, { type, metatype });
+  const rejects = (
+    metatype: any,
+    value: any,
+    type: 'body' | 'query' = 'body',
+  ) =>
+    expect(check(metatype, value, type)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  const route = (controller: { prototype: any }, handler: string) => {
+    const fn = controller.prototype[handler];
+    return {
+      method: Reflect.getMetadata('method', fn),
+      path: Reflect.getMetadata('path', fn),
+      roles: Reflect.getMetadata(ROLES_KEY, fn),
+      limit: Reflect.getMetadata('THROTTLER:LIMITlong', fn),
+    };
+  };
+  const fieldsOf = (dto: { prototype: object }) =>
+    (
+      Reflect.getMetadata(
+        DECORATORS.API_MODEL_PROPERTIES_ARRAY,
+        dto.prototype,
+      ) as string[]
+    ).map((f) => f.slice(1));
+
+  beforeEach(async () => {
+    for (const name of names) service[name] = jest.fn();
+    const moduleRef = await Test.createTestingModule({
+      controllers: [
+        LibraryController,
+        LibraryCirculationController,
+        LibraryStudentController,
+        LibraryFinesController,
+      ],
+      providers: [{ provide: LibraryService, useValue: service }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    books = moduleRef.get(LibraryController);
+    circulation = moduleRef.get(LibraryCirculationController);
+    borrower = moduleRef.get(LibraryStudentController);
+    fines = moduleRef.get(LibraryFinesController);
+  });
+
+  it('BP-LIBRARY-CATALOGUE-AC-001 changing bibliographic metadata creates no available physical copy', async () => {
+    const body = {
+      intent_id: INTENT,
+      expected_version: 2,
+      title: 'Things Fall Apart',
+      author: 'Chinua Achebe',
+    };
+    const dto = await check(ReviseLibraryTitleDto, body);
+    expect(dto).toBeInstanceOf(ReviseLibraryTitleDto);
+    // Stock, availability, rights and scope are not fields of a title.
+    for (const forbidden of [
+      'available_copies',
+      'total_copies',
+      'copy_identifier',
+      'custody_state',
+      'concurrency_limit',
+      'entitlement_ref',
+      'tenant_id',
+      'organization_id',
+      'version',
+    ]) {
+      await rejects(ReviseLibraryTitleDto, { ...body, [forbidden]: 5 });
+      if (forbidden !== 'organization_id') {
+        await rejects(CreateLibraryTitleDto, {
+          intent_id: INTENT,
+          title: 'x',
+          category: 'y',
+          [forbidden]: 5,
+        });
+      }
+    }
+    // The intent and the compare-and-set version are mandatory; values are bounded.
+    await rejects(ReviseLibraryTitleDto, { expected_version: 1, title: 'x' });
+    await rejects(ReviseLibraryTitleDto, { intent_id: INTENT, title: 'x' });
+    await rejects(ReviseLibraryTitleDto, { ...body, title: 'x'.repeat(501) });
+    await rejects(ReviseLibraryTitleDto, {
+      ...body,
+      language: 'not a language tag',
+    });
+    // The projection of a title has no stock, availability or licence column.
+    expect(fieldsOf(LibraryTitleResponseDto)).toEqual(
+      expect.not.arrayContaining([
+        'available_copies',
+        'total_copies',
+        'availability',
+        'concurrency_limit',
+      ]),
+    );
+    expect(fieldsOf(LibraryTitleListItemDto)).toContain('availability');
+    // The verified principal and the path id are the only scope the service receives.
+    service.reviseTitle.mockResolvedValue({ id: 'title-1', version: 3 });
+    await books.reviseTitle('title-1', dto as ReviseLibraryTitleDto, req);
+    expect(service.reviseTitle).toHaveBeenCalledWith(actor, 'title-1', dto);
+    expect(route(LibraryController, 'reviseTitle')).toMatchObject({
+      method: RequestMethod.PATCH,
+      path: 'titles/:id',
+      roles: ['admin', 'librarian'],
+      limit: 60,
+    });
+  });
+
+  it('BP-LIBRARY-COPY-REGISTER-AC-001 duplicated copy identifiers or wrong-school acquisition cannot', async () => {
+    const body = {
+      intent_id: INTENT,
+      title_id: UUID,
+      copy_identifier: 'C-001',
+      condition: 'good',
+    };
+    const dto = await check(RegisterLibraryCopyDto, body);
+    // Identifier and condition are bounded / closed; custody and scope are not client fields.
+    await rejects(RegisterLibraryCopyDto, {
+      ...body,
+      copy_identifier: 'C'.repeat(65),
+    });
+    await rejects(RegisterLibraryCopyDto, { ...body, copy_identifier: '' });
+    await rejects(RegisterLibraryCopyDto, { ...body, condition: 'mint' });
+    await rejects(RegisterLibraryCopyDto, { ...body, title_id: 'not-a-uuid' });
+    for (const forbidden of [
+      'custody_state',
+      'version',
+      'tenant_id',
+      'retired_at',
+      'available_copies',
+    ]) {
+      await rejects(RegisterLibraryCopyDto, { ...body, [forbidden]: 'x' });
+    }
+    await rejects(RetireLibraryCopyDto, {
+      intent_id: INTENT,
+      reason: 'worn out',
+    });
+    await rejects(RetireLibraryCopyDto, {
+      intent_id: INTENT,
+      expected_version: 2,
+    });
+    // A duplicate or wrong-school refusal from the service reaches the caller unchanged.
+    service.registerCopy.mockRejectedValue(
+      new ConflictException({ code: 'LIBRARY.COPY.DUPLICATE_IDENTIFIER' }),
+    );
+    await expect(
+      books.registerCopy(dto as RegisterLibraryCopyDto, req),
+    ).rejects.toMatchObject({
+      response: { code: 'LIBRARY.COPY.DUPLICATE_IDENTIFIER' },
+    });
+    expect(service.registerCopy).toHaveBeenCalledWith(actor, dto);
+    service.retireCopy.mockResolvedValue({ id: 'copy-1' });
+    await books.retireCopy(
+      'copy-1',
+      { intent_id: INTENT, expected_version: 2, reason: 'worn out' } as any,
+      req,
+    );
+    expect(service.retireCopy).toHaveBeenCalledWith(
+      actor,
+      'copy-1',
+      expect.objectContaining({ expected_version: 2 }),
+    );
+    expect(route(LibraryController, 'registerCopy')).toMatchObject({
+      method: RequestMethod.POST,
+      path: 'copies',
+      roles: ['admin', 'librarian'],
+    });
+    expect(route(LibraryController, 'retireCopy')).toMatchObject({
+      path: 'copies/:id/retire',
+    });
+  });
+
+  it('BP-LIBRARY-CUSTODY-AC-001 two offline borrowers claim the same copy/licence: reconciliation', async () => {
+    // A claim made offline carries the custody version it saw, plus its own intent.
+    const claim = {
+      intent_id: INTENT,
+      copy_id: UUID,
+      borrower_type: 'student',
+      borrower_id: UUID,
+      due_on: '2026-05-18',
+      expected_version: 1,
+    };
+    const dto = await check(CommitLibraryLoanDto, claim);
+    expect(dto).toMatchObject({ expected_version: 1, intent_id: INTENT });
+    await rejects(CommitLibraryLoanDto, { ...claim, expected_version: 0 });
+    await rejects(CommitLibraryLoanDto, { ...claim, expected_version: 1.5 });
+    await rejects(CommitLibraryLoanDto, { ...claim, intent_id: 'not-a-uuid' });
+    await rejects(CreateReservationDto, {
+      intent_id: INTENT,
+      target_kind: 'COPY',
+      target_id: UUID,
+      expires_at: '2026-05-06T08:00:00Z',
+      expected_version: -1,
+    });
+    // The losing claim is a 409 with its code; the controller never turns it into anything else.
+    service.commitLoan.mockRejectedValue(
+      new ConflictException({ code: 'LIBRARY.CUSTODY.COPY_UNAVAILABLE' }),
+    );
+    await expect(
+      circulation.commitLoan(dto as CommitLibraryLoanDto, req),
+    ).rejects.toMatchObject({
+      response: { code: 'LIBRARY.CUSTODY.COPY_UNAVAILABLE' },
+    });
+    // A return is a separate route that takes no fine, loss or conflict input.
+    service.recordReturn.mockResolvedValue({ id: 'loan-1' });
+    await circulation.recordReturn('loan-1', { intent_id: INTENT } as any, req);
+    expect(service.recordReturn).toHaveBeenCalledWith(actor, 'loan-1', {
+      intent_id: INTENT,
+    });
+    expect(service.assessFine).not.toHaveBeenCalled();
+    expect(service.recordLoss).not.toHaveBeenCalled();
+  });
+
+  it('BP-LIBRARY-LICENCE-REGISTER-AC-001 a catalogue title or physical copy cannot imply digital use rights', async () => {
+    const body = {
+      intent_id: INTENT,
+      title_id: UUID,
+      entitlement_ref: 'pub-123',
+      concurrency_limit: 2,
+      expires_at: '2026-06-01T00:00:00Z',
+    };
+    const dto = await check(RegisterLibraryLicenceDto, body);
+    for (const bad of [
+      { concurrency_limit: 0 },
+      { concurrency_limit: -1 },
+      { concurrency_limit: 1.5 },
+      { concurrency_limit: 100001 },
+      { entitlement_ref: '' },
+      { expires_at: 'tomorrow' },
+      { tenant_id: 'x' },
+    ]) {
+      await rejects(RegisterLibraryLicenceDto, { ...body, ...bad });
+    }
+    await rejects(ChangeLibraryLicenceDto, {
+      intent_id: INTENT,
+      concurrency_limit: 3,
+    });
+    // Rights live only on the licence: title and copy operations cannot carry them.
+    for (const right of [
+      'entitlement_ref',
+      'concurrency_limit',
+      'expires_at',
+      'licence_id',
+    ]) {
+      await rejects(CreateLibraryTitleDto, {
+        intent_id: INTENT,
+        title: 'x',
+        category: 'y',
+        [right]: 'x',
+      });
+      await rejects(RegisterLibraryCopyDto, {
+        intent_id: INTENT,
+        title_id: UUID,
+        copy_identifier: 'C-1',
+        [right]: 'x',
+      });
+    }
+    // A seat is claimed against an explicit licence id, never a title.
+    await rejects(CreateReservationDto, {
+      intent_id: INTENT,
+      target_kind: 'TITLE',
+      target_id: UUID,
+      expires_at: '2026-05-06T08:00:00Z',
+    });
+    service.registerLicence.mockResolvedValue({ id: 'licence-1' });
+    await circulation.registerLicence(dto as RegisterLibraryLicenceDto, req);
+    expect(service.registerLicence).toHaveBeenCalledWith(actor, dto);
+    expect(
+      route(LibraryCirculationController, 'registerLicence'),
+    ).toMatchObject({ path: 'licences', roles: ['admin', 'librarian'] });
+    expect(route(LibraryCirculationController, 'changeLicence')).toMatchObject({
+      method: RequestMethod.PATCH,
+      path: 'licences/:id',
+    });
+  });
+
+  it('BP-LIBRARY-LOAN-AC-001 concurrent checkout cannot loan the same copy twice', async () => {
+    const body = {
+      intent_id: INTENT,
+      copy_id: UUID,
+      borrower_type: 'student',
+      borrower_id: UUID,
+      due_on: '2026-05-18',
+    };
+    const dto = await check(CommitLibraryLoanDto, body);
+    await rejects(CommitLibraryLoanDto, { ...body, borrower_type: 'guardian' });
+    await rejects(CommitLibraryLoanDto, { ...body, due_on: '18/05/2026' });
+    await rejects(CommitLibraryLoanDto, { ...body, copy_id: 'x' });
+    for (const forbidden of [
+      'tenant_id',
+      'organization_id',
+      'loaned_by',
+      'returned_at',
+      'custody_state',
+    ]) {
+      await rejects(CommitLibraryLoanDto, { ...body, [forbidden]: UUID });
+    }
+    // Borrower and school are the service's to verify; the controller adds only the principal.
+    service.commitLoan.mockResolvedValue({ id: 'loan-1' });
+    await circulation.commitLoan(dto as CommitLibraryLoanDto, req);
+    expect(service.commitLoan).toHaveBeenCalledWith(actor, dto);
+    expect(service.borrowBook).not.toHaveBeenCalled();
+    expect(route(LibraryCirculationController, 'commitLoan')).toMatchObject({
+      method: RequestMethod.POST,
+      path: 'loans',
+      roles: ['admin', 'librarian'],
+      limit: 60,
+    });
+    expect(route(LibraryCirculationController, 'recordReturn')).toMatchObject({
+      path: 'loans/:id/return',
+    });
+  });
+
+  it('BP-LIBRARY-LOSS-AC-001 a due-date expiry or unrecorded return cannot automatically establish', async () => {
+    const body = {
+      intent_id: INTENT,
+      copy_id: UUID,
+      kind: 'LOST',
+      notes: 'Reported lost by the borrower',
+    };
+    const dto = await check(RecordLibraryLossDto, body);
+    // A loss needs a person's notes and a closed kind; it takes no money and no date trigger.
+    await rejects(RecordLibraryLossDto, { ...body, kind: 'OVERDUE' });
+    await rejects(RecordLibraryLossDto, { ...body, notes: '' });
+    for (const automatic of [
+      'amount_minor',
+      'currency',
+      'fine',
+      'overdue',
+      'due_on',
+      'auto',
+    ]) {
+      await rejects(RecordLibraryLossDto, { ...body, [automatic]: 1 });
+    }
+    await rejects(ReviewLibraryLossDto, {
+      intent_id: INTENT,
+      decision: 'CONFIRM',
+      notes: 'ok',
+    });
+    await rejects(ReviewLibraryLossDto, {
+      intent_id: INTENT,
+      expected_version: 1,
+      decision: 'DELETE',
+      notes: 'ok',
+    });
+    // The only way in is these two routes; the review gate excludes the desk librarian.
+    service.recordLoss.mockResolvedValue({ id: 'loss-1' });
+    await fines.recordLoss(dto as RecordLibraryLossDto, req);
+    expect(service.recordLoss).toHaveBeenCalledWith(actor, dto);
+    expect(route(LibraryFinesController, 'recordLoss')).toMatchObject({
+      path: 'losses',
+      roles: ['admin', 'librarian'],
+    });
+    const review = route(LibraryFinesController, 'reviewLoss');
+    expect(review).toMatchObject({ path: 'losses/:id/review' });
+    expect(review.roles).not.toContain('librarian');
+    const routes = [
+      LibraryController,
+      LibraryCirculationController,
+      LibraryStudentController,
+      LibraryFinesController,
+    ].flatMap((c) =>
+      Object.getOwnPropertyNames(c.prototype)
+        .map((h) => Reflect.getMetadata('path', c.prototype[h]))
+        .filter(Boolean),
+    );
+    expect(routes.filter((p: string) => /loss/.test(p))).toEqual([
+      'losses',
+      'losses/:id/review',
+    ]);
+  });
+
+  it('BP-LIBRARY-RESERVE-AC-001 two offline devices cannot both acquire the last reservation on sync', async () => {
+    const body = {
+      intent_id: INTENT,
+      target_kind: 'COPY',
+      target_id: UUID,
+      expires_at: '2026-05-06T08:00:00Z',
+    };
+    const dto = await check(CreateReservationDto, body);
+    // The hold end is stated by the caller (school policy); nothing is defaulted.
+    await rejects(CreateReservationDto, {
+      intent_id: INTENT,
+      target_kind: 'COPY',
+      target_id: UUID,
+    });
+    await rejects(CreateReservationDto, { ...body, target_kind: 'LOAN' });
+    await rejects(CreateReservationDto, { ...body, expires_at: 'soon' });
+    for (const forbidden of [
+      'status',
+      'state',
+      'loan_id',
+      'tenant_id',
+      'organization_id',
+      'bookId',
+      'studentId',
+    ]) {
+      await rejects(CreateReservationDto, { ...body, [forbidden]: 'x' });
+    }
+    // Cancel carries its intent in the query and nothing else.
+    await check(CancelReservationQueryDto, { intent_id: INTENT }, 'query');
+    await rejects(CancelReservationQueryDto, {}, 'query');
+    await rejects(
+      CancelReservationQueryDto,
+      { intent_id: INTENT, status: 'cancelled' },
+      'query',
+    );
+    service.reserve.mockResolvedValue({
+      id: 'reservation-1',
+      status: 'active',
+    });
+    await borrower.reserve(dto as CreateReservationDto, req);
+    expect(service.reserve).toHaveBeenCalledWith(actor, dto);
+    await borrower.cancelReservation(
+      'reservation-1',
+      { intent_id: INTENT } as any,
+      req,
+    );
+    expect(service.cancelReservation).toHaveBeenCalledWith(
+      actor,
+      'reservation-1',
+      INTENT,
+    );
+    // A reservation is not a loan: reserving never reaches the loan operation.
+    expect(service.commitLoan).not.toHaveBeenCalled();
+    expect(route(LibraryStudentController, 'reserve')).toMatchObject({
+      method: RequestMethod.POST,
+      path: 'reservations',
+    });
+    expect(route(LibraryStudentController, 'reserve').roles).toEqual(
+      expect.arrayContaining(['student', 'teacher', 'librarian']),
+    );
+    expect(route(LibraryStudentController, 'cancelReservation')).toMatchObject({
+      method: RequestMethod.DELETE,
+      path: 'reservations/:id',
+    });
+  });
+
+  it('BP-LIBRARY-RETURN-AC-001 an outstanding fine cannot block recording a physical return', async () => {
+    const dto = await check(RecordLibraryReturnDto, {
+      intent_id: INTENT,
+      condition: 'fair',
+      condition_disputed: true,
+      condition_note: 'cover torn',
+    });
+    // A return has no fine, payment or debt input; a disputed condition is its own field.
+    for (const fineInput of [
+      'fine_paid',
+      'waive_fine',
+      'amount_minor',
+      'outstanding_fine',
+      'skip_fine_check',
+      'fine_id',
+    ]) {
+      await rejects(RecordLibraryReturnDto, {
+        intent_id: INTENT,
+        [fineInput]: 1,
+      });
+    }
+    await rejects(RecordLibraryReturnDto, {
+      intent_id: INTENT,
+      condition: 'pristine',
+    });
+    await rejects(RecordLibraryReturnDto, {
+      intent_id: INTENT,
+      condition_note: 'x'.repeat(1001),
+    });
+    service.recordReturn.mockResolvedValue({ id: 'loan-1', duplicate: false });
+    await circulation.recordReturn(
+      'loan-1',
+      dto as RecordLibraryReturnDto,
+      req,
+    );
+    expect(service.recordReturn).toHaveBeenCalledWith(actor, 'loan-1', dto);
+    expect(service.assessFine).not.toHaveBeenCalled();
+
+    // The legacy return no longer assesses a fine, however late the book is.
+    const tx = {
+      library_borrowings: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'b1',
+          book_id: 'bk1',
+          returned_date: null,
+          due_date: new Date('2025-01-01'),
+          borrower_type: 'student',
+          borrower_id: 's1',
+          library_books: { organization_id: 'org-1' },
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      library_fines: { create: jest.fn() },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+    };
+    const prisma = {
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+      $transaction: jest.fn(async (fn: (t: unknown) => unknown) => fn(tx)),
+    };
+    const result = await returnLibraryBook(prisma as any, 'b1', 'tenant-1', {
+      tenantWide: true,
+      organizationIds: [],
+    });
+    expect(tx.library_fines.create).not.toHaveBeenCalled();
+    expect(tx.library_borrowings.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { returned_date: expect.any(String) } }),
+    );
+    expect(result.fineAmount).toBe('0.00');
   });
 });

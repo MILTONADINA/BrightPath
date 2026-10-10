@@ -10,6 +10,9 @@ describe('LibraryStudentController', () => {
 
   const mockService = {
     findStudentBorrowings: jest.fn(),
+    listTitles: jest.fn(),
+    cancelReservation: jest.fn(),
+    findReservations: jest.fn(),
   };
 
   const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
@@ -70,6 +73,75 @@ describe('LibraryStudentController', () => {
         '',
         's3',
         [],
+      );
+    });
+  });
+
+  describe('catalogue browse and reservation routes', () => {
+    it('forwards the verified principal and the query to the catalogue browse', async () => {
+      mockService.listTitles.mockResolvedValue({ items: [], next: null });
+      const query: any = { limit: 20, language: 'sw' };
+      await expect(controller.listTitles(query, req)).resolves.toEqual({
+        items: [],
+        next: null,
+      });
+      expect(mockService.listTitles).toHaveBeenCalledWith(
+        { tenantId: 't1', userId: 'u1' },
+        query,
+      );
+    });
+
+    it('cancels a reservation as the verified principal with the client intent', async () => {
+      mockService.cancelReservation.mockResolvedValue({ id: 'r1' });
+      await controller.cancelReservation(
+        'r1',
+        { intent_id: 'intent-1' } as any,
+        req,
+      );
+      expect(mockService.cancelReservation).toHaveBeenCalledWith(
+        { tenantId: 't1', userId: 'u1' },
+        'r1',
+        'intent-1',
+      );
+    });
+
+    it('never reads the actor from the request body or query', async () => {
+      mockService.cancelReservation.mockResolvedValue({ id: 'r1' });
+      await controller.cancelReservation(
+        'r1',
+        { intent_id: 'intent-1', tenant_id: 'evil', user_id: 'evil' } as any,
+        noTenantReq(),
+      );
+      expect(mockService.cancelReservation).toHaveBeenCalledWith(
+        { tenantId: '', userId: 'u1' },
+        'r1',
+        'intent-1',
+      );
+    });
+
+    it('lists reservations for the caller tenant with an optional student filter', async () => {
+      mockService.findReservations.mockResolvedValue([]);
+      await controller.findReservations(req, 's1');
+      expect(mockService.findReservations).toHaveBeenCalledWith(
+        't1',
+        'u1',
+        's1',
+      );
+      await controller.findReservations(req);
+      expect(mockService.findReservations).toHaveBeenLastCalledWith(
+        't1',
+        'u1',
+        undefined,
+      );
+    });
+
+    it('falls back to empty identifiers when req.user is absent', async () => {
+      mockService.findReservations.mockResolvedValue([]);
+      await controller.findReservations(reqNoUser());
+      expect(mockService.findReservations).toHaveBeenCalledWith(
+        '',
+        '',
+        undefined,
       );
     });
   });

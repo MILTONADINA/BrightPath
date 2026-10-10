@@ -248,8 +248,8 @@ describe('assertNoActiveLibraryDependents — the invisible book_loans table', (
  * (schema.prisma: onDelete: Cascade; baseline.sql:12306) — and unlike
  * book_loans it is fully Prisma-visible; the previous sweep simply never
  * counted it. A reservation requires no borrowing, fine or book_loans row to
- * exist (findOrCreateActiveReservation writes one from a bookId + studentId
- * alone), so a book that was RESERVED but never LENT read as "never lent" and
+ * exist (a legacy hold is written from a bookId + studentId alone, and
+ * backfilled rows keep that shape), so a book that was RESERVED but never LENT read as "never lent" and
  * its holds were cascade-deleted with no record they existed.
  */
 describe('assertNoActiveLibraryDependents — reservations also cascade', () => {

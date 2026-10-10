@@ -1,8 +1,15 @@
+import { Prisma } from '@prisma/client';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { LibraryBooksService } from './library-books.service';
 import { LibraryBorrowingsService } from './library-borrowings.service';
 import { LibraryCirculationService } from './library-circulation.service';
+import { assertBorrowerInBookOrganization } from './library-organization-scope.helper';
+
+// PENDING-MIGRATION-COVERAGE: library_copies @ 20261009002300_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_loans @ 20261009002300_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_fine_obligations @ 20261009002300_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_intents @ 20261009002300_bpa_library.sql
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ACTOR = '22222222-2222-4222-8222-222222222222';
@@ -10,6 +17,10 @@ const SCHOOL_A = '33333333-3333-4333-8333-333333333333';
 const SCHOOL_B = '44444444-4444-4444-8444-444444444444';
 const BOOK = '55555555-5555-4555-8555-555555555555';
 const STUDENT = '66666666-6666-4666-8666-666666666666';
+const COPY = '88888888-8888-4888-8888-888888888888';
+const LOAN = '99999999-9999-4999-8999-999999999999';
+const FINE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const INTENT = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 const bookScope = {
   AND: [
@@ -201,7 +212,7 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     );
   });
 
-  it('scopes reservation and fine lists through their book relation', async () => {
+  it('scopes claim and fine lists to the caller school', async () => {
     const reservationFindMany = jest.fn().mockResolvedValue([]);
     const fineFindMany = jest.fn().mockResolvedValue([]);
     const prisma = {
@@ -209,13 +220,13 @@ describe('library school isolation (INV-TENANCY-002)', () => {
       library_reservations: { findMany: reservationFindMany },
       library_fines: { findMany: fineFindMany },
     } as unknown as PrismaService;
-    const service = new LibraryCirculationService(prisma, {} as never);
+    const service = new LibraryCirculationService(prisma);
 
     await service.findReservations(TENANT, ACTOR);
     await service.findFines(TENANT, ACTOR);
     expect(reservationFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: TENANT, library_books: bookScope },
+        where: { tenant_id: TENANT, target_kind: { not: null }, ...bookScope },
       }),
     );
     expect(fineFindMany).toHaveBeenCalledWith(
@@ -228,42 +239,59 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     );
   });
 
-  it('binds reservation creation and cancellation to the book school', async () => {
+  it('binds reservation creation and cancellation to the target school', async () => {
     const studentFindFirst = jest.fn().mockResolvedValue(null);
+    const copyFindFirst = jest
+      .fn()
+      .mockResolvedValue({ organization_id: SCHOOL_A });
     const reservationFindFirst = jest.fn().mockResolvedValue({
       id: 'reservation-1',
-      book_id: BOOK,
+      organization_id: SCHOOL_A,
+      target_kind: 'COPY',
+      target_id: COPY,
       student_id: STUDENT,
+      staff_id: null,
+      expiry_date: new Date('2026-10-11T00:00:00.000Z'),
       status: 'active',
-      library_books: { organization_id: SCHOOL_A },
     });
-    const reservationUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+    // Already released: the status compare-and-set finds nothing to move.
+    const reservationUpdateMany = jest.fn().mockResolvedValue({ count: 0 });
+    const tx = {
+      library_intents: { create: jest.fn(), updateMany: jest.fn() },
+      library_reservations: {
+        updateMany: reservationUpdateMany,
+        findFirst: reservationFindFirst,
+      },
+    };
     const prisma = {
       user_roles: roleRows(),
       students: { findFirst: studentFindFirst },
-      library_reservations: {
-        findFirst: reservationFindFirst,
-        updateMany: reservationUpdateMany,
-      },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      library_copies: { findFirst: copyFindFirst },
+      library_intents: { findFirst: jest.fn().mockResolvedValue(null) },
+      library_reservations: { findFirst: reservationFindFirst },
+      $transaction: jest.fn(async (callback) => callback(tx)),
     } as unknown as PrismaService;
-    const books = {
-      findBookById: jest.fn().mockResolvedValue({
-        id: BOOK,
-        organization_id: SCHOOL_A,
-        is_active: true,
-      }),
-    };
-    const service = new LibraryCirculationService(prisma, books as never);
+    const service = new LibraryCirculationService(prisma);
+    const actor = { tenantId: TENANT, userId: ACTOR };
 
     await expect(
-      service.createReservation({
-        bookId: BOOK,
-        studentId: STUDENT,
-        tenantId: TENANT,
-        userId: ACTOR,
-      }),
+      service.reserve(actor, {
+        intent_id: INTENT,
+        target_kind: 'COPY',
+        target_id: COPY,
+        borrower_type: 'student',
+        borrower_id: STUDENT,
+        expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+      } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(studentFindFirst).toHaveBeenCalledWith({
+    // The target is resolved inside the caller's schools...
+    expect(copyFindFirst).toHaveBeenCalledWith({
+      where: { id: COPY, tenant_id: TENANT, ...bookScope },
+      select: { organization_id: true },
+    });
+    // ...and the borrower must belong to the TARGET's school.
+    expect(studentFindFirst).toHaveBeenLastCalledWith({
       where: {
         id: STUDENT,
         tenant_id: TENANT,
@@ -273,60 +301,138 @@ describe('library school isolation (INV-TENANCY-002)', () => {
       select: { id: true },
     });
 
-    await service.cancelReservation('reservation-1', TENANT, ACTOR);
-    expect(reservationFindFirst).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ library_books: bookScope }),
-      }),
-    );
+    await service.cancelReservation(actor, 'reservation-1', INTENT);
+    expect(reservationFindFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'reservation-1',
+        tenant_id: TENANT,
+        target_kind: { not: null },
+        ...bookScope,
+      },
+    });
     expect(reservationUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ library_books: bookScope }),
+        where: {
+          id: 'reservation-1',
+          tenant_id: TENANT,
+          organization_id: SCHOOL_A,
+          status: 'active',
+        },
       }),
     );
   });
 
-  it('keeps school scope on fine pay and waiver compare-and-set writes', async () => {
-    const fineFindFirst = jest
-      .fn()
-      .mockResolvedValue({ id: 'fine-1', borrowing_id: 'loan-1' });
-    const fineUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
-    const borrowingUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
-    const prisma: any = {
-      user_roles: roleRows(),
-      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-      library_fines: {
-        findFirst: fineFindFirst,
-        updateMany: fineUpdateMany,
+  it('reads fine sources and decides appeals only inside the actor schools', async () => {
+    const loanFindFirst = jest.fn().mockResolvedValue(null);
+    const fineFindFirst = jest.fn().mockResolvedValue(null);
+    const prisma = {
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'librarian', organization_id: SCHOOL_A },
+          { role: 'principal', organization_id: SCHOOL_A },
+        ]),
       },
-      library_borrowings: { updateMany: borrowingUpdateMany },
+      library_loans: { findFirst: loanFindFirst },
+      library_fine_obligations: { findFirst: fineFindFirst },
+    } as unknown as PrismaService;
+    const service = new LibraryCirculationService(prisma);
+    const actor = { tenantId: TENANT, userId: ACTOR };
+
+    await expect(
+      service.assessFine(actor, {
+        intent_id: INTENT,
+        source_kind: 'LOAN',
+        source_id: LOAN,
+        amount_minor: 100,
+        currency: 'KES',
+        policy_version: '2026-T1',
+      } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(loanFindFirst).toHaveBeenCalledWith({
+      where: { id: LOAN, tenant_id: TENANT, ...bookScope },
+    });
+
+    await expect(
+      service.decideAppeal(actor, FINE, {
+        intent_id: INTENT,
+        decision: 'UPHOLD',
+        reasoning: 'Reviewed',
+      } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(fineFindFirst).toHaveBeenCalledWith({
+      where: { id: FINE, tenant_id: TENANT, ...bookScope },
+    });
+  });
+
+  it('refuses a desk role the decide-appeal capability before reading any fine', async () => {
+    const fineFindFirst = jest.fn();
+    const prisma = {
+      user_roles: roleRows(), // librarian in school A only
+      library_fine_obligations: { findFirst: fineFindFirst },
+    } as unknown as PrismaService;
+    const service = new LibraryCirculationService(prisma);
+
+    await expect(
+      service.decideAppeal({ tenantId: TENANT, userId: ACTOR }, FINE, {
+        intent_id: INTENT,
+        decision: 'REVERSE',
+        reasoning: 'Reviewed',
+      } as never),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(fineFindFirst).not.toHaveBeenCalled();
+  });
+
+  it('resolves a borrower only inside a named school, student or staff', async () => {
+    const students = {
+      findFirst: jest.fn().mockResolvedValue({ id: STUDENT }),
     };
-    prisma.$transaction = jest.fn(async (callback) => callback(prisma));
-    const service = new LibraryCirculationService(prisma, {} as never);
+    const staff = { findFirst: jest.fn().mockResolvedValue(null) };
+    const client = { students, staff } as never;
 
-    await service.payFine('fine-1', TENANT, ACTOR);
-    expect(fineUpdateMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          library_borrowings: { library_books: bookScope },
-        }),
-      }),
-    );
-    expect(borrowingUpdateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ library_books: bookScope }),
-      }),
-    );
+    await expect(
+      assertBorrowerInBookOrganization(client, STUDENT, TENANT, 'student', ''),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(students.findFirst).not.toHaveBeenCalled();
 
-    fineFindFirst.mockClear();
-    fineUpdateMany.mockClear();
-    await service.waiveFine('fine-1', TENANT, 'hardship', ACTOR);
-    expect(fineUpdateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          library_borrowings: { library_books: bookScope },
-        }),
-      }),
-    );
+    await expect(
+      assertBorrowerInBookOrganization(
+        client,
+        STUDENT,
+        TENANT,
+        'student',
+        SCHOOL_A,
+      ),
+    ).resolves.toBeUndefined();
+    await expect(
+      assertBorrowerInBookOrganization(
+        client,
+        STUDENT,
+        TENANT,
+        'staff',
+        SCHOOL_A,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(staff.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: STUDENT,
+        tenant_id: TENANT,
+        organization_id: SCHOOL_A,
+        deleted_at: null,
+      },
+      select: { id: true },
+    });
+  });
+});
+
+describe('BPA-LIBRARY pending-migration fixtures', () => {
+  it('[PENDING MIGRATION — NOT DEPLOYED: library_copies] [PENDING MIGRATION — NOT DEPLOYED: library_loans] [PENDING MIGRATION — NOT DEPLOYED: library_fine_obligations] [PENDING MIGRATION — NOT DEPLOYED: library_intents] every table this fixture models is a real Prisma model', () => {
+    const models = Object.values(Prisma.ModelName) as string[];
+    for (const name of [
+      'library_copies',
+      'library_loans',
+      'library_fine_obligations',
+      'library_intents',
+    ])
+      expect(models).toContain(name);
   });
 });

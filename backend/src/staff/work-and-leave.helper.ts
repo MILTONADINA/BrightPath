@@ -313,6 +313,15 @@ export class WorkAndLeaveHelper {
     return this.run(async () => {
       const subject = await this.subjectOf(actor, staffId);
       await this.assertManages(actor, subject.organization_id, HR_ROLES);
+      // Separation of duties (O-16-2, O-43-1d): nobody changes their own
+      // terms, compensation included; a second principal does it.
+      if (subject.user_id === actor.userId) {
+        throw new WorkLeaveException(
+          WL_CODES.TERMS_SELF_CHANGE,
+          403,
+          'Your own terms are changed by another principal.',
+        );
+      }
       const scope = {
         tenant_id: actor.tenantId,
         organization_id: subject.organization_id,

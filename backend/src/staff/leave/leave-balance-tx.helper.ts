@@ -322,7 +322,12 @@ export async function postLeaveEntry(
 ) {
   const staff = await deps.prisma.staff.findFirst({
     where: { id: staffId, tenant_id: tenantId, deleted_at: null },
-    select: { id: true, organization_id: true },
+    select: {
+      id: true,
+      organization_id: true,
+      user_id: true,
+      profile_id: true,
+    },
   });
   if (!staff) throw new NotFoundException('Staff member not found');
   await deps.selfStaff.assertScope(
@@ -331,6 +336,15 @@ export async function postLeaveEntry(
     staff.organization_id,
     HR_ROLES,
   );
+  // Separation of duties (O-16-2, O-43-1d): nobody posts an accrual, adjustment
+  // or expiry to their own balance; a second principal does it.
+  if (staff.user_id === actorUserId || staff.profile_id === actorUserId) {
+    throw new WorkLeaveException(
+      WL_CODES.LEDGER_SELF_POSTING,
+      403,
+      'Your own leave balance is changed by another principal.',
+    );
+  }
   const policy = await deps.ledger.effectivePolicy(
     deps.prisma,
     tenantId,
@@ -387,13 +401,38 @@ export async function postLeaveEntry(
     return await post();
   } catch (error) {
     if (uniqueViolationFields(error).includes('intent_id')) {
-      return {
-        staff_id: staffId,
-        leave_type: dto.leave_type,
-        entry_type: plan.entry_type,
-        days: plan.days,
-        replayed: true,
-      };
+      // The ledger stores no digest, so the committed entry itself is compared
+      // with what this retry asks for: the same intent returns what was
+      // committed, a changed retry is a conflict, never a faithful-looking echo.
+      const committed = await deps.prisma.leave_balance_ledger.findFirst({
+        where: {
+          tenant_id: tenantId,
+          staff_id: staffId,
+          intent_id: dto.intent_id,
+        },
+      });
+      if (committed) {
+        const same =
+          committed.leave_type_ref === dto.leave_type &&
+          committed.entry_type === plan.entry_type &&
+          committed.days.toFixed(2) === plan.days &&
+          fromDbDate(committed.effective_on) === dto.effective_on &&
+          (committed.reason ?? null) === (dto.reason ?? null);
+        if (!same) {
+          throw new WorkLeaveException(
+            WL_CODES.INTENT_CONFLICT,
+            409,
+            'This intent was already used for a different request.',
+          );
+        }
+        return {
+          staff_id: staffId,
+          leave_type: committed.leave_type_ref,
+          entry_type: committed.entry_type,
+          days: committed.days.toFixed(2),
+          replayed: true,
+        };
+      }
     }
     throw translateWorkLeaveError(error, {
       check: [

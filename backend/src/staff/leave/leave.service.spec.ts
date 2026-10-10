@@ -1405,3 +1405,87 @@ describe('LeaveService decision authority and confidential evidence', () => {
     ).resolves.toMatchObject({ evidence: expect.any(Array) });
   });
 });
+
+describe('LeaveService concurrent actors on ONE request', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  /** One pending 3-day request of S1 with plenty of balance for it. */
+  async function pending() {
+    const w = createWorld();
+    await seed(w);
+    const head = (await file(w)) as Row;
+    return { w, id: String(head.id) };
+  }
+
+  const outcomes = async (calls: Array<Promise<unknown>>) => {
+    const settled = await Promise.allSettled(calls);
+    return {
+      won: settled.filter((r) => r.status === 'fulfilled'),
+      lost: settled.filter(
+        (r): r is PromiseRejectedResult => r.status === 'rejected',
+      ),
+    };
+  };
+
+  it('two deciders racing: exactly one decision, one debit, and the loser gets the stable stale-version conflict', async () => {
+    const { w, id } = await pending();
+
+    const { won, lost } = await outcomes([
+      w.leaveService.decide(actor(HOD), id, verdict()),
+      w.leaveService.decide(actor(ADMIN), id, verdict()),
+    ]);
+
+    expect(won).toHaveLength(1);
+    expect(lost).toHaveLength(1);
+    // the double-decision contract (409 + a stable code), not a database leak
+    expect(lost[0].reason).toMatchObject({
+      code: WL_CODES.LEAVE_STALE_VERSION,
+    });
+    expect((lost[0].reason as { getStatus(): number }).getStatus()).toBe(409);
+    expect(w.rows('leave_decisions')).toHaveLength(1);
+    expect(ledger(w, 'DEBIT')).toHaveLength(1);
+    expect(stored(w, id)).toMatchObject({ status: 'approved', version: 2 });
+    expect(w.rows('leave_request_versions').map((v) => v.version)).toEqual([
+      1, 2,
+    ]);
+  });
+
+  it.each([
+    ['decide first', true],
+    ['cancel first', false],
+  ])(
+    'a decision and a cancellation racing (%s): one effective state, the loser names it, no stray ledger entry',
+    async (_name, decideFirst) => {
+      const { w, id } = await pending();
+      const decide = () => w.leaveService.decide(actor(HOD), id, verdict());
+      const cancel = () => w.leaveService.cancel(actor(U1), id);
+
+      const { won, lost } = decideFirst
+        ? await outcomes([decide(), cancel()])
+        : await outcomes([cancel(), decide()]);
+
+      expect(won).toHaveLength(1);
+      expect(lost).toHaveLength(1);
+      const head = stored(w, id);
+      // exactly one terminal-or-decided state, one new version, one decision row
+      expect(['approved', 'cancelled']).toContain(head.status);
+      expect(head.version).toBe(2);
+      expect(w.rows('leave_decisions')).toHaveLength(1);
+      expect(w.rows('leave_request_versions').map((v) => v.version)).toEqual([
+        1, 2,
+      ]);
+      const code = (lost[0].reason as { code: string }).code;
+      if (head.status === 'approved') {
+        // the decision won: one debit, and the cancellation names the closed state
+        expect(ledger(w, 'DEBIT')).toHaveLength(1);
+        expect(ledger(w, 'REFUND')).toEqual([]);
+        expect(code).toBe(WL_CODES.LEAVE_TERMINAL);
+      } else {
+        // the cancellation won: nothing was debited, nothing refunded
+        expect(ledger(w, 'DEBIT')).toEqual([]);
+        expect(ledger(w, 'REFUND')).toEqual([]);
+        expect(code).toBe(WL_CODES.LEAVE_STALE_VERSION);
+      }
+    },
+  );
+});

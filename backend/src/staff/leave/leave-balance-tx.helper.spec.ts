@@ -17,10 +17,12 @@ import {
   ADMIN_X,
   HOD,
   HQ,
+  HRU,
   O1,
   O2,
   ROOT,
   S1,
+  S4,
   S2,
   SX,
   T,
@@ -864,5 +866,66 @@ describe('ledger writer scope', () => {
     });
     const hq = await w.selfStaff.managedScope(T, HQ);
     expect([...hq.leaves].sort()).toEqual([O1, O2].sort());
+  });
+});
+
+describe('ledger posting duties and replay', () => {
+  const post = (w: World, staff: string, who: string, extra = {}) =>
+    w.leave.entry(
+      staff,
+      {
+        leave_type: 'annual',
+        entry_type: 'ADJUSTMENT',
+        days: '2.00',
+        effective_on: '2026-02-01',
+        reason: 'goodwill',
+        intent_id: intent(),
+        ...extra,
+      },
+      actor(who),
+    );
+
+  it('refuses an HR officer who posts to their own balance, and lets a second principal do it', async () => {
+    const w = createWorld();
+    await refused(() => post(w, S4, HRU), 403, WL_CODES.LEDGER_SELF_POSTING);
+    expect(w.rows('leave_balance_ledger')).toEqual([]);
+    // the same officer may post to a colleague, and another administrator to them
+    await expect(post(w, S1, HRU)).resolves.toMatchObject({ days: '2.00' });
+    await expect(post(w, S4, ADMIN)).resolves.toMatchObject({
+      staff_id: S4,
+      days: '2.00',
+    });
+    expect(w.rows('leave_balance_ledger')).toHaveLength(2);
+  });
+
+  it('returns the committed entry for a faithful retry and a conflict for a changed one', async () => {
+    const w = createWorld();
+    const key = intent();
+    const first = await post(w, S1, ADMIN, { intent_id: key });
+    expect(first).not.toHaveProperty('replayed');
+
+    await expect(post(w, S1, ADMIN, { intent_id: key })).resolves.toMatchObject(
+      {
+        staff_id: S1,
+        days: '2.00',
+        entry_type: 'ADJUSTMENT',
+        replayed: true,
+      },
+    );
+    for (const change of [
+      { days: '9.00' },
+      { leave_type: 'sick' },
+      { entry_type: 'EXPIRY', days: '-2.00' },
+      { effective_on: '2026-03-01' },
+      { reason: 'something else' },
+    ]) {
+      await refused(
+        () => post(w, S1, ADMIN, { intent_id: key, ...change }),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
+    }
+    // a changed retry never looks like success and never posts a second entry
+    expect(w.rows('leave_balance_ledger')).toHaveLength(1);
   });
 });

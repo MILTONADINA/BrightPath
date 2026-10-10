@@ -8,9 +8,11 @@ import {
   HOD,
   O1,
   HQ,
+  HRU,
   S1,
   S2,
   S3,
+  S4,
   SX,
   T,
   U1,
@@ -114,6 +116,30 @@ describe('WorkAndLeaveHelper', () => {
   });
 
   describe('employment terms', () => {
+    it('nobody changes their own terms: compensation included, a second principal does it', async () => {
+      const w = createWorld();
+
+      await refused(
+        () =>
+          w.helper.createTermVersion(
+            actor(HRU),
+            S4,
+            term({ compensation_ref: 'COMP-SELF' }),
+          ),
+        403,
+        WL_CODES.TERMS_SELF_CHANGE,
+      );
+      expect(w.rows('employment_term_versions')).toEqual([]);
+      // outsiders are still told "not found" first, never "forbidden"
+      await refused(
+        () => w.helper.createTermVersion(actor(ADMIN_X), S4, term()),
+        404,
+      );
+      await expect(
+        w.helper.createTermVersion(actor(ADMIN), S4, term()),
+      ).resolves.toMatchObject({ staff_id: S4, version: 1 });
+    });
+
     it('replays the committed version for the same intent and refuses a changed payload', async () => {
       const w = createWorld();
       const dto = term();

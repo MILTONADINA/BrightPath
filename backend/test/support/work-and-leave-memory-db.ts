@@ -498,6 +498,7 @@ export const O2 = 'a2a2a2a2-0000-0000-0000-000000000002';
 export const S1 = '51000000-0000-0000-0000-000000000001'; // teacher in O1
 export const S2 = '51000000-0000-0000-0000-000000000002'; // teacher in O1
 export const S3 = '51000000-0000-0000-0000-000000000003'; // the head of department's own staff row
+export const S4 = '51000000-0000-0000-0000-000000000004'; // HR officer's own staff row (user HRU)
 export const SX = '52000000-0000-0000-0000-000000000001'; // teacher in the sibling leaf O2
 export const U1 = 'c1000000-0000-0000-0000-000000000001';
 export const U2 = 'c1000000-0000-0000-0000-000000000002';
@@ -506,6 +507,7 @@ export const ADMIN = 'ad000000-0000-0000-0000-000000000001'; // admin of O1
 export const HOD = 'a0000000-0000-0000-0000-000000000003'; // HOD of O1 (staff row S3)
 export const HOD2 = 'a0000000-0000-0000-0000-000000000005'; // a second HOD of O1 (no staff row)
 export const ADMIN_X = 'ad000000-0000-0000-0000-000000000002'; // admin of the sibling leaf O2
+export const HRU = 'ad000000-0000-0000-0000-000000000006'; // admin of O1 who is ALSO staff (S4)
 /** An admin whose only role row has organization_id NULL: legacy debt, grants nothing. */
 export const ROOT = 'ad000000-0000-0000-0000-000000000003';
 /** A principal with EXPLICIT role rows on both sibling leaves O1 and O2. */
@@ -568,6 +570,7 @@ export function createWorld(): World {
     staff(S1, O1, U1),
     staff(S2, O1, U2),
     staff(S3, O1, HOD),
+    staff(S4, O1, HRU),
     staff(SX, O2, UX),
     staff(ST, OT, UT, T2),
   ]);
@@ -584,6 +587,7 @@ export function createWorld(): World {
   });
   seed('user_roles', [
     role(ADMIN, O1, 'admin'),
+    role(HRU, O1, 'admin'),
     role(HOD, O1, 'hod'),
     role(HOD2, O1, 'hod'),
     role(ADMIN_X, O2, 'admin'),

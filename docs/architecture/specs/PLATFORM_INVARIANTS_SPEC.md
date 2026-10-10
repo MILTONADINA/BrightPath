@@ -7573,7 +7573,10 @@ review identities and exact after-images authorize only its historical S1
 continuation. Historical S0 approval MUST NOT become current S1 semantic
 authority. Closed tagged product requests, canonical one-writer publication,
 explicit closure, joined fixed per-surface checks, exact executed per-AC evidence
-and independently imported completion review are required. Backend-only evidence
+and independently imported completion review are required. Each criterion is one
+acceptance id whose evidence MUST include the exact case of every (requirement,
+acceptance) pair allocated to it; a shared acceptance id MUST NOT drop a pair's
+case, and a duplicated pair MUST refuse. Backend-only evidence
 MUST NOT admit web/native/SDK/migration/documentation tasks. Scope, owner, source,
 review, findings, prerequisite, case/artifact/log/environment and recovery
 generation drift revoke admission. Product descendants may renew only actual

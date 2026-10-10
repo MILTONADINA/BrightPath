@@ -926,6 +926,27 @@ class SurfaceRecipes(unittest.TestCase):
             with self.subTest(name=name, paths=paths), self.assertRaises(graph.GraphError):
                 product.recipe(self.declaration(name, paths, anchor))
 
+    def test_shared_acceptance_merges_requirement_pair_cases_under_one_criterion(self):
+        # The register may allocate one AC to a control prerequisite and its
+        # atomic child; the catalogue covers each (requirement, AC) pair, so the
+        # criterion stays the AC and must carry every pair's exact case.
+        first, second = ('JEST-CASE backend/src/synthetic.spec.ts::parent case',
+                         'JEST-CASE backend/src/synthetic.spec.ts::child case')
+        for name, paths in ((product.MULTISURFACE, ['backend/src/new.ts']), (product.RECIPE, ['backend/src/new.ts'])):
+            prefix = 'JEST-CASE ' if name == product.MULTISURFACE else ''
+            with self.subTest(recipe=name):
+                node = self.declaration(name, paths, first)
+                entry = node['payload']['ac_map'][0]
+                child = {**entry, 'requirement_id': 'REQ-CHILD', 'verification': {**entry['verification'], 'anchor': second}}
+                node['payload']['ac_map'].append(child)
+                self.assertEqual(product.recipe(node), {'AC-SYNTHETIC': [
+                    prefix + first.removeprefix('JEST-CASE '), prefix + second.removeprefix('JEST-CASE ')]})
+                child['verification'] = entry['verification']
+                self.assertEqual(product.recipe(node), {'AC-SYNTHETIC': [prefix + first.removeprefix('JEST-CASE ')]})
+                child['requirement_id'] = entry['requirement_id']
+                with self.assertRaisesRegex(graph.GraphError, 'duplicate AC case mapping|unique per-AC'):
+                    product.recipe(node)
+
     def test_parsers_skip_partial_duplicate_wrong_source_and_expected_failures(self):
         dart = self.dart_stream('apps/flutter/test/unit_test.dart')
         for value in (dart[:-1], [*dart[:-1], dart[-2], dart[-1]],

@@ -2574,7 +2574,12 @@ also needs production-representative staging apply/isolation/restore/reapply
 captures. Typed raw artifacts bind the exact attempt, source, build, environment,
 approved profile and every affected AC. No global device PASS field is accepted.
 Independent per-AC completion assesses actual adequacy and exact local/external
-digests. Device model/cohort, network/memory thresholds and staging realism remain
+digests. A product criterion is one acceptance id. The register may allocate one
+acceptance id to several requirements (a control prerequisite and its atomic
+child); the catalogue still allocates and covers every (requirement, acceptance)
+pair, and the recipe keeps that acceptance's criterion whole: its case list is
+every pair's exact anchor, de-duplicated in declaration order, and every listed
+case must execute. The same pair declared twice is refused. Device model/cohort, network/memory thresholds and staging realism remain
 approved profile facts for that review; synthetic measurements cannot provide them.
 Missing genuine device/staging observations block completion even when local
 checks pass. These captures attest same-UID operator provenance, not authenticated

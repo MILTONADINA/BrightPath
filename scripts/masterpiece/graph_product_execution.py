@@ -51,16 +51,27 @@ def backend_recipe(node):
         raise graph.GraphError('CANONICAL-BACKEND-V1 covers backend/src only; missing fixed surface/build/device/migration evidence: '
                                + ', '.join(unsupported))
     # Exact case identity is a source-bound AC verification anchor, not shell.
-    cases = {}
+    cases, pairs = {}, set()
     for item in p['ac_map']:
         match = re.fullmatch(r'JEST-CASE (backend/src/[A-Za-z0-9_./-]+\.spec\.ts)::([^\r\n]+)',
                              item['verification']['anchor'])
         if not match or '..' in match[1].split('/'):
             raise graph.GraphError('backend AC requires source-bound JEST-CASE file::fullName anchor')
-        cases[item['acceptance_id']] = [match[1] + '::' + match[2]]
-    if not cases or len(cases) != len(p['ac_map']):
+        add_case(cases, pairs, item, match[1] + '::' + match[2], 'nonempty unique per-AC executed case contract required')
+    if not cases:
         raise graph.GraphError('nonempty unique per-AC executed case contract required')
     return cases
+
+
+def add_case(cases, pairs, item, case, refusal):
+    """One criterion per AC; a shared AC keeps every (requirement, AC) pair's case."""
+    pair = (item.get('requirement_id'), item['acceptance_id'])
+    if pair in pairs:
+        raise graph.GraphError(refusal)
+    pairs.add(pair)
+    entry = cases.setdefault(item['acceptance_id'], [])
+    if case not in entry:
+        entry.append(case)
 
 
 def plan(request):
@@ -329,7 +340,7 @@ def recipe(node):
     if node.get('payload', {}).get('verification_recipe') == RECIPE:
         return backend_recipe(node)
     selected = classes(node)
-    result = {}
+    result, pairs = {}, set()
     for item in node['payload']['ac_map']:
         anchor = item['verification']['anchor']
         match = re.fullmatch(r'([A-Z-]+) ([^\r\n]+)', anchor)
@@ -348,9 +359,7 @@ def recipe(node):
             allowed = tuple(prefix for key in ANCHORS[kind] for prefix in PREFIXES[key])
             if not file.startswith(allowed) or not file.endswith(('.ts', '.tsx', '.mjs', '.dart')):
                 raise graph.GraphError('case source escaped its surface')
-        if item['acceptance_id'] in result:
-            raise graph.GraphError('duplicate AC case mapping')
-        result[item['acceptance_id']] = [kind + ' ' + case]
+        add_case(result, pairs, item, kind + ' ' + case, 'duplicate AC case mapping')
     if not result:
         raise graph.GraphError('nonempty per-AC case evidence required')
     return result

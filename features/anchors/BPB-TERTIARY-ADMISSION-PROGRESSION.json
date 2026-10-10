@@ -419,5 +419,12 @@
   "PRODUCT-D5-BPB-TERTIARY-ADMISSION-PROGRESSION": [
    "backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TERTIARY-ADMISSION-PROGRESSION": [
+   "backend/src/students/tertiary-admission-progression.controller.ts",
+   "backend/src/students/tertiary-admission-progression.helper.ts",
+   "backend/src/students/dto/tertiary-admission-progression.dto.ts"
+  ]
  }
 }

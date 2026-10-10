@@ -424,6 +424,12 @@ Regenerate OpenAPI and both client projections only through the pinned scripts; 
 Do not implement behavior not in this spec; offline repair semantics belong to BPB-API-SYNC.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-OFFLINE-RECOVERY.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-OFFLINE-RECOVERY`: `backend/src/offline/offline-recovery.controller.ts`, `backend/src/offline/offline-recovery.helper.ts`, `backend/src/offline/dto/offline-recovery.dto.ts`
+
 ---
 
 ## Definition of Done

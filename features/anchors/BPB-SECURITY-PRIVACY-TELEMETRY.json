@@ -644,5 +644,12 @@
   "PRODUCT-D5-BPB-SECURITY-PRIVACY-TELEMETRY": [
    "backend/src/common/graph-security-privacy-telemetry-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-SECURITY-PRIVACY-TELEMETRY": [
+   "backend/src/analytics/security-privacy-telemetry.controller.ts",
+   "backend/src/analytics/security-privacy-telemetry.helper.ts",
+   "backend/src/analytics/dto/security-privacy-telemetry.dto.ts"
+  ]
  }
 }

@@ -400,5 +400,18 @@
    "apps/flutter/test/features/timetable/timetable_view_provider_test.dart",
    "apps/flutter/test/features/timetable/timetable_withdrawn_view_test.dart"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TERTIARY-TIMETABLE": [
+   "backend/src/timetable/tertiary-timetable.controller.ts",
+   "backend/src/timetable/tertiary-timetable.helper.ts",
+   "backend/src/timetable/dto/tertiary-timetable.dto.ts"
+  ],
+  "PRODUCT-D4-BPB-TERTIARY-TIMETABLE": [
+   "apps/flutter/lib/features/timetable/timetable_freshness.dart",
+   "apps/flutter/lib/features/timetable/timetable_cache_custody.dart",
+   "apps/flutter/lib/features/timetable/timetable_view_provider.dart",
+   "apps/flutter/lib/features/timetable/timetable_withdrawn_view.dart"
+  ]
  }
 }

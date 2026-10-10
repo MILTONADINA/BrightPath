@@ -202,5 +202,17 @@
   "PRODUCT-D2-BPA-NATIVE-OFFLINE-JOURNEYS": [
    "backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-NATIVE-OFFLINE-JOURNEYS": [
+   "apps/flutter/lib/core/api/error_envelope_contract.dart",
+   "apps/flutter/lib/core/offline/error_preserves_work.dart",
+   "apps/flutter/lib/core/offline/lost_response_identity.dart",
+   "apps/flutter/lib/core/offline/native_side_states.dart",
+   "apps/flutter/lib/core/offline/sync_attention_state.dart",
+   "backend/src/sync/native-offline-journeys.controller.ts",
+   "backend/src/sync/native-offline-journeys.helper.ts",
+   "backend/src/sync/dto/native-offline-journeys.dto.ts"
+  ]
  }
 }

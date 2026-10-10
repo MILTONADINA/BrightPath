@@ -144,5 +144,12 @@
   "PRODUCT-D5-BPA-EMPLOYMENT-RELATIONSHIPS": [
    "backend/src/common/graph-employment-relationships-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-EMPLOYMENT-RELATIONSHIPS": [
+   "backend/src/staff/employment-relationships.controller.ts",
+   "backend/src/staff/employment-relationships.helper.ts",
+   "backend/src/staff/dto/employment-relationships.dto.ts"
+  ]
  }
 }

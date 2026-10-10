@@ -1319,5 +1319,12 @@
   "PRODUCT-D5-BPB-API-SYNC": [
    "backend/src/common/graph-api-sync-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-API-SYNC": [
+   "backend/src/sync/api-sync.controller.ts",
+   "backend/src/sync/api-sync.helper.ts",
+   "backend/src/sync/dto/api-sync.dto.ts"
+  ]
  }
 }

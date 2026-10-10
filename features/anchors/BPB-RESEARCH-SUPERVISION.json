@@ -394,5 +394,12 @@
     "PRODUCT-D5-BPB-RESEARCH-SUPERVISION": [
       "backend/src/common/graph-research-supervision-acceptance.spec.ts"
     ]
+  },
+  "implementation_paths": {
+    "PRODUCT-D3-BPB-RESEARCH-SUPERVISION": [
+      "backend/src/university/research-supervision.controller.ts",
+      "backend/src/university/research-supervision.helper.ts",
+      "backend/src/university/dto/research-supervision.dto.ts"
+    ]
   }
 }

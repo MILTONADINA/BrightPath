@@ -907,6 +907,13 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 
 **Reference updates for this feature:** `docs/architecture/ADR/ADR-006-SCHOOL-AUTHORIZATION-SCOPE.md` (implementation notes only; do not change the decision), `docs/architecture/RBAC.md`, `docs/architecture/ROUTE_CLASSIFICATION.md`, `backend/openapi.json` and generated clients.
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-INSTITUTION-MODEL.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-INSTITUTION-MODEL`: `backend/src/organization/organization-communication-audience.helper.ts`, `backend/src/organization/organization-merchant-binding.service.ts`, `backend/src/university/university-professional-registration.service.ts`, `backend/src/organization/institution-model.controller.ts`, `backend/src/organization/institution-model.helper.ts`, `backend/src/organization/dto/institution-model.dto.ts`
+- `PRODUCT-D4-BPB-INSTITUTION-MODEL`: `backend/src/organization/organization-communication-audience.controller.ts`, `backend/src/organization/organization-merchant-binding.controller.ts`, `backend/src/university/university-professional-registration.controller.ts`
+
 ---
 
 ## Definition of Done

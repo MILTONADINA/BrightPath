@@ -294,5 +294,12 @@
   "PRODUCT-D5-BPB-ASSET-STOCK-JOURNEYS": [
    "backend/src/common/graph-asset-stock-journeys-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-ASSET-STOCK-JOURNEYS": [
+   "backend/src/assets/asset-stock-journeys.controller.ts",
+   "backend/src/assets/asset-stock-journeys.helper.ts",
+   "backend/src/assets/dto/asset-stock-journeys.dto.ts"
+  ]
  }
 }

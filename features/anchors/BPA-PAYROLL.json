@@ -438,5 +438,30 @@
   "PRODUCT-D5-BPA-PAYROLL": [
    "backend/src/common/graph-payroll-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-PAYROLL": [
+   "backend/src/staff/payroll/payroll-approval.helper.ts",
+   "backend/src/staff/payroll/payroll-calculation.helper.ts",
+   "backend/src/staff/payroll/payroll-cohort.helper.ts",
+   "backend/src/staff/payroll/payroll-correction.helper.ts",
+   "backend/src/staff/payroll/payroll-documents.helper.ts",
+   "backend/src/staff/payroll/payroll-payment.helper.ts",
+   "backend/src/staff/payroll/payroll-policy-input.helper.ts",
+   "backend/src/staff/payroll/payroll-privacy.helper.ts",
+   "backend/src/staff/payroll/payroll.module.ts",
+   "backend/src/staff/payroll/payroll.controller.ts",
+   "backend/src/staff/payroll/payroll.service.ts",
+   "backend/src/staff/payroll/dto/payroll.dto.ts"
+  ],
+  "PRODUCT-D4-BPA-PAYROLL": [
+   "apps/portal/src/pages/staff/payroll/PayrollApproval.tsx",
+   "apps/portal/src/pages/staff/payroll/PayrollCalculationReview.tsx",
+   "apps/portal/src/pages/staff/payroll/PayrollDocuments.tsx",
+   "apps/portal/src/pages/staff/payroll/PayrollInputs.tsx",
+   "apps/portal/src/pages/staff/payroll/PayrollPrivacy.tsx",
+   "apps/portal/src/pages/staff/payroll/PayrollRunCohort.tsx",
+   "apps/portal/src/routes/shared.routes.tsx"
+  ]
  }
 }

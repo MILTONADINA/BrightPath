@@ -97,5 +97,12 @@
   "PRODUCT-D4-BPB-WORKFLOW-IDENTITY-ENROLMENT": [
    "apps/portal/src/pages/students/useStudentBatchActions.test.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-WORKFLOW-IDENTITY-ENROLMENT": [
+   "backend/src/onboarding/workflow-identity-enrolment.controller.ts",
+   "backend/src/onboarding/workflow-identity-enrolment.helper.ts",
+   "backend/src/onboarding/dto/workflow-identity-enrolment.dto.ts"
+  ]
  }
 }

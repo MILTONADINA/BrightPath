@@ -619,5 +619,12 @@
   "PRODUCT-D5-BPB-API-COHORT-EXPORT": [
    "backend/src/common/graph-api-cohort-export-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-API-COHORT-EXPORT": [
+   "backend/src/export/api-cohort-export.controller.ts",
+   "backend/src/export/api-cohort-export.helper.ts",
+   "backend/src/export/dto/api-cohort-export.dto.ts"
+  ]
  }
 }

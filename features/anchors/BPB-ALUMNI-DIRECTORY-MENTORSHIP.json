@@ -172,5 +172,12 @@
   "PRODUCT-D5-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
    "backend/src/common/graph-alumni-directory-mentorship-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
+   "backend/src/alumni/alumni-directory-mentorship.controller.ts",
+   "backend/src/alumni/alumni-directory-mentorship.helper.ts",
+   "backend/src/alumni/dto/alumni-directory-mentorship.dto.ts"
+  ]
  }
 }

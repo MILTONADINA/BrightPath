@@ -198,5 +198,12 @@
   "PRODUCT-D5-BPB-LMS-ASSIGNMENT-MODEL": [
    "backend/src/common/graph-lms-assignment-model-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-ASSIGNMENT-MODEL": [
+   "backend/src/lms/lms-assignment-model.controller.ts",
+   "backend/src/lms/lms-assignment-model.helper.ts",
+   "backend/src/lms/dto/lms-assignment-model.dto.ts"
+  ]
  }
 }

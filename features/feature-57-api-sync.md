@@ -1213,6 +1213,12 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 
 **Reference updates for this feature:** `docs/architecture/specs/API_DESIGN_SPEC.md` section 4 (sync protocol), `docs/architecture/OFFLINE_SYNC.md` if present, `docs/architecture/ROUTE_CLASSIFICATION.md`, `backend/openapi.json` and generated TypeScript/Dart projections.
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-API-SYNC.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-API-SYNC`: `backend/src/sync/api-sync.controller.ts`, `backend/src/sync/api-sync.helper.ts`, `backend/src/sync/dto/api-sync.dto.ts`
+
 ---
 
 ## Definition of Done

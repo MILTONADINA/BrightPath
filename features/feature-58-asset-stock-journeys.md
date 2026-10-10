@@ -781,6 +781,12 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 
 **Reference updates for this feature:** `docs/architecture/ROUTE_CLASSIFICATION.md`, `docs/architecture/RBAC.md` (stage capabilities), `backend/openapi.json` and generated clients, `docs/architecture/specs/UX_SPEC.md` (handover and scanner states).
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-ASSET-STOCK-JOURNEYS.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-ASSET-STOCK-JOURNEYS`: `backend/src/assets/asset-stock-journeys.controller.ts`, `backend/src/assets/asset-stock-journeys.helper.ts`, `backend/src/assets/dto/asset-stock-journeys.dto.ts`
+
 ---
 
 ## Definition of Done

@@ -144,5 +144,12 @@
   "PRODUCT-D5-BPA-ICT-SUPPORT": [
    "backend/src/common/graph-ict-support-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-ICT-SUPPORT": [
+   "backend/src/it-support/ict-support.controller.ts",
+   "backend/src/it-support/ict-support.helper.ts",
+   "backend/src/it-support/dto/ict-support.dto.ts"
+  ]
  }
 }

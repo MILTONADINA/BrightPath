@@ -248,5 +248,10 @@
   "PRODUCT-D5-BPA-BOARDING": [
    "backend/src/common/graph-boarding-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-BOARDING": [
+   "backend/src/boarding/boarding.helper.ts"
+  ]
  }
 }

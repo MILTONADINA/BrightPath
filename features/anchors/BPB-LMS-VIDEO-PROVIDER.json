@@ -144,5 +144,12 @@
   "PRODUCT-D5-BPB-LMS-VIDEO-PROVIDER": [
    "backend/src/common/graph-lms-video-provider-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-VIDEO-PROVIDER": [
+   "backend/src/integrations/lms-video-provider.controller.ts",
+   "backend/src/integrations/lms-video-provider.helper.ts",
+   "backend/src/integrations/dto/lms-video-provider.dto.ts"
+  ]
  }
 }

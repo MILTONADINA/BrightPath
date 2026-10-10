@@ -938,6 +938,12 @@ Verify @db.Date vs @db.Timestamptz on the correct Prisma model before any date p
 
 **Reference updates for this feature:** `docs/database-schema.md`, `docs/DATABASE_GOVERNANCE.md`, `docs/architecture/MULTI_TENANCY.md`, `backend/openapi.json`.
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-DOMAIN-PERSISTENCE.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- None: every file this feature edits is already a declared write path, and its new tests are listed under `new_paths`.
+
 ---
 
 ## Definition of Done

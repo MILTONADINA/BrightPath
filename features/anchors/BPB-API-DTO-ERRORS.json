@@ -44,5 +44,6 @@
   "PRODUCT-D5-BPB-API-DTO-ERRORS": [
    "backend/src/common/graph-api-dto-errors-acceptance.spec.ts"
   ]
- }
+ },
+ "implementation_paths": {}
 }

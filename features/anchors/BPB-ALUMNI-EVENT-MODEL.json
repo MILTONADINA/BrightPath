@@ -223,5 +223,12 @@
   "PRODUCT-D5-BPB-ALUMNI-EVENT-MODEL": [
    "backend/src/common/graph-alumni-event-model-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-ALUMNI-EVENT-MODEL": [
+   "backend/src/alumni/alumni-event-model.controller.ts",
+   "backend/src/alumni/alumni-event-model.helper.ts",
+   "backend/src/alumni/dto/alumni-event-model.dto.ts"
+  ]
  }
 }

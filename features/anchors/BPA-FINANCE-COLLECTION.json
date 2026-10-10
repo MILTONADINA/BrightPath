@@ -1744,5 +1744,12 @@
   "PRODUCT-D5-BPA-FINANCE-COLLECTION": [
    "backend/src/common/graph-finance-collection-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-FINANCE-COLLECTION": [
+   "backend/src/finance/finance-collection.controller.ts",
+   "backend/src/finance/finance-collection.helper.ts",
+   "backend/src/finance/dto/finance-collection.dto.ts"
+  ]
  }
 }

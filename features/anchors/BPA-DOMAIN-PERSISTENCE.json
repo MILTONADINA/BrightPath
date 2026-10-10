@@ -719,5 +719,6 @@
   "PRODUCT-D5-BPA-DOMAIN-PERSISTENCE": [
    "backend/src/common/graph-domain-persistence-acceptance.spec.ts"
   ]
- }
+ },
+ "implementation_paths": {}
 }

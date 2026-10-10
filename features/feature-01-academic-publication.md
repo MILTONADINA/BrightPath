@@ -1482,6 +1482,13 @@ Do not implement behaviour not in this spec. Update living references and the gr
 
 **Reference updates for this feature:** `docs/architecture/RBAC.md` (attendance and grade capabilities), `docs/architecture/ROUTE_CLASSIFICATION.md` (portal-attendance exception annotation, only through the governed edit), `docs/architecture/specs/UX_SPEC.md` (only if the attendance journey changes).
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-ACADEMIC-PUBLICATION.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-ACADEMIC-PUBLICATION`: `backend/src/attendance/attendance-bulk-publication.helper.ts`, `backend/src/attendance/attendance-capture-publication.helper.ts`, `backend/src/grades/academic-publication.controller.ts`, `backend/src/grades/academic-publication.helper.ts`, `backend/src/grades/dto/academic-publication.dto.ts`
+- `PRODUCT-D4-BPA-ACADEMIC-PUBLICATION`: `apps/portal/src/pages/attendance/AttendanceTracker.tsx`, `apps/flutter/lib/features/attendance/attendance_capture_offline.dart`, `apps/flutter/lib/features/grades/grade_entry_offline.dart`
+
 ---
 
 ## Definition of Done

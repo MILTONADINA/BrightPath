@@ -69,5 +69,6 @@
   "PRODUCT-D5-BPB-FULL-PLATFORM-COVERAGE": [
    "backend/src/common/graph-full-platform-coverage-acceptance.spec.ts"
   ]
- }
+ },
+ "implementation_paths": {}
 }

@@ -1320,6 +1320,13 @@ Do not implement behaviour not in this spec. Update living references and the gr
 
 **Reference updates for this feature:** `docs/architecture/ADR/ADR-005-WEB-SESSION-BFF.md` (evidence only), `docs/architecture/specs/SECURITY_SPEC.md` (only if the factor-ownership rule changes by an accepted design), `docs/architecture/RBAC.md`.
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-AUTH-CEREMONIES.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-AUTH-CEREMONIES`: `backend/src/auth/auth-credential-material-inventory.helper.ts`, `backend/src/auth/application-submission.service.ts`, `backend/src/auth/auth-ceremonies.controller.ts`, `backend/src/auth/auth-ceremonies.helper.ts`, `backend/src/auth/dto/auth-ceremonies.dto.ts`
+- `PRODUCT-D4-BPA-AUTH-CEREMONIES`: `backend/src/auth/application-submission.controller.ts`
+
 ---
 
 ## Definition of Done

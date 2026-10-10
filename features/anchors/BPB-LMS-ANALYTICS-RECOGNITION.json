@@ -102,5 +102,16 @@
   "PRODUCT-D5-BPB-LMS-ANALYTICS-RECOGNITION": [
    "backend/src/common/graph-lms-analytics-recognition-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-ANALYTICS-RECOGNITION": [
+   "backend/src/analytics/recognition-awards.service.ts",
+   "backend/src/analytics/lms-analytics-recognition.controller.ts",
+   "backend/src/analytics/lms-analytics-recognition.helper.ts",
+   "backend/src/analytics/dto/lms-analytics-recognition.dto.ts"
+  ],
+  "PRODUCT-D4-BPB-LMS-ANALYTICS-RECOGNITION": [
+   "backend/src/analytics/recognition.controller.ts"
+  ]
  }
 }

@@ -571,6 +571,12 @@ Respect the god-file caps (service <= 200 lines, controller <= 150) by extractin
 Do not implement behavior not in this spec. Where this spec says OPEN, stop and record the owner decision instead of choosing a value.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-ICT-SUPPORT.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-ICT-SUPPORT`: `backend/src/it-support/ict-support.controller.ts`, `backend/src/it-support/ict-support.helper.ts`, `backend/src/it-support/dto/ict-support.dto.ts`
+
 ---
 
 ## Definition of Done

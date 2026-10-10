@@ -594,5 +594,12 @@
   "PRODUCT-D5-BPB-TERTIARY-REGISTRATION": [
    "backend/src/common/graph-tertiary-registration-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TERTIARY-REGISTRATION": [
+   "backend/src/academic/tertiary-registration.controller.ts",
+   "backend/src/academic/tertiary-registration.helper.ts",
+   "backend/src/academic/dto/tertiary-registration.dto.ts"
+  ]
  }
 }

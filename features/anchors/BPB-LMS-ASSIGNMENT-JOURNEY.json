@@ -147,5 +147,12 @@
   "PRODUCT-D5-BPB-LMS-ASSIGNMENT-JOURNEY": [
    "backend/src/common/graph-lms-assignment-journey-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-ASSIGNMENT-JOURNEY": [
+   "backend/src/assignments/lms-assignment-journey.controller.ts",
+   "backend/src/assignments/lms-assignment-journey.helper.ts",
+   "backend/src/assignments/dto/lms-assignment-journey.dto.ts"
+  ]
  }
 }

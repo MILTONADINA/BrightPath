@@ -69,5 +69,12 @@
   "PRODUCT-D5-BPB-SECURITY-AUDIT": [
    "backend/src/common/graph-security-audit-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-SECURITY-AUDIT": [
+   "backend/src/audit/security-audit.controller.ts",
+   "backend/src/audit/security-audit.helper.ts",
+   "backend/src/audit/dto/security-audit.dto.ts"
+  ]
  }
 }

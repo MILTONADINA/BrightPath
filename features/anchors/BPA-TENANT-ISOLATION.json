@@ -209,7 +209,7 @@
    {
     "requirement": "BP-BLUEPRINT-0080-001",
     "acceptance": "BP-BLUEPRINT-0080-AC-001",
-    "anchor": "NODE-CASE scripts/check-rls-policy-role-matrix.test.mjs::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0080-AC-001: RLS USING/WITH CHECK proved under real roles; unsafe security-definer fails review"
+    "anchor": "NODE-CASE supabase/migrations/tests/rls_policy_role_matrix.test.mjs::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0080-AC-001: RLS USING/WITH CHECK proved under real roles; unsafe security-definer fails review"
    },
    {
     "requirement": "BP-BLUEPRINT-0081-001",
@@ -219,7 +219,7 @@
    {
     "requirement": "BP-BLUEPRINT-0083-001",
     "acceptance": "BP-BLUEPRINT-0083-AC-001",
-    "anchor": "NODE-CASE scripts/isolation-path-matrix.test.mjs::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0083-AC-001: isolation mutation covers file, event, job, provider, offline and export paths"
+    "anchor": "JEST-CASE backend/src/common/isolation-path-matrix.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0083-AC-001: isolation mutation covers file, event, job, provider, offline and export paths"
    },
    {
     "requirement": "BP-PAGE-COMPLETENESS-001",
@@ -465,8 +465,8 @@
  "new_paths": {
   "PRODUCT-D3-BPA-TENANT-ISOLATION": [
    "backend/src/audit/audit-search.service.spec.ts",
-   "scripts/check-rls-policy-role-matrix.test.mjs",
-   "scripts/isolation-path-matrix.test.mjs"
+   "supabase/migrations/tests/rls_policy_role_matrix.test.mjs",
+   "backend/src/common/isolation-path-matrix.spec.ts"
   ],
   "PRODUCT-D4-BPA-TENANT-ISOLATION": [
    "apps/portal/e2e/tenant-isolation-guard-bypass.spec.ts",
@@ -477,6 +477,15 @@
   ],
   "PRODUCT-D5-BPA-TENANT-ISOLATION": [
    "backend/src/common/graph-tenant-isolation-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-TENANT-ISOLATION": [
+   "backend/src/audit/audit-search.service.ts",
+   "backend/src/common/isolation-path-matrix.helper.ts",
+   "backend/src/principal/tenant-isolation.controller.ts",
+   "backend/src/principal/tenant-isolation.helper.ts",
+   "backend/src/principal/dto/tenant-isolation.dto.ts"
   ]
  }
 }

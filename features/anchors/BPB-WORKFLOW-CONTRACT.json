@@ -94,5 +94,6 @@
   "PRODUCT-D5-BPB-WORKFLOW-CONTRACT": [
    "backend/src/common/graph-workflow-contract-acceptance.spec.ts"
   ]
- }
+ },
+ "implementation_paths": {}
 }

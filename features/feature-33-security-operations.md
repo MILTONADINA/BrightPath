@@ -521,6 +521,12 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 
 **Reference updates for this feature:** `docs/architecture/specs/SECURITY_SPEC.md`, `docs/architecture/specs/UX_SPEC.md`, `docs/architecture/RBAC.md`, `docs/architecture/ROUTE_CLASSIFICATION.md`, `docs/product/PRODUCT_SPEC.md`
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-SECURITY-OPERATIONS.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-SECURITY-OPERATIONS`: `backend/src/security-ops/facility-work-orders.service.ts`, `backend/src/security-ops/security-visitor-entries.service.ts`, `backend/src/security-ops/security-operations.controller.ts`, `backend/src/security-ops/security-operations.helper.ts`, `backend/src/security-ops/dto/security-operations.dto.ts`
+
 ---
 
 ## Definition of Done

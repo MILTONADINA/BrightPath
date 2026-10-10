@@ -119,5 +119,12 @@
   "PRODUCT-D5-BPB-API-FILE-ISSUANCE": [
    "backend/src/common/graph-api-file-issuance-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-API-FILE-ISSUANCE": [
+   "backend/src/files/api-file-issuance.controller.ts",
+   "backend/src/files/api-file-issuance.helper.ts",
+   "backend/src/files/dto/api-file-issuance.dto.ts"
+  ]
  }
 }

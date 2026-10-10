@@ -503,5 +503,16 @@
   "PRODUCT-D5-BPA-COHORT-PROFILES": [
    "backend/src/common/graph-cohort-profiles-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-COHORT-PROFILES": [
+   "backend/src/common/release-manifest-verifier.ts",
+   "backend/src/settings/cohort-profiles.controller.ts",
+   "backend/src/settings/cohort-profiles.helper.ts",
+   "backend/src/settings/dto/cohort-profiles.dto.ts"
+  ],
+  "PRODUCT-D4-BPA-COHORT-PROFILES": [
+   "backend/src/common/release-trust-admission.helper.ts"
+  ]
  }
 }

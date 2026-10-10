@@ -1372,5 +1372,12 @@
   "PRODUCT-D5-BPA-COMMUNICATION-MODERATION": [
    "backend/src/common/graph-communication-moderation-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-COMMUNICATION-MODERATION": [
+   "backend/src/communication/communication-moderation.controller.ts",
+   "backend/src/communication/communication-moderation.helper.ts",
+   "backend/src/communication/dto/communication-moderation.dto.ts"
+  ]
  }
 }

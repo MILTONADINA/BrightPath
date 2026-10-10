@@ -244,5 +244,12 @@
   "PRODUCT-D5-BPB-LMS-CONTENT": [
    "backend/src/common/graph-lms-content-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-CONTENT": [
+   "backend/src/lms/lms-content.controller.ts",
+   "backend/src/lms/lms-content.helper.ts",
+   "backend/src/lms/dto/lms-content.dto.ts"
+  ]
  }
 }

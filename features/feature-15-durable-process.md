@@ -1576,6 +1576,12 @@ Audit atomicity touches backend/src/audit: raise the write-path reconciliation f
 
 **Reference updates for this feature:** `docs/architecture/specs/API_DESIGN_SPEC.md` (storage capability pattern), `docs/architecture/ADR/ADR-003-DURABLE-REALTIME-ON-VERCEL.md` (events), `docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md` (consumed, not edited), `docs/architecture/ROUTE_CLASSIFICATION.md`, `backend/openapi.json`.
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-DURABLE-PROCESS.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-DURABLE-PROCESS`: `backend/src/events/durable-process.controller.ts`, `backend/src/events/durable-process.helper.ts`, `backend/src/events/dto/durable-process.dto.ts`
+
 ---
 
 ## Definition of Done

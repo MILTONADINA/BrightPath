@@ -398,5 +398,12 @@
   "PRODUCT-D5-BPB-LMS-DISCUSSION-UNLOCKING": [
    "backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-DISCUSSION-UNLOCKING": [
+   "backend/src/lms/lms-discussion-unlocking.controller.ts",
+   "backend/src/lms/lms-discussion-unlocking.helper.ts",
+   "backend/src/lms/dto/lms-discussion-unlocking.dto.ts"
+  ]
  }
 }

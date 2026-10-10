@@ -497,5 +497,12 @@
   "PRODUCT-D5-BPA-EMPLOYMENT-PROTECTED-DECISIONS": [
    "backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-EMPLOYMENT-PROTECTED-DECISIONS": [
+   "backend/src/staff/employment-protected-decisions.controller.ts",
+   "backend/src/staff/employment-protected-decisions.helper.ts",
+   "backend/src/staff/dto/employment-protected-decisions.dto.ts"
+  ]
  }
 }

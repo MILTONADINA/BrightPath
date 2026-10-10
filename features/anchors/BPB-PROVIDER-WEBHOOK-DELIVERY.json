@@ -122,5 +122,16 @@
     "PRODUCT-D5-BPB-PROVIDER-WEBHOOK-DELIVERY": [
       "backend/src/common/graph-provider-webhook-delivery-acceptance.spec.ts"
     ]
+  },
+  "implementation_paths": {
+    "PRODUCT-D3-BPB-PROVIDER-WEBHOOK-DELIVERY": [
+      "backend/src/queues/processors/webhook.processor.ts",
+      "backend/src/queues/provider-webhook-delivery.controller.ts",
+      "backend/src/queues/provider-webhook-delivery.helper.ts",
+      "backend/src/queues/dto/provider-webhook-delivery.dto.ts",
+      "backend/src/integrations/integrations-webhooks.controller.ts",
+      "backend/src/integrations/integrations-webhooks.service.ts",
+      "backend/src/integrations/dto/webhook-subscription.dto.ts"
+    ]
   }
 }

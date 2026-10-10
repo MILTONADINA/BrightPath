@@ -1432,6 +1432,13 @@ Rules: never persist a reusable access token or a second credential copy; audit 
 Native stays disabled until the at-rest representation is approved and proved on device. Regenerate OpenAPI/clients through the pinned scripts; canonical backend verification `run` then `check`; Flutter: FLUTTER_SUPPRESS_ANALYTICS=true. Do not implement behavior not in this spec.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-NATIVE-SESSION-CUSTODY.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY`: `backend/src/common/graph-event-feed-cursor.helper.ts`, `backend/src/common/graph-file-revocation-boundary.helper.ts`, `backend/src/common/graph-file-transfer-capability.helper.ts`, `backend/src/common/graph-identifier-contract.helper.ts`, `backend/src/common/graph-legal-matrix-gate.helper.ts`, `backend/src/common/graph-ops-readiness-gate.helper.ts`, `backend/src/common/graph-push-wake.helper.ts`, `backend/src/auth/native-session-custody.controller.ts`, `backend/src/auth/native-session-custody.helper.ts`, `backend/src/auth/dto/native-session-custody.dto.ts`
+- `PRODUCT-D4-BPA-NATIVE-SESSION-CUSTODY`: `apps/flutter/lib/core/api/file_transfer_capability.dart`, `apps/flutter/lib/core/auth/native_provider_custody.dart`, `apps/flutter/lib/core/notifications/push_wake_catchup.dart`, `apps/flutter/lib/core/realtime/event_feed_catchup.dart`
+
 ---
 
 ## Definition of Done

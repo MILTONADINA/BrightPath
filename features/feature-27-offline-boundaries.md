@@ -480,6 +480,12 @@ Regenerate OpenAPI and client projections only via the pinned scripts; run the c
 Do not implement behavior not in this spec.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-OFFLINE-BOUNDARIES.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-OFFLINE-BOUNDARIES`: `apps/flutter/lib/core/offline/native_offline_boundary.dart`, `apps/portal/src/lib/offline/portal-offline-custody.ts`, `backend/src/offline/offline-boundaries.controller.ts`, `backend/src/offline/offline-boundaries.helper.ts`, `backend/src/offline/dto/offline-boundaries.dto.ts`
+
 ---
 
 ## Definition of Done

@@ -799,6 +799,13 @@ Do not implement behaviour not in this spec. Update living references and the gr
 
 **Reference updates for this feature:** `docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md` (only through its reviewed edit), `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` (only through the governed rebind), `docs/architecture/specs/SECURITY_SPEC.md` (telemetry inventories if they change).
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-COHORT-PROFILES.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-COHORT-PROFILES`: `backend/src/common/release-manifest-verifier.ts`, `backend/src/settings/cohort-profiles.controller.ts`, `backend/src/settings/cohort-profiles.helper.ts`, `backend/src/settings/dto/cohort-profiles.dto.ts`
+- `PRODUCT-D4-BPA-COHORT-PROFILES`: `backend/src/common/release-trust-admission.helper.ts`
+
 ---
 
 ## Definition of Done

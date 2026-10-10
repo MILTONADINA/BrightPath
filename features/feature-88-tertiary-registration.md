@@ -956,6 +956,12 @@ If routes, payloads, schema or product rules change, update the OpenAPI export, 
 Complete the Definition of Done. Do not implement behaviour that is not in this spec; where this spec says OPEN, stop at the decision id and ask the owner.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-TERTIARY-REGISTRATION.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-TERTIARY-REGISTRATION`: `backend/src/academic/tertiary-registration.controller.ts`, `backend/src/academic/tertiary-registration.helper.ts`, `backend/src/academic/dto/tertiary-registration.dto.ts`
+
 ---
 
 ## Definition of Done

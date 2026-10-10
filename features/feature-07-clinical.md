@@ -686,6 +686,12 @@ Do not implement behaviour not in this spec. Update living references and the gr
 
 **Reference updates for this feature:** `docs/architecture/RBAC.md` (clinical capabilities), `docs/architecture/MULTI_TENANCY.md` (only if scope rules change).
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-CLINICAL.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-CLINICAL`: `backend/src/clinic-visits/clinical.controller.ts`, `backend/src/clinic-visits/clinical.helper.ts`, `backend/src/clinic-visits/dto/clinical.dto.ts`
+
 ---
 
 ## Definition of Done

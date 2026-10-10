@@ -44,5 +44,6 @@
     "PRODUCT-D5-CANONICAL-CONTROLS": [
       "backend/src/common/graph-canonical-controls-acceptance.spec.ts"
     ]
-  }
+  },
+  "implementation_paths": {}
 }

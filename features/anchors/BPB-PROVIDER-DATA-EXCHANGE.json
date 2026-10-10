@@ -94,5 +94,12 @@
     "PRODUCT-D5-BPB-PROVIDER-DATA-EXCHANGE": [
       "backend/src/common/graph-provider-data-exchange-acceptance.spec.ts"
     ]
+  },
+  "implementation_paths": {
+    "PRODUCT-D3-BPB-PROVIDER-DATA-EXCHANGE": [
+      "backend/src/export/provider-data-exchange.controller.ts",
+      "backend/src/export/provider-data-exchange.helper.ts",
+      "backend/src/export/dto/provider-data-exchange.dto.ts"
+    ]
   }
 }

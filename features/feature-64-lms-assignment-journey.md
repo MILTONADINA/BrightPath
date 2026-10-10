@@ -625,6 +625,12 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 
 **Reference updates for this feature:** `docs/architecture/ROUTE_CLASSIFICATION.md`, `backend/openapi.json` and both client projections, `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` (trace only), `docs/architecture/RBAC.md` (new capabilities).
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-LMS-ASSIGNMENT-JOURNEY.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-LMS-ASSIGNMENT-JOURNEY`: `backend/src/assignments/lms-assignment-journey.controller.ts`, `backend/src/assignments/lms-assignment-journey.helper.ts`, `backend/src/assignments/dto/lms-assignment-journey.dto.ts`
+
 ---
 
 ## Definition of Done

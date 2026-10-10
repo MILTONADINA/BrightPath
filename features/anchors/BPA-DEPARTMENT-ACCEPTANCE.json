@@ -44,5 +44,6 @@
   "PRODUCT-D5-BPA-DEPARTMENT-ACCEPTANCE": [
    "backend/src/common/graph-department-acceptance-acceptance.spec.ts"
   ]
- }
+ },
+ "implementation_paths": {}
 }

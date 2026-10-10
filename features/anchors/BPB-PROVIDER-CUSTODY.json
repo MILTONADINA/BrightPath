@@ -347,5 +347,12 @@
     "PRODUCT-D5-BPB-PROVIDER-CUSTODY": [
       "backend/src/common/graph-provider-custody-acceptance.spec.ts"
     ]
+  },
+  "implementation_paths": {
+    "PRODUCT-D3-BPB-PROVIDER-CUSTODY": [
+      "backend/src/integrations/provider-custody.controller.ts",
+      "backend/src/integrations/provider-custody.helper.ts",
+      "backend/src/integrations/dto/provider-custody.dto.ts"
+    ]
   }
 }

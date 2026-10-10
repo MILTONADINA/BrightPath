@@ -172,5 +172,10 @@
   "PRODUCT-D5-BPA-ACTIVITIES": [
    "backend/src/common/graph-activities-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-ACTIVITIES": [
+   "backend/src/activities/activities.helper.ts"
+  ]
  }
 }

@@ -348,5 +348,12 @@
   "PRODUCT-D5-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
    "backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
+   "backend/src/alumni/alumni-onboarding-events-contribution.controller.ts",
+   "backend/src/alumni/alumni-onboarding-events-contribution.helper.ts",
+   "backend/src/alumni/dto/alumni-onboarding-events-contribution.dto.ts"
+  ]
  }
 }

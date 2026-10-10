@@ -98,5 +98,12 @@
   "PRODUCT-D5-BPB-LMS-FORUM-MODEL": [
    "backend/src/common/graph-lms-forum-model-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-FORUM-MODEL": [
+   "backend/src/lms/lms-forum-model.controller.ts",
+   "backend/src/lms/lms-forum-model.helper.ts",
+   "backend/src/lms/dto/lms-forum-model.dto.ts"
+  ]
  }
 }

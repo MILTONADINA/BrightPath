@@ -172,5 +172,11 @@
   "PRODUCT-D5-BPA-COUNSELING": [
    "backend/src/common/graph-counseling-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-COUNSELING": [
+   "backend/src/counseling/counseling.helper.ts",
+   "backend/src/counseling/dto/counseling.dto.ts"
+  ]
  }
 }

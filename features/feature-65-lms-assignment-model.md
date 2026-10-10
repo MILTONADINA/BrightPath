@@ -576,6 +576,12 @@ Every operation stays disabled unless an approved release profile lists it; the 
 Do not implement behavior that is not in this spec. If the spec is wrong, stop and report the contradiction with its requirement id.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-LMS-ASSIGNMENT-MODEL.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-LMS-ASSIGNMENT-MODEL`: `backend/src/lms/lms-assignment-model.controller.ts`, `backend/src/lms/lms-assignment-model.helper.ts`, `backend/src/lms/dto/lms-assignment-model.dto.ts`
+
 ---
 
 ## Definition of Done

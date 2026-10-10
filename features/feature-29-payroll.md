@@ -728,6 +728,13 @@ Regenerate OpenAPI and clients only through the pinned scripts; canonical backen
 Do not implement behavior not in this spec.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-PAYROLL.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-PAYROLL`: `backend/src/staff/payroll/payroll-approval.helper.ts`, `backend/src/staff/payroll/payroll-calculation.helper.ts`, `backend/src/staff/payroll/payroll-cohort.helper.ts`, `backend/src/staff/payroll/payroll-correction.helper.ts`, `backend/src/staff/payroll/payroll-documents.helper.ts`, `backend/src/staff/payroll/payroll-payment.helper.ts`, `backend/src/staff/payroll/payroll-policy-input.helper.ts`, `backend/src/staff/payroll/payroll-privacy.helper.ts`, `backend/src/staff/payroll/payroll.module.ts`, `backend/src/staff/payroll/payroll.controller.ts`, `backend/src/staff/payroll/payroll.service.ts`, `backend/src/staff/payroll/dto/payroll.dto.ts`
+- `PRODUCT-D4-BPA-PAYROLL`: `apps/portal/src/pages/staff/payroll/PayrollApproval.tsx`, `apps/portal/src/pages/staff/payroll/PayrollCalculationReview.tsx`, `apps/portal/src/pages/staff/payroll/PayrollDocuments.tsx`, `apps/portal/src/pages/staff/payroll/PayrollInputs.tsx`, `apps/portal/src/pages/staff/payroll/PayrollPrivacy.tsx`, `apps/portal/src/pages/staff/payroll/PayrollRunCohort.tsx`, `apps/portal/src/routes/shared.routes.tsx`
+
 ---
 
 ## Definition of Done

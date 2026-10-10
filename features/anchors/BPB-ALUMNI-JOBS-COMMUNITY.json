@@ -172,5 +172,12 @@
   "PRODUCT-D5-BPB-ALUMNI-JOBS-COMMUNITY": [
    "backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-ALUMNI-JOBS-COMMUNITY": [
+   "backend/src/alumni/alumni-jobs-community.controller.ts",
+   "backend/src/alumni/alumni-jobs-community.helper.ts",
+   "backend/src/alumni/dto/alumni-jobs-community.dto.ts"
+  ]
  }
 }

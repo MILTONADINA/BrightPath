@@ -194,5 +194,12 @@
   "PRODUCT-D5-BPB-SECURITY-PRINCIPAL-THREAT": [
    "backend/src/common/graph-security-principal-threat-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-SECURITY-PRINCIPAL-THREAT": [
+   "backend/src/auth/security-principal-threat.controller.ts",
+   "backend/src/auth/security-principal-threat.helper.ts",
+   "backend/src/auth/dto/security-principal-threat.dto.ts"
+  ]
  }
 }

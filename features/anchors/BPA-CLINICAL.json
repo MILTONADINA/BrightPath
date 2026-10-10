@@ -219,5 +219,12 @@
   "PRODUCT-D5-BPA-CLINICAL": [
    "backend/src/common/graph-clinical-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-CLINICAL": [
+   "backend/src/clinic-visits/clinical.controller.ts",
+   "backend/src/clinic-visits/clinical.helper.ts",
+   "backend/src/clinic-visits/dto/clinical.dto.ts"
+  ]
  }
 }

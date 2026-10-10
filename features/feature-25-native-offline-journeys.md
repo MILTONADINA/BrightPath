@@ -505,6 +505,12 @@ Regenerate OpenAPI/clients only through the pinned scripts; run canonical backen
 Do not implement behavior not in this spec.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-NATIVE-OFFLINE-JOURNEYS.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-NATIVE-OFFLINE-JOURNEYS`: `apps/flutter/lib/core/api/error_envelope_contract.dart`, `apps/flutter/lib/core/offline/error_preserves_work.dart`, `apps/flutter/lib/core/offline/lost_response_identity.dart`, `apps/flutter/lib/core/offline/native_side_states.dart`, `apps/flutter/lib/core/offline/sync_attention_state.dart`, `backend/src/sync/native-offline-journeys.controller.ts`, `backend/src/sync/native-offline-journeys.helper.ts`, `backend/src/sync/dto/native-offline-journeys.dto.ts`
+
 ---
 
 ## Definition of Done

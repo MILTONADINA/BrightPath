@@ -269,5 +269,12 @@
   "PRODUCT-D5-BPB-TERTIARY-ATTENDANCE-CAPTURE": [
    "backend/src/common/graph-tertiary-attendance-capture-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TERTIARY-ATTENDANCE-CAPTURE": [
+   "backend/src/attendance/tertiary-attendance-capture.controller.ts",
+   "backend/src/attendance/tertiary-attendance-capture.helper.ts",
+   "backend/src/attendance/dto/tertiary-attendance-capture.dto.ts"
+  ]
  }
 }

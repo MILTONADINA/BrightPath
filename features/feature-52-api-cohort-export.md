@@ -716,6 +716,12 @@ Respect CLAUDE.md: tenant plus school/resource predicates inside the query, DTO 
 Do not implement behavior not in this spec. Anything marked OPEN stays denied or disabled until its decision id is answered.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-API-COHORT-EXPORT.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-API-COHORT-EXPORT`: `backend/src/export/api-cohort-export.controller.ts`, `backend/src/export/api-cohort-export.helper.ts`, `backend/src/export/dto/api-cohort-export.dto.ts`
+
 ---
 
 ## Definition of Done

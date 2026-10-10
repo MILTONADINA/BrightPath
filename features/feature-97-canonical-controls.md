@@ -656,6 +656,12 @@ Do not claim any outcome, efficacy or time-saving result anywhere. Do not mark t
 
 **Reference updates for this feature:** `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` only if a governed rebind is authorized; `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` if the mutation work shows a clause is missing (record as `NEW-CLAUSE` first).
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/CANONICAL-CONTROLS.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- None: every file this feature edits is already a declared write path, and its new tests are listed under `new_paths`.
+
 ## Definition of Done
 
 - [ ] every anchor implemented and passing in its canonical check

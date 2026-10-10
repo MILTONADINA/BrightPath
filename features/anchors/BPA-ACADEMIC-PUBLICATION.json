@@ -1658,5 +1658,19 @@
   "PRODUCT-D5-BPA-ACADEMIC-PUBLICATION": [
    "backend/src/common/graph-academic-publication-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-ACADEMIC-PUBLICATION": [
+   "backend/src/attendance/attendance-bulk-publication.helper.ts",
+   "backend/src/attendance/attendance-capture-publication.helper.ts",
+   "backend/src/grades/academic-publication.controller.ts",
+   "backend/src/grades/academic-publication.helper.ts",
+   "backend/src/grades/dto/academic-publication.dto.ts"
+  ],
+  "PRODUCT-D4-BPA-ACADEMIC-PUBLICATION": [
+   "apps/portal/src/pages/attendance/AttendanceTracker.tsx",
+   "apps/flutter/lib/features/attendance/attendance_capture_offline.dart",
+   "apps/flutter/lib/features/grades/grade_entry_offline.dart"
+  ]
  }
 }

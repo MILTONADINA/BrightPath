@@ -604,6 +604,13 @@ Do not implement behaviour not in this spec. Update living references and the gr
 
 **Reference updates for this feature:** `docs/architecture/RBAC.md` (policy and definition capabilities), `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` (only through the governed rebind).
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-ACADEMIC-STRUCTURE.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-ACADEMIC-STRUCTURE`: `backend/src/academic/assessment-definition-binding.helper.ts`, `backend/src/academic/assessment-policy-versions.helper.ts`, `backend/src/academic/academic-structure.controller.ts`, `backend/src/academic/academic-structure.helper.ts`, `backend/src/academic/dto/academic-structure.dto.ts`
+- `PRODUCT-D4-BPA-ACADEMIC-STRUCTURE`: `apps/portal/src/pages/academic/AssessmentDefinitionForm.tsx`, `apps/portal/src/pages/academic/AssessmentPolicyManager.tsx`, `apps/portal/src/routes/shared.routes.tsx`
+
 ---
 
 ## Definition of Done

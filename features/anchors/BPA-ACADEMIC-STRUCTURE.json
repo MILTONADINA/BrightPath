@@ -227,5 +227,19 @@
   "PRODUCT-D5-BPA-ACADEMIC-STRUCTURE": [
    "backend/src/common/graph-academic-structure-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-ACADEMIC-STRUCTURE": [
+   "backend/src/academic/assessment-definition-binding.helper.ts",
+   "backend/src/academic/assessment-policy-versions.helper.ts",
+   "backend/src/academic/academic-structure.controller.ts",
+   "backend/src/academic/academic-structure.helper.ts",
+   "backend/src/academic/dto/academic-structure.dto.ts"
+  ],
+  "PRODUCT-D4-BPA-ACADEMIC-STRUCTURE": [
+   "apps/portal/src/pages/academic/AssessmentDefinitionForm.tsx",
+   "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx",
+   "apps/portal/src/routes/shared.routes.tsx"
+  ]
  }
 }

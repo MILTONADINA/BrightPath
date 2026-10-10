@@ -69,5 +69,12 @@
   "PRODUCT-D5-BPB-WORKFLOW-FILES-OFFLINE-JOBS": [
    "backend/src/common/graph-workflow-files-offline-jobs-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-WORKFLOW-FILES-OFFLINE-JOBS": [
+   "backend/src/queues/workflow-files-offline-jobs.controller.ts",
+   "backend/src/queues/workflow-files-offline-jobs.helper.ts",
+   "backend/src/queues/dto/workflow-files-offline-jobs.dto.ts"
+  ]
  }
 }

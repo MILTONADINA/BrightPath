@@ -376,5 +376,16 @@
    "apps/portal/src/pages/university/registrar/Dashboard.test.tsx",
    "apps/flutter/test/features/grades/grades_screen_test.dart"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TRANSCRIPT-GPA": [
+   "backend/src/grades/transcript-gpa.controller.ts",
+   "backend/src/grades/transcript-gpa.helper.ts",
+   "backend/src/grades/dto/transcript-gpa.dto.ts"
+  ],
+  "PRODUCT-D4-BPB-TRANSCRIPT-GPA": [
+   "apps/flutter/lib/features/grades/grade_letter_display.dart",
+   "apps/flutter/lib/features/grades/grades_screen.dart"
+  ]
  }
 }

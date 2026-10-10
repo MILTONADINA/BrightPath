@@ -898,6 +898,12 @@ No country-specific rule may be hard-coded. No decision may be derived from cate
 
 **Reference updates for this feature:** `docs/architecture/RBAC.md` (employment capabilities), `docs/architecture/ROUTE_CLASSIFICATION.md`, `backend/openapi.json`.
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-EMPLOYMENT-PROTECTED-DECISIONS.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-EMPLOYMENT-PROTECTED-DECISIONS`: `backend/src/staff/employment-protected-decisions.controller.ts`, `backend/src/staff/employment-protected-decisions.helper.ts`, `backend/src/staff/dto/employment-protected-decisions.dto.ts`
+
 ---
 
 ## Definition of Done

@@ -408,6 +408,12 @@ Rules: explicit tenant and school predicates, DTO + Swagger on every endpoint, e
 Do not enable any exchange, export or diagnostics provider for FIRST_SCHOOL_PORTAL_V1; do not implement behavior not in this spec.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-PROVIDER-DATA-EXCHANGE.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-PROVIDER-DATA-EXCHANGE`: `backend/src/export/provider-data-exchange.controller.ts`, `backend/src/export/provider-data-exchange.helper.ts`, `backend/src/export/dto/provider-data-exchange.dto.ts`
+
 ---
 
 ## Definition of Done

@@ -94,5 +94,6 @@
   "PRODUCT-D5-BPB-SECURITY-CONTENT-HEADERS": [
    "backend/src/common/graph-security-content-headers-acceptance.spec.ts"
   ]
- }
+ },
+ "implementation_paths": {}
 }

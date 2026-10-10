@@ -69,5 +69,12 @@
   "PRODUCT-D5-BPA-OFFLINE-RECOVERY": [
    "backend/src/common/graph-offline-recovery-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-OFFLINE-RECOVERY": [
+   "backend/src/offline/offline-recovery.controller.ts",
+   "backend/src/offline/offline-recovery.helper.ts",
+   "backend/src/offline/dto/offline-recovery.dto.ts"
+  ]
  }
 }

@@ -269,5 +269,12 @@
   "PRODUCT-D5-BPB-SECURITY-OPERATIONS-INCIDENTS": [
    "backend/src/common/graph-security-operations-incidents-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-SECURITY-OPERATIONS-INCIDENTS": [
+   "backend/src/security-ops/security-operations-incidents.controller.ts",
+   "backend/src/security-ops/security-operations-incidents.helper.ts",
+   "backend/src/security-ops/dto/security-operations-incidents.dto.ts"
+  ]
  }
 }

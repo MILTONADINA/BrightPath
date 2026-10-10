@@ -119,5 +119,12 @@
   "PRODUCT-D5-BPB-API-PROVIDER-OBSERVABILITY": [
    "backend/src/common/graph-api-provider-observability-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-API-PROVIDER-OBSERVABILITY": [
+   "backend/src/audit/api-provider-observability.controller.ts",
+   "backend/src/audit/api-provider-observability.helper.ts",
+   "backend/src/audit/dto/api-provider-observability.dto.ts"
+  ]
  }
 }

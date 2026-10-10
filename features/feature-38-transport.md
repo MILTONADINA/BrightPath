@@ -582,6 +582,13 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 
 **Reference updates for this feature:** `docs/architecture/specs/SECURITY_SPEC.md`, `docs/architecture/specs/UX_SPEC.md`, `docs/architecture/RBAC.md`, `docs/architecture/ROUTE_CLASSIFICATION.md`, `docs/product/PRODUCT_SPEC.md`
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-TRANSPORT.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-TRANSPORT`: `backend/src/transport/transport-incidents.service.ts`, `backend/src/transport/transport.helper.ts`
+- `PRODUCT-D4-BPA-TRANSPORT`: `apps/flutter/lib/features/transport/transport_custody_screen.dart`, `apps/flutter/lib/features/transport/transport_incident_screen.dart`, `apps/flutter/lib/core/router/app_router.dart`
+
 ---
 
 ## Definition of Done

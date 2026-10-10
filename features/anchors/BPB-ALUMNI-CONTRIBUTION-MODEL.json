@@ -148,5 +148,12 @@
   "PRODUCT-D5-BPB-ALUMNI-CONTRIBUTION-MODEL": [
    "backend/src/common/graph-alumni-contribution-model-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-ALUMNI-CONTRIBUTION-MODEL": [
+   "backend/src/alumni/alumni-contribution-model.controller.ts",
+   "backend/src/alumni/alumni-contribution-model.helper.ts",
+   "backend/src/alumni/dto/alumni-contribution-model.dto.ts"
+  ]
  }
 }

@@ -649,6 +649,12 @@ Run the canonical backend verification (`node scripts/canonical-backend-verifica
 
 **Reference updates for this feature:** `docs/architecture/RBAC.md` (counseling capabilities), `docs/architecture/ROUTE_CLASSIFICATION.md` (counseling routes: unreleased), `backend/openapi.json`.
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-COUNSELING.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-COUNSELING`: `backend/src/counseling/counseling.helper.ts`, `backend/src/counseling/dto/counseling.dto.ts`
+
 ---
 
 ## Definition of Done

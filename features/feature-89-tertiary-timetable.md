@@ -681,6 +681,13 @@ Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint R
 
 **Reference updates for this feature** (existing reference homes only; there is no `features/reference/` directory and the series does not create one, cross-spec convention in `features/README.md`): `backend/openapi.json` and the generated TypeScript/Dart projections (regenerated through the pinned scripts, never hand-edited) (draft/validate/publish/exception/current/withdraw/utilization routes and error codes), `docs/database-schema.md` (versions, slots, reservations, pointer, exceptions, deliveries, withdrawals, `btree_gist`), the behaviour rules kept in this file (version pointer, school-local intervals, cache custody rules).
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-TERTIARY-TIMETABLE.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-TERTIARY-TIMETABLE`: `backend/src/timetable/tertiary-timetable.controller.ts`, `backend/src/timetable/tertiary-timetable.helper.ts`, `backend/src/timetable/dto/tertiary-timetable.dto.ts`
+- `PRODUCT-D4-BPB-TERTIARY-TIMETABLE`: `apps/flutter/lib/features/timetable/timetable_freshness.dart`, `apps/flutter/lib/features/timetable/timetable_cache_custody.dart`, `apps/flutter/lib/features/timetable/timetable_view_provider.dart`, `apps/flutter/lib/features/timetable/timetable_withdrawn_view.dart`
+
 ---
 
 ## Definition of Done

@@ -322,5 +322,12 @@
   "PRODUCT-D5-BPA-COUNTRY-PROFILES": [
    "backend/src/common/graph-country-profiles-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-COUNTRY-PROFILES": [
+   "backend/src/settings/country-profiles.controller.ts",
+   "backend/src/settings/country-profiles.helper.ts",
+   "backend/src/settings/dto/country-profiles.dto.ts"
+  ]
  }
 }

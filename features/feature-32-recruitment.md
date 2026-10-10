@@ -597,6 +597,13 @@ Regenerate OpenAPI/clients through the pinned scripts; canonical backend verific
 Do not implement behavior not in this spec.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-RECRUITMENT.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-RECRUITMENT`: `backend/src/staff/recruitment/recruitment-application.helper.ts`, `backend/src/staff/recruitment/recruitment-assessment.helper.ts`, `backend/src/staff/recruitment/recruitment-decision.helper.ts`, `backend/src/staff/recruitment/recruitment-offer.helper.ts`, `backend/src/staff/recruitment/recruitment-requisition.helper.ts`, `backend/src/staff/recruitment/recruitment.module.ts`, `backend/src/staff/recruitment/recruitment.controller.ts`, `backend/src/staff/recruitment/recruitment.service.ts`, `backend/src/staff/recruitment/dto/recruitment.dto.ts`
+- `PRODUCT-D4-BPA-RECRUITMENT`: `apps/portal/src/pages/careers/ApplicationIntake.tsx`, `apps/portal/src/pages/staff/recruitment/ApplicantDecision.tsx`, `apps/portal/src/pages/staff/recruitment/InterviewScorecard.tsx`, `apps/portal/src/pages/staff/recruitment/RequisitionPublish.tsx`, `apps/portal/src/routes/admin.routes.tsx`, `apps/portal/src/routes/shared.routes.tsx`
+
 ---
 
 ## Definition of Done

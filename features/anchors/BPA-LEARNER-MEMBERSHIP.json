@@ -769,5 +769,12 @@
   "PRODUCT-D5-BPA-LEARNER-MEMBERSHIP": [
    "backend/src/common/graph-learner-membership-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-LEARNER-MEMBERSHIP": [
+   "backend/src/enrollments/learner-membership.controller.ts",
+   "backend/src/enrollments/learner-membership.helper.ts",
+   "backend/src/enrollments/dto/learner-membership.dto.ts"
+  ]
  }
 }

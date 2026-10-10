@@ -432,6 +432,12 @@ Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint R
 
 **Reference updates for this feature** (existing reference homes only; there is no `features/reference/` directory and the series does not create one, cross-spec convention in `features/README.md`): `backend/openapi.json` and the generated TypeScript/Dart projections (regenerated through the pinned scripts, never hand-edited) (internal trigger and schedule routes, error codes), `docs/database-schema.md` (`job_queue` lease columns, `job_schedule_policies`, `job_schedule_runs`), the behaviour rules kept in this file (lease and schedule semantics).
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-WORKFLOW-FILES-OFFLINE-JOBS.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-WORKFLOW-FILES-OFFLINE-JOBS`: `backend/src/queues/workflow-files-offline-jobs.controller.ts`, `backend/src/queues/workflow-files-offline-jobs.helper.ts`, `backend/src/queues/dto/workflow-files-offline-jobs.dto.ts`
+
 ---
 
 ## Definition of Done

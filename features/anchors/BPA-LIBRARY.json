@@ -269,5 +269,10 @@
   "PRODUCT-D5-BPA-LIBRARY": [
    "backend/src/common/graph-library-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-LIBRARY": [
+   "backend/src/library/library.helper.ts"
+  ]
  }
 }

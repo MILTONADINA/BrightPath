@@ -1539,5 +1539,25 @@
   "PRODUCT-D2-BPA-NATIVE-SESSION-CUSTODY": [
    "backend/src/common/graph-native-session-custody-policy-helper.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY": [
+   "backend/src/common/graph-event-feed-cursor.helper.ts",
+   "backend/src/common/graph-file-revocation-boundary.helper.ts",
+   "backend/src/common/graph-file-transfer-capability.helper.ts",
+   "backend/src/common/graph-identifier-contract.helper.ts",
+   "backend/src/common/graph-legal-matrix-gate.helper.ts",
+   "backend/src/common/graph-ops-readiness-gate.helper.ts",
+   "backend/src/common/graph-push-wake.helper.ts",
+   "backend/src/auth/native-session-custody.controller.ts",
+   "backend/src/auth/native-session-custody.helper.ts",
+   "backend/src/auth/dto/native-session-custody.dto.ts"
+  ],
+  "PRODUCT-D4-BPA-NATIVE-SESSION-CUSTODY": [
+   "apps/flutter/lib/core/api/file_transfer_capability.dart",
+   "apps/flutter/lib/core/auth/native_provider_custody.dart",
+   "apps/flutter/lib/core/notifications/push_wake_catchup.dart",
+   "apps/flutter/lib/core/realtime/event_feed_catchup.dart"
+  ]
  }
 }

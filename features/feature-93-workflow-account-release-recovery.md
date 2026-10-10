@@ -564,6 +564,13 @@ Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint R
 
 **Reference updates for this feature** (existing reference homes only; there is no `features/reference/` directory and the series does not create one, cross-spec convention in `features/README.md`): `docs/architecture/RBAC.md` (operator vs school capabilities), `docs/architecture/ROUTE_CLASSIFICATION.md` (`/platform/*` routes) and `docs/architecture/specs/API_DESIGN_SPEC.md` (only if the contract rules change), `backend/openapi.json` and the generated TypeScript/Dart projections (regenerated through the pinned scripts, never hand-edited) (subscription, platform, release routes and error codes), `docs/database-schema.md` (terms, intents, policies, cancellations, reactivations), the behaviour rules kept in this file (past-due and money-conservation rules, release-control denials).
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY`: `backend/src/subscriptions/workflow-account-release-recovery.controller.ts`, `backend/src/subscriptions/workflow-account-release-recovery.helper.ts`, `backend/src/subscriptions/dto/workflow-account-release-recovery.dto.ts`
+- `PRODUCT-D4-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY`: `apps/flutter/lib/features/auth/screens/release_gated_controls.dart`
+
 ---
 
 ## Definition of Done

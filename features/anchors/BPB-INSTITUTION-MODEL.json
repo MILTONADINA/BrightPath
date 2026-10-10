@@ -508,5 +508,20 @@
   "PRODUCT-D5-BPB-INSTITUTION-MODEL": [
    "backend/src/common/graph-institution-model-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-INSTITUTION-MODEL": [
+   "backend/src/organization/organization-communication-audience.helper.ts",
+   "backend/src/organization/organization-merchant-binding.service.ts",
+   "backend/src/university/university-professional-registration.service.ts",
+   "backend/src/organization/institution-model.controller.ts",
+   "backend/src/organization/institution-model.helper.ts",
+   "backend/src/organization/dto/institution-model.dto.ts"
+  ],
+  "PRODUCT-D4-BPB-INSTITUTION-MODEL": [
+   "backend/src/organization/organization-communication-audience.controller.ts",
+   "backend/src/organization/organization-merchant-binding.controller.ts",
+   "backend/src/university/university-professional-registration.controller.ts"
+  ]
  }
 }

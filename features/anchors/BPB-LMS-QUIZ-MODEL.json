@@ -222,5 +222,12 @@
   "PRODUCT-D5-BPB-LMS-QUIZ-MODEL": [
    "backend/src/common/graph-lms-quiz-model-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-QUIZ-MODEL": [
+   "backend/src/assessments/lms-quiz-model.controller.ts",
+   "backend/src/assessments/lms-quiz-model.helper.ts",
+   "backend/src/assessments/dto/lms-quiz-model.dto.ts"
+  ]
  }
 }

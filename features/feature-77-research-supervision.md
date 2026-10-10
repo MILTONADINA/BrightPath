@@ -687,6 +687,12 @@ Rules: each authority is separate and deny-before-effect; no defaults from Bluep
 Resolve the OPEN write-path item before touching academic/research-projects.*. Do not enable any tertiary research row for FIRST_SCHOOL_PORTAL_V1; do not implement behavior not in this spec.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-RESEARCH-SUPERVISION.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-RESEARCH-SUPERVISION`: `backend/src/university/research-supervision.controller.ts`, `backend/src/university/research-supervision.helper.ts`, `backend/src/university/dto/research-supervision.dto.ts`
+
 ---
 
 ## Definition of Done

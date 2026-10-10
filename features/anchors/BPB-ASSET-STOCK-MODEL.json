@@ -219,5 +219,12 @@
   "PRODUCT-D5-BPB-ASSET-STOCK-MODEL": [
    "backend/src/common/graph-asset-stock-model-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-ASSET-STOCK-MODEL": [
+   "backend/src/assets/asset-stock-model.controller.ts",
+   "backend/src/assets/asset-stock-model.helper.ts",
+   "backend/src/assets/dto/asset-stock-model.dto.ts"
+  ]
  }
 }

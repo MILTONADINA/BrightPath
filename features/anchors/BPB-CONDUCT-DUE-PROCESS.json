@@ -497,5 +497,15 @@
   "PRODUCT-D5-BPB-CONDUCT-DUE-PROCESS": [
    "backend/src/common/graph-conduct-due-process-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-CONDUCT-DUE-PROCESS": [
+   "backend/src/disciplinary/conduct-due-process.controller.ts",
+   "backend/src/disciplinary/conduct-due-process.helper.ts",
+   "backend/src/disciplinary/dto/conduct-due-process.dto.ts"
+  ],
+  "PRODUCT-D4-BPB-CONDUCT-DUE-PROCESS": [
+   "apps/flutter/lib/features/security/conduct_report_draft.dart"
+  ]
  }
 }

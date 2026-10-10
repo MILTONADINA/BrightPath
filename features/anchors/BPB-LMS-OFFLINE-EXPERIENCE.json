@@ -274,5 +274,12 @@
   "PRODUCT-D2-BPB-LMS-OFFLINE-EXPERIENCE": [
    "backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-OFFLINE-EXPERIENCE": [
+   "backend/src/lms/lms-offline-experience.controller.ts",
+   "backend/src/lms/lms-offline-experience.helper.ts",
+   "backend/src/lms/dto/lms-offline-experience.dto.ts"
+  ]
  }
 }

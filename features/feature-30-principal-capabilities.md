@@ -718,6 +718,13 @@ Migrate with dual-write and report-only diff before enforcing. Regenerate OpenAP
 Do not implement behavior not in this spec.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-PRINCIPAL-CAPABILITIES`: `backend/src/auth/principal-capabilities.controller.ts`, `backend/src/auth/principal-capabilities.helper.ts`, `backend/src/auth/dto/principal-capabilities.dto.ts`
+- `PRODUCT-D4-BPA-PRINCIPAL-CAPABILITIES`: `apps/portal/src/pages/principal/GrantNotificationState.tsx`, `apps/portal/src/pages/principal/RevokedEntitlementNavigation.tsx`, `apps/portal/src/pages/principal/RoleCompositionScope.tsx`, `apps/portal/src/routes/principal.routes.tsx`
+
 ---
 
 ## Definition of Done

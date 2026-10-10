@@ -682,6 +682,12 @@ Remove national regexes only in the contract step; never rewrite stored contact 
 
 **Reference updates for this feature:** `docs/architecture/MULTI_TENANCY.md`, `docs/architecture/ROUTE_CLASSIFICATION.md`, `backend/openapi.json`, `docs/L10N_COVERAGE.md`.
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-COUNTRY-PROFILES.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-COUNTRY-PROFILES`: `backend/src/settings/country-profiles.controller.ts`, `backend/src/settings/country-profiles.helper.ts`, `backend/src/settings/dto/country-profiles.dto.ts`
+
 ---
 
 ## Definition of Done

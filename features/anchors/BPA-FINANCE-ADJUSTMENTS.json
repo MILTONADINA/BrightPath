@@ -919,5 +919,12 @@
   "PRODUCT-D5-BPA-FINANCE-ADJUSTMENTS": [
    "backend/src/common/graph-finance-adjustments-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-FINANCE-ADJUSTMENTS": [
+   "backend/src/finance/finance-adjustments.controller.ts",
+   "backend/src/finance/finance-adjustments.helper.ts",
+   "backend/src/finance/dto/finance-adjustments.dto.ts"
+  ]
  }
 }

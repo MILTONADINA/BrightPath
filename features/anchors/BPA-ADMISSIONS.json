@@ -982,5 +982,24 @@
   "PRODUCT-D5-BPA-ADMISSIONS": [
    "backend/src/common/graph-admissions-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-ADMISSIONS": [
+   "backend/src/leads/lead-capture.service.ts",
+   "backend/src/leads/lead-follow-up.service.ts",
+   "backend/src/leads/lead-conversion.service.ts",
+   "backend/src/leads/lead-release-gate.helper.ts",
+   "backend/src/analytics/product-analytics-gate.ts",
+   "backend/src/leads/leads.module.ts",
+   "backend/src/leads/leads.controller.ts",
+   "backend/src/leads/leads.service.ts",
+   "backend/src/leads/dto/leads.dto.ts",
+   "backend/src/app.module.ts"
+  ],
+  "PRODUCT-D4-BPA-ADMISSIONS": [
+   "apps/portal/src/pages/admissions/ApplicationReview.tsx",
+   "apps/portal/src/pages/admissions/LeadInbox.tsx",
+   "apps/portal/src/routes/admin.routes.tsx"
+  ]
  }
 }

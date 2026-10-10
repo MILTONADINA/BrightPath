@@ -119,5 +119,12 @@
   "PRODUCT-D5-BPB-PROVIDER-MONEY-MESSAGES-IDENTITY": [
    "backend/src/common/graph-provider-money-messages-identity-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-PROVIDER-MONEY-MESSAGES-IDENTITY": [
+   "backend/src/finance/provider-money-messages-identity.controller.ts",
+   "backend/src/finance/provider-money-messages-identity.helper.ts",
+   "backend/src/finance/dto/provider-money-messages-identity.dto.ts"
+  ]
  }
 }

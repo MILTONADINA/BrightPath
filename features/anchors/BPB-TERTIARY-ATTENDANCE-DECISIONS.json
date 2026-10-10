@@ -269,5 +269,12 @@
   "PRODUCT-D5-BPB-TERTIARY-ATTENDANCE-DECISIONS": [
    "backend/src/common/graph-tertiary-attendance-decisions-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TERTIARY-ATTENDANCE-DECISIONS": [
+   "backend/src/attendance/tertiary-attendance-decisions.controller.ts",
+   "backend/src/attendance/tertiary-attendance-decisions.helper.ts",
+   "backend/src/attendance/dto/tertiary-attendance-decisions.dto.ts"
+  ]
  }
 }

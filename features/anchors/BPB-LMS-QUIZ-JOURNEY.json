@@ -72,5 +72,12 @@
   "PRODUCT-D5-BPB-LMS-QUIZ-JOURNEY": [
    "backend/src/common/graph-lms-quiz-journey-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-QUIZ-JOURNEY": [
+   "backend/src/assessments/lms-quiz-journey.controller.ts",
+   "backend/src/assessments/lms-quiz-journey.helper.ts",
+   "backend/src/assessments/dto/lms-quiz-journey.dto.ts"
+  ]
  }
 }

@@ -474,5 +474,18 @@
   "PRODUCT-D5-BPA-PRINCIPAL-CAPABILITIES": [
    "backend/src/common/graph-principal-capabilities-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-PRINCIPAL-CAPABILITIES": [
+   "backend/src/auth/principal-capabilities.controller.ts",
+   "backend/src/auth/principal-capabilities.helper.ts",
+   "backend/src/auth/dto/principal-capabilities.dto.ts"
+  ],
+  "PRODUCT-D4-BPA-PRINCIPAL-CAPABILITIES": [
+   "apps/portal/src/pages/principal/GrantNotificationState.tsx",
+   "apps/portal/src/pages/principal/RevokedEntitlementNavigation.tsx",
+   "apps/portal/src/pages/principal/RoleCompositionScope.tsx",
+   "apps/portal/src/routes/principal.routes.tsx"
+  ]
  }
 }

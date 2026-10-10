@@ -474,6 +474,12 @@ Rules: webhook features stay unavailable at the server boundary until admitted; 
 Do not enable any webhook for FIRST_SCHOOL_PORTAL_V1; do not implement behavior not in this spec.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-PROVIDER-WEBHOOK-DELIVERY.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-PROVIDER-WEBHOOK-DELIVERY`: `backend/src/queues/processors/webhook.processor.ts`, `backend/src/queues/provider-webhook-delivery.controller.ts`, `backend/src/queues/provider-webhook-delivery.helper.ts`, `backend/src/queues/dto/provider-webhook-delivery.dto.ts`, `backend/src/integrations/integrations-webhooks.controller.ts`, `backend/src/integrations/integrations-webhooks.service.ts`, `backend/src/integrations/dto/webhook-subscription.dto.ts`
+
 ---
 
 ## Definition of Done

@@ -347,5 +347,12 @@
   "PRODUCT-D5-BPA-WORK-AND-LEAVE": [
    "backend/src/common/graph-work-and-leave-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-WORK-AND-LEAVE": [
+   "backend/src/staff/work-and-leave.controller.ts",
+   "backend/src/staff/work-and-leave.helper.ts",
+   "backend/src/staff/dto/work-and-leave.dto.ts"
+  ]
  }
 }

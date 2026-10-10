@@ -2292,5 +2292,10 @@
   "PRODUCT-D5-BPA-RECORD-BOUNDARIES": [
    "backend/src/common/graph-record-boundaries-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-RECORD-BOUNDARIES": [
+   "apps/flutter/lib/core/offline/attendance_roster_conflict.dart"
+  ]
  }
 }

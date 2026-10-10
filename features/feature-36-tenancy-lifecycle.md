@@ -981,6 +981,12 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 
 **Reference updates for this feature:** `docs/architecture/MULTI_TENANCY.md`, `docs/architecture/RBAC.md`, `docs/architecture/ADR/ADR-006-SCHOOL-AUTHORIZATION-SCOPE.md`, `docs/product/owner-decisions/OWNER-COMMERCIAL-001.md`, `docs/architecture/specs/SECURITY_SPEC.md`, `docs/product/PRODUCT_SPEC.md`
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-TENANCY-LIFECYCLE.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-TENANCY-LIFECYCLE`: `backend/src/platform/platform-tenant-deletion-plan.service.ts`, `backend/src/platform/platform-tenant-domain.service.ts`, `backend/src/platform/platform-tenant-slug.service.ts`, `backend/src/entitlements/tenancy-lifecycle.controller.ts`, `backend/src/entitlements/tenancy-lifecycle.helper.ts`, `backend/src/entitlements/dto/tenancy-lifecycle.dto.ts`
+
 ---
 
 ## Definition of Done

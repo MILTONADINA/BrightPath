@@ -516,6 +516,12 @@ Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint R
 
 **Reference updates for this feature:** `backend/openapi.json` and the generated projections (revoke, batch routes, error codes; regenerated, never hand-edited), `docs/database-schema.md` (`identity_invitations` revocation columns, `learner_batches`, `learner_batch_items`), `docs/architecture/RBAC.md` (revoke and batch capabilities, delegation ceiling) and `docs/architecture/ROUTE_CLASSIFICATION.md` (batch and invitation routes). Revoke/accept ordering and batch outcome semantics live in this file; no `features/reference/` directory exists and none is created.
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-WORKFLOW-IDENTITY-ENROLMENT.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-WORKFLOW-IDENTITY-ENROLMENT`: `backend/src/onboarding/workflow-identity-enrolment.controller.ts`, `backend/src/onboarding/workflow-identity-enrolment.helper.ts`, `backend/src/onboarding/dto/workflow-identity-enrolment.dto.ts`
+
 ---
 
 ## Definition of Done

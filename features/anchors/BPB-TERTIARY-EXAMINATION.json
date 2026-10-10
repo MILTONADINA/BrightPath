@@ -569,5 +569,12 @@
   "PRODUCT-D5-BPB-TERTIARY-EXAMINATION": [
    "backend/src/common/graph-tertiary-examination-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TERTIARY-EXAMINATION": [
+   "backend/src/university/tertiary-examination.controller.ts",
+   "backend/src/university/tertiary-examination.helper.ts",
+   "backend/src/university/dto/tertiary-examination.dto.ts"
+  ]
  }
 }

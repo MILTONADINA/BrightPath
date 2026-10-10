@@ -204,5 +204,16 @@
   "PRODUCT-D5-BPA-TRANSPORT": [
    "backend/src/common/graph-transport-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-TRANSPORT": [
+   "backend/src/transport/transport-incidents.service.ts",
+   "backend/src/transport/transport.helper.ts"
+  ],
+  "PRODUCT-D4-BPA-TRANSPORT": [
+   "apps/flutter/lib/features/transport/transport_custody_screen.dart",
+   "apps/flutter/lib/features/transport/transport_incident_screen.dart",
+   "apps/flutter/lib/core/router/app_router.dart"
+  ]
  }
 }

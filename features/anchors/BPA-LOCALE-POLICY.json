@@ -319,5 +319,12 @@
   "PRODUCT-D5-BPA-LOCALE-POLICY": [
    "backend/src/common/graph-locale-policy-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-LOCALE-POLICY": [
+   "backend/src/settings/locale-policy.controller.ts",
+   "backend/src/settings/locale-policy.helper.ts",
+   "backend/src/settings/dto/locale-policy.dto.ts"
+  ]
  }
 }

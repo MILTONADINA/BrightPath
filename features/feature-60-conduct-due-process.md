@@ -939,6 +939,13 @@ Do not implement behavior that is not in this spec. A disabled row must have no 
 
 **Reference updates for this feature:** `docs/architecture/ROUTE_CLASSIFICATION.md`, `docs/architecture/RBAC.md` (purpose grants), `docs/architecture/specs/SECURITY_SPEC.md` (conduct data class), `backend/openapi.json` and generated clients, `docs/architecture/specs/UX_SPEC.md` (emergency prompt and draft states).
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-CONDUCT-DUE-PROCESS.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-CONDUCT-DUE-PROCESS`: `backend/src/disciplinary/conduct-due-process.controller.ts`, `backend/src/disciplinary/conduct-due-process.helper.ts`, `backend/src/disciplinary/dto/conduct-due-process.dto.ts`
+- `PRODUCT-D4-BPB-CONDUCT-DUE-PROCESS`: `apps/flutter/lib/features/security/conduct_report_draft.dart`
+
 ---
 
 ## Definition of Done

@@ -624,6 +624,12 @@ Do not implement behaviour not in this spec. A choice marked OPEN in Blueprint R
 
 **Reference updates for this feature:** `backend/openapi.json` regenerated through the pinned scripts (unit-version, attempt, component, progress, award routes and registered error codes); the migrations under `supabase/migrations/` and `backend/prisma/schema.prisma` once the write-boundary OPEN item is closed (rule, unit-version, attempt, outcome, projection, accommodation, decision tables); `docs/architecture/RBAC.md` (curriculum-editor, assessor, accessibility-approver and award-authority capabilities) and `docs/architecture/ROUTE_CLASSIFICATION.md` (TVET routes). There is no `features/reference/` directory in the repository; a living behaviour note (distinct evidence states, rule-driven derivation, no automatic award) is kept in this file, not in a separate reference file.
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-TVET-COMPETENCY.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-TVET-COMPETENCY`: `backend/src/tvet/tvet-competency.controller.ts`, `backend/src/tvet/tvet-competency.helper.ts`, `backend/src/tvet/dto/tvet-competency.dto.ts`
+
 ---
 
 ## Definition of Done

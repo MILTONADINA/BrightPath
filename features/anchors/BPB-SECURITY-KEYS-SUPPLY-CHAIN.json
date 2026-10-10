@@ -79,12 +79,12 @@
       {
         "requirement": "BP-BLUEPRINT-0429-001",
         "acceptance": "BP-BLUEPRINT-0429-AC-001",
-        "anchor": "NODE-CASE scripts/check-production-licenses.test.mjs::rejects a removed scanner target and an expired exception instead of printing a concealed success"
+        "anchor": "JEST-CASE backend/src/common/production-licenses.spec.ts::rejects a removed scanner target and an expired exception instead of printing a concealed success"
       },
       {
         "requirement": "BP-BLUEPRINT-0430-001",
         "acceptance": "BP-BLUEPRINT-0430-AC-001",
-        "anchor": "NODE-CASE scripts/verify-vercel-deployment.test.mjs::rejects a healthy response from the wrong artifact"
+        "anchor": "JEST-CASE backend/src/common/deployment-artifact-identity.spec.ts::rejects a healthy response from the wrong artifact"
       },
       {
         "requirement": "BP-NATIVE-TRANSPORT-TRUST-001",
@@ -94,7 +94,7 @@
       {
         "requirement": "BP-NATIVE-TRANSPORT-TRUST-001",
         "acceptance": "BP-BLUEPRINT-0426-AC-001",
-        "anchor": "NODE-CASE scripts/check-flutter-transport-trust.test.mjs::embedded mutation suite passes"
+        "anchor": "DART-CASE apps/flutter/test/core/security/transport_trust_test.dart::embedded mutation suite passes"
       }
     ],
     "PRODUCT-D4-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
@@ -164,9 +164,9 @@
   },
   "new_paths": {
     "PRODUCT-D3-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
-      "scripts/check-production-licenses.test.mjs",
-      "scripts/verify-vercel-deployment.test.mjs",
-      "scripts/check-flutter-transport-trust.test.mjs"
+      "backend/src/common/production-licenses.spec.ts",
+      "backend/src/common/deployment-artifact-identity.spec.ts",
+      "apps/flutter/test/core/security/transport_trust_test.dart"
     ],
     "PRODUCT-D4-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
       "apps/flutter/test/core/api/api_client_coverage2_test.dart"
@@ -178,6 +178,16 @@
     ],
     "PRODUCT-D2-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
       "backend/src/common/graph-security-keys-supply-chain-policy-helper.spec.ts"
+    ]
+  },
+  "implementation_paths": {
+    "PRODUCT-D3-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
+      "backend/src/common/production-licenses.helper.ts",
+      "backend/src/common/deployment-artifact-identity.helper.ts",
+      "apps/flutter/lib/core/security/transport_trust.dart",
+      "backend/src/auth/security-keys-supply-chain.controller.ts",
+      "backend/src/auth/security-keys-supply-chain.helper.ts",
+      "backend/src/auth/dto/security-keys-supply-chain.dto.ts"
     ]
   }
 }

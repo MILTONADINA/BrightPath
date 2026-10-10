@@ -249,5 +249,12 @@
    "apps/portal/src/pages/tvet/AttachmentLogbooks.test.tsx",
    "apps/portal/src/pages/tvet/IndustryAttachments.test.tsx"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TVET-PLACEMENT": [
+   "backend/src/tvet/tvet-placement.controller.ts",
+   "backend/src/tvet/tvet-placement.helper.ts",
+   "backend/src/tvet/dto/tvet-placement.dto.ts"
+  ]
  }
 }

@@ -226,5 +226,12 @@
    "apps/portal/src/pages/tvet/CompetencySummaryPage.test.tsx",
    "apps/portal/src/pages/tvet/CompetencyUnits.test.tsx"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TVET-COMPETENCY": [
+   "backend/src/tvet/tvet-competency.controller.ts",
+   "backend/src/tvet/tvet-competency.helper.ts",
+   "backend/src/tvet/dto/tvet-competency.dto.ts"
+  ]
  }
 }

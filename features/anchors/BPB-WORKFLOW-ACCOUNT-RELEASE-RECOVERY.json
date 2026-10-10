@@ -197,5 +197,15 @@
   "PRODUCT-D4-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY": [
    "apps/flutter/test/features/auth/screens/release_gated_controls_test.dart"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY": [
+   "backend/src/subscriptions/workflow-account-release-recovery.controller.ts",
+   "backend/src/subscriptions/workflow-account-release-recovery.helper.ts",
+   "backend/src/subscriptions/dto/workflow-account-release-recovery.dto.ts"
+  ],
+  "PRODUCT-D4-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY": [
+   "apps/flutter/lib/features/auth/screens/release_gated_controls.dart"
+  ]
  }
 }

@@ -148,5 +148,14 @@
   "PRODUCT-D5-BPA-SECURITY-OPERATIONS": [
    "backend/src/common/graph-security-operations-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-SECURITY-OPERATIONS": [
+   "backend/src/security-ops/facility-work-orders.service.ts",
+   "backend/src/security-ops/security-visitor-entries.service.ts",
+   "backend/src/security-ops/security-operations.controller.ts",
+   "backend/src/security-ops/security-operations.helper.ts",
+   "backend/src/security-ops/dto/security-operations.dto.ts"
+  ]
  }
 }

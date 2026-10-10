@@ -1972,5 +1972,12 @@
   "PRODUCT-D5-BPA-DURABLE-PROCESS": [
    "backend/src/common/graph-durable-process-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-DURABLE-PROCESS": [
+   "backend/src/events/durable-process.controller.ts",
+   "backend/src/events/durable-process.helper.ts",
+   "backend/src/events/dto/durable-process.dto.ts"
+  ]
  }
 }

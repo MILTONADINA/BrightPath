@@ -359,5 +359,10 @@
   "PRODUCT-D5-BPA-UX-ACCESSIBILITY": [
    "backend/src/common/graph-ux-accessibility-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-UX-ACCESSIBILITY": [
+   "apps/flutter/lib/i18n/locale_rendering.dart"
+  ]
  }
 }

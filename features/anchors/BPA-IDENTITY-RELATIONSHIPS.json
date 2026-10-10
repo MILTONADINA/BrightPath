@@ -1244,5 +1244,12 @@
   "PRODUCT-D5-BPA-IDENTITY-RELATIONSHIPS": [
    "backend/src/common/graph-identity-relationships-acceptance.spec.ts"
   ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-IDENTITY-RELATIONSHIPS": [
+   "backend/src/users/identity-relationships.controller.ts",
+   "backend/src/users/identity-relationships.helper.ts",
+   "backend/src/users/dto/identity-relationships.dto.ts"
+  ]
  }
 }

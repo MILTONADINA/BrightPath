@@ -1006,6 +1006,12 @@ Do not implement behaviour that is not in this spec, and do not enable any opera
 Record the round in scripts/masterpiece/state.json with spec_clauses; never hand-edit generated files.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-WEB-NATIVE-CREDENTIALS.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS`: `backend/src/auth/web-native-credentials.controller.ts`, `backend/src/auth/web-native-credentials.helper.ts`, `backend/src/auth/dto/web-native-credentials.dto.ts`
+
 ---
 
 ## Definition of Done

@@ -429,6 +429,12 @@ Do not implement behavior that is not in this spec. Where this spec says OPEN, s
 
 **Reference updates for this feature:** `docs/architecture/specs/SECURITY_SPEC.md`, `docs/architecture/specs/BFF_SESSION_STORAGE_SPEC.md`, `docs/security/NATIVE_SESSION_CUSTODY_REVIEW.md`, `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` (INV-SEC-022 NEW-CLAUSE, only if SPECIFY lands it), `docs/product/PRODUCT_SPEC.md`
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-SESSION-CUSTODY.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- None: every file this feature edits is already a declared write path, and its new tests are listed under `new_paths`.
+
 ---
 
 ## Definition of Done

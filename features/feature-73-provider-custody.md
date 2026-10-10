@@ -584,6 +584,12 @@ Write INV-SEC-023 in PLATFORM_INVARIANTS_SPEC.md before or with the OAuth change
 Do not enable any provider, upload or OAuth integration for FIRST_SCHOOL_PORTAL_V1; do not implement behavior not in this spec.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-PROVIDER-CUSTODY.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-PROVIDER-CUSTODY`: `backend/src/integrations/provider-custody.controller.ts`, `backend/src/integrations/provider-custody.helper.ts`, `backend/src/integrations/dto/provider-custody.dto.ts`
+
 ---
 
 ## Definition of Done

@@ -94,5 +94,6 @@
   "PRODUCT-D5-BPB-API-AUTHORITY": [
    "backend/src/common/graph-api-authority-acceptance.spec.ts"
   ]
- }
+ },
+ "implementation_paths": {}
 }

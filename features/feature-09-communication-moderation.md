@@ -1317,6 +1317,12 @@ Do not authorize by role; do not map read to delivered; do not persist or log re
 
 **Reference updates for this feature:** `docs/architecture/RBAC.md` (communication and moderation capabilities), `docs/architecture/ROUTE_CLASSIFICATION.md`, `docs/architecture/specs/API_DESIGN_SPEC.md` (messaging and sync), `docs/api/WEBHOOKS.md` (provider callbacks), `backend/openapi.json`.
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-COMMUNICATION-MODERATION.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-COMMUNICATION-MODERATION`: `backend/src/communication/communication-moderation.controller.ts`, `backend/src/communication/communication-moderation.helper.ts`, `backend/src/communication/dto/communication-moderation.dto.ts`
+
 ---
 
 ## Definition of Done

@@ -400,6 +400,12 @@ Rules: append-only facts, sequence/hash chain with independent checkpoints, stab
 Do not enable audit export for FIRST_SCHOOL_PORTAL_V1; do not implement behavior not in this spec.
 ```
 
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPB-SECURITY-AUDIT.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPB-SECURITY-AUDIT`: `backend/src/audit/security-audit.controller.ts`, `backend/src/audit/security-audit.helper.ts`, `backend/src/audit/dto/security-audit.dto.ts`
+
 ---
 
 ## Definition of Done

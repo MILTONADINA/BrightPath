@@ -429,7 +429,7 @@ describe('WorkAndLeaveHelper', () => {
       );
     });
 
-    it('publishes once; a repeat by the same actor with the same notice is a replay', async () => {
+    it('publishes once; a retry is recognised by its publish intent, never guessed from the notice', async () => {
       const w = createWorld();
       const row = await w.helper.draftSchedule(actor(ADMIN), draft());
       const dto = { notice_ref: ' NOTICE-1 ', intent_id: intent() };
@@ -443,16 +443,62 @@ describe('WorkAndLeaveHelper', () => {
 
       expect(published).toMatchObject({ status: 'PUBLISHED' });
       expect(again).toMatchObject({ id: row.id, replayed: true });
-      // a different notice cannot re-publish the same schedule
+      expect(w.rows('work_schedule_versions')[0]).toMatchObject({
+        publish_intent_id: dto.intent_id,
+      });
+      expect(
+        w
+          .rows('audit_logs')
+          .filter((a) => a.action === 'employment.schedule.published'),
+      ).toHaveLength(1);
+      // the same intent with a changed notice is a conflict, not a silent replay
       await refused(
         () =>
           w.helper.publishSchedule(actor(ADMIN), row.id, {
+            ...dto,
             notice_ref: 'NOTICE-2',
+          }),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
+      // a NEW intent, even with the very same notice and publisher, is not a replay
+      await refused(
+        () =>
+          w.helper.publishSchedule(actor(ADMIN), row.id, {
+            notice_ref: 'NOTICE-1',
             intent_id: intent(),
           }),
         409,
         WL_CODES.SCHEDULE_NOT_DRAFT,
       );
+      // and an intent that already published one schedule cannot publish another
+      const other = await w.helper.draftSchedule(
+        actor(ADMIN),
+        draft({ staff_id: S2 }),
+      );
+      await refused(
+        () => w.helper.publishSchedule(actor(ADMIN), other.id, dto),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
+    });
+
+    it('answers the loser of two concurrent publishes of one intent with the winner commit', async () => {
+      const w = createWorld();
+      const row = await w.helper.draftSchedule(actor(ADMIN), draft());
+      const dto = { notice_ref: 'N-RACE', intent_id: intent() };
+
+      const [a, b] = await Promise.all([
+        w.helper.publishSchedule(actor(ADMIN), row.id, dto),
+        w.helper.publishSchedule(actor(ADMIN), row.id, dto),
+      ]);
+
+      expect([a, b].filter((r) => 'replayed' in r)).toHaveLength(1);
+      expect(
+        w
+          .rows('audit_logs')
+          .filter((x) => x.action === 'employment.schedule.published'),
+      ).toHaveLength(1);
     });
 
     it('answers an unknown schedule and a manager of another school with not found', async () => {

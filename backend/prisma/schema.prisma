@@ -7689,6 +7689,8 @@ model work_schedule_versions {
   notice_recorded_at DateTime? @db.Timestamptz(6)
   published_by       String?   @db.Uuid
   published_at       DateTime? @db.Timestamptz(6)
+  publish_intent_id  String?   @db.Uuid
+  publish_digest     String?
   created_by         String    @db.Uuid
   intent_id          String    @db.Uuid
   request_digest     String
@@ -7696,6 +7698,7 @@ model work_schedule_versions {
 
   @@unique([tenant_id, staff_id, version], map: "work_schedule_versions_version_uq")
   @@unique([tenant_id, intent_id], map: "work_schedule_versions_intent_uq")
+  @@unique([tenant_id, publish_intent_id], map: "work_schedule_versions_publish_intent_uq")
   @@index([tenant_id, staff_id, version(sort: Desc)], map: "idx_work_schedule_versions_staff")
   @@schema("public")
 }

@@ -297,10 +297,20 @@ const Intent = () =>
     IsUUID(),
   );
 
-/** A reference is an identifier, never a link: URLs do not belong in generic fields. */
-export const NOT_A_URL = /^(?![\s\S]*:\/\/)/;
+/**
+ * A reference is an identifier, never a link: URLs do not belong in generic
+ * fields (BLUEPRINT 8.1). Testing for "://" alone lets `data:`, `javascript:`,
+ * `mailto:` and protocol-relative `//host/x` through, so the rule is: no
+ * scheme prefix (`letters:`), no leading `//`, no control characters and no
+ * leading or trailing whitespace. Non-ASCII letters stay valid. The migration
+ * repeats this exact rule in `wl_is_reference` for direct-SQL writers.
+ */
+export const NOT_A_URL =
+  /^(?=\S)(?![A-Za-z][A-Za-z0-9+.-]*:)(?!\/\/)[^\p{Cc}]*\S$/u;
 export const NotUrl = () =>
-  Matches(NOT_A_URL, { message: 'must be a reference, not a URL' });
+  Matches(NOT_A_URL, {
+    message: 'must be a plain reference: no URL, scheme or control characters',
+  });
 
 const Ref = (description: string) =>
   applyDecorators(
@@ -455,6 +465,7 @@ export class SchedulePublishDto {
   @IsString()
   @MinLength(1)
   @MaxLength(200)
+  @NotUrl()
   notice_ref!: string;
 
   @Intent()
@@ -490,6 +501,7 @@ export class CapabilityDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
+  @NotUrl()
   impact_assessment_id?: string;
 
   @ApiPropertyOptional({
@@ -499,6 +511,7 @@ export class CapabilityDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
+  @NotUrl()
   accessible_alternative_id?: string;
 }
 

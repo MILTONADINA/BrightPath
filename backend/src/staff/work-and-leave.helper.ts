@@ -659,7 +659,13 @@ export class WorkAndLeaveHelper {
     );
   }
 
-  /** Publish: the prior schedule keeps its dates, the notice obligation is recorded. */
+  /**
+   * Publish: the prior schedule keeps its dates, the notice obligation is
+   * recorded. A retry is recognised by the publish intent (persisted with the
+   * schedule and bound to a digest of what was asked), never guessed from the
+   * notice text: the same intent returns what it committed, a changed request
+   * under the same intent is a conflict.
+   */
   async publishSchedule(
     actor: WlActor,
     scheduleId: string,
@@ -673,75 +679,102 @@ export class WorkAndLeaveHelper {
         });
         if (!draft) throw this.notFound();
         await this.assertManages(actor, draft.organization_id, MANAGER_ROLES);
-        if (
-          draft.status === 'PUBLISHED' &&
-          draft.notice_ref === dto.notice_ref.trim() &&
-          draft.published_by === actor.userId
-        ) {
-          return { ...this.apiSchedule(draft), replayed: true };
-        }
+        const digest = requestDigest({
+          op: 'schedule.publish',
+          scheduleId,
+          notice_ref: dto.notice_ref.trim(),
+        });
+        const committed = async () => {
+          const row = await this.prisma.work_schedule_versions.findFirst({
+            where: {
+              tenant_id: actor.tenantId,
+              publish_intent_id: dto.intent_id,
+            },
+          });
+          if (!row) return null;
+          classifyReplay(row.publish_digest, digest);
+          return { ...this.apiSchedule(row), replayed: true };
+        };
+        const replay = await committed();
+        if (replay) return replay;
         const scope = {
           tenant_id: actor.tenantId,
           organization_id: draft.organization_id,
         };
-        return this.prisma.$transaction(async (tx) => {
-          const history = await tx.work_schedule_versions.findMany({
-            where: { ...scope, staff_id: draft.staff_id },
-            orderBy: { version: 'desc' },
-            take: 200,
-          });
-          const plan = planSchedulePublish(
-            history.map((r) => this.scheduleView(r)),
-            draft.version,
-            { notice_ref: dto.notice_ref },
-          );
-          if (plan.close_prior) {
+        try {
+          return await this.prisma.$transaction(async (tx) => {
+            const history = await tx.work_schedule_versions.findMany({
+              where: { ...scope, staff_id: draft.staff_id },
+              orderBy: { version: 'desc' },
+              take: 200,
+            });
+            const plan = planSchedulePublish(
+              history.map((r) => this.scheduleView(r)),
+              draft.version,
+              { notice_ref: dto.notice_ref },
+            );
+            if (plan.close_prior) {
+              await this.exactlyOne(
+                tx.work_schedule_versions.updateMany({
+                  where: {
+                    ...scope,
+                    id: plan.close_prior.id,
+                    status: 'PUBLISHED',
+                    effective_to: null,
+                  },
+                  data: {
+                    effective_to: toDbDate(plan.close_prior.effective_to),
+                  },
+                }),
+                WL_CODES.SCHEDULE_OVERLAP,
+                'The schedule in force changed; review it and publish again.',
+              );
+            }
+            const now = new Date();
             await this.exactlyOne(
               tx.work_schedule_versions.updateMany({
-                where: {
-                  ...scope,
-                  id: plan.close_prior.id,
+                where: { ...scope, id: draft.id, status: 'DRAFT' },
+                data: {
                   status: 'PUBLISHED',
-                  effective_to: null,
+                  notice_ref: plan.notice.notice_ref,
+                  notice_recorded_at: now,
+                  published_by: actor.userId,
+                  published_at: now,
+                  publish_intent_id: dto.intent_id,
+                  publish_digest: digest,
                 },
-                data: { effective_to: toDbDate(plan.close_prior.effective_to) },
               }),
-              WL_CODES.SCHEDULE_OVERLAP,
-              'The schedule in force changed; review it and publish again.',
+              WL_CODES.SCHEDULE_NOT_DRAFT,
+              'Only a draft schedule can be published.',
             );
-          }
-          const now = new Date();
-          await this.exactlyOne(
-            tx.work_schedule_versions.updateMany({
-              where: { ...scope, id: draft.id, status: 'DRAFT' },
-              data: {
-                status: 'PUBLISHED',
-                notice_ref: plan.notice.notice_ref,
-                notice_recorded_at: now,
-                published_by: actor.userId,
-                published_at: now,
+            await this.audit(
+              tx,
+              actor,
+              'employment.schedule.published',
+              'work_schedule_version',
+              draft.id,
+              {
+                version: draft.version,
+                staff_id: draft.staff_id,
+                notice_recorded: true,
               },
-            }),
-            WL_CODES.SCHEDULE_NOT_DRAFT,
-            'Only a draft schedule can be published.',
-          );
-          await this.audit(
-            tx,
-            actor,
-            'employment.schedule.published',
-            'work_schedule_version',
-            draft.id,
-            {
-              version: draft.version,
-              staff_id: draft.staff_id,
-              notice_recorded: true,
-            },
-          );
-          const row = await tx.work_schedule_versions.findFirst({
-            where: { ...scope, id: draft.id },
+            );
+            const row = await tx.work_schedule_versions.findFirst({
+              where: { ...scope, id: draft.id },
+            });
+            return this.apiSchedule(row as NonNullable<typeof row>);
           });
-          return this.apiSchedule(row as NonNullable<typeof row>);
-        });
+        } catch (error) {
+          // A concurrent publish of the same intent won: its commit is the answer.
+          if (
+            error instanceof WorkLeaveException &&
+            (error.code as string) === WL_CODES.SCHEDULE_NOT_DRAFT
+          ) {
+            const winner = await committed();
+            if (winner) return winner;
+          }
+          throw error;
+        }
       },
       {
         overlap: [

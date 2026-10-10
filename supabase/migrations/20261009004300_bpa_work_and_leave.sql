@@ -27,7 +27,10 @@
 -- Scope: every table carries tenant_id and the leaf organization_id with
 -- composite same-scope foreign keys. RLS is enabled everywhere with a deny
 -- policy for client roles: all access is through NestJS (service_role), and no
--- authenticated browser/native session may read HR data directly.
+-- authenticated browser/native session may read HR data directly. That includes
+-- the two LEGACY tables this feature builds on (staff_leave_requests and
+-- staff_leave_balances): their tenant-wide permissive policies are dropped and
+-- replaced by the same deny policy.
 --
 -- Legacy staff_leave_balances become LEGACY ledger openings (latest year per
 -- staff and type): shown as "not confirmed by policy", never as entitlement.
@@ -119,9 +122,11 @@ BEGIN
   o := pg_catalog.to_jsonb(OLD);
   n := pg_catalog.to_jsonb(NEW);
   IF OLD.status = 'DRAFT' AND NEW.status = 'PUBLISHED'
-     AND (o - 'status' - 'notice_ref' - 'notice_recorded_at' - 'published_by' - 'published_at')
+     AND (o - 'status' - 'notice_ref' - 'notice_recorded_at' - 'published_by' - 'published_at'
+            - 'publish_intent_id' - 'publish_digest')
          IS NOT DISTINCT FROM
-         (n - 'status' - 'notice_ref' - 'notice_recorded_at' - 'published_by' - 'published_at') THEN
+         (n - 'status' - 'notice_ref' - 'notice_recorded_at' - 'published_by' - 'published_at'
+            - 'publish_intent_id' - 'publish_digest') THEN
     RETURN NEW;
   END IF;
   IF OLD.status = 'PUBLISHED'
@@ -187,6 +192,25 @@ BEGIN
 END;
 $$;
 
+-- A typed reference is an identifier, never a link (BLUEPRINT 8.1): no scheme
+-- prefix (`letters:` covers http:, data:, javascript:, mailto:), no protocol
+-- relative `//host`, no control characters and no surrounding whitespace.
+-- The DTO layer applies the same rule; this repeats it for direct-SQL writers.
+CREATE OR REPLACE FUNCTION public.wl_is_reference(value text)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+SET search_path = ''
+AS $$
+  SELECT value IS NOT NULL
+     AND pg_catalog.length(value) > 0
+     AND value = pg_catalog.btrim(value)
+     AND value !~ '^[A-Za-z][A-Za-z0-9+.-]*:'
+     AND value !~ '^//'
+     AND value !~ '[[:cntrl:]]'
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Employment terms (BP-EMPLOYMENT-CHANGE-001)
 -- ---------------------------------------------------------------------------
@@ -219,6 +243,13 @@ CREATE TABLE IF NOT EXISTS public.employment_term_versions (
     AND (compensation_ref IS NULL OR char_length(compensation_ref) <= 200)
     AND (benefits_ref IS NULL OR char_length(benefits_ref) <= 200)
     AND (notice_ref IS NULL OR char_length(notice_ref) <= 200)
+  ),
+  CONSTRAINT employment_term_versions_refs_chk CHECK (
+    (schedule_ref IS NULL OR public.wl_is_reference(schedule_ref))
+    AND (location_ref IS NULL OR public.wl_is_reference(location_ref))
+    AND (compensation_ref IS NULL OR public.wl_is_reference(compensation_ref))
+    AND (benefits_ref IS NULL OR public.wl_is_reference(benefits_ref))
+    AND (notice_ref IS NULL OR public.wl_is_reference(notice_ref))
   ),
   CONSTRAINT employment_term_versions_staff_fk
     FOREIGN KEY (tenant_id, organization_id, staff_id)
@@ -279,24 +310,31 @@ CREATE TABLE IF NOT EXISTS public.work_schedule_versions (
   notice_recorded_at  timestamptz,
   published_by        uuid,
   published_at        timestamptz,
+  publish_intent_id   uuid,
+  publish_digest      text,
   created_by          uuid NOT NULL,
   intent_id           uuid NOT NULL,
   request_digest      text NOT NULL,
   created_at          timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT work_schedule_versions_dates_chk CHECK (effective_to IS NULL OR effective_to >= effective_from),
+  CONSTRAINT work_schedule_versions_notice_ref_chk CHECK (
+    notice_ref IS NULL OR (char_length(notice_ref) <= 200 AND public.wl_is_reference(notice_ref))
+  ),
   CONSTRAINT work_schedule_versions_shifts_chk CHECK (
     jsonb_typeof(shifts) = 'array' AND jsonb_array_length(shifts) <= 28
   ),
   CONSTRAINT work_schedule_versions_notice_chk CHECK (
     status = 'DRAFT'
     OR (notice_ref IS NOT NULL AND notice_recorded_at IS NOT NULL
-        AND published_by IS NOT NULL AND published_at IS NOT NULL)
+        AND published_by IS NOT NULL AND published_at IS NOT NULL
+        AND publish_intent_id IS NOT NULL AND publish_digest IS NOT NULL)
   ),
   CONSTRAINT work_schedule_versions_staff_fk
     FOREIGN KEY (tenant_id, organization_id, staff_id)
     REFERENCES public.staff (tenant_id, organization_id, id),
   CONSTRAINT work_schedule_versions_version_uq UNIQUE (tenant_id, staff_id, version),
   CONSTRAINT work_schedule_versions_intent_uq UNIQUE (tenant_id, intent_id),
+  CONSTRAINT work_schedule_versions_publish_intent_uq UNIQUE (tenant_id, publish_intent_id),
   CONSTRAINT work_schedule_versions_no_overlap
     EXCLUDE USING gist (staff_id WITH =, daterange(effective_from, effective_to, '[]') WITH &&)
     WHERE (status = 'PUBLISHED')
@@ -331,6 +369,8 @@ CREATE TABLE IF NOT EXISTS public.capture_capabilities (
   CONSTRAINT capture_capabilities_ids_chk CHECK (
     char_length(coalesce(impact_assessment_id, '')) <= 100
     AND char_length(coalesce(accessible_alternative_id, '')) <= 100
+    AND (impact_assessment_id IS NULL OR public.wl_is_reference(impact_assessment_id))
+    AND (accessible_alternative_id IS NULL OR public.wl_is_reference(accessible_alternative_id))
   ),
   CONSTRAINT capture_capabilities_monitoring_approval_chk CHECK (
     channel NOT IN ('LOCATION', 'BIOMETRIC')
@@ -704,7 +744,7 @@ CREATE TABLE IF NOT EXISTS public.leave_evidence (
   created_at        timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT leave_evidence_ref_chk CHECK (
     char_length(evidence_ref) BETWEEN 1 AND 200
-    AND evidence_ref !~* '^[a-z][a-z0-9+.-]*://'
+    AND public.wl_is_reference(evidence_ref)
   ),
   CONSTRAINT leave_evidence_staff_fk
     FOREIGN KEY (tenant_id, organization_id, staff_id)
@@ -724,7 +764,7 @@ CREATE TABLE IF NOT EXISTS public.manual_emergency_leave_records (
   leave_type_ref         text NOT NULL CHECK (char_length(leave_type_ref) BETWEEN 1 AND 50),
   start_date             date NOT NULL,
   end_date               date NOT NULL,
-  paper_ref              text NOT NULL CHECK (char_length(paper_ref) BETWEEN 1 AND 200),
+  paper_ref              text NOT NULL CHECK (char_length(paper_ref) BETWEEN 1 AND 200 AND public.wl_is_reference(paper_ref)),
   recorded_by            uuid NOT NULL,
   recorded_at            timestamptz NOT NULL DEFAULT now(),
   reconciled_request_id  uuid UNIQUE REFERENCES public.staff_leave_requests (id),
@@ -876,7 +916,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS payroll_time_inputs_slot_uq
   WHERE adjusts_id IS NULL;
 
 -- A payroll input is admitted only from an APPROVED source of the same
--- employee, and only from the current timesheet version.
+-- employee that is still CURRENT: the timesheet version the head points at, or
+-- the leave decision the request still stands on (no later decision or
+-- cancellation, head still approved). The source head is locked FOR SHARE so a
+-- concurrent correction or cancellation either commits first (and this insert is
+-- refused) or waits until this input commits (and then is a later, attributable
+-- adjustment) -- it can never slip between the check and the commit.
 CREATE OR REPLACE FUNCTION public.wl_payroll_input_guard()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -886,6 +931,11 @@ DECLARE
   src_ok boolean;
 BEGIN
   IF NEW.source_kind = 'TIMESHEET' THEN
+    PERFORM 1
+      FROM public.timesheet_versions v
+      JOIN public.timesheets t ON t.id = v.timesheet_id
+     WHERE v.id = NEW.source_timesheet_version_id
+       FOR SHARE OF t;
     SELECT (v.state = 'APPROVED'
             AND v.version = t.current_version
             AND v.staff_id = NEW.staff_id
@@ -894,10 +944,28 @@ BEGIN
       JOIN public.timesheets t ON t.id = v.timesheet_id
      WHERE v.id = NEW.source_timesheet_version_id;
   ELSE
+    PERFORM 1
+      FROM public.leave_decisions d
+      JOIN public.staff_leave_requests r ON r.id = d.leave_request_id
+     WHERE d.id = NEW.source_leave_decision_id
+       FOR SHARE OF r;
     SELECT (d.decision IN ('APPROVED', 'PARTIAL')
             AND d.staff_id = NEW.staff_id
-            AND d.tenant_id = NEW.tenant_id) INTO src_ok
+            AND d.tenant_id = NEW.tenant_id
+            AND r.tenant_id = d.tenant_id
+            AND r.status IN ('approved', 'partially_approved')
+            AND r.version = dv.version + 1
+            AND NOT EXISTS (
+              SELECT 1
+                FROM public.leave_decisions later
+                JOIN public.leave_request_versions lv ON lv.id = later.leave_request_version_id
+               WHERE later.leave_request_id = d.leave_request_id
+                 AND later.tenant_id = d.tenant_id
+                 AND lv.version > dv.version
+            )) INTO src_ok
       FROM public.leave_decisions d
+      JOIN public.leave_request_versions dv ON dv.id = d.leave_request_version_id
+      JOIN public.staff_leave_requests r ON r.id = d.leave_request_id
      WHERE d.id = NEW.source_leave_decision_id;
   END IF;
   IF src_ok IS NOT TRUE THEN
@@ -1066,6 +1134,41 @@ CREATE POLICY payroll_time_inputs_no_client_access ON public.payroll_time_inputs
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 
 -- ---------------------------------------------------------------------------
+-- Legacy leave tables: the same lockdown. staff_leave_requests now holds the
+-- free-text reason, the designated decider and the decided days, and
+-- staff_leave_balances the legacy balances. Their policies (tenant_id =
+-- get_user_tenant_id(), no role condition; 20260404000002) let ANY member of a
+-- tenant read every request, reason included, and approve one by UPDATE through
+-- the REST API, bypassing the NestJS authorization this feature depends on. No
+-- client session needs either table (all access is through NestJS, service_role
+-- bypasses RLS), so every existing policy is dropped by name lookup -- whatever
+-- earlier migrations or environments named them -- and replaced by a deny.
+-- ---------------------------------------------------------------------------
+DO $$
+DECLARE
+  p record;
+BEGIN
+  FOR p IN
+    SELECT policyname, tablename
+      FROM pg_catalog.pg_policies
+     WHERE schemaname = 'public'
+       AND tablename IN ('staff_leave_requests', 'staff_leave_balances')
+  LOOP
+    EXECUTE pg_catalog.format('DROP POLICY IF EXISTS %I ON public.%I', p.policyname, p.tablename);
+  END LOOP;
+END $$;
+
+ALTER TABLE public.staff_leave_requests ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.staff_leave_requests FROM anon, authenticated;
+CREATE POLICY staff_leave_requests_no_client_access ON public.staff_leave_requests
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+ALTER TABLE public.staff_leave_balances ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.staff_leave_balances FROM anon, authenticated;
+CREATE POLICY staff_leave_balances_no_client_access ON public.staff_leave_balances
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+-- ---------------------------------------------------------------------------
 -- Kill switch. The server-evaluated admission flag is registered OFF: off means
 -- absent (a byte-identical 404), and a tenant override can only exist for a
 -- registered key (tenant_feature_overrides.feature_key references
@@ -1104,8 +1207,12 @@ ON CONFLICT (key) DO NOTHING;
 --     DROP COLUMN IF EXISTS designated_decider_user_id, DROP COLUMN IF EXISTS reason_category,
 --     DROP COLUMN IF EXISTS decided_days, DROP COLUMN IF EXISTS requested_days,
 --     DROP COLUMN IF EXISTS version, DROP COLUMN IF EXISTS organization_id;
+--   DROP POLICY IF EXISTS staff_leave_requests_no_client_access ON public.staff_leave_requests;
+--   DROP POLICY IF EXISTS staff_leave_balances_no_client_access ON public.staff_leave_balances;
+--   (the dropped tenant-wide policies are the ones in 20260404000002_close_rls_gaps.sql;
+--    restore them only together with a role gate -- see the lockdown note above)
 --   DELETE FROM public.feature_flags WHERE key = 'staff.hr.enabled';
---   DROP FUNCTION IF EXISTS public.wl_payroll_input_guard(), public.wl_leave_request_defaults(),
+--   DROP FUNCTION IF EXISTS public.wl_is_reference(text), public.wl_payroll_input_guard(), public.wl_leave_request_defaults(),
 --     public.wl_time_observation_guard(), public.wl_reconcile_once_guard(),
 --     public.wl_leave_ledger_guard(), public.wl_schedule_version_guard(),
 --     public.wl_closable_version_guard(), public.wl_forbid_mutation();

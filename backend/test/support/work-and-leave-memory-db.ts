@@ -62,6 +62,7 @@ const UNIQUE: Record<string, string[][]> = {
   work_schedule_versions: [
     ['tenant_id', 'staff_id', 'version'],
     ['tenant_id', 'intent_id'],
+    ['tenant_id', 'publish_intent_id'],
   ],
   time_observations: [['tenant_id', 'intent_id']],
   timesheets: [

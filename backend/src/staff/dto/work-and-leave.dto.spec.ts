@@ -225,6 +225,51 @@ describe('request bodies', () => {
     });
   });
 
+  it('refuses every URL-shaped reference, not only those containing "://", and keeps real references valid', async () => {
+    const emergency = (paper_ref: string) => ({
+      staff_id: id(),
+      leave_type: 'annual',
+      start_date: '2026-08-03',
+      end_date: '2026-08-04',
+      paper_ref,
+      ...base,
+    });
+    // schemes without "//", protocol-relative links, padding and control characters
+    for (const value of [
+      'data:text/html,<script>1</script>',
+      'javascript:alert(1)',
+      'JavaScript:alert(1)',
+      'mailto:hr@example.org',
+      'tel:+254700000000',
+      'file:C:/secret.pdf',
+      '//evil.example/form.pdf',
+      ' javascript:alert(1)',
+      'PAPER-044 ',
+      'PAPER\n044',
+      'PAPER\u0000044',
+      '   ',
+    ]) {
+      await refuses(D.EmergencyRecordDto, emergency(value));
+      await refuses(D.SchedulePublishDto, { notice_ref: value, ...base });
+      await refuses(D.CapabilityDto, {
+        organization_id: id(),
+        enabled: false,
+        impact_assessment_id: value,
+      });
+    }
+    // typed references, including accents and form-number punctuation, stay valid
+    for (const value of [
+      'PAPER-044',
+      'HR/2026/044',
+      'Formulaire n° 12 #A',
+      'Contrat-Éducation_2026.v2',
+      '044',
+    ]) {
+      await accepts(D.EmergencyRecordDto, emergency(value));
+      await accepts(D.SchedulePublishDto, { notice_ref: value, ...base });
+    }
+  });
+
   it('term versions need the base version, a reason and an intent; amounts and unknown fields are refused', async () => {
     const terms = { expected_version: 2, reason: 'Raise', ...base };
 

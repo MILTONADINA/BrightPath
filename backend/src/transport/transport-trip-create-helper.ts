@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { latestPublishedVersion } from './transport.helper';
 
 const SCHEDULABLE_VEHICLE_STATUSES = new Set(['active', 'available']);
 
@@ -12,10 +13,10 @@ export async function createTripWithLockedVehicle(
 ) {
   return prisma.$transaction(async (tx) => {
     const vehicles = await tx.$queryRaw<
-      Array<{ id: string; status: string | null }>
+      Array<{ id: string; status: string | null; organization_id?: string }>
     >(
       Prisma.sql`
-        SELECT id, status
+        SELECT id, status, organization_id
         FROM public.transport_vehicles
         WHERE id = ${vehicleId}::uuid
           AND tenant_id = ${tenantId}::uuid
@@ -31,6 +32,19 @@ export async function createTripWithLockedVehicle(
         `Vehicle status ${vehicle.status ?? 'unknown'} is not schedulable`,
       );
     }
-    return tx.transport_trips.create({ data });
+    // BPA-TRANSPORT: a trip keeps the route version it was scheduled on, and
+    // belongs to its vehicle's school. Both are optional for legacy callers.
+    const version = data.route_id
+      ? await latestPublishedVersion(tx, tenantId, data.route_id)
+      : null;
+    return tx.transport_trips.create({
+      data: {
+        ...data,
+        ...(vehicle.organization_id && {
+          organization_id: vehicle.organization_id,
+        }),
+        ...(version && { route_version_id: version.id }),
+      },
+    });
   });
 }

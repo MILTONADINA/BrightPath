@@ -10,6 +10,11 @@ import {
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { MISSING_TRANSPORT_ACTOR } from './transport-read-organization-scope.helper';
 import {
+  listRouteVersions,
+  publishRouteVersion,
+  type RouteVersionQuery,
+} from './transport.helper';
+import {
   addTransportRouteStopForActor,
   deleteTransportRouteForActor,
   deleteTransportRouteStopForActor,
@@ -95,6 +100,32 @@ export class TransportRoutesService {
     actorUserId = MISSING_TRANSPORT_ACTOR,
   ) {
     return deleteTransportRouteForActor(this.prisma, id, tenantId, actorUserId);
+  }
+
+  /** FR-011: publish the next immutable route version (stops and times only). */
+  publishRoute(
+    id: string,
+    tenantId: string,
+    intentId: string,
+    actorUserId = MISSING_TRANSPORT_ACTOR,
+  ) {
+    return publishRouteVersion(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      id,
+      intentId,
+    );
+  }
+
+  /** Version history plus the minimum draft projection (no learner locations). */
+  listRouteVersions(
+    id: string,
+    tenantId: string,
+    query: RouteVersionQuery = {},
+    actorUserId = MISSING_TRANSPORT_ACTOR,
+  ) {
+    return listRouteVersions(this.prisma, tenantId, actorUserId, id, query);
   }
 
   // ========== ROUTE STOPS ==========

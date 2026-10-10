@@ -1,7 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { TransportFleetService } from './transport-fleet.service';
+import { TransportAssignmentsService } from './transport-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  VEHICLE_RECORDS_LABEL,
+  containsAssuranceClaim,
+} from '../common/graph-transport-policy-helper';
 
 /**
  * Focused on the destructive path: DELETE /transport/vehicles/:id.
@@ -269,5 +274,370 @@ describe('TransportFleetService (vehicle delete guard)', () => {
 
       expect(vehicle.service_due).toBe(true);
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// BPA-TRANSPORT D3: vehicle records (school-required evidence, stale capacity)
+// and the assignment gate. Separate top-level describe so the Jest full name is
+// exactly "BPA-TRANSPORT D3 <acceptance id>: ...".
+// ---------------------------------------------------------------------------
+describe('BPA-TRANSPORT D3', () => {
+  type Row = Record<string, any>;
+  const TENANT = 'tenant-1';
+  const ORG = 'org-1';
+  const TRIP = '00000000-0000-4000-8000-000000000100';
+  const STUDENT = '00000000-0000-4000-8000-000000000201';
+  const DAY = 86_400_000;
+  const future = (days: number) => new Date(Date.now() + days * DAY);
+  const past = (days: number) => new Date(Date.now() - days * DAY);
+  const evidence = (
+    kind: string,
+    expiresAt: Date | null = future(60),
+    reference = `${kind}-ref`,
+  ) => ({
+    kind,
+    expires_at: expiresAt,
+    reference,
+  });
+
+  function makeDb() {
+    const evidenceRows: Row[] = [];
+    const settings: { value: Row | null } = { value: null };
+    const vehicle: Row = {
+      id: 'veh-1',
+      tenant_id: TENANT,
+      organization_id: ORG,
+      vehicle_registration: 'KDA 001A',
+      capacity: 30,
+      insurance_policy: null,
+      insurance_expiry: null,
+      last_service_date: null,
+      next_service_due: null,
+    };
+    const assignments: Row[] = [];
+    const db: any = {
+      evidenceRows,
+      settings,
+      vehicle,
+      assignments,
+      $transaction: jest.fn(async (work: (tx: unknown) => unknown) => work(db)),
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
+      organizations: { findFirst: jest.fn().mockResolvedValue({ id: ORG }) },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
+      transport_vehicles: {
+        findFirst: jest.fn(async ({ where }: Row) =>
+          where.id === 'veh-1' && where.tenant_id === TENANT
+            ? { ...vehicle, driver_vehicle_assignments: [] }
+            : null,
+        ),
+        create: jest.fn(async ({ data }: Row) =>
+          Object.assign(vehicle, data, { id: 'veh-1' }),
+        ),
+        update: jest.fn(async ({ data }: Row) => Object.assign(vehicle, data)),
+      },
+      transport_vehicle_evidence: {
+        findMany: jest.fn(async ({ where }: Row) =>
+          evidenceRows.filter(
+            (r) =>
+              r.vehicle_id === where.vehicle_id &&
+              r.tenant_id === where.tenant_id,
+          ),
+        ),
+        upsert: jest.fn(async ({ where, create, update }: Row) => {
+          const key = where.tenant_id_vehicle_id_kind;
+          const hit = evidenceRows.find(
+            (r) =>
+              r.tenant_id === key.tenant_id &&
+              r.vehicle_id === key.vehicle_id &&
+              r.kind === key.kind,
+          );
+          if (hit) return Object.assign(hit, update);
+          const row = { ...create };
+          evidenceRows.push(row);
+          return row;
+        }),
+      },
+      tenant_settings: {
+        findFirst: jest.fn(async () =>
+          settings.value ? { settings: settings.value } : null,
+        ),
+      },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      transport_trips: {
+        findFirst: jest.fn(async ({ where }: Row) =>
+          where.id === TRIP
+            ? {
+                id: TRIP,
+                tenant_id: TENANT,
+                vehicle_id: 'veh-1',
+                route_id: 'r-1',
+                route_version_id: 'rv-1',
+              }
+            : null,
+        ),
+      },
+      students: { findFirst: jest.fn().mockResolvedValue({ id: STUDENT }) },
+      transport_trip_assignments: {
+        findFirst: jest.fn(async () => null),
+        count: jest.fn(async () => assignments.length),
+        create: jest.fn(
+          async ({ data }: Row) => (
+            assignments.push(data),
+            { id: 'asg-1', status: 'assigned', ...data }
+          ),
+        ),
+      },
+    };
+    return db;
+  }
+  const fleetFor = (db: unknown) =>
+    new TransportFleetService(db as PrismaService);
+  const policyOf = (...kinds: string[]) => ({ required_evidence_kinds: kinds });
+  const sync = (db: Row, items: Row[]) => {
+    db.evidenceRows.splice(0, db.evidenceRows.length);
+    items.forEach((i) =>
+      db.evidenceRows.push({
+        tenant_id: TENANT,
+        vehicle_id: 'veh-1',
+        organization_id: ORG,
+        ...i,
+      }),
+    );
+  };
+
+  it('BP-TRANSPORT-VEHICLE-AC-001: stale capacity or missing safety evidence blocks new assignments; no fitness claim', async () => {
+    const db = makeDb();
+    const fleet = fleetFor(db);
+    const records = () => fleet.getVehicleRecords('veh-1', TENANT, 'u-admin');
+
+    // No signed school policy: the required list is NOT defaulted (fail closed).
+    sync(db, [
+      evidence('capacity'),
+      evidence('insurance'),
+      evidence('inspection'),
+    ]);
+    const unconfigured = await records();
+    expect(unconfigured).toMatchObject({
+      vehicleId: 'veh-1',
+      status: 'records_incomplete',
+      label: 'records incomplete',
+      assignable: false,
+    });
+    expect(unconfigured.blockers).toContainEqual({
+      code: 'policy_unconfigured',
+    });
+
+    // With the school's list, missing evidence blocks; complete evidence does not.
+    db.settings.value = policyOf('insurance', 'inspection');
+    sync(db, [evidence('capacity'), evidence('insurance')]);
+    const missing = await records();
+    expect(missing.assignable).toBe(false);
+    expect(missing.blockers).toContainEqual({
+      code: 'evidence_missing',
+      kind: 'inspection',
+    });
+    sync(db, [
+      evidence('capacity'),
+      evidence('insurance'),
+      evidence('inspection'),
+    ]);
+    const complete = await records();
+    expect(complete).toMatchObject({
+      status: 'records_complete',
+      label: 'records complete',
+      assignable: true,
+      blockers: [],
+    });
+
+    // Stale capacity (the capacity evidence lapsed) and expired evidence block.
+    sync(db, [
+      evidence('capacity', past(1)),
+      evidence('insurance'),
+      evidence('inspection', past(2)),
+    ]);
+    const stale = await records();
+    expect(stale.blockers).toEqual(
+      expect.arrayContaining([
+        { code: 'capacity_stale', kind: 'capacity' },
+        { code: 'evidence_expired', kind: 'inspection' },
+      ]),
+    );
+    // The legacy insurance fields on the vehicle count as insurance evidence
+    // unless an evidence row of that kind exists.
+    db.settings.value = policyOf('insurance');
+    sync(db, [evidence('capacity')]);
+    db.vehicle.insurance_policy = 'POL-7';
+    db.vehicle.insurance_expiry = future(20);
+    expect((await records()).assignable).toBe(true);
+    db.vehicle.insurance_expiry = past(3);
+    expect((await records()).blockers).toContainEqual({
+      code: 'evidence_expired',
+      kind: 'insurance',
+    });
+
+    // Registering a vehicle with its evidence stores the evidence under the
+    // vehicle's own school and reports records_complete - computed, not stored.
+    db.vehicle.insurance_policy = null;
+    db.vehicle.insurance_expiry = null;
+    sync(db, []);
+    db.settings.value = policyOf('insurance', 'inspection');
+    const registered: any = await fleet.createVehicle(
+      {
+        tenant_id: TENANT,
+        organization_id: ORG,
+        vehicle_registration: 'KDA 002B',
+        vehicle_type: 'bus',
+        capacity: 30,
+        evidence: [
+          {
+            kind: 'capacity',
+            expires_at: future(90).toISOString(),
+            reference: 'plate-30',
+          },
+          {
+            kind: 'insurance',
+            expires_at: future(60).toISOString(),
+            reference: 'policy-1',
+          },
+          {
+            kind: 'inspection',
+            expires_at: future(30).toISOString(),
+            reference: 'insp-1',
+          },
+        ],
+      } as any,
+      'u-admin',
+    );
+    expect(
+      db.transport_vehicles.create.mock.calls[0][0].data,
+    ).not.toHaveProperty('evidence');
+    expect(db.transport_vehicle_evidence.upsert).toHaveBeenCalledTimes(3);
+    expect(db.transport_vehicle_evidence.upsert.mock.calls[0][0]).toMatchObject(
+      {
+        where: {
+          tenant_id_vehicle_id_kind: {
+            tenant_id: TENANT,
+            vehicle_id: 'veh-1',
+            kind: 'capacity',
+          },
+        },
+        create: {
+          tenant_id: TENANT,
+          organization_id: ORG,
+          vehicle_id: 'veh-1',
+          kind: 'capacity',
+          reference: 'plate-30',
+          recorded_by: 'u-admin',
+        },
+      },
+    );
+    expect(registered.records).toMatchObject({
+      status: 'records_complete',
+      label: 'records complete',
+      assignable: true,
+    });
+    // Updating the capacity evidence to a lapsed date makes the records stale.
+    const updated: any = await fleet.updateVehicle(
+      'veh-1',
+      TENANT,
+      {
+        evidence: [
+          {
+            kind: 'capacity',
+            expires_at: past(1).toISOString(),
+            reference: 'plate-30',
+          },
+        ],
+      } as any,
+      'u-admin',
+    );
+    expect(
+      db.transport_vehicles.update.mock.calls[0][0].data,
+    ).not.toHaveProperty('evidence');
+    expect(updated.records.status).toBe('records_incomplete');
+    expect(updated.records.blockers).toContainEqual({
+      code: 'capacity_stale',
+      kind: 'capacity',
+    });
+
+    // Incomplete records block a NEW assignment (409); complete records do not.
+    const assignments = new TransportAssignmentsService(db as PrismaService);
+    const assign = () =>
+      assignments.assignLearnerToTrip(
+        {
+          tenantId: TENANT,
+          tripId: TRIP,
+          studentId: STUDENT,
+          consentRef: 'consent-1',
+          intentId: '00000000-0000-4000-8000-000000009001',
+        } as any,
+        'u-admin',
+      );
+    const blocked: any = await assign().catch((e) => e);
+    expect(blocked).toBeInstanceOf(ConflictException);
+    expect(blocked.getResponse()).toMatchObject({
+      code: 'TRANSPORT.VEHICLE.RECORDS_INCOMPLETE',
+    });
+    expect(db.transport_trip_assignments.create).not.toHaveBeenCalled();
+    sync(db, [
+      evidence('capacity'),
+      evidence('insurance'),
+      evidence('inspection'),
+    ]);
+    await expect(assign()).resolves.toMatchObject({
+      replayed: false,
+      assignment: { studentId: STUDENT },
+    });
+
+    // The status never claims the vehicle is safe or fit.
+    for (const verdict of [
+      unconfigured,
+      missing,
+      complete,
+      stale,
+      registered.records,
+      updated.records,
+    ]) {
+      expect(containsAssuranceClaim(verdict.label)).toBe(false);
+      expect(Object.values(VEHICLE_RECORDS_LABEL)).toContain(verdict.label);
+      expect(JSON.stringify(verdict)).not.toMatch(
+        /\bsafe\b|\bfit\b|roadworthy/i,
+      );
+    }
+    // A foreign vehicle id is a 404.
+    await expect(
+      fleet.getVehicleRecords('veh-9', TENANT, 'u-admin'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('counts the vehicle service record as evidence of kind service and an unknown actor as forbidden', async () => {
+    const db = makeDb();
+    db.settings.value = { required_evidence_kinds: ['service'] };
+    sync(db, [evidence('capacity')]);
+    const fleet = fleetFor(db);
+    expect(
+      (await fleet.getVehicleRecords('veh-1', TENANT, 'u-admin')).blockers,
+    ).toContainEqual({ code: 'evidence_missing', kind: 'service' });
+    db.vehicle.last_service_date = past(30);
+    db.vehicle.next_service_due = future(30);
+    expect(
+      (await fleet.getVehicleRecords('veh-1', TENANT, 'u-admin')).assignable,
+    ).toBe(true);
+    db.vehicle.next_service_due = past(2);
+    expect(
+      (await fleet.getVehicleRecords('veh-1', TENANT, 'u-admin')).blockers,
+    ).toContainEqual({ code: 'evidence_expired', kind: 'service' });
+    // No named actor holds a role: nothing is disclosed.
+    db.user_roles.findMany.mockResolvedValueOnce([]);
+    await expect(fleet.getVehicleRecords('veh-1', TENANT)).rejects.toThrow(
+      'role',
+    );
   });
 });

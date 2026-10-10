@@ -17,6 +17,7 @@ import {
   authorizedTransportVehicleIds,
 } from './transport-read-organization-scope.helper';
 import { assertTransportTripOrganizations } from './transport-operation-scope.helper';
+import { TransportCustodyOperations } from './transport.helper';
 
 /**
  * Transport trips (portal TransportTrip). Tenant is resolved from the caller's
@@ -25,10 +26,12 @@ import { assertTransportTripOrganizations } from './transport-operation-scope.he
  * from attaching a trip to another tenant's vehicle.
  */
 @Injectable()
-export class TransportTripsService {
+export class TransportTripsService extends TransportCustodyOperations {
   private static readonly MAX_TAKE = 200;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(prisma: PrismaService) {
+    super(prisma);
+  }
 
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({

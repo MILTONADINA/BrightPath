@@ -10,6 +10,11 @@ import {
 } from './transport-fleet-read.helper';
 import { MISSING_TRANSPORT_ACTOR } from './transport-read-organization-scope.helper';
 import {
+  createVehicleWithEvidence,
+  getVehicleRecordsView,
+  type VehicleEvidenceInput,
+} from './transport.helper';
+import {
   deleteTransportDriverForActor,
   deleteTransportVehicleForActor,
   findTransportDriverForActor,
@@ -20,8 +25,11 @@ import {
 @Injectable()
 export class TransportFleetService {
   constructor(private prisma: PrismaService) {}
+  /** Register a vehicle with its safety evidence; the result reports records. */
   async createVehicle(
-    data: Prisma.transport_vehiclesUncheckedCreateInput,
+    data: Prisma.transport_vehiclesUncheckedCreateInput & {
+      evidence?: VehicleEvidenceInput[];
+    },
     actorUserId: string,
   ) {
     await assertOrganizationInTenant(
@@ -31,16 +39,18 @@ export class TransportFleetService {
       actorUserId,
       ['admin', 'principal'],
     );
-    // insurance_expiry is a date-only (@db.Date) column; coerce raw string.
-    return this.prisma.transport_vehicles.create({
-      data: {
-        ...data,
-        insurance_expiry: data.insurance_expiry
-          ? new Date(data.insurance_expiry as string)
-          : undefined,
-      },
-    });
+    return createVehicleWithEvidence(this.prisma, data, actorUserId);
   }
+
+  /** FR-013/FR-014: "records complete" / "records incomplete", never "safe". */
+  getVehicleRecords(
+    id: string,
+    tenantId: string,
+    actorUserId = MISSING_TRANSPORT_ACTOR,
+  ) {
+    return getVehicleRecordsView(this.prisma, tenantId, actorUserId, id);
+  }
+
   findAllVehicles(
     tenantId: string,
     actorUserId: string,

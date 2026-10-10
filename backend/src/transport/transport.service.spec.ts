@@ -66,6 +66,17 @@ describe('TransportService', () => {
     // transport-delete-guard.helper.spec.ts.
     fuel_logs: { count: jest.fn().mockResolvedValue(0) },
     transport_trips: { count: jest.fn().mockResolvedValue(0) },
+    // BPA-TRANSPORT: vehicle writes report computed records (evidence + school
+    // policy) and route reads need to know whether a version is published.
+    transport_vehicle_evidence: {
+      findMany: jest.fn().mockResolvedValue([]),
+      upsert: jest.fn(),
+    },
+    tenant_settings: { findFirst: jest.fn().mockResolvedValue(null) },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    transport_route_versions: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'rv-1', version: 1 }),
+    },
     driver_vehicle_assignments: {
       // deleteDriver now counts this child: its FK is ON DELETE CASCADE, so a
       // bare delete erased every assignment with no error.
@@ -146,7 +157,9 @@ describe('TransportService', () => {
 
       const result = await service.createVehicle(data as any, 'actor-1');
 
-      expect(result).toEqual(expected);
+      // The vehicle plus its computed records status (fail closed: no policy).
+      expect(result).toMatchObject(expected);
+      expect(result.records.status).toBe('records_incomplete');
       expect(mockPrismaService.transport_vehicles.create).toHaveBeenCalledWith({
         data,
       });
@@ -765,7 +778,8 @@ describe('TransportService', () => {
       const route = { id: 'r-1' };
       mockPrismaService.transport_routes.findFirst.mockResolvedValue(route);
       const result = await service.findRouteById('r-1', 'tenant-1');
-      expect(result).toEqual(route);
+      expect(result).toMatchObject(route);
+      expect(result.publication).toEqual({ state: 'published', version: 1 });
     });
 
     it('should throw NotFoundException when route not found', async () => {

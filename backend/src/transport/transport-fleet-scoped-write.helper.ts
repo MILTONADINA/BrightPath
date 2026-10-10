@@ -7,6 +7,10 @@ import {
 } from './transport-delete.helper';
 import { DRIVER_SUMMARY_SELECT } from './transport-fleet-read.helper';
 import {
+  updateVehicleWithEvidence,
+  type VehicleEvidenceInput,
+} from './transport.helper';
+import {
   TRANSPORT_DRIVER_LIST_ROLES,
   TRANSPORT_VEHICLE_DETAIL_ROLES,
   TRANSPORT_WRITE_ROLES,
@@ -50,26 +54,24 @@ export async function updateTransportVehicleForActor(
   prisma: PrismaService,
   id: string,
   tenantId: string,
-  data: Prisma.transport_vehiclesUncheckedUpdateInput,
+  data: Prisma.transport_vehiclesUncheckedUpdateInput & {
+    evidence?: VehicleEvidenceInput[];
+  },
   actorUserId: string,
 ) {
-  await findTransportVehicleForActor(
+  const vehicle = await findTransportVehicleForActor(
     prisma,
     id,
     tenantId,
     actorUserId,
     TRANSPORT_WRITE_ROLES,
   );
-  return prisma.transport_vehicles.update({
-    where: { id, tenant_id: tenantId },
-    data: {
-      ...data,
-      insurance_expiry: data.insurance_expiry
-        ? new Date(data.insurance_expiry as string)
-        : undefined,
-      updated_at: new Date(),
-    },
-  });
+  return updateVehicleWithEvidence(
+    prisma,
+    { tenantId, userId: actorUserId },
+    { id: vehicle.id, organization_id: vehicle.organization_id },
+    data,
+  );
 }
 
 export async function deleteTransportVehicleForActor(

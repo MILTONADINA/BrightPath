@@ -25,6 +25,10 @@ import {
   findStudentAssignmentForWrite,
   findStudentAssignmentsForActor,
 } from './transport-assignment-scope.helper';
+import {
+  assignLearnerToTrip,
+  type AssignLearnerInput,
+} from './transport.helper';
 
 @Injectable()
 export class TransportAssignmentsService {
@@ -83,6 +87,14 @@ export class TransportAssignmentsService {
       }
       throw err;
     }
+  }
+
+  /** FR-003/FR-004: capacity, consent and custody checked in one serializable transaction. */
+  assignLearnerToTrip(
+    data: AssignLearnerInput,
+    actorUserId = MISSING_TRANSPORT_ACTOR,
+  ) {
+    return assignLearnerToTrip(this.prisma, data, actorUserId);
   }
 
   async removeStudentFromRoute(

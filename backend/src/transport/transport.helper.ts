@@ -1,0 +1,1772 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import {
+  Prisma,
+  type route_stops,
+  type transport_custody_events,
+  type transport_handover_authorities,
+  type transport_incident_escalations,
+  type transport_incidents,
+  type transport_route_versions,
+} from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { UserRole } from '../auth/roles.decorator';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import {
+  resolveActorRoleRows,
+  roleRowsAuthorizingCapabilities,
+  scopeFromRoleRowsForCapabilities,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
+import {
+  TRANSPORT_COPY,
+  TRANSPORT_OUTAGE,
+  TRANSPORT_REFUSALS,
+  classifyIncident,
+  deriveCustodyState,
+  evaluateAlighting,
+  evaluateAssignment,
+  evaluateHandoverResolution,
+  evaluateIncidentEscalation,
+  evaluateOutage,
+  evaluateVehicleRecords,
+  formatRecordedProgress,
+  nextRouteVersion,
+  parseEvidencePolicy,
+  projectAssignmentView,
+  projectDraftRoute,
+  projectPublishedRoute,
+  reconcileBoardingCapture,
+  type CustodyEventKind,
+  type HandoverAuthority,
+  type RouteStopInput,
+  type TransportRefusalReason,
+  type VehicleEvidenceItem,
+  type VehicleRecordsVerdict,
+} from '../common/graph-transport-policy-helper';
+import { assignedTransportIds } from './transport-driver-scope.helper';
+import {
+  CONTENDED_SERIALIZABLE_ATTEMPTS,
+  runSerializableTransportTransaction,
+} from './transport-assignment-idempotency.helper';
+import {
+  TRANSPORT_OPERATION_ROLES,
+  TRANSPORT_VEHICLE_DETAIL_ROLES,
+  resolveTransportOrganizationScope,
+  transportOrganizationWhere,
+} from './transport-read-organization-scope.helper';
+
+/**
+ * BPA-TRANSPORT D3 server primitives (feature 38).
+ *
+ * Child-custody grade transport operations on top of the pure verdicts of
+ * common/graph-transport-policy-helper.ts. Prisma runs as service_role and
+ * BYPASSES RLS, so every query below predicates tenant_id and, where the row
+ * is school-owned, the leaf organization_id explicitly; a foreign trip,
+ * learner, route or incident answers 404 and never reveals existence.
+ *
+ * Nothing here makes an outbound call: no HTTP client, mail, SMS or push is
+ * imported. Recording an incident or an escalation writes rows and an audit
+ * entry only (SC-005). Error codes are working labels in the
+ * DOMAIN.CATEGORY.SPECIFIC form carried in the exception body; registering
+ * them in common/errors/error-codes.ts belongs to feature 53.
+ *
+ * This file is a helper (uncapped) so the services stay thin delegates.
+ */
+
+type Db = Prisma.TransactionClient;
+type CustodyRow = transport_custody_events;
+
+export interface TransportContext {
+  tenantId: string;
+  userId: string;
+}
+
+export const TRANSPORT_OFFICER_ROLES = TRANSPORT_OPERATION_ROLES;
+export const TRANSPORT_OPERATOR_ROLES = [
+  ...TRANSPORT_OPERATION_ROLES,
+  UserRole.DRIVER,
+] as const;
+/** School policy lives in tenant_settings (LB-07); BrightPath invents no value. */
+export const TRANSPORT_POLICY_CATEGORY = 'transport_policy';
+
+const logger = new Logger('Transport');
+
+// ------------------------------------------------------------------ errors
+
+const REFUSAL_MESSAGES: Record<TransportRefusalReason, string> = {
+  capacity_exceeded: 'This trip has no free seat.',
+  consent_required:
+    'Guardian custody and consent are required for this assignment.',
+  wrong_trip: 'This learner is not assigned to this trip.',
+  stale_authority: 'The pickup authority is not current.',
+  handover_unverified: 'The recipient could not be verified for release.',
+  vehicle_records_incomplete: 'The vehicle records are incomplete.',
+  not_boarded: 'This learner has not been recorded as boarded.',
+  handover_uncertain_open:
+    'An uncertain handover is open and needs a named human resolution.',
+  handover_not_open: 'There is no open uncertain handover to resolve.',
+  actor_not_authorized: 'This action needs a different authorized person.',
+  route_not_published: 'The route has no published version.',
+};
+
+/** Typed refusal: the code is the discriminator, the text carries no detail. */
+export function refusalException(
+  reason: TransportRefusalReason,
+): HttpException {
+  const { status, code } = TRANSPORT_REFUSALS[reason];
+  const body = { code, message: REFUSAL_MESSAGES[reason] };
+  if (status === 403) return new ForbiddenException(body);
+  if (status === 404) return new NotFoundException(body);
+  return new ConflictException(body);
+}
+
+export const intentConflict = () =>
+  new ConflictException({
+    code: 'TRANSPORT.INTENT.CONFLICT',
+    message: 'This request id was already used for a different request.',
+  });
+
+/** The refusal reason an exception carries, or null for any other error. */
+export function refusalReason(error: unknown): TransportRefusalReason | null {
+  if (!(error instanceof HttpException)) return null;
+  const body = error.getResponse();
+  const code =
+    typeof body === 'object' && body !== null
+      ? (body as { code?: unknown }).code
+      : undefined;
+  const reasons = Object.keys(TRANSPORT_REFUSALS) as TransportRefusalReason[];
+  return (
+    reasons.find((reason) => TRANSPORT_REFUSALS[reason].code === code) ?? null
+  );
+}
+
+type CustodyOperation = 'board' | 'alight' | 'incident';
+const OUTAGE_CODES = /^(P1001|P1002|P1008|P1017|P2024|P2028)$/;
+
+/** Connection, pool and timeout failures: the write is NOT confirmed. */
+export function isInfrastructureOutage(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientInitializationError ||
+    (error instanceof Prisma.PrismaClientKnownRequestError &&
+      OUTAGE_CODES.test(error.code))
+  );
+}
+
+/**
+ * FR-008/FR-010: when a custody or incident write cannot be confirmed the
+ * answer is 503 with the manual-procedure code and text - never a success and
+ * never a custody state the application cannot confirm. Programming errors
+ * are not dressed up as outages.
+ */
+export async function guardOutage<T>(
+  operation: CustodyOperation,
+  work: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (!isInfrastructureOutage(error)) throw error;
+    const view = evaluateOutage({ serverReachable: false, operation });
+    throw new ServiceUnavailableException({
+      code: TRANSPORT_OUTAGE.code,
+      message: view.message as string,
+    });
+  }
+}
+
+export const isUniqueViolation = (error: unknown): boolean =>
+  error instanceof Prisma.PrismaClientKnownRequestError &&
+  error.code === 'P2002';
+
+// ------------------------------------------------------- audit and signals
+
+/** Redacted operational signal: a name and a reason, never an id or payload. */
+export function recordTransportSignal(signal: string, reason?: string): void {
+  logger.log(
+    JSON.stringify({
+      message: 'TRANSPORT_SIGNAL',
+      signal,
+      ...(reason && { reason }),
+    }),
+  );
+}
+
+/** Effect audit, written in the SAME transaction as the effect it records. */
+export async function auditTransport(
+  db: Db,
+  ctx: TransportContext,
+  action: string,
+  resource: { type: string; id?: string | null },
+  changes: Record<string, unknown> = {},
+): Promise<void> {
+  await db.audit_logs.create({
+    data: {
+      tenant_id: ctx.tenantId,
+      user_id: ctx.userId,
+      action,
+      resource_type: resource.type,
+      resource_id: resource.id ?? null,
+      changes: changes as Prisma.InputJsonValue,
+      status: 'success',
+    },
+  });
+}
+
+const DENIAL_SIGNALS: Partial<Record<TransportRefusalReason, string>> = {
+  capacity_exceeded: 'transport_assignment_capacity_conflict_total',
+  wrong_trip: 'transport_wrong_trip_total',
+  stale_authority: 'transport_stale_authority_refusal_total',
+};
+
+/**
+ * Denials are counted by operation and reason only: no learner, guardian,
+ * recipient, trip, stop or school identifier and no payload (CLAUDE.md rule 8).
+ */
+export async function recordDenial(
+  db: Db,
+  ctx: TransportContext,
+  operation: string,
+  reason: TransportRefusalReason,
+): Promise<void> {
+  recordTransportSignal(
+    DENIAL_SIGNALS[reason] ?? 'transport_refusal_total',
+    reason,
+  );
+  try {
+    await auditTransport(
+      db,
+      ctx,
+      `transport.${operation}.denied`,
+      { type: 'transport' },
+      { reason },
+    );
+  } catch {
+    // Auditing a refusal must never change the answer the caller receives.
+  }
+}
+
+/** Run `work`; if it refuses with a typed reason, count it (outside any tx). */
+export async function withDenialAudit<T>(
+  db: Db,
+  ctx: TransportContext,
+  operation: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    const reason = refusalReason(error);
+    if (reason) await recordDenial(db, ctx, operation, reason);
+    throw error;
+  }
+}
+
+// --------------------------------------------------------- scope and access
+
+const scopeCovers = (scope: ActorOrganizationScope, organizationId: string) =>
+  scope.tenantWide || scope.organizationIds.includes(organizationId);
+
+/** The tenant comes from the caller's profile, never from the client. */
+export async function resolveActorTenant(
+  prisma: Db,
+  userId: string,
+): Promise<string> {
+  const profile = await prisma.profiles.findUnique({
+    where: { id: userId },
+    select: { tenant_id: true },
+  });
+  if (!profile?.tenant_id) throw new NotFoundException('No tenant for user');
+  return profile.tenant_id;
+}
+
+const VEHICLE_SELECT = {
+  id: true,
+  organization_id: true,
+  capacity: true,
+  insurance_policy: true,
+  insurance_expiry: true,
+  last_service_date: true,
+  next_service_due: true,
+} satisfies Prisma.transport_vehiclesSelect;
+type VehicleScopeRow = Prisma.transport_vehiclesGetPayload<{
+  select: typeof VEHICLE_SELECT;
+}>;
+
+const TRIP_SELECT = {
+  id: true,
+  vehicle_id: true,
+  route_id: true,
+  route_version_id: true,
+  trip_date: true,
+} satisfies Prisma.transport_tripsSelect;
+type TripRow = Prisma.transport_tripsGetPayload<{ select: typeof TRIP_SELECT }>;
+
+export interface TripAccess {
+  trip: TripRow;
+  vehicle: VehicleScopeRow;
+  organizationId: string;
+  kind: 'officer' | 'driver';
+}
+
+async function loadTripAndVehicle(db: Db, tenantId: string, tripId: string) {
+  const trip = await db.transport_trips.findFirst({
+    where: { id: tripId, tenant_id: tenantId },
+    select: TRIP_SELECT,
+  });
+  const vehicle = trip
+    ? await db.transport_vehicles.findFirst({
+        where: { id: trip.vehicle_id, tenant_id: tenantId },
+        select: VEHICLE_SELECT,
+      })
+    : null;
+  if (!trip || !vehicle) throw new NotFoundException('Trip not found');
+  return { trip, vehicle };
+}
+
+/**
+ * Resolve the caller's access to ONE trip. A trip of another tenant or school,
+ * or a driver not assigned to its vehicle, is a 404 (the scanner never learns
+ * whether it exists). `kind` tells the callers whether the actor is an officer
+ * (school scope covers the vehicle's school) or the trip's own driver.
+ */
+export async function resolveTripAccess(
+  prisma: PrismaService,
+  ctx: TransportContext,
+  tripId: string,
+): Promise<TripAccess> {
+  const { trip, vehicle } = await loadTripAndVehicle(
+    prisma,
+    ctx.tenantId,
+    tripId,
+  );
+  const rows = await resolveActorRoleRows(prisma, ctx.tenantId, ctx.userId);
+  const officer = scopeFromRoleRowsForCapabilities(
+    rows,
+    TRANSPORT_OFFICER_ROLES,
+  );
+  const access = { trip, vehicle, organizationId: vehicle.organization_id };
+  if (scopeCovers(officer, vehicle.organization_id)) {
+    return { ...access, kind: 'officer' };
+  }
+  if (roleRowsAuthorizingCapabilities(rows, [UserRole.DRIVER]).length > 0) {
+    const { vehicleIds } = await assignedTransportIds(
+      prisma,
+      ctx.userId,
+      ctx.tenantId,
+    );
+    if (vehicleIds.includes(trip.vehicle_id))
+      return { ...access, kind: 'driver' };
+  }
+  throw new NotFoundException('Trip not found');
+}
+
+// --------------------------------------------------- policy and vehicle records
+
+export async function readTransportPolicy(db: Db, tenantId: string) {
+  const row = await db.tenant_settings.findFirst({
+    where: { tenant_id: tenantId, setting_category: TRANSPORT_POLICY_CATEGORY },
+    select: { settings: true },
+  });
+  const settings = row?.settings ?? null;
+  return {
+    evidence: parseEvidencePolicy(settings),
+    guardianPathEnabled:
+      (settings as { guardian_assignment_enabled?: unknown } | null)
+        ?.guardian_assignment_enabled === true,
+  };
+}
+
+const DAY_MS = 86_400_000;
+
+/** The vehicle's own insurance/service dates count as evidence (dates are valid through their day). */
+function legacyVehicleEvidence(
+  vehicle: VehicleScopeRow,
+): VehicleEvidenceItem[] {
+  const items: VehicleEvidenceItem[] = [];
+  const endOfDay = (date: Date | null) =>
+    date ? new Date(date.getTime() + DAY_MS) : null;
+  if (vehicle.insurance_policy) {
+    items.push({
+      kind: 'insurance',
+      expiresAt: endOfDay(vehicle.insurance_expiry),
+      reference: vehicle.insurance_policy,
+    });
+  }
+  if (vehicle.last_service_date) {
+    items.push({
+      kind: 'service',
+      expiresAt: endOfDay(vehicle.next_service_due),
+      reference: `serviced ${vehicle.last_service_date.toISOString().slice(0, 10)}`,
+    });
+  }
+  return items;
+}
+
+/** Evidence rows win; the vehicle's own fields fill kinds that have no row. */
+export async function loadVehicleEvidence(
+  db: Db,
+  tenantId: string,
+  vehicle: VehicleScopeRow,
+): Promise<VehicleEvidenceItem[]> {
+  const rows = await db.transport_vehicle_evidence.findMany({
+    where: {
+      tenant_id: tenantId,
+      organization_id: vehicle.organization_id,
+      vehicle_id: vehicle.id,
+    },
+    select: { kind: true, expires_at: true, reference: true },
+    take: 100,
+  });
+  const items = rows.map((row) => ({
+    kind: row.kind,
+    expiresAt: row.expires_at,
+    reference: row.reference,
+  }));
+  const present = new Set(items.map((item) => item.kind));
+  return [
+    ...items,
+    ...legacyVehicleEvidence(vehicle).filter((item) => !present.has(item.kind)),
+  ];
+}
+
+export async function vehicleRecordsFor(
+  db: Db,
+  tenantId: string,
+  vehicle: VehicleScopeRow,
+  now = new Date(),
+): Promise<VehicleRecordsVerdict> {
+  const [evidence, policy] = await Promise.all([
+    loadVehicleEvidence(db, tenantId, vehicle),
+    readTransportPolicy(db, tenantId),
+  ]);
+  return evaluateVehicleRecords({
+    capacity: vehicle.capacity,
+    evidence,
+    policy: policy.evidence,
+    now,
+  });
+}
+
+/** FR-013/FR-014: records status for one vehicle in the caller's school scope. */
+export async function getVehicleRecordsView(
+  prisma: PrismaService,
+  tenantId: string,
+  actorUserId: string,
+  vehicleId: string,
+) {
+  const scope = await resolveTransportOrganizationScope(
+    prisma,
+    tenantId,
+    actorUserId,
+    TRANSPORT_VEHICLE_DETAIL_ROLES,
+  );
+  const vehicle = await prisma.transport_vehicles.findFirst({
+    where: {
+      id: vehicleId,
+      tenant_id: tenantId,
+      ...transportOrganizationWhere(scope),
+    },
+    select: VEHICLE_SELECT,
+  });
+  if (!vehicle) throw new NotFoundException('Vehicle not found');
+  return {
+    vehicleId: vehicle.id,
+    ...(await vehicleRecordsFor(prisma, tenantId, vehicle)),
+  };
+}
+
+export interface VehicleEvidenceInput {
+  kind: string;
+  expires_at?: string | null;
+  reference: string;
+}
+
+/** Upsert by (tenant, vehicle, kind); the vehicle's school is the row's school. */
+export async function upsertVehicleEvidence(
+  db: Db,
+  ctx: TransportContext,
+  vehicle: { id: string; organization_id: string },
+  items: readonly VehicleEvidenceInput[],
+): Promise<void> {
+  for (const item of items) {
+    const expiresAt = item.expires_at ? new Date(item.expires_at) : null;
+    await db.transport_vehicle_evidence.upsert({
+      where: {
+        tenant_id_vehicle_id_kind: {
+          tenant_id: ctx.tenantId,
+          vehicle_id: vehicle.id,
+          kind: item.kind,
+        },
+      },
+      create: {
+        tenant_id: ctx.tenantId,
+        organization_id: vehicle.organization_id,
+        vehicle_id: vehicle.id,
+        kind: item.kind,
+        expires_at: expiresAt,
+        reference: item.reference,
+        recorded_by: ctx.userId,
+      },
+      update: {
+        expires_at: expiresAt,
+        reference: item.reference,
+        recorded_by: ctx.userId,
+        updated_at: new Date(),
+      },
+    });
+  }
+}
+
+/** Register a vehicle with its evidence in one transaction and report records. */
+export async function createVehicleWithEvidence(
+  prisma: PrismaService,
+  data: Prisma.transport_vehiclesUncheckedCreateInput & {
+    evidence?: VehicleEvidenceInput[];
+  },
+  actorUserId: string,
+) {
+  const { evidence = [], ...vehicleData } = data;
+  const ctx = { tenantId: vehicleData.tenant_id, userId: actorUserId };
+  return prisma.$transaction(async (tx) => {
+    const vehicle = await tx.transport_vehicles.create({
+      data: {
+        ...vehicleData,
+        // insurance_expiry is a date-only (@db.Date) column; coerce raw string.
+        insurance_expiry: vehicleData.insurance_expiry
+          ? new Date(vehicleData.insurance_expiry as string)
+          : undefined,
+      },
+    });
+    await upsertVehicleEvidence(tx, ctx, vehicle, evidence);
+    await auditTransport(
+      tx,
+      ctx,
+      'transport.vehicle.registered',
+      { type: 'transport_vehicle', id: vehicle.id },
+      { evidence: evidence.length },
+    );
+    return {
+      ...vehicle,
+      records: await vehicleRecordsFor(tx, ctx.tenantId, vehicle),
+    };
+  });
+}
+
+/** Update a vehicle (and any evidence sent with it) and report records. */
+export async function updateVehicleWithEvidence(
+  prisma: PrismaService,
+  ctx: TransportContext,
+  vehicle: { id: string; organization_id: string },
+  data: Prisma.transport_vehiclesUncheckedUpdateInput & {
+    evidence?: VehicleEvidenceInput[];
+  },
+) {
+  const { evidence = [], ...vehicleData } = data;
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.transport_vehicles.update({
+      where: { id: vehicle.id, tenant_id: ctx.tenantId },
+      data: {
+        ...vehicleData,
+        insurance_expiry: vehicleData.insurance_expiry
+          ? new Date(vehicleData.insurance_expiry as string)
+          : undefined,
+        updated_at: new Date(),
+      },
+    });
+    await upsertVehicleEvidence(tx, ctx, vehicle, evidence);
+    await auditTransport(
+      tx,
+      ctx,
+      'transport.vehicle.updated',
+      { type: 'transport_vehicle', id: vehicle.id },
+      { evidence: evidence.length },
+    );
+    return {
+      ...updated,
+      records: await vehicleRecordsFor(tx, ctx.tenantId, updated),
+    };
+  });
+}
+
+// ------------------------------------------------------------ trip assignment
+
+export interface AssignLearnerInput {
+  tenantId: string;
+  tripId: string;
+  studentId: string;
+  consentRef: string;
+  intentId: string;
+}
+
+/** Custody of the learner by THIS guardian: a link plus a current authority. */
+async function guardianCustodyVerified(
+  prisma: Db,
+  ctx: TransportContext,
+  organizationId: string,
+  studentId: string,
+): Promise<boolean> {
+  const guardian = await prisma.guardians.findFirst({
+    where: { tenant_id: ctx.tenantId, user_id: ctx.userId },
+    select: { id: true },
+  });
+  if (!guardian) return false;
+  const link = await prisma.student_guardians.findFirst({
+    where: {
+      tenant_id: ctx.tenantId,
+      student_id: studentId,
+      guardian_id: guardian.id,
+    },
+    select: { id: true },
+  });
+  if (!link) return false;
+  const now = new Date();
+  const authorities = await prisma.transport_handover_authorities.findMany({
+    where: {
+      tenant_id: ctx.tenantId,
+      organization_id: organizationId,
+      student_id: studentId,
+      recipient_ref: guardian.id,
+    },
+    take: 20,
+  });
+  return toAuthorities(authorities).some(
+    (authority) =>
+      authority.revokedAt === null &&
+      authority.validFrom <= now &&
+      (authority.validTo === null || authority.validTo > now),
+  );
+}
+
+/**
+ * FR-003/FR-004: eligibility, current custody and consent, vehicle records,
+ * capacity and school scope are decided in ONE serializable transaction with
+ * bounded retry, so competing assignments never exceed the vehicle capacity.
+ * A guardian reaches this only through verified custody + consent; the
+ * response names the one assignment and nothing about any other learner.
+ */
+export async function assignLearnerToTrip(
+  prisma: PrismaService,
+  input: AssignLearnerInput,
+  actorUserId: string,
+) {
+  const ctx = { tenantId: input.tenantId, userId: actorUserId };
+  const rows = await resolveActorRoleRows(prisma, ctx.tenantId, ctx.userId);
+  const officerRoles = roleRowsAuthorizingCapabilities(
+    rows,
+    TRANSPORT_OFFICER_ROLES,
+  );
+  const guardianRoles = roleRowsAuthorizingCapabilities(rows, [
+    UserRole.PARENT,
+  ]);
+  if (officerRoles.length === 0 && guardianRoles.length === 0) {
+    throw refusalException('actor_not_authorized');
+  }
+  const { trip, vehicle } = await loadTripAndVehicle(
+    prisma,
+    ctx.tenantId,
+    input.tripId,
+  );
+  const organizationId = vehicle.organization_id;
+  const isOfficer = scopeCovers(
+    scopeFromRoleRowsForCapabilities(rows, TRANSPORT_OFFICER_ROLES),
+    organizationId,
+  );
+  if (officerRoles.length > 0 && guardianRoles.length === 0 && !isOfficer) {
+    throw new NotFoundException('Trip not found');
+  }
+  const student = await prisma.students.findFirst({
+    where: {
+      id: input.studentId,
+      tenant_id: ctx.tenantId,
+      organization_id: organizationId,
+      deleted_at: null,
+    },
+    select: { id: true },
+  });
+  if (!student) throw new NotFoundException('Student not found');
+
+  const policy = await readTransportPolicy(prisma, ctx.tenantId);
+  const evidence = await loadVehicleEvidence(prisma, ctx.tenantId, vehicle);
+  const vehicleRecords = evaluateVehicleRecords({
+    capacity: vehicle.capacity,
+    evidence,
+    policy: policy.evidence,
+    now: new Date(),
+  });
+  const actor = isOfficer
+    ? ({ kind: 'officer' } as const)
+    : ({
+        kind: 'guardian',
+        pathEnabled: policy.guardianPathEnabled,
+        custodyVerified: await guardianCustodyVerified(
+          prisma,
+          ctx,
+          organizationId,
+          student.id,
+        ),
+      } as const);
+
+  const scope = {
+    tenant_id: ctx.tenantId,
+    organization_id: organizationId,
+    trip_id: trip.id,
+  };
+  const run = () =>
+    runSerializableTransportTransaction(
+      prisma,
+      async (tx) => {
+        const byLearner = await tx.transport_trip_assignments.findFirst({
+          where: { ...scope, student_id: student.id },
+        });
+        const byIntent = byLearner
+          ? null
+          : await tx.transport_trip_assignments.findFirst({
+              where: { tenant_id: ctx.tenantId, intent_id: input.intentId },
+            });
+        if (byIntent) throw intentConflict();
+        const seatsInUse = await tx.transport_trip_assignments.count({
+          where: { ...scope, status: 'assigned' },
+        });
+        const verdict = evaluateAssignment({
+          actor,
+          consentRef: input.consentRef,
+          routePublished: trip.route_version_id !== null,
+          alreadyAssigned: byLearner !== null,
+          vehicleRecords,
+          capacity: { capacity: vehicle.capacity, seatsInUse },
+        });
+        if (verdict.outcome === 'refused')
+          throw refusalException(verdict.reason);
+        if (verdict.outcome === 'already_assigned') {
+          const first = byLearner as NonNullable<typeof byLearner>;
+          return { assignment: projectAssignmentView(first), replayed: true };
+        }
+        const row = await tx.transport_trip_assignments.create({
+          data: {
+            ...scope,
+            student_id: student.id,
+            consent_ref: input.consentRef,
+            intent_id: input.intentId,
+            created_by: ctx.userId,
+          },
+        });
+        await auditTransport(
+          tx,
+          ctx,
+          'transport.assignment.created',
+          { type: 'transport_trip_assignment', id: row.id },
+          { trip_id: trip.id, student_id: student.id },
+        );
+        return { assignment: projectAssignmentView(row), replayed: false };
+      },
+      CONTENDED_SERIALIZABLE_ATTEMPTS,
+    );
+  try {
+    return await withDenialAudit(prisma, ctx, 'assignment', run);
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    // A concurrent writer with the same learner/intent won: return its row.
+    const winner = await prisma.transport_trip_assignments.findFirst({
+      where: { ...scope, student_id: student.id },
+    });
+    if (!winner) throw intentConflict();
+    return { assignment: projectAssignmentView(winner), replayed: true };
+  }
+}
+
+// -------------------------------------------------------------------- custody
+
+export interface BoardingInput {
+  event_id: string;
+  student_id: string;
+  captured_at: string;
+  location_present?: boolean;
+  stop_label?: string;
+}
+export interface AlightingInput extends BoardingInput {
+  outcome: 'confirmed' | 'uncertain';
+  recipient_ref?: string;
+  verification_ref?: string;
+  /** Accepted only to be ignored: a phone number never authorizes release. */
+  recipient_phone?: string;
+}
+export interface HandoverResolutionInput {
+  resolution_id: string;
+  reason: string;
+  verification_ref: string;
+  recipient_ref?: string;
+}
+
+const toAuthorities = (
+  rows: Pick<
+    transport_handover_authorities,
+    'recipient_ref' | 'valid_from' | 'valid_to' | 'revoked_at'
+  >[],
+): HandoverAuthority[] =>
+  rows.map((row) => ({
+    recipientRef: row.recipient_ref,
+    validFrom: row.valid_from,
+    validTo: row.valid_to,
+    revokedAt: row.revoked_at,
+  }));
+
+const eventView = (row: CustodyRow) => ({
+  id: row.id,
+  tripId: row.trip_id,
+  studentId: row.student_id,
+  kind: row.kind as CustodyEventKind,
+  capturedAt: row.captured_at,
+  ...(row.resolves_event_id && {
+    resolvesEventId: row.resolves_event_id,
+  }),
+});
+
+export async function runTransportOperation<T>(
+  prisma: PrismaService,
+  userId: string,
+  operation: CustodyOperation,
+  work: (ctx: TransportContext) => Promise<T>,
+): Promise<T> {
+  return guardOutage(operation, async () => {
+    const ctx = { tenantId: await resolveActorTenant(prisma, userId), userId };
+    return withDenialAudit(prisma, ctx, operation, () => work(ctx));
+  });
+}
+
+async function loadLearnerCustody(
+  db: Db,
+  ctx: TransportContext,
+  access: TripAccess,
+  studentId: string,
+) {
+  const base = {
+    tenant_id: ctx.tenantId,
+    organization_id: access.organizationId,
+  };
+  const [assignment, events, authorityRows] = await Promise.all([
+    db.transport_trip_assignments.findFirst({
+      where: {
+        ...base,
+        trip_id: access.trip.id,
+        student_id: studentId,
+        status: 'assigned',
+      },
+      select: { id: true },
+    }),
+    db.transport_custody_events.findMany({
+      where: { ...base, trip_id: access.trip.id, student_id: studentId },
+      orderBy: { captured_at: 'asc' },
+      take: 20,
+    }),
+    db.transport_handover_authorities.findMany({
+      where: { ...base, student_id: studentId },
+      take: 50,
+    }),
+  ]);
+  return {
+    events,
+    authorities: toAuthorities(authorityRows),
+    state: deriveCustodyState({
+      assigned: assignment !== null,
+      events: events.map((event) => ({ kind: event.kind as CustodyEventKind })),
+    }),
+  };
+}
+
+/** A prior event under this client id is the same intent; reuse elsewhere is a conflict. */
+async function findEventReplay(
+  db: Db,
+  ctx: TransportContext,
+  access: TripAccess,
+  eventId: string,
+  studentId: string,
+  kinds: readonly CustodyEventKind[],
+) {
+  const prior = await db.transport_custody_events.findFirst({
+    where: { tenant_id: ctx.tenantId, id: eventId },
+  });
+  if (!prior) return null;
+  const same =
+    prior.organization_id === access.organizationId &&
+    prior.trip_id === access.trip.id &&
+    prior.student_id === studentId &&
+    kinds.includes(prior.kind as CustodyEventKind);
+  if (!same) throw intentConflict();
+  return prior;
+}
+
+interface CustodyEventData {
+  id: string;
+  studentId: string;
+  kind: CustodyEventKind;
+  capturedAt: string;
+  locationPresent?: boolean;
+  stopLabel?: string;
+  recipientRef?: string | null;
+  verificationRef?: string | null;
+  resolvesEventId?: string | null;
+  reason?: string | null;
+}
+
+/** Append one custody event + its audit row; null when a concurrent twin won. */
+async function appendCustodyEvent(
+  prisma: PrismaService,
+  ctx: TransportContext,
+  access: TripAccess,
+  event: CustodyEventData,
+) {
+  const locationPresent = event.locationPresent === true;
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const row = await tx.transport_custody_events.create({
+        data: {
+          id: event.id,
+          tenant_id: ctx.tenantId,
+          organization_id: access.organizationId,
+          trip_id: access.trip.id,
+          student_id: event.studentId,
+          kind: event.kind,
+          recorded_by: ctx.userId,
+          recipient_ref: event.recipientRef ?? null,
+          verification_ref: event.verificationRef ?? null,
+          resolves_event_id: event.resolvesEventId ?? null,
+          reason: event.reason ?? null,
+          captured_at: new Date(event.capturedAt),
+          location_present: locationPresent,
+          stop_label: locationPresent ? (event.stopLabel ?? null) : null,
+        },
+      });
+      await auditTransport(
+        tx,
+        ctx,
+        `transport.custody.${event.kind}`,
+        { type: 'transport_custody_event', id: row.id },
+        { trip_id: access.trip.id, student_id: event.studentId },
+      );
+      return row;
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) return null;
+    throw error;
+  }
+}
+
+/** The handover record of a learner: the release, else its resolution, else the uncertain event. */
+const terminalEvent = (events: CustodyRow[]): CustodyRow =>
+  (['alighted', 'uncertain_resolved', 'uncertain'] as const)
+    .map((kind) => events.find((event) => event.kind === kind))
+    .find((event) => event !== undefined) as CustodyRow;
+
+const boardingView = (row: CustodyRow, duplicate: boolean) => ({
+  event: eventView(row),
+  duplicate,
+  physicalHeadcountRequired: true as const,
+  headcountPrompt: TRANSPORT_COPY.headcountPrompt,
+});
+
+const alightingView = (row: CustodyRow, duplicate: boolean) => ({
+  event: eventView(row),
+  state:
+    row.kind === 'uncertain' ? ('uncertain' as const) : ('alighted' as const),
+  duplicate,
+  message: row.kind === 'uncertain' ? TRANSPORT_COPY.handoverUnconfirmed : null,
+});
+
+/** FR-005/FR-006/FR-007: boarding is its own transition against the current trip. */
+export async function recordBoarding(
+  prisma: PrismaService,
+  userId: string,
+  tripId: string,
+  dto: BoardingInput,
+) {
+  return runTransportOperation(prisma, userId, 'board', async (ctx) => {
+    const access = await resolveTripAccess(prisma, ctx, tripId);
+    const replay = await findEventReplay(
+      prisma,
+      ctx,
+      access,
+      dto.event_id,
+      dto.student_id,
+      ['boarded'],
+    );
+    if (replay) return boardingView(replay, true);
+    const custody = await loadLearnerCustody(
+      prisma,
+      ctx,
+      access,
+      dto.student_id,
+    );
+    const verdict = reconcileBoardingCapture({
+      state: custody.state,
+      authorities: custody.authorities,
+      now: new Date(),
+    });
+    if (verdict.outcome === 'refused') throw refusalException(verdict.reason);
+    if (verdict.outcome === 'duplicate') {
+      recordTransportSignal('transport_board_duplicate_total');
+      const recorded = custody.events.find((event) => event.kind === 'boarded');
+      return boardingView(recorded as CustodyRow, true);
+    }
+    const row = await appendCustodyEvent(prisma, ctx, access, {
+      id: dto.event_id,
+      studentId: dto.student_id,
+      kind: 'boarded',
+      capturedAt: dto.captured_at,
+      locationPresent: dto.location_present,
+      stopLabel: dto.stop_label,
+    });
+    if (row) return boardingView(row, false);
+    const winner = await prisma.transport_custody_events.findFirst({
+      where: {
+        tenant_id: ctx.tenantId,
+        trip_id: access.trip.id,
+        student_id: dto.student_id,
+        kind: 'boarded',
+      },
+    });
+    return boardingView(winner as CustodyRow, true);
+  });
+}
+
+/** FR-001/FR-002: release needs a verified recipient on a current authority. */
+export async function recordAlighting(
+  prisma: PrismaService,
+  userId: string,
+  tripId: string,
+  dto: AlightingInput,
+) {
+  return runTransportOperation(prisma, userId, 'alight', async (ctx) => {
+    const access = await resolveTripAccess(prisma, ctx, tripId);
+    const replay = await findEventReplay(
+      prisma,
+      ctx,
+      access,
+      dto.event_id,
+      dto.student_id,
+      ['alighted', 'uncertain'],
+    );
+    if (replay) return alightingView(replay, true);
+    const custody = await loadLearnerCustody(
+      prisma,
+      ctx,
+      access,
+      dto.student_id,
+    );
+    const verdict = evaluateAlighting({
+      state: custody.state,
+      outcome: dto.outcome,
+      recipient: {
+        ref: dto.recipient_ref ?? null,
+        verificationRef: dto.verification_ref ?? null,
+        phoneNumber: dto.recipient_phone ?? null,
+      },
+      authorities: custody.authorities,
+      now: new Date(),
+    });
+    if (verdict.outcome === 'refused') throw refusalException(verdict.reason);
+    if (verdict.outcome === 'duplicate') {
+      return alightingView(terminalEvent(custody.events), true);
+    }
+    const kind = verdict.outcome === 'uncertain' ? 'uncertain' : 'alighted';
+    const row = await appendCustodyEvent(prisma, ctx, access, {
+      id: dto.event_id,
+      studentId: dto.student_id,
+      kind,
+      capturedAt: dto.captured_at,
+      locationPresent: dto.location_present,
+      stopLabel: dto.stop_label,
+      recipientRef: dto.recipient_ref,
+      verificationRef: dto.verification_ref,
+    });
+    if (row) return alightingView(row, false);
+    const winner = await prisma.transport_custody_events.findFirst({
+      where: {
+        tenant_id: ctx.tenantId,
+        trip_id: access.trip.id,
+        student_id: dto.student_id,
+        kind: { in: ['alighted', 'uncertain'] },
+      },
+    });
+    return alightingView(winner as CustodyRow, true);
+  });
+}
+
+/**
+ * FR-002 / O-38-6: an uncertain handover is cleared only by a named officer
+ * other than its recorder, by APPENDING a resolution event with a reason and
+ * the verification reference. The uncertain event is never edited or deleted.
+ */
+export async function resolveHandover(
+  prisma: PrismaService,
+  userId: string,
+  tripId: string,
+  eventId: string,
+  dto: HandoverResolutionInput,
+) {
+  return runTransportOperation(prisma, userId, 'alight', async (ctx) => {
+    const access = await resolveTripAccess(prisma, ctx, tripId);
+    const base = {
+      tenant_id: ctx.tenantId,
+      organization_id: access.organizationId,
+      trip_id: access.trip.id,
+    };
+    const uncertain = await prisma.transport_custody_events.findFirst({
+      where: { ...base, id: eventId, kind: 'uncertain' },
+    });
+    if (!uncertain) throw new NotFoundException('Handover event not found');
+    const replay = await findEventReplay(
+      prisma,
+      ctx,
+      access,
+      dto.resolution_id,
+      uncertain.student_id,
+      ['uncertain_resolved'],
+    );
+    if (replay) return resolutionView(replay, true);
+    const resolved = await prisma.transport_custody_events.findFirst({
+      where: {
+        ...base,
+        resolves_event_id: eventId,
+        kind: 'uncertain_resolved',
+      },
+    });
+    const custody = await loadLearnerCustody(
+      prisma,
+      ctx,
+      access,
+      uncertain.student_id,
+    );
+    const verdict = evaluateHandoverResolution({
+      state: custody.state,
+      actorUserId: ctx.userId,
+      recordedBy: uncertain.recorded_by,
+      actorIsOfficer: access.kind === 'officer',
+      reason: dto.reason ?? null,
+      verificationRef: dto.verification_ref ?? null,
+      alreadyResolved: resolved !== null,
+    });
+    if (verdict.outcome === 'refused') throw refusalException(verdict.reason);
+    if (verdict.outcome === 'duplicate')
+      return resolutionView(resolved as CustodyRow, true);
+    const row = await appendCustodyEvent(prisma, ctx, access, {
+      id: dto.resolution_id,
+      studentId: uncertain.student_id,
+      kind: 'uncertain_resolved',
+      capturedAt: new Date().toISOString(),
+      recipientRef: dto.recipient_ref,
+      verificationRef: dto.verification_ref,
+      resolvesEventId: eventId,
+      reason: dto.reason,
+    });
+    if (row) return resolutionView(row, false);
+    const winner = await prisma.transport_custody_events.findFirst({
+      where: {
+        ...base,
+        resolves_event_id: eventId,
+        kind: 'uncertain_resolved',
+      },
+    });
+    return resolutionView(winner as CustodyRow, true);
+  });
+}
+
+const resolutionView = (row: CustodyRow, duplicate: boolean) => ({
+  event: eventView(row),
+  state: 'alighted' as const,
+  duplicate,
+});
+
+/** US-38.4/5: the operator's minimum manifest; counts, never "all aboard". */
+export async function getManifest(
+  prisma: PrismaService,
+  userId: string,
+  tripId: string,
+) {
+  const ctx = { tenantId: await resolveActorTenant(prisma, userId), userId };
+  const access = await resolveTripAccess(prisma, ctx, tripId);
+  const base = {
+    tenant_id: ctx.tenantId,
+    organization_id: access.organizationId,
+  };
+  const assigned = await prisma.transport_trip_assignments.findMany({
+    where: { ...base, trip_id: access.trip.id, status: 'assigned' },
+    select: { student_id: true },
+    orderBy: { created_at: 'asc' },
+    take: 200,
+  });
+  const [students, events] = await Promise.all([
+    prisma.students.findMany({
+      where: {
+        id: { in: assigned.map((row) => row.student_id) },
+        ...base,
+        deleted_at: null,
+      },
+      select: STUDENT_IDENTITY_SELECT,
+      take: 200,
+    }),
+    prisma.transport_custody_events.findMany({
+      where: { ...base, trip_id: access.trip.id },
+      select: { student_id: true, kind: true },
+      take: 1000,
+    }),
+  ]);
+  const learners = students.map((student) => ({
+    studentId: student.id,
+    name:
+      student.profiles?.full_name ??
+      `${student.first_name} ${student.last_name}`,
+    admissionNumber: student.admission_number,
+    state: deriveCustodyState({
+      assigned: true,
+      events: events
+        .filter((event) => event.student_id === student.id)
+        .map((event) => ({ kind: event.kind as CustodyEventKind })),
+    }),
+  }));
+  const count = (state: string) =>
+    learners.filter((learner) => learner.state === state).length;
+  const counts = {
+    total: learners.length,
+    assigned: count('assigned'),
+    boarded: count('boarded'),
+    alighted: count('alighted'),
+    uncertain: count('uncertain'),
+  };
+  await auditTransport(
+    prisma,
+    ctx,
+    'transport.manifest.read',
+    { type: 'transport_trip', id: access.trip.id },
+    { learners: counts.total },
+  );
+  return {
+    tripId: access.trip.id,
+    tripDate: access.trip.trip_date,
+    learners,
+    counts,
+    progressText: formatRecordedProgress(
+      counts.total - counts.assigned,
+      counts.total,
+    ),
+    physicalHeadcountRequired: true as const,
+    headcountPrompt: TRANSPORT_COPY.headcountPrompt,
+    overCapacity: counts.total > access.vehicle.capacity,
+  };
+}
+
+/** The trips service inherits the custody operations to stay under its line cap. */
+export abstract class TransportCustodyOperations {
+  protected constructor(protected readonly prisma: PrismaService) {}
+
+  recordBoarding(userId: string, tripId: string, dto: BoardingInput) {
+    return recordBoarding(this.prisma, userId, tripId, dto);
+  }
+
+  recordAlighting(userId: string, tripId: string, dto: AlightingInput) {
+    return recordAlighting(this.prisma, userId, tripId, dto);
+  }
+
+  resolveHandover(
+    userId: string,
+    tripId: string,
+    eventId: string,
+    dto: HandoverResolutionInput,
+  ) {
+    return resolveHandover(this.prisma, userId, tripId, eventId, dto);
+  }
+
+  getManifest(userId: string, tripId: string) {
+    return getManifest(this.prisma, userId, tripId);
+  }
+}
+
+// --------------------------------------------------------------- route versions
+
+const clock = (time: Date | null): string | null =>
+  time ? time.toISOString().slice(11, 16) : null;
+
+function toStopInputs(rows: route_stops[]): RouteStopInput[] {
+  return rows.map((row) => ({
+    order: row.stop_order,
+    label: row.stop_name,
+    pickupTime: clock(row.pickup_time),
+    dropoffTime: clock(row.dropoff_time),
+    locationDescription: row.location_description,
+  }));
+}
+
+const STOP_ROWS = (tenantId: string, routeId: string) =>
+  ({
+    where: { route_id: routeId, transport_routes: { tenant_id: tenantId } },
+    orderBy: { stop_order: 'asc' },
+    take: 100,
+  }) satisfies Prisma.route_stopsFindManyArgs;
+
+async function loadOfficerRoute(
+  prisma: PrismaService,
+  tenantId: string,
+  actorUserId: string,
+  routeId: string,
+) {
+  const scope = await resolveTransportOrganizationScope(
+    prisma,
+    tenantId,
+    actorUserId,
+    TRANSPORT_OFFICER_ROLES,
+  );
+  const route = await prisma.transport_routes.findFirst({
+    where: {
+      id: routeId,
+      tenant_id: tenantId,
+      ...transportOrganizationWhere(scope),
+    },
+    select: { id: true, organization_id: true },
+  });
+  if (!route) throw new NotFoundException('Route not found');
+  return route;
+}
+
+const versionView = (row: transport_route_versions, replayed: boolean) => ({
+  ...projectPublishedRoute({
+    routeId: row.route_id,
+    version: row.version,
+    publishedAt: row.published_at,
+    stops: row.stops as unknown as RouteStopInput[],
+  }),
+  replayed,
+});
+
+/**
+ * FR-011/FR-012: publishing snapshots the route's stops and times (nothing
+ * else) as the next immutable version. Trips already scheduled keep the
+ * version they reference; a replay returns the first result.
+ */
+export async function publishRouteVersion(
+  prisma: PrismaService,
+  tenantId: string,
+  actorUserId: string,
+  routeId: string,
+  intentId: string,
+) {
+  const route = await loadOfficerRoute(prisma, tenantId, actorUserId, routeId);
+  const ctx = { tenantId, userId: actorUserId };
+  try {
+    return await runSerializableTransportTransaction(
+      prisma,
+      async (tx) => {
+        await tx.$queryRaw(
+          Prisma.sql`SELECT id FROM public.transport_routes WHERE id = ${routeId}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`,
+        );
+        const replay = await tx.transport_route_versions.findFirst({
+          where: { tenant_id: tenantId, intent_id: intentId },
+        });
+        if (replay) {
+          if (replay.route_id !== routeId) throw intentConflict();
+          return versionView(replay, true);
+        }
+        const stopRows = await tx.route_stops.findMany(
+          STOP_ROWS(tenantId, routeId),
+        );
+        if (stopRows.length === 0) {
+          throw new BadRequestException('Route has no stops to publish');
+        }
+        const latest = await tx.transport_route_versions.findFirst({
+          where: { tenant_id: tenantId, route_id: routeId },
+          orderBy: { version: 'desc' },
+          select: { version: true },
+        });
+        const version = nextRouteVersion(latest ? [latest.version] : []);
+        const { stops } = projectPublishedRoute({
+          routeId,
+          version,
+          publishedAt: new Date(),
+          stops: toStopInputs(stopRows),
+        });
+        const row = await tx.transport_route_versions.create({
+          data: {
+            tenant_id: tenantId,
+            organization_id: route.organization_id,
+            route_id: routeId,
+            version,
+            stops: stops as unknown as Prisma.InputJsonValue,
+            published_by: actorUserId,
+            intent_id: intentId,
+          },
+        });
+        await auditTransport(
+          tx,
+          ctx,
+          'transport.route.published',
+          { type: 'transport_route_version', id: row.id },
+          { route_id: routeId, version },
+        );
+        return versionView(row, false);
+      },
+      CONTENDED_SERIALIZABLE_ATTEMPTS,
+    );
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    const winner = await prisma.transport_route_versions.findFirst({
+      where: { tenant_id: tenantId, intent_id: intentId },
+    });
+    if (!winner || winner.route_id !== routeId) throw intentConflict();
+    return versionView(winner, true);
+  }
+}
+
+export interface RouteVersionQuery {
+  limit?: number;
+  before_version?: number;
+}
+
+/** Version history (newest first) plus the minimum draft projection. */
+export async function listRouteVersions(
+  prisma: PrismaService,
+  tenantId: string,
+  actorUserId: string,
+  routeId: string,
+  query: RouteVersionQuery = {},
+) {
+  const route = await loadOfficerRoute(prisma, tenantId, actorUserId, routeId);
+  const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
+  const [rows, draftRows] = await Promise.all([
+    prisma.transport_route_versions.findMany({
+      where: {
+        tenant_id: tenantId,
+        organization_id: route.organization_id,
+        route_id: routeId,
+        ...(query.before_version && { version: { lt: query.before_version } }),
+      },
+      orderBy: { version: 'desc' },
+      take: limit + 1,
+    }),
+    prisma.route_stops.findMany(STOP_ROWS(tenantId, routeId)),
+  ]);
+  const page = rows.slice(0, limit);
+  return {
+    data: page.map((row) => versionView(row, false)),
+    meta: {
+      limit,
+      nextBeforeVersion:
+        rows.length > limit ? page[page.length - 1].version : null,
+    },
+    draft: projectDraftRoute({ routeId, stops: toStopInputs(draftRows) }),
+  };
+}
+
+/** Latest published version of a route, or null while it is only a draft. */
+export function latestPublishedVersion(
+  db: Db,
+  tenantId: string,
+  routeId: string,
+) {
+  return db.transport_route_versions.findFirst({
+    where: { tenant_id: tenantId, route_id: routeId },
+    orderBy: { version: 'desc' },
+    select: { id: true, version: true },
+  });
+}
+
+// ------------------------------------------------------------------ incidents
+
+export interface IncidentInput {
+  id: string;
+  trip_id: string;
+  kind: string;
+  captured_at: string;
+  summary?: string;
+  student_id?: string;
+  location_present?: boolean;
+  stop_label?: string;
+}
+export interface EscalationInput {
+  intent_id: string;
+  authority_class: string;
+  reason: string;
+}
+
+/** The report as stored: a report, never a finding; no text in the projection. */
+const incidentView = (row: transport_incidents) => {
+  const report = classifyIncident({
+    kind: row.kind,
+    locationPresent: row.location_present,
+    stopLabel: row.stop_label,
+    studentId: null,
+    summary: null,
+  });
+  return {
+    id: row.id,
+    tripId: row.trip_id,
+    kind: report.kind,
+    recordKind: report.recordKind,
+    isFinding: report.isFinding,
+    safetyStatus: report.safetyStatus,
+    outboundContact: report.outboundContact,
+    escalationState: row.escalation_state,
+    location: report.location,
+    capturedAt: row.captured_at,
+  };
+};
+
+/**
+ * FR-009/FR-010: store a REPORT with minimum location and child data. It is
+ * not a finding or a confirmed safety status, and recording it never contacts
+ * police or any external party. A replay returns the stored report.
+ */
+export function recordIncident(
+  prisma: PrismaService,
+  userId: string,
+  dto: IncidentInput,
+) {
+  return runTransportOperation(prisma, userId, 'incident', async (ctx) => {
+    const access = await resolveTripAccess(prisma, ctx, dto.trip_id);
+    const scope = {
+      tenant_id: ctx.tenantId,
+      organization_id: access.organizationId,
+    };
+    const prior = await prisma.transport_incidents.findFirst({
+      where: { tenant_id: ctx.tenantId, id: dto.id },
+    });
+    if (prior) {
+      if (
+        prior.trip_id !== access.trip.id ||
+        prior.organization_id !== access.organizationId
+      ) {
+        throw intentConflict();
+      }
+      return { incident: incidentView(prior), duplicate: true };
+    }
+    if (dto.student_id) {
+      const learner = await prisma.students.findFirst({
+        where: { id: dto.student_id, ...scope, deleted_at: null },
+        select: { id: true },
+      });
+      if (!learner) throw new NotFoundException('Student not found');
+    }
+    const report = classifyIncident({
+      kind: dto.kind,
+      locationPresent: dto.location_present === true,
+      stopLabel: dto.stop_label ?? null,
+      studentId: dto.student_id ?? null,
+      summary: dto.summary ?? null,
+    });
+    try {
+      const row = await prisma.$transaction(async (tx) => {
+        const created = await tx.transport_incidents.create({
+          data: {
+            id: dto.id,
+            ...scope,
+            trip_id: access.trip.id,
+            student_id: report.studentId,
+            kind: report.kind,
+            summary: report.summary,
+            location_present: report.location.present,
+            stop_label: report.location.label,
+            escalation_state: report.escalationState,
+            recorded_by: ctx.userId,
+            captured_at: new Date(dto.captured_at),
+          },
+        });
+        await auditTransport(
+          tx,
+          ctx,
+          'transport.incident.recorded',
+          { type: 'transport_incident', id: created.id },
+          { trip_id: access.trip.id },
+        );
+        return created;
+      });
+      return { incident: incidentView(row), duplicate: false };
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      const winner = await prisma.transport_incidents.findFirst({
+        where: { tenant_id: ctx.tenantId, id: dto.id },
+      });
+      return {
+        incident: incidentView(winner as transport_incidents),
+        duplicate: true,
+      };
+    }
+  });
+}
+
+const INCIDENT_LIST_SELECT = {
+  id: true,
+  trip_id: true,
+  kind: true,
+  escalation_state: true,
+  location_present: true,
+  stop_label: true,
+  captured_at: true,
+} satisfies Prisma.transport_incidentsSelect;
+
+const encodeCursor = (row: { id: string; captured_at: Date }) =>
+  Buffer.from(
+    JSON.stringify({ c: row.captured_at.toISOString(), i: row.id }),
+  ).toString('base64url');
+
+function decodeCursor(raw?: string): { capturedAt: Date; id: string } | null {
+  if (!raw) return null;
+  try {
+    const value: unknown = JSON.parse(
+      Buffer.from(raw, 'base64url').toString('utf8'),
+    );
+    const { c, i } = value as { c?: unknown; i?: unknown };
+    const capturedAt = new Date(typeof c === 'string' ? c : Number.NaN);
+    return typeof i === 'string' && !Number.isNaN(capturedAt.getTime())
+      ? { capturedAt, id: i }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Minimum fields, no incident text; officers by school, drivers by their own reports. */
+export async function listIncidents(
+  prisma: PrismaService,
+  userId: string,
+  query: { limit?: number; after?: string } = {},
+) {
+  const tenantId = await resolveActorTenant(prisma, userId);
+  const roles = await resolveActorRoleRows(prisma, tenantId, userId);
+  const officer = scopeFromRoleRowsForCapabilities(
+    roles,
+    TRANSPORT_OFFICER_ROLES,
+  );
+  const isOfficer = officer.tenantWide || officer.organizationIds.length > 0;
+  const isDriver =
+    roleRowsAuthorizingCapabilities(roles, [UserRole.DRIVER]).length > 0;
+  const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
+  if (!isOfficer && !isDriver)
+    return { data: [], meta: { limit, nextCursor: null } };
+  const cursor = decodeCursor(query.after);
+  const rows = await prisma.transport_incidents.findMany({
+    where: {
+      tenant_id: tenantId,
+      ...(isOfficer
+        ? transportOrganizationWhere(officer)
+        : { recorded_by: userId }),
+      ...(cursor && {
+        OR: [
+          { captured_at: { lt: cursor.capturedAt } },
+          { captured_at: cursor.capturedAt, id: { lt: cursor.id } },
+        ],
+      }),
+    },
+    select: INCIDENT_LIST_SELECT,
+    orderBy: [{ captured_at: 'desc' }, { id: 'desc' }],
+    take: limit + 1,
+  });
+  const page = rows.slice(0, limit);
+  return {
+    data: page.map((row) => ({
+      id: row.id,
+      tripId: row.trip_id,
+      kind: row.kind,
+      escalationState: row.escalation_state,
+      location: { present: row.location_present, label: row.stop_label },
+      capturedAt: row.captured_at,
+    })),
+    meta: {
+      limit,
+      nextCursor:
+        rows.length > limit ? encodeCursor(page[page.length - 1]) : null,
+    },
+  };
+}
+
+/**
+ * A named officer other than the recorder escalates, as a separate human act:
+ * who, to which authority class, when and why are appended; the incident only
+ * moves none -> escalated. The server makes no outbound call.
+ */
+export function escalateIncident(
+  prisma: PrismaService,
+  userId: string,
+  incidentId: string,
+  dto: EscalationInput,
+) {
+  return runTransportOperation(prisma, userId, 'incident', async (ctx) => {
+    const incident = await prisma.transport_incidents.findFirst({
+      where: { id: incidentId, tenant_id: ctx.tenantId },
+    });
+    if (!incident) throw new NotFoundException('Incident not found');
+    const access = await resolveTripAccess(prisma, ctx, incident.trip_id);
+    const scope = {
+      tenant_id: ctx.tenantId,
+      organization_id: access.organizationId,
+    };
+    const byIntent = await prisma.transport_incident_escalations.findFirst({
+      where: { tenant_id: ctx.tenantId, intent_id: dto.intent_id },
+    });
+    if (byIntent && byIntent.incident_id !== incident.id)
+      throw intentConflict();
+    const first =
+      byIntent ??
+      (await prisma.transport_incident_escalations.findFirst({
+        where: { tenant_id: ctx.tenantId, incident_id: incident.id },
+        orderBy: { escalated_at: 'asc' },
+      }));
+    const verdict = evaluateIncidentEscalation({
+      actorUserId: ctx.userId,
+      recordedBy: incident.recorded_by,
+      actorIsOfficer: access.kind === 'officer',
+      alreadyEscalated: first !== null,
+    });
+    if (verdict.outcome === 'refused') throw refusalException(verdict.reason);
+    const view = (row: transport_incident_escalations, duplicate: boolean) => ({
+      escalation: {
+        id: row.id,
+        incidentId: row.incident_id,
+        authorityClass: row.authority_class,
+        escalatedAt: row.escalated_at,
+      },
+      incident: { id: incident.id, escalationState: 'escalated' as const },
+      outboundContact: verdict.outboundContact,
+      duplicate,
+    });
+    if (verdict.outcome === 'duplicate')
+      return view(first as transport_incident_escalations, true);
+    try {
+      const row = await prisma.$transaction(async (tx) => {
+        const created = await tx.transport_incident_escalations.create({
+          data: {
+            ...scope,
+            incident_id: incident.id,
+            escalated_by: ctx.userId,
+            authority_class: dto.authority_class,
+            reason: dto.reason,
+            intent_id: dto.intent_id,
+          },
+        });
+        await tx.transport_incidents.updateMany({
+          where: { id: incident.id, ...scope, escalation_state: 'none' },
+          data: { escalation_state: 'escalated' },
+        });
+        await auditTransport(
+          tx,
+          ctx,
+          'transport.incident.escalated',
+          { type: 'transport_incident', id: incident.id },
+          { authority_class: dto.authority_class },
+        );
+        return created;
+      });
+      return view(row, false);
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      const winner = await prisma.transport_incident_escalations.findFirst({
+        where: { tenant_id: ctx.tenantId, intent_id: dto.intent_id },
+      });
+      return view(winner as transport_incident_escalations, true);
+    }
+  });
+}

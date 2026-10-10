@@ -1,0 +1,554 @@
+import http from 'node:http';
+import https from 'node:https';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { TransportIncidentsService } from './transport-incidents.service';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  TRANSPORT_COPY,
+  findForbiddenFields,
+} from '../common/graph-transport-policy-helper';
+
+const uid = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const TENANT = 'tenant-1';
+const ORG = 'org-1';
+const TRIP = uid(100);
+type Row = Record<string, any>;
+const matches = (row: Row, where: Row = {}) =>
+  Object.entries(where).every(([key, value]) =>
+    value === undefined || typeof value === 'object'
+      ? true
+      : row[key] === value,
+  );
+
+/** Prisma double: stateful incidents and escalations, scripted rest. */
+function makeDb() {
+  const incidents: Row[] = [];
+  const escalations: Row[] = [];
+  const roles: Record<string, Row[]> = {
+    'u-driver': [{ role: 'driver', organization_id: null }],
+    'u-officer': [{ role: 'transport_officer', organization_id: ORG }],
+    'u-officer-2': [{ role: 'transport_officer', organization_id: ORG }],
+  };
+  const db: any = {
+    incidents,
+    escalations,
+    $transaction: jest.fn(async (work: (tx: unknown) => unknown) => work(db)),
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
+    },
+    user_roles: {
+      findMany: jest.fn(async ({ where }: Row) => roles[where.user_id] ?? []),
+    },
+    driver_vehicle_assignments: {
+      findMany: jest.fn(async () => [
+        {
+          id: 'dva-1',
+          vehicle_id: 'veh-1',
+          route_id: null,
+          created_at: new Date(),
+        },
+      ]),
+    },
+    transport_trips: {
+      findFirst: jest.fn(async ({ where }: Row) =>
+        where.id === TRIP && where.tenant_id === TENANT
+          ? { id: TRIP, tenant_id: TENANT, vehicle_id: 'veh-1' }
+          : null,
+      ),
+    },
+    transport_vehicles: {
+      findFirst: jest.fn(async ({ where }: Row) =>
+        where.id === 'veh-1' && where.tenant_id === TENANT
+          ? { id: 'veh-1', organization_id: ORG, capacity: 30 }
+          : null,
+      ),
+    },
+    transport_incidents: {
+      findFirst: jest.fn(
+        async ({ where }: Row) =>
+          incidents.find((i) => matches(i, where)) ?? null,
+      ),
+      findMany: jest.fn(async () => incidents),
+      create: jest.fn(async ({ data }: Row) => {
+        const row = { synced_at: new Date(), ...data };
+        incidents.push(row);
+        return row;
+      }),
+      updateMany: jest.fn(async ({ where, data }: Row) => {
+        const hit = incidents.filter((i) => matches(i, where));
+        hit.forEach((i) => Object.assign(i, data));
+        return { count: hit.length };
+      }),
+      update: jest.fn(),
+      delete: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    transport_incident_escalations: {
+      findFirst: jest.fn(
+        async ({ where }: Row) =>
+          escalations.find((e) => matches(e, where)) ?? null,
+      ),
+      create: jest.fn(async ({ data }: Row) => {
+        const row = {
+          id: `esc-${escalations.length + 1}`,
+          escalated_at: new Date(),
+          ...data,
+        };
+        escalations.push(row);
+        return row;
+      }),
+    },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+  };
+  return db;
+}
+const serviceFor = (db: unknown) =>
+  new TransportIncidentsService(db as PrismaService);
+const at = '2026-10-12T07:05:00.000Z';
+
+describe('BPA-TRANSPORT D3', () => {
+  it('BP-TRANSPORT-INCIDENT-AC-001: report is not a finding; no automatic police contact; outage keeps physical process', async () => {
+    // Tripwire: nothing in this flow may reach out to any external party.
+    const outbound = [
+      jest
+        .spyOn(globalThis, 'fetch')
+        .mockRejectedValue(new Error('outbound call')),
+      jest.spyOn(http, 'request').mockImplementation(() => {
+        throw new Error('outbound call');
+      }),
+      jest.spyOn(https, 'request').mockImplementation(() => {
+        throw new Error('outbound call');
+      }),
+    ];
+    try {
+      const db = makeDb();
+      const service = serviceFor(db);
+      const report = (extra: Row = {}, user = 'u-driver') =>
+        service.record(user, {
+          id: uid(1),
+          trip_id: TRIP,
+          kind: 'breakdown',
+          summary: 'Engine stopped near the main gate',
+          captured_at: at,
+          location_present: true,
+          stop_label: 'Main gate',
+          ...extra,
+        } as any);
+
+      // Recorded as a REPORT: not a finding, not a confirmed safety status.
+      const first = await report();
+      expect(first.duplicate).toBe(false);
+      expect(first.incident).toMatchObject({
+        id: uid(1),
+        tripId: TRIP,
+        kind: 'breakdown',
+        recordKind: 'report',
+        isFinding: false,
+        safetyStatus: 'unconfirmed',
+        escalationState: 'none',
+        outboundContact: 'never',
+        location: { present: true, label: 'Main gate' },
+      });
+      const stored = db.transport_incidents.create.mock.calls[0][0].data;
+      expect(stored).toMatchObject({
+        id: uid(1),
+        tenant_id: TENANT,
+        organization_id: ORG,
+        trip_id: TRIP,
+        kind: 'breakdown',
+        escalation_state: 'none',
+        recorded_by: 'u-driver',
+        location_present: true,
+        stop_label: 'Main gate',
+      });
+      expect(Object.keys(stored).sort()).toEqual(
+        [
+          'captured_at',
+          'escalation_state',
+          'id',
+          'kind',
+          'location_present',
+          'organization_id',
+          'recorded_by',
+          'stop_label',
+          'student_id',
+          'summary',
+          'tenant_id',
+          'trip_id',
+        ].sort(),
+      );
+      expect(findForbiddenFields(stored)).toEqual([]);
+
+      // Replay (lost response) returns the stored report, creates nothing.
+      const replay = await report();
+      expect(replay).toMatchObject({
+        duplicate: true,
+        incident: { id: uid(1) },
+      });
+      expect(db.transport_incidents.create).toHaveBeenCalledTimes(1);
+
+      // No location permission: stored with location_present = false, no label.
+      await report({
+        id: uid(2),
+        location_present: false,
+        stop_label: 'Main gate',
+      });
+      expect(db.transport_incidents.create.mock.calls[1][0].data).toMatchObject(
+        {
+          location_present: false,
+          stop_label: null,
+        },
+      );
+
+      // Escalation is a separate human act by someone other than the recorder.
+      const driverTries: any = await service
+        .escalate('u-driver', uid(1), {
+          intent_id: uid(50),
+          authority_class: 'emergency_services',
+          reason: 'Child unwell',
+        })
+        .catch((e) => e);
+      expect(driverTries).toBeInstanceOf(ForbiddenException);
+      expect(driverTries.getResponse()).toMatchObject({
+        code: 'TRANSPORT.ACTOR.NOT_AUTHORIZED',
+      });
+      await report({ id: uid(3) }, 'u-officer');
+      const alone: any = await service
+        .escalate('u-officer', uid(3), {
+          intent_id: uid(51),
+          authority_class: 'school_leadership',
+          reason: 'Own report',
+        })
+        .catch((e) => e);
+      expect(alone).toBeInstanceOf(ForbiddenException);
+      expect(db.escalations).toHaveLength(0);
+
+      const escalated = await service.escalate('u-officer-2', uid(1), {
+        intent_id: uid(52),
+        authority_class: 'emergency_services',
+        reason: 'Breakdown beside a busy road',
+      });
+      expect(escalated).toMatchObject({
+        duplicate: false,
+        outboundContact: 'never',
+        escalation: {
+          incidentId: uid(1),
+          authorityClass: 'emergency_services',
+        },
+        incident: { id: uid(1), escalationState: 'escalated' },
+      });
+      expect(
+        db.transport_incident_escalations.create.mock.calls[0][0].data,
+      ).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: ORG,
+        incident_id: uid(1),
+        escalated_by: 'u-officer-2',
+        authority_class: 'emergency_services',
+        intent_id: uid(52),
+      });
+      // The report itself is only ever moved none -> escalated, never edited.
+      expect(db.transport_incidents.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: uid(1),
+          tenant_id: TENANT,
+          organization_id: ORG,
+          escalation_state: 'none',
+        },
+        data: { escalation_state: 'escalated' },
+      });
+      for (const method of ['update', 'delete', 'deleteMany'] as const) {
+        expect(db.transport_incidents[method]).not.toHaveBeenCalled();
+      }
+      // A replay of the escalation returns the first one: one record only.
+      const again = await service.escalate('u-officer-2', uid(1), {
+        intent_id: uid(53),
+        authority_class: 'emergency_services',
+        reason: 'Retry',
+      });
+      expect(again).toMatchObject({
+        duplicate: true,
+        escalation: { id: escalated.escalation.id },
+      });
+      expect(db.escalations).toHaveLength(1);
+
+      // Outage: the report cannot be confirmed, so the physical emergency
+      // process is shown, nothing is claimed as recorded, and it is not a 500.
+      db.transport_incidents.create.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError(
+          "Can't reach database server",
+          { code: 'P1001', clientVersion: 'test' },
+        ),
+      );
+      const outage: any = await report({ id: uid(4) }).catch((e) => e);
+      expect(outage).toBeInstanceOf(ServiceUnavailableException);
+      expect(outage.getResponse()).toEqual({
+        code: 'TRANSPORT.OUTAGE.MANUAL_PROCEDURE',
+        message: TRANSPORT_COPY.emergencyProcess,
+      });
+      expect(db.incidents.some((i: Row) => i.id === uid(4))).toBe(false);
+
+      // And through all of it, no call left the process.
+      for (const spy of outbound) expect(spy).not.toHaveBeenCalled();
+    } finally {
+      outbound.forEach((spy) => spy.mockRestore());
+    }
+  });
+});
+
+describe('TransportIncidentsService (access, listing and edge cases)', () => {
+  it('answers 404 for a foreign trip or incident and keeps drivers on their own vehicle', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    await expect(
+      service.record('u-officer', {
+        id: uid(9),
+        trip_id: uid(999),
+        kind: 'delay',
+        captured_at: at,
+      } as any),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    // A driver not assigned to the trip's vehicle gets the same 404.
+    db.driver_vehicle_assignments.findMany.mockResolvedValueOnce([
+      {
+        id: 'dva-2',
+        vehicle_id: 'veh-9',
+        route_id: null,
+        created_at: new Date(),
+      },
+    ]);
+    await expect(
+      service.record('u-driver', {
+        id: uid(9),
+        trip_id: TRIP,
+        kind: 'delay',
+        captured_at: at,
+      } as any),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.escalate('u-officer', uid(404), {
+        intent_id: uid(60),
+        authority_class: 'school_leadership',
+        reason: 'x',
+      } as any),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    // Reusing a report id for a different trip is a conflict, never an overwrite.
+    await service.record('u-officer', {
+      id: uid(10),
+      trip_id: TRIP,
+      kind: 'delay',
+      captured_at: at,
+    } as any);
+    db.incidents[0].trip_id = uid(777);
+    await expect(
+      service.record('u-officer', {
+        id: uid(10),
+        trip_id: TRIP,
+        kind: 'delay',
+        captured_at: at,
+      } as any),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('lists minimum fields only, officers by school and drivers by their own reports', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    const row = (n: number, extra: Row = {}) => ({
+      id: uid(n),
+      trip_id: TRIP,
+      kind: 'delay',
+      escalation_state: 'none',
+      location_present: true,
+      stop_label: 'Gate',
+      captured_at: new Date(`2026-10-12T07:0${n}:00.000Z`),
+      recorded_by: 'u-driver',
+      summary: 'secret text',
+      ...extra,
+    });
+    db.transport_incidents.findMany.mockResolvedValue([row(3), row(2), row(1)]);
+
+    const page = await service.list('u-officer', { limit: 2 });
+    const args = db.transport_incidents.findMany.mock.calls[0][0];
+    expect(args.where).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: { in: [ORG] },
+    });
+    expect(args.take).toBe(3);
+    expect(args.select.summary).toBeUndefined();
+    expect(page.data).toHaveLength(2);
+    expect(page.meta.nextCursor).toEqual(expect.any(String));
+    expect(JSON.stringify(page)).not.toContain('secret text');
+    expect(Object.keys(page.data[0]).sort()).toEqual([
+      'capturedAt',
+      'escalationState',
+      'id',
+      'kind',
+      'location',
+      'tripId',
+    ]);
+
+    // The cursor round-trips into a keyset predicate; a bad cursor is ignored.
+    await service.list('u-officer', {
+      limit: 2,
+      after: page.meta.nextCursor as string,
+    });
+    expect(
+      db.transport_incidents.findMany.mock.calls[1][0].where.OR,
+    ).toHaveLength(2);
+    await service.list('u-officer', { after: 'not-a-cursor' });
+    expect(
+      db.transport_incidents.findMany.mock.calls[2][0].where.OR,
+    ).toBeUndefined();
+    expect(db.transport_incidents.findMany.mock.calls[2][0].take).toBe(26);
+
+    // A driver sees only what they recorded themselves.
+    await service.list('u-driver', {});
+    expect(
+      db.transport_incidents.findMany.mock.calls[3][0].where,
+    ).toMatchObject({
+      tenant_id: TENANT,
+      recorded_by: 'u-driver',
+    });
+    // Unrelated users see nothing at all.
+    await expect(service.list('u-nobody', {})).resolves.toMatchObject({
+      data: [],
+    });
+  });
+
+  it('returns the winner of a concurrent record or escalation of the same intent', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    const unique = () =>
+      new Prisma.PrismaClientKnownRequestError('unique', {
+        code: 'P2002',
+        clientVersion: 'test',
+      });
+    db.transport_incidents.create.mockImplementationOnce(async () => {
+      db.incidents.push({
+        id: uid(30),
+        tenant_id: TENANT,
+        organization_id: ORG,
+        trip_id: TRIP,
+        kind: 'delay',
+        location_present: false,
+        stop_label: null,
+        escalation_state: 'none',
+        recorded_by: 'u-driver',
+        captured_at: new Date(at),
+      });
+      throw unique();
+    });
+    const twin = await service.record('u-driver', {
+      id: uid(30),
+      trip_id: TRIP,
+      kind: 'delay',
+      captured_at: at,
+    } as any);
+    expect(twin).toMatchObject({ duplicate: true, incident: { id: uid(30) } });
+
+    db.transport_incident_escalations.create.mockImplementationOnce(
+      async () => {
+        db.escalations.push({
+          id: 'esc-twin',
+          tenant_id: TENANT,
+          incident_id: uid(30),
+          authority_class: 'school_leadership',
+          escalated_at: new Date(),
+          intent_id: uid(70),
+        });
+        throw unique();
+      },
+    );
+    const raced = await service.escalate('u-officer', uid(30), {
+      intent_id: uid(70),
+      authority_class: 'school_leadership',
+      reason: 'r',
+    });
+    expect(raced).toMatchObject({
+      duplicate: true,
+      escalation: { id: 'esc-twin' },
+    });
+    db.transport_incident_escalations.create.mockRejectedValueOnce(
+      new TypeError('bug'),
+    );
+    db.escalations.splice(0, db.escalations.length);
+    db.incidents[0].escalation_state = 'none';
+    await expect(
+      service.escalate('u-officer-2', uid(30), {
+        intent_id: uid(71),
+        authority_class: 'school_leadership',
+        reason: 'r',
+      }),
+    ).rejects.toBeInstanceOf(TypeError);
+    db.transport_incidents.create.mockRejectedValueOnce(new TypeError('bug'));
+    await expect(
+      service.record('u-driver', {
+        id: uid(31),
+        trip_id: TRIP,
+        kind: 'delay',
+        captured_at: at,
+      } as any),
+    ).rejects.toBeInstanceOf(TypeError);
+  });
+
+  it('checks the named learner belongs to the trip school and refuses a reused escalation intent', async () => {
+    const db = makeDb();
+    db.students = {
+      findFirst: jest
+        .fn()
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue({ id: uid(5) }),
+    };
+    const service = serviceFor(db);
+    await expect(
+      service.record('u-driver', {
+        id: uid(40),
+        trip_id: TRIP,
+        kind: 'medical',
+        student_id: uid(5),
+        captured_at: at,
+      } as any),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    const stored = await service.record('u-driver', {
+      id: uid(41),
+      trip_id: TRIP,
+      kind: 'medical',
+      student_id: uid(5),
+      captured_at: at,
+    } as any);
+    expect(db.transport_incidents.create.mock.calls[0][0].data.student_id).toBe(
+      uid(5),
+    );
+    expect(stored.duplicate).toBe(false);
+    expect(db.students.findFirst.mock.calls[0][0].where).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      deleted_at: null,
+    });
+    await service.record('u-driver', {
+      id: uid(42),
+      trip_id: TRIP,
+      kind: 'delay',
+      captured_at: at,
+    } as any);
+    await service.escalate('u-officer', uid(41), {
+      intent_id: uid(80),
+      authority_class: 'school_leadership',
+      reason: 'r',
+    });
+    await expect(
+      service.escalate('u-officer', uid(42), {
+        intent_id: uid(80),
+        authority_class: 'school_leadership',
+        reason: 'r',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+});

@@ -3,9 +3,16 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { TransportTripsService } from './transport-trips.service';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  TRANSPORT_COPY,
+  containsAssuranceClaim,
+  findForbiddenFields,
+} from '../common/graph-transport-policy-helper';
 
 describe('TransportTripsService', () => {
   let service: TransportTripsService;
@@ -18,6 +25,7 @@ describe('TransportTripsService', () => {
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     transport_vehicles: { findFirst: jest.fn(), findMany: jest.fn() },
     transport_routes: { findFirst: jest.fn() },
+    transport_route_versions: { findFirst: jest.fn().mockResolvedValue(null) },
     transport_drivers: { findFirst: jest.fn() },
     transport_trips: {
       findMany: jest.fn(),
@@ -365,6 +373,713 @@ describe('TransportTripsService', () => {
       });
       expect(data.trip_date).toBeInstanceOf(Date);
       expect(data.updated_at).toBeInstanceOf(Date);
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// BPA-TRANSPORT D3: custody transitions (boarding, alighting, uncertain
+// handover, manifest). A separate top-level describe so the Jest full name is
+// exactly "BPA-TRANSPORT D3 <acceptance id>: ...".
+// ---------------------------------------------------------------------------
+describe('BPA-TRANSPORT D3', () => {
+  const uid = (n: number) =>
+    `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const TRIP_ID = uid(100);
+  const STUDENT = uid(201);
+  const STUDENT_2 = uid(202);
+  const PAST = new Date(Date.now() - 30 * 86_400_000);
+  const FUTURE = new Date(Date.now() + 30 * 86_400_000);
+  const authority = (
+    studentId: string,
+    overrides: Record<string, unknown> = {},
+  ) => ({
+    tenant_id: 'tenant-1',
+    organization_id: 'org-1',
+    student_id: studentId,
+    recipient_ref: 'guardian-1',
+    valid_from: PAST,
+    valid_to: FUTURE,
+    revoked_at: null,
+    ...overrides,
+  });
+  const matches = (
+    row: Record<string, unknown>,
+    where: Record<string, unknown> = {},
+  ) =>
+    Object.entries(where).every(([key, value]) => {
+      if (value === undefined) return true;
+      if (value && typeof value === 'object' && 'in' in value) {
+        return (value as { in: unknown[] }).in.includes(row[key]);
+      }
+      return row[key] === value;
+    });
+
+  /** Prisma double: stateful custody events and assignments, scripted rest. */
+  function makeDb() {
+    const events: Array<Record<string, any>> = [];
+    const assignments: Array<Record<string, any>> = [
+      {
+        id: 'asg-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        trip_id: TRIP_ID,
+        student_id: STUDENT,
+        status: 'assigned',
+      },
+      {
+        id: 'asg-2',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        trip_id: TRIP_ID,
+        student_id: STUDENT_2,
+        status: 'assigned',
+      },
+    ];
+    const authorities: Array<Record<string, any>> = [
+      authority(STUDENT),
+      authority(STUDENT_2),
+    ];
+    const db: any = {
+      events,
+      assignments,
+      authorities,
+      $transaction: jest.fn(async (work: (tx: unknown) => unknown) => work(db)),
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { role: 'transport_officer', organization_id: 'org-1' },
+          ]),
+      },
+      driver_vehicle_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+      transport_trips: {
+        findFirst: jest.fn(async ({ where }: any) =>
+          where.id === TRIP_ID && where.tenant_id === 'tenant-1'
+            ? {
+                id: TRIP_ID,
+                tenant_id: 'tenant-1',
+                vehicle_id: 'veh-1',
+                route_id: 'r-1',
+                route_version_id: 'rv-1',
+                trip_date: new Date('2026-10-12'),
+              }
+            : null,
+        ),
+      },
+      transport_vehicles: {
+        findFirst: jest.fn(async ({ where }: any) =>
+          where.id === 'veh-1' && where.tenant_id === 'tenant-1'
+            ? { id: 'veh-1', organization_id: 'org-1', capacity: 30 }
+            : null,
+        ),
+      },
+      transport_trip_assignments: {
+        findFirst: jest.fn(
+          async ({ where }: any) =>
+            assignments.find((a) => matches(a, where)) ?? null,
+        ),
+        findMany: jest.fn(async ({ where }: any) =>
+          assignments.filter((a) => matches(a, where)),
+        ),
+      },
+      transport_custody_events: {
+        findFirst: jest.fn(
+          async ({ where }: any) =>
+            events.find((e) => matches(e, where)) ?? null,
+        ),
+        findMany: jest.fn(async ({ where }: any) =>
+          events.filter((e) => matches(e, where)),
+        ),
+        create: jest.fn(async ({ data }: any) => {
+          const row = { synced_at: new Date(), ...data };
+          events.push(row);
+          return row;
+        }),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+        delete: jest.fn(),
+        deleteMany: jest.fn(),
+      },
+      transport_handover_authorities: {
+        findMany: jest.fn(async ({ where }: any) =>
+          authorities.filter((a) => matches(a, where)),
+        ),
+      },
+      students: {
+        findMany: jest.fn(async () => [
+          {
+            id: STUDENT,
+            first_name: 'Amina',
+            last_name: 'Otieno',
+            admission_number: 'A-1',
+            profiles: { full_name: 'Amina Otieno' },
+          },
+          {
+            id: STUDENT_2,
+            first_name: 'Baraka',
+            last_name: 'Mwangi',
+            admission_number: 'A-2',
+            profiles: { full_name: 'Baraka Mwangi' },
+          },
+        ]),
+      },
+      // Legacy flags that must NEVER be consulted for release authority.
+      student_guardians: {
+        findMany: jest.fn().mockResolvedValue([{ can_pickup: true }]),
+      },
+      guardians: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ phone_primary: '+254700000001' }]),
+      },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    };
+    return db;
+  }
+  const serviceFor = (db: unknown) =>
+    new TransportTripsService(db as PrismaService);
+  const capturedAt = '2026-10-12T06:40:00.000Z';
+
+  it('BP-TRANSPORT-BOARD-AC-001: assignment is not boarding; duplicate, wrong-trip and stale authority reconcile', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    const board = (eventId: string, studentId = STUDENT, tripId = TRIP_ID) =>
+      service.recordBoarding('u-officer', tripId, {
+        event_id: eventId,
+        student_id: studentId,
+        captured_at: capturedAt,
+        location_present: true,
+        stop_label: 'Main gate',
+      });
+
+    // An assignment alone is not boarding: the manifest says "assigned".
+    const before = await service.getManifest('u-officer', TRIP_ID);
+    expect(before.learners.map((l: any) => l.state)).toEqual([
+      'assigned',
+      'assigned',
+    ]);
+    expect(before.counts).toEqual({
+      total: 2,
+      assigned: 2,
+      boarded: 0,
+      alighted: 0,
+      uncertain: 0,
+    });
+    expect(db.transport_custody_events.create).not.toHaveBeenCalled();
+
+    // Wrong trip: the learner is not assigned to the scanned trip. Refused with
+    // a typed reason only; nothing written, nothing about the learner revealed.
+    db.assignments.splice(
+      0,
+      db.assignments.length,
+      ...db.assignments.filter((a: any) => a.student_id !== STUDENT),
+    );
+    const wrong: any = await board(uid(1)).catch((e) => e);
+    expect(wrong).toBeInstanceOf(ConflictException);
+    expect(wrong.getResponse()).toEqual({
+      code: 'TRANSPORT.TRIP.WRONG',
+      message: expect.any(String),
+    });
+    expect(JSON.stringify(wrong.getResponse())).not.toContain(STUDENT);
+    expect(db.transport_custody_events.create).not.toHaveBeenCalled();
+    db.assignments.unshift({
+      id: 'asg-1',
+      tenant_id: 'tenant-1',
+      organization_id: 'org-1',
+      trip_id: TRIP_ID,
+      student_id: STUDENT,
+      status: 'assigned',
+    });
+
+    // Right trip with current authority: recorded once, scoped, minimal.
+    const first = await board(uid(2));
+    expect(first).toMatchObject({
+      duplicate: false,
+      physicalHeadcountRequired: true,
+    });
+    expect(first.event).toMatchObject({
+      id: uid(2),
+      kind: 'boarded',
+      tripId: TRIP_ID,
+      studentId: STUDENT,
+    });
+    expect(db.transport_custody_events.create).toHaveBeenCalledTimes(1);
+    const written = db.transport_custody_events.create.mock.calls[0][0].data;
+    expect(written).toMatchObject({
+      id: uid(2),
+      tenant_id: 'tenant-1',
+      organization_id: 'org-1',
+      trip_id: TRIP_ID,
+      student_id: STUDENT,
+      kind: 'boarded',
+      recorded_by: 'u-officer',
+      location_present: true,
+      stop_label: 'Main gate',
+    });
+    expect(findForbiddenFields(written)).toEqual([]);
+    expect(db.audit_logs.create).toHaveBeenCalled();
+
+    // Duplicate capture with a new client id, then a replay of the first id:
+    // the recorded boarding comes back and no second event is created.
+    const duplicate = await board(uid(3));
+    expect(duplicate).toMatchObject({ duplicate: true, event: { id: uid(2) } });
+    const replay = await board(uid(2));
+    expect(replay).toMatchObject({ duplicate: true, event: { id: uid(2) } });
+    expect(db.transport_custody_events.create).toHaveBeenCalledTimes(1);
+
+    // Stale authority: a learner whose pickup authority lapsed is refused.
+    db.authorities.splice(
+      0,
+      db.authorities.length,
+      authority(STUDENT, { valid_to: PAST }),
+      authority(STUDENT_2, { valid_to: PAST }),
+    );
+    const stale: any = await board(uid(4), STUDENT_2).catch((e) => e);
+    expect(stale).toBeInstanceOf(ConflictException);
+    expect(stale.getResponse()).toMatchObject({
+      code: 'TRANSPORT.AUTHORITY.STALE',
+    });
+    expect(db.transport_custody_events.create).toHaveBeenCalledTimes(1);
+
+    // A missing app capture is never the headcount: one of two recorded.
+    const after = await service.getManifest('u-officer', TRIP_ID);
+    expect(after.counts).toEqual({
+      total: 2,
+      assigned: 1,
+      boarded: 1,
+      alighted: 0,
+      uncertain: 0,
+    });
+    expect(after).toMatchObject({
+      progressText: '1 of 2 learners recorded',
+      physicalHeadcountRequired: true,
+      headcountPrompt: TRANSPORT_COPY.headcountPrompt,
+    });
+    expect(containsAssuranceClaim(after.progressText)).toBe(false);
+    expect(findForbiddenFields(after)).toEqual([]);
+
+    // A foreign or unknown trip id is a 404: the scanner learns nothing.
+    await expect(board(uid(5), STUDENT, uid(999))).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(db.transport_trips.findFirst.mock.calls.at(-1)[0].where).toEqual({
+      id: uid(999),
+      tenant_id: 'tenant-1',
+    });
+  });
+
+  it('BP-TRANSPORT-ALIGHT-AC-001: boarded flag or phone number cannot authorize release; replay idempotent; uncertainty visible', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    const boardedEvent = (studentId: string, n: number) => ({
+      id: uid(n),
+      tenant_id: 'tenant-1',
+      organization_id: 'org-1',
+      trip_id: TRIP_ID,
+      student_id: studentId,
+      kind: 'boarded',
+      recorded_by: 'u-driver',
+      captured_at: new Date(capturedAt),
+    });
+    db.events.push(boardedEvent(STUDENT, 300), boardedEvent(STUDENT_2, 301));
+    const alight = (dto: Record<string, unknown>, userId = 'u-officer') =>
+      service.recordAlighting(userId, TRIP_ID, {
+        captured_at: capturedAt,
+        location_present: false,
+        ...dto,
+      } as any);
+    const created = () =>
+      db.transport_custody_events.create.mock.calls.map((c: any) => c[0].data);
+
+    // The boarded flag and a stored phone number (legacy can_pickup = true)
+    // authorize nothing: refused, and the legacy tables are never consulted.
+    const phoneOnly: any = await alight({
+      event_id: uid(10),
+      student_id: STUDENT,
+      outcome: 'confirmed',
+      recipient_phone: '+254700000001',
+    }).catch((e) => e);
+    expect(phoneOnly).toBeInstanceOf(ForbiddenException);
+    expect(phoneOnly.getResponse()).toMatchObject({
+      code: 'TRANSPORT.HANDOVER.UNVERIFIED',
+    });
+    expect(created()).toEqual([]);
+    expect(db.student_guardians.findMany).not.toHaveBeenCalled();
+    expect(db.guardians.findMany).not.toHaveBeenCalled();
+
+    // A verified recipient on the current authority releases the learner once.
+    const released = await alight({
+      event_id: uid(11),
+      student_id: STUDENT,
+      outcome: 'confirmed',
+      recipient_ref: 'guardian-1',
+      verification_ref: 'id-check-77',
+    });
+    expect(released).toMatchObject({
+      state: 'alighted',
+      duplicate: false,
+      event: { id: uid(11), kind: 'alighted' },
+    });
+    expect(created()).toHaveLength(1);
+    expect(created()[0]).toMatchObject({
+      kind: 'alighted',
+      recipient_ref: 'guardian-1',
+      verification_ref: 'id-check-77',
+      recorded_by: 'u-officer',
+      tenant_id: 'tenant-1',
+      organization_id: 'org-1',
+      trip_id: TRIP_ID,
+      student_id: STUDENT,
+    });
+    expect(findForbiddenFields(created()[0])).toEqual([]);
+
+    // Replay after a lost response (same client id) and a second attempt under a
+    // new id both return the one prior transition: no second custody change.
+    const replay = await alight({
+      event_id: uid(11),
+      student_id: STUDENT,
+      outcome: 'confirmed',
+      recipient_ref: 'guardian-1',
+      verification_ref: 'id-check-77',
+    });
+    const again = await alight({
+      event_id: uid(12),
+      student_id: STUDENT,
+      outcome: 'confirmed',
+      recipient_ref: 'guardian-1',
+      verification_ref: 'id-check-77',
+    });
+    expect(replay).toMatchObject({
+      duplicate: true,
+      state: 'alighted',
+      event: { id: uid(11) },
+    });
+    expect(again).toMatchObject({
+      duplicate: true,
+      state: 'alighted',
+      event: { id: uid(11) },
+    });
+    expect(created()).toHaveLength(1);
+
+    // A handover that cannot be confirmed is recorded as uncertain and stays
+    // visible; neither a retry nor a sync (a later confirmed capture) clears it.
+    const uncertain = await alight({
+      event_id: uid(13),
+      student_id: STUDENT_2,
+      outcome: 'uncertain',
+    });
+    expect(uncertain).toMatchObject({
+      state: 'uncertain',
+      duplicate: false,
+      message: TRANSPORT_COPY.handoverUnconfirmed,
+    });
+    expect(created()[1]).toMatchObject({
+      kind: 'uncertain',
+      student_id: STUDENT_2,
+    });
+    const retry: any = await alight({
+      event_id: uid(14),
+      student_id: STUDENT_2,
+      outcome: 'confirmed',
+      recipient_ref: 'guardian-1',
+      verification_ref: 'id-check-77',
+    }).catch((e) => e);
+    expect(retry).toBeInstanceOf(ConflictException);
+    expect(retry.getResponse()).toMatchObject({
+      code: 'TRANSPORT.HANDOVER.UNCERTAIN_OPEN',
+    });
+    expect(created()).toHaveLength(2);
+    const manifest = await service.getManifest('u-officer', TRIP_ID);
+    expect(manifest.counts).toMatchObject({ alighted: 1, uncertain: 1 });
+    expect(
+      manifest.learners.find((l: any) => l.studentId === STUDENT_2).state,
+    ).toBe('uncertain');
+
+    // Only a different officer clears it, by APPENDING a resolution; the
+    // uncertain event is never edited or deleted.
+    const resolution = {
+      resolution_id: uid(15),
+      reason: 'Guardian identity confirmed at the school office',
+      verification_ref: 'id-check-90',
+    };
+    const recorderTriesAlone: any = await service
+      .resolveHandover('u-officer', TRIP_ID, uid(13), resolution)
+      .catch((e) => e);
+    expect(recorderTriesAlone).toBeInstanceOf(ForbiddenException);
+    expect(recorderTriesAlone.getResponse()).toMatchObject({
+      code: 'TRANSPORT.ACTOR.NOT_AUTHORIZED',
+    });
+    const cleared = await service.resolveHandover(
+      'u-officer-2',
+      TRIP_ID,
+      uid(13),
+      resolution,
+    );
+    expect(cleared).toMatchObject({
+      state: 'alighted',
+      duplicate: false,
+      event: {
+        id: uid(15),
+        kind: 'uncertain_resolved',
+        resolvesEventId: uid(13),
+      },
+    });
+    const replayed = await service.resolveHandover(
+      'u-officer-2',
+      TRIP_ID,
+      uid(13),
+      { ...resolution, resolution_id: uid(16) },
+    );
+    expect(replayed).toMatchObject({ duplicate: true, event: { id: uid(15) } });
+    expect(created()).toHaveLength(3);
+    for (const method of [
+      'update',
+      'updateMany',
+      'delete',
+      'deleteMany',
+    ] as const) {
+      expect(db.transport_custody_events[method]).not.toHaveBeenCalled();
+    }
+  });
+
+  // ---- race recovery, access and resilience (support the anchors above) ----
+  const uniqueViolation = () =>
+    new Prisma.PrismaClientKnownRequestError('unique', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
+  const boardedRow = (studentId: string, n: number) => ({
+    id: uid(n),
+    tenant_id: 'tenant-1',
+    organization_id: 'org-1',
+    trip_id: TRIP_ID,
+    student_id: studentId,
+    kind: 'boarded',
+    recorded_by: 'u-driver',
+    captured_at: new Date(capturedAt),
+  });
+  const aboard = (db: any, n = 300) => db.events.push(boardedRow(STUDENT, n));
+  const dto = (extra: Record<string, unknown> = {}) =>
+    ({
+      event_id: uid(60),
+      student_id: STUDENT,
+      captured_at: capturedAt,
+      location_present: false,
+      ...extra,
+    }) as any;
+
+  it('returns the twin when a concurrent boarding wins the unique race', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.transport_custody_events.create.mockImplementationOnce(async () => {
+      db.events.push(boardedRow(STUDENT, 70));
+      throw uniqueViolation();
+    });
+    const result = await service.recordBoarding('u-officer', TRIP_ID, dto());
+    expect(result).toMatchObject({ duplicate: true, event: { id: uid(70) } });
+  });
+
+  it('returns the twin when a concurrent release or resolution wins the unique race', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    aboard(db);
+    const twin = {
+      ...boardedRow(STUDENT, 71),
+      kind: 'alighted',
+      recipient_ref: 'guardian-1',
+      verification_ref: 'id-1',
+    };
+    db.transport_custody_events.create.mockImplementationOnce(async () => {
+      db.events.push(twin);
+      throw uniqueViolation();
+    });
+    const released = await service.recordAlighting(
+      'u-officer',
+      TRIP_ID,
+      dto({
+        outcome: 'confirmed',
+        recipient_ref: 'guardian-1',
+        verification_ref: 'id-1',
+      }),
+    );
+    expect(released).toMatchObject({
+      duplicate: true,
+      state: 'alighted',
+      event: { id: uid(71) },
+    });
+
+    const other = makeDb();
+    const second = serviceFor(other);
+    other.events.push(boardedRow(STUDENT_2, 72), {
+      ...boardedRow(STUDENT_2, 73),
+      kind: 'uncertain',
+      recorded_by: 'u-driver',
+    });
+    other.transport_custody_events.create.mockImplementationOnce(async () => {
+      other.events.push({
+        ...boardedRow(STUDENT_2, 74),
+        kind: 'uncertain_resolved',
+        resolves_event_id: uid(73),
+      });
+      throw uniqueViolation();
+    });
+    const resolution = {
+      resolution_id: uid(75),
+      reason: 'ID checked',
+      verification_ref: 'id-2',
+    };
+    const cleared = await second.resolveHandover(
+      'u-officer',
+      TRIP_ID,
+      uid(73),
+      resolution,
+    );
+    expect(cleared).toMatchObject({ duplicate: true, event: { id: uid(74) } });
+  });
+
+  it('rethrows any write failure that is not a unique race', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.transport_custody_events.create.mockRejectedValueOnce(
+      new TypeError('bug'),
+    );
+    await expect(
+      service.recordBoarding('u-officer', TRIP_ID, dto()),
+    ).rejects.toBeInstanceOf(TypeError);
+  });
+
+  it('refuses a client id already used for another learner or kind', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.events.push(boardedRow(STUDENT_2, 80));
+    const reuse: any = await service
+      .recordBoarding('u-officer', TRIP_ID, dto({ event_id: uid(80) }))
+      .catch((e) => e);
+    expect(reuse).toBeInstanceOf(ConflictException);
+    expect(reuse.getResponse()).toMatchObject({
+      code: 'TRANSPORT.INTENT.CONFLICT',
+    });
+  });
+
+  it('lets a driver assigned to the vehicle capture, but never resolve, and hides other trips', async () => {
+    const db = makeDb();
+    db.user_roles.findMany.mockResolvedValue([
+      { role: 'driver', organization_id: null },
+    ]);
+    db.driver_vehicle_assignments.findMany.mockResolvedValue([
+      {
+        id: 'dva-1',
+        vehicle_id: 'veh-1',
+        route_id: null,
+        created_at: new Date(),
+      },
+    ]);
+    const service = serviceFor(db);
+    const first = await service.recordBoarding('u-driver', TRIP_ID, dto());
+    expect(first.duplicate).toBe(false);
+    expect(
+      db.transport_custody_events.create.mock.calls[0][0].data.recorded_by,
+    ).toBe('u-driver');
+    const manifest = await service.getManifest('u-driver', TRIP_ID);
+    expect(manifest.counts.total).toBe(2);
+    // The driver recorded an uncertain handover; resolving it alone is refused.
+    db.events.push(
+      { ...boardedRow(STUDENT_2, 81) },
+      {
+        ...boardedRow(STUDENT_2, 82),
+        kind: 'uncertain',
+        recorded_by: 'u-driver',
+      },
+    );
+    const alone: any = await service
+      .resolveHandover('u-driver', TRIP_ID, uid(82), {
+        resolution_id: uid(83),
+        reason: 'ok',
+        verification_ref: 'v',
+      })
+      .catch((e) => e);
+    expect(alone).toBeInstanceOf(ForbiddenException);
+    // A driver on another vehicle sees a 404, exactly as for an unknown trip.
+    db.driver_vehicle_assignments.findMany.mockResolvedValue([
+      {
+        id: 'dva-2',
+        vehicle_id: 'veh-9',
+        route_id: null,
+        created_at: new Date(),
+      },
+    ]);
+    await expect(
+      service.getManifest('u-driver', TRIP_ID),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    // An officer of a different school gets the same 404.
+    db.user_roles.findMany.mockResolvedValue([
+      { role: 'transport_officer', organization_id: 'org-2' },
+    ]);
+    await expect(
+      service.getManifest('u-other', TRIP_ID),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('resolves only what exists: unknown event 404, missing reason or verification refused', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.events.push(boardedRow(STUDENT_2, 90), {
+      ...boardedRow(STUDENT_2, 91),
+      kind: 'uncertain',
+      recorded_by: 'u-driver',
+    });
+    await expect(
+      service.resolveHandover('u-officer', TRIP_ID, uid(999), {
+        resolution_id: uid(92),
+        reason: 'r',
+        verification_ref: 'v',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    const blank: any = await service
+      .resolveHandover('u-officer', TRIP_ID, uid(91), {
+        resolution_id: uid(92),
+        reason: '  ',
+        verification_ref: 'v',
+      })
+      .catch((e) => e);
+    expect(blank.getResponse()).toMatchObject({
+      code: 'TRANSPORT.HANDOVER.UNVERIFIED',
+    });
+    expect(db.transport_custody_events.create).not.toHaveBeenCalled();
+  });
+
+  it('flags an over-capacity manifest and refuses a user with no tenant', async () => {
+    const db = makeDb();
+    db.transport_vehicles.findFirst.mockImplementation(async () => ({
+      id: 'veh-1',
+      organization_id: 'org-1',
+      capacity: 1,
+    }));
+    const service = serviceFor(db);
+    expect((await service.getManifest('u-officer', TRIP_ID)).overCapacity).toBe(
+      true,
+    );
+    db.profiles.findUnique.mockResolvedValueOnce(null);
+    await expect(
+      service.getManifest('u-ghost', TRIP_ID),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('answers a refusal even when auditing the denial itself fails', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.audit_logs.create.mockRejectedValue(new Error('audit store down'));
+    db.assignments.splice(0, db.assignments.length);
+    const refused: any = await service
+      .recordBoarding('u-officer', TRIP_ID, dto())
+      .catch((e) => e);
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(refused.getResponse()).toMatchObject({
+      code: 'TRANSPORT.TRIP.WRONG',
     });
   });
 });

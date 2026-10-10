@@ -2,10 +2,17 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TransportAssignmentsService } from './transport-assignments.service';
+import { TransportTripsService } from './transport-trips.service';
+import {
+  TRANSPORT_COPY,
+  findForbiddenFields,
+} from '../common/graph-transport-policy-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
@@ -880,5 +887,629 @@ describe('TransportAssignmentsService', () => {
         }),
       );
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// BPA-TRANSPORT D3: trip assignment (capacity, consent) and the assignment /
+// authority gate on custody changes. Separate top-level describe so the Jest
+// full name is exactly "BPA-TRANSPORT D3 <acceptance id>: ...".
+// ---------------------------------------------------------------------------
+describe('BPA-TRANSPORT D3', () => {
+  const uid = (n: number) =>
+    `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const TENANT = 'tenant-1';
+  const ORG = 'org-1';
+  const TRIP = uid(100);
+  const PAST = new Date(Date.now() - 30 * 86_400_000);
+  const FUTURE = new Date(Date.now() + 30 * 86_400_000);
+  type Row = Record<string, any>;
+  const matches = (row: Row, where: Row = {}) =>
+    Object.entries(where).every(([key, value]) =>
+      value === undefined
+        ? true
+        : value && typeof value === 'object' && 'in' in value
+          ? (value as { in: unknown[] }).in.includes(row[key])
+          : row[key] === value,
+    );
+  const serializationFailure = () =>
+    new Prisma.PrismaClientKnownRequestError('serialization failure', {
+      code: 'P2034',
+      clientVersion: 'test',
+    });
+
+  /**
+   * Prisma double shared by both services. Assignment writes are staged and
+   * committed with a version check, so two overlapping writers conflict the way
+   * a SERIALIZABLE transaction does (P2034), and the helper's bounded retry
+   * then re-reads the committed state.
+   */
+  function makeDb(
+    options: {
+      capacity?: number;
+      seatsTaken?: number;
+      evidenceComplete?: boolean;
+      routeVersionId?: string | null;
+    } = {},
+  ) {
+    const {
+      capacity = 2,
+      seatsTaken = 1,
+      evidenceComplete = true,
+      routeVersionId = 'rv-1',
+    } = options;
+    const assignments: Row[] = Array.from({ length: seatsTaken }, (_, i) => ({
+      id: `seed-${i}`,
+      tenant_id: TENANT,
+      organization_id: ORG,
+      trip_id: TRIP,
+      student_id: uid(900 + i),
+      intent_id: uid(800 + i),
+      status: 'assigned',
+    }));
+    const events: Row[] = [];
+    const authorities: Row[] = [];
+    const roles: Record<string, Row[]> = {
+      'u-officer': [{ role: 'transport_officer', organization_id: ORG }],
+      'u-officer-2': [{ role: 'transport_officer', organization_id: ORG }],
+      'u-parent': [{ role: 'parent', organization_id: ORG }],
+    };
+    const settings: Row = {
+      required_evidence_kinds: ['insurance'],
+      guardian_assignment_enabled: false,
+    };
+    const guardianLinks: Row[] = [];
+    let version = 0;
+    const db: any = {
+      assignments,
+      events,
+      authorities,
+      roles,
+      settings,
+      guardianLinks,
+      $transaction: jest.fn(async (work: (tx: unknown) => unknown) => {
+        const startVersion = version;
+        const staged: Row[] = [];
+        const tx = {
+          ...db,
+          transport_trip_assignments: {
+            ...db.transport_trip_assignments,
+            create: jest.fn(async ({ data }: Row) => {
+              if (
+                assignments
+                  .concat(staged)
+                  .some(
+                    (a) =>
+                      a.trip_id === data.trip_id &&
+                      a.student_id === data.student_id,
+                  )
+              ) {
+                throw new Prisma.PrismaClientKnownRequestError('unique', {
+                  code: 'P2002',
+                  clientVersion: 'test',
+                });
+              }
+              const row = {
+                id: `asg-${assignments.length + staged.length}`,
+                status: 'assigned',
+                ...data,
+              };
+              staged.push(row);
+              return row;
+            }),
+          },
+        };
+        const result = await work(tx);
+        if (staged.length > 0) {
+          if (version !== startVersion) throw serializationFailure();
+          assignments.push(...staged);
+          version += 1;
+        }
+        return result;
+      }),
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
+      },
+      user_roles: {
+        findMany: jest.fn(async ({ where }: Row) => roles[where.user_id] ?? []),
+      },
+      driver_vehicle_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+      transport_trips: {
+        findFirst: jest.fn(async ({ where }: Row) =>
+          where.id === TRIP && where.tenant_id === TENANT
+            ? {
+                id: TRIP,
+                tenant_id: TENANT,
+                vehicle_id: 'veh-1',
+                route_id: 'r-1',
+                route_version_id: routeVersionId,
+                trip_date: new Date('2026-10-12'),
+              }
+            : null,
+        ),
+      },
+      transport_vehicles: {
+        findFirst: jest.fn(async ({ where }: Row) =>
+          where.id === 'veh-1' && where.tenant_id === TENANT
+            ? {
+                id: 'veh-1',
+                organization_id: ORG,
+                capacity,
+                insurance_policy: null,
+                insurance_expiry: null,
+                last_service_date: null,
+                next_service_due: null,
+              }
+            : null,
+        ),
+      },
+      students: {
+        findFirst: jest.fn(async ({ where }: Row) =>
+          where.organization_id === ORG &&
+          where.tenant_id === TENANT &&
+          where.deleted_at === null
+            ? { id: where.id }
+            : null,
+        ),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      tenant_settings: { findFirst: jest.fn(async () => ({ settings })) },
+      transport_vehicle_evidence: {
+        findMany: jest.fn(async () =>
+          evidenceComplete
+            ? [
+                { kind: 'capacity', expires_at: FUTURE, reference: 'plate-2' },
+                {
+                  kind: 'insurance',
+                  expires_at: FUTURE,
+                  reference: 'policy-1',
+                },
+              ]
+            : [{ kind: 'capacity', expires_at: PAST, reference: 'plate-2' }],
+        ),
+      },
+      guardians: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'guardian-row-1' }),
+      },
+      student_guardians: {
+        findFirst: jest.fn(
+          async ({ where }: Row) =>
+            guardianLinks.find((l) => matches(l, where)) ?? null,
+        ),
+      },
+      transport_trip_assignments: {
+        findFirst: jest.fn(
+          async ({ where }: Row) =>
+            assignments.find((a) => matches(a, where)) ?? null,
+        ),
+        findMany: jest.fn(async ({ where }: Row) =>
+          assignments.filter((a) => matches(a, where)),
+        ),
+        count: jest.fn(
+          async ({ where }: Row) =>
+            assignments.filter((a) => matches(a, where)).length,
+        ),
+      },
+      transport_custody_events: {
+        findFirst: jest.fn(
+          async ({ where }: Row) =>
+            events.find((e) => matches(e, where)) ?? null,
+        ),
+        findMany: jest.fn(async ({ where }: Row) =>
+          events.filter((e) => matches(e, where)),
+        ),
+        create: jest.fn(async ({ data }: Row) => {
+          const row = { synced_at: new Date(), ...data };
+          events.push(row);
+          return row;
+        }),
+      },
+      transport_handover_authorities: {
+        findMany: jest.fn(async ({ where }: Row) =>
+          authorities.filter((a) => matches(a, where)),
+        ),
+      },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    };
+    return db;
+  }
+  const assigner = (db: unknown) =>
+    new TransportAssignmentsService(db as PrismaService);
+  const assign = (
+    service: TransportAssignmentsService,
+    studentId: string,
+    extra: Row = {},
+    actor = 'u-officer',
+  ) =>
+    service.assignLearnerToTrip(
+      {
+        tenantId: TENANT,
+        tripId: TRIP,
+        studentId,
+        consentRef: 'consent-2026-10',
+        intentId: uid(Number(studentId.slice(-4)) + 5000),
+        ...extra,
+      } as any,
+      actor,
+    );
+
+  it('BP-TRANSPORT-ASSIGN-AC-001: competing assignments respect capacity; guardian needs custody and consent', async () => {
+    const db = makeDb({ capacity: 2, seatsTaken: 1 });
+    const service = assigner(db);
+    const learnerA = uid(1001);
+    const learnerB = uid(1002);
+
+    // Two assignments race for the last seat: exactly one succeeds and the other
+    // receives a domain conflict (409), never an over-full trip, never a 500.
+    const settled = await Promise.allSettled([
+      assign(service, learnerA),
+      assign(service, learnerB),
+    ]);
+    const won = settled.filter(
+      (r) => r.status === 'fulfilled',
+    ) as PromiseFulfilledResult<any>[];
+    const lost = settled.filter(
+      (r) => r.status === 'rejected',
+    ) as PromiseRejectedResult[];
+    expect(won).toHaveLength(1);
+    expect(lost).toHaveLength(1);
+    expect(lost[0].reason).toBeInstanceOf(ConflictException);
+    expect(lost[0].reason.getResponse()).toMatchObject({
+      code: 'TRANSPORT.CAPACITY.EXCEEDED',
+    });
+    expect(
+      db.assignments.filter(
+        (a: Row) => a.trip_id === TRIP && a.status === 'assigned',
+      ),
+    ).toHaveLength(2);
+
+    // The success names only its own assignment: no other learner is exposed.
+    const mine = won[0].value;
+    expect(mine.replayed).toBe(false);
+    expect(Object.keys(mine.assignment).sort()).toEqual([
+      'id',
+      'status',
+      'studentId',
+      'tripId',
+    ]);
+    expect(JSON.stringify(mine)).not.toContain(uid(900));
+    expect(findForbiddenFields(mine)).toEqual([]);
+
+    // A replay of the same intent returns the same assignment, creates nothing.
+    const winnerStudent = mine.assignment.studentId;
+    const replay = await assign(service, winnerStudent);
+    expect(replay).toMatchObject({
+      replayed: true,
+      assignment: { id: mine.assignment.id },
+    });
+    expect(db.assignments).toHaveLength(2);
+
+    // Consent: the officer path needs the recorded consent reference.
+    const noConsent: any = await assign(service, uid(1003), {
+      consentRef: '  ',
+    }).catch((e) => e);
+    expect(noConsent).toBeInstanceOf(ForbiddenException);
+    expect(noConsent.getResponse()).toMatchObject({
+      code: 'TRANSPORT.CONSENT.REQUIRED',
+    });
+
+    // A guardian without custody, without consent, or while the school has not
+    // enabled the guardian path cannot create an assignment.
+    const roomy = makeDb({ capacity: 5, seatsTaken: 0 });
+    const guardianService = assigner(roomy);
+    const asGuardian = (extra: Row = {}) =>
+      assign(guardianService, uid(1004), extra, 'u-parent').catch((e) => e);
+    const noCustody = await asGuardian();
+    expect(noCustody).toBeInstanceOf(ForbiddenException);
+    expect(noCustody.getResponse()).toMatchObject({
+      code: 'TRANSPORT.CONSENT.REQUIRED',
+    });
+    roomy.settings.guardian_assignment_enabled = true;
+    roomy.guardianLinks.push({
+      tenant_id: TENANT,
+      student_id: uid(1004),
+      guardian_id: 'guardian-row-1',
+    });
+    const noAuthority = await asGuardian();
+    expect(noAuthority).toBeInstanceOf(ForbiddenException);
+    roomy.authorities.push({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      student_id: uid(1004),
+      recipient_ref: 'guardian-row-1',
+      valid_from: PAST,
+      valid_to: FUTURE,
+      revoked_at: null,
+    });
+    const noConsentRef = await asGuardian({ consentRef: '' });
+    expect(noConsentRef).toBeInstanceOf(ForbiddenException);
+    roomy.settings.guardian_assignment_enabled = false;
+    const pathClosed = await asGuardian();
+    expect(pathClosed).toBeInstanceOf(ForbiddenException);
+    expect(roomy.assignments).toHaveLength(0);
+    // Only when the school enabled the path AND custody AND consent all hold.
+    roomy.settings.guardian_assignment_enabled = true;
+    const allowed: any = await asGuardian();
+    expect(allowed).toMatchObject({
+      replayed: false,
+      assignment: { studentId: uid(1004), status: 'assigned' },
+    });
+
+    // A foreign tenant, school or trip is a 404; an unrelated actor is refused.
+    await expect(
+      assign(service, uid(1005), {}, 'u-nobody'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.assignLearnerToTrip(
+        {
+          tenantId: 'tenant-2',
+          tripId: TRIP,
+          studentId: uid(1005),
+          consentRef: 'c',
+          intentId: uid(7000),
+        } as any,
+        'u-officer',
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('BP-TRANSPORT-CHILD-CUSTODY-AC-001: custody changes only against current assignment and authority; outage shows manual procedure', async () => {
+    const db = makeDb({ capacity: 5, seatsTaken: 0 });
+    const assignments = assigner(db);
+    const trips = new TransportTripsService(db as PrismaService);
+    const learner = uid(1101);
+    const at = '2026-10-12T06:40:00.000Z';
+    const board = (eventId: string, student = learner) =>
+      trips.recordBoarding('u-officer', TRIP, {
+        event_id: eventId,
+        student_id: student,
+        captured_at: at,
+        location_present: false,
+      } as any);
+    const alight = (eventId: string, extra: Row = {}) =>
+      trips.recordAlighting('u-officer', TRIP, {
+        event_id: eventId,
+        student_id: learner,
+        captured_at: at,
+        location_present: false,
+        outcome: 'confirmed',
+        recipient_ref: 'guardian-1',
+        verification_ref: 'id-check-1',
+        ...extra,
+      } as any);
+    const code = async (promise: Promise<unknown>) =>
+      ((await promise.catch((e) => e)) as any).getResponse?.().code;
+
+    // No assignment yet: nothing can change custody.
+    expect(await code(board(uid(1)))).toBe('TRANSPORT.TRIP.WRONG');
+    // An ended or cancelled assignment is not a current assignment.
+    db.assignments.push({
+      id: 'old',
+      tenant_id: TENANT,
+      organization_id: ORG,
+      trip_id: TRIP,
+      student_id: learner,
+      status: 'ended',
+    });
+    expect(await code(board(uid(2)))).toBe('TRANSPORT.TRIP.WRONG');
+    db.assignments.splice(0, db.assignments.length);
+    expect(db.events).toHaveLength(0);
+
+    // A current assignment alone, with only a stale pickup permission, is refused.
+    await assign(assignments, learner);
+    db.authorities.push({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      student_id: learner,
+      recipient_ref: 'guardian-1',
+      valid_from: PAST,
+      valid_to: PAST,
+      revoked_at: null,
+    });
+    expect(await code(board(uid(3)))).toBe('TRANSPORT.AUTHORITY.STALE');
+    expect(db.events).toHaveLength(0);
+
+    // With the current authority the custody change happens exactly once, and a
+    // duplicate scan (a new client id) creates no second change.
+    db.authorities.push({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      student_id: learner,
+      recipient_ref: 'guardian-1',
+      valid_from: PAST,
+      valid_to: FUTURE,
+      revoked_at: null,
+    });
+    await board(uid(4));
+    const duplicate = await board(uid(5));
+    expect(duplicate.duplicate).toBe(true);
+    expect(db.events.map((e: Row) => e.kind)).toEqual(['boarded']);
+
+    // Release is refused once the permission is revoked mid-run ...
+    db.authorities.splice(0, db.authorities.length, {
+      tenant_id: TENANT,
+      organization_id: ORG,
+      student_id: learner,
+      recipient_ref: 'guardian-1',
+      valid_from: PAST,
+      valid_to: FUTURE,
+      revoked_at: new Date(),
+    });
+    expect(await code(alight(uid(6)))).toBe('TRANSPORT.AUTHORITY.STALE');
+    expect(db.events.map((e: Row) => e.kind)).toEqual(['boarded']);
+    // ... and succeeds against the current authority, again exactly once.
+    db.authorities.splice(0, db.authorities.length, {
+      tenant_id: TENANT,
+      organization_id: ORG,
+      student_id: learner,
+      recipient_ref: 'guardian-1',
+      valid_from: PAST,
+      valid_to: FUTURE,
+      revoked_at: null,
+    });
+    await alight(uid(7));
+    expect((await alight(uid(8))).duplicate).toBe(true);
+    expect(db.events.map((e: Row) => e.kind)).toEqual(['boarded', 'alighted']);
+
+    // Outage: the write cannot be confirmed, so the approved manual procedure is
+    // shown (503 + code) and no custody state is claimed or stored.
+    const second = uid(1102);
+    await assign(assignments, second);
+    db.authorities.push({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      student_id: second,
+      recipient_ref: 'guardian-1',
+      valid_from: PAST,
+      valid_to: FUTURE,
+      revoked_at: null,
+    });
+    db.transport_custody_events.create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Can't reach database server", {
+        code: 'P1001',
+        clientVersion: 'test',
+      }),
+    );
+    const outage: any = await board(uid(9), second).catch((e) => e);
+    expect(outage).toBeInstanceOf(ServiceUnavailableException);
+    expect(outage.getResponse()).toEqual({
+      code: 'TRANSPORT.OUTAGE.MANUAL_PROCEDURE',
+      message: TRANSPORT_COPY.notConfirmedManual,
+    });
+    expect(db.events.filter((e: Row) => e.student_id === second)).toHaveLength(
+      0,
+    );
+    db.transport_custody_events.create.mockRejectedValueOnce(
+      new Prisma.PrismaClientInitializationError('connection refused', 'test'),
+    );
+    expect(await code(board(uid(10), second))).toBe(
+      'TRANSPORT.OUTAGE.MANUAL_PROCEDURE',
+    );
+    // A programming error is NOT dressed up as an outage.
+    db.transport_custody_events.create.mockRejectedValueOnce(
+      new TypeError('bug'),
+    );
+    await expect(board(uid(11), second)).rejects.toBeInstanceOf(TypeError);
+  });
+
+  // ---- recovery, scope and refusal paths (support the anchors above) ----
+  const uniqueViolation = () =>
+    new Prisma.PrismaClientKnownRequestError('unique', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
+  const failWithTwin = (db: any, twin: Row | null) =>
+    db.$transaction.mockImplementationOnce(async () => {
+      if (twin) db.assignments.push(twin);
+      throw uniqueViolation();
+    });
+  const twinOf = (studentId: string): Row => ({
+    id: 'twin',
+    tenant_id: TENANT,
+    organization_id: ORG,
+    trip_id: TRIP,
+    student_id: studentId,
+    intent_id: uid(8000),
+    status: 'assigned',
+  });
+
+  it('returns the winner when a concurrent assignment of the same learner commits first', async () => {
+    const db = makeDb({ capacity: 5, seatsTaken: 0 });
+    const service = assigner(db);
+    failWithTwin(db, twinOf(uid(1201)));
+    const result: any = await assign(service, uid(1201));
+    expect(result).toMatchObject({
+      replayed: true,
+      assignment: { id: 'twin', studentId: uid(1201) },
+    });
+  });
+
+  it('refuses with an intent conflict when a unique race has no matching winner', async () => {
+    const db = makeDb({ capacity: 5, seatsTaken: 0 });
+    const service = assigner(db);
+    failWithTwin(db, null);
+    const refused: any = await assign(service, uid(1202)).catch((e) => e);
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(refused.getResponse()).toMatchObject({
+      code: 'TRANSPORT.INTENT.CONFLICT',
+    });
+  });
+
+  it('refuses a request id already used for a different learner', async () => {
+    const db = makeDb({ capacity: 5, seatsTaken: 1 });
+    const service = assigner(db);
+    const reuse: any = await assign(service, uid(1203), {
+      intentId: uid(800),
+    }).catch((e) => e);
+    expect(reuse).toBeInstanceOf(ConflictException);
+    expect(reuse.getResponse()).toMatchObject({
+      code: 'TRANSPORT.INTENT.CONFLICT',
+    });
+    expect(db.assignments).toHaveLength(1);
+  });
+
+  it('hides trips and learners outside the officer school and refuses unrelated users', async () => {
+    const db = makeDb({ capacity: 5, seatsTaken: 0 });
+    db.roles['u-other-school'] = [
+      { role: 'transport_officer', organization_id: 'org-2' },
+    ];
+    const service = assigner(db);
+    await expect(
+      assign(service, uid(1204), {}, 'u-other-school'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    db.students.findFirst.mockResolvedValueOnce(null);
+    await expect(assign(service, uid(1205))).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(db.assignments).toHaveLength(0);
+  });
+
+  it('never enrolls a rider on a draft route or an over-full or unsupported vehicle', async () => {
+    const draft = makeDb({ capacity: 5, seatsTaken: 0, routeVersionId: null });
+    const onDraft: any = await assign(assigner(draft), uid(1206)).catch(
+      (e) => e,
+    );
+    expect(onDraft.getResponse()).toMatchObject({
+      code: 'TRANSPORT.ROUTE.NOT_PUBLISHED',
+    });
+    const over = makeDb({ capacity: 2, seatsTaken: 3 });
+    const overFull: any = await assign(assigner(over), uid(1207)).catch(
+      (e) => e,
+    );
+    expect(overFull.getResponse()).toMatchObject({
+      code: 'TRANSPORT.CAPACITY.EXCEEDED',
+    });
+    const stale = makeDb({
+      capacity: 5,
+      seatsTaken: 0,
+      evidenceComplete: false,
+    });
+    const incomplete: any = await assign(assigner(stale), uid(1208)).catch(
+      (e) => e,
+    );
+    expect(incomplete.getResponse()).toMatchObject({
+      code: 'TRANSPORT.VEHICLE.RECORDS_INCOMPLETE',
+    });
+    for (const db of [draft, over, stale]) {
+      expect(
+        db.assignments.filter((a: Row) => a.id.startsWith('asg-')),
+      ).toHaveLength(0);
+    }
+  });
+
+  it('counts refusals by reason without any identifier and survives an audit failure', async () => {
+    const db = makeDb({ capacity: 2, seatsTaken: 2 });
+    db.audit_logs.create.mockRejectedValue(new Error('audit store down'));
+    const refused: any = await assign(assigner(db), uid(1209)).catch((e) => e);
+    expect(refused.getResponse()).toMatchObject({
+      code: 'TRANSPORT.CAPACITY.EXCEEDED',
+    });
+    expect(db.audit_logs.create).toHaveBeenCalled();
+    expect(
+      JSON.stringify(db.audit_logs.create.mock.calls[0][0].data),
+    ).not.toContain(uid(1209));
+    expect(
+      JSON.stringify(db.audit_logs.create.mock.calls[0][0].data),
+    ).not.toContain(TRIP);
   });
 });

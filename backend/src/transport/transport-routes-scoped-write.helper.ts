@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { PrismaService } from '../prisma/prisma.service';
 import { createRouteStopWithNextOrder } from './route-stop-order.helper';
+import { latestPublishedVersion } from './transport.helper';
 import {
   deleteRouteLocked,
   deleteRouteStopLocked,
@@ -34,20 +35,29 @@ export async function findTransportRouteForActor(
     actorUserId,
     capabilityRoles,
   );
+  // FR-011: a draft (never published) route reveals no learner and enrolls no
+  // rider, so the roster is only ever attached once a version is published.
+  const published = await latestPublishedVersion(prisma, tenantId, id);
   const route = await prisma.transport_routes.findFirst({
     where: { id, tenant_id: tenantId, ...transportOrganizationWhere(scope) },
     include: {
       route_stops: { orderBy: { stop_order: 'asc' } },
-      ...(includeRoster && {
-        transport_assignments: {
-          where: { is_active: true, students: { deleted_at: null } },
-          include: { students: { select: STUDENT_IDENTITY_SELECT } },
-        },
-      }),
+      ...(includeRoster &&
+        published && {
+          transport_assignments: {
+            where: { is_active: true, students: { deleted_at: null } },
+            include: { students: { select: STUDENT_IDENTITY_SELECT } },
+          },
+        }),
     },
   });
   if (!route) throw new NotFoundException('Route not found');
-  return route;
+  return {
+    ...route,
+    publication: published
+      ? { state: 'published' as const, version: published.version }
+      : { state: 'draft' as const, version: null },
+  };
 }
 
 export async function updateTransportRouteForActor(

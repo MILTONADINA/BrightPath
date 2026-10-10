@@ -6,6 +6,8 @@ import {
 import { Prisma, PrismaClient } from '@prisma/client';
 
 const SERIALIZABLE_ATTEMPTS = 3;
+/** Contended seat allocation measured on real PostgreSQL: 6 attempts fill a trip. */
+export const CONTENDED_SERIALIZABLE_ATTEMPTS = 6;
 
 /**
  * Prisma surfaces a PostgreSQL serialisation abort as P2034. Retrying is
@@ -16,6 +18,7 @@ const SERIALIZABLE_ATTEMPTS = 3;
 export async function runSerializableTransportTransaction<T>(
   prisma: Pick<PrismaClient, '$transaction'>,
   operation: (tx: Prisma.TransactionClient) => Promise<T>,
+  maxAttempts: number = SERIALIZABLE_ATTEMPTS,
 ): Promise<T> {
   let attempts = 0;
   for (;;) {
@@ -29,7 +32,7 @@ export async function runSerializableTransportTransaction<T>(
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2034';
       if (!retryable) throw error;
-      if (attempts >= SERIALIZABLE_ATTEMPTS) {
+      if (attempts >= maxAttempts) {
         // P2034 is not mapped by the global Prisma error mapper. Leaking the
         // final abort would turn ordinary seat/driver contention into HTTP 500;
         // after bounded retries, tell the client the write conflicted (409).

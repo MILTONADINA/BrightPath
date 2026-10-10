@@ -3412,6 +3412,7 @@ model organizations {
   user_invitations_v2         user_invitations_v2[]
   user_roles                  user_roles[]
 
+  @@unique([tenant_id, id], map: "organizations_tenant_id_id_uq")
   @@index([created_at(sort: Desc)], map: "idx_organizations_created_at")
   @@index([parent_organization_id], map: "idx_organizations_parent_organization_id_fk")
   @@index([tenant_id], map: "idx_organizations_tenant")
@@ -4180,6 +4181,7 @@ model staff {
   staffSubjectAssignments                                     staff_subject_assignments[]
 
   @@unique([tenant_id, staff_number])
+  @@unique([tenant_id, organization_id, id], map: "staff_tenant_org_id_uq")
   @@index([created_at(sort: Desc)], map: "idx_staff_created_at")
   @@index([tenant_id, employment_status], map: "idx_staff_status")
   @@index([organization_id, employee_type], map: "idx_staff_type")
@@ -4228,6 +4230,14 @@ model staff_leave_requests {
   handover_notes          String?
   created_at              DateTime      @default(now()) @db.Timestamptz(6)
   updated_at              DateTime      @default(now()) @db.Timestamptz(6)
+  organization_id            String?   @db.Uuid
+  version                    Int       @default(1)
+  requested_days             Decimal?  @db.Decimal(6, 2)
+  decided_days               Decimal?  @db.Decimal(6, 2)
+  reason_category            String?
+  designated_decider_user_id String?   @db.Uuid
+  intent_id                  String?   @db.Uuid
+  request_digest             String?
   users                   public_users? @relation(fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   staff                   staff         @relation(fields: [staff_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                 tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -7616,5 +7626,381 @@ model parent_verifications {
   created_at        DateTime? @default(now()) @db.Timestamptz(6)
   updated_at        DateTime? @default(now()) @db.Timestamptz(6)
 
+  @@schema("public")
+}
+model employment_term_versions {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  staff_id            String    @db.Uuid
+  version             Int
+  effective_from      DateTime  @db.Date
+  effective_to        DateTime? @db.Date
+  schedule_ref        String?
+  location_ref        String?
+  compensation_ref    String?
+  benefits_ref        String?
+  reason              String
+  prior_version_id    String?   @db.Uuid
+  corrects_version_id String?   @db.Uuid
+  superseded_by_id    String?   @db.Uuid
+  notice_ref          String?
+  created_by          String    @db.Uuid
+  intent_id           String    @db.Uuid
+  request_digest      String
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, staff_id, version], map: "employment_term_versions_version_uq")
+  @@unique([tenant_id, intent_id], map: "employment_term_versions_intent_uq")
+  @@index([tenant_id, staff_id, version(sort: Desc)], map: "idx_employment_term_versions_staff")
+  @@schema("public")
+}
+
+model employment_notice_acknowledgements {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  staff_id        String   @db.Uuid
+  term_version_id String   @db.Uuid
+  kind            String
+  acknowledged_by String   @db.Uuid
+  on_behalf       Boolean  @default(false)
+  acknowledged_at DateTime @default(now()) @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  request_digest  String
+
+  @@unique([term_version_id, kind], map: "employment_notice_ack_kind_uq")
+  @@unique([tenant_id, intent_id], map: "employment_notice_ack_intent_uq")
+  @@schema("public")
+}
+
+model work_schedule_versions {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  staff_id           String    @db.Uuid
+  version            Int
+  effective_from     DateTime  @db.Date
+  effective_to       DateTime? @db.Date
+  status             String    @default("DRAFT")
+  shifts             Json      @default("[]")
+  prior_version_id   String?   @db.Uuid
+  notice_ref         String?
+  notice_recorded_at DateTime? @db.Timestamptz(6)
+  published_by       String?   @db.Uuid
+  published_at       DateTime? @db.Timestamptz(6)
+  created_by         String    @db.Uuid
+  intent_id          String    @db.Uuid
+  request_digest     String
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, staff_id, version], map: "work_schedule_versions_version_uq")
+  @@unique([tenant_id, intent_id], map: "work_schedule_versions_intent_uq")
+  @@index([tenant_id, staff_id, version(sort: Desc)], map: "idx_work_schedule_versions_staff")
+  @@schema("public")
+}
+
+model capture_capabilities {
+  id                        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String   @db.Uuid
+  organization_id           String   @db.Uuid
+  channel                   String
+  enabled                   Boolean  @default(false)
+  impact_assessment_id      String?
+  accessible_alternative_id String?
+  updated_by                String?  @db.Uuid
+  created_at                DateTime @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, channel], map: "capture_capabilities_channel_uq")
+  @@unique([tenant_id, organization_id, id], map: "capture_capabilities_scope_id_uq")
+  @@schema("public")
+}
+
+model time_observations {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  staff_id              String   @db.Uuid
+  source                String
+  observed_at           DateTime @db.Timestamptz(6)
+  recorded_at           DateTime @default(now()) @db.Timestamptz(6)
+  uncertainty_seconds   Int
+  device_skew_seconds   Int?
+  device_or_card_id     String?
+  state                 String
+  corrects_id           String?  @db.Uuid
+  entered_by            String   @db.Uuid
+  capture_capability_id String?  @db.Uuid
+  note                  String?
+  intent_id             String   @db.Uuid
+  request_digest        String
+
+  @@unique([tenant_id, staff_id, id], map: "time_observations_staff_id_uq")
+  @@unique([tenant_id, intent_id], map: "time_observations_intent_uq")
+  @@index([tenant_id, staff_id, observed_at(sort: Desc)], map: "idx_time_observations_staff_time")
+  @@schema("public")
+}
+
+model timesheets {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  staff_id        String   @db.Uuid
+  period_start    DateTime @db.Date
+  period_end      DateTime @db.Date
+  current_version Int      @default(1)
+  created_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, staff_id, period_start, period_end], map: "timesheets_period_uq")
+  @@unique([tenant_id, intent_id], map: "timesheets_intent_uq")
+  @@schema("public")
+}
+
+model timesheet_versions {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  timesheet_id     String    @db.Uuid
+  staff_id         String    @db.Uuid
+  subject_user_id  String    @db.Uuid
+  version          Int
+  state            String
+  entries          Json
+  flags            Json
+  approved_by      String?   @db.Uuid
+  approved_at      DateTime? @db.Timestamptz(6)
+  prior_version_id String?   @db.Uuid
+  reason           String?
+  created_by       String    @db.Uuid
+  intent_id        String    @db.Uuid
+  request_digest   String
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([timesheet_id, version], map: "timesheet_versions_version_uq")
+  @@unique([tenant_id, intent_id], map: "timesheet_versions_intent_uq")
+  @@schema("public")
+}
+
+model leave_policy_versions {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  version         Int
+  effective_from  DateTime  @db.Date
+  effective_to    DateTime? @db.Date
+  rules           Json
+  authority_ref   String
+  created_by      String    @db.Uuid
+  intent_id       String    @db.Uuid
+  request_digest  String
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, version], map: "leave_policy_versions_version_uq")
+  @@unique([tenant_id, intent_id], map: "leave_policy_versions_intent_uq")
+  @@schema("public")
+}
+
+model leave_request_versions {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  leave_request_id String   @db.Uuid
+  staff_id         String   @db.Uuid
+  version          Int
+  state            String
+  leave_type_ref   String
+  start_date       DateTime @db.Date
+  end_date         DateTime @db.Date
+  requested_days   Decimal  @db.Decimal(6, 2)
+  decided_days     Decimal? @db.Decimal(6, 2)
+  reason_category  String?
+  created_by       String   @db.Uuid
+  intent_id        String   @db.Uuid
+  request_digest   String
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([leave_request_id, version], map: "leave_request_versions_version_uq")
+  @@unique([tenant_id, intent_id], map: "leave_request_versions_intent_uq")
+  @@index([tenant_id, leave_request_id, version(sort: Desc)], map: "idx_leave_request_versions_request")
+  @@schema("public")
+}
+
+model leave_decisions {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String   @db.Uuid
+  organization_id          String   @db.Uuid
+  leave_request_id         String   @db.Uuid
+  leave_request_version_id String   @unique(map: "leave_decisions_one_per_version_uq") @db.Uuid
+  staff_id                 String   @db.Uuid
+  decision                 String
+  approved_days            Decimal  @default(0) @db.Decimal(6, 2)
+  requested_by_user_id     String   @db.Uuid
+  decided_by               String   @db.Uuid
+  reason                   String?
+  cutoff_applied           Boolean  @default(false)
+  conflict_check           Json     @default("{}")
+  intent_id                String   @db.Uuid
+  request_digest           String
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "leave_decisions_intent_uq")
+  @@index([tenant_id, leave_request_id], map: "idx_leave_decisions_request")
+  @@schema("public")
+}
+
+model leave_balance_ledger {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String   @db.Uuid
+  organization_id          String   @db.Uuid
+  staff_id                 String   @db.Uuid
+  leave_type_ref           String
+  entry_type               String
+  days                     Decimal  @db.Decimal(6, 2)
+  provenance               String
+  policy_version_id        String?  @db.Uuid
+  leave_request_version_id String?  @db.Uuid
+  reason                   String?
+  effective_on             DateTime @db.Date
+  intent_id                String   @db.Uuid
+  created_by               String   @db.Uuid
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, staff_id, intent_id], map: "leave_balance_ledger_intent_uq")
+  @@index([tenant_id, staff_id, leave_type_ref], map: "idx_leave_balance_ledger_balance")
+  @@schema("public")
+}
+
+model leave_evidence {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  leave_request_id String   @db.Uuid
+  staff_id         String   @db.Uuid
+  category         String
+  evidence_ref     String
+  recorded_by      String   @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([leave_request_id, category], map: "leave_evidence_category_uq")
+  @@schema("public")
+}
+
+model manual_emergency_leave_records {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  staff_id              String    @db.Uuid
+  leave_type_ref        String
+  start_date            DateTime  @db.Date
+  end_date              DateTime  @db.Date
+  paper_ref             String
+  recorded_by           String    @db.Uuid
+  recorded_at           DateTime  @default(now()) @db.Timestamptz(6)
+  reconciled_request_id String?   @unique(map: "manual_emergency_leave_records_reconciled_request_id_key") @db.Uuid
+  reconciled_at         DateTime? @db.Timestamptz(6)
+  reconciled_by         String?   @db.Uuid
+  intent_id             String    @db.Uuid
+  request_digest        String
+
+  @@unique([tenant_id, intent_id], map: "manual_emergency_leave_intent_uq")
+  @@schema("public")
+}
+
+model performance_criteria_versions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  version           Int
+  effective_from    DateTime @db.Date
+  criteria          Json
+  permitted_sources String[] @default([])
+  published_by      String   @db.Uuid
+  intent_id         String   @db.Uuid
+  request_digest    String
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, version], map: "performance_criteria_version_uq")
+  @@unique([tenant_id, intent_id], map: "performance_criteria_intent_uq")
+  @@schema("public")
+}
+
+model performance_assessments {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  staff_id        String   @db.Uuid
+  subject_user_id String   @db.Uuid
+  current_version Int      @default(1)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model performance_assessment_versions {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  assessment_id       String   @db.Uuid
+  staff_id            String   @db.Uuid
+  subject_user_id     String   @db.Uuid
+  version             Int
+  criteria_version_id String   @db.Uuid
+  assessor_user_id    String   @db.Uuid
+  purpose             String
+  ratings             Json
+  reasons             String
+  source_versions     Json     @default("[]")
+  conflict_check      Json
+  corrects_version    Int?
+  intent_id           String   @db.Uuid
+  request_digest      String
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([assessment_id, version], map: "performance_assessment_version_uq")
+  @@unique([tenant_id, intent_id], map: "performance_assessment_intent_uq")
+  @@schema("public")
+}
+
+model performance_responses {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  assessment_id      String   @db.Uuid
+  assessment_version Int
+  staff_id           String   @db.Uuid
+  kind               String
+  body               String
+  created_by         String   @db.Uuid
+  intent_id          String   @db.Uuid
+  request_digest     String
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "performance_responses_intent_uq")
+  @@schema("public")
+}
+
+model payroll_time_inputs {
+  id                          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String   @db.Uuid
+  organization_id             String   @db.Uuid
+  staff_id                    String   @db.Uuid
+  cohort_id                   String   @db.Uuid
+  source_kind                 String
+  source_timesheet_version_id String?  @db.Uuid
+  source_leave_decision_id    String?  @db.Uuid
+  unit                        String
+  quantity                    Decimal  @db.Decimal(10, 2)
+  adjusts_id                  String?  @db.Uuid
+  policy_ref                  String
+  created_by                  String   @db.Uuid
+  intent_id                   String   @db.Uuid
+  request_digest              String
+  created_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "payroll_time_inputs_intent_uq")
   @@schema("public")
 }

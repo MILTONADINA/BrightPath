@@ -2663,3 +2663,52 @@ live bug** — but a future caller passing `excludeId` here would reasonably bel
 self-exclusion happens and it would not. Either thread the parameter into
 `overlapWhere` or delete it and the false docstring sentence. Predates R90
 (present at HEAD~2).
+
+## R23-LIB-1 — `organizationRecordScopeWhere` null arm on NOT NULL columns (INV-VERIFY-013 sweep, 2026-10-10)
+
+**Defect class.** `common/organization-scope.helper.ts#organizationRecordScopeWhere`
+returns `AND[OR[{organization_id:{in:[...]}}, {organization_id:null}]]` for a
+school-bound caller. The `null` arm exists for NULLABLE legacy columns (a record
+with no school is tenant-wide content). On a column that is declared `NOT NULL`
+Prisma rejects a `null` filter with `PrismaClientValidationError`, which the global
+filter answers as HTTP 400 "The request contains invalid data." for a legitimate
+actor - and Sentry never alerts, because a validation error is mapped to a client
+fault. It only shows for a caller whose capability row names a school
+(`user_roles.organization_id` set, the ADR-006 shape); a tenant-wide caller
+(`organization_id IS NULL` role row) takes the `{}` branch and works, so
+single-school tenants and every test that seeds NULL-school role rows stay green.
+
+**Found by.** The BPA-LIBRARY (feature 23) converge review replayed the migration
+corpus on PostgreSQL 17 and ran the real services as a school-bound actor: 14 of 19
+operations failed. All 236 anchor tests passed because the in-memory fakes accepted
+`null` on required columns.
+
+**Closed in this slice.** The 13 BPA-LIBRARY tables and the legacy library catalogue
+(`library_books`, whose reads failed identically on base) now use
+`library-organization-scope.helper.ts#libraryRecordScopeWhere`
+(`{ organization_id: { in: [...] } }`, no null arm). The shared in-memory library
+database (`backend/test/support/library-fake-db.ts`) now rejects a null filter on a
+column that `prisma/schema.prisma` declares required, so reinstating the arm fails 67
+of the 137 D4/D5 tests.
+
+**OPEN - same helper, other callers** (column nullability read from
+`prisma/schema.prisma` on 2026-10-10; none is touched by the library slice):
+
+| call site | model.column | verdict |
+|---|---|---|
+| `academic/programs.service.ts:131` | `programs.organization_id` | NOT NULL - same defect |
+| `students/students-list-page.helper.ts:47` | `students.organization_id` | NOT NULL - same defect |
+| `students/students-transcript.service.ts:47,99` | `students.organization_id` | NOT NULL - same defect |
+| `students/student-atomic-update.helper.ts:47` | `students.organization_id` | NOT NULL - same defect |
+| `common/health-admin.controller.ts:72` | `students.organization_id` (also `invoices`, nullable) | NOT NULL on the students count - same defect |
+| `offline/offline-preload.service.ts:111,129` | `students`, `classes` | NOT NULL - same defect |
+| `offline/offline-preload-attendance.util.ts:31,38` | `students`, `classes` (relation filters) | NOT NULL - same defect |
+| `staff/staff-organization-scope.helper.ts:62` (`staffOrganizationScopeWhere`) | `staff.organization_id` | NOT NULL - same defect |
+| `staff/staff-hod.service.ts:169` | `organizations` has NO `organization_id` column | different defect: unknown field for a school-bound caller |
+| `calendar/calendar-events-complete-read.helper.ts:33`, `classes/classes-grade-levels.service.ts:49`, `academic/grade-levels.service.ts:89,116`, `academic/grade-level-reparent.helper.ts:54`, `lab/*` (`lab_chemicals`, `lab_equipment`), `institution/services/jss-directory-pages.helper.ts:35` (`student_clubs`), `users/users-roles-admin.service.ts:81` and `staff/staff-hod-complete-read.helper.ts:64` (`user_roles`), `communication/communication-broadcast-scope.helper.ts:29` (`broadcast_logs`), `communication/communication-templates-read.service.ts:68` | nullable | null arm is valid |
+
+**Fix shape.** Give the common helper a per-column nullability argument (or a
+sibling `organizationRequiredRecordScopeWhere`) and make each NOT NULL caller above use
+it; prove each with a real-PostgreSQL case for a school-bound actor, because the unit
+fakes elsewhere in the repo still accept `null` on required columns (the library fake
+is the only one that models the Prisma column contract).

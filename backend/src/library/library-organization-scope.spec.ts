@@ -22,13 +22,10 @@ const LOAN = '99999999-9999-4999-8999-999999999999';
 const FINE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const INTENT = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
-const bookScope = {
-  AND: [
-    {
-      OR: [{ organization_id: { in: [SCHOOL_A] } }, { organization_id: null }],
-    },
-  ],
-};
+// A NULL school is never a wildcard and these columns are NOT NULL, so a
+// school-bound caller's predicate is the school list alone (a `null` arm would
+// be rejected by Prisma on a required field - see library-scope-predicate.spec).
+const bookScope = { organization_id: { in: [SCHOOL_A] } };
 
 const roleRows = () => ({
   findMany: jest
@@ -123,7 +120,8 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     });
     expect(
       borrowingsCount.mock.calls.every(
-        ([arg]) => arg.where.library_books?.AND != null,
+        ([arg]) =>
+          JSON.stringify(arg.where.library_books) === JSON.stringify(bookScope),
       ),
     ).toBe(true);
     expect(finesAggregate).toHaveBeenCalledWith(

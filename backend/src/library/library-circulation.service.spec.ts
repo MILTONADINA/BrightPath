@@ -26,8 +26,9 @@ const OWN_STAFF = 'b7c8d9ea-c5d6-4ae5-9273-8e9f0a1b2c34';
 const INTENT = '0a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d';
 const REACHED_COMMIT = 'REACHED_THE_COMMIT_TRANSACTION';
 
+// NOT NULL school columns: the list alone, never a `{ organization_id: null }` arm.
 const schoolScope = (...ids: string[]) => ({
-  AND: [{ OR: [{ organization_id: { in: ids } }, { organization_id: null }] }],
+  organization_id: { in: ids },
 });
 
 /**

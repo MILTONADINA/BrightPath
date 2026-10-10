@@ -4,7 +4,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   ActorOrganizationScope,
   assertScopeCoversOrganization,
-  organizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
 import {
@@ -19,11 +18,14 @@ import type { LibraryCapability } from '../common/graph-library-policy-helper';
  * rows carry the canonical school key; circulation rows inherit it through
  * their required book relation. Prisma's backend role bypasses RLS, so these
  * relation predicates are the isolation boundary for every library query.
+ *
+ * `library_books.organization_id` is NOT NULL (as is every BPA-LIBRARY table's),
+ * so the predicate is the school list alone: see `libraryRecordScopeWhere`.
  */
 export function libraryBookOrganizationWhere(
   scope: ActorOrganizationScope,
 ): Prisma.library_booksWhereInput {
-  return organizationRecordScopeWhere(scope);
+  return libraryRecordScopeWhere<Prisma.library_booksWhereInput>(scope);
 }
 
 export function libraryBorrowingOrganizationWhere(
@@ -173,13 +175,26 @@ export function resolveLibraryWriteOrganization(
 }
 
 /**
- * Scope predicate for the BPA-LIBRARY tables, which all carry organization_id
+ * Scope predicate for the library tables, which all carry `organization_id`
  * directly. The type argument is the table's Prisma where input.
+ *
+ * A tenant-wide caller adds no school predicate; a school-bound caller sees
+ * exactly the schools its capability rows name. There is deliberately NO
+ * `{ organization_id: null }` arm: a NULL school is never a wildcard
+ * (ADR-006 decision 5), and these columns are NOT NULL, where Prisma rejects a
+ * `null` filter with a PrismaClientValidationError (answered as a misleading
+ * HTTP 400, so the failure never reached Sentry). The common
+ * `organizationRecordScopeWhere()` carries that null arm for nullable legacy
+ * columns and must not be reused for the library tables. The one nullable
+ * column, `library_reservations.organization_id` (the legacy hold rows), is
+ * likewise never matched by a school-bound caller.
  */
 export function libraryRecordScopeWhere<T = Record<string, unknown>>(
   scope: ActorOrganizationScope,
 ): T {
-  return organizationRecordScopeWhere(scope) as T;
+  return (
+    scope.tenantWide ? {} : { organization_id: { in: scope.organizationIds } }
+  ) as T;
 }
 
 /** Provisional planning values (SECURITY_SPEC 1.2); LB-34 calibrates them. */

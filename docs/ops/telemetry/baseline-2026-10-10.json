@@ -1,0 +1,3833 @@
+{
+  "as_of": "2026-10-10T18:45:00Z",
+  "as_of_source": "argument",
+  "checks": {
+    "by_task": {
+      "GRAPH-PROJECTION": {
+        "attempts": 42,
+        "by_state": {
+          "FAILED": 2,
+          "PASSED": 39,
+          "STALE": 1
+        },
+        "failed_active_min": {
+          "max": 6.2,
+          "mean": 6.0,
+          "median": 6.0,
+          "min": 5.8,
+          "n": 2,
+          "p90": 6.2,
+          "total": 12.0
+        },
+        "indeterminate_active_min": {
+          "n": 0
+        },
+        "passed_active_min": {
+          "max": 8.5,
+          "mean": 6.1,
+          "median": 5.9,
+          "min": 5.3,
+          "n": 39,
+          "p90": 7.3,
+          "total": 238.8
+        }
+      },
+      "GRAPH-RUNTIME": {
+        "attempts": 42,
+        "by_state": {
+          "FAILED": 8,
+          "INDETERMINATE": 8,
+          "PASSED": 24,
+          "RUNNING_ORPHAN": 2
+        },
+        "failed_active_min": {
+          "max": 170.5,
+          "mean": 138.1,
+          "median": 139.4,
+          "min": 112.2,
+          "n": 8,
+          "p90": 170.5,
+          "total": 1104.5
+        },
+        "indeterminate_active_min": {
+          "max": 94.0,
+          "mean": 34.8,
+          "median": 24.8,
+          "min": 7.1,
+          "n": 8,
+          "p90": 94.0,
+          "total": 278.1
+        },
+        "passed_active_min": {
+          "max": 185.4,
+          "mean": 140.1,
+          "median": 134.9,
+          "min": 126.8,
+          "n": 24,
+          "p90": 151.0,
+          "total": 3361.9
+        }
+      }
+    },
+    "first_pass": {
+      "GRAPH-PROJECTION": {
+        "bindings": 41,
+        "first_attempt_passed": 38,
+        "rate": 0.927
+      },
+      "GRAPH-RUNTIME": {
+        "bindings": 35,
+        "first_attempt_passed": 20,
+        "rate": 0.571
+      }
+    },
+    "rows": [
+      {
+        "active_min": 5.8,
+        "binding": "ace9568e",
+        "end": "2026-09-14T20:58:20Z",
+        "id": "7532fac3-7958-4d88-8d2d-97ab6d02e66a",
+        "n": 1,
+        "start": "2026-09-14T20:52:29Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.9
+      },
+      {
+        "active_min": null,
+        "binding": "ace9568e",
+        "end": null,
+        "id": "6de262e1-abf6-4bab-9b8c-a64c85f26fa7",
+        "n": 2,
+        "observed_min": 18.7,
+        "start": "2026-09-14T20:58:45Z",
+        "state": "RUNNING_ORPHAN",
+        "suspended_min": null,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 296.7,
+        "wall_min": null
+      },
+      {
+        "active_min": 140.9,
+        "binding": "ace9568e",
+        "end": "2026-09-14T23:59:00Z",
+        "id": "27f24b73-ed7a-411d-bf6f-ecd9e7a649a3",
+        "n": 3,
+        "start": "2026-09-14T21:38:08Z",
+        "state": "FAILED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 135.2,
+        "wall_min": 140.9
+      },
+      {
+        "active_min": 134.2,
+        "binding": "ace9568e",
+        "end": "2026-09-15T02:14:10Z",
+        "id": "8f710f09-d5af-4d21-9403-03e07f93e7ad",
+        "n": 4,
+        "start": "2026-09-14T23:59:59Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 134.2
+      },
+      {
+        "active_min": 6.9,
+        "binding": "010a880f",
+        "end": "2026-09-19T04:28:00Z",
+        "id": "b6745779-4046-4a70-ac8c-d1a1df684008",
+        "n": 5,
+        "start": "2026-09-19T04:20:25Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 7.6
+      },
+      {
+        "active_min": 12.4,
+        "binding": "010a880f",
+        "end": "2026-09-19T04:43:10Z",
+        "id": "288fd253-4a41-4384-9f8d-f5bb6ddb4c34",
+        "n": 6,
+        "start": "2026-09-19T04:30:07Z",
+        "state": "INDETERMINATE",
+        "suspended_min": 0.6,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 180.9,
+        "wall_min": 13.0
+      },
+      {
+        "active_min": 26.9,
+        "binding": "010a880f",
+        "end": "2026-09-19T05:21:44Z",
+        "id": "b002bab0-d837-4e17-bbcd-c86d00a252ae",
+        "n": 7,
+        "start": "2026-09-19T04:54:51Z",
+        "state": "INDETERMINATE",
+        "suspended_min": 0.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 142.3,
+        "wall_min": 26.9
+      },
+      {
+        "active_min": 140.8,
+        "binding": "010a880f",
+        "end": "2026-09-19T07:44:04Z",
+        "id": "79df811c-9249-4705-929a-0a59376c7e26",
+        "n": 8,
+        "start": "2026-09-19T05:23:17Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 140.8
+      },
+      {
+        "active_min": 6.1,
+        "binding": "b2216102",
+        "end": "2026-09-19T15:24:34Z",
+        "id": "7fa7f439-a58e-41e0-a184-789a4aedf0ed",
+        "n": 9,
+        "start": "2026-09-19T15:17:59Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.6
+      },
+      {
+        "active_min": 6.0,
+        "binding": "88be2d41",
+        "end": "2026-09-19T15:48:07Z",
+        "id": "76e806f3-9ab8-4112-ba8a-9d75c6475049",
+        "n": 10,
+        "start": "2026-09-19T15:42:08Z",
+        "state": "STALE",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": 14.1,
+        "wall_min": 6.0
+      },
+      {
+        "active_min": 5.9,
+        "binding": "f466a626",
+        "end": "2026-09-19T16:02:13Z",
+        "id": "18608a92-4189-4ee6-ad70-3b74fc152847",
+        "n": 11,
+        "start": "2026-09-19T15:56:19Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.9
+      },
+      {
+        "active_min": 133.4,
+        "binding": "f466a626",
+        "end": "2026-09-19T18:16:30Z",
+        "id": "409ff1f8-4a50-4c1d-b32a-f7ea362dfa21",
+        "n": 12,
+        "start": "2026-09-19T16:03:06Z",
+        "state": "FAILED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 3712.5,
+        "wall_min": 133.4
+      },
+      {
+        "active_min": 5.3,
+        "binding": "6fb60176",
+        "end": "2026-09-22T00:25:20Z",
+        "id": "c69954a8-9d1f-433d-9bdb-d46baa5d5089",
+        "n": 13,
+        "start": "2026-09-22T00:19:59Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.3
+      },
+      {
+        "active_min": 170.5,
+        "binding": "6fb60176",
+        "end": "2026-09-22T04:25:22Z",
+        "id": "50c946ef-c332-46c2-aea1-45cb9714b011",
+        "n": 14,
+        "start": "2026-09-22T01:34:52Z",
+        "state": "FAILED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 223.6,
+        "wall_min": 170.5
+      },
+      {
+        "active_min": 5.4,
+        "binding": "e1ff2457",
+        "end": "2026-09-22T05:41:24Z",
+        "id": "0bb65bf8-c8f8-4852-b4aa-04e6dbe55024",
+        "n": 15,
+        "start": "2026-09-22T05:36:01Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.4
+      },
+      {
+        "active_min": 138.3,
+        "binding": "e1ff2457",
+        "end": "2026-09-22T08:09:00Z",
+        "id": "2a17bacf-2449-45d6-9ee7-482332cdf5fd",
+        "n": 16,
+        "start": "2026-09-22T05:50:44Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 138.3
+      },
+      {
+        "active_min": 5.4,
+        "binding": "ddbf20f7",
+        "end": "2026-09-23T02:21:29Z",
+        "id": "f949c8e6-b4df-4c55-805b-7b504861f5ab",
+        "n": 17,
+        "start": "2026-09-23T02:15:39Z",
+        "state": "PASSED",
+        "suspended_min": 0.4,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.8
+      },
+      {
+        "active_min": 59.9,
+        "binding": "ddbf20f7",
+        "end": "2026-09-23T03:23:16Z",
+        "id": "dddad514-fa09-437e-800f-090ec170f691",
+        "n": 18,
+        "start": "2026-09-23T02:22:53Z",
+        "state": "INDETERMINATE",
+        "suspended_min": 0.5,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 129.7,
+        "wall_min": 60.4
+      },
+      {
+        "active_min": 126.8,
+        "binding": "ddbf20f7",
+        "end": "2026-09-23T05:32:59Z",
+        "id": "08a8f1c3-5ce3-4665-bafa-225cc7a1c16c",
+        "n": 19,
+        "start": "2026-09-23T03:25:49Z",
+        "state": "PASSED",
+        "suspended_min": 0.4,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 127.2
+      },
+      {
+        "active_min": 5.3,
+        "binding": "0f7e8a1b",
+        "end": "2026-09-23T06:23:39Z",
+        "id": "521646e3-1dcd-4074-a1a9-2b8254737741",
+        "n": 20,
+        "start": "2026-09-23T06:17:56Z",
+        "state": "PASSED",
+        "suspended_min": 0.4,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.7
+      },
+      {
+        "active_min": 127.5,
+        "binding": "0f7e8a1b",
+        "end": "2026-09-23T08:33:04Z",
+        "id": "02ee37d6-9185-4245-b96a-47829903e2d3",
+        "n": 21,
+        "start": "2026-09-23T06:25:09Z",
+        "state": "PASSED",
+        "suspended_min": 0.4,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 127.9
+      },
+      {
+        "active_min": 5.3,
+        "binding": "0f7e8a1b",
+        "end": "2026-09-23T10:45:48Z",
+        "id": "22a97655-0f14-4e04-b971-fd350be93d13",
+        "n": 22,
+        "start": "2026-09-23T10:40:00Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.8
+      },
+      {
+        "active_min": 127.4,
+        "binding": "0f7e8a1b",
+        "end": "2026-09-23T13:02:20Z",
+        "id": "da71d6c8-545f-43ad-b4c0-2c9991684c8b",
+        "n": 23,
+        "start": "2026-09-23T10:54:55Z",
+        "state": "FAILED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 420.5,
+        "wall_min": 127.4
+      },
+      {
+        "active_min": 5.3,
+        "binding": "2831ddf3",
+        "end": "2026-09-23T14:02:24Z",
+        "id": "f02c1f9e-5ba0-4ce7-9b58-760bd16b8a1a",
+        "n": 24,
+        "start": "2026-09-23T13:57:06Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.3
+      },
+      {
+        "active_min": 112.2,
+        "binding": "2831ddf3",
+        "end": "2026-09-23T16:11:25Z",
+        "id": "6feb38b6-e66b-4390-ac24-a35a3b0c679d",
+        "n": 25,
+        "start": "2026-09-23T14:03:07Z",
+        "state": "FAILED",
+        "suspended_min": 16.1,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 231.5,
+        "wall_min": 128.3
+      },
+      {
+        "active_min": 5.4,
+        "binding": "44bcdb7d",
+        "end": "2026-09-23T17:40:36Z",
+        "id": "9345f87e-4333-4b44-8f8e-3c283609b653",
+        "n": 26,
+        "start": "2026-09-23T17:35:13Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.4
+      },
+      {
+        "active_min": 128.5,
+        "binding": "44bcdb7d",
+        "end": "2026-09-23T20:02:52Z",
+        "id": "6345d283-8e3c-4be7-a35c-185db591712b",
+        "n": 27,
+        "start": "2026-09-23T17:41:28Z",
+        "state": "PASSED",
+        "suspended_min": 12.9,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 141.4
+      },
+      {
+        "active_min": 5.8,
+        "binding": "5080c948",
+        "end": "2026-09-24T02:40:11Z",
+        "id": "b51d0e78-e011-44e4-be30-d8c7c78812b9",
+        "n": 28,
+        "start": "2026-09-24T02:34:21Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.8
+      },
+      {
+        "active_min": 11.3,
+        "binding": "5080c948",
+        "end": "2026-09-24T02:52:18Z",
+        "id": "4520e383-2a6a-477e-bf5a-298e78ee7397",
+        "n": 29,
+        "start": "2026-09-24T02:41:03Z",
+        "state": "INDETERMINATE",
+        "suspended_min": 0.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 551.7,
+        "wall_min": 11.3
+      },
+      {
+        "active_min": 5.9,
+        "binding": "bee04e10",
+        "end": "2026-09-24T03:03:00Z",
+        "id": "931b5437-7a88-4d73-910e-a202cf4767d7",
+        "n": 30,
+        "start": "2026-09-24T02:57:05Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.9
+      },
+      {
+        "active_min": 5.8,
+        "binding": "b627d2fc",
+        "end": "2026-09-24T05:15:47Z",
+        "id": "1bf51304-5a75-45e6-b29f-374d2e4b51a2",
+        "n": 31,
+        "start": "2026-09-24T05:09:56Z",
+        "state": "FAILED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": 7.8,
+        "wall_min": 5.9
+      },
+      {
+        "active_min": 5.9,
+        "binding": "3b13eb36",
+        "end": "2026-09-24T05:23:33Z",
+        "id": "be0bee9f-91b0-4419-9022-8edf95ed657b",
+        "n": 32,
+        "start": "2026-09-24T05:17:41Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.9
+      },
+      {
+        "active_min": 5.9,
+        "binding": "4e58eda2",
+        "end": "2026-09-24T05:32:19Z",
+        "id": "dae50d90-5264-4a9b-b8f3-942eff288882",
+        "n": 33,
+        "start": "2026-09-24T05:26:26Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.9
+      },
+      {
+        "active_min": 22.7,
+        "binding": "4e58eda2",
+        "end": "2026-09-24T05:55:38Z",
+        "id": "f87e2359-5555-4873-a527-a194ef581df4",
+        "n": 34,
+        "start": "2026-09-24T05:32:57Z",
+        "state": "INDETERMINATE",
+        "suspended_min": 0.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 368.4,
+        "wall_min": 22.7
+      },
+      {
+        "active_min": 5.8,
+        "binding": "207da748",
+        "end": "2026-09-24T06:43:52Z",
+        "id": "695316cd-a0ec-483f-8b0b-5df44135e404",
+        "n": 35,
+        "start": "2026-09-24T06:38:02Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.8
+      },
+      {
+        "active_min": 7.1,
+        "binding": "207da748",
+        "end": "2026-09-24T06:51:25Z",
+        "id": "7e32ada5-e418-4efa-8430-2602bd91eb7c",
+        "n": 36,
+        "start": "2026-09-24T06:44:20Z",
+        "state": "INDETERMINATE",
+        "suspended_min": 0.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 312.6,
+        "wall_min": 7.1
+      },
+      {
+        "active_min": 5.9,
+        "binding": "ea89b074",
+        "end": "2026-09-24T07:14:13Z",
+        "id": "fb0dce12-48a2-4677-8c3d-a10da019b87a",
+        "n": 37,
+        "start": "2026-09-24T07:08:21Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.9
+      },
+      {
+        "active_min": 140.5,
+        "binding": "ea89b074",
+        "end": "2026-09-24T09:37:30Z",
+        "id": "b70456fc-a4b8-47dd-9dfb-bb86ab061e37",
+        "n": 38,
+        "start": "2026-09-24T07:17:02Z",
+        "state": "FAILED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 146.5,
+        "wall_min": 140.5
+      },
+      {
+        "active_min": 5.8,
+        "binding": "983206cf",
+        "end": "2026-09-24T09:46:57Z",
+        "id": "76e0d130-4b57-4192-8339-71a78298ad15",
+        "n": 39,
+        "start": "2026-09-24T09:41:10Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 5.8
+      },
+      {
+        "active_min": 134.5,
+        "binding": "983206cf",
+        "end": "2026-09-24T12:04:02Z",
+        "id": "c71d355c-9198-4da4-a1f2-79ff6f870a7e",
+        "n": 40,
+        "start": "2026-09-24T09:49:35Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 134.5
+      },
+      {
+        "active_min": 5.8,
+        "binding": "fae33f6e",
+        "end": "2026-09-24T18:16:33Z",
+        "id": "129b9a04-b30c-46d0-b2f7-fdc4e44ec2f6",
+        "n": 41,
+        "start": "2026-09-24T18:10:21Z",
+        "state": "PASSED",
+        "suspended_min": 0.4,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.2
+      },
+      {
+        "active_min": 129.2,
+        "binding": "fae33f6e",
+        "end": "2026-09-24T20:29:51Z",
+        "id": "baebdbd6-6fd4-47ac-a8bc-1f20e76a82aa",
+        "n": 42,
+        "start": "2026-09-24T18:20:12Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 129.7
+      },
+      {
+        "active_min": 5.8,
+        "binding": "1c2e4e2f",
+        "end": "2026-09-26T03:24:58Z",
+        "id": "8893fa2a-1aab-4727-929b-2fd2046da892",
+        "n": 43,
+        "start": "2026-09-26T03:18:44Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.2
+      },
+      {
+        "active_min": 131.2,
+        "binding": "1c2e4e2f",
+        "end": "2026-09-26T05:38:00Z",
+        "id": "d93949da-30b9-4a09-98eb-a6a225b9cce8",
+        "n": 44,
+        "start": "2026-09-26T03:26:24Z",
+        "state": "PASSED",
+        "suspended_min": 0.4,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 131.6
+      },
+      {
+        "active_min": 6.4,
+        "binding": "fd5f7f51",
+        "end": "2026-09-26T12:19:24Z",
+        "id": "20220137-61b2-46f8-85c0-34d972041a6a",
+        "n": 45,
+        "start": "2026-09-26T12:12:28Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.9
+      },
+      {
+        "active_min": 137.0,
+        "binding": "fd5f7f51",
+        "end": "2026-09-26T14:38:39Z",
+        "id": "9fb69bda-5e67-4b01-a5a8-9f172b0dcaa8",
+        "n": 46,
+        "start": "2026-09-26T12:21:08Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 137.5
+      },
+      {
+        "active_min": 6.3,
+        "binding": "82df6bb6",
+        "end": "2026-09-26T21:23:52Z",
+        "id": "58a029a2-00a1-4640-9f37-2ef8ca884d65",
+        "n": 47,
+        "start": "2026-09-26T21:17:00Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.9
+      },
+      {
+        "active_min": 145.9,
+        "binding": "82df6bb6",
+        "end": "2026-09-26T23:51:53Z",
+        "id": "8005c6de-f6a9-4800-bb16-76bab15dafaf",
+        "n": 48,
+        "start": "2026-09-26T21:25:21Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 146.5
+      },
+      {
+        "active_min": 5.8,
+        "binding": "cbc3f656",
+        "end": "2026-09-27T06:34:17Z",
+        "id": "5dd0384c-455a-4fea-97cc-9a5805a21e0c",
+        "n": 49,
+        "start": "2026-09-27T06:28:01Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.3
+      },
+      {
+        "active_min": 132.1,
+        "binding": "cbc3f656",
+        "end": "2026-09-27T08:48:14Z",
+        "id": "294e7f36-8aad-488e-afd6-d8963b070010",
+        "n": 50,
+        "start": "2026-09-27T06:35:37Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 132.6
+      },
+      {
+        "active_min": 5.9,
+        "binding": "598f928a",
+        "end": "2026-09-27T20:57:09Z",
+        "id": "fd61e7e7-89ea-4cb9-9d30-cff8bfcf7518",
+        "n": 51,
+        "start": "2026-09-27T20:50:39Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.5
+      },
+      {
+        "active_min": 135.4,
+        "binding": "598f928a",
+        "end": "2026-09-27T23:14:38Z",
+        "id": "4d49a871-2725-45dd-a3ff-8c501624704f",
+        "n": 52,
+        "start": "2026-09-27T20:58:42Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 135.9
+      },
+      {
+        "active_min": 6.4,
+        "binding": "3490333c",
+        "end": "2026-09-28T07:24:15Z",
+        "id": "7fe869cf-1273-4a83-9f2f-3e7d9e1afcec",
+        "n": 53,
+        "start": "2026-09-28T07:17:13Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 7.0
+      },
+      {
+        "active_min": 176.9,
+        "binding": "3490333c",
+        "end": "2026-09-28T10:23:25Z",
+        "id": "2c3b286e-6466-496d-9869-50657dd11f23",
+        "n": 54,
+        "start": "2026-09-28T07:25:51Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 177.6
+      },
+      {
+        "active_min": 7.0,
+        "binding": "12f464c2",
+        "end": "2026-09-29T06:11:16Z",
+        "id": "9e813c75-350f-4c44-a892-bd06112705c2",
+        "n": 55,
+        "start": "2026-09-29T06:03:34Z",
+        "state": "PASSED",
+        "suspended_min": 0.7,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 7.7
+      },
+      {
+        "active_min": 132.0,
+        "binding": "12f464c2",
+        "end": "2026-09-29T08:25:22Z",
+        "id": "554a3415-1d1f-4caa-8b5c-08b3e8174615",
+        "n": 56,
+        "start": "2026-09-29T06:12:47Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 132.6
+      },
+      {
+        "active_min": 5.6,
+        "binding": "59f9a4e2",
+        "end": "2026-09-29T21:11:01Z",
+        "id": "a86dd26c-95ab-4759-abdd-6d506e3cb832",
+        "n": 57,
+        "start": "2026-09-29T21:04:48Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.2
+      },
+      {
+        "active_min": 132.0,
+        "binding": "59f9a4e2",
+        "end": "2026-09-29T23:25:03Z",
+        "id": "a1fe3526-b53b-4545-86e8-9ba01b1ba72a",
+        "n": 58,
+        "start": "2026-09-29T21:12:30Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 132.5
+      },
+      {
+        "active_min": 5.7,
+        "binding": "e3d80fd4",
+        "end": "2026-09-30T04:19:06Z",
+        "id": "e2aafb67-345c-4d20-8293-c411e54a510b",
+        "n": 59,
+        "start": "2026-09-30T04:12:51Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.3
+      },
+      {
+        "active_min": null,
+        "binding": "e3d80fd4",
+        "end": null,
+        "id": "e7f2276b-b573-43ec-b578-fd98bd4a68d6",
+        "n": 60,
+        "observed_min": 110.8,
+        "start": "2026-09-30T04:20:37Z",
+        "state": "RUNNING_ORPHAN",
+        "suspended_min": null,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 889.0,
+        "wall_min": null
+      },
+      {
+        "active_min": 7.3,
+        "binding": "95eafcec",
+        "end": "2026-09-30T18:14:57Z",
+        "id": "0d2c4e2f-321f-4729-986b-10471a5f5b3a",
+        "n": 61,
+        "start": "2026-09-30T18:06:53Z",
+        "state": "PASSED",
+        "suspended_min": 0.7,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 8.1
+      },
+      {
+        "active_min": 136.6,
+        "binding": "95eafcec",
+        "end": "2026-09-30T21:00:20Z",
+        "id": "78cb0873-1ccf-4ef2-b293-8b74f7b5ebcc",
+        "n": 62,
+        "start": "2026-09-30T18:17:05Z",
+        "state": "PASSED",
+        "suspended_min": 26.7,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 163.3
+      },
+      {
+        "active_min": 5.8,
+        "binding": "c499da95",
+        "end": "2026-10-01T05:38:35Z",
+        "id": "a26f0897-646b-40c8-82a8-1551aeb439a1",
+        "n": 63,
+        "start": "2026-10-01T05:32:19Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.3
+      },
+      {
+        "active_min": 43.8,
+        "binding": "c499da95",
+        "end": "2026-10-01T06:24:09Z",
+        "id": "cb107c00-6c58-4c4c-8d5b-a0944de12b3b",
+        "n": 64,
+        "start": "2026-10-01T05:39:52Z",
+        "state": "INDETERMINATE",
+        "suspended_min": 0.5,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 159.2,
+        "wall_min": 44.3
+      },
+      {
+        "active_min": 131.1,
+        "binding": "c499da95",
+        "end": "2026-10-01T09:03:18Z",
+        "id": "10741561-5637-4c6a-becc-b32dba383afc",
+        "n": 65,
+        "start": "2026-10-01T06:51:45Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 131.6
+      },
+      {
+        "active_min": 5.8,
+        "binding": "7eba471e",
+        "end": "2026-10-01T17:55:05Z",
+        "id": "b4584bbd-40f9-48c2-b487-55f354966295",
+        "n": 66,
+        "start": "2026-10-01T17:48:50Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.2
+      },
+      {
+        "active_min": 133.7,
+        "binding": "7eba471e",
+        "end": "2026-10-01T20:10:36Z",
+        "id": "8b6053f1-e743-44fd-8c34-947785091c52",
+        "n": 67,
+        "start": "2026-10-01T17:56:23Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 134.2
+      },
+      {
+        "active_min": 6.2,
+        "binding": "3f2dea7f",
+        "end": "2026-10-02T04:58:53Z",
+        "id": "72b7c308-1363-4b2a-9fec-0d6d704eae58",
+        "n": 68,
+        "start": "2026-10-02T04:52:09Z",
+        "state": "FAILED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": 82.9,
+        "wall_min": 6.7
+      },
+      {
+        "active_min": 7.7,
+        "binding": "e780a23d",
+        "end": "2026-10-02T06:21:48Z",
+        "id": "98f83ccf-3243-48fe-8765-35dc6a402d31",
+        "n": 69,
+        "start": "2026-10-02T06:13:33Z",
+        "state": "PASSED",
+        "suspended_min": 0.5,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 8.3
+      },
+      {
+        "active_min": 94.0,
+        "binding": "e780a23d",
+        "end": "2026-10-02T07:59:22Z",
+        "id": "18baadd0-2cb5-450f-8036-fa22dadfa140",
+        "n": 70,
+        "start": "2026-10-02T06:24:50Z",
+        "state": "INDETERMINATE",
+        "suspended_min": 0.5,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 577.9,
+        "wall_min": 94.5
+      },
+      {
+        "active_min": 8.0,
+        "binding": "03a66fe9",
+        "end": "2026-10-02T09:25:23Z",
+        "id": "039f354a-6bc4-4139-9c43-deac99b5f59c",
+        "n": 71,
+        "start": "2026-10-02T09:16:52Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 8.5
+      },
+      {
+        "active_min": 141.3,
+        "binding": "03a66fe9",
+        "end": "2026-10-02T11:48:49Z",
+        "id": "bda5f5a0-122f-4f4f-971b-91bd27a9ec74",
+        "n": 72,
+        "start": "2026-10-02T09:26:59Z",
+        "state": "FAILED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 348.5,
+        "wall_min": 141.8
+      },
+      {
+        "active_min": 8.5,
+        "binding": "da46910f",
+        "end": "2026-10-02T13:59:23Z",
+        "id": "8dda406f-204e-4699-aa63-8633ee015c76",
+        "n": 73,
+        "start": "2026-10-02T13:41:40Z",
+        "state": "PASSED",
+        "suspended_min": 9.2,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 17.7
+      },
+      {
+        "active_min": 147.4,
+        "binding": "da46910f",
+        "end": "2026-10-02T17:37:17Z",
+        "id": "29caed6e-8ed2-4eab-b705-92f3d48d736a",
+        "n": 74,
+        "start": "2026-10-02T14:01:08Z",
+        "state": "PASSED",
+        "suspended_min": 68.7,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 216.2
+      },
+      {
+        "active_min": 6.3,
+        "binding": "3029527a",
+        "end": "2026-10-03T05:25:59Z",
+        "id": "a61a686e-cd0b-4298-b12c-615389587a99",
+        "n": 75,
+        "start": "2026-10-03T05:19:01Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 7.0
+      },
+      {
+        "active_min": 145.3,
+        "binding": "3029527a",
+        "end": "2026-10-03T07:53:40Z",
+        "id": "121c8962-0f2e-46d0-9ee0-615d106b8efc",
+        "n": 76,
+        "start": "2026-10-03T05:27:46Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 145.9
+      },
+      {
+        "active_min": 6.2,
+        "binding": "b8dd87be",
+        "end": "2026-10-03T11:25:11Z",
+        "id": "3ef762e2-7478-445c-a7bc-ce8b256b56e0",
+        "n": 77,
+        "start": "2026-10-03T11:18:20Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.8
+      },
+      {
+        "active_min": 138.3,
+        "binding": "b8dd87be",
+        "end": "2026-10-03T21:05:13Z",
+        "id": "723f8638-27e1-4abb-a609-f5e3f475a74b",
+        "n": 78,
+        "start": "2026-10-03T11:26:55Z",
+        "state": "FAILED",
+        "suspended_min": 440.0,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": 409.8,
+        "wall_min": 578.3
+      },
+      {
+        "active_min": 6.4,
+        "binding": "047b5aa3",
+        "end": "2026-10-04T00:10:15Z",
+        "id": "6e3cb03f-6680-4ea0-99d8-50ce99522322",
+        "n": 79,
+        "start": "2026-10-04T00:03:12Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 7.0
+      },
+      {
+        "active_min": 149.1,
+        "binding": "047b5aa3",
+        "end": "2026-10-04T03:55:01Z",
+        "id": "a84f108a-e98c-4f98-9b57-243fc204990f",
+        "n": 80,
+        "start": "2026-10-04T00:12:03Z",
+        "state": "PASSED",
+        "suspended_min": 73.9,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 223.0
+      },
+      {
+        "active_min": 6.3,
+        "binding": "2eee5fa3",
+        "end": "2026-10-04T10:58:27Z",
+        "id": "cf42b442-4bab-4672-a830-f6511d7008ed",
+        "n": 81,
+        "start": "2026-10-04T10:51:35Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.9
+      },
+      {
+        "active_min": 151.0,
+        "binding": "2eee5fa3",
+        "end": "2026-10-04T13:31:53Z",
+        "id": "8f62639f-b796-48ea-9774-0642ab86fdf2",
+        "n": 82,
+        "start": "2026-10-04T11:00:14Z",
+        "state": "PASSED",
+        "suspended_min": 0.6,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 151.6
+      },
+      {
+        "active_min": 6.7,
+        "binding": "e19bb3a7",
+        "end": "2026-10-07T04:33:00Z",
+        "id": "ac30b398-1156-485b-a5e0-323027e3f89d",
+        "n": 83,
+        "start": "2026-10-07T04:26:15Z",
+        "state": "PASSED",
+        "suspended_min": 0.0,
+        "task": "GRAPH-PROJECTION",
+        "to_next_green_min": null,
+        "wall_min": 6.8
+      },
+      {
+        "active_min": 185.4,
+        "binding": "e19bb3a7",
+        "end": "2026-10-07T07:42:22Z",
+        "id": "d7beeda4-857b-49fd-aba3-171518612b9e",
+        "n": 84,
+        "start": "2026-10-07T04:33:35Z",
+        "state": "PASSED",
+        "suspended_min": 3.4,
+        "task": "GRAPH-RUNTIME",
+        "to_next_green_min": null,
+        "wall_min": 188.8
+      }
+    ],
+    "time_to_recertify": {
+      "GRAPH-PROJECTION": {
+        "events": 3,
+        "min": {
+          "max": 82.9,
+          "mean": 34.9,
+          "median": 14.1,
+          "min": 7.8,
+          "n": 3,
+          "p90": 82.9,
+          "total": 104.8
+        },
+        "open": 0
+      },
+      "GRAPH-RUNTIME": {
+        "events": 18,
+        "min": {
+          "max": 3712.5,
+          "mean": 513.1,
+          "median": 304.6,
+          "min": 129.7,
+          "n": 18,
+          "p90": 889.0,
+          "total": 9236.5
+        },
+        "open": 0
+      }
+    },
+    "totals": {
+      "active_min": 5001.2,
+      "non_pass_active_min": 1400.5,
+      "suspended_min": 675.2,
+      "wall_min": 5676.4
+    }
+  },
+  "cycles": {
+    "bindings_without_round": [
+      "010a880f",
+      "047b5aa3",
+      "0f7e8a1b",
+      "2eee5fa3",
+      "3029527a",
+      "44bcdb7d",
+      "983206cf",
+      "ace9568e",
+      "c499da95",
+      "da46910f",
+      "e1ff2457",
+      "fae33f6e"
+    ],
+    "clean_critical_path_min": {
+      "max": 462.5,
+      "mean": 352.1,
+      "median": 331.9,
+      "min": 295.3,
+      "n": 7,
+      "p90": 462.5,
+      "total": 2465.0
+    },
+    "clean_rounds": 7,
+    "critical_path_min": {
+      "max": 651.7,
+      "mean": 402.2,
+      "median": 352.6,
+      "min": 295.3,
+      "n": 10,
+      "p90": 572.7,
+      "total": 4022.0
+    },
+    "pair_min": {
+      "max": 196.1,
+      "mean": 156.2,
+      "median": 145.1,
+      "min": 139.3,
+      "n": 10,
+      "p90": 186.2,
+      "total": 1562.4
+    },
+    "renewal_min": {
+      "max": 444.6,
+      "mean": 244.2,
+      "median": 212.1,
+      "min": 152.8,
+      "n": 10,
+      "p90": 398.0,
+      "total": 2441.9
+    },
+    "review_rejections": 5,
+    "rounds": 10,
+    "voided_min_total": 1265.5
+  },
+  "definitions": {
+    "avoidable_tail": "active minutes minus (earliest failing module-NN.json mtime - attempt start)",
+    "critical_path": "pair start to the last record.json mtime of the binding's claude-reviews round",
+    "first_pass": "the first attempt at a binding PASSED; certification also needs every record ACCEPTED",
+    "graph_b_groups": "heads = distinct head SHAs; prs groups by the PR number a run lists, else by head SHA",
+    "module": "module-NN.log birth to module-NN.json mtime; name = first test_* segment of planned[0]",
+    "orphan": "RUNNING, no terminal diagnostic, no log write for 120 min before as_of; never a pass",
+    "pair": "earliest Projection start at the binding to the end of its first PASSED Runtime",
+    "recertify": "end of a non-pass attempt (or a rejection) to the end of the next PASSED attempt (or accepted record)",
+    "rejection": "no response (NOT_RECORDED), findings (REJECTED_FINDING) or in_scope_limitations (REJECTED_LIMITATION)",
+    "renewal": "prepare = request.json birth..mtime; review_wait = request mtime..record birth; record = record.json birth..mtime",
+    "slow_test": "GRAPH_CASE_TIMING >= 60 s; duplicate ids keep the maximum",
+    "stale": "no later ACCEPTED record of the task at the binding; voided = pair start..rejection, else own prepare..decision",
+    "wall": "attempt dir birth to output.log mtime (includes sleep); active = runner elapsed_seconds (excludes sleep)"
+  },
+  "failures": {
+    "avoidable_tail": {
+      "runs": [
+        {
+          "active_min": 140.9,
+          "avoidable_tail_min": 53.2,
+          "first_failure_min": 87.7,
+          "id": "27f24b73-ed7a-411d-bf6f-ecd9e7a649a3",
+          "n": 3
+        },
+        {
+          "active_min": 133.4,
+          "avoidable_tail_min": 117.7,
+          "first_failure_min": 15.7,
+          "id": "409ff1f8-4a50-4c1d-b32a-f7ea362dfa21",
+          "n": 12
+        },
+        {
+          "active_min": 170.5,
+          "avoidable_tail_min": 33.7,
+          "first_failure_min": 136.8,
+          "id": "50c946ef-c332-46c2-aea1-45cb9714b011",
+          "n": 14
+        },
+        {
+          "active_min": 127.4,
+          "avoidable_tail_min": null,
+          "first_failure_min": null,
+          "id": "da71d6c8-545f-43ad-b4c0-2c9991684c8b",
+          "n": 23
+        },
+        {
+          "active_min": 112.2,
+          "avoidable_tail_min": 70.7,
+          "first_failure_min": 41.5,
+          "id": "6feb38b6-e66b-4390-ac24-a35a3b0c679d",
+          "n": 25
+        },
+        {
+          "active_min": 140.5,
+          "avoidable_tail_min": 114.1,
+          "first_failure_min": 26.4,
+          "id": "b70456fc-a4b8-47dd-9dfb-bb86ab061e37",
+          "n": 38
+        },
+        {
+          "active_min": 141.3,
+          "avoidable_tail_min": 134.5,
+          "first_failure_min": 6.8,
+          "id": "bda5f5a0-122f-4f4f-971b-91bd27a9ec74",
+          "n": 72
+        },
+        {
+          "active_min": 138.3,
+          "avoidable_tail_min": 133.9,
+          "first_failure_min": 4.4,
+          "id": "723f8638-27e1-4abb-a609-f5e3f475a74b",
+          "n": 78
+        }
+      ],
+      "share_of_runtime_active_pct": 13.9,
+      "total_min": 657.8
+    },
+    "failed_signatures": [
+      {
+        "active_min": 12.1,
+        "attempts": [
+          31,
+          68
+        ],
+        "count": 2,
+        "signature": "test_engineering_graph"
+      },
+      {
+        "active_min": 140.5,
+        "attempts": [
+          38
+        ],
+        "count": 1,
+        "signature": "test_control_plane+test_detector_contract+test_graph_dashboard"
+      },
+      {
+        "active_min": 141.3,
+        "attempts": [
+          72
+        ],
+        "count": 1,
+        "signature": "test_engineering_graph_runtime+test_graph_agent_execution+test_graph_authorities+test_graph_completion+test_graph_controller+test_graph_ge_bridge+test_graph_git_publication+test_graph_integration+test_graph_scopes"
+      },
+      {
+        "active_min": 112.2,
+        "attempts": [
+          25
+        ],
+        "count": 1,
+        "signature": "test_graph_authorities+test_graph_completion+test_graph_dashboard"
+      },
+      {
+        "active_min": 138.3,
+        "attempts": [
+          78
+        ],
+        "count": 1,
+        "signature": "test_graph_authorities+test_graph_integration+viewer_witness"
+      },
+      {
+        "active_min": 140.9,
+        "attempts": [
+          3
+        ],
+        "count": 1,
+        "signature": "test_graph_execution+viewer_witness"
+      },
+      {
+        "active_min": 170.5,
+        "attempts": [
+          14
+        ],
+        "count": 1,
+        "signature": "test_graph_handoffs+viewer_witness"
+      },
+      {
+        "active_min": 133.4,
+        "attempts": [
+          12
+        ],
+        "count": 1,
+        "signature": "test_graph_integration"
+      },
+      {
+        "active_min": 127.4,
+        "attempts": [
+          23
+        ],
+        "count": 1,
+        "signature": "viewer_witness"
+      }
+    ],
+    "indeterminate": [
+      {
+        "active_min": 140.2,
+        "attempts": [
+          6,
+          7,
+          18,
+          29,
+          34,
+          36
+        ],
+        "count": 6,
+        "signature": "INTERRUPTED|KeyboardInterrupt|WORKER"
+      },
+      {
+        "active_min": 137.8,
+        "attempts": [
+          64,
+          70
+        ],
+        "count": 2,
+        "signature": "OS_ERROR|FileNotFoundError|RESULT"
+      }
+    ],
+    "orphans": {
+      "count": 2,
+      "observed_min": 129.5
+    },
+    "recurrence": {
+      "by_module": {
+        "test_control_plane": 1,
+        "test_detector_contract": 1,
+        "test_engineering_graph": 2,
+        "test_engineering_graph_runtime": 1,
+        "test_graph_agent_execution": 1,
+        "test_graph_authorities": 3,
+        "test_graph_completion": 2,
+        "test_graph_controller": 1,
+        "test_graph_dashboard": 2,
+        "test_graph_execution": 1,
+        "test_graph_ge_bridge": 1,
+        "test_graph_git_publication": 1,
+        "test_graph_handoffs": 1,
+        "test_graph_integration": 3,
+        "test_graph_scopes": 1
+      },
+      "by_test": [
+        {
+          "failed_attempts": 2,
+          "test": "scripts.masterpiece.test_graph_integration.IntegrationTests.test_failed_change_repair_and_resume"
+        },
+        {
+          "failed_attempts": 2,
+          "test": "scripts.masterpiece.test_graph_integration.IntegrationTests.test_missing_and_stale_evidence_refuse"
+        },
+        {
+          "failed_attempts": 2,
+          "test": "scripts.masterpiece.test_graph_integration.IntegrationTests.test_no_product_or_sweep_escalation"
+        },
+        {
+          "failed_attempts": 2,
+          "test": "scripts.masterpiece.test_graph_integration.IntegrationTests.test_real_spec_to_successor_path"
+        }
+      ],
+      "same_signature": [
+        {
+          "count": 6,
+          "first": "2026-09-19T04:30:07Z",
+          "kind": "INDETERMINATE",
+          "last": "2026-09-24T06:44:20Z",
+          "signature": "INTERRUPTED|KeyboardInterrupt|WORKER"
+        },
+        {
+          "count": 2,
+          "first": "2026-10-01T05:39:52Z",
+          "kind": "INDETERMINATE",
+          "last": "2026-10-02T06:24:50Z",
+          "signature": "OS_ERROR|FileNotFoundError|RESULT"
+        },
+        {
+          "count": 2,
+          "first": "2026-09-24T05:09:56Z",
+          "kind": "FAILED",
+          "last": "2026-10-02T04:52:09Z",
+          "signature": "test_engineering_graph"
+        }
+      ],
+      "viewer_witness_failed": 4
+    }
+  },
+  "first_pass": {
+    "certification": {
+      "bindings": 22,
+      "clean": 14,
+      "rate": 0.636
+    },
+    "checks": {
+      "GRAPH-PROJECTION": {
+        "bindings": 41,
+        "first_attempt_passed": 38,
+        "rate": 0.927
+      },
+      "GRAPH-RUNTIME": {
+        "bindings": 35,
+        "first_attempt_passed": 20,
+        "rate": 0.571
+      }
+    }
+  },
+  "graph_a": {
+    "reason": "no .loop-graph/state.json: no run was ever recorded here",
+    "rounds": null,
+    "status": "never_run"
+  },
+  "graph_b": {
+    "by_conclusion": {
+      "cancelled": 11,
+      "failure": 22
+    },
+    "categories": {
+      "billing_or_spend_limit": 13,
+      "cancelled_by_concurrency": 4,
+      "cancelled_unannotated": 7,
+      "dependabot_same_command_not_success": 4,
+      "stale_pr_identity": 5
+    },
+    "fail": 22,
+    "first_pass": {
+      "heads": {
+        "heads": 14,
+        "rate": 0.0,
+        "success": 0
+      },
+      "prs": {
+        "first_run_success": 0,
+        "prs": 14,
+        "rate": 0.0
+      }
+    },
+    "heads": {
+      "failure": 4,
+      "no_status": 5,
+      "pending_only": 5
+    },
+    "pass": 0,
+    "runs": 33,
+    "status": "ok",
+    "time_to_recertify_s": null,
+    "time_to_status_s": {
+      "final": {
+        "max": 38.0,
+        "mean": 34.5,
+        "median": 33.5,
+        "min": 33.0,
+        "n": 4,
+        "p90": 38.0,
+        "total": 138.0
+      },
+      "job_duration": {
+        "max": 34.0,
+        "mean": 11.6,
+        "median": 5.0,
+        "min": 1.0,
+        "n": 31,
+        "p90": 30.0,
+        "total": 360.0
+      },
+      "pending": {
+        "max": 13.0,
+        "mean": 10.1,
+        "median": 10.0,
+        "min": 9.0,
+        "n": 9,
+        "p90": 13.0,
+        "total": 91.0
+      }
+    }
+  },
+  "inputs": {
+    "attempts": 84,
+    "records": 129,
+    "round_dirs": 10
+  },
+  "modules": {
+    "modules": [
+      {
+        "max_min": 533.4,
+        "median_min": 117.2,
+        "module": "test_graph_execution",
+        "runs": 7,
+        "share_pct": 20.4
+      },
+      {
+        "max_min": 515.8,
+        "median_min": 97.7,
+        "module": "test_graph_completion",
+        "runs": 7,
+        "share_pct": 17.0
+      },
+      {
+        "max_min": 99.5,
+        "median_min": 74.4,
+        "module": "test_graph_controller",
+        "runs": 7,
+        "share_pct": 13.0
+      },
+      {
+        "max_min": 114.8,
+        "median_min": 65.8,
+        "module": "test_engineering_graph_runtime",
+        "runs": 7,
+        "share_pct": 11.5
+      },
+      {
+        "max_min": 487.4,
+        "median_min": 54.2,
+        "module": "test_graph_scopes",
+        "runs": 7,
+        "share_pct": 9.4
+      },
+      {
+        "max_min": 87.2,
+        "median_min": 53.7,
+        "module": "test_graph_bootstrap",
+        "runs": 7,
+        "share_pct": 9.4
+      },
+      {
+        "max_min": 40.4,
+        "median_min": 31.7,
+        "module": "test_control_plane",
+        "runs": 7,
+        "share_pct": 5.5
+      },
+      {
+        "max_min": 31.1,
+        "median_min": 24.8,
+        "module": "test_graph_handoffs",
+        "runs": 7,
+        "share_pct": 4.3
+      },
+      {
+        "max_min": 38.6,
+        "median_min": 15.5,
+        "module": "test_graph_integration",
+        "runs": 7,
+        "share_pct": 2.7
+      },
+      {
+        "max_min": 23.0,
+        "median_min": 10.3,
+        "module": "test_graph_dashboard",
+        "runs": 7,
+        "share_pct": 1.8
+      },
+      {
+        "max_min": 448.4,
+        "median_min": 8.7,
+        "module": "test_graph_product_execution",
+        "runs": 7,
+        "share_pct": 1.5
+      },
+      {
+        "max_min": 18.1,
+        "median_min": 6.2,
+        "module": "test_graph_authorities",
+        "runs": 7,
+        "share_pct": 1.1
+      },
+      {
+        "max_min": 3.3,
+        "median_min": 2.9,
+        "module": "test_graph_agent_execution",
+        "runs": 7,
+        "share_pct": 0.5
+      },
+      {
+        "max_min": 6.8,
+        "median_min": 2.7,
+        "module": "test_graph_admission",
+        "runs": 7,
+        "share_pct": 0.5
+      },
+      {
+        "max_min": 7.3,
+        "median_min": 2.1,
+        "module": "test_graph_generated",
+        "runs": 7,
+        "share_pct": 0.4
+      },
+      {
+        "max_min": 2.9,
+        "median_min": 2.1,
+        "module": "test_graph_product_tasks",
+        "runs": 7,
+        "share_pct": 0.4
+      },
+      {
+        "max_min": 1.1,
+        "median_min": 0.9,
+        "module": "test_graph_agent_topology",
+        "runs": 7,
+        "share_pct": 0.2
+      },
+      {
+        "max_min": 1.1,
+        "median_min": 0.9,
+        "module": "test_graph_ge_bridge",
+        "runs": 7,
+        "share_pct": 0.2
+      },
+      {
+        "max_min": 0.8,
+        "median_min": 0.6,
+        "module": "test_graph_reservations",
+        "runs": 7,
+        "share_pct": 0.1
+      },
+      {
+        "max_min": 2.6,
+        "median_min": 0.4,
+        "module": "test_graph_workspace",
+        "runs": 7,
+        "share_pct": 0.1
+      },
+      {
+        "max_min": 0.3,
+        "median_min": 0.3,
+        "module": "test_graph_product_declarations",
+        "runs": 7,
+        "share_pct": 0.1
+      },
+      {
+        "max_min": 0.3,
+        "median_min": 0.2,
+        "module": "test_detector_contract",
+        "runs": 7,
+        "share_pct": 0.0
+      },
+      {
+        "max_min": 0.2,
+        "median_min": 0.2,
+        "module": "test_graph_blueprint_capture",
+        "runs": 7,
+        "share_pct": 0.0
+      },
+      {
+        "max_min": 0.2,
+        "median_min": 0.2,
+        "module": "test_graph_blueprint_initial",
+        "runs": 7,
+        "share_pct": 0.0
+      },
+      {
+        "max_min": 0.0,
+        "median_min": 0.0,
+        "module": "test_graph_feature_semantics",
+        "runs": 7,
+        "share_pct": 0.0
+      },
+      {
+        "max_min": 0.0,
+        "median_min": 0.0,
+        "module": "test_graph_git_publication",
+        "runs": 7,
+        "share_pct": 0.0
+      },
+      {
+        "max_min": 0.0,
+        "median_min": 0.0,
+        "module": "test_graph_product_compact",
+        "runs": 7,
+        "share_pct": 0.0
+      },
+      {
+        "max_min": 0.0,
+        "median_min": 0.0,
+        "module": "test_graph_product_generated",
+        "runs": 7,
+        "share_pct": 0.0
+      }
+    ],
+    "slow_summary": {
+      "attempt": "d7beeda4-857b-49fd-aba3-171518612b9e",
+      "slow_share_pct": 80.0,
+      "slow_tests": 167,
+      "tests": 1497,
+      "total_min": 675.1,
+      "under_1s": 912
+    },
+    "slow_tests": [
+      {
+        "max_min": 14.0,
+        "median_min": 13.6,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_failed_join_yields_reviewed_repair_and_abandoned_repair_allows_retry"
+      },
+      {
+        "max_min": 14.3,
+        "median_min": 12.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_interrupted_execution_preserves_identity"
+      },
+      {
+        "max_min": 15.1,
+        "median_min": 11.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_engineering_graph_runtime.RuntimeTests.test_runner_failure_diagnostics_distinguish_real_subprocess_boundaries"
+      },
+      {
+        "max_min": 13.8,
+        "median_min": 11.3,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_primary_cli_runs_selected_check_and_then_selects_its_dependent"
+      },
+      {
+        "max_min": 9.8,
+        "median_min": 8.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_engineering_graph_runtime.RuntimeTests.test_real_process_receipt_unlocks_only_next_local_check_and_is_reused"
+      },
+      {
+        "max_min": 12.4,
+        "median_min": 7.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_engineering_graph_runtime.RuntimeTests.test_launch_failure_requires_explicit_retry_and_retains_attempt"
+      },
+      {
+        "max_min": 11.9,
+        "median_min": 7.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_engineering_graph_runtime.RuntimeTests.test_changed_source_during_execution_cannot_earn_pass"
+      },
+      {
+        "max_min": 10.8,
+        "median_min": 7.3,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_engineering_graph_runtime.RuntimeTests.test_changed_source_binding_invalidates_receipt"
+      },
+      {
+        "max_min": 11.2,
+        "median_min": 7.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_engineering_graph_runtime.RuntimeTests.test_diagnostic_tampering_and_legacy_absence_never_invent_a_cause"
+      },
+      {
+        "max_min": 9.4,
+        "median_min": 7.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_engineering_graph_runtime.RuntimeTests.test_output_log_tampering_and_nonzero_exit_invalidate_admission"
+      },
+      {
+        "max_min": 7.1,
+        "median_min": 6.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_coordinator_death_after_terminal_exit_preserves_log_and_join"
+      },
+      {
+        "max_min": 8.1,
+        "median_min": 6.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_real_joined_attempt"
+      },
+      {
+        "max_min": 6.7,
+        "median_min": 6.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_scopes.RepairScopeTests.test_recovery_fresh_worker_retains_new_epoch_and_old_failure"
+      },
+      {
+        "max_min": 6.7,
+        "median_min": 6.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_scopes.RepairScopeTests.test_recovery_generation_change_during_worker_refuses_admission"
+      },
+      {
+        "max_min": 9.4,
+        "median_min": 6.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_records_snapshot_concurrent_commit_is_seen_only_next_invocation"
+      },
+      {
+        "max_min": 8.0,
+        "median_min": 6.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_scope_inventory_joined_history_keeps_recovery_validation_independent"
+      },
+      {
+        "max_min": 8.8,
+        "median_min": 6.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_records_owns_only_its_implicit_snapshot_and_validates_legacy_lazily"
+      },
+      {
+        "max_min": 9.4,
+        "median_min": 6.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_records_snapshot_exception_releases_only_owned_transaction"
+      },
+      {
+        "max_min": 9.2,
+        "median_min": 6.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_recovery_snapshot_preserves_mapping_refusals_and_exact_first_row"
+      },
+      {
+        "max_min": 8.9,
+        "median_min": 6.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_recovery_validation_once_per_record_snapshot_not_per_join"
+      },
+      {
+        "max_min": 5.1,
+        "median_min": 4.7,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_product_execution.SurfaceLifecycle.test_each_surface_full_lifecycle_and_external_proof_refusal"
+      },
+      {
+        "max_min": 5.5,
+        "median_min": 4.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_successor_can_renew_prerequisite_without_losing_ownership"
+      },
+      {
+        "max_min": 5.9,
+        "median_min": 4.3,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_integration.IntegrationTests.test_failed_change_repair_and_resume"
+      },
+      {
+        "max_min": 4.9,
+        "median_min": 4.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_ready_stale_owner_rebinds_without_sibling_renewal"
+      },
+      {
+        "max_min": 4.2,
+        "median_min": 3.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_dashboard_completion_requires_explicit_release_to_c"
+      },
+      {
+        "max_min": 7.6,
+        "median_min": 3.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_bundle_refuses_changed_terminal_control_identities"
+      },
+      {
+        "max_min": 5.9,
+        "median_min": 3.7,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_evidenced_owner_requires_release_for_nested_selection"
+      },
+      {
+        "max_min": 6.1,
+        "median_min": 3.6,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_new_origin_checkpoint_revokes_but_explicit_release_preserves"
+      },
+      {
+        "max_min": 4.8,
+        "median_min": 3.5,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_descendant_can_renew_predecessor_without_own_prerequisites"
+      },
+      {
+        "max_min": 5.4,
+        "median_min": 3.5,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_rejected_latest_never_falls_back_to_old_acceptance"
+      },
+      {
+        "max_min": 5.0,
+        "median_min": 3.5,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_integration.IntegrationTests.test_missing_and_stale_evidence_refuse"
+      },
+      {
+        "max_min": 5.3,
+        "median_min": 3.5,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_integration.IntegrationTests.test_no_product_or_sweep_escalation"
+      },
+      {
+        "max_min": 3.9,
+        "median_min": 3.3,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_new_successor_finding_revokes_released_predecessor_evidence"
+      },
+      {
+        "max_min": 3.7,
+        "median_min": 3.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_release_preserves_evidence_and_history_without_completing_package"
+      },
+      {
+        "max_min": 3.5,
+        "median_min": 3.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_controller_requires_release_then_selects_successor"
+      },
+      {
+        "max_min": 3.9,
+        "median_min": 3.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_no_owner_assignment_keeps_global_priority"
+      },
+      {
+        "max_min": 3.3,
+        "median_min": 3.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_read_only_admission_never_modifies_database"
+      },
+      {
+        "max_min": 3.2,
+        "median_min": 3.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_retained_revalidation_ignores_higher_priority_siblings"
+      },
+      {
+        "max_min": 4.3,
+        "median_min": 3.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_integration.IntegrationTests.test_real_spec_to_successor_path"
+      },
+      {
+        "max_min": 3.5,
+        "median_min": 2.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_changed_source_revokes_review_admission"
+      },
+      {
+        "max_min": 3.6,
+        "median_min": 2.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_later_checkpoint_revokes_previously_admitted_review"
+      },
+      {
+        "max_min": 4.1,
+        "median_min": 2.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_terminal_binding_checkpoint_revokes_bootstrap"
+      },
+      {
+        "max_min": 3.4,
+        "median_min": 2.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_dashboard_rejected_review_does_not_advance"
+      },
+      {
+        "max_min": 3.5,
+        "median_min": 2.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_dashboard_stale_review_does_not_advance"
+      },
+      {
+        "max_min": 3.8,
+        "median_min": 2.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_owned_renewal_preserves_failed_check_and_live_worker_precedence"
+      },
+      {
+        "max_min": 3.2,
+        "median_min": 2.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_control_plane.ControlPlaneTests.test_anchor_freeze_requires_exact_published_ledger_and_state"
+      },
+      {
+        "max_min": 3.6,
+        "median_min": 2.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_old_response_and_implicit_retry_refuse"
+      },
+      {
+        "max_min": 3.1,
+        "median_min": 2.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_removed_or_nonengineering_owner_refuses_global_fallback"
+      },
+      {
+        "max_min": 3.0,
+        "median_min": 2.7,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_rebind_to_unreviewed_binding_cannot_preserve_admission"
+      },
+      {
+        "max_min": 3.0,
+        "median_min": 2.6,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_exact_review_and_checks_admit_only_named_engineering_task"
+      },
+      {
+        "max_min": 3.5,
+        "median_min": 2.6,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_in_scope_findings_are_retained_but_not_admitted"
+      },
+      {
+        "max_min": 3.4,
+        "median_min": 2.6,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_in_scope_limitations_are_retained_but_not_admitted"
+      },
+      {
+        "max_min": 4.8,
+        "median_min": 2.6,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_declaration_only_agent_task_is_selected_before_setup_package"
+      },
+      {
+        "max_min": 3.3,
+        "median_min": 2.5,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_next_resumes_active_task_instead_of_selecting_another"
+      },
+      {
+        "max_min": 2.7,
+        "median_min": 2.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_control_plane.ControlPlaneTests.test_finalize_rejects_failed_central_false_green_canary_and_empty_artifact"
+      },
+      {
+        "max_min": 2.5,
+        "median_min": 2.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_controller_returns_to_stale_completion_before_successor"
+      },
+      {
+        "max_min": 2.4,
+        "median_min": 2.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_preparation_is_retained_and_pending_is_not_completion"
+      },
+      {
+        "max_min": 2.8,
+        "median_min": 2.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_prerequisite_selection_observes_each_boundary_once"
+      },
+      {
+        "max_min": 2.3,
+        "median_min": 2.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionRecoveryTests.test_partial_inverse_chain_only_reconciles_its_exact_records"
+      },
+      {
+        "max_min": 2.2,
+        "median_min": 2.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_changed_source_or_attempt_revokes_review"
+      },
+      {
+        "max_min": 2.3,
+        "median_min": 2.1,
+        "runs": 2,
+        "test": "scripts.masterpiece.test_graph_dashboard.LegacyCompletionStorageTests.test_legacy_completion_refusals_publish_no_intent"
+      },
+      {
+        "max_min": 2.6,
+        "median_min": 2.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_engineering_graph_runtime.RuntimeTests.test_owner_product_and_shell_names_cannot_be_dispatched"
+      },
+      {
+        "max_min": 2.3,
+        "median_min": 2.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_explicit_retry_keeps_prior_request_and_refuses_its_late_response"
+      },
+      {
+        "max_min": 3.0,
+        "median_min": 2.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_new_successor_finding_revokes_predecessor"
+      },
+      {
+        "max_min": 2.6,
+        "median_min": 2.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_unrelated_descendant_checkpoint_preserves_origin_review"
+      },
+      {
+        "max_min": 2.2,
+        "median_min": 1.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_second_observation_replays_changed_evidence"
+      },
+      {
+        "max_min": 2.4,
+        "median_min": 1.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_terminal_source_replay_checkpoint_refuses_primary_selection"
+      },
+      {
+        "max_min": 1.9,
+        "median_min": 1.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_changed_implementation_history_revokes_review"
+      },
+      {
+        "max_min": 1.8,
+        "median_min": 1.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_changed_prerequisite_receipt_revokes_completion"
+      },
+      {
+        "max_min": 2.0,
+        "median_min": 1.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_current_review_admits_only_named_task"
+      },
+      {
+        "max_min": 2.6,
+        "median_min": 1.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_late_bootstrap_checkpoint_revokes_observation"
+      },
+      {
+        "max_min": 2.8,
+        "median_min": 1.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_late_context_checkpoint_revokes_observation"
+      },
+      {
+        "max_min": 2.7,
+        "median_min": 1.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_lost_response_duplicate_import_does_not_rewrite_review"
+      },
+      {
+        "max_min": 2.6,
+        "median_min": 1.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_read_only_observation_never_changes_database"
+      },
+      {
+        "max_min": 2.5,
+        "median_min": 1.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_terminal_reconciliation_change_revokes_completion"
+      },
+      {
+        "max_min": 2.6,
+        "median_min": 1.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_terminal_source_checkpoint_revokes_observation"
+      },
+      {
+        "max_min": 3.6,
+        "median_min": 1.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_bundle_terminal_checkpoint_refuses_publication"
+      },
+      {
+        "max_min": 2.4,
+        "median_min": 1.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_late_completion_checkpoint_refuses_stale_bootstrap_aggregate"
+      },
+      {
+        "max_min": 2.6,
+        "median_min": 1.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_late_handoff_checkpoint_refuses_mixed_primary_selection"
+      },
+      {
+        "max_min": 1.8,
+        "median_min": 1.8,
+        "runs": 2,
+        "test": "scripts.masterpiece.test_graph_dashboard.LegacyCompletionStorageTests.test_legacy_completion_artifact_fences_follow_each_semantic_replay"
+      },
+      {
+        "max_min": 1.8,
+        "median_min": 1.7,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_terminal_closure_change_cannot_hide_behind_unchanged_graph_bytes"
+      },
+      {
+        "max_min": 1.7,
+        "median_min": 1.7,
+        "runs": 1,
+        "test": "scripts.masterpiece.test_graph_dashboard.LegacyCompletionStorageTests.test_legacy_completion_receipt_survives_device_renumbering"
+      },
+      {
+        "max_min": 1.9,
+        "median_min": 1.7,
+        "runs": 2,
+        "test": "scripts.masterpiece.test_graph_dashboard.LegacyCompletionStorageTests.test_legacy_pending_delete_needs_current_but_wal_replays_supplied_history"
+      },
+      {
+        "max_min": 2.4,
+        "median_min": 1.7,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_decomposed_child_retains_parent_findings_without_rewriting_history"
+      },
+      {
+        "max_min": 1.9,
+        "median_min": 1.6,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_new_checkpoint_cannot_be_bypassed_by_older_clean_review"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.6,
+        "runs": 1,
+        "test": "scripts.masterpiece.test_graph_dashboard.LegacyCompletionStorageTests.test_legacy_completion_pending_intent_reconciles_after_device_renumbering"
+      },
+      {
+        "max_min": 1.8,
+        "median_min": 1.6,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_rebind_keeps_same_task_owner_and_checkpoint"
+      },
+      {
+        "max_min": 2.1,
+        "median_min": 1.5,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_control_plane.ControlPlaneTests.test_finalize_rejects_source_movement_and_validation_rejects_stale_dispatch"
+      },
+      {
+        "max_min": 1.9,
+        "median_min": 1.5,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_product_handoff_cannot_borrow_bootstrap_authority"
+      },
+      {
+        "max_min": 2.2,
+        "median_min": 1.5,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_substituted_attempts_cannot_reuse_a_review"
+      },
+      {
+        "max_min": 1.7,
+        "median_min": 1.5,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_corrupt_retained_request_or_response_is_not_admitted"
+      },
+      {
+        "max_min": 1.7,
+        "median_min": 1.5,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_scopes.RepairScopeTests.test_partial_recovery_continuation_preserves_root_and_duplicate_close"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_control_plane.ControlPlaneTests.test_activate_and_atomic_advance_publish_exact_next_repeat"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_control_plane.ControlPlaneTests.test_anchor_freeze_rejects_source_changed_after_ledger_publication"
+      },
+      {
+        "max_min": 1.5,
+        "median_min": 1.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_control_plane.ControlPlaneTests.test_durable_anchor_rejects_repeat_eligibility_and_forged_readiness"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_control_plane.ControlPlaneTests.test_replay_rejects_symlinked_anchor_transition_and_qualification_roots"
+      },
+      {
+        "max_min": 1.8,
+        "median_min": 1.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_criteria_must_be_complete_unique_and_exact"
+      },
+      {
+        "max_min": 1.9,
+        "median_min": 1.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_empty_reasoning_or_pass_flag_is_not_a_review"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_pinned_artifact_digest_cannot_be_replaced"
+      },
+      {
+        "max_min": 1.5,
+        "median_min": 1.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_positive_response_retains_scope_exclusions"
+      },
+      {
+        "max_min": 1.7,
+        "median_min": 1.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_live_descendants_block_retry"
+      },
+      {
+        "max_min": 1.8,
+        "median_min": 1.4,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_lost_ack_and_duplicate_dispatch"
+      },
+      {
+        "max_min": 1.7,
+        "median_min": 1.3,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_response_cannot_substitute_request_reviewer_or_source"
+      },
+      {
+        "max_min": 1.5,
+        "median_min": 1.3,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_observation_bundle_preserves_primary_and_fixed_components"
+      },
+      {
+        "max_min": 1.5,
+        "median_min": 1.3,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_open_scope_bundle_does_not_observe_completion"
+      },
+      {
+        "max_min": 1.4,
+        "median_min": 1.3,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_primary_combines_canonical_proof_with_completed_blueprint_prerequisites"
+      },
+      {
+        "max_min": 1.4,
+        "median_min": 1.3,
+        "runs": 2,
+        "test": "scripts.masterpiece.test_graph_dashboard.LegacyCompletionStorageTests.test_legacy_completion_transition_reuses_and_coexists_with_canonical_writer"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.3,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_new_handoff_inherits_findings_from_released_task_ownership"
+      },
+      {
+        "max_min": 1.5,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_self_review_and_stale_owner_sequence_are_refused"
+      },
+      {
+        "max_min": 1.3,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionRecoveryTests.test_reconciled_diverged_history_preserves_original_and_later_work"
+      },
+      {
+        "max_min": 2.1,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_completed_setup_selects_first_source_bound_blueprint_task"
+      },
+      {
+        "max_min": 2.1,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_completion_construction_does_not_steal_active_admission_handoff"
+      },
+      {
+        "max_min": 2.3,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_current_user_graph_setup_priority_precedes_unrelated_product_work"
+      },
+      {
+        "max_min": 2.0,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_evidenced_active_task_requires_explicit_coordination_release"
+      },
+      {
+        "max_min": 2.0,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_evidenced_dashboard_selection_fixture_advances_to_completion"
+      },
+      {
+        "max_min": 1.8,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_failed_check_routes_to_repair_not_automatic_retry"
+      },
+      {
+        "max_min": 1.7,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_first_action_is_a_graph_selected_registered_check"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_late_installation_review_refuses_primary_selection"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_live_descendants_route_to_observation_not_another_task"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_live_worker_bundle_leaves_unobserved_components_unavailable"
+      },
+      {
+        "max_min": 1.4,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_scoped_bootstrap_evidence_unlocks_successor_not_parent_or_product"
+      },
+      {
+        "max_min": 1.3,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_unchanged_handoff_cannot_resume_after_prerequisite_evidence_loss"
+      },
+      {
+        "max_min": 1.3,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_generated.GeneratedLifecycle.test_generated_same_scope_review_publication_joined_checks_and_exact_large_inverse"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_checkpoint_cannot_claim_completion_or_silently_drop_findings"
+      },
+      {
+        "max_min": 1.5,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_checkpoint_owner_and_sequence_are_compare_and_swap"
+      },
+      {
+        "max_min": 1.4,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_duplicate_assignment_cannot_replace_same_or_other_owner"
+      },
+      {
+        "max_min": 1.4,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_fresh_cli_process_recovers_the_persisted_checkpoint"
+      },
+      {
+        "max_min": 1.3,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_read_only_observation_does_not_modify_store"
+      },
+      {
+        "max_min": 1.3,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_rebind_cannot_change_task_or_bypass_missing_prerequisites"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.2,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_release_between_cursor_and_record_reads_uses_one_consistent_snapshot"
+      },
+      {
+        "max_min": 1.2,
+        "median_min": 1.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionRecoveryTests.test_inverse_and_restored_root_never_supply_criterion_implementation"
+      },
+      {
+        "max_min": 1.3,
+        "median_min": 1.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionRecoveryTests.test_missing_or_substituted_restoration_proof_refuses_consumer"
+      },
+      {
+        "max_min": 1.4,
+        "median_min": 1.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionRecoveryTests.test_recovery_of_failed_repair_does_not_restore_earlier_origin_success"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_self_review_bad_sequence_and_unknown_target_refuse"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_process_lease_prevents_concurrent_checkpoint_mutation"
+      },
+      {
+        "max_min": 1.8,
+        "median_min": 1.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_source_change_keeps_checkpoint_and_requires_revalidation"
+      },
+      {
+        "max_min": 1.1,
+        "median_min": 1.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_scopes.RepairScopeTests.test_existing_failed_repair_recovers_its_before_image_not_initial_root"
+      },
+      {
+        "max_min": 1.2,
+        "median_min": 1.1,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_scopes.RepairScopeTests.test_historical_recovery_link_survives_later_ordinary_implementation"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_engineering_graph_runtime.RuntimeTests.test_orphan_attempt_is_indeterminate_and_never_automatically_retried"
+      },
+      {
+        "max_min": 1.3,
+        "median_min": 1.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_bootstrap.BootstrapTests.test_preparation_requires_actual_check_adapter_success"
+      },
+      {
+        "max_min": 1.0,
+        "median_min": 1.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_changed_recovery_history_refuses_pending_import"
+      },
+      {
+        "max_min": 1.2,
+        "median_min": 1.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_legacy_review_is_historical_only_never_current_admission"
+      },
+      {
+        "max_min": 1.5,
+        "median_min": 1.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_pending_request_is_reused_without_new_nonce"
+      },
+      {
+        "max_min": 1.4,
+        "median_min": 1.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_self_completion_does_not_require_its_own_receipt"
+      },
+      {
+        "max_min": 1.5,
+        "median_min": 1.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_bundle_terminal_source_drift_refuses_publication"
+      },
+      {
+        "max_min": 1.2,
+        "median_min": 1.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_dashboard.DashboardTests.test_overview_reads_real_store_without_creating_handoff_or_review_tables"
+      },
+      {
+        "max_min": 1.6,
+        "median_min": 1.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_dashboard.StorageModeTests.test_real_closed_scope_transition_and_concurrent_canonical_checkpoint"
+      },
+      {
+        "max_min": 1.0,
+        "median_min": 1.0,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_cli_refuses_failed_nested_execution_and_check"
+      },
+      {
+        "max_min": 1.2,
+        "median_min": 0.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_control_plane.ControlPlaneTests.test_anchor_freeze_rejects_external_inventory_and_checkout"
+      },
+      {
+        "max_min": 1.0,
+        "median_min": 0.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_control_plane.ControlPlaneTests.test_anchor_replay_rejects_undeclared_file_and_empty_directory"
+      },
+      {
+        "max_min": 1.2,
+        "median_min": 0.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.ExecutionTests.test_preflight_refusals_preserve_every_target"
+      },
+      {
+        "max_min": 1.3,
+        "median_min": 0.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.MetadataRevalidationTests.test_revalidation_preserves_history_and_requires_fresh_ordered_joined_pair"
+      },
+      {
+        "max_min": 1.3,
+        "median_min": 0.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_assignment_is_durable_review_only_with_exact_source_inputs"
+      },
+      {
+        "max_min": 1.1,
+        "median_min": 0.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_scopes.RepairScopeTests.test_invalid_graph_recovery_preserves_origin"
+      },
+      {
+        "max_min": 1.1,
+        "median_min": 0.9,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_scopes.RepairScopeTests.test_setup_and_cleanup_errors_are_failure_evidence_not_passing_checks"
+      },
+      {
+        "max_min": 1.3,
+        "median_min": 0.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_authorities.AuthorityProjectionTests.test_bound_non_graph_source_change_invalidates_an_earlier_authority_result"
+      },
+      {
+        "max_min": 1.0,
+        "median_min": 0.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_changed_graph_rejects_mixed_selection_evidence"
+      },
+      {
+        "max_min": 1.1,
+        "median_min": 0.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.MetadataRevalidationTests.test_revalidation_real_coordinator_never_persists_pass_after_workspace_drift"
+      },
+      {
+        "max_min": 1.0,
+        "median_min": 0.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.MetadataRevalidationTests.test_revalidation_refuses_partial_install_outside_or_metadata_drift"
+      },
+      {
+        "max_min": 1.2,
+        "median_min": 0.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_additive_upgrade_cannot_recreate_a_lost_active_cursor"
+      },
+      {
+        "max_min": 1.1,
+        "median_min": 0.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_checkpoint_cannot_rewrite_prior_finding"
+      },
+      {
+        "max_min": 1.0,
+        "median_min": 0.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_checkpoint_requires_falsifiable_clause_and_unique_finding_ids"
+      },
+      {
+        "max_min": 1.0,
+        "median_min": 0.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_handoffs.HandoffTests.test_event_tampering_and_truncation_are_refused"
+      },
+      {
+        "max_min": 1.0,
+        "median_min": 0.8,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_scopes.RepairScopeTests.test_recovery_restores_deleted_executable_and_created_absence"
+      },
+      {
+        "max_min": 1.3,
+        "median_min": 0.7,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_engineering_graph_runtime.RuntimeTests.test_grandchild_surviving_worker_death_blocks_retry_after_lease_is_free"
+      },
+      {
+        "max_min": 1.1,
+        "median_min": 0.7,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_execution.MetadataRevalidationTests.test_revalidation_rejects_second_event_and_preserves_shared_owner_identity"
+      },
+      {
+        "max_min": 1.1,
+        "median_min": 0.6,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_completion.CompletionTests.test_one_arbitrary_passing_case_cannot_cover_every_criterion"
+      },
+      {
+        "max_min": 1.1,
+        "median_min": 0.6,
+        "runs": 7,
+        "test": "scripts.masterpiece.test_graph_controller.ControllerTests.test_bundle_early_execution_terminal_drift_refuses_publication"
+      }
+    ]
+  },
+  "not_captured": [
+    "timestamps in the store's own tables (file birth and mtime are the only clock)",
+    "machine sleep and host load during renewals, reviews and CLI steps",
+    "next, assign, rebind and scope install durations; independent review minutes; renewal timing for rounds run outside claude-reviews"
+  ],
+  "null_metrics": [
+    {
+      "items": [
+        "6de262e1",
+        "e7f2276b"
+      ],
+      "metric": "checks.active_min",
+      "reason": "not captured: no GRAPH_RUNNER_DIAGNOSTIC (never reached a terminal record)"
+    },
+    {
+      "items": [
+        "da71d6c8"
+      ],
+      "metric": "failures.first_failure_min",
+      "reason": "failure only in the viewer witness (no failing module)"
+    },
+    {
+      "items": [],
+      "metric": "graph_a.rounds",
+      "reason": "never run: no .loop-graph/state.json (reported as never run, not zero)"
+    },
+    {
+      "items": [],
+      "metric": "graph_b.time_to_recertify_s",
+      "reason": "never recertified: no rejected PR reached a later success (0 successful runs)"
+    },
+    {
+      "items": [
+        "41ffe8cc",
+        "6b775b1b"
+      ],
+      "metric": "rejections.time_to_recertify_min",
+      "reason": "not recertified yet (no later accepted round or record)"
+    },
+    {
+      "items": [
+        "208c3000",
+        "25e7e952"
+      ],
+      "metric": "rejections.voided_min",
+      "reason": "not captured: no retained timestamps (request file absent or overwritten)"
+    },
+    {
+      "items": [
+        "010a880f",
+        "047b5aa3",
+        "0f7e8a1b",
+        "2eee5fa3",
+        "3029527a",
+        "44bcdb7d",
+        "983206cf",
+        "ace9568e",
+        "c499da95",
+        "da46910f",
+        "e1ff2457",
+        "fae33f6e"
+      ],
+      "metric": "rounds.renewal_timestamps",
+      "reason": "not captured: no timestamp columns in the store and no retained review files"
+    }
+  ],
+  "owner_figures_min": {
+    "change": 240,
+    "pair": 138,
+    "renewals": 120
+  },
+  "records": {
+    "by_outcome": {
+      "ACCEPTED": 124,
+      "NOT_RECORDED": 2,
+      "REJECTED_FINDING": 2,
+      "REJECTED_LIMITATION": 1
+    },
+    "identical_test_sets": {
+      "by_task": {
+        "GRAPH-ADMISSION": {
+          "identical": 15,
+          "pairs": 17
+        },
+        "GRAPH-COMPLETION": {
+          "identical": 17,
+          "pairs": 19
+        },
+        "GRAPH-DASHBOARD": {
+          "identical": 18,
+          "pairs": 19
+        },
+        "GRAPH-EXECUTION": {
+          "identical": 13,
+          "pairs": 15
+        },
+        "GRAPH-INTEGRATION": {
+          "identical": 15,
+          "pairs": 15
+        },
+        "GRAPH-TOOL-PARITY": {
+          "identical": 15,
+          "pairs": 15
+        }
+      },
+      "consecutive_pairs": 100,
+      "identical": 93,
+      "share": 0.93
+    },
+    "not_accepted": 5,
+    "total": 129
+  },
+  "rejections": [
+    {
+      "binding": "12f464c2",
+      "id": "208c3000-92a2-4003-af0b-cf1b4c02f393",
+      "kind": "NOT_RECORDED",
+      "round": null,
+      "stale": false,
+      "task": "GRAPH-COMPLETION",
+      "time_to_recertify_min": null,
+      "time_to_rejection_min": null,
+      "voided_basis": null,
+      "voided_min": null
+    },
+    {
+      "binding": "59f9a4e2",
+      "id": "25e7e952-b6a1-4b83-92df-b848c2bd6d69",
+      "kind": "NOT_RECORDED",
+      "round": null,
+      "stale": false,
+      "task": "GRAPH-ADMISSION",
+      "time_to_recertify_min": null,
+      "time_to_rejection_min": null,
+      "voided_basis": null,
+      "voided_min": null
+    },
+    {
+      "binding": "1c2e4e2f",
+      "id": "2d170cd3-1df9-431f-8015-ce89512da152",
+      "kind": "REJECTED_LIMITATION",
+      "round": "r2",
+      "stale": false,
+      "task": "GRAPH-DASHBOARD",
+      "time_to_recertify_min": 30.0,
+      "time_to_rejection_min": 209.9,
+      "voided_basis": "the record's own prepare-to-decision time",
+      "voided_min": 41.1
+    },
+    {
+      "binding": "95eafcec",
+      "id": "41ffe8cc-671a-4380-aebd-1eb551dd9371",
+      "kind": "REJECTED_FINDING",
+      "round": "r10",
+      "stale": true,
+      "task": "GRAPH-AGENT-LAUNCH",
+      "time_to_recertify_min": null,
+      "time_to_rejection_min": 572.7,
+      "voided_basis": "pair start to rejection: the binding must change",
+      "voided_min": 572.7
+    },
+    {
+      "binding": "e19bb3a7",
+      "id": "6b775b1b-c93b-46cf-b238-9283e431d3d8",
+      "kind": "REJECTED_FINDING",
+      "round": "r11",
+      "stale": true,
+      "task": "GRAPH-TOOL-PARITY",
+      "time_to_recertify_min": null,
+      "time_to_rejection_min": 651.7,
+      "voided_basis": "pair start to rejection: the binding must change",
+      "voided_min": 651.7
+    }
+  ],
+  "rounds": [
+    {
+      "binding": "1c2e4e2f",
+      "cli_min": 110.3,
+      "critical_path_min": 332.6,
+      "outcome": "NOT_ACCEPTED",
+      "pair_start": "2026-09-26T03:18:44Z",
+      "pair_wall_to_first_green_min": 139.3,
+      "records": [
+        {
+          "file": "bootstrap-GRAPH-TASKS",
+          "id": "68c12f79-fe47-423b-9085-c5287b840d23",
+          "outcome": "ACCEPTED",
+          "prepare_min": 0.8,
+          "record_min": 1.9,
+          "review_wait_min": 26.1,
+          "task": "GRAPH-TASKS"
+        },
+        {
+          "file": "completion-GRAPH-ADMISSION",
+          "id": "1bc832c2-12f2-41ba-a6a7-6572d4475e5c",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.2,
+          "record_min": 7.0,
+          "review_wait_min": 31.9,
+          "task": "GRAPH-ADMISSION"
+        },
+        {
+          "file": "completion-GRAPH-COMPLETION",
+          "id": "2550ff6d-2b87-43d1-aa3a-dbdc6ba6aa43",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.5,
+          "record_min": 6.7,
+          "review_wait_min": 33.4,
+          "task": "GRAPH-COMPLETION"
+        },
+        {
+          "file": "completion-GRAPH-DASHBOARD-v2",
+          "id": "5cbf67a2-0ae8-4a37-822c-5ee8e5ce865e",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.3,
+          "record_min": 6.8,
+          "review_wait_min": 14.2,
+          "task": "GRAPH-DASHBOARD"
+        },
+        {
+          "file": "completion-GRAPH-DASHBOARD",
+          "id": "2d170cd3-1df9-431f-8015-ce89512da152",
+          "outcome": "REJECTED_LIMITATION",
+          "prepare_min": 8.6,
+          "record_min": 7.0,
+          "review_wait_min": 25.5,
+          "task": "GRAPH-DASHBOARD"
+        },
+        {
+          "file": "completion-GRAPH-EXECUTION",
+          "id": "aaee0b9e-0a4d-49fd-bd69-76866ab2cbc5",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.7,
+          "record_min": 6.8,
+          "review_wait_min": 11.4,
+          "task": "GRAPH-EXECUTION"
+        },
+        {
+          "file": "completion-GRAPH-INTEGRATION",
+          "id": "1ff94366-25fa-4f29-9b08-947142e824ae",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.5,
+          "record_min": 7.0,
+          "review_wait_min": 21.1,
+          "task": "GRAPH-INTEGRATION"
+        },
+        {
+          "file": "completion-GRAPH-TOOL-PARITY",
+          "id": "99f67a78-8ae5-4d9c-a303-0428de66a9fc",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.7,
+          "record_min": 6.8,
+          "review_wait_min": 13.4,
+          "task": "GRAPH-TOOL-PARITY"
+        }
+      ],
+      "refused_prepares": 0,
+      "renewal_end": "2026-09-26T08:51:18Z",
+      "renewal_start": "2026-09-26T05:38:41Z",
+      "renewal_wall_min": 192.6,
+      "round": "r2",
+      "wait_min": 82.3
+    },
+    {
+      "binding": "fd5f7f51",
+      "cli_min": 97.9,
+      "critical_path_min": 323.4,
+      "outcome": "ACCEPT",
+      "pair_start": "2026-09-26T12:12:28Z",
+      "pair_wall_to_first_green_min": 146.2,
+      "records": [
+        {
+          "file": "bootstrap-GRAPH-TASKS",
+          "id": "9e9274d0-f10b-4bd9-b9c6-b933127db19b",
+          "outcome": "ACCEPTED",
+          "prepare_min": 0.9,
+          "record_min": 1.8,
+          "review_wait_min": 30.8,
+          "task": "GRAPH-TASKS"
+        },
+        {
+          "file": "completion-GRAPH-ADMISSION",
+          "id": "3d57ca96-88c1-473a-a82f-a73dd26e9e93",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.4,
+          "record_min": 7.6,
+          "review_wait_min": 12.9,
+          "task": "GRAPH-ADMISSION"
+        },
+        {
+          "file": "completion-GRAPH-COMPLETION",
+          "id": "147e9b69-dcfb-47f7-9c4b-4e37c81a66cf",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.3,
+          "record_min": 6.8,
+          "review_wait_min": 44.9,
+          "task": "GRAPH-COMPLETION"
+        },
+        {
+          "file": "completion-GRAPH-DASHBOARD",
+          "id": "1bd73323-7e73-4211-ad0d-c9a9e4714d05",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.6,
+          "record_min": 6.8,
+          "review_wait_min": 46.4,
+          "task": "GRAPH-DASHBOARD"
+        },
+        {
+          "file": "completion-GRAPH-EXECUTION",
+          "id": "86166b06-4e11-4859-8a71-07eb89247948",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.8,
+          "record_min": 7.5,
+          "review_wait_min": 15.8,
+          "task": "GRAPH-EXECUTION"
+        },
+        {
+          "file": "completion-GRAPH-INTEGRATION",
+          "id": "522deb04-4221-4825-8b2c-806780041912",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.7,
+          "record_min": 7.3,
+          "review_wait_min": 16.7,
+          "task": "GRAPH-INTEGRATION"
+        },
+        {
+          "file": "completion-GRAPH-TOOL-PARITY",
+          "id": "826a8ee9-08b4-4a27-98d8-457544bfa988",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.2,
+          "record_min": 7.1,
+          "review_wait_min": 16.5,
+          "task": "GRAPH-TOOL-PARITY"
+        }
+      ],
+      "refused_prepares": 0,
+      "renewal_end": "2026-09-26T17:35:54Z",
+      "renewal_start": "2026-09-26T14:38:57Z",
+      "renewal_wall_min": 176.9,
+      "round": "r3",
+      "wait_min": 79.0
+    },
+    {
+      "binding": "82df6bb6",
+      "cli_min": 97.4,
+      "critical_path_min": 331.9,
+      "outcome": "ACCEPT",
+      "pair_start": "2026-09-26T21:17:00Z",
+      "pair_wall_to_first_green_min": 154.9,
+      "records": [
+        {
+          "file": "bootstrap-GRAPH-TASKS",
+          "id": "f00c0f70-06c6-4b7b-8229-d4811ee04860",
+          "outcome": "ACCEPTED",
+          "prepare_min": 0.9,
+          "record_min": 1.8,
+          "review_wait_min": 27.4,
+          "task": "GRAPH-TASKS"
+        },
+        {
+          "file": "completion-GRAPH-ADMISSION",
+          "id": "4dca5d92-0fdd-4185-9a99-1f846c7067a5",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.6,
+          "record_min": 7.2,
+          "review_wait_min": 13.4,
+          "task": "GRAPH-ADMISSION"
+        },
+        {
+          "file": "completion-GRAPH-COMPLETION",
+          "id": "24426d45-87a4-475d-b60d-525f6417fb7b",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.6,
+          "record_min": 7.0,
+          "review_wait_min": 45.8,
+          "task": "GRAPH-COMPLETION"
+        },
+        {
+          "file": "completion-GRAPH-DASHBOARD",
+          "id": "0998da77-3a22-4bd3-aa00-f02288cf5e1b",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.7,
+          "record_min": 7.0,
+          "review_wait_min": 47.5,
+          "task": "GRAPH-DASHBOARD"
+        },
+        {
+          "file": "completion-GRAPH-EXECUTION",
+          "id": "881f8f00-ab20-4191-b874-6e54c96ccb31",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.9,
+          "record_min": 7.2,
+          "review_wait_min": 17.2,
+          "task": "GRAPH-EXECUTION"
+        },
+        {
+          "file": "completion-GRAPH-INTEGRATION",
+          "id": "37c3ae39-d1a5-42b0-bb8c-25ea21bcf506",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.7,
+          "record_min": 6.9,
+          "review_wait_min": 18.5,
+          "task": "GRAPH-INTEGRATION"
+        },
+        {
+          "file": "completion-GRAPH-TOOL-PARITY",
+          "id": "72a223d7-3490-4d1c-8274-19eac2d01284",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.8,
+          "record_min": 7.0,
+          "review_wait_min": 16.7,
+          "task": "GRAPH-TOOL-PARITY"
+        }
+      ],
+      "refused_prepares": 0,
+      "renewal_end": "2026-09-27T02:48:57Z",
+      "renewal_start": "2026-09-26T23:52:23Z",
+      "renewal_wall_min": 176.6,
+      "round": "r4",
+      "wait_min": 79.2
+    },
+    {
+      "binding": "cbc3f656",
+      "cli_min": 99.8,
+      "critical_path_min": 372.5,
+      "outcome": "ACCEPT",
+      "pair_start": "2026-09-27T06:28:01Z",
+      "pair_wall_to_first_green_min": 140.2,
+      "records": [
+        {
+          "file": "bootstrap-GRAPH-TASKS",
+          "id": "f48ed1d4-aeb7-4f39-ad50-31ab0e61bc80",
+          "outcome": "ACCEPTED",
+          "prepare_min": 0.9,
+          "record_min": 1.9,
+          "review_wait_min": 59.3,
+          "task": "GRAPH-TASKS"
+        },
+        {
+          "file": "completion-GRAPH-ADMISSION",
+          "id": "5d6b76eb-aa8e-40ba-a69d-1bc5ba8d8fae",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.3,
+          "record_min": 7.1,
+          "review_wait_min": 29.0,
+          "task": "GRAPH-ADMISSION"
+        },
+        {
+          "file": "completion-GRAPH-COMPLETION",
+          "id": "bcb47a5d-1cb8-4adb-86a5-ad1ae19cb1cb",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.1,
+          "record_min": 7.1,
+          "review_wait_min": 23.7,
+          "task": "GRAPH-COMPLETION"
+        },
+        {
+          "file": "completion-GRAPH-DASHBOARD",
+          "id": "0b8ba215-f3c6-45e0-9a9d-73f85890c7c0",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.8,
+          "record_min": 7.2,
+          "review_wait_min": 40.0,
+          "task": "GRAPH-DASHBOARD"
+        },
+        {
+          "file": "completion-GRAPH-EXECUTION",
+          "id": "5bece12a-977a-4d7e-aab9-233aaedbf061",
+          "outcome": "ACCEPTED",
+          "prepare_min": 8.9,
+          "record_min": 7.1,
+          "review_wait_min": 22.8,
+          "task": "GRAPH-EXECUTION"
+        },
+        {
+          "file": "completion-GRAPH-INTEGRATION",
+          "id": "b9318c8a-0c31-482f-bed6-679f2373955b",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.0,
+          "record_min": 7.2,
+          "review_wait_min": 19.1,
+          "task": "GRAPH-INTEGRATION"
+        },
+        {
+          "file": "completion-GRAPH-TOOL-PARITY",
+          "id": "516c2ecb-b7b2-4d04-862d-00afb24a23b7",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.1,
+          "record_min": 7.2,
+          "review_wait_min": 15.8,
+          "task": "GRAPH-TOOL-PARITY"
+        }
+      ],
+      "refused_prepares": 0,
+      "renewal_end": "2026-09-27T12:40:28Z",
+      "renewal_start": "2026-09-27T08:49:01Z",
+      "renewal_wall_min": 231.5,
+      "round": "r5",
+      "wait_min": 131.7
+    },
+    {
+      "binding": "598f928a",
+      "cli_min": 108.3,
+      "critical_path_min": 378.0,
+      "outcome": "ACCEPT",
+      "pair_start": "2026-09-27T20:50:39Z",
+      "pair_wall_to_first_green_min": 144.0,
+      "records": [
+        {
+          "file": "bootstrap-GRAPH-TASKS",
+          "id": "abe1b1af-e902-44b7-b5b8-5ce2c76d5c13",
+          "outcome": "ACCEPTED",
+          "prepare_min": 0.9,
+          "record_min": 2.0,
+          "review_wait_min": 55.2,
+          "task": "GRAPH-TASKS"
+        },
+        {
+          "file": "completion-GRAPH-ADMISSION",
+          "id": "aa2a9776-9c1f-4e06-8d09-c5472c37f234",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.8,
+          "record_min": 8.0,
+          "review_wait_min": 29.0,
+          "task": "GRAPH-ADMISSION"
+        },
+        {
+          "file": "completion-GRAPH-COMPLETION",
+          "id": "a80d4daa-3c06-47a6-a81c-c4e105531a64",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.6,
+          "record_min": 8.1,
+          "review_wait_min": 56.7,
+          "task": "GRAPH-COMPLETION"
+        },
+        {
+          "file": "completion-GRAPH-DASHBOARD",
+          "id": "8c78e37f-7b9b-4b2e-a256-bbdf62883369",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.4,
+          "record_min": 7.8,
+          "review_wait_min": 40.5,
+          "task": "GRAPH-DASHBOARD"
+        },
+        {
+          "file": "completion-GRAPH-EXECUTION",
+          "id": "3699bc33-e878-4a67-918d-fe6c48c0c2df",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.9,
+          "record_min": 7.8,
+          "review_wait_min": 23.6,
+          "task": "GRAPH-EXECUTION"
+        },
+        {
+          "file": "completion-GRAPH-INTEGRATION",
+          "id": "1ff20cff-eaf7-475a-86a8-4d8f697df51a",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.8,
+          "record_min": 7.7,
+          "review_wait_min": 20.0,
+          "task": "GRAPH-INTEGRATION"
+        },
+        {
+          "file": "completion-GRAPH-TOOL-PARITY",
+          "id": "24525926-d2e4-4988-bd05-187bc7c099e2",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.7,
+          "record_min": 7.8,
+          "review_wait_min": 13.6,
+          "task": "GRAPH-TOOL-PARITY"
+        }
+      ],
+      "refused_prepares": 0,
+      "renewal_end": "2026-09-28T03:08:42Z",
+      "renewal_start": "2026-09-27T23:14:56Z",
+      "renewal_wall_min": 233.8,
+      "round": "r6",
+      "wait_min": 125.5
+    },
+    {
+      "binding": "3490333c",
+      "cli_min": 140.2,
+      "critical_path_min": 462.5,
+      "outcome": "ACCEPT",
+      "pair_start": "2026-09-28T07:17:13Z",
+      "pair_wall_to_first_green_min": 186.2,
+      "records": [
+        {
+          "file": "bootstrap-GRAPH-TASKS",
+          "id": "d9c44e65-b64f-4843-b33e-3a0d260c1a5d",
+          "outcome": "ACCEPTED",
+          "prepare_min": 1.3,
+          "record_min": 2.3,
+          "review_wait_min": 61.4,
+          "task": "GRAPH-TASKS"
+        },
+        {
+          "file": "completion-GRAPH-ADMISSION",
+          "id": "268e6188-448b-4511-a966-5ddf799f9a58",
+          "outcome": "ACCEPTED",
+          "prepare_min": 10.8,
+          "record_min": 19.0,
+          "review_wait_min": 17.4,
+          "task": "GRAPH-ADMISSION"
+        },
+        {
+          "file": "completion-GRAPH-COMPLETION",
+          "id": "8b443b1f-6fb6-4b66-a28a-004685cb39fd",
+          "outcome": "ACCEPTED",
+          "prepare_min": 10.1,
+          "record_min": 13.7,
+          "review_wait_min": 47.4,
+          "task": "GRAPH-COMPLETION"
+        },
+        {
+          "file": "completion-GRAPH-DASHBOARD",
+          "id": "e94a674c-15b9-4545-ba46-c9bc7b919d02",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.6,
+          "record_min": 10.8,
+          "review_wait_min": 20.6,
+          "task": "GRAPH-DASHBOARD"
+        },
+        {
+          "file": "completion-GRAPH-EXECUTION",
+          "id": "da1a13a0-d368-49ce-bfcb-7718153092df",
+          "outcome": "ACCEPTED",
+          "prepare_min": 12.4,
+          "record_min": 9.3,
+          "review_wait_min": 20.4,
+          "task": "GRAPH-EXECUTION"
+        },
+        {
+          "file": "completion-GRAPH-INTEGRATION",
+          "id": "ce66bbc1-075b-4aef-a799-9d68035cffcf",
+          "outcome": "ACCEPTED",
+          "prepare_min": 12.0,
+          "record_min": 9.6,
+          "review_wait_min": 35.5,
+          "task": "GRAPH-INTEGRATION"
+        },
+        {
+          "file": "completion-GRAPH-TOOL-PARITY",
+          "id": "444468c2-3f06-4193-bf8c-642fc84a7073",
+          "outcome": "ACCEPTED",
+          "prepare_min": 10.7,
+          "record_min": 8.5,
+          "review_wait_min": 11.4,
+          "task": "GRAPH-TOOL-PARITY"
+        }
+      ],
+      "refused_prepares": 0,
+      "renewal_end": "2026-09-28T14:59:41Z",
+      "renewal_start": "2026-09-28T10:23:53Z",
+      "renewal_wall_min": 275.8,
+      "round": "r7",
+      "wait_min": 135.6
+    },
+    {
+      "binding": "12f464c2",
+      "cli_min": 117.3,
+      "critical_path_min": 295.3,
+      "outcome": "ACCEPT",
+      "pair_start": "2026-09-29T06:03:34Z",
+      "pair_wall_to_first_green_min": 141.8,
+      "records": [
+        {
+          "file": "bootstrap-GRAPH-TASKS",
+          "id": "b9e55ba0-8366-4f9d-8ba1-25714fee8de7",
+          "outcome": "ACCEPTED",
+          "prepare_min": 0.9,
+          "record_min": 2.0,
+          "review_wait_min": 3.3,
+          "task": "GRAPH-TASKS"
+        },
+        {
+          "file": "completion-GRAPH-ADMISSION",
+          "id": "d0a2a01c-fefd-4b5f-89dd-5a29bcf7db63",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.4,
+          "record_min": 7.7,
+          "review_wait_min": 4.8,
+          "task": "GRAPH-ADMISSION"
+        },
+        {
+          "file": "completion-GRAPH-COMPLETION",
+          "id": "57fd194d-fe8d-4de1-a475-923fe3001a58",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.6,
+          "record_min": 9.0,
+          "review_wait_min": 14.0,
+          "task": "GRAPH-COMPLETION"
+        },
+        {
+          "file": "completion-GRAPH-DASHBOARD",
+          "id": "382b0509-b7c0-49c4-8450-c5b2e269bc53",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.9,
+          "record_min": 13.8,
+          "review_wait_min": 41.5,
+          "task": "GRAPH-DASHBOARD"
+        },
+        {
+          "file": "completion-GRAPH-EXECUTION",
+          "id": "f6afc87e-d27f-4c8b-b004-dd4b8855a25a",
+          "outcome": "ACCEPTED",
+          "prepare_min": 11.0,
+          "record_min": 7.7,
+          "review_wait_min": 6.4,
+          "task": "GRAPH-EXECUTION"
+        },
+        {
+          "file": "completion-GRAPH-INTEGRATION",
+          "id": "4fe2e067-2513-408e-bb92-a1f789812a65",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.6,
+          "record_min": 8.1,
+          "review_wait_min": 7.7,
+          "task": "GRAPH-INTEGRATION"
+        },
+        {
+          "file": "completion-GRAPH-TOOL-PARITY",
+          "id": "5005a520-05ec-445b-ab73-7a15d69c6106",
+          "outcome": "ACCEPTED",
+          "prepare_min": 9.7,
+          "record_min": 8.8,
+          "review_wait_min": 3.2,
+          "task": "GRAPH-TOOL-PARITY"
+        }
+      ],
+      "refused_prepares": 0,
+      "renewal_end": "2026-09-29T10:58:53Z",
+      "renewal_start": "2026-09-29T08:26:06Z",
+      "renewal_wall_min": 152.8,
+      "round": "r8",
+      "wait_min": 35.5
+    },
+    {
+      "binding": "59f9a4e2",
+      "cli_min": 142.0,
+      "critical_path_min": 301.4,
+      "outcome": "ACCEPT",
+      "pair_start": "2026-09-29T21:04:48Z",
+      "pair_wall_to_first_green_min": 140.3,
+      "records": [
+        {
+          "file": "bootstrap-GRAPH-TASKS",
+          "id": "b37890c2-1bb5-405e-b4f9-1c4806d7de9e",
+          "outcome": "ACCEPTED",
+          "prepare_min": 1.0,
+          "record_min": 3.5,
+          "review_wait_min": 2.7,
+          "task": "GRAPH-TASKS"
+        },
+        {
+          "file": "completion-GRAPH-ADMISSION",
+          "id": "18febf00-804a-4bab-b197-e7fda60c8184",
+          "outcome": "ACCEPTED",
+          "prepare_min": 11.0,
+          "record_min": 10.0,
+          "review_wait_min": 10.1,
+          "task": "GRAPH-ADMISSION"
+        },
+        {
+          "file": "completion-GRAPH-COMPLETION",
+          "id": "c681f4f6-8fc6-45ab-938c-0417aff762bb",
+          "outcome": "ACCEPTED",
+          "prepare_min": 11.4,
+          "record_min": 8.9,
+          "review_wait_min": 22.6,
+          "task": "GRAPH-COMPLETION"
+        },
+        {
+          "file": "completion-GRAPH-DASHBOARD",
+          "id": "17924e4e-fec2-4851-bb02-576bb686714a",
+          "outcome": "ACCEPTED",
+          "prepare_min": 11.0,
+          "record_min": 9.3,
+          "review_wait_min": 24.5,
+          "task": "GRAPH-DASHBOARD"
+        },
+        {
+          "file": "completion-GRAPH-EXECUTION",
+          "id": "af766a64-2047-4a5c-9c0e-399688517041",
+          "outcome": "ACCEPTED",
+          "prepare_min": 29.6,
+          "record_min": 8.5,
+          "review_wait_min": 2.6,
+          "task": "GRAPH-EXECUTION"
+        },
+        {
+          "file": "completion-GRAPH-INTEGRATION",
+          "id": "07671cc6-9e98-4f4d-b8af-611e931651ff",
+          "outcome": "ACCEPTED",
+          "prepare_min": 10.3,
+          "record_min": 8.1,
+          "review_wait_min": 2.8,
+          "task": "GRAPH-INTEGRATION"
+        },
+        {
+          "file": "completion-GRAPH-TOOL-PARITY",
+          "id": "a0f87680-edd0-4ddb-a493-d06fbb116094",
+          "outcome": "ACCEPTED",
+          "prepare_min": 10.3,
+          "record_min": 9.1,
+          "review_wait_min": 3.0,
+          "task": "GRAPH-TOOL-PARITY"
+        }
+      ],
+      "refused_prepares": 1,
+      "renewal_end": "2026-09-30T02:06:15Z",
+      "renewal_start": "2026-09-29T23:26:57Z",
+      "renewal_wall_min": 159.3,
+      "round": "r9",
+      "wait_min": 17.3
+    },
+    {
+      "binding": "95eafcec",
+      "cli_min": 308.1,
+      "critical_path_min": 572.7,
+      "outcome": "NOT_ACCEPTED",
+      "pair_start": "2026-09-30T18:06:53Z",
+      "pair_wall_to_first_green_min": 173.4,
+      "records": [
+        {
+          "file": "bootstrap-GRAPH-TASKS",
+          "id": "889095ad-6151-48a0-8650-d98e35db9fe4",
+          "outcome": "ACCEPTED",
+          "prepare_min": 0.9,
+          "record_min": 2.1,
+          "review_wait_min": 9.7,
+          "task": "GRAPH-TASKS"
+        },
+        {
+          "file": "completion-GRAPH-ADMISSION",
+          "id": "5a1ec42a-7308-4963-873a-b6a0f2a4457e",
+          "outcome": "ACCEPTED",
+          "prepare_min": 13.0,
+          "record_min": 10.0,
+          "review_wait_min": 23.8,
+          "task": "GRAPH-ADMISSION"
+        },
+        {
+          "file": "completion-GRAPH-AGENT-LAUNCH",
+          "id": "41ffe8cc-671a-4380-aebd-1eb551dd9371",
+          "outcome": "REJECTED_FINDING",
+          "prepare_min": 13.5,
+          "record_min": 10.6,
+          "review_wait_min": 19.8,
+          "task": "GRAPH-AGENT-LAUNCH"
+        },
+        {
+          "file": "completion-GRAPH-COMPLETION",
+          "id": "4c3bd8a5-e54a-45d7-a27b-afba3b054fca",
+          "outcome": "ACCEPTED",
+          "prepare_min": 12.9,
+          "record_min": 10.0,
+          "review_wait_min": 25.3,
+          "task": "GRAPH-COMPLETION"
+        },
+        {
+          "file": "completion-GRAPH-DASHBOARD",
+          "id": "bb550cf5-4b78-4271-aa64-d9b90f5c11cd",
+          "outcome": "ACCEPTED",
+          "prepare_min": 13.1,
+          "record_min": 9.9,
+          "review_wait_min": 27.4,
+          "task": "GRAPH-DASHBOARD"
+        },
+        {
+          "file": "completion-GRAPH-EXECUTION",
+          "id": "40b50e8f-80ce-44a6-8ccf-df76dda22aa0",
+          "outcome": "ACCEPTED",
+          "prepare_min": 154.4,
+          "record_min": 10.4,
+          "review_wait_min": 6.4,
+          "task": "GRAPH-EXECUTION"
+        },
+        {
+          "file": "completion-GRAPH-INTEGRATION",
+          "id": "1c9878f2-9336-48ef-a7c7-6ba0a5d7ba96",
+          "outcome": "ACCEPTED",
+          "prepare_min": 13.2,
+          "record_min": 10.3,
+          "review_wait_min": 10.6,
+          "task": "GRAPH-INTEGRATION"
+        },
+        {
+          "file": "completion-GRAPH-TOOL-PARITY",
+          "id": "109a2bca-500b-4f7e-a7a8-9d1a1411b9d6",
+          "outcome": "ACCEPTED",
+          "prepare_min": 13.5,
+          "record_min": 10.3,
+          "review_wait_min": 6.6,
+          "task": "GRAPH-TOOL-PARITY"
+        }
+      ],
+      "refused_prepares": 0,
+      "renewal_end": "2026-10-01T03:39:36Z",
+      "renewal_start": "2026-09-30T21:01:35Z",
+      "renewal_wall_min": 398.0,
+      "round": "r10",
+      "wait_min": 89.9
+    },
+    {
+      "binding": "e19bb3a7",
+      "cli_min": 247.4,
+      "critical_path_min": 651.7,
+      "outcome": "NOT_ACCEPTED",
+      "pair_start": "2026-10-07T04:26:15Z",
+      "pair_wall_to_first_green_min": 196.1,
+      "records": [
+        {
+          "file": "bootstrap-GRAPH-TASKS",
+          "id": "a6ccd2fe-90e8-4475-ae45-adf27525c7ab",
+          "outcome": "ACCEPTED",
+          "prepare_min": 1.6,
+          "record_min": 4.9,
+          "review_wait_min": 61.4,
+          "task": "GRAPH-TASKS"
+        },
+        {
+          "file": "completion-GRAPH-ADMISSION",
+          "id": "1726b1c0-5fa2-4e49-90b3-a7d2efdf112f",
+          "outcome": "ACCEPTED",
+          "prepare_min": 22.3,
+          "record_min": 19.0,
+          "review_wait_min": 30.7,
+          "task": "GRAPH-ADMISSION"
+        },
+        {
+          "file": "completion-GRAPH-COMPLETION",
+          "id": "9e319f81-146b-4e2b-8c81-5c27f0ca7fd4",
+          "outcome": "ACCEPTED",
+          "prepare_min": 26.8,
+          "record_min": 18.2,
+          "review_wait_min": 72.1,
+          "task": "GRAPH-COMPLETION"
+        },
+        {
+          "file": "completion-GRAPH-EXECUTION",
+          "id": "02236236-8c32-4acc-a5ff-d09824c8777f",
+          "outcome": "ACCEPTED",
+          "prepare_min": 25.0,
+          "record_min": 16.1,
+          "review_wait_min": 39.0,
+          "task": "GRAPH-EXECUTION"
+        },
+        {
+          "file": "completion-GRAPH-INTEGRATION",
+          "id": "14aafdac-5a35-45f8-8c35-f902e7a557c7",
+          "outcome": "ACCEPTED",
+          "prepare_min": 19.4,
+          "record_min": 53.2,
+          "review_wait_min": 40.0,
+          "task": "GRAPH-INTEGRATION"
+        },
+        {
+          "file": "completion-GRAPH-TOOL-PARITY",
+          "id": "6b775b1b-c93b-46cf-b238-9283e431d3d8",
+          "outcome": "REJECTED_FINDING",
+          "prepare_min": 41.0,
+          "record_min": 0.0,
+          "review_wait_min": 25.1,
+          "task": "GRAPH-TOOL-PARITY"
+        }
+      ],
+      "refused_prepares": 0,
+      "renewal_end": "2026-10-07T15:18:00Z",
+      "renewal_start": "2026-10-07T07:53:25Z",
+      "renewal_wall_min": 444.6,
+      "round": "r11",
+      "wait_min": 197.2
+    }
+  ],
+  "schema_version": 1,
+  "waste": [
+    {
+      "key": "runtime_non_pass_active",
+      "minutes": 1382.4,
+      "note": "Runtime attempts that ended FAILED or INDETERMINATE"
+    },
+    {
+      "key": "rejection_voided",
+      "minutes": 1265.5,
+      "note": "work voided by rejected or unrecorded records"
+    },
+    {
+      "key": "renewal_waiting",
+      "minutes": 973.2,
+      "note": "renewal time that was neither a prepare nor a record command (includes any sleep)"
+    },
+    {
+      "key": "suspended_machine_time",
+      "minutes": 675.2,
+      "note": "wall minus active across attempts"
+    },
+    {
+      "key": "avoidable_tail_after_first_failure",
+      "minutes": 657.8,
+      "note": "inside runtime_non_pass_active: run after the first failing module landed"
+    },
+    {
+      "key": "orphan_runtime_observed",
+      "minutes": 129.5,
+      "note": "RUNNING rows that never reached a terminal record"
+    }
+  ]
+}

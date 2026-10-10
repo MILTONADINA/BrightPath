@@ -1,0 +1,945 @@
+{
+  "context": "PR specification contract",
+  "repo": "MILTONADINA/BrightPath",
+  "runs": [
+    {
+      "conclusion": "failure",
+      "created_at": "2026-10-05T09:49:12Z",
+      "event": "pull_request_target",
+      "head_sha": "01e94b808779f9a3ea740a24d38b0fb9f1b044f3",
+      "id": 37292539051,
+      "jobs": [
+        {
+          "annotations": [
+            "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-depre",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "A newer head or trust root exists; this obsolete run publishes no final status.",
+            "Process completed with exit code 1.",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-10-05T09:49:47Z",
+          "conclusion": "failure",
+          "fail_lines": [
+            "FAIL: Event pull-request identity is stale or does not match the canonical API."
+          ],
+          "id": 111706093011,
+          "started_at": "2026-10-05T09:49:18Z",
+          "steps": 10
+        }
+      ],
+      "pr": 274,
+      "run_started_at": "2026-10-05T09:49:12Z",
+      "status": "completed",
+      "updated_at": "2026-10-05T09:49:48Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-10-05T09:20:22Z",
+      "event": "pull_request_target",
+      "head_sha": "70cf20b562a02f6d0b8a7c825ddd89d9821966f2",
+      "id": 37289373925,
+      "jobs": [
+        {
+          "annotations": [
+            "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-depre",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "A newer head or trust root exists; this obsolete run publishes no final status.",
+            "Process completed with exit code 1.",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-10-05T09:20:56Z",
+          "conclusion": "failure",
+          "fail_lines": [
+            "FAIL: Event pull-request identity is stale or does not match the canonical API."
+          ],
+          "id": 111695895707,
+          "started_at": "2026-10-05T09:20:27Z",
+          "steps": 10
+        }
+      ],
+      "pr": 273,
+      "run_started_at": "2026-10-05T09:20:22Z",
+      "status": "completed",
+      "updated_at": "2026-10-05T09:20:57Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-10-05T09:20:10Z",
+      "event": "pull_request_target",
+      "head_sha": "f40f9e25b5f3cc73a1583ee88bd5c57334b957ea",
+      "id": 37289350372,
+      "jobs": [
+        {
+          "annotations": [
+            "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-depre",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "A newer head or trust root exists; this obsolete run publishes no final status.",
+            "Process completed with exit code 1.",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-10-05T09:20:44Z",
+          "conclusion": "failure",
+          "fail_lines": [
+            "FAIL: Event pull-request identity is stale or does not match the canonical API."
+          ],
+          "id": 111695822501,
+          "started_at": "2026-10-05T09:20:15Z",
+          "steps": 10
+        }
+      ],
+      "pr": 272,
+      "run_started_at": "2026-10-05T09:20:10Z",
+      "status": "completed",
+      "updated_at": "2026-10-05T09:20:45Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-10-05T07:44:32Z",
+      "event": "pull_request_target",
+      "head_sha": "56dcd0ec9ffab39c006f42672814a3368e3b1216",
+      "id": 37279436456,
+      "jobs": [
+        {
+          "annotations": [
+            "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-depre",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "A newer head or trust root exists; this obsolete run publishes no final status.",
+            "Process completed with exit code 1.",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-10-05T07:45:02Z",
+          "conclusion": "failure",
+          "fail_lines": [
+            "FAIL: Event pull-request identity is stale or does not match the canonical API."
+          ],
+          "id": 111663796799,
+          "started_at": "2026-10-05T07:44:37Z",
+          "steps": 10
+        }
+      ],
+      "pr": 270,
+      "run_started_at": "2026-10-05T07:44:32Z",
+      "status": "completed",
+      "updated_at": "2026-10-05T07:45:03Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-28T09:40:55Z",
+      "event": "pull_request_target",
+      "head_sha": "93bc870a6a66b17cec5c4abe8ade9b65f72d367b",
+      "id": 36405042186,
+      "jobs": [
+        {
+          "annotations": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-28T09:41:01Z",
+          "conclusion": "failure",
+          "fail_lines": [],
+          "id": 108871640885,
+          "started_at": "2026-09-28T09:40:56Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-28T09:40:55Z",
+      "status": "completed",
+      "updated_at": "2026-09-28T09:41:01Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-28T09:29:36Z",
+      "event": "pull_request_target",
+      "head_sha": "0170706e9bbb5f11475992072b2cfdff638648c9",
+      "id": 36403842288,
+      "jobs": [
+        {
+          "annotations": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-28T09:29:41Z",
+          "conclusion": "failure",
+          "fail_lines": [],
+          "id": 108867745527,
+          "started_at": "2026-09-28T09:29:36Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-28T09:29:36Z",
+      "status": "completed",
+      "updated_at": "2026-09-28T09:29:48Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-28T09:28:28Z",
+      "event": "pull_request_target",
+      "head_sha": "0ae5b18f99bf3b9f55910769ddbf69f0038e9a9d",
+      "id": 36403720872,
+      "jobs": [
+        {
+          "annotations": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-28T09:28:34Z",
+          "conclusion": "failure",
+          "fail_lines": [],
+          "id": 108867359071,
+          "started_at": "2026-09-28T09:28:29Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-28T09:28:28Z",
+      "status": "completed",
+      "updated_at": "2026-09-28T09:28:35Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-28T09:08:05Z",
+      "event": "pull_request_target",
+      "head_sha": "93bc870a6a66b17cec5c4abe8ade9b65f72d367b",
+      "id": 36401558566,
+      "jobs": [
+        {
+          "annotations": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-28T09:08:09Z",
+          "conclusion": "failure",
+          "fail_lines": [],
+          "id": 108860383022,
+          "started_at": "2026-09-28T09:08:05Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-28T09:08:05Z",
+      "status": "completed",
+      "updated_at": "2026-09-28T09:08:10Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-28T09:08:01Z",
+      "event": "pull_request_target",
+      "head_sha": "0ae5b18f99bf3b9f55910769ddbf69f0038e9a9d",
+      "id": 36401552224,
+      "jobs": [
+        {
+          "annotations": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-28T09:08:08Z",
+          "conclusion": "failure",
+          "fail_lines": [],
+          "id": 108860362946,
+          "started_at": "2026-09-28T09:08:01Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-28T09:08:01Z",
+      "status": "completed",
+      "updated_at": "2026-09-28T09:08:08Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-24T17:29:51Z",
+      "event": "pull_request_target",
+      "head_sha": "93bc870a6a66b17cec5c4abe8ade9b65f72d367b",
+      "id": 36034703644,
+      "jobs": [
+        {
+          "annotations": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T17:30:00Z",
+          "conclusion": "failure",
+          "fail_lines": [],
+          "id": 107751781932,
+          "started_at": "2026-09-24T17:29:52Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T17:29:51Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T17:30:01Z"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-09-24T17:29:47Z",
+      "event": "pull_request_target",
+      "head_sha": "93bc870a6a66b17cec5c4abe8ade9b65f72d367b",
+      "id": 36034696283,
+      "jobs": [
+        {
+          "annotations": [
+            "Canceling since a higher priority waiting request for pr-spec-contract-263 exists",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T17:29:52Z",
+          "conclusion": "cancelled",
+          "fail_lines": [],
+          "id": 107751759959,
+          "started_at": "2026-09-24T17:29:49Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T17:29:47Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T17:29:52Z"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-09-24T17:29:44Z",
+      "event": "pull_request_target",
+      "head_sha": "93bc870a6a66b17cec5c4abe8ade9b65f72d367b",
+      "id": 36034690061,
+      "jobs": [
+        {
+          "annotations": [
+            "Canceling since a higher priority waiting request for pr-spec-contract-263 exists",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T17:29:48Z",
+          "conclusion": "cancelled",
+          "fail_lines": [],
+          "id": 107751735400,
+          "started_at": "2026-09-24T17:29:45Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T17:29:44Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T17:29:49Z"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-09-24T17:29:41Z",
+      "event": "pull_request_target",
+      "head_sha": "35831ab15d3fffeee61a7e7c9ad2f40c417bc838",
+      "id": 36034684627,
+      "jobs": [
+        {
+          "annotations": [],
+          "completed_at": "2026-09-24T17:29:45Z",
+          "conclusion": "cancelled",
+          "fail_lines": [],
+          "id": 107751713282,
+          "started_at": "2026-09-24T17:29:42Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T17:29:41Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T17:29:46Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-24T17:12:14Z",
+      "event": "pull_request_target",
+      "head_sha": "0ae5b18f99bf3b9f55910769ddbf69f0038e9a9d",
+      "id": 36032650423,
+      "jobs": [
+        {
+          "annotations": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T17:12:19Z",
+          "conclusion": "failure",
+          "fail_lines": [],
+          "id": 107744958643,
+          "started_at": "2026-09-24T17:12:15Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T17:12:14Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T17:12:27Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-24T17:11:05Z",
+      "event": "pull_request_target",
+      "head_sha": "acaf3ec174313ee223274a8c736f045e9f1b118e",
+      "id": 36032517571,
+      "jobs": [
+        {
+          "annotations": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T17:11:10Z",
+          "conclusion": "failure",
+          "fail_lines": [],
+          "id": 107744514696,
+          "started_at": "2026-09-24T17:11:06Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T17:11:05Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T17:11:18Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-24T17:07:57Z",
+      "event": "pull_request_target",
+      "head_sha": "9e78c4b49d8535162b6e9c5b5a5c1bf19a5be5a8",
+      "id": 36032157880,
+      "jobs": [
+        {
+          "annotations": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T17:08:02Z",
+          "conclusion": "failure",
+          "fail_lines": [],
+          "id": 107743304969,
+          "started_at": "2026-09-24T17:07:58Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T17:07:57Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T17:08:03Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-24T17:07:48Z",
+      "event": "pull_request_target",
+      "head_sha": "0704c6cc0eb2e0df497b6885ef88ab9c3f80718f",
+      "id": 36032139736,
+      "jobs": [
+        {
+          "annotations": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T17:07:53Z",
+          "conclusion": "failure",
+          "fail_lines": [],
+          "id": 107743245215,
+          "started_at": "2026-09-24T17:07:48Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T17:07:48Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T17:07:53Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-24T16:53:28Z",
+      "event": "pull_request_target",
+      "head_sha": "99a57b27bae0593562991a6959736313d8e114d8",
+      "id": 36030488881,
+      "jobs": [
+        {
+          "annotations": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T16:53:33Z",
+          "conclusion": "failure",
+          "fail_lines": [],
+          "id": 107737687649,
+          "started_at": "2026-09-24T16:53:28Z",
+          "steps": 0
+        }
+      ],
+      "pr": 267,
+      "run_started_at": "2026-09-24T16:53:28Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:53:36Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-24T16:49:38Z",
+      "event": "pull_request_target",
+      "head_sha": "9e78c4b49d8535162b6e9c5b5a5c1bf19a5be5a8",
+      "id": 36030051759,
+      "jobs": [
+        {
+          "annotations": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T16:49:50Z",
+          "conclusion": "failure",
+          "fail_lines": [],
+          "id": 107736230907,
+          "started_at": "2026-09-24T16:49:40Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:49:38Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:50Z"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-09-24T16:49:35Z",
+      "event": "pull_request_target",
+      "head_sha": "9e78c4b49d8535162b6e9c5b5a5c1bf19a5be5a8",
+      "id": 36030046716,
+      "jobs": [
+        {
+          "annotations": [],
+          "completed_at": "2026-09-24T16:49:39Z",
+          "conclusion": "cancelled",
+          "fail_lines": [],
+          "id": 107736219946,
+          "started_at": "2026-09-24T16:49:38Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:49:35Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:40Z"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-09-24T16:49:35Z",
+      "event": "pull_request_target",
+      "head_sha": "9e78c4b49d8535162b6e9c5b5a5c1bf19a5be5a8",
+      "id": 36030045884,
+      "jobs": [
+        {
+          "annotations": [],
+          "completed_at": "2026-09-24T16:49:37Z",
+          "conclusion": "cancelled",
+          "fail_lines": [],
+          "id": 107736206470,
+          "started_at": "2026-09-24T16:49:36Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:49:35Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:38Z"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-09-24T16:49:34Z",
+      "event": "pull_request_target",
+      "head_sha": "9e78c4b49d8535162b6e9c5b5a5c1bf19a5be5a8",
+      "id": 36030044901,
+      "jobs": [],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:49:34Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:36Z"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-09-24T16:49:32Z",
+      "event": "pull_request_target",
+      "head_sha": "d9d0f9215028d100ec46049c839a8dcf9a939067",
+      "id": 36030040372,
+      "jobs": [
+        {
+          "annotations": [
+            "Canceling since a higher priority waiting request for pr-spec-contract-259 exists"
+          ],
+          "completed_at": "2026-09-24T16:49:35Z",
+          "conclusion": "cancelled",
+          "fail_lines": [],
+          "id": 107736185462,
+          "started_at": "2026-09-24T16:49:33Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:49:32Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:36Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-24T16:49:27Z",
+      "event": "pull_request_target",
+      "head_sha": "0704c6cc0eb2e0df497b6885ef88ab9c3f80718f",
+      "id": 36030031501,
+      "jobs": [
+        {
+          "annotations": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T16:49:41Z",
+          "conclusion": "failure",
+          "fail_lines": [],
+          "id": 107736167792,
+          "started_at": "2026-09-24T16:49:30Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:49:27Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:52Z"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-09-24T16:49:27Z",
+      "event": "pull_request_target",
+      "head_sha": "0704c6cc0eb2e0df497b6885ef88ab9c3f80718f",
+      "id": 36030030269,
+      "jobs": [
+        {
+          "annotations": [],
+          "completed_at": "2026-09-24T16:49:29Z",
+          "conclusion": "cancelled",
+          "fail_lines": [],
+          "id": 107736155588,
+          "started_at": "2026-09-24T16:49:28Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:49:27Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:35Z"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-09-24T16:49:25Z",
+      "event": "pull_request_target",
+      "head_sha": "0704c6cc0eb2e0df497b6885ef88ab9c3f80718f",
+      "id": 36030026660,
+      "jobs": [
+        {
+          "annotations": [],
+          "completed_at": "2026-09-24T16:49:27Z",
+          "conclusion": "cancelled",
+          "fail_lines": [],
+          "id": 107736139763,
+          "started_at": "2026-09-24T16:49:26Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:49:25Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:28Z"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-09-24T16:49:24Z",
+      "event": "pull_request_target",
+      "head_sha": "0704c6cc0eb2e0df497b6885ef88ab9c3f80718f",
+      "id": 36030025561,
+      "jobs": [],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:49:24Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:26Z"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-09-24T16:49:22Z",
+      "event": "pull_request_target",
+      "head_sha": "c65204e5b013e7eae846f870c1217d50d064578d",
+      "id": 36030020974,
+      "jobs": [
+        {
+          "annotations": [
+            "Canceling since a higher priority waiting request for pr-spec-contract-245 exists",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T16:49:25Z",
+          "conclusion": "cancelled",
+          "fail_lines": [],
+          "id": 107736119531,
+          "started_at": "2026-09-24T16:49:23Z",
+          "steps": 0
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:49:22Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:26Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-24T16:48:39Z",
+      "event": "pull_request_target",
+      "head_sha": "35831ab15d3fffeee61a7e7c9ad2f40c417bc838",
+      "id": 36029938961,
+      "jobs": [
+        {
+          "annotations": [
+            "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-depre",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "Process completed with exit code 1.",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T16:49:21Z",
+          "conclusion": "failure",
+          "fail_lines": [
+            "FAIL: Latest Dependabot same-command run is not a successful exact current-PR execution."
+          ],
+          "id": 107735840484,
+          "started_at": "2026-09-24T16:48:47Z",
+          "steps": 10
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:48:39Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:22Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-24T16:48:36Z",
+      "event": "pull_request_target",
+      "head_sha": "acaf3ec174313ee223274a8c736f045e9f1b118e",
+      "id": 36029933803,
+      "jobs": [
+        {
+          "annotations": [
+            "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-depre",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "Process completed with exit code 1.",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T16:49:14Z",
+          "conclusion": "failure",
+          "fail_lines": [
+            "FAIL: Latest Dependabot same-command run is not a successful exact current-PR execution."
+          ],
+          "id": 107735825164,
+          "started_at": "2026-09-24T16:48:42Z",
+          "steps": 10
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:48:36Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:14Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-24T16:48:33Z",
+      "event": "pull_request_target",
+      "head_sha": "d9d0f9215028d100ec46049c839a8dcf9a939067",
+      "id": 36029927511,
+      "jobs": [
+        {
+          "annotations": [
+            "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-depre",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "Process completed with exit code 1.",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T16:49:10Z",
+          "conclusion": "failure",
+          "fail_lines": [
+            "FAIL: Latest Dependabot same-command run is not a successful exact current-PR execution."
+          ],
+          "id": 107735802181,
+          "started_at": "2026-09-24T16:48:38Z",
+          "steps": 10
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:48:33Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:11Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-24T16:48:32Z",
+      "event": "pull_request_target",
+      "head_sha": "c65204e5b013e7eae846f870c1217d50d064578d",
+      "id": 36029926815,
+      "jobs": [
+        {
+          "annotations": [
+            "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-depre",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "Process completed with exit code 1.",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T16:49:08Z",
+          "conclusion": "failure",
+          "fail_lines": [
+            "FAIL: Latest Dependabot same-command run is not a successful exact current-PR execution."
+          ],
+          "id": 107735800828,
+          "started_at": "2026-09-24T16:48:38Z",
+          "steps": 10
+        }
+      ],
+      "pr": null,
+      "run_started_at": "2026-09-24T16:48:32Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:49:09Z"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-09-24T16:47:41Z",
+      "event": "pull_request_target",
+      "head_sha": "99a57b27bae0593562991a6959736313d8e114d8",
+      "id": 36029830024,
+      "jobs": [
+        {
+          "annotations": [
+            "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-depre",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "A newer head or trust root exists; this obsolete run publishes no final status.",
+            "Process completed with exit code 1.",
+            "Input 'app-id' has been deprecated with message: Use 'client-id' instead.",
+            "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+          ],
+          "completed_at": "2026-09-24T16:48:13Z",
+          "conclusion": "failure",
+          "fail_lines": [
+            "FAIL: Event pull-request identity is stale or does not match the canonical API."
+          ],
+          "id": 107735467143,
+          "started_at": "2026-09-24T16:47:47Z",
+          "steps": 10
+        }
+      ],
+      "pr": 267,
+      "run_started_at": "2026-09-24T16:47:41Z",
+      "status": "completed",
+      "updated_at": "2026-09-24T16:48:14Z"
+    }
+  ],
+  "statuses": [
+    {
+      "context": "PR specification contract",
+      "created_at": "2026-10-05T09:49:22Z",
+      "description": "Base-bound metadata and conformance verification is running",
+      "sha": "01e94b808779f9a3ea740a24d38b0fb9f1b044f3",
+      "state": "pending",
+      "target_url": "https://github.com/MILTONADINA/BrightPath/actions/runs/37292539051"
+    },
+    {
+      "context": "PR specification contract",
+      "created_at": "2026-09-24T16:49:17Z",
+      "description": "Trusted route or machine receipt rejected",
+      "sha": "35831ab15d3fffeee61a7e7c9ad2f40c417bc838",
+      "state": "failure",
+      "target_url": "https://github.com/MILTONADINA/BrightPath/actions/runs/36029938961"
+    },
+    {
+      "context": "PR specification contract",
+      "created_at": "2026-09-24T16:48:52Z",
+      "description": "Base-bound metadata and conformance verification is running",
+      "sha": "35831ab15d3fffeee61a7e7c9ad2f40c417bc838",
+      "state": "pending",
+      "target_url": "https://github.com/MILTONADINA/BrightPath/actions/runs/36029938961"
+    },
+    {
+      "context": "PR specification contract",
+      "created_at": "2026-10-05T07:44:41Z",
+      "description": "Base-bound metadata and conformance verification is running",
+      "sha": "56dcd0ec9ffab39c006f42672814a3368e3b1216",
+      "state": "pending",
+      "target_url": "https://github.com/MILTONADINA/BrightPath/actions/runs/37279436456"
+    },
+    {
+      "context": "PR specification contract",
+      "created_at": "2026-10-05T09:20:31Z",
+      "description": "Base-bound metadata and conformance verification is running",
+      "sha": "70cf20b562a02f6d0b8a7c825ddd89d9821966f2",
+      "state": "pending",
+      "target_url": "https://github.com/MILTONADINA/BrightPath/actions/runs/37289373925"
+    },
+    {
+      "context": "PR specification contract",
+      "created_at": "2026-09-24T16:47:51Z",
+      "description": "Base-bound metadata and conformance verification is running",
+      "sha": "99a57b27bae0593562991a6959736313d8e114d8",
+      "state": "pending",
+      "target_url": "https://github.com/MILTONADINA/BrightPath/actions/runs/36029830024"
+    },
+    {
+      "context": "PR specification contract",
+      "created_at": "2026-09-24T16:49:10Z",
+      "description": "Trusted route or machine receipt rejected",
+      "sha": "acaf3ec174313ee223274a8c736f045e9f1b118e",
+      "state": "failure",
+      "target_url": "https://github.com/MILTONADINA/BrightPath/actions/runs/36029933803"
+    },
+    {
+      "context": "PR specification contract",
+      "created_at": "2026-09-24T16:48:47Z",
+      "description": "Base-bound metadata and conformance verification is running",
+      "sha": "acaf3ec174313ee223274a8c736f045e9f1b118e",
+      "state": "pending",
+      "target_url": "https://github.com/MILTONADINA/BrightPath/actions/runs/36029933803"
+    },
+    {
+      "context": "PR specification contract",
+      "created_at": "2026-09-24T16:49:05Z",
+      "description": "Trusted route or machine receipt rejected",
+      "sha": "c65204e5b013e7eae846f870c1217d50d064578d",
+      "state": "failure",
+      "target_url": "https://github.com/MILTONADINA/BrightPath/actions/runs/36029926815"
+    },
+    {
+      "context": "PR specification contract",
+      "created_at": "2026-09-24T16:48:42Z",
+      "description": "Base-bound metadata and conformance verification is running",
+      "sha": "c65204e5b013e7eae846f870c1217d50d064578d",
+      "state": "pending",
+      "target_url": "https://github.com/MILTONADINA/BrightPath/actions/runs/36029926815"
+    },
+    {
+      "context": "PR specification contract",
+      "created_at": "2026-09-24T16:49:06Z",
+      "description": "Trusted route or machine receipt rejected",
+      "sha": "d9d0f9215028d100ec46049c839a8dcf9a939067",
+      "state": "failure",
+      "target_url": "https://github.com/MILTONADINA/BrightPath/actions/runs/36029927511"
+    },
+    {
+      "context": "PR specification contract",
+      "created_at": "2026-09-24T16:48:43Z",
+      "description": "Base-bound metadata and conformance verification is running",
+      "sha": "d9d0f9215028d100ec46049c839a8dcf9a939067",
+      "state": "pending",
+      "target_url": "https://github.com/MILTONADINA/BrightPath/actions/runs/36029927511"
+    },
+    {
+      "context": "PR specification contract",
+      "created_at": "2026-10-05T09:20:19Z",
+      "description": "Base-bound metadata and conformance verification is running",
+      "sha": "f40f9e25b5f3cc73a1583ee88bd5c57334b957ea",
+      "state": "pending",
+      "target_url": "https://github.com/MILTONADINA/BrightPath/actions/runs/37289350372"
+    }
+  ]
+}

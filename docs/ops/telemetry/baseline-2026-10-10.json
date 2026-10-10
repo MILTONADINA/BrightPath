@@ -1266,9 +1266,10 @@
     },
     "review_rejections": 5,
     "rounds": 10,
-    "voided_min_total": 1265.5
+    "voided_min_total": 1286.9
   },
   "definitions": {
+    "abandoned_prepare": "a request kept under another name (<stem>.request.<tag>.json, or under superseded/) and never recorded: its prepare counts as command time (cli_min), not waiting, and it is not a record of the round",
     "avoidable_tail": "active minutes minus (earliest failing module-NN.json mtime - attempt start)",
     "critical_path": "pair start to the last record.json mtime of the binding's claude-reviews round",
     "first_pass": "the first attempt at a binding PASSED; certification also needs every record ACCEPTED",
@@ -1279,8 +1280,9 @@
     "recertify": "end of a non-pass attempt (or a rejection) to the end of the next PASSED attempt (or accepted record)",
     "rejection": "no response (NOT_RECORDED), findings (REJECTED_FINDING) or in_scope_limitations (REJECTED_LIMITATION)",
     "renewal": "prepare = request.json birth..mtime; review_wait = request mtime..record birth; record = record.json birth..mtime",
+    "round_outcome": "ACCEPT when every recorded request of the round was accepted; abandoned prepares do not count against it",
     "slow_test": "GRAPH_CASE_TIMING >= 60 s; duplicate ids keep the maximum",
-    "stale": "no later ACCEPTED record of the task at the binding; voided = pair start..rejection, else own prepare..decision",
+    "stale": "no later ACCEPTED record of the task at the binding; voided = pair start..rejection, else own prepare..decision; a request with no record file voids its own prepare only",
     "wall": "attempt dir birth to output.log mtime (includes sleep); active = runner elapsed_seconds (excludes sleep)"
   },
   "failures": {
@@ -2846,7 +2848,7 @@
     {
       "items": [],
       "metric": "graph_a.rounds",
-      "reason": "never run: no .loop-graph/state.json (reported as never run, not zero)"
+      "reason": "no run record: no .loop-graph/state.json (status never_run means no record, not zero)"
     },
     {
       "items": [],
@@ -2860,14 +2862,6 @@
       ],
       "metric": "rejections.time_to_recertify_min",
       "reason": "not recertified yet (no later accepted round or record)"
-    },
-    {
-      "items": [
-        "208c3000",
-        "25e7e952"
-      ],
-      "metric": "rejections.voided_min",
-      "reason": "not captured: no retained timestamps (request file absent or overwritten)"
     },
     {
       "items": [
@@ -2939,25 +2933,25 @@
       "binding": "12f464c2",
       "id": "208c3000-92a2-4003-af0b-cf1b4c02f393",
       "kind": "NOT_RECORDED",
-      "round": null,
+      "round": "r8",
       "stale": false,
       "task": "GRAPH-COMPLETION",
-      "time_to_recertify_min": null,
+      "time_to_recertify_min": 54.5,
       "time_to_rejection_min": null,
-      "voided_basis": null,
-      "voided_min": null
+      "voided_basis": "prepare only: no record file was kept, so no review or decision time is known",
+      "voided_min": 9.9
     },
     {
       "binding": "59f9a4e2",
       "id": "25e7e952-b6a1-4b83-92df-b848c2bd6d69",
       "kind": "NOT_RECORDED",
-      "round": null,
+      "round": "r9",
       "stale": false,
       "task": "GRAPH-ADMISSION",
-      "time_to_recertify_min": null,
+      "time_to_recertify_min": 51.0,
       "time_to_rejection_min": null,
-      "voided_basis": null,
-      "voided_min": null
+      "voided_basis": "prepare only: no record file was kept, so no review or decision time is known",
+      "voided_min": 11.5
     },
     {
       "binding": "1c2e4e2f",
@@ -2998,6 +2992,7 @@
   ],
   "rounds": [
     {
+      "abandoned_prepares": [],
       "binding": "1c2e4e2f",
       "cli_min": 110.3,
       "critical_path_min": 332.6,
@@ -3086,6 +3081,7 @@
       "wait_min": 82.3
     },
     {
+      "abandoned_prepares": [],
       "binding": "fd5f7f51",
       "cli_min": 97.9,
       "critical_path_min": 323.4,
@@ -3165,6 +3161,7 @@
       "wait_min": 79.0
     },
     {
+      "abandoned_prepares": [],
       "binding": "82df6bb6",
       "cli_min": 97.4,
       "critical_path_min": 331.9,
@@ -3244,6 +3241,7 @@
       "wait_min": 79.2
     },
     {
+      "abandoned_prepares": [],
       "binding": "cbc3f656",
       "cli_min": 99.8,
       "critical_path_min": 372.5,
@@ -3323,6 +3321,7 @@
       "wait_min": 131.7
     },
     {
+      "abandoned_prepares": [],
       "binding": "598f928a",
       "cli_min": 108.3,
       "critical_path_min": 378.0,
@@ -3402,6 +3401,7 @@
       "wait_min": 125.5
     },
     {
+      "abandoned_prepares": [],
       "binding": "3490333c",
       "cli_min": 140.2,
       "critical_path_min": 462.5,
@@ -3481,8 +3481,17 @@
       "wait_min": 135.6
     },
     {
+      "abandoned_prepares": [
+        {
+          "file": "completion-GRAPH-COMPLETION.208c3000",
+          "id": "208c3000-92a2-4003-af0b-cf1b4c02f393",
+          "outcome": "NOT_RECORDED",
+          "prepare_min": 9.9,
+          "task": "GRAPH-COMPLETION"
+        }
+      ],
       "binding": "12f464c2",
-      "cli_min": 117.3,
+      "cli_min": 127.2,
       "critical_path_min": 295.3,
       "outcome": "ACCEPT",
       "pair_start": "2026-09-29T06:03:34Z",
@@ -3557,11 +3566,20 @@
       "renewal_start": "2026-09-29T08:26:06Z",
       "renewal_wall_min": 152.8,
       "round": "r8",
-      "wait_min": 35.5
+      "wait_min": 25.6
     },
     {
+      "abandoned_prepares": [
+        {
+          "file": "completion-GRAPH-ADMISSION.try1",
+          "id": "25e7e952-b6a1-4b83-92df-b848c2bd6d69",
+          "outcome": "NOT_RECORDED",
+          "prepare_min": 11.5,
+          "task": "GRAPH-ADMISSION"
+        }
+      ],
       "binding": "59f9a4e2",
-      "cli_min": 142.0,
+      "cli_min": 153.5,
       "critical_path_min": 301.4,
       "outcome": "ACCEPT",
       "pair_start": "2026-09-29T21:04:48Z",
@@ -3636,9 +3654,10 @@
       "renewal_start": "2026-09-29T23:26:57Z",
       "renewal_wall_min": 159.3,
       "round": "r9",
-      "wait_min": 17.3
+      "wait_min": 5.8
     },
     {
+      "abandoned_prepares": [],
       "binding": "95eafcec",
       "cli_min": 308.1,
       "critical_path_min": 572.7,
@@ -3727,6 +3746,7 @@
       "wait_min": 89.9
     },
     {
+      "abandoned_prepares": [],
       "binding": "e19bb3a7",
       "cli_min": 247.4,
       "critical_path_min": 651.7,
@@ -3806,12 +3826,12 @@
     },
     {
       "key": "rejection_voided",
-      "minutes": 1265.5,
+      "minutes": 1286.9,
       "note": "work voided by rejected or unrecorded records"
     },
     {
       "key": "renewal_waiting",
-      "minutes": 973.2,
+      "minutes": 951.8,
       "note": "renewal time that was neither a prepare nor a record command (includes any sleep)"
     },
     {

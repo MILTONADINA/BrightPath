@@ -5,6 +5,7 @@ import { StaffCoreCrudService } from './staff-core-crud.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { Logger } from '@nestjs/common';
 import { createStaffDatabaseRows } from './staff-core-create.helper';
 import {
@@ -77,6 +78,9 @@ describe('StaffService', () => {
     }),
   };
 
+  // the admission flag of the work and leave family: off unless a case turns it on
+  const mockFlags = { isEnabled: jest.fn().mockResolvedValue(false) };
+
   const mockSupabaseClient = {
     auth: {
       admin: {
@@ -89,6 +93,8 @@ describe('StaffService', () => {
   };
 
   beforeEach(async () => {
+    mockFlags.isEnabled.mockReset();
+    mockFlags.isEnabled.mockResolvedValue(false);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         StaffService,
@@ -104,6 +110,7 @@ describe('StaffService', () => {
           useValue: mockSupabaseClient,
         },
         { provide: AuditService, useValue: { log: jest.fn() } },
+        { provide: FeatureFlagsService, useValue: mockFlags },
       ],
     }).compile();
 
@@ -592,6 +599,78 @@ describe('StaffService', () => {
       await expect(
         service.update('bad-id', 'tenant-1', { designation: 'X' }),
       ).rejects.toThrow('Staff member not found');
+    });
+
+    describe('compensation is a version once the work and leave family is admitted (FR-001)', () => {
+      const existing = { id: 'staff-1', tenant_id: 'tenant-1' };
+      const stored = () => {
+        mockPrismaService.staff.findFirst.mockResolvedValue(existing);
+        mockPrismaService.staff.update.mockResolvedValue(existing);
+      };
+
+      it('refuses an in-place salary overwrite for an admitted tenant and names the versioned route', async () => {
+        stored();
+        mockFlags.isEnabled.mockResolvedValue(true);
+
+        const refusal = await service
+          .update('staff-1', 'tenant-1', { salary: 90000 })
+          .catch(
+            (error: { code: string; getStatus(): number; details: object }) =>
+              error,
+          );
+
+        expect(refusal).toMatchObject({
+          code: 'EMPLOYMENT.COMPENSATION.USE_TERMS_ROUTE',
+          details: { route: 'POST /staff/{id}/employment-terms' },
+        });
+        expect((refusal as { getStatus(): number }).getStatus()).toBe(400);
+        expect(mockFlags.isEnabled).toHaveBeenCalledWith(
+          'staff.hr.enabled',
+          'tenant-1',
+        );
+        // nothing was read or written: the refusal comes before any data access
+        expect(mockPrismaService.staff.update).not.toHaveBeenCalled();
+        expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
+      });
+
+      it('still lets an admitted tenant change everything else, salary-free, through the generic PATCH', async () => {
+        stored();
+        mockFlags.isEnabled.mockResolvedValue(true);
+
+        await expect(
+          service.update('staff-1', 'tenant-1', { designation: 'Head' }),
+        ).resolves.toBeDefined();
+        // without a salary the flag is not even consulted
+        expect(mockFlags.isEnabled).not.toHaveBeenCalled();
+      });
+
+      it('allows the legacy salary edit while the family is absent for the tenant (expand step)', async () => {
+        stored();
+        mockFlags.isEnabled.mockResolvedValue(false);
+
+        await service.update('staff-1', 'tenant-1', { salary: 90000 });
+
+        expect(mockPrismaService.staff.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ salary: 90000 }),
+          }),
+        );
+      });
+
+      it('fails closed when the flag store cannot answer: the salary write is refused, not allowed by default', async () => {
+        stored();
+        mockFlags.isEnabled.mockRejectedValue(new Error('flag store down'));
+
+        const refusal = await service
+          .update('staff-1', 'tenant-1', { salary: 90000 })
+          .catch((error: { code: string; getStatus(): number }) => error);
+
+        expect(refusal).toMatchObject({
+          code: 'RELEASE.AUTHORITY.UNAVAILABLE',
+        });
+        expect((refusal as { getStatus(): number }).getStatus()).toBe(503);
+        expect(mockPrismaService.staff.update).not.toHaveBeenCalled();
+      });
     });
   });
 
@@ -1293,6 +1372,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
       audit as never,
       core,
       {} as never,
+      { isEnabled: jest.fn().mockResolvedValue(false) } as never,
     );
     return {
       service,
@@ -1456,6 +1536,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
       {} as never,
       {} as never,
       new StaffCoreService(proxy as never, {} as never, {} as never, crud),
+      {} as never,
       {} as never,
     ).getStats('t-1');
     const asked = count.mock.calls.map(

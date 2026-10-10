@@ -121,3 +121,16 @@ Deno.test("audit_logs insert supplies every NOT-NULL column", () => {
     "must carry the import tally in the changes JSON column",
   );
 });
+
+Deno.test("the staff insert writes an explicit employment_status, never the table's probation default", () => {
+  // The column default 'probation' recorded an employment fact nobody approved
+  // (FR-001, BP-EMPLOYMENT-CHANGE-001); the follow-up migration drops it, so an
+  // insert that omits the status would also fail NOT NULL.
+  const staffInsertIdx = importStaffSrc.search(/\.from\("staff"\)\s*\.insert\(/);
+  assert(staffInsertIdx >= 0, "the staff insert must exist");
+  const block = importStaffSrc.slice(staffInsertIdx, staffInsertIdx + 1200);
+  assert(
+    /employment_status:\s*"active"/.test(block),
+    "the staff insert must set employment_status explicitly",
+  );
+});

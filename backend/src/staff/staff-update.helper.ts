@@ -1,6 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { UpdateStaffDto } from './dto/update-staff.dto';
-import { refuseMonitoringFields } from './dto/work-and-leave.dto';
+import {
+  WL_CODES,
+  WL_HR_FLAG,
+  WorkLeaveException,
+  refuseMonitoringFields,
+} from './dto/work-and-leave.dto';
 
 /**
  * Build an explicit, allowlisted Prisma update payload from UpdateStaffDto.
@@ -63,4 +68,45 @@ export function buildStaffUpdateData(
   }
 
   return data;
+}
+
+/**
+ * FR-001 (BP-EMPLOYMENT-CHANGE-001): once a tenant admits the work and leave
+ * family, compensation is an effective-dated version with a reason, a base
+ * version and a compare-and-swap, never an overwritten field. The generic staff
+ * PATCH therefore refuses `salary` for such a tenant and points at
+ * POST /staff/{id}/employment-terms.
+ *
+ * Expand step, not the contract step: while the family is absent for a tenant
+ * (the whole feature is disabled in release 1) the legacy portal form still
+ * sends `salary`, and refusing it unconditionally would break that live flow.
+ * The contract step removes `salary` from UpdateStaffDto and this check with it
+ * once the portal stops sending it. A flag store that cannot answer is treated
+ * as "may be admitted": the write is refused (503), never allowed by default.
+ * The flag is read only when the request actually carries a salary.
+ */
+export async function refuseInPlaceCompensation(
+  flags: { isEnabled(key: string, tenantId?: string): Promise<boolean> },
+  tenantId: string,
+  dto: Pick<UpdateStaffDto, 'salary'>,
+): Promise<void> {
+  if (dto.salary === undefined) return;
+  let admitted: boolean;
+  try {
+    admitted = await flags.isEnabled(WL_HR_FLAG, tenantId);
+  } catch {
+    throw new WorkLeaveException(
+      WL_CODES.AUTHORITY_UNAVAILABLE,
+      503,
+      'This operation is temporarily unavailable.',
+    );
+  }
+  if (admitted) {
+    throw new WorkLeaveException(
+      WL_CODES.COMPENSATION_VERSIONED,
+      400,
+      'Compensation is an effective-dated version: change it with POST /staff/{id}/employment-terms.',
+      { route: 'POST /staff/{id}/employment-terms' },
+    );
+  }
 }

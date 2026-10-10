@@ -62,7 +62,10 @@ describe('graph-work-and-leave D3 contract', () => {
     }
 
     // The legacy in-place compensation field is flagged deprecated and points
-    // at the versioned operation (expand step; removal is the contract step).
+    // at the versioned operation. Expand step: StaffService.update refuses it
+    // (400 EMPLOYMENT.COMPENSATION.USE_TERMS_ROUTE) for every tenant that admits
+    // the family (staff.service.spec.ts); removing the field from this DTO is the
+    // contract step, taken when the portal form stops sending it.
     const salary = Reflect.getMetadata(
       DECORATORS.API_MODEL_PROPERTIES,
       UpdateStaffDto.prototype,

@@ -18,6 +18,7 @@ const migrationsDirectory = resolve(
   process.env.MIGRATIONS_DIR ?? join(thisDirectory, ".."),
 );
 const MIGRATION = "20261009004300_bpa_work_and_leave.sql";
+const FOLLOW_UP = "20261009004400_bpa_staff_employment_status_no_default.sql";
 
 const T = "aaaaaaaa-0000-0000-0000-000000000001";
 const T2 = "bbbbbbbb-0000-0000-0000-000000000002";
@@ -80,7 +81,8 @@ const LEGACY_SCHEMA = `
     id uuid PRIMARY KEY,
     tenant_id uuid NOT NULL REFERENCES public.tenants (id),
     organization_id uuid NOT NULL REFERENCES public.organizations (id),
-    user_id uuid
+    user_id uuid,
+    employment_status varchar(50) NOT NULL DEFAULT 'probation'
   );
   CREATE TABLE public.staff_leave_requests (
     id uuid NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -1040,6 +1042,55 @@ test("#BPA-43 assessments and ledger entries cannot be tied to pay, discipline o
       database,
       `UPDATE public.performance_assessment_versions SET reasons = 'rewritten' WHERE assessment_id = '${head}'`,
       "23000",
+    );
+  });
+});
+
+test("#BPA-43 no unapproved probation default: after the contract step a writer must state the employment status", async () => {
+  await withMigrated(async (database) => {
+    const column = () =>
+      database
+        .query(
+          `SELECT column_default, is_nullable FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'staff' AND column_name = 'employment_status'`,
+        )
+        .then((r) => r.rows[0]);
+    // the expand step leaves the legacy default alone (a silent probation)
+    assert.match((await column()).column_default, /probation/);
+    await database.exec(
+      `INSERT INTO public.staff (id, tenant_id, organization_id, user_id)
+       VALUES ('${next()}', '${T}', '${O1}', '${next()}')`,
+    );
+    assert.equal(
+      await scalar(
+        database,
+        `SELECT employment_status FROM public.staff WHERE id NOT IN ('${S1}', '${S2}')`,
+      ),
+      "probation",
+    );
+
+    await database.exec(
+      await readFile(join(migrationsDirectory, FOLLOW_UP), "utf8"),
+    );
+    assert.deepEqual(await column(), { column_default: null, is_nullable: "NO" });
+    // an insert that says nothing is refused (NOT NULL); naming a status works
+    await refused(
+      database,
+      `INSERT INTO public.staff (id, tenant_id, organization_id, user_id)
+       VALUES ('${next()}', '${T}', '${O1}', '${next()}')`,
+      "23502",
+    );
+    await database.exec(
+      `INSERT INTO public.staff (id, tenant_id, organization_id, user_id, employment_status)
+       VALUES ('${next()}', '${T}', '${O1}', '${next()}', 'active')`,
+    );
+    // existing rows keep what they had; applying it twice is harmless
+    assert.equal(
+      await scalar(database, `SELECT employment_status FROM public.staff WHERE id = '${S1}'`),
+      "probation",
+    );
+    await database.exec(
+      await readFile(join(migrationsDirectory, FOLLOW_UP), "utf8"),
     );
   });
 });

@@ -1,0 +1,26 @@
+-- ============================================================================
+-- Migration: no unapproved probation default (feature 43, BPA-WORK-AND-LEAVE)
+-- Date: 2026-10-09
+--
+-- FR-001 (BP-EMPLOYMENT-CHANGE-001): "no unapproved probation default". The
+-- column staff.employment_status was created NOT NULL DEFAULT 'probation', so a
+-- writer that said nothing recorded a person as ON PROBATION -- an employment
+-- fact (with notice and dismissal consequences) that nobody approved.
+--
+-- Contract step. It removes only the DEFAULT; the column stays NOT NULL, so a
+-- writer must now state the status. Existing rows are untouched.
+--
+-- ORDER OF APPLICATION -- apply this ONLY AFTER both of these are live:
+--   * the NestJS API writers (staff-core-create.helper.ts and
+--     misc-staff-import-write.service.ts already write 'active'), and
+--   * the supabase/functions/bulk-import-execute edge function that now writes
+--     employment_status explicitly (it was the one writer relying on the
+--     default). Edge functions deploy separately from the API; an old edge
+--     function would fail its staff insert with a NOT NULL violation after this
+--     migration. Deploy the function first.
+--
+-- Rollback (reversible; data is not touched):
+--   ALTER TABLE public.staff ALTER COLUMN employment_status SET DEFAULT 'probation';
+-- ============================================================================
+
+ALTER TABLE public.staff ALTER COLUMN employment_status DROP DEFAULT;

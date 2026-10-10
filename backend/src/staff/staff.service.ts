@@ -1,11 +1,13 @@
 import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { AuditService } from '../audit/audit.service';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { StaffCoreService } from './staff-core.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
+import { refuseInPlaceCompensation } from './staff-update.helper';
 
 @Injectable()
 export class StaffService {
@@ -15,6 +17,7 @@ export class StaffService {
     @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
     private readonly core: StaffCoreService,
     private readonly assignments: StaffAssignmentsService,
+    private readonly flags: FeatureFlagsService,
   ) {}
 
   create(createStaffDto: CreateStaffDto, creatorId: string, tenantId?: string) {
@@ -43,7 +46,8 @@ export class StaffService {
     return this.core.findOne(id, tenantId);
   }
 
-  update(id: string, tenantId: string, dto: UpdateStaffDto) {
+  async update(id: string, tenantId: string, dto: UpdateStaffDto) {
+    await refuseInPlaceCompensation(this.flags, tenantId, dto);
     return this.core.update(id, tenantId, dto);
   }
 

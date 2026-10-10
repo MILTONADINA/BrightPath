@@ -657,6 +657,9 @@ async function importStaff(
     gender,
     phone,
     hire_date: isoDate(row.hire_date) ?? todayDate(),
+    // Explicit, like the API writers: the table no longer defaults a new person
+    // to "probation" (an unapproved employment fact, FR-001).
+    employment_status: "active",
   });
   if (staffError) {
     console.error("Staff record creation failed:", staffError.message);

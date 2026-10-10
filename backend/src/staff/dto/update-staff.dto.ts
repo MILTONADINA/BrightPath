@@ -194,7 +194,14 @@ export class UpdateStaffDto {
   @MaxLength(100)
   nhif_number?: string;
 
-  @ApiPropertyOptional({ description: 'Monthly salary', minimum: 0 })
+  @ApiPropertyOptional({
+    description:
+      'DEPRECATED (removed in the contract step): compensation is an ' +
+      'effective-dated version, never an overwritten field. Change it with ' +
+      'POST /staff/{id}/employment-terms (expected_version, compensation_ref).',
+    minimum: 0,
+    deprecated: true,
+  })
   @IsOptional()
   // staff.salary is Decimal(15,2): clamp to 2dp + the column's max magnitude.
   @IsNumber({ maxDecimalPlaces: 2 })

@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
+import { refuseMonitoringFields } from './dto/work-and-leave.dto';
 
 interface CreateStaffDatabaseRowsParams {
   tx: Prisma.TransactionClient;
@@ -28,6 +29,8 @@ export async function createStaffDatabaseRows({
   userId,
   staffNumber,
 }: CreateStaffDatabaseRowsParams) {
+  // FR-008/009: no location or raw biometric material in a general staff record.
+  refuseMonitoringFields(createStaffDto);
   await tx.profiles.upsert({
     where: { id: userId },
     create: {

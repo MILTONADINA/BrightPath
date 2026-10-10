@@ -83,6 +83,7 @@ import {
   TimesheetPrepareDto,
   WorkLeaveException,
   assertHrAdmitted,
+  refuseMonitoringFields,
   translateWorkLeaveError,
   type Refusals,
   type WlActor,
@@ -849,6 +850,7 @@ export class WorkAndLeaveHelper {
   /** Manual time entry: who entered it, the source and the uncertainty. */
   async recordManualObservation(actor: WlActor, dto: ManualEntryDto) {
     await this.admit(actor);
+    refuseMonitoringFields(dto);
     return this.run(
       async () => {
         const staffId =

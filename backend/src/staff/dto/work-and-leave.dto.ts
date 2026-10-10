@@ -52,6 +52,7 @@ import { APP_ROLES, type AppRole } from '../../auth/app-roles';
 import {
   WL_CODES,
   WlPolicyError,
+  assertNoMonitoringFields,
   dbErrorCode,
   type WlSignal,
 } from '../../common/graph-work-and-leave-policy-helper';
@@ -221,6 +222,19 @@ export function translateWorkLeaveError(
     );
   }
   return error;
+}
+
+/**
+ * Ordinary staff and attendance payloads request and store no location or
+ * biometric data (FR-008, FR-009): a payload carrying such a field is refused
+ * outright as a 400, never silently trimmed.
+ */
+export function refuseMonitoringFields(payload: object): void {
+  try {
+    assertNoMonitoringFields(payload as Record<string, unknown>);
+  } catch (error) {
+    throw translateWorkLeaveError(error);
+  }
 }
 
 /**

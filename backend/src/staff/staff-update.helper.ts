@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { UpdateStaffDto } from './dto/update-staff.dto';
+import { refuseMonitoringFields } from './dto/work-and-leave.dto';
 
 /**
  * Build an explicit, allowlisted Prisma update payload from UpdateStaffDto.
@@ -48,6 +49,8 @@ const DATE_KEYS = [
 export function buildStaffUpdateData(
   dto: UpdateStaffDto,
 ): Prisma.staffUpdateInput {
+  // FR-008/009: no location or raw biometric material in a general staff record.
+  refuseMonitoringFields(dto);
   const data: Prisma.staffUpdateInput = { updated_at: new Date() };
   const sink = data as Record<string, unknown>;
 

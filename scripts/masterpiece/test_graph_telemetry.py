@@ -10,6 +10,9 @@ Mutants proven killed (apply, watch this file fail, revert, watch it pass):
   M3 orphan RUNNING counted as PASSED        -> test_check_rows_and_states, test_first_pass_and_recertify
   M4 slow-test threshold ">" instead of ">=" -> test_modules_and_slow_tests
   M5 missing Graph A reported as zero rounds -> test_graph_a_never_run_is_not_zero
+  M14-M21 kept or superseded requests (loader ignores them, counted as records, left out of command
+          time, void more than their prepare, time to rejection, wrong round binding, outcome of a
+          round with no recorded request, order) -> RetainedRequestTests, 8 of 8 killed
 """
 import hashlib
 import json
@@ -542,6 +545,29 @@ class RetainedRequestTests(unittest.TestCase):
         self.assertEqual(sm["review_rejections"], 5)
         missing = [m["items"] for m in self.nulls.out() if m["metric"] == "rejections.voided_min"]
         self.assertEqual(missing, [["c0"]])  # only the record with no kept request file at all
+
+    def test_a_kept_request_of_an_older_binding_does_not_pick_the_round_binding(self):
+        r = T0 + 50000
+        self.s.record("graph_completion", "x3", "GRAPH-EXECUTION", B2, "cp2", "cr2", None)
+        self.s.kept_request("r4", "superseded/completion-GRAPH-EXECUTION.request.x3.json",
+                            req("x3", "GRAPH-EXECUTION", B2, 2), (r + 100, r + 400))
+        with self.s.patched():
+            rounds = gt.load_rounds(self.s.ev)
+        res = gt.round_metrics(rounds, self.atts, gt.load_records(self.s.db), gt.Nulls())
+        r4 = next(x for x in res["rounds"] if x["round"] == "r4")
+        self.assertEqual((r4["binding"], r4["critical_path_min"]), ("b3000000", round(12700 / 60, 1)))
+        self.assertEqual(len(r4["abandoned_prepares"]), 3)
+
+    def test_a_round_holding_only_kept_requests_has_no_recorded_request_to_accept(self):
+        self.s.record("graph_completion", "x4", "GRAPH-COMPLETION", B3, "cp3", "cr3", None)
+        self.s.kept_request("r5", "completion-GRAPH-COMPLETION.request.old.json",
+                            req("x4", "GRAPH-COMPLETION", B3, 3), (T0 + 60000, T0 + 60300))
+        with self.s.patched():
+            rounds = gt.load_rounds(self.s.ev)
+        res = gt.round_metrics(rounds, self.atts, gt.load_records(self.s.db), gt.Nulls())
+        r5 = next(x for x in res["rounds"] if x["round"] == "r5")
+        self.assertEqual((r5["outcome"], r5["records"], len(r5["abandoned_prepares"])), ("NOT_ACCEPTED", [], 1))
+        self.assertEqual((r5["renewal_wall_min"], r5["cli_min"]), (None, 5.0))
 
 
 class GraphATests(unittest.TestCase):

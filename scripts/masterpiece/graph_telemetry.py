@@ -19,6 +19,7 @@ NON_PASS, TERMINAL = ("FAILED", "INDETERMINATE", "STALE", "RUNNING_ORPHAN"), ("s
 _mark = lambda name: re.compile("^" + name + r" (\{.*\})\s*$", re.M)
 DIAG, TIMING, VIEWER = _mark("GRAPH_RUNNER_DIAGNOSTIC"), _mark("GRAPH_CASE_TIMING"), _mark("GRAPH_VIEWER_COEXISTENCE")
 FAILED_TEST = re.compile(r"^(?:FAIL|ERROR): \S+ \(([\w.]+)\)", re.M)
+REQUEST_FILE = re.compile(r"^(?P<stem>.+?)\.request(?:\.(?P<tag>[^.]+))?\.json$")  # tag: a request kept under another name
 BCATS = (("spending limit", "billing_or_spend_limit"), ("payments have failed", "billing_or_spend_limit"),
          ("identity is stale", "stale_pr_identity"), ("dependabot same-command", "dependabot_same_command_not_success"))
 DEFINITIONS = {
@@ -29,13 +30,18 @@ DEFINITIONS = {
     "avoidable_tail": "active minutes minus (earliest failing module-NN.json mtime - attempt start)",
     "pair": "earliest Projection start at the binding to the end of its first PASSED Runtime",
     "renewal": "prepare = request.json birth..mtime; review_wait = request mtime..record birth; record = record.json birth..mtime",
+    "abandoned_prepare": "a request kept under another name (<stem>.request.<tag>.json, or under superseded/) and never recorded: "
+                         "its prepare counts as command time (cli_min), not waiting, and it is not a record of the round",
+    "round_outcome": "ACCEPT when every recorded request of the round was accepted; abandoned prepares do not count against it",
     "critical_path": "pair start to the last record.json mtime of the binding's claude-reviews round",
     "rejection": "no response (NOT_RECORDED), findings (REJECTED_FINDING) or in_scope_limitations (REJECTED_LIMITATION)",
-    "stale": "no later ACCEPTED record of the task at the binding; voided = pair start..rejection, else own prepare..decision",
+    "stale": "no later ACCEPTED record of the task at the binding; voided = pair start..rejection, else own prepare..decision; "
+             "a request with no record file voids its own prepare only",
     "first_pass": "the first attempt at a binding PASSED; certification also needs every record ACCEPTED",
     "recertify": "end of a non-pass attempt (or a rejection) to the end of the next PASSED attempt (or accepted record)",
     "graph_b_groups": "heads = distinct head SHAs; prs groups by the PR number a run lists, else by head SHA",
 }
+PREPARE_ONLY = "prepare only: no record file was kept, so no review or decision time is known"
 NOT_CAPTURED = ["timestamps in the store's own tables (file birth and mtime are the only clock)",
                 "machine sleep and host load during renewals, reviews and CLI steps",
                 "next, assign, rebind and scope install durations; independent review minutes; renewal timing for rounds run outside claude-reviews"]
@@ -174,13 +180,18 @@ def load_rounds(ev):
     rds = [d for d in Path(ev, "claude-reviews").glob("r*") if d.is_dir() and re.fullmatch(r"r\d+", d.name)]
     for rd in sorted(rds, key=lambda d: int(d.name[1:])):
         reqs = []
-        for f in sorted(rd.glob("*.request.json")):
+        for f in sorted(rd.rglob("*.request*.json")):  # also `<stem>.request.<tag>.json` and superseded/ copies
+            m = REQUEST_FILE.match(f.name)
+            if not m:
+                continue
             j = _json(f)
             q = j.get("request") if isinstance(j, dict) and isinstance(j.get("request"), dict) else j
-            q, stem = q if isinstance(q, dict) else {}, f.name[: -len(".request.json")]
-            rec = f.with_name(stem + ".record.json")
-            reqs.append({"file": stem, "id": q.get("id"), "task": q.get("task"), "binding": q.get("binding"),
-                         "attempts": q.get("attempts") or {}, "malformed": not (q.get("id") and q.get("binding")),
+            q, tag = q if isinstance(q, dict) else {}, m["tag"]
+            suffix = f".{tag}" if tag else ""
+            rec = f.with_name(m["stem"] + ".record" + suffix + ".json")
+            reqs.append({"file": m["stem"] + suffix, "extra": bool(tag) or f.parent != rd, "id": q.get("id"),
+                         "task": q.get("task"), "binding": q.get("binding"), "attempts": q.get("attempts") or {},
+                         "malformed": not (q.get("id") and q.get("binding")),
                          "req_birth": _t(f)[0], "req_mtime": _t(f)[1], "rec_birth": _t(rec)[0], "rec_mtime": _t(rec)[1]})
         out.append({"name": rd.name, "requests": reqs})
     return out
@@ -318,16 +329,21 @@ def round_metrics(rounds, attempts, records, nulls):
         good = [q for q in rd["requests"] if not q["malformed"]]
         if not good:
             continue
-        b = good[0]["binding"]
+        b = next((q for q in good if not q["extra"]), good[0])["binding"]
         green = min((a for a in by_bind[b] if a["task"] == R and a["label"] == "PASSED" and a["end"] is not None),
                     key=lambda a: a["n"], default=None)
-        recs, cli = [], 0.0
+        recs, abandoned, cli = [], [], 0.0
         for q in good:
             files[q["id"]] = (rd["name"], q)
             prep, rec = _d(q["req_birth"], q["req_mtime"]), _d(q["rec_birth"], q["rec_mtime"])
             cli += (prep or 0) + (rec or 0)
+            if q["extra"]:  # kept under another name and never recorded: a prepare that ran, not a record of the round
+                abandoned.append({"file": q["file"], "id": q["id"], "task": q["task"], "outcome": outcome.get(q["id"]),
+                                  "prepare_min": mins(prep), "_t": q["req_birth"] or 0.0})
+                continue
             recs.append({"file": q["file"], "id": q["id"], "task": q["task"], "outcome": outcome.get(q["id"]), "prepare_min": mins(prep),
                          "review_wait_min": mins(_d(q["req_mtime"], q["rec_birth"])), "record_min": mins(rec)})
+        abandoned = [{k: v for k, v in x.items() if k != "_t"} for x in sorted(abandoned, key=lambda x: (x["_t"], x["file"]))]
         rs = min((q["req_birth"] for q in good if q["req_birth"] is not None), default=None)
         re_ = max((q["rec_mtime"] for q in good if q["rec_mtime"] is not None), default=None)
         wall, ends[rd["name"]] = mins(_d(rs, re_)), re_
@@ -335,7 +351,8 @@ def round_metrics(rounds, attempts, records, nulls):
                     "pair_wall_to_first_green_min": mins(_d(pstart.get(b), green and green["end"])), "renewal_end": iso(re_),
                     "renewal_wall_min": wall, "critical_path_min": mins(_d(pstart.get(b), re_)), "cli_min": mins(cli),
                     "wait_min": None if wall is None else round(wall - mins(cli), 1), "records": recs,
-                    "outcome": "ACCEPT" if all(r["outcome"] == "ACCEPTED" for r in recs) else "NOT_ACCEPTED",
+                    "abandoned_prepares": abandoned,
+                    "outcome": "ACCEPT" if recs and all(r["outcome"] == "ACCEPTED" for r in recs) else "NOT_ACCEPTED",
                     "refused_prepares": len(rd["requests"]) - len(good)})
     accepted_end = {int(o["round"][1:]): ends[o["round"]] for o in out if o["outcome"] == "ACCEPT"}
     rej = []
@@ -348,16 +365,21 @@ def round_metrics(rounds, attempts, records, nulls):
             nulls.miss("rejections.voided_min", "not captured: no retained timestamps (request file absent or overwritten)", r["id"][:8])
         else:
             row["round"], q = files[r["id"]]
-            dec = q["rec_mtime"] if q["rec_mtime"] is not None else q["req_mtime"]
-            row["time_to_rejection_min"] = mins(_d(pstart.get(r["binding"]), dec))
-            if row["stale"]:
-                row["voided_min"], row["voided_basis"] = row["time_to_rejection_min"], "pair start to rejection: the binding must change"
-                nxt = min((k for k in accepted_end if k > int(row["round"][1:])), default=None)
-                row["time_to_recertify_min"] = mins(_d(dec, accepted_end.get(nxt)))
-            else:
-                succ = next((files[x["id"]][1] for x in later if x["id"] in files), None)
-                row["voided_min"], row["voided_basis"] = mins(_d(q["req_birth"], dec)), "the record's own prepare-to-decision time"
+            succ = next((files[x["id"]][1] for x in later if x["id"] in files), None)
+            if q["rec_mtime"] is None:  # prepared, no record file kept: only its own prepare is known
+                dec = q["req_mtime"]
+                row["voided_min"], row["voided_basis"] = mins(_d(q["req_birth"], dec)), PREPARE_ONLY
                 row["time_to_recertify_min"] = mins(_d(dec, succ and (succ["rec_mtime"] or succ["req_mtime"])))
+            else:
+                dec = q["rec_mtime"]
+                row["time_to_rejection_min"] = mins(_d(pstart.get(r["binding"]), dec))
+                if row["stale"]:
+                    row["voided_min"], row["voided_basis"] = row["time_to_rejection_min"], "pair start to rejection: the binding must change"
+                    nxt = min((k for k in accepted_end if k > int(row["round"][1:])), default=None)
+                    row["time_to_recertify_min"] = mins(_d(dec, accepted_end.get(nxt)))
+                else:
+                    row["voided_min"], row["voided_basis"] = mins(_d(q["req_birth"], dec)), "the record's own prepare-to-decision time"
+                    row["time_to_recertify_min"] = mins(_d(dec, succ and (succ["rec_mtime"] or succ["req_mtime"])))
             if row["time_to_recertify_min"] is None:
                 nulls.miss("rejections.time_to_recertify_min", "not recertified yet (no later accepted round or record)", r["id"][:8])
         rej.append(row)
@@ -547,9 +569,9 @@ def render_md(rep):
         ("Check attempts", ["Check", "Attempts", "By state", "Passed active median", "First attempt passed"], [
             [t, v["attempts"], json.dumps(v["by_state"], sort_keys=True), v["passed_active_min"].get("median"),
              f"{fp[t]['first_attempt_passed']}/{fp[t]['bindings']}"] for t, v in sorted(ck["by_task"].items())]),
-        ("Change cycles", ["Round", "Binding", "Pair", "Renewals", "Critical path", "CLI", "Waiting", "Outcome"], [
+        ("Change cycles", ["Round", "Binding", "Pair", "Renewals", "Critical path", "CLI", "Waiting", "Abandoned prepares", "Outcome"], [
             [r["round"], r["binding"], r["pair_wall_to_first_green_min"], r["renewal_wall_min"], r["critical_path_min"],
-             r["cli_min"], r["wait_min"], r["outcome"]] for r in rep["rounds"]]),
+             r["cli_min"], r["wait_min"], len(r["abandoned_prepares"]), r["outcome"]] for r in rep["rounds"]]),
         ("Waste ranked (minutes; categories overlap)", ["Rank", "Item", "Minutes", "Note"],
          [[i + 1, w["key"], w["minutes"], w["note"]] for i, w in enumerate(rep["waste"])]),
         ("Other measures", ["Measure", "Value"], [

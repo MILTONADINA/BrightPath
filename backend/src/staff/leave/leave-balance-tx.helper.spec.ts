@@ -898,6 +898,39 @@ describe('ledger posting duties and replay', () => {
     expect(w.rows('leave_balance_ledger')).toHaveLength(2);
   });
 
+  it('refuses a zero entry and a wrongly signed accrual or expiry before anything is posted', async () => {
+    const w = createWorld();
+    for (const change of [
+      { days: '0.00' },
+      { entry_type: 'ACCRUAL', days: '-1.00' },
+      { entry_type: 'EXPIRY', days: '1.00' },
+    ]) {
+      await refused(
+        () => post(w, S1, ADMIN, change),
+        422,
+        WL_CODES.LEAVE_DAYS_INVALID,
+      );
+    }
+    expect(w.rows('leave_balance_ledger')).toEqual([]);
+  });
+
+  it('falls back to the database refusal when the entry a duplicate intent points at cannot be read back', async () => {
+    const w = createWorld();
+    const key = intent();
+    await post(w, S1, ADMIN, { intent_id: key });
+    w.db.intercept = (call) =>
+      call.table === 'leave_balance_ledger' && call.op === 'findFirst'
+        ? null
+        : undefined;
+
+    await refused(
+      () => post(w, S1, ADMIN, { intent_id: key }),
+      409,
+      WL_CODES.INTENT_CONFLICT,
+    );
+    expect(w.rows('leave_balance_ledger')).toHaveLength(1);
+  });
+
   it('returns the committed entry for a faithful retry and a conflict for a changed one', async () => {
     const w = createWorld();
     const key = intent();

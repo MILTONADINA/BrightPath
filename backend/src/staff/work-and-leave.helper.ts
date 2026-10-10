@@ -73,11 +73,6 @@ export class WorkAndLeaveHelper {
     this.payroll = new PayrollTimeInputHelper(prisma, this.kernel);
   }
 
-  /** Fail-closed admission of the whole family (404 while off, 503 if unknown). */
-  admit(actor: WlActor): Promise<void> {
-    return this.kernel.admit(actor);
-  }
-
   // employment terms
 
   createTermVersion(actor: WlActor, staffId: string, dto: TermVersionDto) {

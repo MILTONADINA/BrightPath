@@ -1407,6 +1407,22 @@ describe('LeaveService decision authority and confidential evidence', () => {
   });
 });
 
+describe('LeaveService write responses', () => {
+  it('answers not found, never a raw row, if the request is gone when the response is read back', async () => {
+    const w = createWorld();
+    await seed(w);
+    // only the projection read carries the staff include; the write path does not
+    w.db.intercept = (call) =>
+      call.table === 'staff_leave_requests' &&
+      call.op === 'findFirst' &&
+      (call.args.include as unknown) !== undefined
+        ? null
+        : undefined;
+
+    await expect(file(w)).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
 describe('LeaveService concurrent actors on ONE request', () => {
   afterEach(() => jest.restoreAllMocks());
 

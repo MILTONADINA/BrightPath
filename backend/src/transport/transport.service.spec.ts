@@ -1328,6 +1328,68 @@ describe('TransportService', () => {
     });
   });
 
+  // ========== BPA-TRANSPORT DELEGATES ==========
+  describe('BPA-TRANSPORT delegates', () => {
+    it('forwards each custody-safe operation to the service that owns it, arguments unchanged', async () => {
+      const spies = {
+        records: jest
+          .spyOn(TransportFleetService.prototype, 'getVehicleRecords')
+          .mockResolvedValue('records' as never),
+        publish: jest
+          .spyOn(TransportRoutesService.prototype, 'publishRoute')
+          .mockResolvedValue('published' as never),
+        versions: jest
+          .spyOn(TransportRoutesService.prototype, 'listRouteVersions')
+          .mockResolvedValue('versions' as never),
+        assign: jest
+          .spyOn(TransportAssignmentsService.prototype, 'assignLearnerToTrip')
+          .mockResolvedValue('assigned' as never),
+      };
+      try {
+        const query = { limit: 10, before_version: 4 };
+        const input = {
+          tenantId: 'tenant-1',
+          tripId: 'trip-1',
+          studentId: 'student-1',
+          consentRef: 'consent-1',
+          intentId: 'intent-1',
+        };
+        await expect(
+          service.getVehicleRecords('veh-1', 'tenant-1', 'actor-1'),
+        ).resolves.toBe('records');
+        await expect(
+          service.publishRoute('route-1', 'tenant-1', 'intent-1', 'actor-1'),
+        ).resolves.toBe('published');
+        await expect(
+          service.listRouteVersions('route-1', 'tenant-1', query, 'actor-1'),
+        ).resolves.toBe('versions');
+        await expect(
+          service.assignLearnerToTrip(input, 'actor-1'),
+        ).resolves.toBe('assigned');
+        expect(spies.records).toHaveBeenCalledWith(
+          'veh-1',
+          'tenant-1',
+          'actor-1',
+        );
+        expect(spies.publish).toHaveBeenCalledWith(
+          'route-1',
+          'tenant-1',
+          'intent-1',
+          'actor-1',
+        );
+        expect(spies.versions).toHaveBeenCalledWith(
+          'route-1',
+          'tenant-1',
+          query,
+          'actor-1',
+        );
+        expect(spies.assign).toHaveBeenCalledWith(input, 'actor-1');
+      } finally {
+        Object.values(spies).forEach((spy) => spy.mockRestore());
+      }
+    });
+  });
+
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('assignStudentToRoute — branch edge cases', async () => {

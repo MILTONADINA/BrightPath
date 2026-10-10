@@ -1255,6 +1255,24 @@ describe('BPA-TRANSPORT D3', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('refuses the guardian path for a user who has no guardian profile at all', async () => {
+    const db = makeDb({ capacity: 5, seatsTaken: 0 });
+    db.settings.guardian_assignment_enabled = true;
+    db.guardians.findFirst.mockResolvedValueOnce(null);
+    const refused: any = await assign(
+      assigner(db),
+      uid(1006),
+      {},
+      'u-parent',
+    ).catch((e) => e);
+    expect(refused).toBeInstanceOf(ForbiddenException);
+    expect(refused.getResponse()).toMatchObject({
+      code: 'TRANSPORT.CONSENT.REQUIRED',
+    });
+    expect(db.student_guardians.findFirst).not.toHaveBeenCalled();
+    expect(db.assignments).toHaveLength(0);
+  });
+
   it('BP-TRANSPORT-CHILD-CUSTODY-AC-001: custody changes only against current assignment and authority; outage shows manual procedure', async () => {
     const db = makeDb({ capacity: 5, seatsTaken: 0 });
     const assignments = assigner(db);

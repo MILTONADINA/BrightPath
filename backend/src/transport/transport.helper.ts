@@ -118,15 +118,21 @@ const REFUSAL_MESSAGES: Record<TransportRefusalReason, string> = {
   route_not_published: 'The route has no published version.',
 };
 
+const REFUSAL_EXCEPTION = {
+  403: ForbiddenException,
+  404: NotFoundException,
+  409: ConflictException,
+} as const;
+
 /** Typed refusal: the code is the discriminator, the text carries no detail. */
 export function refusalException(
   reason: TransportRefusalReason,
 ): HttpException {
   const { status, code } = TRANSPORT_REFUSALS[reason];
-  const body = { code, message: REFUSAL_MESSAGES[reason] };
-  if (status === 403) return new ForbiddenException(body);
-  if (status === 404) return new NotFoundException(body);
-  return new ConflictException(body);
+  return new REFUSAL_EXCEPTION[status]({
+    code,
+    message: REFUSAL_MESSAGES[reason],
+  });
 }
 
 export const intentConflict = () =>

@@ -266,6 +266,14 @@ describe('TransportTripsService', () => {
   });
 
   describe('update', () => {
+    it('fails distinctly with no tenant', async () => {
+      noTenant();
+      await expect(
+        service.update('u1', 't1', { status: 'completed' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.transport_trips.updateMany).not.toHaveBeenCalled();
+    });
+
     it('re-asserts ownership before updating', async () => {
       withTenant();
       prisma.transport_trips.findFirst.mockResolvedValue(null);
@@ -940,6 +948,40 @@ describe('BPA-TRANSPORT D3', () => {
       resolution,
     );
     expect(cleared).toMatchObject({ duplicate: true, event: { id: uid(74) } });
+  });
+
+  it('answers a resolution replayed under its own client id with the recorded transition', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.events.push(boardedRow(STUDENT_2, 72), {
+      ...boardedRow(STUDENT_2, 73),
+      kind: 'uncertain',
+      recorded_by: 'u-driver',
+    });
+    const resolution = {
+      resolution_id: uid(75),
+      reason: 'ID checked at the school office',
+      verification_ref: 'id-2',
+    };
+    const first = await service.resolveHandover(
+      'u-officer',
+      TRIP_ID,
+      uid(73),
+      resolution,
+    );
+    const again = await service.resolveHandover(
+      'u-officer',
+      TRIP_ID,
+      uid(73),
+      resolution,
+    );
+    expect(first).toMatchObject({ duplicate: false, event: { id: uid(75) } });
+    expect(again).toMatchObject({
+      duplicate: true,
+      state: 'alighted',
+      event: { id: uid(75) },
+    });
+    expect(db.transport_custody_events.create).toHaveBeenCalledTimes(1);
   });
 
   it('rethrows any write failure that is not a unique race', async () => {

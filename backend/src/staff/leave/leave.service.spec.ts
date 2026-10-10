@@ -888,6 +888,34 @@ describe('LeaveService', () => {
       }
     });
 
+    it('replays the committed cancellation for the same intent: one refund, the original result', async () => {
+      const w = createWorld();
+      await seed(w);
+      const head = (await file(w)) as Row;
+      await w.leaveService.decide(actor(HOD), String(head.id), verdict());
+      const retry = intent();
+
+      const first = await w.leaveService.cancel(
+        actor(U1),
+        String(head.id),
+        retry,
+      );
+      const again = await w.leaveService.cancel(
+        actor(U1),
+        String(head.id),
+        retry,
+      );
+
+      expect(again).toMatchObject({ id: first!.id, status: 'cancelled' });
+      expect(ledger(w, 'REFUND')).toHaveLength(1);
+      // a different intent on a request that is already closed is a conflict
+      await refused(
+        () => w.leaveService.cancel(actor(U1), String(head.id), intent()),
+        409,
+        WL_CODES.LEAVE_TERMINAL,
+      );
+    });
+
     it('lets the decider cancel, and tells a peer or a missing request not found', async () => {
       const w = createWorld();
       await seed(w);

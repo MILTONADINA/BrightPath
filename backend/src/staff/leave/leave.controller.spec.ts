@@ -117,11 +117,13 @@ describe('LeaveController', () => {
     });
 
     it('cancel, balance and evidence pass the principal, never a raw body id', async () => {
-      await controller.cancel('lr-1', actor);
+      await controller.cancel('lr-1', {}, actor);
+      await controller.cancel('lr-1', { intent_id: 'i-1' }, actor);
       await controller.getBalance('s1', actor);
       await controller.evidence('lr-1', actor);
 
-      expect(svc.cancel).toHaveBeenCalledWith(actor, 'lr-1');
+      expect(svc.cancel).toHaveBeenNthCalledWith(1, actor, 'lr-1', undefined);
+      expect(svc.cancel).toHaveBeenNthCalledWith(2, actor, 'lr-1', 'i-1');
       expect(svc.getBalance).toHaveBeenCalledWith(actor, 's1');
       expect(svc.readEvidence).toHaveBeenCalledWith(actor, 'lr-1');
     });
@@ -165,7 +167,11 @@ describe('LeaveController', () => {
         ['policy', 'POST policies', D.HR_ROLES.length],
         ['entry', 'POST balance/:staffId/entries', D.HR_ROLES.length],
         ['emergency', 'POST emergency-records', D.HR_ROLES.length],
-        ['reconcile', 'POST emergency-records/:id/reconcile', D.HR_ROLES.length],
+        [
+          'reconcile',
+          'POST emergency-records/:id/reconcile',
+          D.HR_ROLES.length,
+        ],
       ]);
     });
   });

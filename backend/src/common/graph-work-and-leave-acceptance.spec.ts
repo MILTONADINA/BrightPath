@@ -671,12 +671,12 @@ describe('graph-work-and-leave acceptance', () => {
     ).toBe(true);
     // And the cancellation refunds the debit exactly once
     const winner = race[0].status === 'fulfilled' ? bereaved : other;
-    await w.leave.cancel(String(winner.id), actor(U1));
+    await w.leave.cancel(String(winner.id), {}, actor(U1));
     expect((await w.leave.getBalance(S1, actor(U1)))[0].remaining_days).toBe(
       '1.00',
     );
     await refused(
-      () => w.leave.cancel(String(winner.id), actor(U1)),
+      () => w.leave.cancel(String(winner.id), {}, actor(U1)),
       409,
       'LEAVE.REQUEST.TERMINAL',
     );

@@ -175,9 +175,10 @@ describe('LeaveSelfStaffHelper', () => {
     it('collects the leaves where a manager role is held and flags a tenant-wide grant', async () => {
       grants(['hod', 'org-1'], ['teacher', 'org-2'], ['principal', null]);
 
-      await expect(
-        helper.managedScope('tenant-1', 'u-1'),
-      ).resolves.toEqual({ groupRoot: true, leaves: ['org-1'] });
+      await expect(helper.managedScope('tenant-1', 'u-1')).resolves.toEqual({
+        groupRoot: true,
+        leaves: ['org-1'],
+      });
       expect(prisma.user_roles.findMany).toHaveBeenCalledWith({
         where: { user_id: 'u-1', tenant_id: 'tenant-1' },
         select: { role: true, organization_id: true },
@@ -188,9 +189,10 @@ describe('LeaveSelfStaffHelper', () => {
     it('ignores roles outside the allowed set and unknown role names', async () => {
       grants(['teacher', 'org-1'], ['not-a-role', 'org-1']);
 
-      await expect(
-        helper.managedScope('tenant-1', 'u-1'),
-      ).resolves.toEqual({ groupRoot: false, leaves: [] });
+      await expect(helper.managedScope('tenant-1', 'u-1')).resolves.toEqual({
+        groupRoot: false,
+        leaves: [],
+      });
     });
 
     it('assertScope passes for the leaf the caller manages', async () => {
@@ -264,7 +266,7 @@ describe('LeaveSelfStaffHelper', () => {
       expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
     });
 
-    it("tells a teacher targeting a PEER that the staff member does not exist", async () => {
+    it('tells a teacher targeting a PEER that the staff member does not exist', async () => {
       staffRows(
         { id: 'peer-staff', organization_id: 'org-1' },
         { id: 'own-staff' },

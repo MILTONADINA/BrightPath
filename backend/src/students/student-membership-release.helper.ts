@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { endLearnerTripAssignments } from '../transport/transport.helper';
 
 /**
  * Release every ACTIVE membership a student holds, in the caller's transaction.
@@ -18,6 +19,9 @@ import { Prisma } from '@prisma/client';
  *  - student_house_assignments   is_active -> false    (no deleted_at column)
  *  - boarding_house_allocations  pending/active -> vacated (raw SQL: no Prisma
  *                                model; the table is created by applied-ddl)
+ *  - transport_trip_assignments  assigned -> ended (BPA-TRANSPORT; the seat a
+ *                                learner holds on a trip, probed first so a
+ *                                deployment without the table is untouched)
  *
  * What is NOT released, deliberately: enrolments (each path has its own rule —
  * a soft-delete tombstones them, a transition sets a status), and all financial
@@ -30,6 +34,7 @@ export interface ReleasedMembershipCounts {
   clubsReleased: number;
   houseAssignmentsReleased: number;
   boardingHouseAllocationsReleased: number;
+  tripSeatsReleased: number;
 }
 
 export async function releaseStudentMemberships(
@@ -94,6 +99,16 @@ export async function releaseStudentMemberships(
       AND status IN ('pending', 'active')
   `);
 
+  // A withdrawn learner keeps no seat on a trip: it would otherwise count
+  // against the vehicle's capacity forever (history is retained, only the
+  // active membership ends).
+  const tripSeats = await endLearnerTripAssignments(
+    tx,
+    tenantId,
+    studentId,
+    now,
+  );
+
   return {
     bedsReleased: beds.count,
     transportReleased: transport.count,
@@ -101,5 +116,6 @@ export async function releaseStudentMemberships(
     houseAssignmentsReleased: houses.count,
     // $executeRaw resolves to the affected row count.
     boardingHouseAllocationsReleased: Number(boardingHouses ?? 0),
+    tripSeatsReleased: tripSeats,
   };
 }

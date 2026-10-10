@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StaffHodController } from './staff-hod.controller';
 import { StaffHodService } from './staff-hod.service';
+import { WorkAndLeaveHelper } from './work-and-leave.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -16,10 +17,19 @@ describe('StaffHodController', () => {
     institutionLevel: jest.fn(),
   };
 
+  const mockWl = {
+    prepareTimesheet: jest.fn(),
+    getTimesheet: jest.fn(),
+    decideTimesheet: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [StaffHodController],
-      providers: [{ provide: StaffHodService, useValue: mockHodService }],
+      providers: [
+        { provide: StaffHodService, useValue: mockHodService },
+        { provide: WorkAndLeaveHelper, useValue: mockWl },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

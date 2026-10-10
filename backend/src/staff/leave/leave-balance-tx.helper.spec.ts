@@ -1,97 +1,741 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { LeaveBalanceTxHelper } from './leave-balance-tx.helper';
+import { NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import {
+  LeaveBalanceTxHelper,
+  postLeaveEntry,
+  publishLeavePolicy,
+  reconcileEmergencyLeave,
+  recordEmergencyLeave,
+  type LeaveDeps,
+} from './leave-balance-tx.helper';
+import * as D from '../dto/work-and-leave.dto';
+import { WL_CODES } from '../../common/graph-work-and-leave-policy-helper';
+import {
+  ADMIN,
+  ADMIN_X,
+  HOD,
+  O1,
+  S1,
+  S2,
+  SX,
+  T,
+  U1,
+  actor,
+  createWorld,
+  intent,
+  refused,
+  type Row,
+  type World,
+} from '../../../test/support/work-and-leave-memory-db';
 
 /**
- * Direct branch coverage for LeaveBalanceTxHelper.adjust — drives the tx
- * upsert with every combination of the three branchy expressions:
- *   - line 31: DEFAULT_DAYS[leaveType] || 0  (known type vs unknown → 0)
- *   - line 32: sign === -1 ? days : 0        (debit on approve vs refund)
- *   - lines 54-63: update ternary             (debit arm vs refund arm)
+ * The leave balance is the SUM of an append-only ledger (feature 43): no stored
+ * remaining-days column and no code default entitlement. These specs run the
+ * REAL helper against the in-memory Prisma double.
  */
+const deps = (w: World): LeaveDeps => ({
+  prisma: w.prisma as never,
+  ledger: w.ledger,
+  selfStaff: w.selfStaff,
+});
+
+const policyDto = (extra: Partial<D.LeavePolicyDto> = {}): D.LeavePolicyDto =>
+  ({
+    organization_id: O1,
+    expected_version: 0,
+    effective_from: '2026-01-01',
+    leave_types: [
+      { code: 'annual', label: 'Annual', half_days_allowed: false },
+    ],
+    authority_ref: 'SIGNED-1',
+    intent_id: intent(),
+    ...extra,
+  }) as D.LeavePolicyDto;
+
+const credit = (
+  w: World,
+  staffId: string,
+  leaveType: string,
+  days: string,
+  provenance: 'POLICY' | 'LEGACY' | 'MANUAL' = 'POLICY',
+  entryType:
+    | 'ACCRUAL'
+    | 'ADJUSTMENT'
+    | 'DEBIT'
+    | 'REFUND'
+    | 'EXPIRY'
+    | 'OPENING_LEGACY' = 'ACCRUAL',
+) =>
+  w.ledger.post(w.prisma as never, {
+    tenantId: T,
+    organizationId: O1,
+    staffId,
+    leaveType,
+    entryType,
+    days,
+    provenance,
+    effectiveOn: '2026-01-01',
+    intentId: intent(),
+    createdBy: ADMIN,
+  });
+
 describe('LeaveBalanceTxHelper', () => {
-  let helper: LeaveBalanceTxHelper;
-  let tx: { staff_leave_balances: { upsert: jest.Mock } };
-
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [LeaveBalanceTxHelper],
-    }).compile();
-
-    helper = module.get<LeaveBalanceTxHelper>(LeaveBalanceTxHelper);
-    tx = { staff_leave_balances: { upsert: jest.fn().mockResolvedValue({}) } };
+  it('keys the advisory lock by tenant, staff and leave type (the database guard uses the same key)', () => {
+    expect(new LeaveBalanceTxHelper().lockKey('t', 's', 'annual')).toBe(
+      't:s:annual',
+    );
   });
 
-  afterEach(() => jest.clearAllMocks());
+  it('takes the transaction-scoped lock before it appends the ledger entry', async () => {
+    const order: string[] = [];
+    const tx = {
+      $executeRaw: jest.fn((strings: TemplateStringsArray, key: string) => {
+        order.push(`lock ${strings.join('?').trim()} ${key}`);
+        return Promise.resolve(1);
+      }),
+      leave_balance_ledger: {
+        create: jest.fn(() => {
+          order.push('insert');
+          return Promise.resolve({});
+        }),
+      },
+    };
 
-  it('should be defined', () => {
-    expect(helper).toBeDefined();
+    await new LeaveBalanceTxHelper().post(tx as never, {
+      tenantId: T,
+      organizationId: O1,
+      staffId: S1,
+      leaveType: 'annual',
+      entryType: 'DEBIT',
+      days: '-1.00',
+      provenance: 'MANUAL',
+      requestVersionId: 'rv-1',
+      reason: 'approved',
+      effectiveOn: '2026-05-04',
+      intentId: 'i-1',
+      createdBy: ADMIN,
+    });
+
+    expect(order[0]).toContain('pg_advisory_xact_lock');
+    expect(order[0]).toContain(`${T}:${S1}:annual`);
+    expect(order[1]).toBe('insert');
+    expect(tx.leave_balance_ledger.create.mock.calls[0]).toEqual([
+      {
+        data: expect.objectContaining({
+          tenant_id: T,
+          organization_id: O1,
+          staff_id: S1,
+          leave_type_ref: 'annual',
+          entry_type: 'DEBIT',
+          days: '-1.00',
+          provenance: 'MANUAL',
+          leave_request_version_id: 'rv-1',
+          policy_version_id: null,
+          reason: 'approved',
+          intent_id: 'i-1',
+          created_by: ADMIN,
+        }),
+      },
+    ]);
   });
 
-  it('debits a KNOWN leave type on approve (sign=-1): base from DEFAULT_DAYS, used+days, remaining base-days', async () => {
-    await helper.adjust(tx as any, 'staff-1', 'annual', 5, 'tenant-1', -1);
+  describe('balance', () => {
+    it('is zero for a type with no ledger entries: there are no code default entitlements', async () => {
+      const w = createWorld();
 
-    const arg = tx.staff_leave_balances.upsert.mock.calls[0][0];
-    const year = new Date().getFullYear();
+      await expect(
+        w.ledger.balance(w.prisma as never, T, S1, 'annual'),
+      ).resolves.toEqual({ hundredths: 0, days: '0.00' });
+      expect(
+        (LeaveBalanceTxHelper as unknown as Record<string, unknown>)
+          .DEFAULT_DAYS,
+      ).toBeUndefined();
+    });
 
-    // line 31: 'annual' resolves to 21 (truthy lookup arm, not the || 0 arm)
-    // line 32: sign === -1 → debit = days = 5
-    expect(arg.where.tenant_id_staff_id_leave_type_year).toEqual({
-      tenant_id: 'tenant-1',
-      staff_id: 'staff-1',
+    it('is the exact SUM of the ledger for one tenant, staff member and type', async () => {
+      const w = createWorld();
+      await credit(w, S1, 'annual', '21.00');
+      await credit(w, S1, 'annual', '-4.50', 'MANUAL', 'DEBIT');
+      await credit(w, S1, 'sick', '14.00');
+      await credit(w, S2, 'annual', '9.00');
+
+      await expect(
+        w.ledger.balance(w.prisma as never, T, S1, 'annual'),
+      ).resolves.toEqual({ hundredths: 1650, days: '16.50' });
+      await expect(
+        w.ledger.balance(w.prisma as never, 'other-tenant', S1, 'annual'),
+      ).resolves.toEqual({ hundredths: 0, days: '0.00' });
+    });
+  });
+
+  describe('balances', () => {
+    it('reports credited, used and remaining per type, and whether a policy confirms it', async () => {
+      const w = createWorld();
+      await credit(w, S1, 'annual', '10.00', 'POLICY');
+      await credit(w, S1, 'annual', '-2.00', 'MANUAL', 'DEBIT');
+      await credit(w, S1, 'annual', '-1.00', 'MANUAL', 'EXPIRY');
+      await credit(w, S1, 'sick', '5.00', 'LEGACY', 'OPENING_LEGACY');
+
+      const rows = await w.ledger.balances(w.prisma as never, T, S1);
+
+      expect(rows).toEqual([
+        {
+          leaveType: 'annual',
+          remaining: 700,
+          credited: 1000,
+          used: 300,
+          policyConfirmed: true,
+        },
+        {
+          leaveType: 'sick',
+          remaining: 500,
+          credited: 500,
+          used: 0,
+          policyConfirmed: false,
+        },
+      ]);
+    });
+
+    it('counts a refund against consumption, so a cancelled leave leaves credited and used unchanged', async () => {
+      const w = createWorld();
+      await credit(w, S1, 'annual', '10.00', 'POLICY');
+      await credit(w, S1, 'annual', '-3.00', 'MANUAL', 'DEBIT');
+      await credit(w, S1, 'annual', '3.00', 'MANUAL', 'REFUND');
+
+      await expect(
+        w.ledger.balances(w.prisma as never, T, S1),
+      ).resolves.toEqual([
+        {
+          leaveType: 'annual',
+          remaining: 1000,
+          credited: 1000,
+          used: 0,
+          policyConfirmed: true,
+        },
+      ]);
+    });
+
+    it('is empty for a staff member with no entries', async () => {
+      const w = createWorld();
+      await expect(
+        w.ledger.balances(w.prisma as never, T, S1),
+      ).resolves.toEqual([]);
+    });
+  });
+
+  describe('effectivePolicy', () => {
+    it('returns the policy version in force on the school-local day, or null', async () => {
+      const w = createWorld();
+      await publishLeavePolicy(deps(w), T, ADMIN, policyDto());
+      await publishLeavePolicy(
+        deps(w),
+        T,
+        ADMIN,
+        policyDto({
+          expected_version: 1,
+          effective_from: '2026-07-01',
+          leave_types: [
+            { code: 'study', label: 'Study', half_days_allowed: true },
+          ],
+        }),
+      );
+
+      const at = (day: string) =>
+        w.ledger.effectivePolicy(w.prisma as never, T, O1, day);
+
+      await expect(at('2025-12-31')).resolves.toBeNull();
+      await expect(at('2026-03-01')).resolves.toMatchObject({
+        version: 1,
+        leaveTypes: [{ code: 'annual' }],
+      });
+      await expect(at('2026-07-01')).resolves.toMatchObject({
+        version: 2,
+        leaveTypes: [{ code: 'study', half_days_allowed: true }],
+      });
+    });
+
+    it('treats a policy row without rules as defining no leave types', async () => {
+      const w = createWorld();
+      w.db.rows('leave_policy_versions').push({
+        id: 'p1',
+        tenant_id: T,
+        organization_id: O1,
+        version: 1,
+        effective_from: new Date('2026-01-01T00:00:00Z'),
+        effective_to: null,
+        rules: null,
+      });
+
+      await expect(
+        w.ledger.effectivePolicy(w.prisma as never, T, O1, '2026-02-01'),
+      ).resolves.toMatchObject({ id: 'p1', leaveTypes: [] });
+    });
+  });
+});
+
+describe('publishLeavePolicy', () => {
+  it('publishes version 1 and audits it; no policy means no leave types exist', async () => {
+    const w = createWorld();
+
+    const first = await publishLeavePolicy(deps(w), T, ADMIN, policyDto());
+
+    expect(first).toMatchObject({ version: 1 });
+    expect(w.rows('audit_logs')).toEqual([
+      expect.objectContaining({
+        action: 'leave.policy.published',
+        user_id: ADMIN,
+        changes: { version: 1, leave_types: 1 },
+      }),
+    ]);
+  });
+
+  it('closes the prior version the day before the next one starts (compare-and-swap)', async () => {
+    const w = createWorld();
+    await publishLeavePolicy(deps(w), T, ADMIN, policyDto());
+
+    const second = await publishLeavePolicy(
+      deps(w),
+      T,
+      ADMIN,
+      policyDto({ expected_version: 1, effective_from: '2026-09-01' }),
+    );
+
+    expect(second).toMatchObject({ version: 2 });
+    const prior = w.rows('leave_policy_versions')[0];
+    expect((prior.effective_to as Date).toISOString().slice(0, 10)).toBe(
+      '2026-08-31',
+    );
+  });
+
+  it('rejects a stale base and an overlapping start with a conflict', async () => {
+    const w = createWorld();
+    await publishLeavePolicy(deps(w), T, ADMIN, policyDto());
+
+    await expect(
+      publishLeavePolicy(deps(w), T, ADMIN, policyDto({ expected_version: 0 })),
+    ).rejects.toMatchObject({ code: 'LEAVE.POLICY.STALE_BASE' });
+    await expect(
+      publishLeavePolicy(
+        deps(w),
+        T,
+        ADMIN,
+        policyDto({ expected_version: 1, effective_from: '2026-01-01' }),
+      ),
+    ).rejects.toMatchObject({ code: 'LEAVE.POLICY.OVERLAP' });
+  });
+
+  it('replays the committed version for the same intent and refuses a changed payload', async () => {
+    const w = createWorld();
+    const dto = policyDto();
+    await publishLeavePolicy(deps(w), T, ADMIN, dto);
+
+    await expect(
+      publishLeavePolicy(deps(w), T, ADMIN, dto),
+    ).resolves.toMatchObject({ version: 1, replayed: true });
+    await refused(
+      () =>
+        publishLeavePolicy(deps(w), T, ADMIN, {
+          ...dto,
+          authority_ref: 'OTHER',
+        }),
+      409,
+      WL_CODES.INTENT_CONFLICT,
+    );
+    expect(w.rows('leave_policy_versions')).toHaveLength(1);
+  });
+
+  it('answers an unknown school and a manager of another school with not found', async () => {
+    const w = createWorld();
+
+    await expect(
+      publishLeavePolicy(
+        deps(w),
+        T,
+        ADMIN,
+        policyDto({ organization_id: randomUUID() }),
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      publishLeavePolicy(deps(w), T, ADMIN_X, policyDto()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    // a head of department runs line management, not HR policy
+    await expect(
+      publishLeavePolicy(deps(w), T, HOD, policyDto()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('postLeaveEntry', () => {
+  const entry = (extra: Partial<D.LedgerEntryDto> = {}): D.LedgerEntryDto =>
+    ({
       leave_type: 'annual',
-      year,
-    });
-    expect(arg.create).toEqual({
-      staff_id: 'staff-1',
+      entry_type: 'ACCRUAL',
+      days: '21',
+      effective_on: '2026-02-01',
+      reason: 'Annual grant',
+      intent_id: intent(),
+      ...extra,
+    }) as D.LedgerEntryDto;
+
+  it('posts an accrual with POLICY provenance only for a type the policy defines', async () => {
+    const w = createWorld();
+    await publishLeavePolicy(deps(w), T, ADMIN, policyDto());
+
+    await expect(
+      postLeaveEntry(deps(w), T, S1, ADMIN, entry()),
+    ).resolves.toEqual({
+      staff_id: S1,
       leave_type: 'annual',
-      tenant_id: 'tenant-1',
-      year,
-      total_days: 21,
-      used_days: 5,
-      remaining_days: 16,
+      entry_type: 'ACCRUAL',
+      days: '21.00',
     });
-    // lines 54-63: sign === -1 → the debit arm of the update ternary
-    expect(arg.update).toEqual({
-      used_days: { increment: 5 },
-      remaining_days: { decrement: 5 },
+
+    expect(w.rows('leave_balance_ledger')[0]).toMatchObject({
+      provenance: 'POLICY',
+      entry_type: 'ACCRUAL',
+    });
+    await expect(
+      postLeaveEntry(
+        deps(w),
+        T,
+        S1,
+        ADMIN,
+        entry({ leave_type: 'sabbatical' }),
+      ),
+    ).rejects.toMatchObject({ code: WL_CODES.LEAVE_TYPE_UNKNOWN });
+  });
+
+  it('refuses an accrual before any policy exists: there is no default entitlement', async () => {
+    const w = createWorld();
+
+    await expect(
+      postLeaveEntry(deps(w), T, S1, ADMIN, entry()),
+    ).rejects.toMatchObject({ code: WL_CODES.LEAVE_TYPE_UNKNOWN });
+    expect(w.rows('leave_balance_ledger')).toEqual([]);
+  });
+
+  it('records a manual adjustment and replays the same intent without a second entry', async () => {
+    const w = createWorld();
+    const adjust = entry({
+      entry_type: 'ADJUSTMENT',
+      days: '2.50',
+      reason: 'Correction',
+    });
+
+    await postLeaveEntry(deps(w), T, S1, ADMIN, adjust);
+    await expect(
+      postLeaveEntry(deps(w), T, S1, ADMIN, adjust),
+    ).resolves.toMatchObject({ days: '2.50', replayed: true });
+
+    expect(w.rows('leave_balance_ledger')).toHaveLength(1);
+    expect(w.rows('leave_balance_ledger')[0]).toMatchObject({
+      provenance: 'MANUAL',
+    });
+    expect(w.rows('audit_logs')).toHaveLength(1);
+  });
+
+  it('answers a missing staff member and a manager of another school with not found', async () => {
+    const w = createWorld();
+
+    await expect(
+      postLeaveEntry(deps(w), T, randomUUID(), ADMIN, entry()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      postLeaveEntry(deps(w), T, S1, ADMIN_X, entry()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      postLeaveEntry(deps(w), T, SX, ADMIN, entry()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('surfaces a database refusal that takes the balance below zero as 422', async () => {
+    const w = createWorld();
+    const check = Object.assign(new Error('check'), {
+      meta: { driverAdapterError: { cause: { originalCode: '23514' } } },
+    });
+    const failing = {
+      ...deps(w),
+      prisma: {
+        ...Object.create(null),
+        staff: w.prisma.staff,
+        user_roles: w.prisma.user_roles,
+        leave_policy_versions: w.prisma.leave_policy_versions,
+        $transaction: () => Promise.reject(check),
+      },
+    } as unknown as LeaveDeps;
+
+    await expect(
+      postLeaveEntry(
+        failing,
+        T,
+        S1,
+        ADMIN,
+        entry({ entry_type: 'EXPIRY', days: '-3' }),
+      ),
+    ).rejects.toMatchObject({
+      code: 'LEAVE.BALANCE.INSUFFICIENT',
+    });
+  });
+});
+
+describe('manual emergency leave (outage procedure)', () => {
+  const record = (extra: Partial<D.EmergencyRecordDto> = {}) =>
+    ({
+      staff_id: S1,
+      leave_type: 'annual',
+      start_date: '2026-08-03',
+      end_date: '2026-08-04',
+      paper_ref: 'PAPER-9',
+      intent_id: intent(),
+      ...extra,
+    }) as D.EmergencyRecordDto;
+
+  it('keeps the paper record with minimum identity and replays the same intent', async () => {
+    const w = createWorld();
+    const dto = record();
+
+    const first = await recordEmergencyLeave(deps(w), T, ADMIN, dto);
+    const again = await recordEmergencyLeave(deps(w), T, ADMIN, dto);
+
+    expect(again).toEqual({ id: (first as { id: string }).id, replayed: true });
+    expect(w.rows('manual_emergency_leave_records')).toHaveLength(1);
+    await expect(
+      recordEmergencyLeave(deps(w), T, ADMIN, { ...dto, paper_ref: 'OTHER' }),
+    ).rejects.toBeDefined();
+  });
+
+  it('answers an unknown staff member or another school with not found', async () => {
+    const w = createWorld();
+
+    await expect(
+      recordEmergencyLeave(
+        deps(w),
+        T,
+        ADMIN,
+        record({ staff_id: randomUUID() }),
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      recordEmergencyLeave(deps(w), T, ADMIN_X, record()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('reconciles into exactly one leave request and returns it on every later call', async () => {
+    const w = createWorld();
+    const { id } = (await recordEmergencyLeave(
+      deps(w),
+      T,
+      ADMIN,
+      record(),
+    )) as { id: string };
+
+    const first = await reconcileEmergencyLeave(deps(w), T, id, ADMIN);
+    const second = await reconcileEmergencyLeave(deps(w), T, id, ADMIN);
+
+    expect(second).toEqual({ request_id: first.request_id, replayed: true });
+    const requests = w.rows('staff_leave_requests');
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({
+      status: 'pending',
+      reason: 'Reconciled from paper record PAPER-9',
+      total_days: 2,
+    });
+    expect(w.rows('manual_emergency_leave_records')[0]).toMatchObject({
+      reconciled_request_id: first.request_id,
+      reconciled_by: ADMIN,
     });
   });
 
-  it('falls back to base 0 for an UNKNOWN leave type (line 31 || 0 arm)', async () => {
-    await helper.adjust(tx as any, 'staff-1', 'sabbatical', 3, 'tenant-1', -1);
+  it('answers an unknown record or another school with not found', async () => {
+    const w = createWorld();
+    const { id } = (await recordEmergencyLeave(
+      deps(w),
+      T,
+      ADMIN,
+      record(),
+    )) as { id: string };
 
-    const arg = tx.staff_leave_balances.upsert.mock.calls[0][0];
-    // line 31: unknown type → DEFAULT_DAYS lookup is undefined → || 0
-    expect(arg.create.total_days).toBe(0);
-    expect(arg.create.used_days).toBe(3);
-    expect(arg.create.remaining_days).toBe(-3);
+    await expect(
+      reconcileEmergencyLeave(deps(w), T, randomUUID(), ADMIN),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      reconcileEmergencyLeave(deps(w), T, id, ADMIN_X),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('refunds on cancel (sign=+1): debit=0 on create and the refund arm of the update ternary', async () => {
-    await helper.adjust(tx as any, 'staff-2', 'sick', 4, 'tenant-2', 1);
-
-    const arg = tx.staff_leave_balances.upsert.mock.calls[0][0];
-    // line 32: sign !== -1 → debit = 0 (the else arm)
-    expect(arg.create.total_days).toBe(14); // 'sick' → 14
-    expect(arg.create.used_days).toBe(0);
-    expect(arg.create.remaining_days).toBe(14);
-    // lines 54-63: sign === +1 → the refund arm of the update ternary
-    expect(arg.update).toEqual({
-      used_days: { decrement: 4 },
-      remaining_days: { increment: 4 },
+  it('returns the already-reconciled request when a concurrent reconcile wins the claim', async () => {
+    const w = createWorld();
+    const { id } = (await recordEmergencyLeave(
+      deps(w),
+      T,
+      ADMIN,
+      record(),
+    )) as { id: string };
+    const row = w.rows('manual_emergency_leave_records')[0] as Row;
+    // the winner commits after we read the record and before we claim it
+    jest.spyOn(w.selfStaff, 'assertScope').mockImplementation(() => {
+      row.reconciled_request_id = 'winner-request';
+      return Promise.resolve();
     });
+
+    await expect(
+      reconcileEmergencyLeave(deps(w), T, id, ADMIN),
+    ).resolves.toEqual({ request_id: 'winner-request', replayed: true });
+    // our own attempt rolled back: no second request exists
+    expect(w.rows('staff_leave_requests')).toEqual([]);
   });
 
-  it('refunds an UNKNOWN leave type (sign=+1 with base 0) — combined fallback arms', async () => {
-    await helper.adjust(tx as any, 'staff-3', 'jury_duty', 2, 'tenant-3', 1);
+  it('surfaces the failure when the claim is lost without a winner to return', async () => {
+    const w = createWorld();
+    const { id } = (await recordEmergencyLeave(
+      deps(w),
+      T,
+      ADMIN,
+      record(),
+    )) as { id: string };
+    const row = w.rows('manual_emergency_leave_records')[0] as Row;
+    row.reconciled_request_id = null;
+    jest.spyOn(w.selfStaff, 'assertScope').mockImplementation(() => {
+      // claimed by someone, then released again: nothing to return
+      row.reconciled_at = new Date();
+      row.reconciled_request_id = '';
+      return Promise.resolve();
+    });
 
-    const arg = tx.staff_leave_balances.upsert.mock.calls[0][0];
-    expect(arg.create.total_days).toBe(0);
-    expect(arg.create.used_days).toBe(0);
-    expect(arg.create.remaining_days).toBe(0);
-    expect(arg.update).toEqual({
-      used_days: { decrement: 2 },
-      remaining_days: { increment: 2 },
+    await refused(
+      () => reconcileEmergencyLeave(deps(w), T, id, ADMIN),
+      409,
+      WL_CODES.INTENT_CONFLICT,
+    );
+  });
+});
+
+describe('graph-work-and-leave D4 behaviour', () => {
+  it('BP-PAYROLL-TIME-INPUT-AC-001 Only approved versioned time enters a payroll cohort', async () => {
+    const w = createWorld();
+    await w.leave.policy(policyDto(), actor(ADMIN));
+    await w.leave.entry(
+      S1,
+      {
+        leave_type: 'annual',
+        entry_type: 'ACCRUAL',
+        days: '5',
+        effective_on: '2026-01-01',
+        reason: 'grant',
+        intent_id: intent(),
+      },
+      actor(ADMIN),
+    );
+    const cohort = randomUUID();
+    const pending = await w.leave.createRequest(
+      {
+        tenant_id: T,
+        staff_id: S1,
+        leave_type: 'annual',
+        start_date: '2026-06-01',
+        end_date: '2026-06-03',
+        total_days: 3,
+        reason: 'Trip',
+      },
+      actor(U1),
+    );
+
+    // A pending request is not payroll time: no decision exists and the
+    // ledger (the only source of balance) has not moved.
+    expect(w.rows('leave_decisions')).toEqual([]);
+    expect(
+      w.rows('leave_balance_ledger').filter((e) => e.entry_type === 'DEBIT'),
+    ).toEqual([]);
+
+    // A rejection is a versioned decision too, but it grants no days, so it
+    // cannot enter a cohort.
+    await w.leave.decide(
+      String(pending.id),
+      {
+        decision: 'REJECTED',
+        reason: 'Cover',
+        expected_version: 1,
+        intent_id: intent(),
+      },
+      actor(HOD),
+    );
+    const rejected = String(w.rows('leave_decisions')[0].id);
+    await refused(
+      () =>
+        w.wl.payroll(
+          {
+            cohort_id: cohort,
+            staff_id: S1,
+            source_kind: 'LEAVE',
+            source_id: rejected,
+            policy_ref: 'CALC-1',
+            intent_id: intent(),
+          },
+          actor(ADMIN),
+        ),
+      422,
+      'PAYROLL.INPUT.UNAPPROVED_SOURCE',
+    );
+
+    // A partial approval writes exactly the approved portion to the ledger and
+    // is admitted with that portion and its source version.
+    const trip = await w.leave.createRequest(
+      {
+        tenant_id: T,
+        staff_id: S1,
+        leave_type: 'annual',
+        start_date: '2026-07-01',
+        end_date: '2026-07-03',
+        total_days: 3,
+        reason: 'Trip',
+      },
+      actor(U1),
+    );
+    await w.leave.decide(
+      String(trip.id),
+      {
+        decision: 'PARTIAL',
+        approved_days: '2.00',
+        reason: 'Cover',
+        expected_version: 1,
+        intent_id: intent(),
+      },
+      actor(HOD),
+    );
+    const partial = String(w.rows('leave_decisions')[1].id);
+    expect(
+      w.rows('leave_balance_ledger').filter((e) => e.entry_type === 'DEBIT'),
+    ).toHaveLength(1);
+    const admitted = await w.wl.payroll(
+      {
+        cohort_id: cohort,
+        staff_id: S1,
+        source_kind: 'LEAVE',
+        source_id: partial,
+        policy_ref: 'CALC-1',
+        intent_id: intent(),
+      },
+      actor(ADMIN),
+    );
+    expect(admitted).toMatchObject({
+      unit: 'DAYS',
+      quantity: '2.00',
+      source_id: partial,
+    });
+    expect(w.rows('payroll_time_inputs')).toHaveLength(1);
+  });
+});
+
+describe('ledger writer scope', () => {
+  it('is derived from the leaf grants of the caller, never from a role label alone', async () => {
+    const w = createWorld();
+    await expect(w.selfStaff.managedScope(T, U1)).resolves.toEqual({
+      groupRoot: false,
+      leaves: [],
+    });
+    await expect(w.selfStaff.managedScope(T, HOD)).resolves.toEqual({
+      groupRoot: false,
+      leaves: [O1],
     });
   });
 });

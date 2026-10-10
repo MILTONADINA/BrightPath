@@ -1847,7 +1847,8 @@ outside this local authority.
 - New ordinary v1 capsules retain exact `before_base64` alongside original
   identities. Existing v1 records without it remain valid; legacy recovery may
   supply bytes only when they match the original size/hash/blob/mode. Never use
-  HEAD as a dirty-original backup. Byte capture is bounded to 2 MiB per file and
+  HEAD as a dirty-original backup. Byte capture is bounded to 2 MiB per file
+  (8 MiB only for the two closed product catalogue paths) and
   must match the stable baseline. Original absence and executable mode matter.
 - A recovery v2 capsule grants no authority itself. Only a separate accepted
   inverse recovery review may activate it; ordinary admission refuses v2.
@@ -2615,7 +2616,7 @@ capture recovery grants no matrix, owner, anchor or release authority.
 
 
 Compact declaration transport is a lossless source representation only. Version
-2 catalogues are capped at 2 MiB of raw bytes and 16 MiB of fully expanded
+2 catalogues are capped at 8 MiB of raw bytes and 16 MiB of fully expanded
 canonical JSON; closed fields, literal tables and every integer reference are
 validated, including duplicate/unused literals, booleans and invalid indices.
 The bounded decoder charges complete escaped syntax before materializing values
@@ -2625,6 +2626,16 @@ transport supplies no prerequisite, namespace, requirement, scope or completion
 authority. A missing codec refuses v2 while historical v1 recovery remains
 importable. Install the T-owned codec before v2 producers/consumers; independent
 review and exact inverse cover the codec and catalogue publication separately.
+The closed per-path catalogue bound is exactly
+`docs/product/PRODUCT_DEVELOPMENT_TASKS.json` and
+`docs/product/PRODUCT_TASK_BOUNDARIES.json` at 8 MiB per file, applied
+identically by workspace proposal/comparison, GRAPH-TASKS ordered setup and
+correction stages, legacy rollback and historical exact inverse, so every
+admitted catalogue image remains recoverable. Every other ordinary file keeps
+2 MiB and generated files keep 16 MiB. No prefix, basename, case variant or
+caller that omits the path inherits the catalogue bound. The generated route,
+GE candidate transport and Blueprint capture retain 2 MiB for every
+non-generated path, so a catalogue image above 2 MiB cannot travel through them.
 
 
 Generated contracts use `generated-propose` inside the selected D3 implementation
@@ -2651,7 +2662,8 @@ output and log readers use nonfollowing, nonblocking descriptors, regular owned
 single-link files, fixed byte bounds and stable before/opened/terminal identities.
 
 The generated route has a separate fixed 16 MiB per generated file and 64 MiB
-combined original/after delta bound. Ordinary files retain their 2 MiB bound.
+combined original/after delta bound. Ordinary files retain their 2 MiB bound on
+this route, including the closed product catalogue paths.
 Only backend/openapi.json, the approved Dart runtime sources and finite mobile
 package metadata are eligible; FILES and VERSION have exact extensionless path
 exceptions. Git metadata, ignore rules, generator control code and unrelated Dart

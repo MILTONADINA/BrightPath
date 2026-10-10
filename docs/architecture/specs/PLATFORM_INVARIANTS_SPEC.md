@@ -7528,13 +7528,23 @@ specified below; this timing amendment does not broaden cache authority.
   inverse retains original bytes and path authority without granting current
   implementation or semantic approval. Enforced by `graph_generated.py`,
   workspace/scope/execution/recovery replay and `test_graph_generated.py`.
-- Product declaration compact v2 is lossless bounded transport (2 MiB raw,
+- Product declaration compact v2 is lossless bounded transport (8 MiB raw,
   16 MiB fully expanded canonical JSON), with complete pre-materialization budget
   charging and closed references/fields. It expands into the identical v1
   paired/unpaired validators and retains raw source bytes. Missing-codec v2
   refuses without invalidating historical v1 recovery. Enforced by
   `graph_product_compact.py`, `graph_product_declarations.py` and
   `test_graph_product_compact.py` through GRAPH-TASKS and the shared runtime/CI.
+- The ordinary per-file workspace bound is 2 MiB except for the closed catalogue
+  set `docs/product/PRODUCT_DEVELOPMENT_TASKS.json` and
+  `docs/product/PRODUCT_TASK_BOUNDARIES.json`, which admit 8 MiB. Proposal,
+  comparison, GRAPH-TASKS ordered setup and correction, legacy rollback and
+  historical exact inverse apply the same path-bound limit, so an admitted
+  catalogue image is always recoverable. No prefix, basename, alias or
+  path-omitting caller inherits it; the generated route, GE candidate transport
+  and Blueprint capture keep 2 MiB for every non-generated path. Enforced by
+  `graph_workspace.py`, `graph_execution.py`, `graph_repairs.py`,
+  `test_graph_workspace.py` and `test_graph_execution.py`.
 
 D1 specification preparation MAY precede semantic approval only for the closed
 CANONICAL-SPECIFICATION-V1 task with an exact nonempty subset of the five existing

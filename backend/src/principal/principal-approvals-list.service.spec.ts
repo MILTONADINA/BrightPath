@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrincipalApprovalsListService } from './principal-approvals-list.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
+import { WL_CODES } from '../common/graph-work-and-leave-policy-helper';
+import type { WorkLeaveException } from '../staff/dto/work-and-leave.dto';
 
 describe('PrincipalApprovalsListService', () => {
   let service: PrincipalApprovalsListService;
@@ -9,14 +12,17 @@ describe('PrincipalApprovalsListService', () => {
     profiles: { findUnique: jest.fn() },
     assessments: { findMany: jest.fn() },
     staff_leave_requests: { findMany: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     communications: { findMany: jest.fn() },
   };
+  const mockFlags = { isEnabled: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PrincipalApprovalsListService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: FeatureFlagsService, useValue: mockFlags },
       ],
     }).compile();
     service = module.get<PrincipalApprovalsListService>(
@@ -24,7 +30,7 @@ describe('PrincipalApprovalsListService', () => {
     );
   });
 
-  afterEach(() => jest.clearAllMocks());
+  afterEach(() => jest.resetAllMocks());
 
   const withTenant = () =>
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
@@ -63,72 +69,130 @@ describe('PrincipalApprovalsListService', () => {
   });
 
   describe('pendingLeaveRequests', () => {
+    const start = new Date('2026-01-01');
+    const end = new Date('2026-01-05');
+    const created = new Date('2026-01-01T09:00:00Z');
+    const row = (extra: Record<string, unknown> = {}) => ({
+      id: 'l1',
+      start_date: start,
+      end_date: end,
+      leave_type: 'annual',
+      reason_category: 'FAMILY',
+      status: 'pending',
+      created_at: created,
+      staff: { profiles: { full_name: 'Jane Doe' } },
+      ...extra,
+    });
+    const hr = (on = true) => mockFlags.isEnabled.mockResolvedValue(on);
+    const grants = (...rows: Array<[string, string | null]>) =>
+      mockPrisma.user_roles.findMany.mockResolvedValue(
+        rows.map(([role, organization_id]) => ({ role, organization_id })),
+      );
+
     it('returns [] when the caller has no tenant', async () => {
       noTenant();
       expect(await service.pendingLeaveRequests('u-1')).toEqual([]);
+      expect(mockFlags.isEnabled).not.toHaveBeenCalled();
       expect(mockPrisma.staff_leave_requests.findMany).not.toHaveBeenCalled();
+    });
+
+    it('is absent (a byte-identical 404) while the HR flag is off, before any read', async () => {
+      withTenant();
+      hr(false);
+      const refusal = await service
+        .pendingLeaveRequests('u-1')
+        .catch((e: WorkLeaveException) => e);
+      expect(refusal).toMatchObject({ code: WL_CODES.DISABLED });
+      expect((refusal as WorkLeaveException).getStatus()).toBe(404);
+      expect(mockFlags.isEnabled).toHaveBeenCalledWith(
+        'staff.hr.enabled',
+        't-1',
+      );
+      expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.staff_leave_requests.findMany).not.toHaveBeenCalled();
+    });
+
+    it('is unavailable (503) when the flag store cannot answer, never an implicit yes', async () => {
+      withTenant();
+      mockFlags.isEnabled.mockRejectedValue(new Error('flag store down'));
+      const refusal = await service
+        .pendingLeaveRequests('u-1')
+        .catch((e: WorkLeaveException) => e);
+      expect(refusal).toMatchObject({ code: WL_CODES.AUTHORITY_UNAVAILABLE });
+      expect((refusal as WorkLeaveException).getStatus()).toBe(503);
+      expect(mockPrisma.staff_leave_requests.findMany).not.toHaveBeenCalled();
+    });
+
+    it('lists only the leaves the caller manages; a NULL-scope role row grants none', async () => {
+      withTenant();
+      hr();
+      grants(
+        ['principal', 'org-1'],
+        ['hod', 'org-2'],
+        ['teacher', 'org-3'],
+        ['admin', null],
+      );
+      mockPrisma.staff_leave_requests.findMany.mockResolvedValue([row()]);
+      await service.pendingLeaveRequests('u-1');
+      expect(
+        mockPrisma.staff_leave_requests.findMany.mock.calls[0][0].where,
+      ).toEqual({
+        tenant_id: 't-1',
+        organization_id: { in: ['org-1', 'org-2'] },
+        status: 'pending',
+      });
+
+      // a caller whose only grant is NULL-scope manages no leaf: nothing is listed
+      grants(['admin', null], ['principal', null]);
+      mockPrisma.staff_leave_requests.findMany.mockClear();
+      mockPrisma.staff_leave_requests.findMany.mockResolvedValue([]);
+      await expect(service.pendingLeaveRequests('u-1')).resolves.toEqual([]);
+      expect(
+        mockPrisma.staff_leave_requests.findMany.mock.calls[0][0].where
+          .organization_id,
+      ).toEqual({ in: [] });
+    });
+
+    it('carries the leave category and dates, never the free-text reason (field level)', async () => {
+      withTenant();
+      hr();
+      grants(['principal', 'org-1']);
+      mockPrisma.staff_leave_requests.findMany.mockResolvedValue([
+        // even a row that somehow carries the free text must not leak it
+        row({ reason: 'Funeral of my mother - cancer' }),
+      ]);
+      const res = await service.pendingLeaveRequests('u-1');
+      const select =
+        mockPrisma.staff_leave_requests.findMany.mock.calls[0][0].select;
+      expect(select.reason_category).toBe(true);
+      expect(select).not.toHaveProperty('reason');
+      expect(res[0]).toMatchObject({ reason_category: 'FAMILY' });
+      expect(res[0]).not.toHaveProperty('reason');
+      expect(JSON.stringify(res)).not.toMatch(/Funeral|cancer/);
     });
 
     it('maps requester name and defaults missing status/staff', async () => {
       withTenant();
-      const start = new Date('2026-01-01');
-      const end = new Date('2026-01-05');
-      const created = new Date('2026-01-01T09:00:00Z');
+      hr();
+      grants(['principal', 'org-1']);
       mockPrisma.staff_leave_requests.findMany.mockResolvedValue([
-        {
-          id: 'l1',
-          start_date: start,
-          end_date: end,
-          leave_type: 'annual',
-          reason: 'holiday',
-          status: 'pending',
-          created_at: created,
-          staff: { profiles: { full_name: 'Jane Doe' } },
-        },
-        {
-          id: 'l2',
-          start_date: start,
-          end_date: end,
-          leave_type: 'sick',
-          reason: 'flu',
-          status: null,
-          created_at: created,
-          staff: { profiles: null },
-        },
-        {
-          id: 'l3',
-          start_date: start,
-          end_date: end,
-          leave_type: 'sick',
-          reason: 'flu',
-          status: 'pending',
-          created_at: created,
-          staff: null,
-        },
+        row(),
+        row({ id: 'l2', status: null, staff: { profiles: null } }),
+        row({ id: 'l3', staff: null }),
       ]);
       const res = await service.pendingLeaveRequests('u-1');
       expect(res[0].staff).toEqual({ profiles: { full_name: 'Jane Doe' } });
       expect(res[1].status).toBe('pending');
       expect(res[1].staff).toEqual({ profiles: null });
       expect(res[2].staff).toBeNull();
-      expect(
-        mockPrisma.staff_leave_requests.findMany.mock.calls[0][0].where,
-      ).toEqual({ tenant_id: 't-1', status: 'pending' });
     });
 
     it('defaults a null full_name to an empty string', async () => {
       withTenant();
+      hr();
+      grants(['principal', 'org-1']);
       mockPrisma.staff_leave_requests.findMany.mockResolvedValue([
-        {
-          id: 'l4',
-          start_date: new Date(),
-          end_date: new Date(),
-          leave_type: 'annual',
-          reason: 'r',
-          status: 'pending',
-          created_at: new Date(),
-          staff: { profiles: { full_name: null } },
-        },
+        row({ staff: { profiles: { full_name: null } } }),
       ]);
       const res = await service.pendingLeaveRequests('u-1');
       expect(res[0].staff).toEqual({ profiles: { full_name: '' } });

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { PrincipalService } from './principal.service';
 import { PrincipalApprovalsService } from './principal-approvals.service';
 import { PrincipalApprovalsListService } from './principal-approvals-list.service';
@@ -10,6 +11,7 @@ import { PrincipalGradeReleaseController } from './principal-grade-release.contr
 import { PrincipalHodController } from './principal-hod.controller';
 
 @Module({
+  imports: [FeatureFlagsModule],
   providers: [
     PrincipalService,
     PrincipalApprovalsService,

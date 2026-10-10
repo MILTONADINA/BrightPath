@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { managedLeaves } from '../common/leaf-scope.helper';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  MANAGER_ROLES,
+  assertHrAdmitted,
+} from '../staff/dto/work-and-leave.dto';
 
 /** An assessment awaiting principal sign-off. */
 export interface PendingAssessment {
@@ -13,13 +19,17 @@ export interface PendingAssessment {
   terms: { name: string } | null;
 }
 
-/** A staff leave request awaiting approval. */
+/**
+ * A staff leave request awaiting approval: the leave category and dates only
+ * (FR-012, SC-005). The free-text reason is the requester's and the deciding
+ * manager's, never a dashboard widget's.
+ */
 export interface PendingLeaveRequest {
   id: string;
   start_date: Date;
   end_date: Date;
   leave_type: string;
-  reason: string;
+  reason_category: string | null;
   status: string;
   created_at: Date;
   staff: { profiles: { full_name: string } | null } | null;
@@ -42,7 +52,10 @@ export interface RecentCommunication {
  */
 @Injectable()
 export class PrincipalApprovalsListService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly flags: FeatureFlagsService,
+  ) {}
 
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
@@ -78,18 +91,32 @@ export class PrincipalApprovalsListService {
     return rows.map((r) => ({ ...r, terms: r.terms ?? null }));
   }
 
-  /** Staff leave requests awaiting approval, with requester name. */
+  /**
+   * Staff leave requests awaiting approval, with requester name. Leave is part
+   * of the HR family, so the read is absent (a byte-identical 404) unless the
+   * server-side `staff.hr.enabled` flag is on for the tenant. It lists only the
+   * leaf schools the caller holds a manager role in (a NULL-scope role row
+   * grants none, ADR-006 section 5) and carries the category, never the reason.
+   */
   async pendingLeaveRequests(userId: string): Promise<PendingLeaveRequest[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
+    await assertHrAdmitted(this.flags, tenantId);
+    const leaves = [
+      ...(await managedLeaves(this.prisma, tenantId, userId, MANAGER_ROLES)),
+    ];
     const rows = await this.prisma.staff_leave_requests.findMany({
-      where: { tenant_id: tenantId, status: 'pending' },
+      where: {
+        tenant_id: tenantId,
+        organization_id: { in: leaves },
+        status: 'pending',
+      },
       select: {
         id: true,
         start_date: true,
         end_date: true,
         leave_type: true,
-        reason: true,
+        reason_category: true,
         status: true,
         created_at: true,
         staff: { select: { profiles: { select: { full_name: true } } } },
@@ -102,7 +129,7 @@ export class PrincipalApprovalsListService {
       start_date: r.start_date,
       end_date: r.end_date,
       leave_type: r.leave_type,
-      reason: r.reason,
+      reason_category: r.reason_category,
       status: r.status ?? 'pending',
       created_at: r.created_at,
       staff: r.staff

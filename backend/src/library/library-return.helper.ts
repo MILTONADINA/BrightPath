@@ -260,7 +260,13 @@ function commitInTransaction(
       },
     });
     if (!copy) {
-      throw libraryNotFound('library.loan.commit', actor, 'Copy not found');
+      throw libraryNotFound(
+        'library.loan.commit',
+        actor,
+        'Copy not found',
+        'SCOPE_MISS',
+        organizationId,
+      );
     }
     const reservation = dto.reservation_id
       ? await tx.library_reservations.findFirst({
@@ -276,6 +282,8 @@ function commitInTransaction(
         'library.loan.commit',
         actor,
         'Reservation not found',
+        'SCOPE_MISS',
+        organizationId,
       );
     }
     const plan = planLoanCommit({
@@ -324,7 +332,13 @@ function commitInTransaction(
         });
       }
       if (plan.reason === 'WRONG_SCHOOL') {
-        throw libraryNotFound('library.loan.commit', actor, 'Copy not found');
+        throw libraryNotFound(
+          'library.loan.commit',
+          actor,
+          'Copy not found',
+          'SCOPE_MISS',
+          organizationId,
+        );
       }
       return lose(
         plan.reason === 'RESERVED_FOR_OTHER'
@@ -459,6 +473,8 @@ export function recordLibraryReturn(
             'library.return.record',
             actor,
             'Loan not found',
+            'SCOPE_MISS',
+            organizationId,
           );
         }
         const plan = planReturn({

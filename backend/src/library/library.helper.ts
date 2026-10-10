@@ -151,8 +151,15 @@ export function libraryNotFound(
   actor: LibraryActor,
   message: string,
   reason: LibraryDenialReason = 'SCOPE_MISS',
+  /**
+   * The caller's own school, once a record has been found inside their authority.
+   * A miss BEFORE that point names no school: the request resolved to nothing the
+   * caller may see. A miss AFTER it (the row vanished or changed inside the
+   * transaction) names the school, so the two are told apart in the denial count.
+   */
+  organizationId?: string,
 ): NotFoundException {
-  logLibraryDenial(operation, reason, actor.tenantId);
+  logLibraryDenial(operation, reason, actor.tenantId, organizationId);
   return new NotFoundException(message);
 }
 
@@ -1162,7 +1169,13 @@ export function retireLibraryCopy(
           },
         });
         if (!copy) {
-          throw libraryNotFound('library.copy.retire', actor, 'Copy not found');
+          throw libraryNotFound(
+            'library.copy.retire',
+            actor,
+            'Copy not found',
+            'SCOPE_MISS',
+            organizationId,
+          );
         }
         // The open-loan check and the retirement are one transaction (FR-012).
         const openLoan = await tx.library_loans.findFirst({
@@ -1546,7 +1559,13 @@ export function recordLibraryLoss(
           },
         });
         if (!copy) {
-          throw libraryNotFound('library.loss.record', actor, 'Copy not found');
+          throw libraryNotFound(
+            'library.loss.record',
+            actor,
+            'Copy not found',
+            'SCOPE_MISS',
+            organizationId,
+          );
         }
         const loan = dto.loan_id
           ? await tx.library_loans.findFirst({
@@ -1559,7 +1578,13 @@ export function recordLibraryLoss(
             })
           : null;
         if (dto.loan_id && !loan) {
-          throw libraryNotFound('library.loss.record', actor, 'Loan not found');
+          throw libraryNotFound(
+            'library.loss.record',
+            actor,
+            'Loan not found',
+            'SCOPE_MISS',
+            organizationId,
+          );
         }
         const loss = await tx.library_losses.create({
           data: {

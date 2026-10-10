@@ -73,6 +73,19 @@ const LEARNERS = [1, 2, 3, 4].map(
 );
 const LEARNER_S2 = '51000000-0000-4000-8000-000000000009';
 const TEACHER = '52000000-0000-4000-8000-000000000001';
+// A head and a borrower in the sibling school, tenant-wide callers (role rows with no
+// school), and a second tenant with its own school, desk, head and borrower.
+const HEAD_S2 = 'c2000000-0000-4000-8000-000000000009';
+const LEARNER_S2_USER = 'c3000000-0000-4000-8000-000000000009';
+const LIBRARIAN_TW = 'c1000000-0000-4000-8000-0000000000a1';
+const HEAD_TW = 'c2000000-0000-4000-8000-0000000000a1';
+const TENANT_B = 'b0000000-0000-4000-8000-000000000001';
+const S_B = 'b1000000-0000-4000-8000-000000000001';
+const LIBRARIAN_B = 'c1000000-0000-4000-8000-0000000000b1';
+const ASSESSOR_B = 'c1000000-0000-4000-8000-0000000000b2';
+const HEAD_B = 'c2000000-0000-4000-8000-0000000000b1';
+const LEARNER_B_USER = 'c3000000-0000-4000-8000-0000000000b1';
+const LEARNER_B = '51000000-0000-4000-8000-0000000000b1';
 const START = new Date('2026-05-04T08:00:00.000Z');
 const CLOCK = {
   now: START,
@@ -93,7 +106,12 @@ class AcceptanceAuthGuard implements CanActivate {
     const http = context.switchToHttp().getRequest();
     const user = http.headers['x-test-user'];
     if (typeof user !== 'string') throw new UnauthorizedException();
-    http.user = { sub: user, userId: user, tenant_id: TENANT };
+    const tenant = http.headers['x-test-tenant'];
+    http.user = {
+      sub: user,
+      userId: user,
+      tenant_id: typeof tenant === 'string' ? tenant : TENANT,
+    };
     return true;
   }
 }
@@ -115,17 +133,21 @@ function makeLedger() {
 }
 
 function seedDatabase() {
-  const role = (user_id: string, organization_id: string, r: string) => ({
-    user_id,
-    tenant_id: TENANT,
-    organization_id,
-    role: r,
-  });
+  const role = (
+    user_id: string,
+    organization_id: string | null,
+    r: string,
+    tenant_id = TENANT,
+  ) => ({ user_id, tenant_id, organization_id, role: r });
   return createFakeLibraryDb({
-    tenants: [{ id: TENANT, currency: 'KES', timezone: 'Africa/Nairobi' }],
+    tenants: [
+      { id: TENANT, currency: 'KES', timezone: 'Africa/Nairobi' },
+      { id: TENANT_B, currency: 'UGX', timezone: 'Africa/Kampala' },
+    ],
     organizations: [
       { id: S1, tenant_id: TENANT, type: 'school' },
       { id: S2, tenant_id: TENANT, type: 'school' },
+      { id: S_B, tenant_id: TENANT_B, type: 'school' },
     ],
     students: [
       ...LEARNERS.map((id, i) => ({
@@ -138,7 +160,13 @@ function seedDatabase() {
         id: LEARNER_S2,
         tenant_id: TENANT,
         organization_id: S2,
-        profile_id: null,
+        profile_id: LEARNER_S2_USER,
+      },
+      {
+        id: LEARNER_B,
+        tenant_id: TENANT_B,
+        organization_id: S_B,
+        profile_id: LEARNER_B_USER,
       },
     ],
     staff: [
@@ -157,6 +185,14 @@ function seedDatabase() {
       role(HEAD, S1, 'principal'),
       role(LEARNER_USER, S1, 'student'),
       role(TEACHER_USER, S1, 'teacher'),
+      role(HEAD_S2, S2, 'principal'),
+      role(LEARNER_S2_USER, S2, 'student'),
+      role(LIBRARIAN_TW, null, 'librarian'),
+      role(HEAD_TW, null, 'principal'),
+      role(LIBRARIAN_B, S_B, 'librarian', TENANT_B),
+      role(ASSESSOR_B, S_B, 'librarian', TENANT_B),
+      role(HEAD_B, S_B, 'principal', TENANT_B),
+      role(LEARNER_B_USER, S_B, 'student', TENANT_B),
     ],
     library_fine_policy_versions: [
       {
@@ -169,6 +205,17 @@ function seedDatabase() {
         late_appeal_rule: 'ACCEPT_FOR_REVIEW',
         approved_at: new Date('2026-01-05T08:00:00.000Z'),
         approved_by: HEAD,
+      },
+      {
+        tenant_id: TENANT_B,
+        organization_id: S_B,
+        policy_version: '2026-T1',
+        currency: 'UGX',
+        cap_minor: 500000,
+        appeal_window_days: 7,
+        late_appeal_rule: 'ACCEPT_FOR_REVIEW',
+        approved_at: new Date('2026-01-05T08:00:00.000Z'),
+        approved_by: HEAD_B,
       },
     ],
   });
@@ -239,15 +286,17 @@ describe('Library acceptance', () => {
     await app.close();
   });
 
-  const as = (user: string) => {
+  const as = (user: string, tenant: string = TENANT) => {
     const server = () => request(app.getHttpServer());
+    const caller = (call: request.Test) =>
+      call.set('x-test-user', user).set('x-test-tenant', tenant);
     return {
-      get: (url: string) => server().get(url).set('x-test-user', user),
+      get: (url: string) => caller(server().get(url)),
       post: (url: string, body?: object) =>
-        server().post(url).set('x-test-user', user).send(body),
+        caller(server().post(url)).send(body),
       patch: (url: string, body?: object) =>
-        server().patch(url).set('x-test-user', user).send(body),
-      delete: (url: string) => server().delete(url).set('x-test-user', user),
+        caller(server().patch(url)).send(body),
+      delete: (url: string) => caller(server().delete(url)),
     };
   };
   const rowsOf = (
@@ -1190,6 +1239,300 @@ describe('Library acceptance', () => {
     refused(await giveBack(), 503, 'LIBRARY.CIRCULATION_MODE.UNAVAILABLE');
     expect(borrowBook).toHaveBeenCalledTimes(1);
     expect(returnBook).toHaveBeenCalledTimes(1);
+  });
+
+  // -------------------------------------------------------------------------
+  // Mutation-pinned isolation (BP-GLOBAL-AC-012), through the real controllers,
+  // DTO pipe and guards. scripts/library-mutation-proof.mjs removes each school
+  // scope and tenant predicate of the production helpers one at a time; every
+  // removal must fail a test in this file or in the D4 suites.
+  // -------------------------------------------------------------------------
+  describe('isolation: sibling school and foreign tenant', () => {
+    interface Stock {
+      title: string;
+      freeCopy: string;
+      loanedCopy: string;
+      loan: string;
+      heldCopy: string;
+      reservation: string;
+      licence: string;
+      loss: string;
+      freshLoss: string;
+      fine: string;
+      borrower: string;
+    }
+    const snapshot = () =>
+      JSON.parse(
+        JSON.stringify(
+          Object.fromEntries(
+            Object.entries(db.tables).map(([name, table]) => [
+              name,
+              table.rows,
+            ]),
+          ),
+        ),
+      );
+
+    /** One school's stock built through the API: every record an outsider might name. */
+    async function stock(
+      tenant: string,
+      who: {
+        desk: string;
+        assessor: string;
+        holder: string;
+        borrower: string;
+        borrowerUser: string;
+        currency: string;
+      },
+    ): Promise<Stock> {
+      const call = (user: string) => as(user, tenant);
+      const post = async (user: string, url: string, body: object) =>
+        ok(await call(user).post(url, body), 201);
+      const title = await post(who.desk, '/library/titles', {
+        intent_id: intent(),
+        title: 'Things Fall Apart',
+        category: 'fiction',
+      });
+      const copy = (identifier: string) =>
+        post(who.desk, '/library/copies', {
+          intent_id: intent(),
+          title_id: title.id,
+          copy_identifier: identifier,
+        });
+      const [free, loaned, held, spare] = [
+        await copy('F-1'),
+        await copy('L-1'),
+        await copy('H-1'),
+        await copy('S-1'),
+      ];
+      const loan = await post(who.desk, '/library/loans', {
+        ...lendBody(loaned.id, who.borrower),
+      });
+      const spareLoan = await post(who.desk, '/library/loans', {
+        ...lendBody(spare.id, who.borrower),
+      });
+      const reservation = await post(who.holder, '/library/reservations', {
+        intent_id: intent(),
+        target_kind: 'COPY',
+        target_id: held.id,
+        expires_at: '2026-05-06T08:00:00.000Z',
+      });
+      const licence = await post(who.desk, '/library/licences', {
+        intent_id: intent(),
+        title_id: title.id,
+        entitlement_ref: 'pub-1',
+        concurrency_limit: 2,
+        expires_at: '2026-12-31T00:00:00.000Z',
+      });
+      const loss = await post(who.desk, '/library/losses', {
+        intent_id: intent(),
+        copy_id: loaned.id,
+        loan_id: loan.id,
+        kind: 'LOST',
+        notes: 'Borrower reports it lost',
+      });
+      const freshLoss = await post(who.desk, '/library/losses', {
+        intent_id: intent(),
+        copy_id: spare.id,
+        loan_id: spareLoan.id,
+        kind: 'LOST',
+        notes: 'Borrower reports it lost',
+      });
+      const fine = await post(who.assessor, '/library/fines', {
+        intent_id: intent(),
+        source_kind: 'LOAN',
+        source_id: loan.id,
+        amount_minor: 3000,
+        currency: who.currency,
+        policy_version: '2026-T1',
+      });
+      await post(who.borrowerUser, `/library/fines/${fine.id}/appeal`, {
+        intent_id: intent(),
+        reasoning: 'I returned it on time',
+      });
+      return {
+        title: title.id,
+        freeCopy: free.id,
+        loanedCopy: loaned.id,
+        loan: loan.id,
+        heldCopy: held.id,
+        reservation: reservation.id,
+        licence: licence.id,
+        loss: loss.id,
+        freshLoss: freshLoss.id,
+        fine: fine.id,
+        borrower: who.borrower,
+      };
+    }
+
+    type Attempt = () => Promise<request.Response>;
+    const routes = (
+      ids: Stock,
+      outsider: { desk: string; head: string; school?: string },
+      learner: string,
+      currency: string,
+    ): Record<string, Attempt> => {
+      const desk = as(outsider.desk);
+      const head = as(outsider.head);
+      const named = outsider.school ? { organization_id: outsider.school } : {};
+      return {
+        'PATCH /library/titles/:id': () =>
+          desk.patch(`/library/titles/${ids.title}`, {
+            intent_id: intent(),
+            expected_version: 1,
+            title: 'Hijacked',
+          }),
+        'POST /library/copies': () =>
+          desk.post('/library/copies', {
+            intent_id: intent(),
+            title_id: ids.title,
+            copy_identifier: 'X-1',
+            ...named,
+          }),
+        'POST /library/copies/:id/retire': () =>
+          desk.post(`/library/copies/${ids.freeCopy}/retire`, {
+            intent_id: intent(),
+            expected_version: 1,
+            reason: 'worn out',
+          }),
+        'POST /library/loans': () =>
+          desk.post('/library/loans', lendBody(ids.freeCopy, ids.borrower)),
+        'POST /library/loans/:id/return': () =>
+          desk.post(`/library/loans/${ids.loan}/return`, {
+            intent_id: intent(),
+          }),
+        'POST /library/licences': () =>
+          desk.post('/library/licences', {
+            intent_id: intent(),
+            title_id: ids.title,
+            entitlement_ref: 'pub-2',
+            concurrency_limit: 1,
+            expires_at: '2026-12-31T00:00:00.000Z',
+            ...named,
+          }),
+        'PATCH /library/licences/:id': () =>
+          desk.patch(`/library/licences/${ids.licence}`, {
+            intent_id: intent(),
+            expected_version: 1,
+            concurrency_limit: 99,
+          }),
+        'POST /library/reservations (copy)': () =>
+          desk.post('/library/reservations', {
+            intent_id: intent(),
+            target_kind: 'COPY',
+            target_id: ids.freeCopy,
+            borrower_type: 'student',
+            borrower_id: ids.borrower,
+            expires_at: '2026-05-06T08:00:00.000Z',
+          }),
+        'POST /library/reservations (licence)': () =>
+          desk.post('/library/reservations', {
+            intent_id: intent(),
+            target_kind: 'LICENCE',
+            target_id: ids.licence,
+            borrower_type: 'student',
+            borrower_id: ids.borrower,
+            expires_at: '2026-05-06T08:00:00.000Z',
+          }),
+        'DELETE /library/reservations/:id': () =>
+          desk.delete(
+            `/library/reservations/${ids.reservation}?intent_id=${intent()}`,
+          ),
+        'POST /library/losses': () =>
+          desk.post('/library/losses', {
+            intent_id: intent(),
+            copy_id: ids.freeCopy,
+            kind: 'LOST',
+            notes: 'Reported missing',
+          }),
+        'POST /library/losses/:id/review': () =>
+          head.post(`/library/losses/${ids.freshLoss}/review`, {
+            intent_id: intent(),
+            expected_version: 1,
+            decision: 'CONFIRM',
+            notes: 'Confirmed at the desk',
+          }),
+        'POST /library/fines (loan)': () =>
+          desk.post('/library/fines', {
+            intent_id: intent(),
+            source_kind: 'LOAN',
+            source_id: ids.loan,
+            amount_minor: 1000,
+            currency,
+            policy_version: '2026-T1',
+          }),
+        'POST /library/fines (loss)': () =>
+          desk.post('/library/fines', {
+            intent_id: intent(),
+            source_kind: 'LOSS',
+            source_id: ids.loss,
+            amount_minor: 1000,
+            currency,
+            policy_version: '2026-T1',
+          }),
+        'POST /library/fines/:id/appeal': () =>
+          as(learner).post(`/library/fines/${ids.fine}/appeal`, {
+            intent_id: intent(),
+            reasoning: 'It was mine',
+          }),
+        'POST /library/fines/:id/appeal/decision': () =>
+          head.post(`/library/fines/${ids.fine}/appeal/decision`, {
+            intent_id: intent(),
+            decision: 'REVERSE',
+            reasoning: 'Reviewed the desk record',
+          }),
+      };
+    };
+
+    const refuseEverywhere = async (list: Record<string, Attempt>) => {
+      for (const [route, attempt] of Object.entries(list)) {
+        const before = snapshot();
+        const res = await attempt();
+        // The registered uniform answer, whatever the route, and no effect at all.
+        expect([route, res.status]).toEqual([route, 404]);
+        expect([route, snapshot()]).toEqual([route, before]);
+      }
+      expect(ledger.reverseObligation).not.toHaveBeenCalled();
+    };
+
+    it('a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route', async () => {
+      const own = await stock(TENANT, {
+        desk: LIBRARIAN,
+        assessor: DUAL,
+        holder: LEARNER_USER,
+        borrower: LEARNERS[0],
+        borrowerUser: LEARNER_USER,
+        currency: 'KES',
+      });
+      await refuseEverywhere(
+        routes(
+          own,
+          { desk: LIBRARIAN_S2, head: HEAD_S2 },
+          LEARNER_S2_USER,
+          'KES',
+        ),
+      );
+    });
+
+    it('a TENANT-WIDE desk and head of another tenant, and its borrower, get a 404 from every write route', async () => {
+      const foreign = await stock(TENANT_B, {
+        desk: LIBRARIAN_B,
+        assessor: ASSESSOR_B,
+        holder: LEARNER_B_USER,
+        borrower: LEARNER_B,
+        borrowerUser: LEARNER_B_USER,
+        currency: 'UGX',
+      });
+      // The tenant-wide caller names its OWN school when it files a new record.
+      await refuseEverywhere(
+        routes(
+          foreign,
+          { desk: LIBRARIAN_TW, head: HEAD_TW, school: S1 },
+          LEARNER_USER,
+          'UGX',
+        ),
+      );
+    });
   });
 });
 

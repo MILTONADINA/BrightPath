@@ -44,11 +44,34 @@ describe('Library D4 joined journey', () => {
   const TEACHER_USER = 'c4000000-0000-4000-8000-000000000001';
   const LEARNER = '51000000-0000-4000-8000-000000000001';
   const TEACHER = '52000000-0000-4000-8000-000000000001';
+  // A sibling school of the same tenant, tenant-wide callers (role rows with no
+  // school) and a second tenant with its own school, desk, head and borrower.
+  const S2 = 'a2000000-0000-4000-8000-000000000001';
+  const LIBRARIAN_S2 = 'c1000000-0000-4000-8000-000000000009';
+  const HEAD_S2 = 'c2000000-0000-4000-8000-000000000009';
+  const LEARNER_S2_USER = 'c3000000-0000-4000-8000-000000000009';
+  const LEARNER_S2 = '51000000-0000-4000-8000-000000000009';
+  const LIBRARIAN_TW = 'c1000000-0000-4000-8000-0000000000a1';
+  const HEAD_TW = 'c2000000-0000-4000-8000-0000000000a1';
+  const TENANT_B = 'b0000000-0000-4000-8000-000000000001';
+  const S_B = 'b1000000-0000-4000-8000-000000000001';
+  const LIBRARIAN_B = 'c1000000-0000-4000-8000-0000000000b1';
+  const HEAD_B = 'c2000000-0000-4000-8000-0000000000b1';
+  const LEARNER_B_USER = 'c3000000-0000-4000-8000-0000000000b1';
+  const LEARNER_B = '51000000-0000-4000-8000-0000000000b1';
   const librarian = { tenantId: TENANT, userId: LIBRARIAN };
   const dual = { tenantId: TENANT, userId: DUAL };
   const head = { tenantId: TENANT, userId: HEAD };
   const learner = { tenantId: TENANT, userId: LEARNER_USER };
   const teacher = { tenantId: TENANT, userId: TEACHER_USER };
+  const librarianS2 = { tenantId: TENANT, userId: LIBRARIAN_S2 };
+  const headS2 = { tenantId: TENANT, userId: HEAD_S2 };
+  const learnerS2 = { tenantId: TENANT, userId: LEARNER_S2_USER };
+  const librarianTW = { tenantId: TENANT, userId: LIBRARIAN_TW };
+  const headTW = { tenantId: TENANT, userId: HEAD_TW };
+  const librarianB = { tenantId: TENANT_B, userId: LIBRARIAN_B };
+  const headB = { tenantId: TENANT_B, userId: HEAD_B };
+  const learnerB = { tenantId: TENANT_B, userId: LEARNER_B_USER };
   const START = new Date('2026-05-04T08:00:00.000Z');
   const CLOCK = {
     now: START,
@@ -108,21 +131,40 @@ describe('Library D4 joined journey', () => {
   beforeEach(async () => {
     jest.useFakeTimers(CLOCK as any);
     counter = 0;
-    const role = (user_id: string, r: string) => ({
-      user_id,
-      tenant_id: TENANT,
-      organization_id: S1,
-      role: r,
-    });
+    const role = (
+      user_id: string,
+      r: string,
+      organization_id: string | null = S1,
+      tenant_id = TENANT,
+    ) => ({ user_id, tenant_id, organization_id, role: r });
     db = createFakeLibraryDb({
-      tenants: [{ id: TENANT, currency: 'KES', timezone: 'Africa/Nairobi' }],
-      organizations: [{ id: S1, tenant_id: TENANT, type: 'school' }],
+      tenants: [
+        { id: TENANT, currency: 'KES', timezone: 'Africa/Nairobi' },
+        { id: TENANT_B, currency: 'UGX', timezone: 'Africa/Kampala' },
+      ],
+      organizations: [
+        { id: S1, tenant_id: TENANT, type: 'school' },
+        { id: S2, tenant_id: TENANT, type: 'school' },
+        { id: S_B, tenant_id: TENANT_B, type: 'school' },
+      ],
       students: [
         {
           id: LEARNER,
           tenant_id: TENANT,
           organization_id: S1,
           profile_id: LEARNER_USER,
+        },
+        {
+          id: LEARNER_S2,
+          tenant_id: TENANT,
+          organization_id: S2,
+          profile_id: LEARNER_S2_USER,
+        },
+        {
+          id: LEARNER_B,
+          tenant_id: TENANT_B,
+          organization_id: S_B,
+          profile_id: LEARNER_B_USER,
         },
       ],
       staff: [
@@ -140,10 +182,24 @@ describe('Library D4 joined journey', () => {
         role(HEAD, 'principal'),
         role(LEARNER_USER, 'student'),
         role(TEACHER_USER, 'teacher'),
+        role(LIBRARIAN_S2, 'librarian', S2),
+        role(HEAD_S2, 'principal', S2),
+        role(LEARNER_S2_USER, 'student', S2),
+        role(LIBRARIAN_TW, 'librarian', null),
+        role(HEAD_TW, 'principal', null),
+        role(LIBRARIAN_B, 'librarian', S_B, TENANT_B),
+        role(HEAD_B, 'principal', S_B, TENANT_B),
+        role(LEARNER_B_USER, 'student', S_B, TENANT_B),
       ],
       library_fine_policy_versions: [
         policyRow(),
         policyRow({ policy_version: '2026-R', late_appeal_rule: 'REFUSE' }),
+        policyRow({
+          tenant_id: TENANT_B,
+          organization_id: S_B,
+          currency: 'UGX',
+          approved_by: HEAD_B,
+        }),
       ],
     });
     prisma = db.prisma as unknown as PrismaService;
@@ -755,6 +811,295 @@ describe('Library D4 joined journey', () => {
     );
     expect(again.id).toBe(filed.id);
     expect(rowsOf('library_fine_appeals')).toHaveLength(1);
+  });
+
+  // -------------------------------------------------------------------------
+  // Mutation-pinned isolation (BP-GLOBAL-AC-012). scripts/library-mutation-proof.mjs
+  // removes each school scope and tenant predicate below from the production
+  // helpers one at a time; every removal must fail one of these tests.
+  // -------------------------------------------------------------------------
+  describe('isolation: sibling school and foreign tenant', () => {
+    interface FineWorld {
+      loanId: string;
+      lossId: string;
+      freshLossId: string;
+      fineId: string;
+    }
+    const snapshot = () =>
+      JSON.parse(
+        JSON.stringify(
+          Object.fromEntries(
+            Object.entries(db.tables).map(([name, table]) => [
+              name,
+              table.rows,
+            ]),
+          ),
+        ),
+      );
+    let warn: jest.SpyInstance;
+    let own: FineWorld;
+    let foreign: FineWorld;
+
+    /** An open appeal on a fine assessed from a reviewed loss, plus a loss nobody has reviewed. */
+    async function world(
+      desk: { tenantId: string; userId: string },
+      reviewer: { tenantId: string; userId: string },
+      borrower: { tenantId: string; userId: string },
+      loanRow: { id: string; copy_id: string },
+      currency: string,
+      organizationId: string,
+    ): Promise<FineWorld> {
+      const record = (extra: Record<string, unknown>) =>
+        recordLibraryLoss(prisma, desk, {
+          intent_id: intent(),
+          kind: 'LOST',
+          notes: 'Borrower reports it lost',
+          ...extra,
+        } as any);
+      const reviewed = await record({
+        copy_id: loanRow.copy_id,
+        loan_id: loanRow.id,
+      });
+      await reviewLibraryLoss(prisma, reviewer, reviewed.id, {
+        intent_id: intent(),
+        expected_version: 1,
+        decision: 'CONFIRM',
+        notes: 'Confirmed at the desk',
+      } as any);
+      // A second copy on loan whose loss is still waiting for review.
+      const spare = await db.prisma.library_copies.create({
+        data: {
+          tenant_id: desk.tenantId,
+          organization_id: organizationId,
+          title_id: copy.title_id,
+          copy_identifier: `SPARE-${organizationId.slice(0, 2)}`,
+          custody_state: 'ON_LOAN',
+          version: 2,
+        },
+      });
+      const fresh = await record({ copy_id: spare.id });
+      const fine = await assessLibraryFine(prisma, ledger as any, desk, {
+        intent_id: intent(),
+        source_kind: 'LOSS',
+        source_id: reviewed.id,
+        amount_minor: 3000,
+        currency,
+        policy_version: '2026-T1',
+      } as any);
+      await fileLibraryFineAppeal(prisma, ledger as any, borrower, fine.id, {
+        intent_id: intent(),
+        reasoning: 'I returned it on time',
+      } as any);
+      return {
+        loanId: loanRow.id,
+        lossId: reviewed.id,
+        freshLossId: fresh.id,
+        fineId: fine.id,
+      };
+    }
+
+    beforeEach(async () => {
+      warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      // The school-one world uses the fixture's loan; the foreign tenant gets its own.
+      own = await world(dual, head, learner, loan, 'KES', S1);
+      const titleB = await db.prisma.library_titles.create({
+        data: {
+          tenant_id: TENANT_B,
+          organization_id: S_B,
+          title: 'Foreign',
+          category: 'fiction',
+        },
+      });
+      const copyB = await db.prisma.library_copies.create({
+        data: {
+          tenant_id: TENANT_B,
+          organization_id: S_B,
+          title_id: titleB.id,
+          copy_identifier: 'B-001',
+          custody_state: 'ON_LOAN',
+          version: 2,
+        },
+      });
+      const loanB = await db.prisma.library_loans.create({
+        data: {
+          tenant_id: TENANT_B,
+          organization_id: S_B,
+          copy_id: copyB.id,
+          borrower_type: 'student',
+          borrower_id: LEARNER_B,
+          due_on: new Date('2026-04-20'),
+          loaned_by: LIBRARIAN_B,
+          intent_id: intent(),
+        },
+      });
+      foreign = await world(librarianB, headB, learnerB, loanB, 'UGX', S_B);
+    });
+    afterEach(() => warn.mockRestore());
+
+    const denials = () =>
+      warn.mock.calls
+        .map(([line]) => {
+          try {
+            return JSON.parse(String(line));
+          } catch {
+            return null;
+          }
+        })
+        .filter((entry) => entry?.event === 'library.access.denied');
+
+    /**
+     * A request that resolved to nothing the caller may see names no school. A denial
+     * that does name one was reached only after the record had been found, i.e. an
+     * earlier scope check let it through. (The borrower-standing resolver names the
+     * fine's school by design: it runs after the fine was read.)
+     */
+    const expectUnnamedSchools = () => {
+      for (const entry of denials()) {
+        if (entry.operation === 'library.borrower.resolve') continue;
+        expect([entry.operation, entry.school]).toEqual([
+          entry.operation,
+          null,
+        ]);
+      }
+    };
+
+    const attacks = (
+      who: { desk: any; head: any; borrower: any },
+      ids: FineWorld,
+      currency: string,
+    ): Record<string, [() => Promise<unknown>, string]> => ({
+      'assess a fine on a loan': [
+        () =>
+          assessLibraryFine(prisma, ledger as any, who.desk, {
+            intent_id: intent(),
+            source_kind: 'LOAN',
+            source_id: ids.loanId,
+            amount_minor: 1000,
+            currency,
+            policy_version: '2026-T1',
+          } as any),
+        'library.fine.assess',
+      ],
+      'assess a fine on a reviewed loss': [
+        () =>
+          assessLibraryFine(prisma, ledger as any, who.desk, {
+            intent_id: intent(),
+            source_kind: 'LOSS',
+            source_id: ids.lossId,
+            amount_minor: 1000,
+            currency,
+            policy_version: '2026-T1',
+          } as any),
+        'library.fine.assess',
+      ],
+      'review a loss': [
+        () =>
+          reviewLibraryLoss(prisma, who.head, ids.freshLossId, {
+            intent_id: intent(),
+            expected_version: 1,
+            decision: 'CONFIRM',
+            notes: 'Confirmed at the desk',
+          } as any),
+        'library.loss.review',
+      ],
+      'decide an appeal': [
+        () =>
+          decideLibraryFineAppeal(prisma, ledger as any, who.head, ids.fineId, {
+            intent_id: intent(),
+            decision: 'REVERSE',
+            reasoning: 'Reviewed the desk record',
+          } as any),
+        'library.appeal.decide',
+      ],
+    });
+
+    const refuseAll = async (
+      list: Record<string, [() => Promise<unknown>, string]>,
+    ) => {
+      const calls = ledger.postObligation.mock.calls.length;
+      for (const [name, [attempt]] of Object.entries(list)) {
+        const before = snapshot();
+        const refused = await refusal(attempt());
+        expect([name, refused?.constructor?.name]).toEqual([
+          name,
+          'NotFoundException',
+        ]);
+        expect([name, snapshot()]).toEqual([name, before]);
+      }
+      // The money side was never reached.
+      expect(ledger.postObligation.mock.calls).toHaveLength(calls);
+      expect(ledger.reverseObligation).not.toHaveBeenCalled();
+    };
+
+    it('a desk, head and borrower of ANOTHER SCHOOL of the same tenant are refused every fine operation', async () => {
+      const outsider = {
+        desk: librarianS2,
+        head: headS2,
+        borrower: learnerS2,
+      };
+      await refuseAll({
+        ...attacks(outsider, own, 'KES'),
+        'file an appeal on a fine': [
+          () =>
+            fileLibraryFineAppeal(
+              prisma,
+              ledger as any,
+              learnerS2,
+              own.fineId,
+              {
+                intent_id: intent(),
+                reasoning: 'It was mine',
+              } as any,
+            ),
+          'library.appeal.file',
+        ],
+      });
+      expectUnnamedSchools();
+      const reasons = denials().map((d) => [d.operation, d.reason]);
+      expect(reasons).toEqual([
+        ['library.fine.assess', 'SCOPE_MISS'],
+        ['library.fine.assess', 'SCOPE_MISS'],
+        ['library.loss.review', 'SCOPE_MISS'],
+        ['library.appeal.decide', 'SCOPE_MISS'],
+        // The borrower's standing, not the record's existence, is what they lack: the
+        // caller holds no role in the fine's school at all.
+        ['library.borrower.resolve', 'CAPABILITY_MISS'],
+        ['library.appeal.file', 'STANDING_MISS'],
+      ]);
+    });
+
+    it('a TENANT-WIDE desk and head of another tenant, and its borrower, are refused every fine operation', async () => {
+      const outsider = { desk: librarianTW, head: headTW, borrower: learner };
+      await refuseAll({
+        ...attacks(outsider, foreign, 'UGX'),
+        'file an appeal on a fine': [
+          () =>
+            fileLibraryFineAppeal(
+              prisma,
+              ledger as any,
+              learner,
+              foreign.fineId,
+              {
+                intent_id: intent(),
+                reasoning: 'It was mine',
+              } as any,
+            ),
+          'library.appeal.file',
+        ],
+      });
+      expectUnnamedSchools();
+      const reasons = denials().map((d) => [d.operation, d.reason]);
+      expect(reasons).toEqual([
+        ['library.fine.assess', 'SCOPE_MISS'],
+        ['library.fine.assess', 'SCOPE_MISS'],
+        ['library.loss.review', 'SCOPE_MISS'],
+        ['library.appeal.decide', 'SCOPE_MISS'],
+        // A fine of another tenant is not found at all, before any standing is judged.
+        ['library.appeal.file', 'SCOPE_MISS'],
+      ]);
+    });
   });
 
   // -------------------------------------------------------------------------

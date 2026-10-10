@@ -9,11 +9,16 @@ import {
   ConflictException,
   ForbiddenException,
   GoneException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { LIBRARY_FINE_LEDGER } from './library-fine-transitions.helper';
-import { createFakeLibraryDb } from '../../test/support/library-fake-db';
+import { casCopyTransition } from './library.helper';
+import {
+  FAKE_HOOKS,
+  createFakeLibraryDb,
+} from '../../test/support/library-fake-db';
 
 // PENDING-MIGRATION-COVERAGE: library_titles @ 20261009002300_bpa_library.sql
 // PENDING-MIGRATION-COVERAGE: library_copies @ 20261009002300_bpa_library.sql
@@ -1274,11 +1279,30 @@ describe('Library D4 joined journey', () => {
   const LEARNER2 = '51000000-0000-4000-8000-000000000002';
   const LEARNER_S2 = '51000000-0000-4000-8000-000000000009';
   const TEACHER = '52000000-0000-4000-8000-000000000001';
+  // A second school of the same tenant, a tenant-wide caller (role rows with no
+  // school), a second learner with an account, and a second TENANT with its own school.
+  const HEAD_S2 = 'c2000000-0000-4000-8000-000000000009';
+  const LIBRARIAN_TW = 'c1000000-0000-4000-8000-0000000000a1';
+  const HEAD_TW = 'c2000000-0000-4000-8000-0000000000a1';
+  const LEARNER3_USER = 'c3000000-0000-4000-8000-000000000003';
+  const LEARNER3 = '51000000-0000-4000-8000-000000000003';
+  const TENANT_B = 'b0000000-0000-4000-8000-000000000001';
+  const S_B = 'b1000000-0000-4000-8000-000000000001';
+  const LIBRARIAN_B = 'c1000000-0000-4000-8000-0000000000b1';
+  const HEAD_B = 'c2000000-0000-4000-8000-0000000000b1';
+  const LEARNER_B_USER = 'c3000000-0000-4000-8000-0000000000b1';
+  const LEARNER_B = '51000000-0000-4000-8000-0000000000b1';
   const librarian = { tenantId: TENANT, userId: LIBRARIAN };
   const librarianS2 = { tenantId: TENANT, userId: LIBRARIAN_S2 };
   const head = { tenantId: TENANT, userId: HEAD };
+  const headS2 = { tenantId: TENANT, userId: HEAD_S2 };
   const learner = { tenantId: TENANT, userId: LEARNER_USER };
+  const learner3 = { tenantId: TENANT, userId: LEARNER3_USER };
   const teacher = { tenantId: TENANT, userId: TEACHER_USER };
+  const librarianTW = { tenantId: TENANT, userId: LIBRARIAN_TW };
+  const headTW = { tenantId: TENANT, userId: HEAD_TW };
+  const librarianB = { tenantId: TENANT_B, userId: LIBRARIAN_B };
+  const learnerB = { tenantId: TENANT_B, userId: LEARNER_B_USER };
   const START = new Date('2026-05-04T08:00:00.000Z');
   // Only the clock is faked; promises, timers and nextTick stay real.
   const CLOCK = {
@@ -1321,17 +1345,21 @@ describe('Library D4 joined journey', () => {
   beforeEach(async () => {
     jest.useFakeTimers(CLOCK as any);
     counter = 0;
-    const role = (user_id: string, organization_id: string, r: string) => ({
-      user_id,
-      tenant_id: TENANT,
-      organization_id,
-      role: r,
-    });
+    const role = (
+      user_id: string,
+      organization_id: string | null,
+      r: string,
+      tenant_id = TENANT,
+    ) => ({ user_id, tenant_id, organization_id, role: r });
     db = createFakeLibraryDb({
-      tenants: [{ id: TENANT, currency: 'KES', timezone: 'Africa/Nairobi' }],
+      tenants: [
+        { id: TENANT, currency: 'KES', timezone: 'Africa/Nairobi' },
+        { id: TENANT_B, currency: 'UGX', timezone: 'Africa/Kampala' },
+      ],
       organizations: [
         { id: S1, tenant_id: TENANT, type: 'school' },
         { id: S2, tenant_id: TENANT, type: 'school' },
+        { id: S_B, tenant_id: TENANT_B, type: 'school' },
       ],
       students: [
         {
@@ -1347,10 +1375,22 @@ describe('Library D4 joined journey', () => {
           profile_id: null,
         },
         {
+          id: LEARNER3,
+          tenant_id: TENANT,
+          organization_id: S1,
+          profile_id: LEARNER3_USER,
+        },
+        {
           id: LEARNER_S2,
           tenant_id: TENANT,
           organization_id: S2,
           profile_id: null,
+        },
+        {
+          id: LEARNER_B,
+          tenant_id: TENANT_B,
+          organization_id: S_B,
+          profile_id: LEARNER_B_USER,
         },
       ],
       staff: [
@@ -1365,8 +1405,16 @@ describe('Library D4 joined journey', () => {
         role(LIBRARIAN, S1, 'librarian'),
         role(LIBRARIAN_S2, S2, 'librarian'),
         role(HEAD, S1, 'principal'),
+        role(HEAD_S2, S2, 'principal'),
         role(LEARNER_USER, S1, 'student'),
+        role(LEARNER3_USER, S1, 'student'),
         role(TEACHER_USER, S1, 'teacher'),
+        // Tenant-wide callers: role rows with no school (ADR-006 decision 5).
+        role(LIBRARIAN_TW, null, 'librarian'),
+        role(HEAD_TW, null, 'principal'),
+        role(LIBRARIAN_B, S_B, 'librarian', TENANT_B),
+        role(HEAD_B, S_B, 'principal', TENANT_B),
+        role(LEARNER_B_USER, S_B, 'student', TENANT_B),
       ],
     });
     ledger = makeLedger();
@@ -1383,7 +1431,10 @@ describe('Library D4 joined journey', () => {
     service = moduleRef.get(LibraryService);
   });
 
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => {
+    FAKE_HOOKS.yieldOps = false;
+    jest.useRealTimers();
+  });
 
   const newTitle = (
     overrides: Record<string, unknown> = {},
@@ -2673,6 +2724,722 @@ describe('Library D4 joined journey', () => {
         concurrency_limit: 2,
       });
       expect(rowsOf('library_copies')).toHaveLength(1);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Mutation-pinned isolation, ownership, audit and guard checks
+  // (BP-GLOBAL-AC-012: a controlling check must fail a test when it is removed).
+  // scripts/library-mutation-proof.mjs removes each of them in turn from the
+  // production helpers and records the kills in library-mutation-receipts.json.
+  // -------------------------------------------------------------------------
+  /** Every table, so a refused attempt is proved to have written NOTHING. */
+  const snapshot = () =>
+    JSON.parse(
+      JSON.stringify(
+        Object.fromEntries(
+          Object.entries(db.tables).map(([name, table]) => [name, table.rows]),
+        ),
+      ),
+    );
+
+  interface Stock {
+    titleId: string;
+    freeCopyId: string;
+    loanedCopyId: string;
+    loanId: string;
+    heldCopyId: string;
+    reservationId: string;
+    licenceId: string;
+    lossId: string;
+    borrowerId: string;
+  }
+  /** One school's stock: a free copy, a loaned copy, a held copy, a licence and an unreviewed loss. */
+  async function stock(
+    desk: { tenantId: string; userId: string },
+    borrowerId: string,
+    holder: { tenantId: string; userId: string },
+  ): Promise<Stock> {
+    const title = await service.createTitle(desk, {
+      intent_id: intent(),
+      title: 'Things Fall Apart',
+      category: 'fiction',
+    } as any);
+    const copy = (identifier: string) =>
+      service.registerCopy(desk, {
+        intent_id: intent(),
+        title_id: title.id,
+        copy_identifier: identifier,
+      } as any);
+    const free = await copy('F-1');
+    const loaned = await copy('L-1');
+    const held = await copy('H-1');
+    const loan = await service.commitLoan(desk, {
+      intent_id: intent(),
+      copy_id: loaned.id,
+      borrower_type: 'student',
+      borrower_id: borrowerId,
+      due_on: '2026-05-18',
+    } as any);
+    const reservation = await service.reserve(holder, {
+      intent_id: intent(),
+      target_kind: 'COPY',
+      target_id: held.id,
+      expires_at: '2026-05-06T08:00:00.000Z',
+    } as any);
+    const licence = await service.registerLicence(desk, licenceFor(title.id));
+    const loss = await service.recordLoss(desk, {
+      intent_id: intent(),
+      copy_id: loaned.id,
+      loan_id: loan.id,
+      kind: 'LOST',
+      notes: 'Borrower reports it lost',
+    } as any);
+    return {
+      titleId: title.id,
+      freeCopyId: free.id,
+      loanedCopyId: loaned.id,
+      loanId: loan.id,
+      heldCopyId: held.id,
+      reservationId: reservation.id,
+      licenceId: licence.id,
+      lossId: loss.id,
+      borrowerId,
+    };
+  }
+
+  /** What an outsider attempts against one school's records, by operation. */
+  const attacks = (
+    who: { desk: any; head: any; school?: string },
+    ids: Stock,
+  ): Record<string, () => Promise<unknown>> => ({
+    'lend a copy': () =>
+      service.commitLoan(who.desk, {
+        intent_id: intent(),
+        copy_id: ids.freeCopyId,
+        borrower_type: 'student',
+        borrower_id: ids.borrowerId,
+        due_on: '2026-05-18',
+      } as any),
+    'record a return': () =>
+      service.recordReturn(who.desk, ids.loanId, {
+        intent_id: intent(),
+      } as any),
+    'retire a copy': () =>
+      service.retireCopy(who.desk, ids.freeCopyId, {
+        intent_id: intent(),
+        expected_version: 1,
+        reason: 'worn out',
+      } as any),
+    'report a loss': () =>
+      service.recordLoss(who.desk, {
+        intent_id: intent(),
+        copy_id: ids.freeCopyId,
+        kind: 'LOST',
+        notes: 'Reported missing',
+      } as any),
+    'review a loss': () =>
+      service.reviewLoss(who.head, ids.lossId, {
+        intent_id: intent(),
+        expected_version: 1,
+        decision: 'CONFIRM',
+        notes: 'Confirmed at the desk',
+      } as any),
+    'reserve a copy': () =>
+      service.reserve(who.desk, {
+        intent_id: intent(),
+        target_kind: 'COPY',
+        target_id: ids.freeCopyId,
+        borrower_type: 'student',
+        borrower_id: ids.borrowerId,
+        expires_at: '2026-05-06T08:00:00.000Z',
+      } as any),
+    'reserve a licence seat': () =>
+      service.reserve(who.desk, {
+        intent_id: intent(),
+        target_kind: 'LICENCE',
+        target_id: ids.licenceId,
+        borrower_type: 'student',
+        borrower_id: ids.borrowerId,
+        expires_at: '2026-05-06T08:00:00.000Z',
+      } as any),
+    'cancel a reservation': () =>
+      service.cancelReservation(who.desk, ids.reservationId, intent()),
+    'register a copy under a title': () =>
+      service.registerCopy(who.desk, {
+        intent_id: intent(),
+        title_id: ids.titleId,
+        copy_identifier: 'X-1',
+        // A tenant-wide caller of a multi-school tenant must name the school it files under.
+        ...(who.school ? { organization_id: who.school } : {}),
+      } as any),
+    'revise a title': () =>
+      service.reviseTitle(who.desk, ids.titleId, {
+        intent_id: intent(),
+        expected_version: 1,
+        title: 'Hijacked',
+      } as any),
+    'register a licence under a title': () =>
+      service.registerLicence(
+        who.desk,
+        licenceFor(
+          ids.titleId,
+          who.school ? { organization_id: who.school } : {},
+        ),
+      ),
+    'change a licence': () =>
+      service.changeLicence(who.desk, ids.licenceId, {
+        intent_id: intent(),
+        expected_version: 1,
+        concurrency_limit: 99,
+      } as any),
+  });
+
+  describe('isolation: sibling school and foreign tenant', () => {
+    let own: Stock;
+    let foreign: Stock;
+    let warn: jest.SpyInstance;
+    beforeEach(async () => {
+      warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      own = await stock(librarian, LEARNER, learner);
+      foreign = await stock(librarianB, LEARNER_B, learnerB);
+    });
+    afterEach(() => warn.mockRestore());
+
+    const denials = () =>
+      warn.mock.calls
+        .map(([line]) => {
+          try {
+            return JSON.parse(String(line));
+          } catch {
+            return null;
+          }
+        })
+        .filter((entry) => entry?.event === 'library.access.denied');
+
+    it("a librarian of ANOTHER SCHOOL of the same tenant is refused every operation on this school's records", async () => {
+      const outsider = { desk: librarianS2, head: headS2 };
+      for (const [name, attempt] of Object.entries(attacks(outsider, own))) {
+        const before = snapshot();
+        const refused = await refusalOf(attempt());
+        expect([name, refused?.constructor?.name]).toEqual([
+          name,
+          'NotFoundException',
+        ]);
+        // Not one row changed: no record, no intent, no audit fact, no transition.
+        expect([name, snapshot()]).toEqual([name, before]);
+      }
+      // Every refusal was counted, with a uniform reason and no request identifier.
+      expect(denials()).toHaveLength(
+        Object.keys(attacks(outsider, own)).length,
+      );
+      for (const entry of denials()) {
+        // The request resolved to nothing the caller may see, so no school is named:
+        // a denial that names one was reached only after the record was found.
+        expect(entry).toMatchObject({
+          reason: 'SCOPE_MISS',
+          tenant: TENANT,
+          school: null,
+        });
+        // Only opaque scope ids are logged: nothing the caller asked for.
+        for (const requested of Object.values(own)) {
+          expect(JSON.stringify(entry)).not.toContain(requested);
+        }
+      }
+    });
+
+    it("a TENANT-WIDE caller of another tenant is refused every operation on this tenant's records", async () => {
+      const outsider = { desk: librarianTW, head: headTW, school: S1 };
+      for (const [name, attempt] of Object.entries(
+        attacks(outsider, foreign),
+      )) {
+        const before = snapshot();
+        const refused = await refusalOf(attempt());
+        expect([name, refused?.constructor?.name]).toEqual([
+          name,
+          'NotFoundException',
+        ]);
+        expect([name, snapshot()]).toEqual([name, before]);
+      }
+      expect(denials()).toHaveLength(
+        Object.keys(attacks(outsider, foreign)).length,
+      );
+      for (const entry of denials()) {
+        expect(entry).toMatchObject({
+          reason: 'SCOPE_MISS',
+          tenant: TENANT,
+          school: null,
+        });
+        for (const requested of Object.values(foreign)) {
+          expect(JSON.stringify(entry)).not.toContain(requested);
+        }
+      }
+    });
+
+    it('a replay never returns a row of another tenant, even one filed under the same school', async () => {
+      // A finished request is replayed from its intent row. Were that row to point at
+      // another tenant's record (a forged or corrupted intent), the replay answers
+      // not-found; it never reads the foreign row, whatever school it names.
+      const intents = db.tables.library_intents.rows;
+      const repoint = (intentId: string, resultRef: string) => {
+        const row = intents.find((r) => r.intent_id === intentId);
+        (row as any).result_ref = resultRef;
+      };
+      const title = {
+        intent_id: intent(),
+        title: 'Replayed',
+        category: 'fiction',
+      };
+      const made = await service.createTitle(librarian, title as any);
+      const foreignTitle = await db.prisma.library_titles.create({
+        data: {
+          tenant_id: TENANT_B,
+          organization_id: S1,
+          title: 'Foreign',
+          category: 'fiction',
+        },
+      });
+      repoint(title.intent_id, foreignTitle.id);
+      await expect(
+        service.createTitle(librarian, title as any),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      repoint(title.intent_id, made.id);
+      await expect(
+        service.createTitle(librarian, title as any),
+      ).resolves.toMatchObject({ id: made.id });
+
+      const registration = {
+        intent_id: intent(),
+        title_id: made.id,
+        copy_identifier: 'C-001',
+      };
+      const registered = await service.registerCopy(
+        librarian,
+        registration as any,
+      );
+      const foreignCopy = await db.prisma.library_copies.create({
+        data: {
+          tenant_id: TENANT_B,
+          organization_id: S1,
+          title_id: foreignTitle.id,
+          copy_identifier: 'B-001',
+        },
+      });
+      repoint(registration.intent_id, foreignCopy.id);
+      await expect(
+        service.registerCopy(librarian, registration as any),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      repoint(registration.intent_id, registered.id);
+      await expect(
+        service.registerCopy(librarian, registration as any),
+      ).resolves.toMatchObject({ id: registered.id });
+    });
+
+    it('reads never cross a school or a tenant', async () => {
+      // A school with no records sees none; a tenant-wide caller sees its own tenant only.
+      expect((await service.listTitles(librarianS2, {} as any)).data).toEqual(
+        [],
+      );
+      const wide = (await service.listTitles(librarianTW, {} as any)).data;
+      expect(wide.map((t: any) => t.id)).toEqual([own.titleId]);
+      const holds = (id: string, user: string) =>
+        service
+          .findReservations(id, user, {} as any)
+          .then((page: any) => page.data.map((r: any) => r.id));
+      expect(await holds(TENANT, LIBRARIAN_S2)).toEqual([]);
+      expect(await holds(TENANT, LIBRARIAN_TW)).toEqual([own.reservationId]);
+      expect(await holds(TENANT_B, LIBRARIAN_B)).toEqual([
+        foreign.reservationId,
+      ]);
+    });
+  });
+
+  describe('casCopyTransition is bound to tenant, school, version and state', () => {
+    it('moves a copy only for the exact tenant, school, version and state', async () => {
+      const title = await newTitle();
+      const copy = await newCopy(title.id, 'C-001');
+      const row = copyRow(copy.id);
+      const ctxFor = (tenantId: string, organizationId: string) => ({
+        actor: { tenantId, userId: LIBRARIAN },
+        organizationId,
+        intentId: intent(),
+      });
+      const attempt = (
+        ctx: ReturnType<typeof ctxFor>,
+        patch: Record<string, unknown> = {},
+        from: string[] = ['AVAILABLE'],
+      ) =>
+        casCopyTransition(db.prisma as any, ctx, {
+          copy: { ...row, ...patch },
+          event: 'LOAN',
+          from: from as any,
+          to: 'ON_LOAN',
+        });
+      const before = snapshot();
+      // Another tenant that happens to name this copy's id and school.
+      expect(await attempt(ctxFor(TENANT_B, S1))).toBe(false);
+      // Another school of the right tenant.
+      expect(await attempt(ctxFor(TENANT, S2))).toBe(false);
+      // A stale version: the copy moved since the caller read it.
+      expect(await attempt(ctxFor(TENANT, S1), { version: 2 })).toBe(false);
+      // A state the copy is not in.
+      expect(await attempt(ctxFor(TENANT, S1), {}, ['ON_LOAN'])).toBe(false);
+      expect(snapshot()).toEqual(before);
+      // The exact tenant, school, version and state moves it, exactly once.
+      expect(await attempt(ctxFor(TENANT, S1))).toBe(true);
+      expect(copyRow(copy.id)).toMatchObject({
+        custody_state: 'ON_LOAN',
+        version: 2,
+      });
+      expect(moves(copy.id).map((m) => m.event)).toEqual(['REGISTER', 'LOAN']);
+      expect(await attempt(ctxFor(TENANT, S1))).toBe(false);
+    });
+  });
+
+  describe('a hold belongs to its holder', () => {
+    it('another borrower or a teacher cannot cancel it; the holder and the desk can', async () => {
+      const warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      const title = await newTitle();
+      const copy = await newCopy(title.id, 'C-001');
+      const other = await newCopy(title.id, 'C-002');
+      const mine = await hold(learner, 'COPY', copy.id);
+      const before = snapshot();
+      for (const stranger of [learner3, teacher]) {
+        const refused = await refusalOf(
+          service.cancelReservation(stranger, mine.id, intent()),
+        );
+        expect(refused).toBeInstanceOf(NotFoundException);
+      }
+      // The refusals changed nothing and were counted as a standing miss.
+      expect(snapshot()).toEqual(before);
+      const standing = warn.mock.calls
+        .map(([line]) => JSON.parse(String(line)))
+        .filter((entry) => entry.reason === 'STANDING_MISS');
+      expect(standing).toHaveLength(2);
+      expect(standing[0]).toMatchObject({
+        event: 'library.access.denied',
+        operation: 'library.reservation.cancel',
+      });
+      expect(copyRow(copy.id).custody_state).toBe('RESERVED');
+      // The holder cancels their own hold ...
+      await expect(
+        service.cancelReservation(learner, mine.id, intent()),
+      ).resolves.toMatchObject({ id: mine.id, status: 'cancelled' });
+      expect(copyRow(copy.id).custody_state).toBe('AVAILABLE');
+      // ... and a desk role cancels a hold for someone else.
+      const theirs = await hold(learner3, 'COPY', other.id);
+      await expect(
+        service.cancelReservation(librarian, theirs.id, intent()),
+      ).resolves.toMatchObject({ id: theirs.id, status: 'cancelled' });
+      warn.mockRestore();
+    });
+  });
+
+  describe('every effect appends one audit fact', () => {
+    const auditOf = (resourceId: string, action: string) =>
+      rowsOf('audit_logs').filter(
+        (r) => r.resource_id === resourceId && r.action === action,
+      );
+    const expectOneFact = (
+      resourceId: string,
+      action: string,
+      resourceType: string,
+      actor: { userId: string },
+      intentId: string,
+      extra: Record<string, unknown> = {},
+    ) => {
+      const facts = auditOf(resourceId, action).filter(
+        (r) => r.changes?.intent_id === intentId,
+      );
+      expect([action, facts.length]).toEqual([action, 1]);
+      expect(facts[0]).toMatchObject({
+        tenant_id: TENANT,
+        user_id: actor.userId,
+        resource_type: resourceType,
+        status: 'success',
+        changes: expect.objectContaining({ organization_id: S1, ...extra }),
+      });
+    };
+
+    it('records who did what, where, under which intent, once per effect and not on a refusal', async () => {
+      const id = Object.fromEntries(
+        [
+          'title',
+          'revise',
+          'copy',
+          'licence',
+          'change',
+          'hold',
+          'cancel',
+          'loan',
+          'loss',
+          'confirm',
+          'return',
+          'retire',
+          'correct',
+        ].map((name) => [name, intent()]),
+      ) as Record<string, string>;
+      const title = await service.createTitle(librarian, {
+        intent_id: id.title,
+        title: 'Things Fall Apart',
+        category: 'fiction',
+      } as any);
+      expectOneFact(
+        title.id,
+        'library.title.revised',
+        'library_title',
+        librarian,
+        id.title,
+        { change: 'created' },
+      );
+      await service.reviseTitle(librarian, title.id, {
+        intent_id: id.revise,
+        expected_version: 1,
+        title: 'Things Fall Apart (2nd ed.)',
+      } as any);
+      expectOneFact(
+        title.id,
+        'library.title.revised',
+        'library_title',
+        librarian,
+        id.revise,
+        { change: 'revised' },
+      );
+      const copy = await service.registerCopy(librarian, {
+        intent_id: id.copy,
+        title_id: title.id,
+        copy_identifier: 'C-001',
+      } as any);
+      expectOneFact(
+        copy.id,
+        'library.copy.registered',
+        'library_copy',
+        librarian,
+        id.copy,
+      );
+      const licence = await service.registerLicence(
+        librarian,
+        licenceFor(title.id, { intent_id: id.licence }),
+      );
+      expectOneFact(
+        licence.id,
+        'library.licence.registered',
+        'library_licence',
+        librarian,
+        id.licence,
+      );
+      await service.changeLicence(librarian, licence.id, {
+        intent_id: id.change,
+        expected_version: 1,
+        concurrency_limit: 3,
+      } as any);
+      expectOneFact(
+        licence.id,
+        'library.licence.changed',
+        'library_licence',
+        librarian,
+        id.change,
+      );
+      const reservation = await service.reserve(learner, {
+        intent_id: id.hold,
+        target_kind: 'COPY',
+        target_id: copy.id,
+        expires_at: '2026-05-06T08:00:00.000Z',
+      } as any);
+      expectOneFact(
+        reservation.id,
+        'library.reservation.created',
+        'library_reservation',
+        learner,
+        id.hold,
+        { target_kind: 'COPY' },
+      );
+      await service.cancelReservation(learner, reservation.id, id.cancel);
+      expectOneFact(
+        reservation.id,
+        'library.reservation.cancelled',
+        'library_reservation',
+        learner,
+        id.cancel,
+      );
+      const loan = await service.commitLoan(librarian, {
+        intent_id: id.loan,
+        copy_id: copy.id,
+        borrower_type: 'student',
+        borrower_id: LEARNER,
+        due_on: '2026-05-18',
+      } as any);
+      expectOneFact(
+        loan.id,
+        'library.loan.committed',
+        'library_loan',
+        librarian,
+        id.loan,
+      );
+      const loss = await service.recordLoss(librarian, {
+        intent_id: id.loss,
+        copy_id: copy.id,
+        loan_id: loan.id,
+        kind: 'LOST',
+        notes: 'Borrower reports it lost',
+      } as any);
+      expectOneFact(
+        loss.id,
+        'library.loss.recorded',
+        'library_loss',
+        librarian,
+        id.loss,
+      );
+      await service.reviewLoss(head, loss.id, {
+        intent_id: id.confirm,
+        expected_version: 1,
+        decision: 'CONFIRM',
+        notes: 'Confirmed at the desk',
+      } as any);
+      expectOneFact(
+        loss.id,
+        'library.loss.reviewed',
+        'library_loss',
+        head,
+        id.confirm,
+      );
+      await service.reviewLoss(head, loss.id, {
+        intent_id: id.correct,
+        expected_version: 2,
+        decision: 'CORRECT',
+        corrected_kind: 'DAMAGED',
+        notes: 'It was damaged, not lost',
+      } as any);
+      expectOneFact(
+        loss.id,
+        'library.loss.corrected',
+        'library_loss',
+        head,
+        id.correct,
+      );
+      await service.recordReturn(librarian, loan.id, {
+        intent_id: id.return,
+      } as any);
+      expectOneFact(
+        loan.id,
+        'library.return.recorded',
+        'library_loan',
+        librarian,
+        id.return,
+      );
+      await service.retireCopy(librarian, copy.id, {
+        intent_id: id.retire,
+        expected_version: rowsOf('library_copies')[0].version,
+        reason: 'worn out',
+      } as any);
+      expectOneFact(
+        copy.id,
+        'library.copy.retired',
+        'library_copy',
+        librarian,
+        id.retire,
+      );
+
+      // A replay of a finished request and a refused request add no second fact.
+      const facts = rowsOf('audit_logs').length;
+      await service.recordReturn(librarian, loan.id, {
+        intent_id: id.return,
+      } as any);
+      await refusalOf(
+        service.retireCopy(librarian, copy.id, {
+          intent_id: intent(),
+          expected_version: 1,
+          reason: 'again',
+        } as any),
+      );
+      expect(rowsOf('audit_logs')).toHaveLength(facts);
+    });
+
+    it('the expiry sweep records each lapsed hold as the system, once', async () => {
+      const title = await newTitle();
+      const copy = await newCopy(title.id, 'C-001');
+      const reservation = await hold(learner, 'COPY', copy.id);
+      jest.setSystemTime(new Date('2026-05-07T09:00:00.000Z'));
+      await expect(service.expireReservations()).resolves.toBe(1);
+      const facts = auditOf(reservation.id, 'library.reservation.expired');
+      expect(facts).toHaveLength(1);
+      expect(facts[0]).toMatchObject({
+        tenant_id: TENANT,
+        user_id: null,
+        resource_type: 'library_reservation',
+      });
+      await service.expireReservations();
+      expect(
+        auditOf(reservation.id, 'library.reservation.expired'),
+      ).toHaveLength(1);
+    });
+  });
+
+  describe('a return is recorded once', () => {
+    it('two terminals scanning the same loan at once record one return and answer both', async () => {
+      const log = jest
+        .spyOn(Logger.prototype, 'log')
+        .mockImplementation(() => undefined);
+      const title = await newTitle();
+      const rounds = 20;
+      for (let round = 0; round < rounds; round += 1) {
+        const copy = await newCopy(title.id, `R-${round}`);
+        const loan = await lend(copy.id);
+        FAKE_HOOKS.yieldOps = true;
+        const settled = await Promise.allSettled(
+          [1, 2].map(() =>
+            service.recordReturn(librarian, loan.id, {
+              intent_id: intent(),
+            } as any),
+          ),
+        );
+        FAKE_HOOKS.yieldOps = false;
+        // Both scans are answered with the same returned loan ...
+        expect(settled.map((r) => r.status)).toEqual([
+          'fulfilled',
+          'fulfilled',
+        ]);
+        const [first, second] = settled.map(
+          (r) => (r as PromiseFulfilledResult<any>).value,
+        );
+        expect(first).toMatchObject({ id: loan.id });
+        expect(second.returned_at).toBe(first.returned_at);
+        // ... but exactly one return was recorded, released the copy and was audited.
+        expect(
+          rowsOf('audit_logs').filter(
+            (r) =>
+              r.resource_id === loan.id &&
+              r.action === 'library.return.recorded',
+          ),
+        ).toHaveLength(1);
+        expect(moves(copy.id).filter((m) => m.event === 'RETURN')).toHaveLength(
+          1,
+        );
+        expect(copyRow(copy.id)).toMatchObject({
+          custody_state: 'AVAILABLE',
+          version: 3,
+        });
+      }
+      const signals = log.mock.calls
+        .map(([line]) => {
+          try {
+            return JSON.parse(String(line)).signal;
+          } catch {
+            return undefined;
+          }
+        })
+        .filter(Boolean);
+      expect(
+        signals.filter((s) => s === 'library.return.recorded'),
+      ).toHaveLength(rounds);
+      expect(
+        signals.filter((s) => s === 'library.return.duplicate'),
+      ).toHaveLength(rounds);
+      log.mockRestore();
     });
   });
 

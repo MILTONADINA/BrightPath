@@ -1109,6 +1109,81 @@ describe('WorkAndLeaveHelper', () => {
       );
     });
 
+    it('rates only the criteria the requested version publishes and writes nothing otherwise', async () => {
+      const w = createWorld();
+      await setup(w);
+      const bad = (ratings: unknown, reason: string) =>
+        refused(
+          () =>
+            w.helper.recordAssessment(
+              actor(HOD),
+              assess({ ratings: ratings as never }),
+            ),
+          422,
+          WL_CODES.RATINGS_INVALID,
+        ).then((error) => expect(error.details).toMatchObject({ reason }));
+
+      await bad({ C9: 3 }, 'UNKNOWN_CRITERION');
+      await bad({ C1: 3, secret_note: 'x' }, 'UNKNOWN_CRITERION');
+      await bad({}, 'EMPTY');
+      await bad({ C1: { nested: true } }, 'INVALID_VALUE');
+      await bad({ C1: null }, 'INVALID_VALUE');
+      await bad({ C1: '   ' }, 'INVALID_VALUE');
+      await bad({ C1: 'x'.repeat(101) }, 'INVALID_VALUE');
+      await bad({ C1: 1e9 }, 'INVALID_VALUE');
+      await bad({ C1: Number.POSITIVE_INFINITY }, 'INVALID_VALUE');
+      await bad([3], 'NOT_AN_OBJECT');
+      expect(w.rows('performance_assessments')).toEqual([]);
+      expect(w.rows('performance_assessment_versions')).toEqual([]);
+
+      // a number or a short label for a published criterion is recorded as given
+      await expect(
+        w.helper.recordAssessment(
+          actor(HOD),
+          assess({ ratings: { C1: 'Meets expectations' } }),
+        ),
+      ).resolves.toMatchObject({ version: 1 });
+    });
+
+    it('marks evidence it can verify and evidence that only the caller asserted, and shows the employee which is which', async () => {
+      const w = createWorld();
+      await setup(w);
+      await w.helper.prepareTimesheet(actor(HOD), {
+        staff_id: S1,
+        period_start: '2026-03-09',
+        period_end: '2026-03-09',
+        intent_id: intent(),
+      });
+      const versionId = String(w.rows('timesheet_versions')[0].id);
+      const notes = randomUUID();
+
+      const recorded = await w.helper.recordAssessment(
+        actor(HOD),
+        assess({
+          sources: [
+            { kind: 'TIMESHEET_VERSION', id: versionId, version: 1 },
+            { kind: 'OBSERVATION_NOTES', id: notes, version: 4 },
+          ],
+        }),
+      );
+
+      expect(recorded.source_versions).toEqual([
+        {
+          kind: 'TIMESHEET_VERSION',
+          id: versionId,
+          version: 1,
+          verified: true,
+        },
+        { kind: 'OBSERVATION_NOTES', id: notes, version: 4, verified: false },
+      ]);
+      // what the employee inspects carries the same marks
+      const seen = await w.helper.getAssessment(
+        actor(U1),
+        recorded.assessment_id,
+      );
+      expect(seen.evidence).toEqual(recorded.source_versions);
+    });
+
     it('records an assessment correction that links the prior version, and loses a swap cleanly', async () => {
       const w = createWorld();
       await setup(w);

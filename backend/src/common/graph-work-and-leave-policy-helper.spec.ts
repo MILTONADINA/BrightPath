@@ -1,5 +1,8 @@
 import {
   MAX_PAYROLL_MINUTES,
+  MAX_RATINGS,
+  MAX_RATING_NUMBER,
+  MAX_RATING_TEXT,
   CAPTURE_CHANNELS,
   BUILT_CHANNELS,
   DAY_EVIDENCE_STATUSES,
@@ -157,6 +160,7 @@ const assessmentInput = (
     version: 2,
     current_version: 2,
     permitted_sources: ['ABSENCE_RECORD', 'OBSERVATION_NOTES'],
+    codes: ['C1'],
   },
   sources: [],
   ratings: { C1: 4 },
@@ -886,6 +890,7 @@ describe('graph-work-and-leave policy', () => {
       id: 'abs-1',
       version: 1,
       current_version: 1,
+      verified: false,
     };
     const plan = planAssessment(
       assessmentInput({ sources: [absence], ratings: { C1: 1 } }),
@@ -919,12 +924,21 @@ describe('graph-work-and-leave policy', () => {
         capture(() =>
           planAssessment(
             assessmentInput({
-              sources: [{ kind, id: 'x', version: 1, current_version: 1 }],
+              sources: [
+                {
+                  kind,
+                  id: 'x',
+                  version: 1,
+                  current_version: 1,
+                  verified: false,
+                },
+              ],
               criteria: {
                 id: 'crit-2',
                 version: 2,
                 current_version: 2,
                 permitted_sources: [kind],
+                codes: ['C1'],
               },
             }),
           ),
@@ -942,6 +956,7 @@ describe('graph-work-and-leave policy', () => {
               version: 2,
               current_version: 2,
               permitted_sources: [],
+              codes: ['C1'],
             },
           }),
         ),
@@ -1538,6 +1553,7 @@ describe('graph-work-and-leave policy', () => {
       id: 'n-1',
       version: 3,
       current_version: 3,
+      verified: false,
     };
     const ok = planAssessment(assessmentInput({ sources: [source] }));
     // The exact criteria and source versions are retained with the reasons.
@@ -1545,11 +1561,71 @@ describe('graph-work-and-leave policy', () => {
       version: 1,
       criteria_version: 2,
       criteria_id: 'crit-2',
-      source_versions: [{ kind: 'OBSERVATION_NOTES', id: 'n-1', version: 3 }],
+      source_versions: [
+        { kind: 'OBSERVATION_NOTES', id: 'n-1', version: 3, verified: false },
+      ],
       reasons: 'Lesson observations against the published criteria',
       corrects_version: null,
       conflict_check: { passed: true },
     });
+
+    // Ratings rate the published criteria only and are bounded: an unknown
+    // criterion, an empty, nested or oversized set and an out-of-scale value are
+    // refused before anything is recorded.
+    const ratingsError = (ratings: unknown) =>
+      capture(() =>
+        planAssessment(assessmentInput({ ratings: ratings as never })),
+      );
+    expect(ratingsError({ C9: 3 })).toMatchObject({
+      code: WL_CODES.RATINGS_INVALID,
+      status: 422,
+      details: { reason: 'UNKNOWN_CRITERION', criterion: 'C9' },
+    });
+    expect(ratingsError({})).toMatchObject({ details: { reason: 'EMPTY' } });
+    expect(ratingsError(null)).toMatchObject({
+      details: { reason: 'NOT_AN_OBJECT' },
+    });
+    expect(ratingsError({ C1: { deep: 1 } })).toMatchObject({
+      details: { reason: 'INVALID_VALUE' },
+    });
+    expect(ratingsError({ C1: Number.NaN })).toMatchObject({
+      details: { reason: 'INVALID_VALUE' },
+    });
+    expect(ratingsError({ C1: MAX_RATING_NUMBER + 1 })).toMatchObject({
+      details: { reason: 'INVALID_VALUE' },
+    });
+    expect(ratingsError({ C1: 'x'.repeat(MAX_RATING_TEXT + 1) })).toMatchObject(
+      { details: { reason: 'INVALID_VALUE' } },
+    );
+    expect(
+      capture(() =>
+        planAssessment(
+          assessmentInput({
+            criteria: {
+              id: 'crit-2',
+              version: 2,
+              current_version: 2,
+              permitted_sources: [],
+              codes: Array.from({ length: MAX_RATINGS + 1 }, (_, i) => `K${i}`),
+            },
+            ratings: Object.fromEntries(
+              Array.from({ length: MAX_RATINGS + 1 }, (_, i) => [`K${i}`, 1]),
+            ),
+          }),
+        ),
+      ),
+    ).toMatchObject({ details: { reason: 'TOO_MANY' } });
+    expect(
+      planAssessment(assessmentInput({ ratings: { C1: 'Exceeds' } })).ratings,
+    ).toEqual({ C1: 'Exceeds' });
+    // Evidence the server verified keeps that mark; asserted evidence is marked.
+    expect(
+      planAssessment(
+        assessmentInput({
+          sources: [{ ...source, verified: true }],
+        }),
+      ).source_versions[0],
+    ).toMatchObject({ verified: true });
 
     // Wrong employee or school: not found, no existence leak.
     expect(
@@ -1598,6 +1674,7 @@ describe('graph-work-and-leave policy', () => {
               version: 1,
               current_version: 2,
               permitted_sources: [],
+              codes: ['C1'],
             },
           }),
         ),

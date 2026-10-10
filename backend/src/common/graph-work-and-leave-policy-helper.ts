@@ -107,6 +107,7 @@ export const WL_CODES = {
   SOURCE_NOT_PERMITTED: 'PERFORMANCE.SOURCE.NOT_PERMITTED',
   SCOPE_NOT_FOUND: 'PERFORMANCE.SCOPE.NOT_FOUND',
   REASONS_REQUIRED: 'PERFORMANCE.REASONS.REQUIRED',
+  RATINGS_INVALID: 'PERFORMANCE.RATINGS.INVALID',
   EFFECT_NOT_ADMITTED: 'PERFORMANCE.EFFECT.NOT_ADMITTED',
   PAYROLL_UNAPPROVED: 'PAYROLL.INPUT.UNAPPROVED_SOURCE',
   PAYROLL_QUANTITY_INVALID: 'PAYROLL.INPUT.QUANTITY_INVALID',
@@ -1708,12 +1709,20 @@ export interface AssessmentPlanInput {
     version: number;
     current_version: number;
     permitted_sources: readonly string[];
+    /** The criterion codes the requested criteria version publishes. */
+    codes: readonly string[];
   };
   sources: readonly {
     kind: string;
     id: string;
     version: number;
     current_version: number;
+    /**
+     * True when the server found this exact record in the employee's scope and
+     * read its current version; false for a kind that has no versioned store,
+     * whose id and version are only what the caller asserted.
+     */
+    verified: boolean;
   }[];
   ratings: Record<string, number | string>;
   reasons: string;
@@ -1727,7 +1736,12 @@ export interface AssessmentPlan {
   version: number;
   criteria_id: string;
   criteria_version: number;
-  source_versions: { kind: string; id: string; version: number }[];
+  source_versions: {
+    kind: string;
+    id: string;
+    version: number;
+    verified: boolean;
+  }[];
   ratings: Record<string, number | string>;
   reasons: string;
   corrects_version: number | null;
@@ -1746,6 +1760,60 @@ export function assertNoEmploymentEffect(effects: AssessmentEffects): void {
       WL_SIGNALS.OPAQUE_ADVERSE,
     );
   }
+}
+
+/** A rating is a short scale value or label; the whole set is bounded. */
+export const MAX_RATINGS = 50;
+export const MAX_RATING_NUMBER = 1000;
+export const MAX_RATING_TEXT = 100;
+
+/**
+ * Ratings must rate the published criteria of THIS assessment: a non-empty,
+ * bounded object whose keys are criterion codes of the requested criteria
+ * version and whose values are a finite number or a short plain label. An
+ * unknown criterion, a nested value or an unbounded payload is refused, so the
+ * record can only ever say what the criteria published.
+ */
+export function assertRatings(
+  ratings: unknown,
+  criterionCodes: readonly string[],
+): Record<string, number | string> {
+  const invalid = (
+    reason: string,
+    details: Record<string, unknown> = {},
+  ): WlPolicyError =>
+    new WlPolicyError(
+      WL_CODES.RATINGS_INVALID,
+      422,
+      'Ratings must rate the published criteria of this assessment.',
+      { reason, ...details },
+    );
+  if (
+    ratings === null ||
+    typeof ratings !== 'object' ||
+    Array.isArray(ratings)
+  ) {
+    throw invalid('NOT_AN_OBJECT');
+  }
+  const entries = Object.entries(ratings as Record<string, unknown>);
+  if (entries.length === 0) throw invalid('EMPTY');
+  if (entries.length > MAX_RATINGS) throw invalid('TOO_MANY');
+  for (const [code, value] of entries) {
+    if (!criterionCodes.includes(code)) {
+      throw invalid('UNKNOWN_CRITERION', { criterion: code.slice(0, 50) });
+    }
+    const number =
+      typeof value === 'number' &&
+      Number.isFinite(value) &&
+      Math.abs(value) <= MAX_RATING_NUMBER;
+    const label =
+      typeof value === 'string' &&
+      value.trim().length > 0 &&
+      value.length <= MAX_RATING_TEXT &&
+      !/\p{Cc}/u.test(value);
+    if (!number && !label) throw invalid('INVALID_VALUE', { criterion: code });
+  }
+  return ratings as Record<string, number | string>;
 }
 
 export function planAssessment(input: AssessmentPlanInput): AssessmentPlan {
@@ -1819,6 +1887,7 @@ export function planAssessment(input: AssessmentPlanInput): AssessmentPlan {
       'An assessment records its reasons.',
     );
   }
+  const ratings = assertRatings(input.ratings, criteria.codes);
   const staleCorrection =
     input.corrects_version !== null &&
     (input.corrects_version < 1 ||
@@ -1838,12 +1907,13 @@ export function planAssessment(input: AssessmentPlanInput): AssessmentPlan {
     version: input.current_version + 1,
     criteria_id: criteria.id,
     criteria_version: criteria.version,
-    source_versions: input.sources.map(({ kind, id, version }) => ({
+    source_versions: input.sources.map(({ kind, id, version, verified }) => ({
       kind,
       id,
       version,
+      verified,
     })),
-    ratings: input.ratings,
+    ratings,
     reasons: input.reasons,
     corrects_version: input.corrects_version,
     conflict_check: {
@@ -1872,7 +1942,12 @@ export function employeeAssessmentView(
   },
   viewerUserId: string,
 ): {
-  evidence: { kind: string; id: string; version: number }[];
+  evidence: {
+    kind: string;
+    id: string;
+    version: number;
+    verified: boolean;
+  }[];
   criteria_version: number;
   reasons: string;
   ratings: Record<string, number | string>;

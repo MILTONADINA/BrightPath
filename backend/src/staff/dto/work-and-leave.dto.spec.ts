@@ -448,6 +448,27 @@ describe('request bodies', () => {
     for (const effect of ['pay', 'promotion', 'discipline', 'termination']) {
       await refuses(D.AssessmentDto, { ...assessment, [effect]: 'APPLY' });
     }
+    // ratings are one short number or label per criterion code, and bounded
+    await accepts(D.AssessmentDto, {
+      ...assessment,
+      ratings: { C1: 'Meets expectations', C2: 4.5 },
+    });
+    for (const ratings of [
+      {},
+      [3],
+      'C1',
+      null,
+      { C1: { deep: true } },
+      { C1: ['a'] },
+      { C1: true },
+      { C1: Number.POSITIVE_INFINITY },
+      { C1: 100000 },
+      { C1: '   ' },
+      { C1: 'x'.repeat(101) },
+      Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`K${i}`, 1])),
+    ]) {
+      await refuses(D.AssessmentDto, { ...assessment, ratings });
+    }
     await accepts(D.AssessmentResponseDto, {
       assessment_version: 1,
       kind: 'ACCOMMODATION',

@@ -41,7 +41,10 @@ import {
   MaxLength,
   Min,
   MinLength,
+  Validate,
   ValidateNested,
+  ValidatorConstraint,
+  type ValidatorConstraintInterface,
 } from 'class-validator';
 import type { Request } from 'express';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -949,6 +952,45 @@ export class SourceRefDto {
   version!: number;
 }
 
+/**
+ * Ratings are one short value per criterion code: a bounded plain object whose
+ * values are finite numbers or short labels. Which codes are valid depends on
+ * the criteria version and is decided where that version is loaded.
+ */
+const RATING_NUMBER_MAX = 1000;
+const RATING_TEXT_MAX = 100;
+const RATINGS_MAX = 50;
+export const IsRatings = () =>
+  applyDecorators(
+    IsObject(),
+    Validate(RatingsShape, { message: 'must be 1 to 50 short ratings' }),
+  );
+
+@ValidatorConstraint({ name: 'ratingsShape', async: false })
+class RatingsShape implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+      return false;
+    }
+    const entries = Object.entries(value);
+    return (
+      entries.length >= 1 &&
+      entries.length <= RATINGS_MAX &&
+      entries.every(
+        ([code, v]) =>
+          code.length >= 1 &&
+          code.length <= 50 &&
+          ((typeof v === 'number' &&
+            Number.isFinite(v) &&
+            Math.abs(v) <= RATING_NUMBER_MAX) ||
+            (typeof v === 'string' &&
+              v.trim().length > 0 &&
+              v.length <= RATING_TEXT_MAX)),
+      )
+    );
+  }
+}
+
 export class AssessmentDto {
   @ApiProperty({ format: 'uuid', description: 'Employee being assessed' })
   @IsUUID()
@@ -978,9 +1020,11 @@ export class AssessmentDto {
   @ApiProperty({
     type: 'object',
     additionalProperties: true,
-    description: 'Rating per criterion code',
+    description:
+      'Rating per criterion code of the criteria version: a number or a short label',
+    maxProperties: 50,
   })
-  @IsObject()
+  @IsRatings()
   ratings!: Record<string, number | string>;
 
   @ApiProperty({ maxLength: 4000 })

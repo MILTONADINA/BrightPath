@@ -1471,13 +1471,18 @@ export class WorkAndLeaveHelper {
     );
   }
 
-  /** The record's current version number for each evidence kind we can verify. */
+  /**
+   * The record's current version for each evidence kind the server can verify
+   * in the employee's scope. Every other declared kind has no versioned store in
+   * this release: its id and version are only what the caller asserted, so it is
+   * returned unverified and recorded as such (the employee sees the mark).
+   */
   private async currentSourceVersion(
     tx: Tx,
     tenantId: string,
     subject: Subject,
     source: { kind: string; id: string; version: number },
-  ): Promise<number> {
+  ): Promise<{ version: number; verified: boolean }> {
     const scope = {
       tenant_id: tenantId,
       organization_id: subject.organization_id,
@@ -1493,7 +1498,10 @@ export class WorkAndLeaveHelper {
         where: { id: row.timesheet_id, tenant_id: scope.tenant_id },
         select: { current_version: true },
       });
-      return head?.current_version ?? source.version;
+      return {
+        version: head?.current_version ?? source.version,
+        verified: true,
+      };
     }
     if (source.kind === 'LEAVE_REQUEST_VERSION') {
       const row = await tx.leave_request_versions.findFirst({
@@ -1505,11 +1513,9 @@ export class WorkAndLeaveHelper {
         where: { id: row.leave_request_id, tenant_id: scope.tenant_id },
         select: { version: true },
       });
-      return head?.version ?? source.version;
+      return { version: head?.version ?? source.version, verified: true };
     }
-    // Other declared kinds have no versioned store in this release: the
-    // reported version is recorded as the evidence version, unverified.
-    return source.version;
+    return { version: source.version, verified: false };
   }
 
   /** Record (or correct) an assessment: exact criteria and sources, no effect. */
@@ -1568,14 +1574,16 @@ export class WorkAndLeaveHelper {
             if (dto.assessment_id && !head) throw this.notFound();
             const sources = [];
             for (const source of dto.sources) {
+              const current = await this.currentSourceVersion(
+                tx,
+                actor.tenantId,
+                subject,
+                source,
+              );
               sources.push({
                 ...source,
-                current_version: await this.currentSourceVersion(
-                  tx,
-                  actor.tenantId,
-                  subject,
-                  source,
-                ),
+                current_version: current.version,
+                verified: current.verified,
               });
             }
             const plan = planAssessment({
@@ -1594,6 +1602,9 @@ export class WorkAndLeaveHelper {
                 version: requested.version,
                 current_version: latest.version,
                 permitted_sources: requested.permitted_sources,
+                codes: (
+                  requested.criteria as unknown as { code: string }[]
+                ).map((c) => c.code),
               },
               sources,
               ratings: dto.ratings,
@@ -1723,11 +1734,17 @@ export class WorkAndLeaveHelper {
           version: version.version,
           criteria_id: criteria?.id ?? version.criteria_version_id,
           criteria_version: criteria?.version ?? 0,
-          source_versions: version.source_versions as unknown as {
-            kind: string;
-            id: string;
-            version: number;
-          }[],
+          source_versions: (
+            version.source_versions as unknown as {
+              kind: string;
+              id: string;
+              version: number;
+              verified?: boolean;
+            }[]
+          ).map((source) => ({
+            ...source,
+            verified: source.verified === true,
+          })),
           ratings: version.ratings as Record<string, number | string>,
           reasons: version.reasons,
           corrects_version: version.corrects_version,

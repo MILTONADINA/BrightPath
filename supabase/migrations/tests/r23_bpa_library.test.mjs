@@ -1,0 +1,531 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { PGlite } from '@electric-sql/pglite';
+
+/**
+ * BPA-LIBRARY (feature 23) migration, executed for real: the constraints, triggers,
+ * grants, backfill and the rehearsed rollback of
+ * supabase/migrations/20261009002300_bpa_library.sql on PostgreSQL (PGlite).
+ *
+ * The base schema below is only what the migration reads or alters: the tenant and
+ * school tables and the four legacy library tables with their applied columns. The
+ * browser-role / service-role grants are tested under a platform default ACL that
+ * grants ALL on new tables (the Supabase default), because that is the situation in
+ * which an additive GRANT silently widened the service role.
+ */
+const here = dirname(fileURLToPath(import.meta.url));
+const migration = await readFile(
+  join(here, '..', '20261009002300_bpa_library.sql'),
+  'utf8',
+);
+
+const ids = {
+  tenantKes: '20000000-0000-4000-8000-000000000001',
+  tenantUgx: '20000000-0000-4000-8000-000000000002',
+  tenantBad: '20000000-0000-4000-8000-000000000003',
+  schoolA: '30000000-0000-4000-8000-000000000001',
+  schoolB: '30000000-0000-4000-8000-000000000002',
+  schoolUgx: '30000000-0000-4000-8000-000000000003',
+  schoolBad: '30000000-0000-4000-8000-000000000004',
+  user: '40000000-0000-4000-8000-000000000001',
+  user2: '40000000-0000-4000-8000-000000000002',
+  student: '50000000-0000-4000-8000-000000000001',
+  bookKes: '60000000-0000-4000-8000-000000000001',
+  bookInactive: '60000000-0000-4000-8000-000000000002',
+  bookUgx: '60000000-0000-4000-8000-000000000003',
+  bookBad: '60000000-0000-4000-8000-000000000004',
+};
+const uuid = (n) => `70000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+async function baseSchema({ defaultAcl = true } = {}) {
+  const db = new PGlite();
+  await db.exec(`
+    CREATE ROLE anon;
+    CREATE ROLE authenticated;
+    CREATE ROLE service_role;
+    ${
+      defaultAcl
+        ? `ALTER DEFAULT PRIVILEGES IN SCHEMA public
+             GRANT ALL ON TABLES TO anon, authenticated, service_role;`
+        : ''
+    }
+    CREATE TABLE public.tenants (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      name text NOT NULL,
+      currency text
+    );
+    CREATE TABLE public.organizations (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+      name text NOT NULL
+    );
+    CREATE TABLE public.library_books (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+      organization_id uuid NOT NULL REFERENCES public.organizations(id),
+      title varchar(500) NOT NULL,
+      author varchar(255), isbn varchar(20), publisher varchar(255),
+      publication_year integer, edition varchar(100),
+      category varchar(50) NOT NULL, subject varchar(255),
+      language varchar(10) DEFAULT 'en',
+      condition varchar(50), shelf_location varchar(100),
+      total_copies integer DEFAULT 1, available_copies integer DEFAULT 1,
+      is_active boolean DEFAULT true,
+      created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now()
+    );
+    CREATE TABLE public.library_borrowings (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      tenant_id uuid NOT NULL,
+      book_id uuid NOT NULL REFERENCES public.library_books(id) ON DELETE CASCADE,
+      borrower_type varchar(16) NOT NULL, borrower_id uuid NOT NULL,
+      borrowed_date date NOT NULL, due_date date NOT NULL, returned_date date,
+      issued_by uuid NOT NULL,
+      created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now()
+    );
+    CREATE TABLE public.library_fines (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      tenant_id uuid NOT NULL,
+      borrowing_id uuid NOT NULL REFERENCES public.library_borrowings(id) ON DELETE CASCADE,
+      student_id uuid NOT NULL, fine_type varchar NOT NULL DEFAULT 'overdue',
+      amount numeric(10,2) NOT NULL, status varchar(50) DEFAULT 'pending',
+      created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now()
+    );
+    CREATE TABLE public.library_reservations (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+      book_id uuid NOT NULL REFERENCES public.library_books(id) ON DELETE CASCADE,
+      student_id uuid, staff_id uuid,
+      reservation_date timestamptz DEFAULT now(),
+      expiry_date timestamptz NOT NULL,
+      status varchar(50) DEFAULT 'active',
+      fulfilled_date timestamptz, notes text,
+      created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now()
+    );
+  `);
+  return db;
+}
+
+async function seedLegacy(db) {
+  await db.exec(`
+    INSERT INTO public.tenants (id, name, currency) VALUES
+      ('${ids.tenantKes}', 'KES school', 'KES'),
+      ('${ids.tenantUgx}', 'UGX school', 'UGX'),
+      ('${ids.tenantBad}', 'No currency', 'XX');
+    INSERT INTO public.organizations (id, tenant_id, name) VALUES
+      ('${ids.schoolA}', '${ids.tenantKes}', 'School A'),
+      ('${ids.schoolB}', '${ids.tenantKes}', 'School B'),
+      ('${ids.schoolUgx}', '${ids.tenantUgx}', 'School U'),
+      ('${ids.schoolBad}', '${ids.tenantBad}', 'School X');
+    -- Three counted copies with one open loan; one retired title; a UGX title; a
+    -- title in a tenant whose currency cannot be resolved.
+    INSERT INTO public.library_books
+      (id, tenant_id, organization_id, title, category, total_copies, available_copies, is_active, publication_year)
+    VALUES
+      ('${ids.bookKes}', '${ids.tenantKes}', '${ids.schoolA}', 'Things Fall Apart', 'fiction', 3, 2, true, 1958),
+      ('${ids.bookInactive}', '${ids.tenantKes}', '${ids.schoolB}', 'Withdrawn', 'fiction', 1, 1, false, 99999),
+      ('${ids.bookUgx}', '${ids.tenantUgx}', '${ids.schoolUgx}', 'Weep Not, Child', 'fiction', 1, 0, true, NULL),
+      ('${ids.bookBad}', '${ids.tenantBad}', '${ids.schoolBad}', 'Unpriced', 'fiction', 1, 0, true, NULL);
+    INSERT INTO public.library_borrowings
+      (id, tenant_id, book_id, borrower_type, borrower_id, borrowed_date, due_date, returned_date, issued_by)
+    VALUES
+      ('${uuid(1)}', '${ids.tenantKes}', '${ids.bookKes}', 'student', '${ids.student}', '2026-04-01', '2026-04-15', NULL, '${ids.user}'),
+      ('${uuid(2)}', '${ids.tenantKes}', '${ids.bookKes}', 'student', '${ids.student}', '2026-03-01', '2026-03-15', '2026-03-10', '${ids.user}'),
+      ('${uuid(3)}', '${ids.tenantUgx}', '${ids.bookUgx}', 'student', '${ids.student}', '2026-04-01', '2026-04-15', NULL, '${ids.user}'),
+      ('${uuid(4)}', '${ids.tenantBad}', '${ids.bookBad}', 'student', '${ids.student}', '2026-04-01', '2026-04-15', NULL, '${ids.user}');
+    INSERT INTO public.library_fines (id, tenant_id, borrowing_id, student_id, amount, status) VALUES
+      ('${uuid(11)}', '${ids.tenantKes}', '${uuid(1)}', '${ids.student}', 12.50, 'pending'),
+      ('${uuid(12)}', '${ids.tenantUgx}', '${uuid(3)}', '${ids.student}', 5000, 'pending'),
+      ('${uuid(13)}', '${ids.tenantBad}', '${uuid(4)}', '${ids.student}', 7.00, 'pending'),
+      ('${uuid(14)}', '${ids.tenantKes}', '${uuid(2)}', '${ids.student}', 3.00, 'paid');
+    INSERT INTO public.library_reservations (id, tenant_id, book_id, student_id, expiry_date)
+    VALUES ('${uuid(21)}', '${ids.tenantKes}', '${ids.bookKes}', '${ids.student}', '2026-12-01');
+  `);
+}
+
+const rows = async (db, sql, params) => (await db.query(sql, params)).rows;
+const code = async (db, sql, params) => {
+  try {
+    await db.query(sql, params);
+    return null;
+  } catch (error) {
+    return error.code ?? error.message;
+  }
+};
+
+/** A title, a copy and a borrower-ready school-A fixture on a migrated database. */
+async function migrated(options) {
+  const db = await baseSchema(options);
+  await seedLegacy(db);
+  await db.exec(migration);
+  return db;
+}
+
+async function fixture(db) {
+  const title = (await rows(db, `
+    INSERT INTO public.library_titles (tenant_id, organization_id, title, category)
+    VALUES ('${ids.tenantKes}', '${ids.schoolA}', 'Fixture', 'fiction') RETURNING id`))[0].id;
+  const copy = (await rows(db, `
+    INSERT INTO public.library_copies (tenant_id, organization_id, title_id, copy_identifier)
+    VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${title}', 'FX-1') RETURNING id`))[0].id;
+  return { title, copy };
+}
+
+test('R23 backfills titles, generated copies, open loans and exact minor-unit obligations, and quarantines what it cannot resolve', async () => {
+  const db = await migrated();
+  try {
+    const titles = await rows(db, `SELECT count(*)::int AS n FROM public.library_titles`);
+    assert.equal(titles[0].n, 4);
+    // The legacy book id is kept so existing references keep resolving; an
+    // impossible publication year is dropped rather than failing the migration.
+    assert.deepEqual(
+      await rows(db, `SELECT publication_year FROM public.library_titles WHERE id = '${ids.bookInactive}'`),
+      [{ publication_year: null }],
+    );
+    const copies = await rows(db, `
+      SELECT title_id::text, custody_state, generated, copy_identifier, retired_at IS NOT NULL AS retired
+      FROM public.library_copies WHERE title_id = '${ids.bookKes}' ORDER BY copy_identifier`);
+    assert.equal(copies.length, 3);
+    assert.deepEqual(copies.map((c) => c.custody_state), ['ON_LOAN', 'AVAILABLE', 'AVAILABLE']);
+    assert.ok(copies.every((c) => c.generated && /^LEGACY-[0-9A-F]{8}-000\d$/.test(c.copy_identifier)));
+    assert.deepEqual(
+      await rows(db, `SELECT custody_state, retired_at IS NOT NULL AS retired FROM public.library_copies WHERE title_id = '${ids.bookInactive}'`),
+      [{ custody_state: 'RETIRED', retired: true }],
+    );
+    // The open borrowing became exactly one open loan on the on-loan copy.
+    const loans = await rows(db, `
+      SELECT legacy_borrowing_id::text, returned_at FROM public.library_loans ORDER BY legacy_borrowing_id`);
+    assert.equal(loans.length, 3);
+    assert.ok(loans.every((l) => l.returned_at === null));
+    // KES 12.50 -> 1250 (two decimals), UGX 5000 -> 5000 (none); a paid fine and a
+    // fine in an unusable currency become no obligation, the latter is quarantined.
+    assert.deepEqual(
+      await rows(db, `SELECT currency, amount_minor, policy_version, state FROM public.library_fine_obligations ORDER BY currency`),
+      [
+        { currency: 'KES', amount_minor: 1250, policy_version: 'legacy_policy', state: 'ASSESSED' },
+        { currency: 'UGX', amount_minor: 5000, policy_version: 'legacy_policy', state: 'ASSESSED' },
+      ],
+    );
+    assert.deepEqual(
+      await rows(db, `SELECT source_table, source_id::text, reason, organization_id::text FROM public.library_backfill_quarantine`),
+      [{ source_table: 'library_fines', source_id: uuid(13), reason: 'currency_unresolved', organization_id: ids.schoolBad }],
+    );
+    // The legacy hold keeps working and inherits its school from its title.
+    assert.deepEqual(
+      await rows(db, `SELECT organization_id::text, target_kind FROM public.library_reservations WHERE id = '${uuid(21)}'`),
+      [{ organization_id: ids.schoolA, target_kind: null }],
+    );
+    // A legacy fine is not appealable: no policy row exists for the marker policy.
+    assert.equal(
+      (await rows(db, `SELECT count(*)::int AS n FROM public.library_fine_policy_versions`))[0].n,
+      0,
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 keeps the legacy tables unchanged (expand only) apart from the extended reservations', async () => {
+  const db = await migrated();
+  try {
+    assert.equal((await rows(db, `SELECT count(*)::int AS n FROM public.library_books`))[0].n, 4);
+    assert.deepEqual(
+      (await rows(db, `
+        SELECT column_name FROM information_schema.columns
+        WHERE table_schema='public' AND table_name='library_books' AND column_name IN ('total_copies','available_copies')
+        ORDER BY column_name`)).map((c) => c.column_name),
+      ['available_copies', 'total_copies'],
+    );
+    const added = await rows(db, `
+      SELECT column_name, is_nullable FROM information_schema.columns
+      WHERE table_schema='public' AND table_name='library_reservations'
+        AND column_name IN ('organization_id','target_kind','target_id','intent_id','book_id')
+      ORDER BY column_name`);
+    // organization_id stays NULLABLE (legacy rows) and book_id becomes optional.
+    assert.deepEqual(added, [
+      { column_name: 'book_id', is_nullable: 'YES' },
+      { column_name: 'intent_id', is_nullable: 'YES' },
+      { column_name: 'organization_id', is_nullable: 'YES' },
+      { column_name: 'target_id', is_nullable: 'YES' },
+      { column_name: 'target_kind', is_nullable: 'YES' },
+    ]);
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 narrows service_role to exactly the verbs each table needs, even under a platform default ACL granting ALL', async () => {
+  const db = await migrated({ defaultAcl: true });
+  try {
+    const verbs = async (role, table) =>
+      (await rows(db, `
+        SELECT v FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE']) v
+        WHERE has_table_privilege('${role}', 'public.${table}', v)`)).map((r) => r.v);
+    for (const table of [
+      'library_titles', 'library_copies', 'library_licences', 'library_loans',
+      'library_losses', 'library_fine_obligations', 'library_fine_appeals', 'library_intents',
+    ]) {
+      assert.deepEqual(await verbs('service_role', table), ['SELECT', 'INSERT', 'UPDATE'], table);
+    }
+    for (const table of ['library_custody_transitions', 'library_loss_versions', 'library_fine_policy_versions']) {
+      assert.deepEqual(await verbs('service_role', table), ['SELECT', 'INSERT'], table);
+    }
+    assert.deepEqual(await verbs('service_role', 'library_backfill_quarantine'), ['SELECT']);
+    for (const role of ['anon', 'authenticated']) {
+      for (const table of [
+        'library_titles', 'library_copies', 'library_licences', 'library_custody_transitions',
+        'library_loans', 'library_losses', 'library_loss_versions', 'library_fine_policy_versions',
+        'library_fine_obligations', 'library_fine_appeals', 'library_intents', 'library_backfill_quarantine',
+      ]) {
+        assert.deepEqual(await verbs(role, table), [], `${role} on ${table}`);
+      }
+    }
+    // RLS is on for every new table, with no policy to open it.
+    const tables = (await rows(db, `
+      SELECT relname, relrowsecurity,
+        (SELECT count(*)::int FROM pg_policy p WHERE p.polrelid = c.oid) AS policies
+      FROM pg_class c WHERE relnamespace = 'public'::regnamespace AND relname LIKE 'library\\_%' ESCAPE '\\'
+        AND relkind = 'r' AND relname NOT IN ('library_books','library_borrowings','library_fines','library_reservations')`));
+    assert.equal(tables.length, 12);
+    assert.ok(tables.every((t) => t.relrowsecurity && t.policies === 0), JSON.stringify(tables));
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 enforces the custody constraints below the application', async () => {
+  const db = await migrated();
+  try {
+    const { title, copy } = await fixture(db);
+    // Scope: a copy cannot be filed under a school while pointing at another school's title.
+    assert.equal(
+      await code(db, `INSERT INTO public.library_copies (tenant_id, organization_id, title_id, copy_identifier)
+        VALUES ('${ids.tenantKes}', '${ids.schoolB}', '${title}', 'FX-2')`),
+      '23503',
+    );
+    // A school must belong to the tenant it is filed under.
+    assert.equal(
+      await code(db, `INSERT INTO public.library_titles (tenant_id, organization_id, title, category)
+        VALUES ('${ids.tenantUgx}', '${ids.schoolA}', 'X', 'c')`),
+      '23503',
+    );
+    // A NULL school is never a wildcard.
+    assert.equal(
+      await code(db, `INSERT INTO public.library_titles (tenant_id, organization_id, title, category)
+        VALUES ('${ids.tenantKes}', NULL, 'X', 'c')`),
+      '23502',
+    );
+    // Identifier: unique per (tenant, school), upper-case, bounded alphabet; state is closed.
+    assert.equal(
+      await code(db, `INSERT INTO public.library_copies (tenant_id, organization_id, title_id, copy_identifier)
+        VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${title}', 'FX-1')`),
+      '23505',
+    );
+    assert.equal(
+      await code(db, `INSERT INTO public.library_copies (tenant_id, organization_id, title_id, copy_identifier)
+        VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${title}', 'lower case')`),
+      '23514',
+    );
+    assert.equal(await code(db, `UPDATE public.library_copies SET custody_state = 'STOLEN' WHERE id = '${copy}'`), '23514');
+    assert.equal(await code(db, `UPDATE public.library_copies SET custody_state = 'RETIRED' WHERE id = '${copy}'`), '23514'); // retired_at must agree
+    // At most one open loan per copy.
+    const loan = (n, returned) => `INSERT INTO public.library_loans
+      (tenant_id, organization_id, copy_id, borrower_type, borrower_id, due_on, loaned_by, intent_id, returned_at, returned_by)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${copy}', 'student', '${ids.student}', current_date + 7,
+        '${ids.user}', '${uuid(100 + n)}', ${returned ? 'now()' : 'NULL'}, ${returned ? `'${ids.user}'` : 'NULL'})`;
+    assert.equal(await code(db, loan(1, false)), null);
+    assert.equal(await code(db, loan(2, false)), '23505');
+    assert.equal(await code(db, loan(3, true)), null); // history is unlimited
+    // A returned loan needs its returner; a borrower type is closed.
+    assert.equal(
+      await code(db, `INSERT INTO public.library_loans (tenant_id, organization_id, copy_id, borrower_type, borrower_id, due_on, loaned_by, intent_id, returned_at)
+        VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${copy}', 'student', '${ids.student}', current_date, '${ids.user}', '${uuid(150)}', now())`),
+      '23514',
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 keeps the custody history append-only, one committed transition per version, and the conflict preserved', async () => {
+  const db = await migrated();
+  try {
+    const { copy } = await fixture(db);
+    const move = (n, event, outcome, version) => `INSERT INTO public.library_custody_transitions
+      (tenant_id, organization_id, target_kind, target_id, event, from_state, to_state, outcome, reason,
+       expected_version, resulting_version, intent_id, actor_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', 'COPY', '${copy}', '${event}', 'AVAILABLE', 'ON_LOAN', '${outcome}',
+        ${outcome === 'CONFLICTED' ? `'COPY_NO_LONGER_AVAILABLE'` : 'NULL'}, 1, ${version === null ? 'NULL' : version},
+        '${uuid(200 + n)}', '${ids.user}')`;
+    assert.equal(await code(db, move(1, 'LOAN', 'COMMITTED', 2)), null);
+    // A second COMMITTED transition for the same resulting version is refused ...
+    assert.equal(await code(db, move(2, 'LOAN', 'COMMITTED', 2)), '23505');
+    // ... but the losing claim is KEPT, with its reason and no version.
+    assert.equal(await code(db, move(3, 'LOAN', 'CONFLICTED', null)), null);
+    assert.equal(await code(db, move(4, 'LOAN', 'CONFLICTED', 5)), '23514');
+    // The event vocabulary is closed and includes the loss correction.
+    assert.equal(await code(db, move(5, 'CORRECTION', 'COMMITTED', 3)), null);
+    assert.equal(await code(db, move(6, 'DELETE', 'COMMITTED', 4)), '23514');
+    // Append-only: no UPDATE, whatever the column.
+    assert.equal(
+      await code(db, `UPDATE public.library_custody_transitions SET reason = 'edited' WHERE outcome = 'CONFLICTED'`),
+      '23514',
+    );
+    // An intent is used once per tenant.
+    assert.equal(await code(db, move(1, 'RETURN', 'COMMITTED', 9)), '23505');
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 enforces reservation shape: one live claim per copy, a claim names its school, and a legacy hold still validates', async () => {
+  const db = await migrated();
+  try {
+    const { copy } = await fixture(db);
+    const claim = (n, extra = {}) => {
+      const v = {
+        org: `'${ids.schoolA}'`, kind: `'COPY'`, target: `'${copy}'`, student: `'${ids.student}'`,
+        staff: 'NULL', book: 'NULL', intent: `'${uuid(300 + n)}'`, status: `'active'`, ...extra,
+      };
+      return `INSERT INTO public.library_reservations
+        (tenant_id, organization_id, target_kind, target_id, student_id, staff_id, book_id, intent_id, status, expiry_date)
+        VALUES ('${ids.tenantKes}', ${v.org}, ${v.kind}, ${v.target}, ${v.student}, ${v.staff}, ${v.book},
+          ${v.intent}, ${v.status}, now() + interval '1 day')`;
+    };
+    assert.equal(await code(db, claim(1)), null);
+    assert.equal(await code(db, claim(2)), '23505'); // one active claim per copy
+    assert.equal(await code(db, claim(3, { status: `'cancelled'` })), null); // history is unlimited
+    assert.equal(await code(db, claim(4, { org: 'NULL' })), '23514'); // a claim names its school
+    assert.equal(await code(db, claim(5, { student: 'NULL' })), '23514'); // exactly one borrower
+    assert.equal(await code(db, claim(6, { staff: `'${ids.user2}'` })), '23514');
+    assert.equal(await code(db, claim(7, { kind: `'SHELF'` })), '23514');
+    assert.equal(await code(db, claim(8, { book: `'${ids.bookKes}'` })), '23514'); // not both shapes
+    // A legacy hold (no target_kind, a book, no school required) is still valid.
+    assert.equal(
+      await code(db, `INSERT INTO public.library_reservations (tenant_id, book_id, student_id, expiry_date)
+        VALUES ('${ids.tenantKes}', '${ids.bookKes}', '${ids.student}', now() + interval '1 day')`),
+      null,
+    );
+    // The same intent cannot create two claims.
+    assert.equal(await code(db, claim(1, { status: `'expired'` })), '23505');
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 keeps a loss a versioned fact: a reviewer is never the recorder and the version chain has no gaps', async () => {
+  const db = await migrated();
+  try {
+    const { copy } = await fixture(db);
+    const loss = (await rows(db, `
+      INSERT INTO public.library_losses (tenant_id, organization_id, copy_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${copy}') RETURNING id`))[0].id;
+    const version = (n, v, extra = '', supersedes = v === 1 ? 'NULL' : v - 1) => `INSERT INTO public.library_loss_versions
+      (tenant_id, organization_id, loss_id, version, kind, notes, recorded_by, ${extra ? 'reviewed_by, review_decision, ' : ''}
+       supersedes_version, custody_evidence, intent_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${loss}', ${v}, 'LOST', 'n', '${ids.user}',
+        ${extra ? `${extra}, ` : ''}${supersedes}, '{}'::jsonb, '${uuid(400 + n)}')`;
+    assert.equal(await code(db, version(1, 1)), null);
+    // A correction must name the version it supersedes (the previous one), and a
+    // first version supersedes nothing.
+    assert.equal(await code(db, version(2, 2, '', 'NULL')), '23514');
+    assert.equal(await code(db, version(2, 3, '', 1)), '23514');
+    assert.equal(await code(db, version(6, 1, '', 1)), '23514');
+    assert.equal(await code(db, version(1, 1)), '23505'); // one first version per loss
+    assert.equal(await code(db, version(3, 2, `'${ids.user}', 'CONFIRM'`)), '23514'); // reviewer == recorder
+    assert.equal(await code(db, version(4, 2, `'${ids.user2}', 'CONFIRM'`)), null);
+    assert.equal(await code(db, version(5, 3, `'${ids.user2}', NULL`)), '23514'); // review pair
+    assert.equal(
+      await code(db, `UPDATE public.library_loss_versions SET notes = 'edited' WHERE version = 1`),
+      '23514',
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 binds an obligation to one exact amount, a closed currency and one policy version, and the decider is never the assessor', async () => {
+  const db = await migrated();
+  try {
+    const { copy } = await fixture(db);
+    await db.exec(`
+      INSERT INTO public.library_fine_policy_versions
+        (tenant_id, organization_id, policy_version, currency, cap_minor, appeal_window_days, late_appeal_rule, approved_at, approved_by)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '2026-T1', 'KES', 50000, 7, 'REFUSE', now(), '${ids.user}');`);
+    assert.equal(
+      await code(db, `UPDATE public.library_fine_policy_versions SET cap_minor = 1`),
+      '23514',
+    ); // signed policy versions are immutable
+    assert.equal(
+      await code(db, `INSERT INTO public.library_fine_policy_versions
+        (tenant_id, organization_id, policy_version, currency, cap_minor, appeal_window_days, late_appeal_rule, approved_at, approved_by)
+        VALUES ('${ids.tenantKes}', '${ids.schoolA}', '2026-T2', 'KES', 1, 7, 'DEFAULT_ACCEPT', now(), '${ids.user}')`),
+      '23514',
+    ); // no code default for a late appeal: only the two named rules
+    const fine = (n, extra = {}) => {
+      const v = { amount: 3000, currency: `'KES'`, state: `'ASSESSED'`, ...extra };
+      return `INSERT INTO public.library_fine_obligations
+        (tenant_id, organization_id, source_kind, source_id, loan_id, borrower_type, borrower_id, amount_minor, currency,
+         policy_version, ledger_ref, state, assessed_by, intent_id)
+        VALUES ('${ids.tenantKes}', '${ids.schoolA}', 'LOAN', '${copy}', NULL, 'student', '${ids.student}', ${v.amount},
+          ${v.currency}, '2026-T1', 'LED-${n}', ${v.state}, '${ids.user}', '${uuid(500 + n)}') RETURNING id`;
+    };
+    const first = await rows(db, fine(1));
+    assert.equal(await code(db, fine(2, { amount: 0 })), '23514');
+    assert.equal(await code(db, fine(3, { amount: 2000000001 })), '23514');
+    assert.equal(await code(db, fine(4, { currency: `'kes'` })), '23514');
+    assert.equal(await code(db, fine(5, { currency: 'NULL' })), '23502');
+    assert.equal(await code(db, fine(6, { state: `'PAID'` })), '23514');
+    const appeal = (decidedBy) => `INSERT INTO public.library_fine_appeals
+      (tenant_id, organization_id, fine_id, filed_by, reasoning, disputed_amount_minor, currency, filed_intent_id,
+       state, decision, decision_reasoning, decided_by, decided_at, decision_intent_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${first[0].id}', '${ids.student}', 'returned on time', 3000, 'KES',
+        '${uuid(600 + (decidedBy === ids.user ? 1 : 2))}', 'DECIDED', 'REVERSED', 'ok', '${decidedBy}', now(),
+        '${uuid(610 + (decidedBy === ids.user ? 1 : 2))}')`;
+    assert.equal(await code(db, appeal(ids.user)), '23514'); // the assessor cannot decide
+    assert.equal(await code(db, appeal(ids.user2)), null);
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 rollback block drops everything it added, leaves the legacy data intact, and the migration re-applies cleanly', async () => {
+  const db = await migrated();
+  try {
+    const before = await rows(db, `SELECT count(*)::int AS n FROM public.library_borrowings`);
+    // Extract the rehearsed rollback (the commented BEGIN..COMMIT at the end of the file).
+    const tail = migration.slice(migration.indexOf('-- ROLLBACK'));
+    const body = tail
+      .split('\n')
+      .filter((line) => line.startsWith('-- ') && !line.startsWith('-- ==='))
+      .map((line) => line.slice(3))
+      .filter((line) => /^(BEGIN|COMMIT|DROP|DELETE|ALTER|  )/.test(line));
+    assert.ok(body.join('\n').includes('DROP TABLE IF EXISTS public.library_titles'));
+    await db.exec(body.join('\n'));
+    const remaining = await rows(db, `
+      SELECT relname FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname LIKE 'library\\_%' ESCAPE '\\'
+      ORDER BY relname`);
+    assert.deepEqual(remaining.map((r) => r.relname), [
+      'library_books', 'library_borrowings', 'library_fines', 'library_reservations',
+    ]);
+    assert.deepEqual(await rows(db, `SELECT count(*)::int AS n FROM public.library_borrowings`), before);
+    // library_reservations is back to its legacy shape.
+    assert.deepEqual(
+      (await rows(db, `SELECT column_name FROM information_schema.columns
+        WHERE table_schema='public' AND table_name='library_reservations' AND column_name IN ('organization_id','target_kind','intent_id')`)),
+      [],
+    );
+    assert.equal(
+      (await rows(db, `SELECT is_nullable FROM information_schema.columns WHERE table_name='library_reservations' AND column_name='book_id'`))[0].is_nullable,
+      'NO',
+    );
+    // Forward recovery: the same file applies again and reproduces the backfill.
+    await db.exec(migration);
+    assert.equal((await rows(db, `SELECT count(*)::int AS n FROM public.library_titles`))[0].n, 4);
+    assert.equal((await rows(db, `SELECT count(*)::int AS n FROM public.library_fine_obligations`))[0].n, 2);
+  } finally {
+    await db.close();
+  }
+});

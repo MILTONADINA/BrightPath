@@ -15546,6 +15546,147 @@
         ]
       }
     },
+    "/api/v1/staff/timesheets": {
+      "post": {
+        "deprecated": false,
+        "operationId": "StaffHodController_prepareTimesheet",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimesheetPrepareDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Prepare a draft timesheet",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/timesheets/{id}": {
+      "get": {
+        "deprecated": false,
+        "operationId": "StaffHodController_timesheet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read a timesheet with its observations",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/timesheets/{id}/approve": {
+      "post": {
+        "deprecated": false,
+        "operationId": "StaffHodController_approveTimesheet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimesheetDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve a timesheet version",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/timesheets/{id}/corrections": {
+      "post": {
+        "deprecated": false,
+        "operationId": "StaffHodController_correctTimesheet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimesheetCorrectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Correct a timesheet (new version)",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
     "/api/v1/staff/teachers": {
       "get": {
         "operationId": "StaffByUserController_listTeachers",
@@ -16027,6 +16168,661 @@
         "summary": "Whether a staff member is the homeroom teacher of a class",
         "tags": [
           "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/employment-terms": {
+      "post": {
+        "deprecated": false,
+        "operationId": "WorkAndLeaveController_terms",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TermVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "New effective term version",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      },
+      "get": {
+        "deprecated": false,
+        "operationId": "WorkAndLeaveController_history",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after_version",
+            "required": false,
+            "in": "query",
+            "description": "Return versions older than this version number",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Term version history (self or HR)",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/employment-terms/{version}/notice-acknowledgements": {
+      "post": {
+        "deprecated": false,
+        "operationId": "WorkAndLeaveController_notice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeAckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Bind notice or acceptance to a version",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/schedules": {
+      "post": {
+        "deprecated": false,
+        "operationId": "WorkAndLeaveController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a schedule version",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/schedules/{id}/publish": {
+      "post": {
+        "deprecated": false,
+        "operationId": "WorkAndLeaveController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchedulePublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a schedule version",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/time-observations/manual": {
+      "post": {
+        "deprecated": false,
+        "operationId": "WorkAndLeaveController_manual",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Manual time entry (self or manager)",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/capture-capabilities/{channel}": {
+      "put": {
+        "deprecated": false,
+        "operationId": "WorkAndLeaveController_capability",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapabilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Set a capture channel for a leaf",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/assessments/criteria": {
+      "post": {
+        "deprecated": false,
+        "operationId": "WorkAndLeaveController_criteria",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriteriaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish assessment criteria",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/assessments": {
+      "post": {
+        "deprecated": false,
+        "operationId": "WorkAndLeaveController_assess",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record or correct an assessment",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/assessments/{id}": {
+      "get": {
+        "deprecated": false,
+        "operationId": "WorkAndLeaveController_assessment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read an assessment (employee or assessor)",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/assessments/{id}/responses": {
+      "post": {
+        "deprecated": false,
+        "operationId": "WorkAndLeaveController_respond",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentResponseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Respond to an assessment",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/assessments/{id}/appeals": {
+      "post": {
+        "deprecated": false,
+        "operationId": "WorkAndLeaveController_appeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Appeal an assessment",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
+    "/api/v1/payroll/time-inputs": {
+      "post": {
+        "deprecated": false,
+        "operationId": "WorkAndLeaveController_payroll",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollTimeInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Admit an approved input to a payroll cohort",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
+    "/api/v1/feature-flags": {
+      "get": {
+        "description": "Returns all feature flags with tenant-specific overrides applied. Non-admin users see flags resolved for their tenant.",
+        "operationId": "FeatureFlagsController_getAllFlags",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "List of feature flags"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List all feature flags for the current tenant",
+        "tags": [
+          "Feature Flags"
+        ]
+      },
+      "post": {
+        "operationId": "FeatureFlagsController_createFlag",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeatureFlagDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Feature flag created"
+          },
+          "409": {
+            "description": "Flag key already exists"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a new feature flag (platform admin)",
+        "tags": [
+          "Feature Flags"
+        ]
+      }
+    },
+    "/api/v1/feature-flags/{key}": {
+      "patch": {
+        "operationId": "FeatureFlagsController_updateFlag",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "Feature flag key (kebab-case)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeatureFlagDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Feature flag updated"
+          },
+          "404": {
+            "description": "Flag not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a feature flag default (platform admin)",
+        "tags": [
+          "Feature Flags"
+        ]
+      }
+    },
+    "/api/v1/feature-flags/{key}/override": {
+      "post": {
+        "description": "Creates or updates a per-tenant feature flag override. Tenant-scoped admins (ADMIN/OWNER) may only target their OWN tenant (the body tenant_id is rejected if it differs); only PLATFORM_ADMIN may target an arbitrary tenant. If omitted, the caller's tenant is used.",
+        "operationId": "FeatureFlagsController_setOverride",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "Feature flag key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTenantOverrideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Override set"
+          },
+          "403": {
+            "description": "Cross-tenant override forbidden"
+          },
+          "404": {
+            "description": "Flag not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Set per-tenant override",
+        "tags": [
+          "Feature Flags"
+        ]
+      },
+      "delete": {
+        "description": "Removes the tenant override so the global default applies.",
+        "operationId": "FeatureFlagsController_removeOverride",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "Feature flag key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Override removed"
+          },
+          "404": {
+            "description": "Override not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Remove per-tenant override (platform admin)",
+        "tags": [
+          "Feature Flags"
         ]
       }
     },
@@ -22082,6 +22878,7 @@
     },
     "/api/v1/staff/leave/requests": {
       "post": {
+        "deprecated": false,
         "operationId": "LeaveController_createRequest",
         "parameters": [],
         "requestBody": {
@@ -22104,18 +22901,45 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Create a leave request",
+        "summary": "Create a leave request (self)",
         "tags": [
           "Staff Leave"
         ]
       },
       "get": {
+        "deprecated": false,
         "operationId": "LeaveController_findAll",
         "parameters": [
           {
             "name": "status",
-            "required": true,
+            "required": false,
             "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page",
             "schema": {
               "type": "string"
             }
@@ -22131,7 +22955,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List all leave requests",
+        "summary": "Leave queue: category and dates",
         "tags": [
           "Staff Leave"
         ]
@@ -22139,6 +22963,7 @@
     },
     "/api/v1/staff/leave/requests/staff/{staffId}": {
       "get": {
+        "deprecated": false,
         "operationId": "LeaveController_findByStaff",
         "parameters": [
           {
@@ -22148,6 +22973,40 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -22160,7 +23019,47 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get leave requests for a staff member",
+        "summary": "Requests of a staff member",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/leave/requests/{id}/decisions": {
+      "post": {
+        "deprecated": false,
+        "operationId": "LeaveController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaveDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Decide a leave request",
         "tags": [
           "Staff Leave"
         ]
@@ -22168,6 +23067,7 @@
     },
     "/api/v1/staff/leave/requests/{id}/approve": {
       "post": {
+        "deprecated": true,
         "operationId": "LeaveController_approve",
         "parameters": [
           {
@@ -22189,7 +23089,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Approve a leave request",
+        "summary": "Approve (deprecated)",
         "tags": [
           "Staff Leave"
         ]
@@ -22197,6 +23097,7 @@
     },
     "/api/v1/staff/leave/requests/{id}/reject": {
       "post": {
+        "deprecated": true,
         "operationId": "LeaveController_reject",
         "parameters": [
           {
@@ -22228,7 +23129,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Reject a leave request",
+        "summary": "Reject (deprecated)",
         "tags": [
           "Staff Leave"
         ]
@@ -22236,6 +23137,7 @@
     },
     "/api/v1/staff/leave/requests/{id}/deny": {
       "post": {
+        "deprecated": true,
         "operationId": "LeaveController_deny",
         "parameters": [
           {
@@ -22267,7 +23169,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Deny a leave request (reason optional)",
+        "summary": "Deny (deprecated)",
         "tags": [
           "Staff Leave"
         ]
@@ -22275,6 +23177,7 @@
     },
     "/api/v1/staff/leave/requests/{id}/cancel": {
       "post": {
+        "deprecated": false,
         "operationId": "LeaveController_cancel",
         "parameters": [
           {
@@ -22286,6 +23189,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelLeaveRequestDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -22296,7 +23209,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Cancel a leave request",
+        "summary": "Cancel (owner or decider)",
         "tags": [
           "Staff Leave"
         ]
@@ -22304,6 +23217,7 @@
     },
     "/api/v1/staff/leave/balance/{staffId}": {
       "get": {
+        "deprecated": false,
         "operationId": "LeaveController_getBalance",
         "parameters": [
           {
@@ -22325,7 +23239,179 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get leave balance for a staff member",
+        "summary": "Exact balance from the ledger",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/leave/requests/{id}/evidence": {
+      "get": {
+        "deprecated": false,
+        "operationId": "LeaveController_evidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Confidential evidence (audited)",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/leave/policies": {
+      "post": {
+        "deprecated": false,
+        "operationId": "LeaveController_policy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeavePolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish an employer leave policy",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/leave/balance/{staffId}/entries": {
+      "post": {
+        "deprecated": false,
+        "operationId": "LeaveController_entry",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Post a ledger entry",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/leave/emergency-records": {
+      "post": {
+        "deprecated": false,
+        "operationId": "LeaveController_emergency",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the paper procedure",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/leave/emergency-records/{id}/reconcile": {
+      "post": {
+        "deprecated": false,
+        "operationId": "LeaveController_reconcile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconcileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reconcile once",
         "tags": [
           "Staff Leave"
         ]
@@ -49666,180 +50752,6 @@
         ]
       }
     },
-    "/api/v1/feature-flags": {
-      "get": {
-        "description": "Returns all feature flags with tenant-specific overrides applied. Non-admin users see flags resolved for their tenant.",
-        "operationId": "FeatureFlagsController_getAllFlags",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "List of feature flags"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List all feature flags for the current tenant",
-        "tags": [
-          "Feature Flags"
-        ]
-      },
-      "post": {
-        "operationId": "FeatureFlagsController_createFlag",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateFeatureFlagDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Feature flag created"
-          },
-          "409": {
-            "description": "Flag key already exists"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a new feature flag (platform admin)",
-        "tags": [
-          "Feature Flags"
-        ]
-      }
-    },
-    "/api/v1/feature-flags/{key}": {
-      "patch": {
-        "operationId": "FeatureFlagsController_updateFlag",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "description": "Feature flag key (kebab-case)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateFeatureFlagDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Feature flag updated"
-          },
-          "404": {
-            "description": "Flag not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update a feature flag default (platform admin)",
-        "tags": [
-          "Feature Flags"
-        ]
-      }
-    },
-    "/api/v1/feature-flags/{key}/override": {
-      "post": {
-        "description": "Creates or updates a per-tenant feature flag override. Tenant-scoped admins (ADMIN/OWNER) may only target their OWN tenant (the body tenant_id is rejected if it differs); only PLATFORM_ADMIN may target an arbitrary tenant. If omitted, the caller's tenant is used.",
-        "operationId": "FeatureFlagsController_setOverride",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "description": "Feature flag key",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetTenantOverrideDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Override set"
-          },
-          "403": {
-            "description": "Cross-tenant override forbidden"
-          },
-          "404": {
-            "description": "Flag not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Set per-tenant override",
-        "tags": [
-          "Feature Flags"
-        ]
-      },
-      "delete": {
-        "description": "Removes the tenant override so the global default applies.",
-        "operationId": "FeatureFlagsController_removeOverride",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "description": "Feature flag key",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Override removed"
-          },
-          "404": {
-            "description": "Override not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Remove per-tenant override (platform admin)",
-        "tags": [
-          "Feature Flags"
-        ]
-      }
-    },
     "/api/v1/messages/channels": {
       "get": {
         "operationId": "MessagePrefsController_listChannels",
@@ -59492,6 +60404,129 @@
           }
         }
       },
+      "TimesheetPrepareDto": {
+        "type": "object",
+        "properties": {
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "period_start": {
+            "type": "string",
+            "description": "First day of the period",
+            "example": "2026-03-02"
+          },
+          "period_end": {
+            "type": "string",
+            "description": "Last day of the period (at most 62 days)",
+            "example": "2026-03-02"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "staff_id",
+          "period_start",
+          "period_end",
+          "intent_id"
+        ]
+      },
+      "TimesheetReviewDto": {
+        "type": "object",
+        "properties": {
+          "disputed_entries": {
+            "type": "boolean",
+            "description": "Disputed entries were reviewed"
+          },
+          "leave_overlap": {
+            "type": "boolean",
+            "description": "Leave overlap was reviewed"
+          },
+          "unresolved_days": {
+            "type": "boolean",
+            "description": "Unresolved days were reviewed and accepted as unapproved"
+          }
+        }
+      },
+      "TimesheetDecisionDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Current version the approver reviewed",
+            "minimum": 1
+          },
+          "review": {
+            "$ref": "#/components/schemas/TimesheetReviewDto"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "intent_id"
+        ]
+      },
+      "TimesheetCorrectionEntryDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Day being corrected",
+            "example": "2026-03-02"
+          },
+          "approved_minutes": {
+            "type": "number",
+            "description": "Minutes approved for the day",
+            "minimum": 0,
+            "maximum": 1440
+          }
+        },
+        "required": [
+          "date",
+          "approved_minutes"
+        ]
+      },
+      "TimesheetCorrectionDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimesheetCorrectionEntryDto"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "entries",
+          "reason",
+          "intent_id"
+        ]
+      },
       "CreateStaffDto": {
         "type": "object",
         "properties": {
@@ -59774,8 +60809,9 @@
           },
           "salary": {
             "type": "number",
-            "description": "Monthly salary",
-            "minimum": 0
+            "description": "DEPRECATED (removed in the contract step): compensation is an effective-dated version, never an overwritten field. Change it with POST /staff/{id}/employment-terms (expected_version, compensation_ref).",
+            "minimum": 0,
+            "deprecated": true
           }
         }
       },
@@ -59813,6 +60849,576 @@
           "subjectId",
           "classId",
           "academicYearId"
+        ]
+      },
+      "TermVersionDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Version the edit is based on (0 for the first version)",
+            "minimum": 0
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "First effective day (omit when correcting a version)",
+            "example": "2026-03-02"
+          },
+          "effective_to": {
+            "type": "object",
+            "description": "Last effective day, inclusive",
+            "nullable": true
+          },
+          "corrects_version": {
+            "type": "number",
+            "description": "Version to correct instead of changing terms",
+            "minimum": 1
+          },
+          "schedule_ref": {
+            "type": "string",
+            "description": "Schedule reference",
+            "maxLength": 200
+          },
+          "location_ref": {
+            "type": "string",
+            "description": "Work-location reference",
+            "maxLength": 200
+          },
+          "compensation_ref": {
+            "type": "string",
+            "description": "Compensation reference (no amounts are stored here)",
+            "maxLength": 200
+          },
+          "benefits_ref": {
+            "type": "string",
+            "description": "Benefits reference",
+            "maxLength": 200
+          },
+          "notice_ref": {
+            "type": "string",
+            "description": "Reference to the employee notice served for this version",
+            "maxLength": 200
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the change",
+            "maxLength": 1000
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "NoticeAckDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "NOTICE",
+              "ACCEPTANCE"
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "kind",
+          "intent_id"
+        ]
+      },
+      "ShiftDto": {
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "number",
+            "description": "ISO weekday, Monday = 1",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "starts_at": {
+            "type": "string",
+            "example": "08:00"
+          },
+          "ends_at": {
+            "type": "string",
+            "example": "16:30"
+          }
+        },
+        "required": [
+          "weekday",
+          "starts_at",
+          "ends_at"
+        ]
+      },
+      "ScheduleDraftDto": {
+        "type": "object",
+        "properties": {
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Latest schedule version the caller saw (0 if none)",
+            "minimum": 0
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "First effective day",
+            "example": "2026-03-02"
+          },
+          "shifts": {
+            "maxItems": 28,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShiftDto"
+            }
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "staff_id",
+          "expected_version",
+          "effective_from",
+          "shifts",
+          "intent_id"
+        ]
+      },
+      "SchedulePublishDto": {
+        "type": "object",
+        "properties": {
+          "notice_ref": {
+            "type": "string",
+            "description": "Reference to the notice given to the employee",
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "notice_ref",
+          "intent_id"
+        ]
+      },
+      "ManualEntryDto": {
+        "type": "object",
+        "properties": {
+          "staff_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Employee; defaults to the caller"
+          },
+          "observed_at": {
+            "type": "string",
+            "description": "When the event happened (ISO 8601 instant)"
+          },
+          "uncertainty_seconds": {
+            "type": "number",
+            "description": "How uncertain the time is, in whole seconds",
+            "minimum": 0,
+            "maximum": 604800
+          },
+          "corrects_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Earlier entry this one corrects"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "observed_at",
+          "uncertainty_seconds",
+          "intent_id"
+        ]
+      },
+      "CapabilityDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school the setting applies to"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "impact_assessment_id": {
+            "type": "string",
+            "description": "Accepted privacy impact assessment id",
+            "maxLength": 100
+          },
+          "accessible_alternative_id": {
+            "type": "string",
+            "description": "Accessible alternative id",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "organization_id",
+          "enabled"
+        ]
+      },
+      "CriterionDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ]
+      },
+      "CriteriaDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "number",
+            "minimum": 0
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "First effective day",
+            "example": "2026-03-02"
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CriterionDto"
+            }
+          },
+          "permitted_sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ABSENCE_RECORD",
+                "OBSERVATION_NOTES",
+                "TIMESHEET_VERSION",
+                "LEAVE_REQUEST_VERSION",
+                "STUDENT_FEEDBACK",
+                "GUARDIAN_FEEDBACK"
+              ]
+            }
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "organization_id",
+          "expected_version",
+          "effective_from",
+          "criteria",
+          "permitted_sources",
+          "intent_id"
+        ]
+      },
+      "SourceRefDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ABSENCE_RECORD",
+              "OBSERVATION_NOTES",
+              "TIMESHEET_VERSION",
+              "LEAVE_REQUEST_VERSION",
+              "STUDENT_FEEDBACK",
+              "GUARDIAN_FEEDBACK"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "version"
+        ]
+      },
+      "AssessmentDto": {
+        "type": "object",
+        "properties": {
+          "staff_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Employee being assessed"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required when correcting an assessment"
+          },
+          "criteria_version": {
+            "type": "number",
+            "description": "Criteria version the assessor used",
+            "minimum": 1
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "PERFORMANCE_REVIEW",
+              "DEVELOPMENT"
+            ]
+          },
+          "ratings": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Rating per criterion code"
+          },
+          "reasons": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceRefDto"
+            }
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Latest assessment version the caller saw (0 for a new one)",
+            "minimum": 0
+          },
+          "corrects_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Earlier version this one corrects"
+          },
+          "declared_conflict": {
+            "type": "boolean",
+            "description": "The assessor declares a conflict with the employee"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "staff_id",
+          "criteria_version",
+          "purpose",
+          "ratings",
+          "reasons",
+          "sources",
+          "expected_version",
+          "intent_id"
+        ]
+      },
+      "AssessmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "assessment_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "RESPONSE",
+              "ACCOMMODATION"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "assessment_version",
+          "kind",
+          "body",
+          "intent_id"
+        ]
+      },
+      "AssessmentAppealDto": {
+        "type": "object",
+        "properties": {
+          "assessment_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "assessment_version",
+          "body",
+          "intent_id"
+        ]
+      },
+      "PayrollTimeInputDto": {
+        "type": "object",
+        "properties": {
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Frozen payroll cohort (owned by BPA-PAYROLL)"
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_kind": {
+            "type": "string",
+            "enum": [
+              "TIMESHEET",
+              "LEAVE"
+            ]
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Approved timesheet version id, or leave decision id"
+          },
+          "policy_ref": {
+            "type": "string",
+            "description": "Exact calculation policy reference",
+            "maxLength": 200
+          },
+          "adjusts_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Earlier input this one adjusts"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "cohort_id",
+          "staff_id",
+          "source_kind",
+          "source_id",
+          "policy_ref",
+          "intent_id"
+        ]
+      },
+      "CreateFeatureFlagDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Unique key for the feature flag (kebab-case)",
+            "example": "new-dashboard"
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable name",
+            "example": "New Dashboard"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of what this flag controls"
+          },
+          "default_enabled": {
+            "type": "boolean",
+            "description": "Whether the flag is enabled by default for all tenants",
+            "default": false
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ]
+      },
+      "UpdateFeatureFlagDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Human-readable name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of what this flag controls"
+          },
+          "default_enabled": {
+            "type": "boolean",
+            "description": "Global default enabled state"
+          }
+        }
+      },
+      "SetTenantOverrideDto": {
+        "type": "object",
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "description": "Tenant ID (defaults to the requesting user's tenant)"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the feature should be enabled for this tenant",
+            "example": true
+          }
+        },
+        "required": [
+          "enabled"
         ]
       },
       "CreateGradeLevelDto": {
@@ -61778,6 +63384,31 @@
           }
         }
       },
+      "LeaveEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "HEALTH",
+              "PREGNANCY",
+              "DISABILITY",
+              "FAMILY",
+              "BEREAVEMENT",
+              "OTHER"
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "description": "Typed reference such as a paper form number (never a URL)",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "category",
+          "reference"
+        ]
+      },
       "CreateLeaveRequestDto": {
         "type": "object",
         "properties": {
@@ -61793,18 +63424,9 @@
           },
           "leave_type": {
             "type": "string",
-            "description": "Type of leave",
-            "enum": [
-              "annual",
-              "sick",
-              "maternity",
-              "paternity",
-              "bereavement",
-              "study",
-              "unpaid",
-              "other"
-            ],
-            "example": "annual"
+            "description": "Leave type code. The employer policy in force defines the valid codes; the legacy codes remain accepted for balances carried over from before.",
+            "example": "annual",
+            "maxLength": 50
           },
           "start_date": {
             "type": "string",
@@ -61831,9 +63453,38 @@
           },
           "attachment_url": {
             "type": "string",
-            "description": "URL of supporting document",
+            "description": "DEPRECATED (removed in the contract step): a URL in a generic field. Send `evidence` (category and typed reference) instead.",
             "example": "https://storage.example.com/docs/medical-cert.pdf",
-            "maxLength": 2048
+            "maxLength": 2048,
+            "deprecated": true
+          },
+          "requested_days": {
+            "type": "string",
+            "description": "Exact days requested, e.g. \"2.50\". Only part days where the effective policy allows them; otherwise derived from the dates",
+            "example": "2.50"
+          },
+          "reason_category": {
+            "type": "string",
+            "description": "Reason category shown to managers instead of the free-text reason",
+            "maxLength": 50
+          },
+          "evidence": {
+            "description": "Confidential evidence: a category plus a typed reference (never a URL)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeaveEvidenceDto"
+              }
+            ]
+          },
+          "designated_decider_user_id": {
+            "type": "string",
+            "description": "Manager who will decide this request (same school)",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id: a retry of the same intent returns the committed request",
+            "format": "uuid"
           }
         },
         "required": [
@@ -61842,6 +63493,43 @@
           "end_date",
           "total_days",
           "reason"
+        ]
+      },
+      "LeaveDecisionDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Request version the decider reviewed",
+            "minimum": 1
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "PARTIAL",
+              "REJECTED"
+            ]
+          },
+          "approved_days": {
+            "type": "string",
+            "description": "Days granted by a PARTIAL decision, e.g. \"2.00\""
+          },
+          "reason": {
+            "type": "string",
+            "description": "Required for REJECTED and PARTIAL",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "decision",
+          "intent_id"
         ]
       },
       "RejectLeaveRequestDto": {
@@ -61864,6 +63552,212 @@
             "description": "Optional reason for denying the request"
           }
         }
+      },
+      "CancelLeaveRequestDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id: a retry of the same intent returns the committed cancellation",
+            "format": "uuid"
+          }
+        }
+      },
+      "LeaveTypeRuleDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Leave type code supplied by the employer",
+            "maxLength": 50
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "half_days_allowed": {
+            "type": "boolean"
+          },
+          "evidence_category": {
+            "type": "string",
+            "enum": [
+              "HEALTH",
+              "PREGNANCY",
+              "DISABILITY",
+              "FAMILY",
+              "BEREAVEMENT",
+              "OTHER"
+            ]
+          },
+          "pay_effect": {
+            "type": "string",
+            "enum": [
+              "PAID",
+              "UNPAID",
+              "PARTIAL"
+            ]
+          },
+          "notice_days": {
+            "type": "number",
+            "description": "Days of notice required",
+            "minimum": 0,
+            "maximum": 366
+          },
+          "annual_accrual_days": {
+            "type": "string",
+            "description": "Annual accrual, e.g. \"21.00\"; accrual is posted, not automatic"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "half_days_allowed"
+        ]
+      },
+      "LeavePolicyDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school the policy applies to"
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Latest policy version the caller saw (0 if none)",
+            "minimum": 0
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "First effective day",
+            "example": "2026-03-02"
+          },
+          "leave_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeaveTypeRuleDto"
+            }
+          },
+          "authority_ref": {
+            "type": "string",
+            "description": "Reference to the signed employer policy",
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "organization_id",
+          "expected_version",
+          "effective_from",
+          "leave_types",
+          "authority_ref",
+          "intent_id"
+        ]
+      },
+      "LedgerEntryDto": {
+        "type": "object",
+        "properties": {
+          "leave_type": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "entry_type": {
+            "type": "string",
+            "enum": [
+              "ACCRUAL",
+              "ADJUSTMENT",
+              "EXPIRY"
+            ]
+          },
+          "days": {
+            "type": "string",
+            "description": "Signed exact decimal days, e.g. \"21.00\" or \"-1.50\""
+          },
+          "effective_on": {
+            "type": "string",
+            "description": "Day the entry takes effect",
+            "example": "2026-03-02"
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "leave_type",
+          "entry_type",
+          "days",
+          "effective_on",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "EmergencyRecordDto": {
+        "type": "object",
+        "properties": {
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leave_type": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "start_date": {
+            "type": "string",
+            "description": "First day",
+            "example": "2026-03-02"
+          },
+          "end_date": {
+            "type": "string",
+            "description": "Last day",
+            "example": "2026-03-02"
+          },
+          "paper_ref": {
+            "type": "string",
+            "description": "Paper form reference (minimum identity only)",
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "staff_id",
+          "leave_type",
+          "start_date",
+          "end_date",
+          "paper_ref",
+          "intent_id"
+        ]
+      },
+      "ReconcileDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
       },
       "CreateBookDto": {
         "type": "object",
@@ -72453,68 +74347,6 @@
         },
         "required": [
           "action"
-        ]
-      },
-      "CreateFeatureFlagDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "description": "Unique key for the feature flag (kebab-case)",
-            "example": "new-dashboard"
-          },
-          "name": {
-            "type": "string",
-            "description": "Human-readable name",
-            "example": "New Dashboard"
-          },
-          "description": {
-            "type": "string",
-            "description": "Description of what this flag controls"
-          },
-          "default_enabled": {
-            "type": "boolean",
-            "description": "Whether the flag is enabled by default for all tenants",
-            "default": false
-          }
-        },
-        "required": [
-          "key",
-          "name"
-        ]
-      },
-      "UpdateFeatureFlagDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Human-readable name"
-          },
-          "description": {
-            "type": "string",
-            "description": "Description of what this flag controls"
-          },
-          "default_enabled": {
-            "type": "boolean",
-            "description": "Global default enabled state"
-          }
-        }
-      },
-      "SetTenantOverrideDto": {
-        "type": "object",
-        "properties": {
-          "tenant_id": {
-            "type": "string",
-            "description": "Tenant ID (defaults to the requesting user's tenant)"
-          },
-          "enabled": {
-            "type": "boolean",
-            "description": "Whether the feature should be enabled for this tenant",
-            "example": true
-          }
-        },
-        "required": [
-          "enabled"
         ]
       },
       "UpdateOptInDto": {

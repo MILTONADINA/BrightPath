@@ -6,7 +6,7 @@ import {
   Param,
   Delete,
   Get,
-  Query,
+
   UseGuards,
   Req,
   ParseUUIDPipe,
@@ -54,11 +54,11 @@ export class GradesController {
   async getStudentDetailed(
     @Param('studentId') studentId: string,
     @Req() req: RoleScopedRequest,
-    @Query('termId') termId?: string,
-    @Query('learnerOnly') learnerOnly?: string,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
   ) {
+    const termId = req.query.termId as string | undefined;
+    const learnerOnly = req.query.learnerOnly as string | undefined;
+    const page = req.query.page as string | undefined;
+    const limit = req.query.limit as string | undefined;
     const tenantId = req.user.tenant_id || '';
     const learner = learnerOnly === 'true';
     return this.gradesService.findByStudent(

@@ -946,7 +946,10 @@ def storage_connection(directory, *, writable=False):
     path = checked_file(directory, "attempts.sqlite3")
     for suffix in ("-journal", "-wal", "-shm"):
         checked_file(directory, "attempts.sqlite3" + suffix)
-    db = sqlite3.connect(path.as_uri() + ("?mode=rw" if writable else "?mode=ro"), uri=True)
+    if writable:
+        db = sqlite3.connect(path.as_uri() + "?mode=rw", uri=True)
+    else:
+        db = sqlite3.connect(str(path) + "?mode=ro")
     db.row_factory = sqlite3.Row
     try:
         with db:
@@ -1359,6 +1362,10 @@ def report_valid(report, attempt, expected):
 
 def rows(directory):
     with connect(directory) as db:
+        has_table = bool(db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='attempts'").fetchone())
+        if not has_table:
+            return []
         return [dict(row) for row in db.execute("SELECT * FROM attempts ORDER BY rowid")]
 
 

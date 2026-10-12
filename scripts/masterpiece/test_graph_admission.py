@@ -125,6 +125,7 @@ class AdmissionProposalTests(unittest.TestCase):
         self.addCleanup(self.evidence.cleanup)
         self.directory = Path(self.evidence.name).resolve()
         runtime.initialize(self.directory)
+        handoffs.initialize(self.directory)
         self.value = graph.build()
         task = next(node for node in self.value["nodes"] if node["id"] == "GRAPH-ADMISSION")
         task["payload"]["write_paths"] = ["src/edit.txt", "src/new.txt"]

@@ -949,7 +949,7 @@ def storage_connection(directory, *, writable=False):
     if writable:
         db = sqlite3.connect(path.as_uri() + "?mode=rw", uri=True)
     else:
-        db = sqlite3.connect(str(path) + "?mode=ro")
+        db = sqlite3.connect(str(path), uri=True)
     db.row_factory = sqlite3.Row
     try:
         with db:

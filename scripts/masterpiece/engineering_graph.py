@@ -409,11 +409,15 @@ def _main(argv=None):
     parser.add_argument("command", choices=("status", "snapshot", "impact", "authority-status", "init", "run", "next", "execution-status",
                                             "init-handoffs", "assign", "handoff-status", "checkpoint", "release", "rebind",
                                             "bootstrap-prepare", "bootstrap-record", "bootstrap-status", "scope-propose",
+                                            "native-task-prepare", "native-task-request", "native-task-start", "native-task-status",
+                            "feature-prepare", "feature-record", "feature-status",
+                                            "reservation-prepare", "reservation-record", "reservation-status", "reservation-capture", "reservation-release", "reservation-materialize", "reservation-reconcile", "reservation-propose",
                                             "setup-install-prepare", "setup-install-record", "setup-install-status",
+                                            "ordered-correction-status", "ordered-correction-reconcile", "ordered-setup-prepare", "ordered-setup-record", "ordered-setup-bind", "ordered-setup-propose", "ordered-setup-request", "ordered-setup-advance", "ordered-setup-finish", "ordered-setup-recover",
                                             "scope-request", "scope-record", "scope-status", "scope-close",
                                             "completion-prepare", "completion-record", "completion-status", "recovery-propose",
                                             "storage-wal", "storage-reconcile", "storage-checkpoint",
-                                            "init-executions", "scope-execute", "execution-reconcile", "execution-check", "scope-execution-status",
+                                            "init-executions", "scope-execute", "execution-reconcile", "execution-check", "execution-revalidate", "scope-execution-status",
                                             "generated-propose", "generated-reconcile", "blueprint-capture-prepare", "blueprint-capture-execute", "blueprint-capture-reconcile", "blueprint-capture-import", "blueprint-matrix-handoff", "blueprint-matrix-run", "lifecycle-prepare", "lifecycle-execute", "lifecycle-observe", "lifecycle-recover-produced", "lifecycle-reconcile", "lifecycle-close", "lifecycle-owner-update", "lifecycle-settlement-reference"))
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--previous", type=Path)
@@ -432,29 +436,64 @@ def _main(argv=None):
     parser.add_argument("--request-id")
     parser.add_argument("--request-sha")
     parser.add_argument("--review-sha")
+    parser.add_argument("--task-start-file", type=Path)
+    parser.add_argument("--task-start-sha256")
+    parser.add_argument("--dual-evidence", type=Path)
     parser.add_argument("--scope-id")
     parser.add_argument("--execution-id")
+    parser.add_argument("--transaction-id")
+    parser.add_argument("--failed-attempt")
+    parser.add_argument("--reservation-id")
+    parser.add_argument("--expected-worker-head")
+    parser.add_argument("--workstream", choices=('graph', 'product'))
+    parser.add_argument("--workspace", type=Path)
     parser.add_argument("--repair-input", type=Path)
     parser.add_argument("--recovery-input", type=Path)
     args = parser.parse_args(argv)
     try:
+        task_start = None
+        if (args.task_start_file is None) != (args.task_start_sha256 is None):
+            raise GraphError('task-start file and SHA256 must be supplied together')
+        if args.task_start_file is not None:
+            if args.command not in {'scope-propose', 'generated-propose', 'reservation-materialize'}:
+                raise GraphError('task-start reference applies only to native preparation/materialization')
+            raw_start = args.task_start_file.read_bytes()
+            if hashlib.sha256(raw_start).hexdigest() != args.task_start_sha256:
+                raise GraphError('task-start input changed')
+            task_start = strict_json(raw_start)
+        if args.dual_evidence is not None and args.command != 'native-task-start':
+            raise GraphError('dual-evidence applies only to native-task-start')
+        if args.failed_attempt is not None and args.command != "ordered-setup-recover":
+            raise GraphError("failed-attempt applies only to ordered-setup-recover")
+        if ((args.workspace is not None or args.workstream is not None)
+                and args.command != 'reservation-prepare'):
+            raise GraphError('workspace/workstream apply only to reservation-prepare')
+        if args.reservation_id is not None and args.command not in {
+                'reservation-record', 'reservation-capture', 'reservation-release', 'reservation-materialize', 'reservation-reconcile', 'reservation-propose'}:
+            raise GraphError('reservation-id applies only to reservation operations')
+        if args.expected_worker_head is not None and args.command != 'reservation-reconcile':
+            raise GraphError('expected-worker-head applies only to reservation-reconcile')
         if args.recovery_input is not None and args.command not in {"scope-request", "recovery-propose"}:
             raise GraphError("recovery-input applies only to recovery-propose/scope-request")
         if args.repair_input is not None and args.recovery_input is not None:
             raise GraphError("repair and inverse recovery cannot be combined")
-        if args.repair_input is not None and args.command != "scope-request":
-            raise GraphError("repair-input applies only to scope-request")
+        if args.repair_input is not None and args.command not in {"scope-propose", "scope-request"}:
+            raise GraphError("repair-input applies only to scope-propose/scope-request")
         if args.command in {"init", "run", "next", "execution-status", "init-handoffs", "assign", "handoff-status", "checkpoint", "release", "rebind",
                             "bootstrap-prepare", "bootstrap-record", "bootstrap-status", "scope-propose",
+                            "native-task-prepare", "native-task-request", "native-task-start", "native-task-status",
+                            "feature-prepare", "feature-record", "feature-status",
+                            "reservation-prepare", "reservation-record", "reservation-status", "reservation-capture", "reservation-release", "reservation-materialize", "reservation-reconcile", "reservation-propose",
                             "setup-install-prepare", "setup-install-record", "setup-install-status",
+                                            "ordered-correction-status", "ordered-correction-reconcile", "ordered-setup-prepare", "ordered-setup-record", "ordered-setup-bind", "ordered-setup-propose", "ordered-setup-request", "ordered-setup-advance", "ordered-setup-finish", "ordered-setup-recover",
                             "scope-request", "scope-record", "scope-status", "scope-close",
                             "completion-prepare", "completion-record", "completion-status", "recovery-propose",
                             "storage-wal", "storage-reconcile", "storage-checkpoint",
-                            "init-executions", "scope-execute", "execution-reconcile", "execution-check", "scope-execution-status",
+                            "init-executions", "scope-execute", "execution-reconcile", "execution-check", "execution-revalidate", "scope-execution-status",
                             "generated-propose", "generated-reconcile", "blueprint-capture-prepare", "blueprint-capture-execute", "blueprint-capture-reconcile", "blueprint-capture-import", "blueprint-matrix-handoff", "blueprint-matrix-run", "lifecycle-prepare", "lifecycle-execute", "lifecycle-observe", "lifecycle-recover-produced", "lifecycle-reconcile", "lifecycle-close", "lifecycle-owner-update", "lifecycle-settlement-reference"}:
             if args.root.resolve() != ROOT or args.evidence_dir is None:
                 raise GraphError("primary execution requires this repository and --evidence-dir")
-            if args.command not in {"run", "completion-prepare", "execution-check"} and args.task or args.command not in {"run", "bootstrap-prepare", "completion-prepare", "setup-install-prepare", "scope-execute", "execution-check", "generated-propose"} and args.retry:
+            if args.command not in {"run", "completion-prepare", "execution-check"} and args.task or args.command not in {"run", "bootstrap-prepare", "feature-prepare", "completion-prepare", "setup-install-prepare", "scope-execute", "execution-check", "generated-propose"} and args.retry:
                 raise GraphError("task applies to run/completion-prepare; retry applies to run or review preparation")
             import sys
             sys.path.insert(0, str(ROOT))
@@ -463,7 +502,115 @@ def _main(argv=None):
             from scripts.masterpiece import graph_bootstrap
             from scripts.masterpiece import graph_scopes
             from scripts.masterpiece import graph_completion
-            if args.command in {'setup-install-prepare', 'setup-install-record', 'setup-install-status'}:
+            if args.command.startswith('native-task-'):
+                from scripts.masterpiece import graph_admission
+                if args.command == 'native-task-prepare':
+                    if args.input is None:
+                        raise GraphError('native-task-prepare requires exact runtime/export --input')
+                    result = graph_admission.native_prepare(args.evidence_dir, args.owner, args.reviewer,
+                        args.handoff, args.expected_seq, strict_json(args.input.read_bytes()))
+                elif args.command == 'native-task-start':
+                    if args.input is None and args.dual_evidence is None and args.review_sha is None:
+                        result = graph_admission.native_resume(args.evidence_dir, args.owner, args.request_id, args.request_sha)
+                    else:
+                        if args.input is None or args.dual_evidence is None:
+                            raise GraphError('native-task-start requires independent review and retained BOTH input')
+                        result = graph_admission.native_start(args.evidence_dir, args.owner, args.request_id,
+                            args.request_sha, args.review_sha, args.input, strict_json(args.dual_evidence.read_bytes()))
+                elif args.command == 'native-task-request':
+                    if args.input is None:
+                        raise GraphError('native-task-request requires independent --input review')
+                    result = graph_admission.native_consultation_request(args.evidence_dir, args.request_id,
+                        args.request_sha, args.review_sha, args.input)
+                else:
+                    result = graph_admission.native_status(args.evidence_dir, args.request_id, args.request_sha)
+            elif args.command in {'reservation-prepare', 'reservation-record', 'reservation-status',
+                                'reservation-capture', 'reservation-release', 'reservation-materialize', 'reservation-reconcile', 'reservation-propose'}:
+                from scripts.masterpiece import graph_reservations as reservations
+                if args.command == 'reservation-prepare':
+                    if args.workspace is None or args.workstream is None:
+                        raise GraphError('reservation preparation requires --workspace and --workstream')
+                    result = reservations.reserve(args.evidence_dir, args.owner, args.reviewer,
+                                                  args.workstream, args.workspace, args.expected_graph)
+                elif args.command == 'reservation-record':
+                    if args.input is None:
+                        raise GraphError('reservation recording requires independent review --input')
+                    result = reservations.record_review(args.evidence_dir, args.reservation_id,
+                                                        args.request_sha, args.review_sha, args.input)
+                elif args.command == 'reservation-materialize':
+                    from scripts.masterpiece import graph_execution, graph_admission
+                    if args.input is None:
+                        raise GraphError('reservation materialization requires exact afterimage --input')
+                    result = graph_execution.reservation_materialize(args.evidence_dir, args.owner,
+                        args.reservation_id, args.request_sha, graph_admission.change_bytes(strict_json(args.input.read_bytes())), task_start=task_start)
+                elif args.command == 'reservation-reconcile':
+                    from scripts.masterpiece import graph_execution
+                    result = graph_execution.reservation_reconcile_unchanged(args.evidence_dir, args.owner,
+                        args.reservation_id, args.request_sha, args.expected_worker_head, args.reason)
+                elif args.command == 'reservation-propose':
+                    from scripts.masterpiece import graph_admission
+                    result = graph_admission.prepare_reserved_candidate(args.evidence_dir, args.owner,
+                        args.handoff, args.expected_seq, args.reservation_id, args.request_sha)
+                elif args.command == 'reservation-capture':
+                    result = reservations.capture_candidate(args.evidence_dir, args.owner,
+                                                            args.reservation_id, args.request_sha)
+                elif args.command == 'reservation-release':
+                    result = reservations.release(args.evidence_dir, args.owner, args.reservation_id,
+                                                  args.request_sha, args.reason)
+                else:
+                    result = reservations.observe(args.evidence_dir)
+            elif args.command in {'feature-prepare', 'feature-record', 'feature-status'}:
+                from scripts.masterpiece import graph_feature_semantics as features
+                if args.command == 'feature-prepare':
+                    if args.input is None:
+                        raise GraphError('feature preparation requires the exact --input subject')
+                    result = features.prepare(args.evidence_dir, args.owner, args.reviewer,
+                                              strict_json(args.input.read_bytes()), retry=args.retry)
+                elif args.command == 'feature-record':
+                    if args.input is None:
+                        raise GraphError('feature recording requires the independent review --input')
+                    result = features.record_review(args.evidence_dir, args.request_id,
+                                                    args.request_sha, args.review_sha, args.input)
+                else:
+                    result = features.observe(args.evidence_dir)
+            elif args.command.startswith('ordered-correction-'):
+                from scripts.masterpiece import graph_execution as execution
+                if args.command == 'ordered-correction-status':
+                    result = execution.correction_status(args.evidence_dir)
+                else:
+                    if args.input is None:
+                        raise GraphError('correction reconciliation requires retained independent --input')
+                    result = execution.correction_apply(args.evidence_dir, args.request_id, args.request_sha,
+                        args.review_sha, args.input, reconcile=True)
+            elif args.command.startswith('ordered-setup-'):
+                from scripts.masterpiece import graph_execution as execution
+                if args.command in {'ordered-setup-prepare', 'ordered-setup-record', 'ordered-setup-request'} and args.input is None:
+                    raise GraphError('ordered setup command requires exact --input')
+                if args.command == 'ordered-setup-prepare':
+                    result = execution.ordered_prepare(args.evidence_dir, args.owner, args.reviewer,
+                        args.handoff, args.expected_seq, strict_json(args.input.read_bytes()))
+                elif args.command == 'ordered-setup-record':
+                    result = execution.ordered_record(args.evidence_dir, args.request_id, args.request_sha,
+                        args.review_sha, args.input)
+                elif args.command == 'ordered-setup-bind':
+                    result = execution.ordered_bind(args.evidence_dir, args.transaction_id, args.owner,
+                        args.handoff, args.expected_seq)
+                elif args.command == 'ordered-setup-propose':
+                    result = execution.ordered_propose(args.evidence_dir, args.transaction_id, args.owner,
+                        args.handoff, args.expected_seq)
+                elif args.command == 'ordered-setup-request':
+                    result = execution.ordered_request(args.evidence_dir, args.transaction_id, args.owner,
+                        args.handoff, args.expected_seq, args.reviewer, strict_json(args.input.read_bytes()))
+                elif args.command == 'ordered-setup-recover':
+                    result = execution.ordered_recover(args.evidence_dir, args.transaction_id, args.owner,
+                        args.handoff, args.expected_seq, args.failed_attempt, args.reason)
+                elif args.command == 'ordered-setup-advance':
+                    result = execution.ordered_advance(args.evidence_dir, args.transaction_id, args.owner,
+                        args.handoff, args.expected_seq, args.execution_id)
+                else:
+                    result = execution.ordered_finish(args.evidence_dir, args.transaction_id, args.owner,
+                        args.handoff, args.expected_seq)
+            elif args.command in {'setup-install-prepare', 'setup-install-record', 'setup-install-status'}:
                 from scripts.masterpiece import graph_execution
                 if args.command == 'setup-install-prepare':
                     if args.input is None:
@@ -505,11 +652,11 @@ def _main(argv=None):
                     result = graph_generated.reconcile(args.evidence_dir, args.request_id)
                 else:
                     result = graph_generated.proposal(args.evidence_dir, args.owner, args.handoff, args.expected_seq,
-                        strict_json(args.input.read_bytes()) if args.input else None, retry=args.retry)
+                        strict_json(args.input.read_bytes()) if args.input else None, retry=args.retry, task_start=task_start)
             elif args.command in ('blueprint-capture-prepare', 'blueprint-capture-execute', 'blueprint-capture-reconcile', 'blueprint-capture-import', 'blueprint-matrix-handoff', 'blueprint-matrix-run'):
                 from scripts.masterpiece import graph_blueprint_capture
                 result = graph_blueprint_capture.dispatch(args)
-            elif args.command in {'init-executions', 'scope-execute', 'execution-reconcile', 'execution-check', 'scope-execution-status'}:
+            elif args.command in {'init-executions', 'scope-execute', 'execution-reconcile', 'execution-check', 'execution-revalidate', 'scope-execution-status'}:
                 from scripts.masterpiece import graph_execution
                 if args.command == 'init-executions':
                     result = graph_execution.initialize(args.evidence_dir)
@@ -517,6 +664,9 @@ def _main(argv=None):
                     result = graph_execution.apply(args.evidence_dir, args.owner, args.handoff, args.expected_seq, args.scope_id, retry=args.retry)
                 elif args.command == 'execution-reconcile':
                     result = graph_execution.reconcile(args.evidence_dir, args.owner, args.handoff, args.expected_seq, args.execution_id)
+                elif args.command == 'execution-revalidate':
+                    result = graph_execution.record_revalidation(args.evidence_dir, args.owner, args.handoff, args.expected_seq,
+                        args.execution_id, args.input, args.request_sha, args.review_sha)
                 elif args.command == 'execution-check':
                     result = graph_execution.check(args.evidence_dir, args.owner, args.handoff, args.expected_seq, args.execution_id, args.task, retry=args.retry)
                 else:
@@ -527,10 +677,13 @@ def _main(argv=None):
                 except runtime.sqlite3.Error as error:
                     raise GraphError('storage checkpoint refused: ' + str(error)) from error
             elif args.command in {'storage-wal', 'storage-reconcile'}:
-                # GRAPH-WAL-TRANSITION-V1: only the fixed owned D operation.
+                # GRAPH-WAL-TRANSITION-V1 execution or explicit V2 completion.
+                if (args.execution_id is None) == (args.request_id is None):
+                    raise GraphError('storage transition requires exactly one of --execution-id or --request-id')
                 try:
                     result = runtime.storage_wal(args.evidence_dir, args.owner, args.handoff,
                                                  args.expected_seq, args.execution_id,
+                                                 request_id=args.request_id,
                                                  reconcile=args.command == 'storage-reconcile')
                 except runtime.sqlite3.Error as error:
                     raise GraphError('storage SQLite operation refused: ' + str(error)) from error
@@ -578,7 +731,8 @@ def _main(argv=None):
                     raise GraphError("scope-propose requires --input")
                 from scripts.masterpiece import graph_admission
                 result = graph_admission.prepare(args.evidence_dir, args.owner, args.handoff, args.expected_seq,
-                                                 strict_json(args.input.read_bytes()))
+                                                 strict_json(args.input.read_bytes()), task_start=task_start,
+                                                 repair=strict_json(args.repair_input.read_bytes()) if args.repair_input else None)
             elif args.command == "bootstrap-prepare":
                 result = graph_bootstrap.prepare(args.evidence_dir, args.owner, args.reviewer, args.handoff,
                                                  args.expected_seq, retry=args.retry)

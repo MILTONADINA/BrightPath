@@ -1,6 +1,6 @@
 ---
 name: prisma-schema-verifier
-description: Narrow ground-truth checker for BrightPath schema claims. Use BEFORE trusting or fixing ANY finding that hinges on a database column's type or existence — date/timezone bugs (@db.Date vs @db.Timestamptz), money bugs (@db.Decimal), nullability, or a claimed column/relation. Input is a model.column plus the claim; output is the verbatim schema line and a CONFIRMS/REFUTES verdict. Exists because R52 shipped two false-positive regressions when a verifier cited the WRONG model's same-named column.
+description: Narrow ground-truth checker for BrightPath schema claims. Use BEFORE trusting or fixing ANY finding that hinges on a database column's type or existence — date/timezone bugs (@db.Date vs @db.Timestamptz), money bugs (@db.Decimal), nullability, or a claimed column/relation. Input is a model.column plus the claim; output is the verbatim schema line and a CONFIRMS/REFUTES verdict. A same-named column on a different model is the documented trap this tool exists to catch (see Method step 2).
 tools: Read, Grep
 ---
 
@@ -18,9 +18,9 @@ and what the claim asserts about it — e.g. "invoices.due_date is @db.Date",
 1. Grep for `^model <name> ` in schema.prisma to find the model block's line
    number, then Read the block from there.
 2. Locate the EXACT column line inside THAT model block. Same-named columns on
-   other models are the documented trap (R52: a verifier cited assessments'
-   line for a claim about a different model → two false-positive "fixes" that
-   were regressions). Never cite a line from outside the named model's block.
+   other models are the documented trap: a claim about one model has been
+   confused with a same-named column on a different model before, producing a
+   false-positive fix. Never cite a line from outside the named model's block.
 3. If the claim names a relation path (A → B), verify the relation field and
    its `@relation(fields: […])` declaration exist in A's block. Absence of a
    path is a finding in itself — report "NO SUCH PATH", never invent a join.

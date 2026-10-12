@@ -192,9 +192,10 @@ bootstrap checker and expected digest plus the OS/filesystem, executable loader,
 and language runtime as the admitted TCB. Do not accept or demand a recursive
 claim that bundle code proves its own checker or those foundations trustworthy.
 
-DEFINITION OF DONE: walk every checkbox in the engagement's §7 list; each gets
-PASS / FAIL / BLOCKED-EXTERNAL with evidence. Any FAIL ⇒ the engagement is not
-done — say so plainly.
+DEFINITION OF DONE: walk the applicable checks of `docs/audit/VERIFICATION.md`
+and the completion states in `docs/architecture/MASTERPIECE_WORKFLOW.md`; each
+gets PASS / FAIL / BLOCKED-EXTERNAL with evidence. Any FAIL ⇒ not done — say so
+plainly.
 
 OUTPUT: docs/audit/findings/verification-log.md — append-only log:
 { claim, command, raw_output (trimmed to the decisive lines), verdict, date }.

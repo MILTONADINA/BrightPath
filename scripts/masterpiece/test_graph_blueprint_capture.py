@@ -79,6 +79,9 @@ class CaptureTests(unittest.TestCase):
             self.stack.enter_context(patch.object(obj, name, value))
         from scripts.masterpiece import graph_execution
         self.stack.enter_context(patch.object(graph_execution, 'live_groups', return_value=[]))
+        # This synthetic authority fixture has no canonical reservation ledger.
+        # Keep the real lease/capture fences; declare its empty reservation seam.
+        self.stack.enter_context(patch.object(graph_execution, 'reservation_fences', return_value=[]))
 
     def put(self, relative, data):
         path = self.root / relative

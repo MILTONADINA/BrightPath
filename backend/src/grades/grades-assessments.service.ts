@@ -114,8 +114,9 @@ export class GradesAssessmentsService {
     await this.findAssessmentById(id, tenantId);
     // F-003: block the cascade that would destroy grades (incl. tombstones).
     await assertAssessmentHasNoGrades(this.prisma, id, tenantId);
-    return this.prisma.assessments.deleteMany({
+    return this.prisma.assessments.update({
       where: { id, tenant_id: tenantId },
+      data: { deleted_at: new Date() },
     });
   }
 

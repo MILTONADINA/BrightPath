@@ -596,6 +596,7 @@ model assessments {
   date             DateTime? @db.Date
   workflow_status  String?   @default("draft")
   description      String?
+  deleted_at     DateTime? @db.Timestamptz(6)
   classes          classes?  @relation(fields: [class_section_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   courses          courses?  @relation(fields: [course_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   subjects         subjects? @relation(fields: [subject_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
@@ -2304,7 +2305,7 @@ model grades {
   verified_at                     DateTime?      @db.Timestamptz(6)
   created_at                      DateTime       @default(now()) @db.Timestamptz(6)
   updated_at                      DateTime       @default(now()) @db.Timestamptz(6)
-  assessments                     assessments    @relation(fields: [assessment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  assessments                     assessments    @relation(fields: [assessment_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   class_sections                  class_sections @relation(fields: [class_section_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users_grades_entered_byTousers  public_users   @relation("grades_entered_byTousers", fields: [entered_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students                        students       @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -2802,7 +2803,7 @@ model jss_practical_scores {
   graded_at                 DateTime?                 @default(now()) @db.Timestamptz(6)
   created_at                DateTime?                 @default(now()) @db.Timestamptz(6)
   updated_at                DateTime?                 @default(now()) @db.Timestamptz(6)
-  jss_practical_assessments jss_practical_assessments @relation(fields: [assessment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  jss_practical_assessments jss_practical_assessments @relation(fields: [assessment_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   profiles                  profiles                  @relation(fields: [graded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students                  students                  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                   tenants                   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)

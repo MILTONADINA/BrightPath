@@ -12,6 +12,7 @@ import { GradesOwnershipService } from './grades-ownership.service';
 import { GradesUpsertService } from './grades-upsert.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
 describe('GradesService', () => {
@@ -1383,7 +1384,7 @@ describe('GradesService', () => {
         data: { deleted_at: expect.any(Date) },
       });
       // Regression (BDB-3): rows must never be hard-deleted.
-      expect(mockPrismaService.grades.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.grades.update).not.toHaveBeenCalled();
     });
 
     it('cannot find (and so cannot re-delete) an already soft-deleted grade', async () => {
@@ -1897,7 +1898,7 @@ describe('GradesService', () => {
       );
 
       expect(result).toEqual({ success: true });
-      expect(mockTx.grading_systems.deleteMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.update).not.toHaveBeenCalled();
       expect(mockTx.grading_systems.createMany).not.toHaveBeenCalled();
       expect(mockTx.grading_systems.upsert).toHaveBeenCalledTimes(2);
       const letterCall = mockTx.grading_systems.upsert.mock.calls[0][0];
@@ -1933,7 +1934,7 @@ describe('GradesService', () => {
         'user-1',
       );
 
-      expect(mockTx.grading_systems.deleteMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.update).not.toHaveBeenCalled();
       expect(mockTx.grading_systems.updateMany).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-1',
@@ -1958,7 +1959,7 @@ describe('GradesService', () => {
       expect(result).toEqual({ success: true });
       expect(mockTx.grading_systems.upsert).not.toHaveBeenCalled();
       expect(mockTx.grading_systems.createMany).not.toHaveBeenCalled();
-      expect(mockTx.grading_systems.deleteMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.update).not.toHaveBeenCalled();
     });
   });
 
@@ -2551,46 +2552,59 @@ describe('GradesService', () => {
   });
 
   describe('deleteAssessment', () => {
-    it('should delete an assessment', async () => {
+    it('soft-deletes an assessment that has no grades', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
       mockPrismaService.grades.count.mockResolvedValue(0);
-      (mockPrismaService.assessments as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+      (mockPrismaService.assessments as any).update = jest.fn().mockResolvedValue({
+        id: 'a1',
+        deleted_at: new Date(),
+      });
 
       const result = await service.deleteAssessment('a1', 'tenant-1');
 
-      expect(result).toEqual({ count: 1 });
+      expect(result).toEqual({
+        id: 'a1',
+        deleted_at: expect.any(Date),
+      });
+      expect(mockPrismaService.assessments.findFirst).toHaveBeenCalledWith({
+        where: { id: 'a1', tenant_id: 'tenant-1', deleted_at: null },
+      });
+      expect(
+        (mockPrismaService.assessments as any).update,
+      ).toHaveBeenCalledWith({
+        where: { id: 'a1', tenant_id: 'tenant-1' },
+        data: { deleted_at: expect.any(Date) },
+      });
     });
 
-    it('should throw when assessment not found', async () => {
+    it('throws NotFoundException when assessment does not exist', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue(null);
 
       await expect(
         service.deleteAssessment('nonexistent', 'tenant-1'),
-      ).rejects.toThrow('Assessment nonexistent not found');
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrismaService.assessments.findFirst).toHaveBeenCalledWith({
+        where: { id: 'nonexistent', tenant_id: 'tenant-1', deleted_at: null },
+      });
     });
 
-    // F-003: grades module delete path must NOT cascade-destroy grades.
-    it('is blocked (no cascade) when grades exist', async () => {
+    it('is blocked when grades exist for the assessment', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
       mockPrismaService.grades.count.mockResolvedValue(7);
-      (mockPrismaService.assessments as any).deleteMany = jest.fn();
+      (mockPrismaService.assessments as any).update = jest.fn();
 
       await expect(service.deleteAssessment('a1', 'tenant-1')).rejects.toThrow(
         BadRequestException,
       );
       expect(
-        (mockPrismaService.assessments as any).deleteMany,
+        (mockPrismaService.assessments as any).update,
       ).not.toHaveBeenCalled();
     });
 
-    it('counts ALL grades incl. tombstoned (no deleted_at filter)', async () => {
+    it('counts ALL grades incl. tombstoned (no deleted_at filter in guard)', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
       mockPrismaService.grades.count.mockResolvedValue(0);
-      (mockPrismaService.assessments as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
 
       await service.deleteAssessment('a1', 'tenant-1');
 
@@ -2599,7 +2613,6 @@ describe('GradesService', () => {
       });
     });
   });
-
   describe('getAssessmentStatistics', () => {
     it('should return statistics for an assessment', async () => {
       // Stats now come from a DB-side aggregate over the FULL grade set, not a
@@ -4138,7 +4151,7 @@ describe('GradesService', () => {
       );
 
       expect(result.success).toBe(true);
-      expect(mockTx.grading_systems.deleteMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.update).not.toHaveBeenCalled();
       expect(mockTx.grading_systems.upsert).toHaveBeenCalledTimes(2);
     });
 

@@ -949,6 +949,8 @@ def storage_connection(directory, *, writable=False):
     if writable:
         db = sqlite3.connect(path.as_uri() + "?mode=rw", uri=True)
     else:
+        if not path.exists():
+            raise sqlite3.OperationalError("storage not initialized")
         db = sqlite3.connect(str(path), uri=True)
     db.row_factory = sqlite3.Row
     try:

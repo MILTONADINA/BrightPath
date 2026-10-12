@@ -1,0 +1,1226 @@
+{
+  "class_selectors": {
+    "historical-control": {
+      "exclude": [],
+      "include": [
+        "docs/CTO_QUALITY_STATE.md",
+        "docs/CTO_CERTIFICATION.md",
+        "docs/DEVELOPER_HANDOVER.md",
+        "docs/FULL_PLATFORM_AUDIT_2026.md",
+        "docs/LAUNCH_STATUS.md",
+        "docs/SPRINT_2_READINESS.md",
+        "docs/SPRINT_2_RESULTS.md",
+        "docs/SPRINT_3_PENTEST_RESULTS.md",
+        "docs/SPRINT_4_RESULTS.md"
+      ]
+    },
+    "mechanically-derived": {
+      "exclude": [],
+      "include": [
+        "backend/openapi.json",
+        "apps/portal/src/integrations/supabase/types.ts",
+        "apps/portal/src/integrations/supabase/client.ts",
+        "packages/dart-sdk/lib/src/api/**",
+        "**/*.g.dart",
+        "**/*.freezed.dart",
+        "scripts/masterpiece/corpus-contract.json",
+        "pnpm-lock.yaml",
+        "**/package-lock.json",
+        "**/pubspec.lock"
+      ]
+    },
+    "opaque": {
+      "exclude": [],
+      "include": [
+        ".env",
+        ".env.*",
+        "*credential*",
+        "*secret*",
+        "**/.env",
+        "**/.env.*",
+        "**/*credential*",
+        "**/*secret*",
+        "**/*.pem",
+        "**/*.p12",
+        "**/*.pfx",
+        "**/*.key",
+        "**/service-account*.json",
+        "**/*.png",
+        "**/*.jpg",
+        "**/*.jpeg",
+        "**/*.webp",
+        "**/*.gif",
+        "**/*.ico",
+        "**/*.pdf",
+        "**/*.woff",
+        "**/*.woff2",
+        "**/*.ttf",
+        "**/*.zip",
+        "**/*.gz",
+        "**/*.mp3",
+        "**/*.mp4",
+        "**/*.jks",
+        "**/*.keystore",
+        "*.png",
+        "*.jpg",
+        "*.jpeg",
+        "*.webp",
+        "*.gif",
+        "*.ico",
+        "*.pdf",
+        "*.woff",
+        "*.woff2",
+        "*.ttf",
+        "*.zip",
+        "*.gz",
+        "*.mp3",
+        "*.mp4",
+        "*.jks",
+        "*.keystore"
+      ]
+    },
+    "semantic": {
+      "exclude": [
+        ".env",
+        ".env.*",
+        "*credential*",
+        "*secret*",
+        "**/.env",
+        "**/.env.*",
+        "**/*credential*",
+        "**/*secret*",
+        "**/*.pem",
+        "**/*.p12",
+        "**/*.pfx",
+        "**/*.key",
+        "**/service-account*.json",
+        "**/*.png",
+        "**/*.jpg",
+        "**/*.jpeg",
+        "**/*.webp",
+        "**/*.gif",
+        "**/*.ico",
+        "**/*.pdf",
+        "**/*.woff",
+        "**/*.woff2",
+        "**/*.ttf",
+        "**/*.zip",
+        "**/*.gz",
+        "**/*.mp3",
+        "**/*.mp4",
+        "**/*.jks",
+        "**/*.keystore",
+        "*.png",
+        "*.jpg",
+        "*.jpeg",
+        "*.webp",
+        "*.gif",
+        "*.ico",
+        "*.pdf",
+        "*.woff",
+        "*.woff2",
+        "*.ttf",
+        "*.zip",
+        "*.gz",
+        "*.mp3",
+        "*.mp4",
+        "*.jks",
+        "*.keystore",
+        "backend/openapi.json",
+        "apps/portal/src/integrations/supabase/types.ts",
+        "apps/portal/src/integrations/supabase/client.ts",
+        "packages/dart-sdk/lib/src/api/**",
+        "**/*.g.dart",
+        "**/*.freezed.dart",
+        "scripts/masterpiece/corpus-contract.json",
+        "pnpm-lock.yaml",
+        "**/package-lock.json",
+        "**/pubspec.lock",
+        "docs/CTO_QUALITY_STATE.md",
+        "docs/CTO_CERTIFICATION.md",
+        "docs/DEVELOPER_HANDOVER.md",
+        "docs/FULL_PLATFORM_AUDIT_2026.md",
+        "docs/LAUNCH_STATUS.md",
+        "docs/SPRINT_2_READINESS.md",
+        "docs/SPRINT_2_RESULTS.md",
+        "docs/SPRINT_3_PENTEST_RESULTS.md",
+        "docs/SPRINT_4_RESULTS.md"
+      ],
+      "include": [
+        "**"
+      ]
+    }
+  },
+  "clause_to_lens": {
+    "INV-AUTHZ-001": [
+      "c2"
+    ],
+    "INV-AUTHZ-002": [
+      "c2"
+    ],
+    "INV-AUTHZ-003": [
+      "c2"
+    ],
+    "INV-AUTHZ-004": [
+      "c2"
+    ],
+    "INV-AUTHZ-005": [
+      "c2"
+    ],
+    "INV-AUTHZ-006": [
+      "c2"
+    ],
+    "INV-AUTHZ-007": [
+      "c2"
+    ],
+    "INV-AUTHZ-008": [
+      "c2"
+    ],
+    "INV-AUTHZ-009": [
+      "c2"
+    ],
+    "INV-AUTHZ-010": [
+      "c2"
+    ],
+    "INV-AUTHZ-011": [
+      "c2"
+    ],
+    "INV-AUTHZ-012": [
+      "c2"
+    ],
+    "INV-AUTHZ-013": [
+      "c2"
+    ],
+    "INV-AUTHZ-014": [
+      "c2"
+    ],
+    "INV-AUTHZ-015": [
+      "c2"
+    ],
+    "INV-AUTHZ-016": [
+      "c2"
+    ],
+    "INV-AUTHZ-017": [
+      "c2"
+    ],
+    "INV-AUTHZ-018": [
+      "c2"
+    ],
+    "INV-AUTHZ-019": [
+      "c2"
+    ],
+    "INV-AUTHZ-020": [
+      "c2"
+    ],
+    "INV-AUTHZ-021": [
+      "c2"
+    ],
+    "INV-AUTHZ-022": [
+      "c2"
+    ],
+    "INV-AUTHZ-023": [
+      "c2"
+    ],
+    "INV-AUTHZ-024": [
+      "c2"
+    ],
+    "INV-AUTHZ-025": [
+      "c2"
+    ],
+    "INV-AUTHZ-026": [
+      "c2"
+    ],
+    "INV-AUTHZ-027": [
+      "c2"
+    ],
+    "INV-AUTHZ-028": [
+      "c2"
+    ],
+    "INV-CONC-001": [
+      "c3"
+    ],
+    "INV-CONC-002": [
+      "c3"
+    ],
+    "INV-CONC-003": [
+      "c3"
+    ],
+    "INV-CONC-004": [
+      "c3"
+    ],
+    "INV-CONC-005": [
+      "c3"
+    ],
+    "INV-CONC-006": [
+      "c3"
+    ],
+    "INV-CONC-007": [
+      "c3"
+    ],
+    "INV-CONC-008": [
+      "c3"
+    ],
+    "INV-CONC-009": [
+      "c3"
+    ],
+    "INV-CONC-010": [
+      "c3"
+    ],
+    "INV-CONC-011": [
+      "c3"
+    ],
+    "INV-CONC-014": [
+      "c3"
+    ],
+    "INV-CONC-015": [
+      "c3"
+    ],
+    "INV-CONC-016": [
+      "c3"
+    ],
+    "INV-CONC-017": [
+      "c3"
+    ],
+    "INV-CONC-018": [
+      "c3"
+    ],
+    "INV-CONC-019": [
+      "c3"
+    ],
+    "INV-CONC-020": [
+      "c3"
+    ],
+    "INV-CONC-021": [
+      "c3"
+    ],
+    "INV-CONC-022": [
+      "c3"
+    ],
+    "INV-CONC-023": [
+      "c3"
+    ],
+    "INV-CONC-024": [
+      "c3"
+    ],
+    "INV-CONC-026": [
+      "c3"
+    ],
+    "INV-CONC-030": [
+      "c3"
+    ],
+    "INV-CONC-031": [
+      "c3"
+    ],
+    "INV-CONC-032": [
+      "c3"
+    ],
+    "INV-CONC-033": [
+      "c3"
+    ],
+    "INV-CONC-034": [
+      "c3"
+    ],
+    "INV-CONC-035": [
+      "c3"
+    ],
+    "INV-CONC-036": [
+      "c3"
+    ],
+    "INV-CONTRACT-001": [
+      "c7"
+    ],
+    "INV-CONTRACT-002": [
+      "c7"
+    ],
+    "INV-CONTRACT-003": [
+      "c7"
+    ],
+    "INV-CONTRACT-004": [
+      "c7"
+    ],
+    "INV-CONTRACT-005": [
+      "c7"
+    ],
+    "INV-CONTRACT-006": [
+      "c7"
+    ],
+    "INV-CONTRACT-007": [
+      "c7"
+    ],
+    "INV-CONTRACT-008": [
+      "c7"
+    ],
+    "INV-CONTRACT-009": [
+      "c7"
+    ],
+    "INV-CONTRACT-010": [
+      "c7"
+    ],
+    "INV-CONTRACT-011": [
+      "c7"
+    ],
+    "INV-CONTRACT-012": [
+      "c7"
+    ],
+    "INV-CONTRACT-013": [
+      "c7"
+    ],
+    "INV-CONTRACT-014": [
+      "c7"
+    ],
+    "INV-CONTRACT-015": [
+      "c7"
+    ],
+    "INV-CONTRACT-016": [
+      "c7"
+    ],
+    "INV-CONTRACT-017": [
+      "c7"
+    ],
+    "INV-CONTRACT-018": [
+      "c7"
+    ],
+    "INV-CONTRACT-019": [
+      "c7"
+    ],
+    "INV-CONTRACT-020": [
+      "c7"
+    ],
+    "INV-CONTRACT-021": [
+      "c7"
+    ],
+    "INV-CONTRACT-022": [
+      "c7"
+    ],
+    "INV-CONTRACT-023": [
+      "c7"
+    ],
+    "INV-CONTRACT-024": [
+      "c7"
+    ],
+    "INV-CONTRACT-025": [
+      "c7"
+    ],
+    "INV-CONTRACT-026": [
+      "c7"
+    ],
+    "INV-CONTRACT-027": [
+      "c7"
+    ],
+    "INV-CONTRACT-028": [
+      "c7"
+    ],
+    "INV-MONEY-001": [
+      "c1"
+    ],
+    "INV-MONEY-002": [
+      "c1"
+    ],
+    "INV-MONEY-003": [
+      "c1"
+    ],
+    "INV-MONEY-004": [
+      "c1"
+    ],
+    "INV-MONEY-005": [
+      "c1"
+    ],
+    "INV-MONEY-006": [
+      "c1"
+    ],
+    "INV-MONEY-007": [
+      "c1"
+    ],
+    "INV-MONEY-008": [
+      "c1"
+    ],
+    "INV-MONEY-009": [
+      "c1"
+    ],
+    "INV-MONEY-010": [
+      "c1"
+    ],
+    "INV-MONEY-011": [
+      "c1"
+    ],
+    "INV-MONEY-012": [
+      "c1"
+    ],
+    "INV-MONEY-013": [
+      "c1"
+    ],
+    "INV-MONEY-014": [
+      "c1"
+    ],
+    "INV-MONEY-015": [
+      "c1"
+    ],
+    "INV-MONEY-016": [
+      "c1"
+    ],
+    "INV-MONEY-017": [
+      "c1"
+    ],
+    "INV-SEC-001": [
+      "c2"
+    ],
+    "INV-SEC-002": [
+      "c2"
+    ],
+    "INV-SEC-003": [
+      "c2"
+    ],
+    "INV-SEC-004": [
+      "c2"
+    ],
+    "INV-SEC-005": [
+      "c2"
+    ],
+    "INV-SEC-006": [
+      "c2"
+    ],
+    "INV-SEC-007": [
+      "c2"
+    ],
+    "INV-SEC-008": [
+      "c2"
+    ],
+    "INV-SEC-009": [
+      "c2"
+    ],
+    "INV-SEC-010": [
+      "c2"
+    ],
+    "INV-SEC-011": [
+      "c2"
+    ],
+    "INV-SEC-012": [
+      "c2"
+    ],
+    "INV-SEC-013": [
+      "c2"
+    ],
+    "INV-SEC-014": [
+      "c2"
+    ],
+    "INV-SEC-015": [
+      "c2"
+    ],
+    "INV-SEC-016": [
+      "c2"
+    ],
+    "INV-SEC-017": [
+      "c2"
+    ],
+    "INV-SEC-018": [
+      "c2"
+    ],
+    "INV-SEC-019": [
+      "c2"
+    ],
+    "INV-SEC-020": [
+      "c2"
+    ],
+    "INV-SEC-021": [
+      "c2"
+    ],
+    "INV-SEC-024": [
+      "c2"
+    ],
+    "INV-SEC-025": [
+      "c2"
+    ],
+    "INV-STORAGE-001": [
+      "c9"
+    ],
+    "INV-STORAGE-002": [
+      "c9"
+    ],
+    "INV-STORAGE-003": [
+      "c9"
+    ],
+    "INV-STRUCT-001": [
+      "c9"
+    ],
+    "INV-STRUCT-002": [
+      "c9"
+    ],
+    "INV-STRUCT-003": [
+      "c9"
+    ],
+    "INV-STRUCT-004": [
+      "c9"
+    ],
+    "INV-STRUCT-005": [
+      "c9"
+    ],
+    "INV-STRUCT-006": [
+      "c9"
+    ],
+    "INV-STRUCT-007": [
+      "c9"
+    ],
+    "INV-STRUCT-008": [
+      "c9"
+    ],
+    "INV-STRUCT-009": [
+      "c9"
+    ],
+    "INV-TENANCY-001": [
+      "c2"
+    ],
+    "INV-TENANCY-002": [
+      "c2"
+    ],
+    "INV-TENANCY-003": [
+      "c2"
+    ],
+    "INV-TENANCY-004": [
+      "c2"
+    ],
+    "INV-TENANCY-005": [
+      "c2"
+    ],
+    "INV-TENANCY-006": [
+      "c2"
+    ],
+    "INV-TENANCY-007": [
+      "c2"
+    ],
+    "INV-TENANCY-008": [
+      "c2"
+    ],
+    "INV-TENANCY-009": [
+      "c2"
+    ],
+    "INV-TIME-001": [
+      "c6"
+    ],
+    "INV-TIME-002": [
+      "c6"
+    ],
+    "INV-TIME-003": [
+      "c6"
+    ],
+    "INV-TIME-004": [
+      "c6"
+    ],
+    "INV-TIME-005": [
+      "c6"
+    ],
+    "INV-TIME-006": [
+      "c6"
+    ],
+    "INV-TIME-007": [
+      "c6"
+    ],
+    "INV-TRUTH-001": [
+      "c9"
+    ],
+    "INV-TRUTH-002": [
+      "c9"
+    ],
+    "INV-TRUTH-003": [
+      "c9"
+    ],
+    "INV-TRUTH-004": [
+      "c9"
+    ],
+    "INV-TRUTH-005": [
+      "c9"
+    ],
+    "INV-TRUTH-006": [
+      "c9"
+    ],
+    "INV-TRUTH-007": [
+      "c9"
+    ],
+    "INV-TRUTH-008": [
+      "c9"
+    ],
+    "INV-TRUTH-009": [
+      "c9"
+    ],
+    "INV-TRUTH-010": [
+      "c9"
+    ],
+    "INV-TRUTH-011": [
+      "c9"
+    ],
+    "INV-TRUTH-012": [
+      "c9"
+    ],
+    "INV-TRUTH-013": [
+      "c9"
+    ],
+    "INV-TRUTH-014": [
+      "c9"
+    ],
+    "INV-TRUTH-015": [
+      "c9"
+    ],
+    "INV-TRUTH-016": [
+      "c9"
+    ],
+    "INV-TRUTH-017": [
+      "c9"
+    ],
+    "INV-TRUTH-018": [
+      "c9"
+    ],
+    "INV-TRUTH-019": [
+      "c9"
+    ],
+    "INV-TRUTH-020": [
+      "c9"
+    ],
+    "INV-TRUTH-021": [
+      "c9"
+    ],
+    "INV-TRUTH-022": [
+      "c9"
+    ],
+    "INV-TRUTH-023": [
+      "c9"
+    ],
+    "INV-TRUTH-024": [
+      "c9"
+    ],
+    "INV-TRUTH-025": [
+      "c9"
+    ],
+    "INV-TRUTH-026": [
+      "c9"
+    ],
+    "INV-VERIFY-001": [
+      "c9"
+    ],
+    "INV-VERIFY-002": [
+      "c9"
+    ],
+    "INV-VERIFY-003": [
+      "c9"
+    ],
+    "INV-VERIFY-004": [
+      "c9"
+    ],
+    "INV-VERIFY-005": [
+      "c9"
+    ],
+    "INV-VERIFY-006": [
+      "c9"
+    ],
+    "INV-VERIFY-007": [
+      "c9"
+    ],
+    "INV-VERIFY-008": [
+      "c9"
+    ],
+    "INV-VERIFY-009": [
+      "c9"
+    ],
+    "INV-VERIFY-010": [
+      "c9"
+    ],
+    "INV-VERIFY-011": [
+      "c9"
+    ],
+    "INV-VERIFY-012": [
+      "c9"
+    ],
+    "INV-VERIFY-013": [
+      "c9"
+    ],
+    "INV-VERIFY-014": [
+      "c9"
+    ],
+    "INV-VERIFY-015": [
+      "c9"
+    ],
+    "INV-VERIFY-016": [
+      "c9"
+    ],
+    "INV-VERIFY-017": [
+      "c9"
+    ],
+    "INV-VERIFY-018": [
+      "c9"
+    ],
+    "INV-VERIFY-019": [
+      "c9"
+    ],
+    "INV-VERIFY-020": [
+      "c9"
+    ],
+    "INV-VERIFY-021": [
+      "c9"
+    ],
+    "INV-VERIFY-022": [
+      "c9"
+    ],
+    "INV-VERIFY-023": [
+      "c9"
+    ],
+    "INV-VERIFY-024": [
+      "c9"
+    ],
+    "INV-VERIFY-025": [
+      "c9"
+    ],
+    "INV-VERIFY-026": [
+      "c9"
+    ],
+    "INV-VERIFY-027": [
+      "c9"
+    ],
+    "INV-VERIFY-028": [
+      "c9"
+    ],
+    "INV-VERIFY-029": [
+      "c9"
+    ],
+    "INV-VERIFY-030": [
+      "c9"
+    ],
+    "INV-VERIFY-031": [
+      "c9"
+    ],
+    "INV-VERIFY-032": [
+      "c9"
+    ],
+    "INV-VERIFY-033": [
+      "c9"
+    ],
+    "INV-VERIFY-034": [
+      "c9"
+    ],
+    "INV-VERIFY-035": [
+      "c9"
+    ],
+    "INV-VERIFY-036": [
+      "c9"
+    ],
+    "INV-VERIFY-037": [
+      "c9"
+    ],
+    "INV-VERIFY-038": [
+      "c9"
+    ],
+    "INV-VERIFY-039": [
+      "c9"
+    ],
+    "INV-VERIFY-040": [
+      "c9"
+    ],
+    "INV-VERIFY-041": [
+      "c9"
+    ],
+    "INV-VERIFY-042": [
+      "c9"
+    ],
+    "INV-VERIFY-043": [
+      "c9"
+    ],
+    "INV-VERIFY-044": [
+      "c9"
+    ],
+    "INV-VERIFY-045": [
+      "c9"
+    ],
+    "INV-VERIFY-046": [
+      "c9"
+    ],
+    "INV-VERIFY-047": [
+      "c9"
+    ],
+    "INV-VERIFY-048": [
+      "c9"
+    ],
+    "INV-VERIFY-049": [
+      "c9"
+    ],
+    "INV-VERIFY-050": [
+      "c9"
+    ],
+    "INV-VERIFY-051": [
+      "c9"
+    ],
+    "INV-VERIFY-052": [
+      "c9"
+    ],
+    "INV-VERIFY-053": [
+      "c9"
+    ],
+    "INV-VERIFY-054": [
+      "c9"
+    ],
+    "INV-VERIFY-055": [
+      "c9"
+    ],
+    "INV-VERIFY-056": [
+      "c9"
+    ],
+    "INV-VERIFY-057": [
+      "c9"
+    ],
+    "INV-VERIFY-058": [
+      "c9"
+    ]
+  },
+  "contract_id": "daadc80d2b5a8458eac9837518d791405bcef164618b363ea3d533750f6ab42f",
+  "historical_entries": [
+    {
+      "authoritative_successors": [
+        {
+          "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
+          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+        },
+        {
+          "path": "docs/audit/VERIFICATION.md",
+          "sha256": "aab99489312e3c3e4bcf88bfa98716f02445ea47c2981dc60ce7dbca9dafb0f2"
+        },
+        {
+          "path": "docs/ops/RELEASE_PROCESS.md",
+          "sha256": "75dffee63bc8a9dc8f05402b7c8faf41037a34694176e9c6413da646d133c96f"
+        }
+      ],
+      "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
+      "non_normative_proof": "HISTORICAL_BANNER_WITH_SUCCESSOR_V1",
+      "path": "docs/CTO_CERTIFICATION.md",
+      "retention_reason": "Retained as a dated certification record; current hosting, release, and verification authority are the named successors.",
+      "sha256": "a4836d8f5b7cd7c4040f39183dcbe4349b77cf4208f31d3a87249501c3334a22",
+      "status": "superseded"
+    },
+    {
+      "authoritative_successors": [
+        {
+          "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
+          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+        },
+        {
+          "path": "docs/audit/VERIFICATION.md",
+          "sha256": "aab99489312e3c3e4bcf88bfa98716f02445ea47c2981dc60ce7dbca9dafb0f2"
+        }
+      ],
+      "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
+      "non_normative_proof": "HISTORICAL_BANNER_WITH_SUCCESSOR_V1",
+      "path": "docs/CTO_QUALITY_STATE.md",
+      "retention_reason": "Retained solely as a dated quality-state record; current hosting and verification authority are the named successors.",
+      "sha256": "43d3171c29962b64a868c8b9ba0322a8e9cb79fbec658d6bd477de1fce439a79",
+      "status": "superseded"
+    },
+    {
+      "authoritative_successors": [
+        {
+          "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
+          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+        },
+        {
+          "path": "docs/deployment/DEPLOYMENT_GUIDE.md",
+          "sha256": "025b7b9c2e753673ca0cbd7ba588b22a2fa01de740738651a1e43350914de6ad"
+        }
+      ],
+      "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
+      "non_normative_proof": "HISTORICAL_BANNER_WITH_SUCCESSOR_V1",
+      "path": "docs/DEVELOPER_HANDOVER.md",
+      "retention_reason": "Retained as a dated handover record; it cannot govern the current deployment target.",
+      "sha256": "a563ae7fd24a4eefd0127d6871f8c4ee6af20dfd1c1931e344efd2c26412eaaa",
+      "status": "superseded"
+    },
+    {
+      "authoritative_successors": [
+        {
+          "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
+          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+        },
+        {
+          "path": "docs/audit/VERIFICATION.md",
+          "sha256": "aab99489312e3c3e4bcf88bfa98716f02445ea47c2981dc60ce7dbca9dafb0f2"
+        }
+      ],
+      "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
+      "non_normative_proof": "HISTORICAL_BANNER_WITH_SUCCESSOR_V1",
+      "path": "docs/FULL_PLATFORM_AUDIT_2026.md",
+      "retention_reason": "Retained as a dated audit report; it is not current release, deployment, or verification authority.",
+      "sha256": "21cc9c548b68d4d75eb1354432fec57ac7d43c9b4ecbd3fc21adbd7bd7a036c5",
+      "status": "superseded"
+    },
+    {
+      "authoritative_successors": [
+        {
+          "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
+          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+        },
+        {
+          "path": "docs/audit/VERIFICATION.md",
+          "sha256": "aab99489312e3c3e4bcf88bfa98716f02445ea47c2981dc60ce7dbca9dafb0f2"
+        }
+      ],
+      "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
+      "non_normative_proof": "HISTORICAL_BANNER_WITH_SUCCESSOR_V1",
+      "path": "docs/LAUNCH_STATUS.md",
+      "retention_reason": "Retained as a dated launch snapshot; it is not a current readiness claim.",
+      "sha256": "0fdce51ae3d5b1a32e8265dcbc96148b3be8cf487102c031576174b3c9775c19",
+      "status": "superseded"
+    },
+    {
+      "authoritative_successors": [
+        {
+          "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
+          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+        }
+      ],
+      "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
+      "non_normative_proof": "HISTORICAL_BANNER_WITH_SUCCESSOR_V1",
+      "path": "docs/SPRINT_2_READINESS.md",
+      "retention_reason": "Retained as dated sprint evidence, not current deployment or verification authority.",
+      "sha256": "48808f25b0439224dc9e2319bfb78e30c17a72101ac6822437780cccc9459e15",
+      "status": "superseded"
+    },
+    {
+      "authoritative_successors": [
+        {
+          "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
+          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+        }
+      ],
+      "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
+      "non_normative_proof": "HISTORICAL_BANNER_WITH_SUCCESSOR_V1",
+      "path": "docs/SPRINT_2_RESULTS.md",
+      "retention_reason": "Retained as dated test evidence for the retired hosting target.",
+      "sha256": "c8e08472ef03b782d63903f605c82536a11a5c3daa62629612dc3dde879e8846",
+      "status": "superseded"
+    },
+    {
+      "authoritative_successors": [
+        {
+          "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
+          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+        }
+      ],
+      "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
+      "non_normative_proof": "HISTORICAL_BANNER_WITH_SUCCESSOR_V1",
+      "path": "docs/SPRINT_3_PENTEST_RESULTS.md",
+      "retention_reason": "Retained as dated penetration-test evidence for the retired hosting target.",
+      "sha256": "9009aaab65b1a0c89c88778318e53a1d69c7d94c03632e381d18f0ee8acad87d",
+      "status": "superseded"
+    },
+    {
+      "authoritative_successors": [
+        {
+          "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
+          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+        }
+      ],
+      "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
+      "non_normative_proof": "HISTORICAL_BANNER_WITH_SUCCESSOR_V1",
+      "path": "docs/SPRINT_4_RESULTS.md",
+      "retention_reason": "Retained as dated business-logic evidence for the retired hosting target.",
+      "sha256": "a4ac5d57da7462683036d69e3ef6a1de81cdebf9335442e050e86c07e15610b0",
+      "status": "superseded"
+    }
+  ],
+  "kind": "MASTERPIECE_CORPUS_CONTRACT",
+  "lifecycle": {
+    "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
+    "sha256": "d008571cd554b3bbd790b5fa095e77e3d0c637c6284624441e801134f609d449"
+  },
+  "replay_controls": {
+    "historical-control": {
+      "command": "python3 scripts/masterpiece/control_plane.py validate-control-inputs --root .",
+      "guarantee": "Historical control artifacts remain digest-bound and are not reinterpreted as current product source.",
+      "id": "historical-control-content-address"
+    },
+    "mechanically-derived": {
+      "command": "bash scripts/ci-local-gates.sh",
+      "guarantee": "Named generator/freshness and lockfile checks replay exact source digests without model disclosure.",
+      "id": "generated-artifact-freshness"
+    },
+    "opaque": {
+      "command": "python3 scripts/masterpiece/control_plane.py validate-corpus-contract --root .",
+      "guarantee": "Opaque or secret-bearing bytes are represented only by path, size, and SHA-256 and never enter detector stdin.",
+      "id": "opaque-no-disclosure-sha256"
+    }
+  },
+  "schema_version": 1,
+  "semantic_lenses": {
+    "c1": {
+      "exclude": [],
+      "include": [
+        "**/finance/**",
+        "**/financial/**",
+        "**/*payment*",
+        "**/*billing*",
+        "**/*invoice*",
+        "**/*stripe*",
+        "**/*mobile-money*"
+      ]
+    },
+    "c2": {
+      "exclude": [
+        "**/finance/**",
+        "**/financial/**",
+        "**/*payment*",
+        "**/*billing*",
+        "**/*invoice*",
+        "**/*stripe*",
+        "**/*mobile-money*"
+      ],
+      "include": [
+        "backend/src/auth/**",
+        "backend/src/**/*tenant*",
+        "backend/src/**/*guard*",
+        "backend/src/**/*security*"
+      ]
+    },
+    "c3": {
+      "exclude": [
+        "**/finance/**",
+        "**/financial/**",
+        "**/*payment*",
+        "**/*billing*",
+        "**/*invoice*",
+        "**/*stripe*",
+        "**/*mobile-money*"
+      ],
+      "include": [
+        "apps/flutter/**/*offline*",
+        "apps/flutter/**/*sync*",
+        "apps/flutter/lib/features/*/data/**"
+      ]
+    },
+    "c4": {
+      "exclude": [
+        "**/finance/**",
+        "**/financial/**",
+        "**/*payment*",
+        "**/*billing*",
+        "**/*invoice*",
+        "**/*stripe*",
+        "**/*mobile-money*"
+      ],
+      "include": [
+        "supabase/functions/**"
+      ]
+    },
+    "c5": {
+      "exclude": [
+        "**/finance/**",
+        "**/financial/**",
+        "**/*payment*",
+        "**/*billing*",
+        "**/*invoice*",
+        "**/*stripe*",
+        "**/*mobile-money*"
+      ],
+      "include": [
+        "apps/portal/**"
+      ]
+    },
+    "c6": {
+      "exclude": [
+        "**/finance/**",
+        "**/financial/**",
+        "**/*payment*",
+        "**/*billing*",
+        "**/*invoice*",
+        "**/*stripe*",
+        "**/*mobile-money*",
+        "backend/src/auth/**",
+        "backend/src/**/*tenant*",
+        "backend/src/**/*guard*",
+        "backend/src/**/*security*"
+      ],
+      "include": [
+        "backend/**",
+        "supabase/migrations/**"
+      ]
+    },
+    "c7": {
+      "exclude": [
+        "**/finance/**",
+        "**/financial/**",
+        "**/*payment*",
+        "**/*billing*",
+        "**/*invoice*",
+        "**/*stripe*",
+        "**/*mobile-money*"
+      ],
+      "include": [
+        "packages/**",
+        "apps/marketing/**"
+      ]
+    },
+    "c8": {
+      "exclude": [
+        "**/finance/**",
+        "**/financial/**",
+        "**/*payment*",
+        "**/*billing*",
+        "**/*invoice*",
+        "**/*stripe*",
+        "**/*mobile-money*",
+        "apps/flutter/**/*offline*",
+        "apps/flutter/**/*sync*",
+        "apps/flutter/lib/features/*/data/**"
+      ],
+      "include": [
+        "apps/flutter/**"
+      ]
+    },
+    "c9": {
+      "exclude": [
+        "**/finance/**",
+        "**/financial/**",
+        "**/*payment*",
+        "**/*billing*",
+        "**/*invoice*",
+        "**/*stripe*",
+        "**/*mobile-money*",
+        "backend/src/auth/**",
+        "backend/src/**/*tenant*",
+        "backend/src/**/*guard*",
+        "backend/src/**/*security*",
+        "apps/flutter/**/*offline*",
+        "apps/flutter/**/*sync*",
+        "apps/flutter/lib/features/*/data/**",
+        "supabase/functions/**",
+        "apps/portal/**",
+        "backend/**",
+        "supabase/migrations/**",
+        "packages/**",
+        "apps/marketing/**",
+        "apps/flutter/**"
+      ],
+      "include": [
+        "**"
+      ]
+    }
+  },
+  "source_inventory": {
+    "class_counts": {
+      "historical-control": 9,
+      "mechanically-derived": 6,
+      "opaque": 41,
+      "semantic": 14069
+    },
+    "classified_sha256": "31dedc0a3f62a0e34add1e050d02defd5535de78b527066c2cad85588b03db9d",
+    "count": 14125,
+    "lens_counts": {
+      "c1": 1450,
+      "c2": 476,
+      "c3": 173,
+      "c4": 418,
+      "c5": 5076,
+      "c6": 3580,
+      "c7": 1574,
+      "c8": 618,
+      "c9": 704
+    },
+    "paths_sha256": "6d3f481fe25cdc8fa2579e32bec34f38023a6a35e4df3876b0f24d90d2986729"
+  },
+  "specification": {
+    "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+    "sha256": "fb5d286e9013ffd2b775e50833f9e334da6208184ba11df79839371e237f2b33"
+  }
+}

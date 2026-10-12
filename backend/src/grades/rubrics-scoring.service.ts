@@ -142,14 +142,6 @@ export class RubricsScoringService {
       }
     }
 
-    const existing = await this.prisma.submission_rubric_scores.findFirst({
-      where: {
-        submission_id: submissionId,
-        criteria_id: dto.criteria_id,
-        tenant_id: tenantId,
-      },
-      select: { id: true },
-    });
     const data = {
       level_id: dto.level_id ?? null,
       points_awarded: dto.points_awarded,
@@ -159,20 +151,20 @@ export class RubricsScoringService {
       updated_at: new Date(),
     };
 
-    if (existing) {
-      return this.prisma.submission_rubric_scores.update({
-        where: { id: existing.id },
-        data,
-      });
-    }
-
-    return this.prisma.submission_rubric_scores.create({
-      data: {
+    return this.prisma.submission_rubric_scores.upsert({
+      where: {
+        submission_id_criteria_id: {
+          submission_id: submissionId,
+          criteria_id: dto.criteria_id,
+        },
+      },
+      create: {
         tenant_id: tenantId,
         submission_id: submissionId,
         criteria_id: dto.criteria_id,
         ...data,
       },
+      update: data,
     });
   }
 

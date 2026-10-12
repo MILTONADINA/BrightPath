@@ -8,7 +8,7 @@ import {
 import type { Request, Response } from 'express';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
-import { v4 as uuidv4 } from 'uuid';
+
 
 // Omit the base `route` (typed `any`, required) so we can narrow it to an
 // optional shape without TS2430 (a subtype may not make a required base
@@ -38,7 +38,7 @@ export class LoggingInterceptor implements NestInterceptor {
         ? inboundId
         : Array.isArray(inboundId)
           ? inboundId[0]
-          : undefined) ?? uuidv4();
+          : undefined) ?? crypto.randomUUID();
     const start = Date.now();
 
     req.requestId = requestId;

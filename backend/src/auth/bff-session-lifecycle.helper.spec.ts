@@ -196,7 +196,7 @@ describe('BFF private password/refresh/logout orchestration', () => {
     store.create.mockRejectedValue(new UnauthorizedException('fenced'));
     await expect(
       lifecycle.passwordLogin('user@example.test', 'password'),
-      ).rejects.toThrow('Authentication failed');
+    ).rejects.toThrow('Authentication failed');
     expect(store.beginLogin).toHaveBeenCalledTimes(1);
     expect(provider.password).toHaveBeenCalledTimes(1);
     expect(authenticator.authenticate).not.toHaveBeenCalled();
@@ -211,7 +211,7 @@ describe('BFF private password/refresh/logout orchestration', () => {
     );
     await expect(
       lifecycle.passwordLogin('user@example.test', 'password'),
-      ).rejects.toThrow('Authentication failed');
+    ).rejects.toThrow('Authentication failed');
     expect(store.revoke).toHaveBeenCalledWith('new-handle');
   });
 

@@ -1,8 +1,9 @@
 import {
   INestApplication,
-  ValidationPipe,
   Logger,
   BadRequestException,
+  ValidationError,
+  ValidationPipe,
 } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as express from 'express';
@@ -130,11 +131,11 @@ export function configureApp(
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
-      exceptionFactory: (errors) => {
+      exceptionFactory: (errors: ValidationError[]) => {
         logger.error(`Validation failed for ${errors.length} fields`);
         return new BadRequestException({
           message: 'Validation failed',
-          errors: errors.map((e) => ({
+          errors: errors.map((e: ValidationError) => ({
             field: e.property,
             constraints: e.constraints,
           })),

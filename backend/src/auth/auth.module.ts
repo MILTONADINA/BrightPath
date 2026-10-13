@@ -1,4 +1,5 @@
 import { Module, Global } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { PassportModule } from '@nestjs/passport';
 import { SupabaseStrategy } from './supabase.strategy';
 import { createClient } from '@supabase/supabase-js';
@@ -22,10 +23,12 @@ import { AuthHookController } from './auth-hook.controller';
 import { SecuritySessionsService } from '../security/security-sessions.service';
 import { SecurityMfaService } from '../security/security-mfa.service';
 import { SecurityLockoutService } from '../security/security-lockout.service';
+import { CsrfGuard } from './csrf/csrf.guard';
+import { CsrfModule } from './csrf/csrf.module';
 
 @Global()
 @Module({
-  imports: [PassportModule, EmailModule],
+  imports: [PassportModule, EmailModule, CsrfModule],
   controllers: [
     // Attested login-attempt ingest — the only safe way to drive account
     // lockout, since the backend never observes a failed sign-in itself.
@@ -51,6 +54,7 @@ import { SecurityLockoutService } from '../security/security-lockout.service';
     SecuritySessionsService,
     SecurityMfaService,
     SecurityLockoutService,
+    { provide: APP_GUARD, useClass: CsrfGuard },
     {
       provide: 'SUPABASE_CLIENT',
       useFactory: () => {

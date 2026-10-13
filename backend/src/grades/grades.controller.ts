@@ -55,10 +55,10 @@ export class GradesController {
     @Param('studentId') studentId: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const termId = req.query.termId as string | undefined;
-    const learnerOnly = req.query.learnerOnly as string | undefined;
-    const page = req.query.page as string | undefined;
-    const limit = req.query.limit as string | undefined;
+    const termId = req.query?.termId as string | undefined;
+    const learnerOnly = req.query?.learnerOnly as string | undefined;
+    const page = req.query?.page as string | undefined;
+    const limit = req.query?.limit as string | undefined;
     const tenantId = req.user.tenant_id || '';
     const learner = learnerOnly === 'true';
     return this.gradesService.findByStudent(

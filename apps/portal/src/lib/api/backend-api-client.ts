@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
+import { addCSRFHeader } from '../csrf';
 
 const config = getConfig();
 
@@ -85,6 +86,15 @@ export const backendApi = createAuthenticatedApiClient({
             toast.error('Connection lost. Check your internet and retry.');
         },
     },
+});
+
+/**
+ * CSRF interceptor — attaches the CSRF token to every request.
+ */
+backendApi.interceptors.request.use(async (config) => {
+  const extra = await addCSRFHeader(config.headers);
+  if (extra) config.headers = { ...config.headers, ...extra };
+  return config;
 });
 
 /**

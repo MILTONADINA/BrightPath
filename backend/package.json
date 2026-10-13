@@ -158,7 +158,10 @@
         "branches": 81
       }
     },
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "transformIgnorePatterns": [
+      "/node_modules/(?!exceljs|uuid)/"
+    ]
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { CacheService } from './cache.service';
 import { RateLimitService } from './rate-limit.service';
+import { DataCleanupService } from './data-cleanup.service';
 
 /**
  * CacheModule (Global) — provides the in-process CacheService and the

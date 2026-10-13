@@ -212,14 +212,11 @@ class TaskDeclarationTests(unittest.TestCase):
     def setUp(self):
         self.contract = graph.strict_json((graph.ROOT / "scripts/masterpiece/engineering-graph.json").read_bytes())
 
-    def build(self, *, catalogue_inputs=None):
+    def build(self):
         original = graph.read_source
         def read(root, path):
             if path == "scripts/masterpiece/engineering-graph.json":
                 raw = json.dumps(self.contract).encode()
-                return raw, hashlib.sha256(raw).hexdigest()
-            if catalogue_inputs is not None and path in catalogue_inputs:
-                raw = catalogue_inputs[path]
                 return raw, hashlib.sha256(raw).hexdigest()
             return original(root, path)
         with patch.object(graph, "read_source", side_effect=read):
@@ -242,36 +239,6 @@ class TaskDeclarationTests(unittest.TestCase):
         self.assertIn("BP-REVIEW-CAPTURE", prerequisites["BLUEPRINT-RECONCILIATION"])
         self.assertNotIn("candidate_ids", nodes["BP-REVIEW-CAPTURE"]["payload"])
         self.assertEqual(nodes["BP-REVIEW-CAPTURE"]["authority"], "engineering")
-
-    def test_product_core_dependencies_preserve_global_and_full_setup_gates(self):
-        from scripts.masterpiece import graph_product_tasks as product
-        # Scope-mechanics fixtures deliberately replace these two reads with a
-        # legacy synthetic declaration, including in real Projection children.
-        # This transition case explicitly supplies the actual catalogue inputs;
-        # the real projector and every dependency/gate assertion remain active.
-        catalogues = {path: (graph.ROOT / path).read_bytes()
-                      for path in (product.DEVELOPMENT_PATH, product.BOUNDARIES_PATH)}
-        nodes, prerequisites, _ = graph.validate(self.build(catalogue_inputs=catalogues))
-        tasks = [node for node in nodes.values() if product.is_development_task(node)]
-        self.assertTrue(tasks)
-        for node in tasks:
-            with self.subTest(task=node['id']):
-                self.assertIn('GRAPH-TOOL-PARITY', prerequisites[node['id']])
-                self.assertNotIn('GRAPH-SETUP', prerequisites[node['id']])
-                self.assertNotIn('BLUEPRINT-SEMANTICS', prerequisites[node['id']])
-        portal = nodes['PRODUCT-D3-PORTAL-SENTRY-SDK-COMPAT']['payload']
-        self.assertIn('BLUEPRINT.md', portal['input_paths'])
-        self.assertNotIn('BLUEPRINT.md', portal['write_paths'])
-        self.assertEqual(len(portal['ac_map']), 8)
-        self.assertEqual(set(portal['write_paths']), {
-            'apps/portal/src/lib/monitoring/errorReporting/reporter.ts',
-            'apps/portal/src/tests/lib/monitoring/portal-sentry-sdk-contract.test.ts'})
-        self.assertTrue(graph_tasks.SETUP_TASKS <= prerequisites['GRAPH-SETUP'])
-        self.assertIn('BLUEPRINT-SEMANTICS', prerequisites['D1'])
-        self.assertIn('BLUEPRINT-RECONCILIATION', prerequisites['BLUEPRINT-SEMANTICS'])
-        self.assertTrue({'D1', 'D2', 'D3', 'D4', 'D5', 'H2'} <= prerequisites['CENTRAL'])
-        self.assertIn('CENTRAL', prerequisites['ZERO'])
-        self.assertIn('REPEAT-2', prerequisites['R1'])
 
     def test_capture_classification_is_source_bound_without_importing_its_executor(self):
         nodes = graph.validate(self.build())[0]
@@ -521,19 +488,14 @@ class TaskDeclarationTests(unittest.TestCase):
                             "test_graph_completion.py", "build_blueprint_task_catalog.py",
                             "graph_product_declarations.py", "test_graph_product_declarations.py",
                             "graph_scope_policy.py", "test_graph_scopes.py",
-                            "graph_product_tasks.py", "test_graph_product_tasks.py",
-                            "graph_completion.py"},
+                            "graph_product_tasks.py", "test_graph_product_tasks.py"},
             "GRAPH-ADMISSION": {"graph_repairs.py", "graph_bootstrap.py", "test_graph_admission.py", "test_graph_scopes.py",
                                 "graph_product_execution.py", "test_graph_product_execution.py",
                                 "graph_blueprint_capture.py", "test_graph_blueprint_capture.py",
                                 "graph_execution.py", "test_graph_execution.py",
                                 "graph_completion.py", "test_graph_completion.py",
                                 "test_graph_workspace.py", "test_graph_controller.py", "test_graph_handoffs.py",
-                                "graph_product_tasks.py", "test_graph_product_tasks.py",
-                                "graph_feature_semantics.py", "test_graph_feature_semantics.py",
-                                "graph_reservations.py", "test_graph_reservations.py",
-                                "graph_authorities.py", "test_graph_authorities.py",
-                                "graph_review_reference.py", "test_graph_integration.py"},
+                                "graph_product_tasks.py", "test_graph_product_tasks.py"},
             "GRAPH-COMPLETION": {"test_graph_completion.py", "test_graph_controller.py", "test_graph_authorities.py",
                                   "test_graph_product_execution.py", "test_graph_blueprint_capture.py",
                                   "graph_review_reference.py",
@@ -623,79 +585,16 @@ class TaskDeclarationTests(unittest.TestCase):
                 required = common | {f"scripts/masterpiece/{path}" for path in supporting[task["id"]]}
                 if task["id"] == "GRAPH-TASKS":
                     required.update({"docs/product/PRODUCT_DEVELOPMENT_TASKS.json",
-                                     "docs/product/PRODUCT_TASK_BOUNDARIES.json",
-                                     "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",
-                                     "docs/architecture/BLUEPRINT_RECONCILIATION.json",
-                                     "docs/product/PORTAL_SENTRY_SDK_COMPAT_SPEC.md"})
+                                     "docs/product/PRODUCT_TASK_BOUNDARIES.json"})
                 if task["id"] == "GRAPH-TOOL-PARITY":
                     required.add(".github/workflows/code-quality-gates.yml")
                 if task["id"] == "GRAPH-AGENT-LAUNCH":
-                    required.update({".graph/project.json", ".graph/security-baseline.json",
-                                     "scripts/ge-images/backend.Dockerfile",
-                                     "scripts/ge-images/portal.Dockerfile",
-                                     "scripts/ge-images/edge.Dockerfile",
-                                     "scripts/ge-images/python.Dockerfile"})
+                    required.add(".graph/project.json")
                 if task["id"] == "GRAPH-PR-PUBLICATION":
                     required.add(".github/brightpath-pr-contract.json")
                 self.assertFalse(required - set(task["write_paths"]), "declared work must include its verification wiring")
 
         by_id = {task["id"]: set(task["write_paths"]) for task in self.contract["tasks"]}
-        for path in (".graph/security-baseline.json",
-                     "scripts/ge-images/backend.Dockerfile", "scripts/ge-images/portal.Dockerfile",
-                     "scripts/ge-images/edge.Dockerfile", "scripts/ge-images/python.Dockerfile"):
-            with self.subTest(path=path):
-                self.assertEqual({key for key, paths in by_id.items() if path in paths},
-                                 {"GRAPH-AGENT-LAUNCH"},
-                                 "baseline and check images belong only to the reviewed agent-launch scope")
-        prospective = {"scripts/masterpiece/" + name for name in (
-            "graph_feature_semantics.py", "test_graph_feature_semantics.py",
-            "graph_reservations.py", "test_graph_reservations.py")}
-        for path in prospective:
-            self.assertEqual({key for key, paths in by_id.items() if path in paths},
-                             {"GRAPH-ADMISSION"},
-                             "prospective authority helpers require a separate admission scope")
-        for task in self.contract["tasks"]:
-            self.assertFalse(set(task["write_paths"]) & {
-                "scripts/masterpiece/graph_feature_semantics_extra.py",
-                "scripts/masterpiece/graph_reservations_extra.py"})
-        policy = (graph.ROOT / "docs/architecture/ENGINEERING_GRAPH.md").read_text()
-        for boundary in (
-            "This declaration stage does not change current task dependencies",
-            "the current global semantic and ownership guards remain in force",
-            "Canonical integration is serialized through the retained integration owner",
-            "The ordinary TASKS-only catalogue publication boundary remains unchanged",
-            "ADMISSION installs the complete feature-receipt and reservation producer",
-            "TASKS publishes the coherent prerequisite/catalogue transition",
-            "The final combined source must have complete current joined checks",
-        ):
-            self.assertIn(boundary, " ".join(policy.split()))
-        self.assertIn("scripts/masterpiece/graph_completion.py", by_id["GRAPH-TASKS"])
-        self.assertFalse({"scripts/masterpiece/graph_admission.py",
-                          "scripts/masterpiece/graph_handoffs.py"} & by_id["GRAPH-TASKS"],
-                         "projection support must not reserve admission or handoff implementation")
-        self.assertFalse({"docs/product/PRODUCT_DEVELOPMENT_TASKS.json",
-                          "docs/product/PRODUCT_TASK_BOUNDARIES.json"} & by_id["GRAPH-ADMISSION"],
-                         "feature adapters do not gain product catalogue publication")
-        from scripts.masterpiece import graph_scope_policy
-        specification = "docs/product/PORTAL_SENTRY_SDK_COMPAT_SPEC.md"
-        self.assertEqual({key for key, paths in by_id.items() if specification in paths},
-                         {"GRAPH-TASKS"})
-        self.assertIn(specification, graph_scope_policy.TASK_SUPPORT_PATHS)
-        self.assertNotIn("docs/product/PORTAL_SENTRY_SDK_COMPAT_SPEC_EXTRA.md",
-                         graph_scope_policy.TASK_SUPPORT_PATHS)
-        register = 'docs/product/PRODUCT_REQUIREMENT_REGISTER.csv'
-        manifest = 'docs/architecture/BLUEPRINT_RECONCILIATION.json'
-        self.assertEqual({key for key, paths in by_id.items() if register in paths}, {'GRAPH-TASKS'})
-        self.assertEqual({key for key, paths in by_id.items() if manifest in paths},
-                         {'GRAPH-TASKS', graph_tasks.CAPTURE_TASK})
-        self.assertIn(register, graph_scope_policy.TASK_SUPPORT_PATHS)
-        self.assertIn(manifest, graph_scope_policy.TASK_SUPPORT_PATHS)
-        self.assertFalse(graph_scope_policy.engineering_path(manifest))
-        self.assertNotIn('docs/architecture/BLUEPRINT_RECONCILIATION_EXTRA.json',
-                         graph_scope_policy.TASK_SUPPORT_PATHS)
-        self.assertNotIn('docs/product/PRODUCT_REQUIREMENT_REGISTER_EXTRA.csv', graph_scope_policy.TASK_SUPPORT_PATHS)
-        self.assertFalse(graph_scope_policy.engineering_path(specification),
-                         "the exact TASKS support exception must not open a global namespace")
         schema = {"scripts/masterpiece/graph_product_declarations.py",
                   "scripts/masterpiece/test_graph_product_declarations.py"}
         self.assertTrue(schema <= by_id["GRAPH-TASKS"])

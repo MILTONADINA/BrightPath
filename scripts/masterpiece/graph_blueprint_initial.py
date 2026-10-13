@@ -563,7 +563,7 @@ def reconcile(directory, path, request):
             fail('successful terminal is replayed/imported, never failure-reconciled')
         validate_failed_tree(path, request)
     parent, entries = partial_children(path, request)
-    if not cap.lease_same_lock(directory, parent['lease']):
+    if parent['lease'] != cap.lease_identity(directory):
         fail('execution lease substituted')
     cap.assert_quiescent(parent, None)
     for _, _, intent, owned in entries:

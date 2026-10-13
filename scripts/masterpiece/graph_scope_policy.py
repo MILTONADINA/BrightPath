@@ -24,10 +24,7 @@ TASK_CATALOGUES = frozenset({"docs/product/BLUEPRINT_RECONCILIATION_TASKS.json",
                              "docs/product/PRODUCT_DEVELOPMENT_TASKS.json",
                              "docs/product/PRODUCT_TASK_BOUNDARIES.json"})
 TASK_SUPPORT_PATHS = TASK_CATALOGUES | {'docs/product/PRODUCT_DEVELOPMENT_PLAN.md',
-    'docs/product/GENERATED_CONTRACT_PATHS.json',
-    'docs/product/PRODUCT_REQUIREMENT_REGISTER.csv',
-    'docs/architecture/BLUEPRINT_RECONCILIATION.json',
-    'docs/product/PORTAL_SENTRY_SDK_COMPAT_SPEC.md'}
+    'docs/product/GENERATED_CONTRACT_PATHS.json'}
 
 
 def product_request(request):
@@ -51,8 +48,7 @@ def product_request(request):
     authority = request["product_authority"]
     if (not isinstance(authority, dict) or set(authority) != {"kind", "reference", "identity", "inputs",
             "prerequisites", "prerequisite_receipts", "revocation", "declaration", "graph_sha256"}
-            or authority["kind"] not in ({"SPECIFICATION_S0_AUTHORITY_V1"} if specification else
-                {"PRODUCT_S0_AUTHORITY_V1", "FEATURE_PRODUCT_S0_AUTHORITY_V1"})
+            or authority["kind"] != ("SPECIFICATION_S0_AUTHORITY_V1" if specification else "PRODUCT_S0_AUTHORITY_V1")
             or not product_tasks.is_development_task(authority["declaration"])
             or authority["declaration"]["id"] != request["proposal"]["task"]
             or request["reviewer"] == request["proposal"]["owner"]):
@@ -69,19 +65,6 @@ def product_request(request):
         return True
     if product_tasks.declarations.specification_task(authority['declaration']['payload']):
         raise graph.GraphError('specification scope cannot be relabelled product implementation')
-    if authority['kind'] == 'FEATURE_PRODUCT_S0_AUTHORITY_V1':
-        from scripts.masterpiece import graph_feature_semantics as features
-        proof = features.validate_proof(authority['identity'], current=True)
-        payload = authority['declaration']['payload']
-        if (authority['inputs'] != {} or authority['reference'] != proof['reference']
-                or proof['task'] != request['proposal']['task']
-                or proof['declaration_sha256'] != graph.digest({
-                    key: value for key, value in payload.items() if key != 'declaration_binding'})
-                or request['proposal']['kind'] != 'PRODUCT_PROPOSAL_V1'
-                or request['proposal']['product_binding'] != payload['declaration_binding']
-                or authority['graph_sha256'] != request['proposal']['graph_sha256']):
-            raise graph.GraphError('feature authority escaped its exact task/declaration/source boundary')
-        return True
     if (set(authority['identity']) != {'receipt_sha256', 'authorized_review_evidence_sha256', 'subject_id',
             'matrix_id', 'review_id', 'source', 'binding'} or set(authority['inputs']) != {'manifest', 'blueprint', 'bound'}
             or authority['reference']['receipt_sha256'] != authority['identity']['receipt_sha256']
@@ -92,16 +75,6 @@ def product_request(request):
     for field in ('subject_id', 'matrix_id', 'review_id'):
         handoffs.text(authority['identity'][field], 'product ' + field)
     return True
-
-
-def canonical_review_reference(request, default=None):
-    """A feature reference is never a canonical Blueprint round location."""
-    authority = request.get('product_authority')
-    if authority is None:
-        return default
-    if authority.get('kind') == 'FEATURE_PRODUCT_S0_AUTHORITY_V1':
-        return None
-    return authority.get('reference', default)
 
 
 def exclusions(request):
@@ -116,27 +89,12 @@ def engineering_path(path):
                         "docs/architecture/ENGINEERING_GRAPH.md", "docs/architecture/MASTERPIECE_WORKFLOW.md",
                         "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
                         ".github/workflows/code-quality-gates.yml",
-                        ".github/brightpath-pr-contract.json", ".graph/project.json",
-                        ".graph/security-baseline.json",
-                        "scripts/ge-images/backend.Dockerfile",
-                        "scripts/ge-images/portal.Dockerfile",
-                        "scripts/ge-images/edge.Dockerfile",
-                        "scripts/ge-images/python.Dockerfile"})
+                        ".github/brightpath-pr-contract.json", ".graph/project.json"})
 
 
 def candidate(proposal, value, binding, record, current):
     product = isinstance(proposal, dict) and proposal.get("kind") in PRODUCT_PROPOSALS
-    native = isinstance(proposal, dict) and "task_start" in proposal
-    if native:
-        from scripts.masterpiece.graph_admission import task_start_reference
-        task_start_reference(proposal['task_start'])
-    ordered = isinstance(proposal, dict) and "ordered_setup" in proposal
-    if ordered:
-        from scripts.masterpiece.graph_execution import ordered_reference
-        ordered_reference(proposal["ordered_setup"])
-        if product:
-            raise graph.GraphError("ordered setup cannot authorize product scope")
-    if (not isinstance(proposal, dict) or set(proposal) != PROPOSAL_FIELDS | ({"product_binding"} if product else set()) | ({"ordered_setup"} if ordered else set()) | ({"task_start"} if native else set())
+    if (not isinstance(proposal, dict) or set(proposal) != PROPOSAL_FIELDS | ({"product_binding"} if product else set())
             or (proposal["kind"] not in PRODUCT_PROPOSALS if product else proposal["kind"] != "ENGINEERING_PROPOSAL_ONLY")
             or proposal["implementation_authority"] is not False or proposal["completion_authority"] is not False
             or proposal["independent_scope_review_required"] is not True
@@ -197,11 +155,6 @@ def image_digest(item):
 
 
 def review(response, request, request_sha):
-    if "ordered_setup" in request["proposal"]:
-        from scripts.masterpiece.graph_execution import ordered_reference
-        ordered_reference(request["proposal"]["ordered_setup"])
-        if request["proposal"]["kind"] != "ENGINEERING_PROPOSAL_ONLY":
-            raise graph.GraphError("ordered setup review cannot grant product authority")
     product = product_request(request)
     fields = REVIEW_FIELDS | ({"repair_assessment"} if "repair" in request else set()) | ({"recovery_assessment"} if "recovery" in request else set())
     if product:

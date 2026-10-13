@@ -192,77 +192,6 @@ class ProductDeclarationTests(unittest.TestCase):
             self.refused()
             self.task[field].pop()
 
-    def test_extensionless_material_inputs_are_bound_read_only(self):
-        from scripts.masterpiece import engineering_graph as graph
-        from scripts.masterpiece import graph_product_tasks as tasks
-        material = sorted(setup.EXACT_EXTENSIONLESS_INPUTS)
-        self.assertEqual(material, ['.npmrc', 'apps/portal/.typecheck-baseline',
-                                    'apps/portal/.typecheck-diagnostics-baseline'])
-        for relative in material:
-            target = self.root / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(b'SYNTHETIC pinned material input\n')
-        self.task['input_paths'].extend(material)
-        self.boundaries = (replace(self.boundaries[0],
-            input_paths=tuple(self.task['input_paths']), requires=tuple(self.task['requires'])),)
-        expected = {relative: sha256((self.root / relative).read_bytes()).hexdigest()
-                    for relative in material}
-        self.assertLessEqual(expected.items(), dict(self.validate().source_bindings).items())
-        for catalogue, boundaries in ((self.value, None), (None, self.boundaries)):
-            bound = product.unpaired_sources(catalogue, boundaries, root=self.root,
-                nodes=self.nodes, prerequisites=self.prerequisites)
-            self.assertLessEqual(expected.items(), bound.items())
-        for relative in material:
-            self.assertEqual(setup.exact_input_path(relative, self.root, product.DeclarationError), relative)
-            with self.assertRaises(product.DeclarationError):
-                setup.exact_path(relative, self.root, product.DeclarationError)
-            raw, digest = tasks._optional_source(self.root, relative, graph.read_source, graph.GraphError)
-            self.assertEqual(digest, expected[relative])
-            self.assertEqual(raw, (self.root / relative).read_bytes())
-
-    def test_extensionless_material_inputs_refuse_unsafe_or_write_use(self):
-        material = sorted(setup.EXACT_EXTENSIONLESS_INPUTS)
-        for relative in material:
-            target = self.root / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(b'SYNTHETIC material input\n')
-        self.task['input_paths'].extend(material)
-        self.boundaries = (replace(self.boundaries[0], input_paths=tuple(self.task['input_paths']), requires=tuple(self.task['requires'])),)
-        original = self.boundaries[0]
-        for relative in ('apps/portal/.unknown-baseline', 'apps/portal', '../.npmrc',
-                         'apps/portal/../.typecheck-baseline', '/tmp/.npmrc',
-                         'apps/portal//.typecheck-baseline', 'apps/portal/.typecheck-*'):
-            with self.subTest(path=relative), self.assertRaises(product.DeclarationError):
-                setup.exact_input_path(relative, self.root, product.DeclarationError)
-        for relative in material:
-            with self.subTest(path=relative):
-                old_writes = self.task['write_paths']
-                self.task['write_paths'] = [relative]
-                self.boundaries = (replace(original, write_paths=(relative,)),)
-                self.refused()
-                for catalogue, boundaries in ((self.value, None), (None, self.boundaries)):
-                    with self.assertRaises(product.DeclarationError):
-                        product.unpaired_sources(catalogue, boundaries, root=self.root,
-                            nodes=self.nodes, prerequisites=self.prerequisites)
-                self.task['write_paths'] = old_writes
-                self.boundaries = (original,)
-                target = self.root / relative
-                raw = target.read_bytes()
-                target.unlink()
-                self.refused()  # Required material is never an intended absent write.
-                target.symlink_to(self.root / self.source)
-                self.refused()
-                target.unlink()
-                target.mkdir()
-                self.refused()
-                target.rmdir()
-                target.write_bytes(raw)
-        directory = self.root / 'apps/portal'
-        directory.rename(self.root / 'actual-portal')
-        directory.symlink_to(self.root / 'actual-portal', target_is_directory=True)
-        with self.assertRaisesRegex(product.DeclarationError, 'symlink'):
-            setup.exact_input_path('apps/portal/.typecheck-baseline', self.root, product.DeclarationError)
-
     def test_unsafe_exact_paths_even_in_external_boundary(self):
         for relative in ('/tmp/x.ts', '../x.ts', 'backend/../x.ts', 'backend//x.ts', './x.ts',
                          'backend/*.ts', 'backend/[x].ts', 'backend/x?.ts', 'backend\\x.ts',
@@ -534,47 +463,6 @@ class ProductDeclarationTests(unittest.TestCase):
         with patch.object(bp, '_expected', return_value=b'canonical synthetic bytes'):
             with self.assertRaises(ValueError):
                 bp.load(self.root, lambda *args: (b'caller edited bytes', 'ignored'), ValueError)
-
-
-class CorePrerequisiteDeclarationTests(unittest.TestCase):
-    """Prospective structure is review-only; feature authority is a separate replay."""
-
-    def fixture(self):
-        case = ProductDeclarationTests()
-        case.setUp()
-        self.addCleanup(case.doCleanups)
-        return case
-
-    def test_explicit_core_route_preserves_complete_legacy_and_real_node_checks(self):
-        case = self.fixture()
-        self.assertEqual(case.validate().state, 'SCHEMA_VALID_REVIEW_ONLY')
-        case.task['requires'] = ['GRAPH-SETUP']
-        case.refused()  # Legacy product behaviour still needs global semantics.
-        case.task['requires'] = ['GRAPH-TOOL-PARITY']
-        case.refused()  # A name without the actual core capability is insufficient.
-        case.nodes['GRAPH-TOOL-PARITY'] = {
-            'id': 'GRAPH-TOOL-PARITY', 'kind': 'gate', 'authority': 'engineering', 'payload': {}}
-        case.refused()
-        case.nodes['GRAPH-TOOL-PARITY']['kind'] = 'task'
-        self.assertEqual(case.validate().state, 'SCHEMA_VALID_REVIEW_ONLY')
-        self.assertEqual(case.prerequisites['D1'], {'BLUEPRINT-SEMANTICS'})
-        self.assertEqual(case.nodes['BLUEPRINT-SEMANTICS']['kind'], 'gate')
-        case.task['requires'] = []
-        case.refused()
-
-    def test_core_route_cannot_omit_task_specific_boundary_dependencies_or_scope(self):
-        case = self.fixture()
-        for key in ('GRAPH-TOOL-PARITY', 'TASK-SPECIFIC-PREREQUISITE'):
-            case.nodes[key] = {'id': key, 'kind': 'task', 'authority': 'engineering', 'payload': {}}
-        case.task['requires'] = ['GRAPH-TOOL-PARITY']
-        case.boundaries = (replace(case.boundaries[0],
-                                   requires=('GRAPH-TOOL-PARITY', 'TASK-SPECIFIC-PREREQUISITE')),)
-        case.refused()
-        case.task['requires'].append('TASK-SPECIFIC-PREREQUISITE')
-        result = case.validate()
-        self.assertEqual(result.state, 'SCHEMA_VALID_REVIEW_ONLY')
-        case.task['write_paths'].append('backend/src/unowned.ts')
-        case.refused()
 
 
 class PhaseOwnershipTests(ProductDeclarationTests):

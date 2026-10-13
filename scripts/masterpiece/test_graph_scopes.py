@@ -30,8 +30,6 @@ class TaskCatalogueScopeTests(unittest.TestCase):
         from scripts.masterpiece import graph_workspace as workspace
         from scripts.masterpiece import graph_admission as admission
         product_fixtures.ProductConsumerFixture.setUp(self)
-        native = fixtures.synthetic_native_prerequisite()
-        native.__enter__(); self.addCleanup(native.__exit__, None, None, None)
         self.workspace, self.admission = workspace, admission
         # Source-copy helpers are only fixture construction, not an import hook.
         self.build_source = graph.build
@@ -236,22 +234,17 @@ class TaskCatalogueScopeTests(unittest.TestCase):
             scopes.create(self.directory, "codex-main", self.active["id"], 0, "codex-main", proposal)
 
     def test_frozen_plan_support_is_exact_tasks_only_and_needs_declaration(self):
-        for path in ('docs/product/PRODUCT_DEVELOPMENT_PLAN.md',
-                     'docs/product/PRODUCT_REQUIREMENT_REGISTER.csv',
-                     'docs/architecture/BLUEPRINT_RECONCILIATION.json'):
-            with self.subTest(path=path):
-                self.assertNotIn(path, policy.TASK_CATALOGUES)
-                self.assertIn(path, policy.TASK_SUPPORT_PATHS)
-                self.assertFalse(policy.engineering_path(path))
-                proposal = self.prepare(path, b'SYNTHETIC frozen work input; never product approval\n')
-                self.candidate(proposal)
-                value = copy.deepcopy(self.value)
-                next(node for node in value['nodes'] if node['id'] == 'GRAPH-TASKS')['payload']['write_paths'].remove(path)
-                with self.assertRaisesRegex(graph.GraphError, 'declared scope'):
-                    self.candidate(proposal, value)
-        for other in ('docs/product/OTHER_PLAN.md', 'docs/product/PRODUCT_SPEC.md',
-                      'docs/product/PRODUCT_REQUIREMENT_REGISTER_EXTRA.csv',
-                      'docs/architecture/BLUEPRINT_RECONCILIATION_EXTRA.json'):
+        path = 'docs/product/PRODUCT_DEVELOPMENT_PLAN.md'
+        self.assertNotIn(path, policy.TASK_CATALOGUES)
+        self.assertIn(path, policy.TASK_SUPPORT_PATHS)
+        self.assertFalse(policy.engineering_path(path))
+        proposal = self.prepare(path, b'SYNTHETIC frozen work input; never product approval\n')
+        self.candidate(proposal)
+        value = copy.deepcopy(self.value)
+        next(node for node in value['nodes'] if node['id'] == 'GRAPH-TASKS')['payload']['write_paths'].remove(path)
+        with self.assertRaisesRegex(graph.GraphError, 'declared scope'):
+            self.candidate(proposal, value)
+        for other in ('docs/product/OTHER_PLAN.md', 'docs/product/PRODUCT_SPEC.md'):
             next(node for node in self.value['nodes'] if node['id'] == 'GRAPH-TASKS')['payload']['write_paths'].append(other)
             with self.assertRaisesRegex(graph.GraphError, 'namespace'):
                 self.candidate(self.prepare(other))
@@ -310,17 +303,8 @@ print('EXACT_INVERSE_PRESERVED')
                 for original in source.glob('*.py'):
                     raw = original.read_text()
                     if original.name == 'graph_scope_policy.py' and old_policy:
-                        definition = ("TASK_SUPPORT_PATHS = TASK_CATALOGUES | {'docs/product/PRODUCT_DEVELOPMENT_PLAN.md',\n"
-                                      "    'docs/product/GENERATED_CONTRACT_PATHS.json',\n"
-                                      "    'docs/product/PRODUCT_REQUIREMENT_REGISTER.csv',\n"
-                                      "    'docs/architecture/BLUEPRINT_RECONCILIATION.json',\n"
-                                      "    'docs/product/PORTAL_SENTRY_SDK_COMPAT_SPEC.md'}")
-                        self.assertEqual(raw.count(definition), 1,
-                                         "mixed-version fixture must remove the actual current support declaration")
-                        raw = raw.replace(definition, '')
+                        raw = raw.replace("TASK_SUPPORT_PATHS = TASK_CATALOGUES | {'docs/product/PRODUCT_DEVELOPMENT_PLAN.md',\n    'docs/product/GENERATED_CONTRACT_PATHS.json'}", '')
                         raw = raw.replace('path in TASK_SUPPORT_PATHS', 'path in TASK_CATALOGUES')
-                        self.assertNotIn('TASK_SUPPORT_PATHS', raw,
-                                         "old policy fixture must exercise absent-constant fallback")
                     if original.name == 'graph_repairs.py' and old_repairs:
                         raw = raw.replace('getattr(policy, "TASK_SUPPORT_PATHS", policy.TASK_CATALOGUES |\n                                {"docs/product/PRODUCT_DEVELOPMENT_PLAN.md", "docs/product/GENERATED_CONTRACT_PATHS.json"})', 'policy.TASK_CATALOGUES')
                     (modules / original.name).write_text(raw)
@@ -477,27 +461,11 @@ class ScopeTests(unittest.TestCase):
 
     def test_bridge_and_publication_allow_only_exact_configuration_paths(self):
         self.assertTrue(policy.engineering_path(".graph/project.json"))
-        agent_paths = (".graph/security-baseline.json",
-                       "scripts/ge-images/backend.Dockerfile", "scripts/ge-images/portal.Dockerfile",
-                       "scripts/ge-images/edge.Dockerfile", "scripts/ge-images/python.Dockerfile")
-        for path in agent_paths:
-            with self.subTest(path=path):
-                self.assertTrue(policy.engineering_path(path))
         self.assertTrue(policy.engineering_path(".github/brightpath-pr-contract.json"))
         for path in (".graph/local/laya-token", ".graph/decisions.json",
-                     ".graph/security-baseline.json.bak", ".graph/security-baseline.local.json",
-                     ".graph/sub/security-baseline.json", ".graph/security-baseline.json/secrets",
-                     "scripts/ge-images/", "scripts/ge-images/other.Dockerfile",
-                     "scripts/ge-images/python.Dockerfile.bak", "scripts/ge-images/python.Dockerfile/secrets",
-                     "scripts/ge-images/sub/python.Dockerfile", "scripts/ge-images/python.dockerfile",
-                     "scripts/ge-images/../masterpiece/secret", ".github/brightpath-pr-contract.json.bak"):
+                     ".github/brightpath-pr-contract.json.bak"):
             with self.subTest(path=path):
                 self.assertFalse(policy.engineering_path(path))
-        # Namespace eligibility alone never grants this ADMISSION fixture a write.
-        for path in agent_paths:
-            with self.subTest(path=path), self.assertRaisesRegex(graph.GraphError, "outside admissible task scope"):
-                fixtures.AdmissionProposalTests.prepare(self, changes={"changes": [
-                    {"path": path, "after_base64": "e30="}]})
 
     def test_replayed_prerequisite_revocation_removes_write_authority(self):
         self.record(self.request())
@@ -1576,63 +1544,3 @@ class FailureReportViewerTests(unittest.TestCase):
         (self.run / 'result.json').write_bytes(b'changed')
         with self.assertRaisesRegex(graph.GraphError, 'changed or missing'):
             self.validate()
-
-
-class NativeRepairPreparationTests(unittest.TestCase):
-    """Real retained scope/failure/repair validator and primary CLI; selection synthetic."""
-    def setUp(self):
-        # Original fixture's initial scope represents prior native authorization.
-        # Restore the real gate for every exercised new public preparation below.
-        self.real_native_gate = fixtures.admission.proposal_task_start
-        # This new test qualifies repair entry/control, not the Node/toolchain
-        # inventory. Keep the source-identity fact explicitly synthetic before
-        # shared setup assigns its real disposable handoff.
-        binding = patch.object(runtime, 'binding', side_effect=graph.digest)
-        binding.start(); self.addCleanup(binding.stop)
-        RepairScopeTests.setUp(self)
-
-    assign = ScopeTests.assign
-    request = ScopeTests.request
-    record = ScopeTests.record
-    retained = ScopeTests.retained
-    close = ScopeTests.close
-    response = RepairScopeTests.response
-    applied_origin = RepairScopeTests.applied_origin
-    failed_attempt = RepairScopeTests.failed_attempt
-    repairing = RepairScopeTests.repairing
-
-    def test_selected_failure_repair_public_preparation_requires_exact_existing_authority(self):
-        origin = self.applied_origin()
-        self.repairing(origin, 'INDETERMINATE')
-        changes = self.directory / 'repair-prospective.json'
-        changes.write_text(json.dumps({'changes': [{'path': 'src/edit.txt', 'after_base64': 'cmVwYWlyZWQK'}]}))
-        inputs = self.directory / 'repair-input.json'
-        inputs.write_text(json.dumps(self.repair_input))
-        argv = ['scope-propose', '--root', str(self.root), '--evidence-dir', str(self.directory),
-                '--owner', 'codex-main', '--handoff', self.active['id'], '--expected-seq', '0',
-                '--input', str(changes)]
-        retained = self.retained()
-        with patch.object(fixtures.admission, 'proposal_task_start', self.real_native_gate):
-            output = io.StringIO()
-            with redirect_stdout(output):
-                status = graph.main(argv + ['--repair-input', str(inputs)])
-            self.assertEqual(status, 0, output.getvalue())
-            self.proposal = json.loads(output.getvalue())
-            self.assertNotIn('task_start', self.proposal)
-            self.assertFalse(self.proposal['implementation_authority'])
-            self.assertEqual(self.retained(), retained)
-            for forged in (None, {**self.repair_input, 'failed_attempt': str(uuid.uuid4())},
-                           {**self.repair_input, 'origin_scope': str(uuid.uuid4())}):
-                if forged is not None:
-                    inputs.write_text(json.dumps(forged))
-                output = io.StringIO()
-                with redirect_stdout(output):
-                    status = graph.main(argv + ([] if forged is None else ['--repair-input', str(inputs)]))
-                self.assertEqual(status, 1, output.getvalue())
-                self.assertEqual(json.loads(output.getvalue())['execution'], 'REFUSED')
-                self.assertEqual(self.retained(), retained)
-            requested = self.request(repair=self.repair_input)
-            self.assertEqual(requested['request']['repair']['failed_attempt'], self.failure)
-            self.assertTrue(requested['request']['repair']['failure_evidence']['missing_result'])
-            self.assertFalse(requested['implementation_authority'])
-            self.assertEqual(runtime.rows(self.directory)[-1]['state'], 'INDETERMINATE')

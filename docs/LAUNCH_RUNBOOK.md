@@ -249,7 +249,7 @@ Track each split per file in `docs/Q10_INVENTORY.md` (strike through the row + r
 refactor(<module>): split <ParentService> via <SiblingService> (Q-10) — <LOC_before> → <LOC_parent>+<LOC_sibling>
 ```
 
-Use the splitter agent (preferred for isolation) or the `/split-god-file <path>` skill (preferred for single-file inline work). See [`.claude/agents/god-file-splitter.md`](../.claude/agents/god-file-splitter.md) for the established pattern and reference implementations.
+Use the splitter agent (preferred for isolation) or the `/split-god-file <path>` skill (preferred for single-file inline work). See [`.claude/agents/god-file-splitter.md`](../.claude/agents/god-file-splitter.md) for the established pattern + reference commits.
 
 Priority sequence per `docs/Q10_INVENTORY.md §Splitting order`:
 

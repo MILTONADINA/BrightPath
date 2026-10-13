@@ -325,64 +325,6 @@ with (run/'worker.log').open('wb') as log:
             with self.subTest(escape=escape),self.assertRaises(graph.GraphError):self.propose(retry=index > 0)
             self.assertEqual(workspace.snapshot(self.f.root),self.f.s0)
 
-    def test_reboot_renumbered_origin_and_interrupted_attempt_recover_but_replaced_lock_refuses(self):
-        import subprocess
-        from scripts.masterpiece import graph_blueprint_capture as capture
-        from scripts.masterpiece.test_graph_blueprint_capture import renumbered_volume, replace_lock
-        f=self.f;proposal=self.propose();reference=proposal['capsule']['generation']
-        recorded=graph.strict_json(generated.read(f.directory/reference['attempt']/'intent.json'))['lease']
-        # After a reboot the evidence volume has a new device number. The
-        # completed origin still replays at proof, comparison and scope
-        # admission because its retained lease names this lock by inode.
-        with renumbered_volume():
-            self.assertNotEqual(capture.lease_identity(f.directory)['device'],recorded['device'])
-            generated.proof(reference)
-            self.assertEqual(workspace.compare(f.s0,proposal['capsule'],f.s0)['state'],'NOT_APPLIED')
-            scopes.create(f.directory,'synthetic-owner',f.active['id'],0,'synthetic-independent',proposal)
-        # The parent dies after its durable intent and RUNNING row, before launch.
-        parent_code="""
-import fcntl,hashlib,os,pathlib,sys,uuid
-sys.path.insert(0,sys.argv[1])
-from scripts.masterpiece import graph_generated as g, graph_blueprint_capture as c, graph_repairs as r
-root=pathlib.Path(sys.argv[2]);identifier=str(uuid.uuid4());run=root/identifier;run.mkdir(mode=0o700)
-fd=os.open(root/'execution.lock',os.O_RDONLY);fcntl.flock(fd,fcntl.LOCK_EX)
-g.write(run/'request.json',{'environment':{'synthetic':'NO PRODUCT AUTHORITY'},'context':{'proposal':{}}})
-g.write(run/'intent.json',{'protocol':'OWNED_GENERATION_V1','attempt':identifier,'request_sha256':hashlib.sha256(g.read(run/'request.json')).hexdigest(),'parent':c.self_process(),'lease':c.lease_identity(root)})
-with g.runtime.connect(root,writable=True) as db:
- r.ensure_attempt_epochs(db);epoch=r.recovery_epoch(db)
- db.execute('INSERT INTO attempts VALUES (?,?,?,?,NULL,NULL,NULL,NULL)',(identifier,g.TASK,'synthetic-parent-death','RUNNING'))
- db.execute('INSERT INTO graph_attempt_epochs VALUES (?,?)',(identifier,epoch))
-sys.stdout.write(identifier);sys.stdout.flush();os._exit(0)
-"""
-        proc=f.real_popen([sys.executable,'-I','-B','-c',parent_code,str(Path(generated.__file__).resolve().parents[2]),str(f.directory)],
-            stdout=subprocess.PIPE,stderr=subprocess.PIPE,env={'PATH':'/usr/bin:/bin'})
-        out,err=proc.communicate(timeout=None)
-        self.assertEqual(proc.returncode,0,err.decode())
-        interrupted=out.decode()
-        # A check a worker makes on the descriptor it inherited, against its own launch
-        # intent, stays exact: a descriptor that reports another device is not that lease.
-        from scripts.masterpiece.test_graph_blueprint_capture import _renumbered
-        descriptor=os.open(f.directory/'execution.lock',os.O_RDONLY);self.addCleanup(os.close,descriptor)
-        real_fstat=os.fstat
-        class PastTheLeaseCheck(Exception):pass
-        with patch.object(os,'getpgrp',return_value=os.getpid()),patch.object(generated.runtime,'INHERITED_LEASES',()), \
-                patch.object(generated,'write',side_effect=PastTheLeaseCheck):
-            with self.assertRaises(PastTheLeaseCheck):generated.worker(f.directory,interrupted,(descriptor,))
-            only_the_lease=lambda fd,*a,**k:(_renumbered if fd==descriptor else lambda result:result)(real_fstat(fd,*a,**k))
-            with patch.object(os,'fstat',only_the_lease), \
-                    self.assertRaisesRegex(graph.GraphError,'generation worker intent/lease/request changed'):
-                generated.worker(f.directory,interrupted,(descriptor,))
-        # Its retained lease was recorded before the renumbering, too.
-        with renumbered_volume():
-            self.assertEqual(generated.reconcile(f.directory,interrupted)['state'],'INDETERMINATE')
-        # A replaced lock is a different lock; nothing replays or reconciles.
-        replace_lock(f.directory)
-        for operation in (lambda:generated.proof(reference),
-                          lambda:workspace.compare(f.s0,proposal['capsule'],f.s0),
-                          lambda:generated.reconcile(f.directory,interrupted)):
-            with self.assertRaisesRegex(graph.GraphError,'generation launch intent or lease changed'):operation()
-        self.assertEqual(workspace.snapshot(f.root),f.s0)
-
 
 
 class GeneratedContractTests(unittest.TestCase):

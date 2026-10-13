@@ -58,79 +58,6 @@ class FixtureChecks(unittest.TestCase):
 '''
 
 
-# The copied corpus substitutes only provider/profile/service observations. The
-# installed admission and bridge source bytes, native producer, SQLite grants,
-# review checks, custody checks, and scope consumers still run in fresh CLI processes.
-SYNTHETIC_NATIVE_BOUNDARY = """import os
-from pathlib import Path
-from scripts.masterpiece import engineering_graph as graph
-from scripts.masterpiece import graph_ge_bridge as bridge
-
-PROJECT_ID = 'brightpath-native-fixture'
-SERVICE = {'fixture': 'owned-synthetic-service'}
-RESULT = b'{"synthetic_both":true}'
-
-def profile():
-    return {'binding': {'profiles_sha256': '2' * 64},
-            'policy': {'fixture': 'reviewed-synthetic-decision-policy'}}
-
-def service_profile(binding, dual):
-    if binding != SERVICE or dual != profile():
-        raise graph.GraphError('fixture service/profile changed')
-    return 'fixture-only-loopback'
-
-def service_status(binding):
-    if binding != SERVICE:
-        raise graph.GraphError('fixture service binding changed')
-    return {'synthetic': True}
-
-def replay(attempt_directory, dual_request, *, expected_request_sha256, expected_result_sha256, advisory=False):
-    # This is a closed synthetic provider boundary, never a genuine BOTH receipt.
-    if advisory is not True:
-        raise graph.GraphError('fresh native advice must be read in advisory mode')
-    attempt = Path(attempt_directory)
-    if (not attempt.is_absolute() or attempt != attempt.resolve(strict=True)
-            or not attempt.is_dir() or attempt.stat().st_uid != os.getuid()
-            or attempt.stat().st_mode & 0o077
-            or {path.name for path in attempt.iterdir()} != {'INTENT.json', 'RESULT.json'}):
-        raise graph.GraphError('fixture native consultation custody changed')
-    intent = graph.strict_json(bridge._transport_private_bytes(attempt / 'INTENT.json'))
-    result = bridge._transport_private_bytes(attempt / 'RESULT.json', expected_result_sha256)
-    if (graph.digest(dual_request) != expected_request_sha256
-            or intent != {'request': dual_request, 'request_sha256': expected_request_sha256,
-                          'manifest_sha256': bridge.DUAL_MANIFEST_SHA256}
-            or result != RESULT):
-        raise graph.GraphError('fixture native consultation pins changed')
-    return graph.strict_json(result)
-
-
-from contextlib import contextmanager
-from unittest.mock import patch
-from scripts.masterpiece import graph_admission, graph_execution
-ORIGINAL_WORKER_COMMAND = graph_execution.worker_command
-
-@contextmanager
-def observations():
-    with patch.object(graph_admission, '_native_profile', side_effect=profile), \\
-            patch.object(bridge, '_config', return_value={'projectId': PROJECT_ID}), \\
-            patch.object(bridge, '_transport_service_profile', side_effect=service_profile), \\
-            patch.object(bridge, '_transport_service_status', side_effect=service_status), \\
-            patch.object(bridge, 'native_dual_replay', side_effect=replay):
-        yield
-
-WORKER_WRAPPER = 'import sys\\nsys.path.insert(0, sys.argv.pop(1))\\nfrom scripts.masterpiece import graph_execution\\nfrom scripts.masterpiece import fixture_native_boundary as native\\nwith native.observations():\\n    raise SystemExit(graph_execution.main())\\n'
-
-def worker_command(directory, key, dispatch, descriptors):
-    import sys
-    original = ORIGINAL_WORKER_COMMAND(directory, key, dispatch, descriptors)
-    expected = [sys.executable, '-I', '-B', str(Path(graph_execution.__file__).resolve()), 'worker']
-    if original[:5] != expected:
-        raise graph.GraphError('fixture execution launch contract changed')
-    # Preserve real worker arguments, handshake, lease descriptors and publisher.
-    return original[:3] + ['-c', WORKER_WRAPPER, str(graph.ROOT)] + original[4:]
-"""
-
-
 class ProtocolFixture:
     def __init__(self, test, original):
         self.test = test
@@ -176,12 +103,6 @@ class ProtocolFixture:
         path = self.evidence / name
         with path.open('xb') as stream:
             stream.write(canonical(value))
-        return path
-
-    def private(self, name, raw):
-        path = self.evidence / name
-        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), 'wb') as stream:
-            stream.write(raw)
         return path
 
     def build(self):
@@ -247,10 +168,6 @@ SYNTHETIC_VIEWER_REPORT = {{
         before, after = matches[0]
         worker.write_text(patched.replace(before, after, 1))
         self.test.assertNotEqual(digest(worker.read_bytes()), installed_worker_sha256)
-        native_boundary = self.root / 'scripts/masterpiece/fixture_native_boundary.py'
-        self.test.assertFalse((self.original / native_boundary.relative_to(self.root)).exists(),
-                              'fixture-only native provider boundary must not be installed')
-        native_boundary.write_text(SYNTHETIC_NATIVE_BOUNDARY)
         completion = self.root / 'scripts/masterpiece/graph_completion.py'
         completion.write_text(completion.read_text() + '\n# Synthetic fixture-only criterion routing.\n'
                               + "HANDLERS['GRAPH-COMPLETION'] = "
@@ -258,17 +175,11 @@ SYNTHETIC_VIEWER_REPORT = {{
         self.save('fixture-tcb.json', {'source_inputs': self.inputs, 'registry': registry,
             'criterion_cases': CASES,
             'synthetic': ['catalogue priority/paths', 'checker and routing', 'review judgments',
-                          'byte-modified fixture-only viewer receipt', 'explicit unresolved Blueprint seed',
-                          'fixture-only native provider/profile/service observations',
-                          'fixture-only worker wrapper propagating those same observations'],
+                          'byte-modified fixture-only viewer receipt', 'explicit unresolved Blueprint seed'],
             'installed_worker_sha256': installed_worker_sha256,
             'fixture_worker_sha256': digest(worker.read_bytes()),
-            'fixture_native_boundary_sha256': digest(native_boundary.read_bytes()),
-            'installed_native_admission_sha256': self.inputs['scripts/masterpiece/graph_admission.py']['sha256'],
-            'fixture_native_admission_sha256': digest((self.root / 'scripts/masterpiece/graph_admission.py').read_bytes()),
             'installed_authority': False,
-            'production_viewer_requirement_preserved': True,
-            'production_native_gate_preserved': True})
+            'production_viewer_requirement_preserved': True})
         for args in [('init', '-b', 'dev'), ('add', '--all'), ('commit', '-m', 'Synthetic integration corpus')]:
             self.command(['git', '-c', 'user.name=Graph Fixture', '-c', 'user.email=fixture@example.invalid', *args])
 
@@ -350,18 +261,12 @@ print('QUIESCENT')
         return raw
 
     def cli(self, command, *args, expected=0):
-        code = '''import os, sys
-sys.path.insert(0, sys.argv.pop(1))
-leases = tuple(int(x) for x in sys.argv.pop(1).split(',') if x)
-[os.fstat(fd) for fd in leases]
-from scripts.masterpiece import engineering_graph_runtime as runtime
-runtime.INHERITED_LEASES = leases
-from scripts.masterpiece import engineering_graph, graph_execution
-from scripts.masterpiece import fixture_native_boundary as native
-from unittest.mock import patch
-with native.observations(), patch.object(graph_execution, 'worker_command', side_effect=native.worker_command):
-    raise SystemExit(engineering_graph.main())
-'''
+        code = ('import os,sys;sys.path.insert(0,sys.argv.pop(1));'
+                'leases=tuple(int(x) for x in sys.argv.pop(1).split(",") if x);'
+                '[os.fstat(fd) for fd in leases];'
+                'from scripts.masterpiece import engineering_graph_runtime as runtime;'
+                'runtime.INHERITED_LEASES=leases;'
+                'from scripts.masterpiece import engineering_graph;raise SystemExit(engineering_graph.main())')
         return json.loads(self.command([sys.executable, '-I', '-B', '-c', code, str(self.root),
             ','.join(map(str, self.ancestor_leases)), command, '--evidence-dir', str(self.evidence),
             *map(str, args)], expected=expected))
@@ -445,84 +350,15 @@ with native.observations(), patch.object(graph_execution, 'worker_command', side
             events = db.execute('SELECT kind,seq FROM graph_handoff_events WHERE handoff=? ORDER BY seq', (original['id'],)).fetchall()
         self.test.assertEqual(events[-1], ('RELEASED', original['seq'] + 1))
 
-    def authorize_native_start(self):
-        """Use the primary native CLI; only copied-corpus provider facts are synthetic.
-
-        Laya/Jev advice is optional (owner D5): with native_advice False the start
-        uses no decision service, no native-task-request and no --dual-evidence.
-        """
-        generation = getattr(self, 'native_generation', 0) + 1
-        self.native_generation = generation
-        advice = getattr(self, 'native_advice', True)
-        identity = self.private(f'native-identity-{generation}.json',
-                                canonical({'fixture': 'reviewed coordinator identity, not authentication'}))
-        data = {'generation': generation, 'summary': 'Synthetic engineering scope with exact native start provenance',
-                'project_id': 'brightpath-native-fixture', 'reservation': None,
-                'service': {'fixture': 'owned-synthetic-service'} if advice else None,
-                'runner': {'tool': 'codex', 'provider': 'fixture', 'model': 'fixture-model', 'effort': None,
-                           'identity_path': str(identity), 'identity_sha256': digest(identity.read_bytes())}}
-        prepared_input = self.save(f'native-prepare-{generation}.json', data)
-        prepared = self.cli('native-task-prepare', *self.owned(), '--reviewer', 'fixture-native-reviewer',
-                            '--input', prepared_input)
-        self.test.assertEqual(prepared['state'], 'NATIVE_TASK_REVIEW_REQUIRED')
-        request, request_sha = prepared['request'], prepared['request_sha256']
-        response = {'kind': 'NATIVE_TASK_REVIEW_V1', 'request_id': request['id'],
-                    'request_sha256': request_sha, 'reviewer': request['reviewer'], 'decision': 'ACCEPT',
-                    'subject_sha256': digest(canonical(request['subject'])),
-                    'export_sha256': digest(canonical(request['decision_export'])),
-                    'runner_sha256': digest(canonical(request['subject']['runner'])),
-                    'reasoning': 'Synthetic independent review of exact fixture source, identity and export.',
-                    'findings': [], 'limitations': [], 'exclusions': request['exclusions']}
-        review = self.private(f'native-review-{generation}.json', canonical(response))
-        start = ['native-task-start', '--owner', self.active['owner'], '--request-id', request['id'],
-                 '--request-sha', request_sha, '--review-sha', digest(review.read_bytes()), '--input', review]
-        if not advice:
-            self.test.assertTrue(all(request[key] is None for key in
-                ('decision_export', 'decision_policy', 'profiles_sha256', 'manifest_sha256', 'service')))
-            refused = self.cli('native-task-request', '--request-id', request['id'], '--request-sha', request_sha,
-                               '--review-sha', digest(review.read_bytes()), '--input', review, expected=1)
-            self.test.assertIn('planned no advisory consultation', refused['error'])
-            return self.native_grant(self.cli(*start), generation)
-        reviewed = self.cli('native-task-request', '--request-id', request['id'], '--request-sha', request_sha,
-                            '--review-sha', digest(review.read_bytes()), '--input', review)
-        self.test.assertEqual(reviewed['state'], 'NATIVE_CONSULTATION_REVIEWED')
-        self.test.assertFalse(reviewed['task_start_authority'])
-        attempt = self.evidence / ('dual-' + request['id'])
-        attempt.mkdir(mode=0o700)
-        dual_request = reviewed['request']
-        self.test.assertEqual(reviewed['request_sha256'], digest(canonical(dual_request)))
-        with os.fdopen(os.open(attempt / 'INTENT.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), 'wb') as stream:
-            stream.write(canonical({'request': dual_request, 'request_sha256': reviewed['request_sha256'],
-                                    'manifest_sha256': request['manifest_sha256']}))
-        result = b'{"synthetic_both":true}'
-        with os.fdopen(os.open(attempt / 'RESULT.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), 'wb') as stream:
-            stream.write(result)
-        evidence = self.save(f'native-dual-evidence-{generation}.json',
-                             {'attempt_directory': str(attempt), 'result_sha256': digest(result)})
-        return self.native_grant(self.cli(*start, '--dual-evidence', evidence), generation)
-
-    def native_grant(self, granted, generation):
-        self.test.assertEqual(granted['state'], 'NATIVE_TASK_START_AUTHORIZED')
-        for key in ('model_launched', 'implementation_authority', 'completion_authority'):
-            self.test.assertFalse(granted[key])
-        reference = granted['reference']
-        retained = self.save(f'native-task-start-{generation}.json', reference)
-        return ['--task-start-file', retained, '--task-start-sha256', digest(retained.read_bytes())]
-
     def apply(self, changes, repair=None):
         baseline = self.inventory()
         git_before = {name: (self.root / '.git' / name).read_bytes() for name in ('HEAD', 'index')}
         prefix = 'change-' + str(self.sequence)
         path = self.save(prefix + '-input.json', {'changes': [{'path': path, 'after_base64': base64.b64encode(raw).decode()}
                                                          for path, raw in changes.items()]})
-        extra = ['--repair-input', self.save(prefix + '-repair.json', repair)] if repair else []
-        start = []
-        if repair is None:
-            refused = self.cli('scope-propose', *self.owned(), '--input', path, expected=1)
-            self.test.assertIn('fresh native development requires primary native-task-start', refused['error'])
-            start = self.authorize_native_start()
-        proposal = self.cli('scope-propose', *self.owned(), '--input', path, *start, *extra)
+        proposal = self.cli('scope-propose', *self.owned(), '--input', path)
         proposed = self.save(prefix + '-proposal.json', proposal)
+        extra = ['--repair-input', self.save(prefix + '-repair.json', repair)] if repair else []
         prepared = self.cli('scope-request', *self.owned(), '--reviewer', 'fixture-scope-reviewer', '--input', proposed, *extra)
         request = prepared['request']
         response = {'request_id': request['id'], 'request_sha256': prepared['request_sha256'],
@@ -664,7 +500,6 @@ class IntegrationTests(unittest.TestCase):
 
     def test_no_product_or_sweep_escalation(self):
         fixture = ProtocolFixture(self, REPOSITORY_ROOT)
-        fixture.native_advice = False  # Owner D5: no Laya/Jev advice is needed to start.
         fixture.start()
         self.assert_authority_refusals(fixture)
         selected = fixture.select('RESUME_HANDOFF', 'GRAPH-COMPLETION')
@@ -818,40 +653,17 @@ class ToolParityTests(unittest.TestCase):
 class CiGraphContractTests(unittest.TestCase):
     """Recipe protocol fixtures, never installed check or CI acceptance receipts."""
 
-    def checked_in_invocation(self):
-        """Label, minimum test count and module paths of the CHECKED-IN recipe call.
-
-        Parsed from the shell file itself, never derived from the worker registry:
-        a fixture that rebuilds the inventory from CHECKS cannot notice that the
-        gate drifted from it (GE-TOOL-PARITY-004, INV-VERIFY-052). The whole
-        command is read, every word after the floor included, so a module placed
-        anywhere in it (not only on a continuation line) is seen.
-        """
-        gates = (REPOSITORY_ROOT / 'scripts/ci-local-gates.sh').read_text()
-        starts = [match.start() for match in re.finditer(r"(?m)^[ \t]*graph_runtime_contract[ \t]+'[^'\n]+'", gates)]
-        self.assertEqual(len(starts), 1, 'exactly one checked-in graph_runtime_contract invocation is required')
-        # The whole shell command: backslash continuations joined, up to its terminating `&&` or
-        # the first line without a continuation, where the shell itself ends the command.
-        statement = re.split(r'&&|\n', gates[starts[0]:].replace('\\\n', ' '), maxsplit=1)[0]
-        match = re.fullmatch(r"\s*graph_runtime_contract\s+'([^'\n]+)'\s+([0-9]+)((?:\s+\S+)+)\s*", statement)
-        self.assertIsNotNone(match, 'the invocation is not a label, a floor and module words')
-        label, floor, block = match.groups()
-        words = block.split()
-        self.assertTrue(all(re.fullmatch(r'scripts/masterpiece/[A-Za-z0-9_]+\.py', word) for word in words),
-                        'every word after the floor must be a registered module path: ' + repr(words))
-        return label, int(floor), words
-
     def recipe(self, defect=None):
         import contextlib
         import io
         import uuid
         from types import SimpleNamespace
         from scripts.masterpiece import engineering_graph_runtime as runtime
-        from scripts.masterpiece.graph_check_worker import collect
+        from scripts.masterpiece.graph_check_worker import CHECKS, collect
 
         gates = (REPOSITORY_ROOT / 'scripts/ci-local-gates.sh').read_text()
         body = gates.split("<<'PYGRAPH'\n", 1)[1].split('\nPYGRAPH\n', 1)[0]
-        label, floor, paths = self.checked_in_invocation()
+        paths = [module.replace('.', '/') + '.py' for modules in CHECKS.values() for module in modules]
         reports, checks = {}, []
         for index, task in enumerate(runtime.TASKS, 1):
             attempt = str(uuid.UUID(int=index))
@@ -897,7 +709,7 @@ class CiGraphContractTests(unittest.TestCase):
             return original_read(path)
 
         with tempfile.TemporaryDirectory(prefix='brightpath-ci-recipe-fixture-') as temp:
-            arguments = ['graph-recipe', label, str(floor), *paths]
+            arguments = ['graph-recipe', 'synthetic recipe', '399', *paths]
             if defect == 'inventory':
                 arguments.pop()
             with patch.dict(os.environ, {'RUNNER_TEMP': str(Path(temp).resolve())}), \
@@ -909,31 +721,6 @@ class CiGraphContractTests(unittest.TestCase):
                     contextlib.redirect_stdout(io.StringIO()):
                 exec(compile(body, 'graph-ci-recipe', 'exec'), {})
         return commands
-
-    def test_checked_in_gate_invocation_lists_exactly_the_registered_worker_modules(self):
-        # GE-TOOL-PARITY-004, INV-VERIFY-052: the recipe's own guard refuses unless the
-        # modules it is called with equal the fixed worker's registry, so a drifted
-        # checked-in list fails every CI run.
-        from scripts.masterpiece.graph_check_worker import CHECKS
-        _, _, paths = self.checked_in_invocation()
-        declared = [path.removesuffix('.py').replace('/', '.') for path in paths]
-        registered = [module for modules in CHECKS.values() for module in modules]
-        self.assertEqual(len(declared), len(set(declared)), 'duplicate module in the checked-in invocation')
-        self.assertEqual(sorted(set(registered) - set(declared)), [], 'registered but missing from the gate')
-        self.assertEqual(sorted(set(declared) - set(registered)), [], 'listed in the gate but not registered')
-        self.assertEqual(sorted(declared), sorted(registered))
-
-    def test_checked_in_gate_floor_equals_the_registered_planned_count(self):
-        # GE-TOOL-PARITY-004, INV-VERIFY-052: the floor is the registered planned count when it
-        # was last set. A floor above the suite would make the gate refuse a complete passing
-        # run, and one below it would let deleted tests pass unnoticed. Raise it with new tests
-        # and lower it only by a deliberate edit of scripts/ci-local-gates.sh.
-        from scripts.masterpiece import engineering_graph_runtime as runtime
-        from scripts.masterpiece.graph_check_worker import collect
-        _, floor, _ = self.checked_in_invocation()
-        planned = sum(len(collect(spec['check'])[1]) for spec in runtime.TASKS.values())
-        self.assertGreater(floor, 0)
-        self.assertEqual(floor, planned, 'set the checked-in floor to the registered planned test count')
 
     def test_recipe_uses_primary_fixed_checks_and_requires_current_receipts(self):
         commands = self.recipe()

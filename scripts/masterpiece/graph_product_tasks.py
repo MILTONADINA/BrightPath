@@ -40,11 +40,6 @@ SOURCE_PATHS = {
 TRACE_FIELDS = {"outcome", "acceptance", "decision", "verification", "signal", "recovery"}
 CASE_GROUPS = (
     ("test_graph_product_tasks.BlueprintTaskCatalogTests.test_generated_catalog_is_current_and_exhaustive",
-     'test_engineering_graph.TaskDeclarationTests.test_product_core_dependencies_preserve_global_and_full_setup_gates',
-     'test_graph_product_declarations.CorePrerequisiteDeclarationTests.test_explicit_core_route_preserves_complete_legacy_and_real_node_checks',
-     'test_graph_product_declarations.CorePrerequisiteDeclarationTests.test_core_route_cannot_omit_task_specific_boundary_dependencies_or_scope',
-     'test_graph_product_declarations.ProductDeclarationTests.test_extensionless_material_inputs_are_bound_read_only',
-     'test_graph_product_declarations.ProductDeclarationTests.test_extensionless_material_inputs_refuse_unsafe_or_write_use',
      "test_graph_completion.ReadOnlyChapterTests.test_existing_chapter_needs_no_fabricated_mutation_but_other_tasks_do"),
     ("test_graph_product_tasks.BlueprintTaskCatalogTests.test_projection_binds_every_candidate_requirement_and_acceptance",
      "test_graph_completion.ReadOnlyChapterTests.test_chapter_subject_rejects_reallocation_changed_trace_and_nonterminal_source"),
@@ -137,7 +132,7 @@ def validate(catalogue_value, manifest, register_raw, root, read_source, error):
             _fail(error, "Blueprint reconciliation task IDs are not stable and ordered")
         task_ids.add(identifier)
         seen["task"].append(identifier)
-        if (task["package"] not in packages or task["requires"] != list(catalogue.CORE_PREREQUISITES)
+        if (task["package"] not in packages or task["requires"] != ["GRAPH-SETUP"]
                 or task["authority"] != "engineering" or type(task["priority"]) is not int):
             _fail(error, "Blueprint reconciliation task escaped its narrow graph authority")
         source = task["source"]
@@ -268,7 +263,7 @@ BOUNDARY_FIELDS = {"package", "authority", "requirement_ids", "input_paths", "wr
 
 def _optional_source(root, relative, read_source, error):
     require_declarations(error)
-    declarations.path(relative, root, read_only=True)
+    declarations.path(relative, root)
     if not (root / relative).exists():
         return None, None
     return read_source(root, relative)
@@ -293,7 +288,7 @@ def load_boundaries(value, error):
         for field in ("requirement_ids", "input_paths", "write_paths", "requires"):
             declarations.strings(entry[field], field)
         if not declarations.mandatory_prerequisites(entry, boundary=True) <= set(entry["requires"]):
-            _fail(error, "boundary requires declared core or complete legacy prerequisites")
+            _fail(error, "boundary requires setup and canonical Blueprint semantics")
         source = entry["source"]
         if not isinstance(source, dict) or set(source) != {"path", "sha256", "anchor"}:
             _fail(error, "source-bound boundary reference required")

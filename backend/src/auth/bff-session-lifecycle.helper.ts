@@ -87,7 +87,7 @@ export class BffSessionLifecycle {
     } catch (error) {
       // INV-SEC-020: canonical account diagnostics are private, not a public
       // primary-login result. Disabled/unknown/mismatched accounts look alike.
-      if (error instanceof UnauthorizedException) throw error;
+      if (error instanceof UnauthorizedException) throw denied();
       throw new ServiceUnavailableException('Authentication is unavailable');
     }
   }

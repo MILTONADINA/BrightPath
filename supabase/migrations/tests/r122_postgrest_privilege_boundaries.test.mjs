@@ -176,10 +176,7 @@ test('the full corpus is walked and every post-repair browser grant is classifie
     /ALTER\s+DEFAULT\s+PRIVILEGES\s+FOR\s+ROLE\s+%I\s+IN\s+SCHEMA\s+%I\s+REVOKE\s+ALL\s+PRIVILEGES\s+ON\s+TABLES/i,
     'default ACL repair must target each actual object owner',
   );
-  const browserGrants = grants.filter(
-    (g) => g.role === 'anon' || g.role === 'authenticated' || g.role === 'public',
-  );
-  assert.equal(browserGrants.length, 0, 'the final boundary has no browser grants');
+  assert.equal(grants.length, 0, 'the final boundary has no browser grants');
   for (const grant of grants) {
     if (grant.role === 'service_role') continue;
     if (grant.role === 'public') {

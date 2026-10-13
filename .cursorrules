@@ -1,9 +1,126 @@
-# BrightPath — Cursor legacy rules file
+# Project Rules for Cursor AI
 
-This root `.cursorrules` is kept only as a pointer. The maintained Cursor
-adapter is `.cursor/rules/brightpath-masterpiece.mdc`, which defers to
-`AGENTS.md`, `docs/architecture/MASTERPIECE_WORKFLOW.md` and
-`docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`. `AGENTS.md` and
-`CLAUDE.md` hold the operating rules: pnpm workspace commands, MUI-only web,
-Flutter-only native, profile-scoped offline behaviour, and the ADR-005
-same-origin BFF session boundary.
+> **IMPORTANT:** Read `CLAUDE.md` at repo root for the complete operating rules.
+> This file provides a quick reference. CLAUDE.md is the canonical authority.
+
+## Project Overview
+BrightPath is a **multi-surface SaaS platform** for African education management with four delivery surfaces:
+1. **Marketing Website** — Next.js SSR (`apps/marketing/`)
+2. **Web Admin Portal** — React 18 + Vite SPA (`apps/portal/`)
+3. **Native Product Apps** — Flutter (Dart), truly native (`apps/flutter/`)
+4. **PWA Fallback** — Same SPA, supplemental fallback
+
+Built with:
+- **Web:** React 18 + TypeScript + MUI v7 (sole web UI framework)
+- **Native:** Flutter 3.x + Dart (truly native, NOT WebView wrappers)
+- Vite for web build tooling
+- Supabase for auth, database, edge functions, storage
+- NestJS backend for API layer (OpenAPI spec as contract)
+- PWA as fallback (not primary installable strategy)
+- pnpm workspaces for web; Flutter managed via pub
+
+## Key Constraints
+
+### DO NOT EDIT THESE FILES
+These are auto-generated or managed externally:
+- `src/integrations/supabase/types.ts` - Auto-generated from database
+- `src/integrations/supabase/client.ts` - Auto-configured
+- `.env` - Safe defaults only; secrets go in `.env.local`
+- `supabase/config.toml` - Managed via Supabase CLI
+- `package.json` - Use npm commands to modify
+
+### Backend Integration
+- NestJS backend in `backend/` is the canonical API server
+- Supabase is used for auth, database (with RLS), edge functions, and storage
+- Never hardcode API calls - use the backend API client (`src/lib/api/backend-api-client.ts`)
+- All database changes go through Supabase migrations in `supabase/migrations/`
+- Edge functions are in `supabase/functions/`
+
+### Code Style
+- Use TypeScript strict mode
+- Follow existing file structure and naming conventions
+- Use MUI theme tokens from `src/theme/muiTheme.ts` — never hardcode colors
+- Use MUI's `sx` prop or `styled()` for component styling
+- Keep components focused and small
+- Use React hooks appropriately
+
+### Design System — Material UI ONLY
+- Use MUI components exclusively (`@mui/material`, `@mui/icons-material`, `@mui/x-data-grid`)
+- Do NOT use shadcn/ui, Radix UI, or Tailwind utility classes for new code
+- Theme customization via `src/theme/muiTheme.ts` using `createTheme()`
+- Use MUI's `sx` prop for one-off styles, `styled()` for reusable styled components
+- Use MUI's responsive breakpoints (`theme.breakpoints`) for responsive layouts
+- Use MUI's `useTheme()` and `useMediaQuery()` hooks for dynamic styling
+- Toasts/Notifications: Use `notistack` (MUI-compatible), not sonner
+- Dialogs: Use MUI `Dialog`, not Radix Dialog
+- Tables: Use MUI `DataGrid` or `Table`, not HTML tables with Tailwind
+
+### Offline Support
+- The app has PWA support with service workers
+- Always handle network failures gracefully
+- Use `src/lib/offlineMode.ts` utilities for offline detection
+- Queue operations when offline using `useOfflineSync` hook
+
+### Testing
+- Unit tests: Vitest (run with `npm run test`)
+- E2E tests: Playwright (run with `npm run test:e2e`)
+- Always test offline scenarios
+
+### Performance
+- Use React.lazy() with `lazyWithRetry` utility for code splitting
+- Keep bundle size minimal
+- Optimize images and assets
+- Use proper caching strategies
+
+## Common Commands
+
+```bash
+# Development
+npm install          # Install dependencies
+npm run dev         # Start dev server (localhost:8080)
+
+# Building
+npm run build       # Production build
+npm run preview     # Preview production build
+
+# Testing
+npm run lint        # Run ESLint
+npm run test        # Run unit tests
+
+# Database
+# Migrations are applied via Supabase CLI or Dashboard
+```
+
+## Architecture Notes
+
+### Authentication Flow
+- Uses Supabase Auth
+- Wrapped in `AuthContext` (`src/contexts/AuthContext.tsx`)
+- Protected routes use auth guards
+- RBAC via `src/lib/rbac-constants.ts` (single source of truth)
+
+### Data Flow
+- React Query for server state
+- Context API for global client state
+- Local storage for persistence (encrypted via `secureStorage`)
+
+### Routing
+- React Router v7
+- Route definitions in `src/routes/`
+- Lazy loading for code splitting
+
+### Offline Strategy
+1. Service worker caches static assets
+2. Network-first for API calls
+3. Background sync for queued operations
+4. Local storage for offline data persistence
+
+## When Making Changes
+
+1. **Adding new features**: Use MUI components, follow existing patterns
+2. **Database changes**: Create migration SQL in `supabase/migrations/`, never edit types.ts manually
+3. **Styling**: Use MUI theme tokens and `sx` prop — no Tailwind utility classes
+4. **State management**: Use React Query for server state, Context for global state
+5. **Testing**: Add tests for new functionality
+6. **Offline**: Ensure feature works offline or degrades gracefully
+7. **Security**: Never put secrets in files with VITE_ prefix; use .env.local

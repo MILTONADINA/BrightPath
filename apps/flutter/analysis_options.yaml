@@ -12,8 +12,6 @@ analyzer:
   # analyzing build/ reports dependency errors that are not BrightPath source.
   exclude:
     - build/**
-    - android/**
-    - ios/**
   errors:
     missing_return: error
     dead_code: warning

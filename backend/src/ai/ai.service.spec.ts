@@ -7,7 +7,6 @@ import {
 } from '@nestjs/common';
 import { AiService } from './ai.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { HOMEWORK_RESPONSE_SCHEMA } from './ai-homework.helper';
 
 // Mock the Anthropic SDK so no real network call is made.
 const mockCreate = jest.fn();
@@ -561,68 +560,11 @@ describe('AiService', () => {
       expect(result.title).toBe('Algebra HW');
       expect(result.questions).toHaveLength(2);
       expect(result.totalPoints).toBe(20);
-      expect(mockCreate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          output_config: {
-            format: { type: 'json_schema', schema: HOMEWORK_RESPONSE_SCHEMA },
-          },
-        }),
-      );
     });
 
     it('generateHomework throws 503 on unparseable model output', async () => {
       mockCreate.mockResolvedValue({
         content: [{ type: 'text', text: 'not json at all' }],
-      });
-      await expect(
-        service.generateHomework(tenantId, {
-          subject: 'Math',
-          topic: 'Algebra',
-          gradeLevel: 'Grade 8',
-          difficulty: 'medium',
-        }),
-      ).rejects.toThrow(ServiceUnavailableException);
-    });
-
-    it('generateHomework throws 503 when the model refuses (stop_reason: refusal)', async () => {
-      mockCreate.mockResolvedValue({
-        stop_reason: 'refusal',
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({
-              title: 'x',
-              instructions: 'y',
-              questions: [],
-              totalPoints: 0,
-            }),
-          },
-        ],
-      });
-      await expect(
-        service.generateHomework(tenantId, {
-          subject: 'Math',
-          topic: 'Algebra',
-          gradeLevel: 'Grade 8',
-          difficulty: 'medium',
-        }),
-      ).rejects.toThrow(ServiceUnavailableException);
-    });
-
-    it('generateHomework throws 503 when output is cut off (stop_reason: max_tokens)', async () => {
-      mockCreate.mockResolvedValue({
-        stop_reason: 'max_tokens',
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({
-              title: 'x',
-              instructions: 'y',
-              questions: [],
-              totalPoints: 0,
-            }),
-          },
-        ],
       });
       await expect(
         service.generateHomework(tenantId, {

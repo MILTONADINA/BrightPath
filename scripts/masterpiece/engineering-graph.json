@@ -66,11 +66,7 @@
         "scripts/masterpiece/test_graph_product_generated.py",
         "scripts/masterpiece/graph_execution.py",
         "scripts/masterpiece/test_graph_execution.py",
-        "scripts/masterpiece/test_graph_integration.py",
-        "scripts/masterpiece/graph_completion.py",
-        "docs/product/PORTAL_SENTRY_SDK_COMPAT_SPEC.md",
-        "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",
-        "docs/architecture/BLUEPRINT_RECONCILIATION.json"
+        "scripts/masterpiece/test_graph_integration.py"
       ],
       "trace": {
         "outcome": {
@@ -146,15 +142,7 @@
         "scripts/masterpiece/test_graph_generated.py",
         "scripts/masterpiece/blueprint_initial_units.py",
         "scripts/masterpiece/graph_blueprint_initial.py",
-        "scripts/masterpiece/test_graph_blueprint_initial.py",
-        "scripts/masterpiece/graph_feature_semantics.py",
-        "scripts/masterpiece/test_graph_feature_semantics.py",
-        "scripts/masterpiece/graph_reservations.py",
-        "scripts/masterpiece/test_graph_reservations.py",
-        "scripts/masterpiece/graph_authorities.py",
-        "scripts/masterpiece/test_graph_authorities.py",
-        "scripts/masterpiece/graph_review_reference.py",
-        "scripts/masterpiece/test_graph_integration.py"
+        "scripts/masterpiece/test_graph_blueprint_initial.py"
       ],
       "trace": {
         "outcome": {
@@ -533,12 +521,7 @@
         "scripts/masterpiece/graph_completion.py",
         "scripts/masterpiece/test_graph_completion.py",
         "scripts/masterpiece/test_engineering_graph_runtime.py",
-        ".graph/project.json",
-        ".graph/security-baseline.json",
-        "scripts/ge-images/backend.Dockerfile",
-        "scripts/ge-images/portal.Dockerfile",
-        "scripts/ge-images/edge.Dockerfile",
-        "scripts/ge-images/python.Dockerfile"
+        ".graph/project.json"
       ],
       "trace": {
         "outcome": {
@@ -871,7 +854,7 @@
       "id": "BLUEPRINT-RECONCILIATION",
       "title": "Source-bound Blueprint reconciliation into requirements, acceptance criteria and reviewed task evidence",
       "requires": [
-        "GRAPH-TOOL-PARITY"
+        "GRAPH-SETUP"
       ],
       "authority": "engineering",
       "priority": 125

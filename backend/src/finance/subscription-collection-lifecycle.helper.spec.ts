@@ -159,9 +159,7 @@ describe('subscription collection lifecycle', () => {
     ).resolves.toBe('mapped');
     expect(raw).toHaveBeenCalledTimes(2);
     expect(updateMany).toHaveBeenCalledTimes(2);
-    const { updated_at: _1, ...a } = updateMany.mock.calls[0][0];
-    const { updated_at: _2, ...b } = updateMany.mock.calls[1][0];
-    expect(b).toMatchObject(a);
+    expect(updateMany.mock.calls[1][0]).toEqual(updateMany.mock.calls[0][0]);
   });
 
   it('durably aliases an indeterminate M-Pesa handoff for callback repair', async () => {

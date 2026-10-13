@@ -42,13 +42,8 @@ Absent product catalogues are decomposition gaps, not skipped tests or approval.
 No product execution preflight can substitute for an execution adapter.
 
 For graph workflow changes (INV-VERIFY-052, gate `[41]`), run
-`PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest scripts.masterpiece.test_engineering_graph scripts.masterpiece.test_engineering_graph_runtime scripts.masterpiece.test_graph_authorities scripts.masterpiece.test_graph_controller scripts.masterpiece.test_graph_handoffs scripts.masterpiece.test_graph_bootstrap scripts.masterpiece.test_graph_workspace scripts.masterpiece.test_graph_admission scripts.masterpiece.test_graph_scopes scripts.masterpiece.test_graph_feature_semantics scripts.masterpiece.test_graph_reservations scripts.masterpiece.test_graph_completion scripts.masterpiece.test_graph_dashboard scripts.masterpiece.test_graph_execution scripts.masterpiece.test_graph_integration scripts.masterpiece.test_graph_product_tasks scripts.masterpiece.test_graph_product_declarations scripts.masterpiece.test_graph_product_execution scripts.masterpiece.test_graph_blueprint_capture scripts.masterpiece.test_graph_blueprint_initial scripts.masterpiece.test_graph_product_compact scripts.masterpiece.test_graph_product_generated scripts.masterpiece.test_graph_generated scripts.masterpiece.test_graph_agent_topology scripts.masterpiece.test_graph_agent_execution scripts.masterpiece.test_graph_ge_bridge scripts.masterpiece.test_graph_git_publication scripts.masterpiece.test_control_plane scripts.masterpiece.test_detector_contract`.
-Require zero failures, errors or skips and the declared gate floor. The module
-list is the fixed worker registry (`graph_check_worker.CHECKS`). GE-TOOL-PARITY-004
-keeps gate `[41]`'s checked-in invocation equal to it, and the gate floor must equal
-the registered planned count (`CiGraphContractTests`), so neither a partial module
-list nor a deleted test can meet it.
-Also exercise
+`PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest scripts.masterpiece.test_engineering_graph scripts.masterpiece.test_engineering_graph_runtime scripts.masterpiece.test_graph_authorities scripts.masterpiece.test_graph_controller scripts.masterpiece.test_graph_handoffs scripts.masterpiece.test_graph_bootstrap scripts.masterpiece.test_graph_workspace scripts.masterpiece.test_graph_admission scripts.masterpiece.test_graph_scopes scripts.masterpiece.test_graph_completion scripts.masterpiece.test_graph_dashboard scripts.masterpiece.test_graph_execution scripts.masterpiece.test_graph_integration scripts.masterpiece.test_graph_product_tasks scripts.masterpiece.test_graph_product_declarations scripts.masterpiece.test_graph_product_execution scripts.masterpiece.test_graph_blueprint_capture scripts.masterpiece.test_graph_blueprint_initial scripts.masterpiece.test_graph_product_compact scripts.masterpiece.test_graph_product_generated scripts.masterpiece.test_graph_generated scripts.masterpiece.test_graph_agent_topology`.
+Require zero failures, errors or skips and the declared gate floor. Also exercise
 the actual graph runtime `init` → `next` → `run` → `execution-status` commands using the private
 external-directory procedure in `docs/architecture/ENGINEERING_GRAPH.md`.
 For joined integration, run all four fixed `IntegrationTests` cases and
@@ -97,11 +92,8 @@ For retained-owner renewal, run the controller's composed assignment,
 recursive prerequisite-selection and rebind cases. With E retained and A stale,
 higher-priority D/C siblings must not displace A; missing A prerequisites must
 select their actual ancestors. With A current, source-stale E must rebind without
-renewing siblings. No-owner assignment must retain global priority except the
-product admissibility and reachability rule (run `ProductReachabilityTests`, the
-composed released-owner and nested-report cases and the built-catalogue selector
-case), evidenced ownership must require explicit release even through internal
-callers, and
+renewing siblings. No-owner assignment must retain global priority, evidenced
+ownership must require explicit release even through internal callers, and
 removed/non-engineering targets must refuse fallback. Preserve failed-check and
 live-worker precedence plus all existing source/control interleaving tests.
 For authority observation cost changes, prove one top-level observer pass during

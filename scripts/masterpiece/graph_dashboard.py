@@ -174,61 +174,6 @@ def graph_wire(value):
                       for edge in view['edges']]}
 
 
-_OBSERVED_WORKER_STATE = re.compile(r'[A-Z][A-Z0-9_]{0,63}')
-_OBSERVED_WORKER_STAGE = re.compile(r'[a-z][a-z0-9-]{0,63}')
-_OBSERVED_WORKER_TASK = re.compile(r'[A-Z0-9][A-Z0-9_-]{0,119}')
-_OBSERVED_WORKER_RUN = re.compile(r'[A-Za-z0-9_-]{8,80}')
-_OBSERVED_WORKER_SHA256 = re.compile(r'[0-9a-f]{64}')
-_OBSERVED_WORKER_EXCEPTIONS = (graph.GraphError, OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError)
-_OBSERVED_WORKER_UNCERTAIN = {'status': 'UNCERTAIN_OBSERVATION', 'state': None, 'stage': None,
-                               'task': None, 'run': None, 'candidate_sha256': None}
-
-
-def _observed_worker_shaped(value, pattern):
-    return isinstance(value, str) and pattern.fullmatch(value) is not None
-
-
-def observed_worker_view(directory):
-    """Bounded, read-only observation of the retained Graph Engineering bridge status.
-
-    Never exposes a pid, private path, worker brief, provider response or credential.
-    A missing bridge record stays visibly NOT_OBSERVED; running and uncertain states
-    are surfaced only as observations, never as completion or approval.
-    """
-    from scripts.masterpiece import graph_ge_bridge
-    try:
-        record = graph_ge_bridge.status(directory)
-        if not isinstance(record, dict):
-            return dict(_OBSERVED_WORKER_UNCERTAIN)
-        state = record.get('state')
-        if not _observed_worker_shaped(state, _OBSERVED_WORKER_STATE):
-            return dict(_OBSERVED_WORKER_UNCERTAIN)
-        if state == 'NO_BRIDGE_RECORD':
-            if record.get('ready_for_new_dispatch') is True:
-                return {'status': 'NOT_OBSERVED', 'state': state, 'stage': None,
-                        'task': None, 'run': None, 'candidate_sha256': None}
-            return dict(_OBSERVED_WORKER_UNCERTAIN)
-        stage = record.get('stage')
-        if stage is not None and not _observed_worker_shaped(stage, _OBSERVED_WORKER_STAGE):
-            return dict(_OBSERVED_WORKER_UNCERTAIN)
-        if state in ('RUNNING', 'RECONCILE_REQUIRED'):
-            return {'status': 'OBSERVED', 'state': state, 'stage': stage,
-                    'task': None, 'run': None, 'candidate_sha256': None}
-        task = record.get('task')
-        if task is not None and not _observed_worker_shaped(task, _OBSERVED_WORKER_TASK):
-            return dict(_OBSERVED_WORKER_UNCERTAIN)
-        run = record.get('run')
-        if run is not None and not _observed_worker_shaped(run, _OBSERVED_WORKER_RUN):
-            return dict(_OBSERVED_WORKER_UNCERTAIN)
-        candidate_sha256 = record.get('candidate_sha256')
-        if candidate_sha256 is not None and not _observed_worker_shaped(candidate_sha256, _OBSERVED_WORKER_SHA256):
-            return dict(_OBSERVED_WORKER_UNCERTAIN)
-        return {'status': 'OBSERVED', 'state': state, 'stage': stage,
-                'task': task, 'run': run, 'candidate_sha256': candidate_sha256}
-    except _OBSERVED_WORKER_EXCEPTIONS:
-        return dict(_OBSERVED_WORKER_UNCERTAIN)
-
-
 def primary_view(value):
     result = selected(value, ('action', 'node', 'reason', 'current_graph_error'))
     result['waiting_on'] = [text(item, 180) for item in value.get('waiting_on', [])[:LIMIT]]
@@ -370,8 +315,7 @@ def authority_view(directory, value):
               'orchestration': agent_topology.projection(value, primary.get('node')),
               'sweeps': {'authority_evidence': canonical['authority_evidence'],
                          'blockers': canonical['blockers'],
-                         'note': canonical_note},
-              'observed_worker': observed_worker_view(directory)}
+                         'note': canonical_note}}
     # The canonical adapter already restricts evidence to hashes/identity fields;
     # flatten arbitrary blocker values to bounded text, never return raw payloads.
     result['sweeps']['blockers'] = [text(item if isinstance(item, str) else

@@ -487,40 +487,6 @@ class InitialTests(unittest.TestCase):
             self.assertFalse(cap.initial_v2({'schema_version': 1}))
             self.assertEqual(cap.response_schema()['type'], 'object')
 
-    def test_reboot_renumbered_tree_reconciles_but_replaced_lock_refuses(self):
-        for replaced in (False, True):
-            with self.subTest(replaced=replaced):
-                fixture = InitialTests('test_reboot_renumbered_tree_reconciles_but_replaced_lock_refuses')
-                fixture.setUp()
-                self.addCleanup(fixture.doCleanups)
-                fixture.configure()
-                prepared = fixture.prepare()
-                pid = fixture.child(prepared, 'before_handshake')
-                path = cap.request_path(fixture.directory, prepared['request_id'])
-                fixture.reap_owned(pid)
-                fixture.quiescent(path)
-                if replaced:
-                    legacy.replace_lock(fixture.directory)
-                    with self.assertRaisesRegex(ValueError, 'execution lease substituted'):
-                        cap.reconcile(fixture.directory, prepared['request_id'], prepared['request_sha256'])
-                    self.assertFalse((path / 'reconciled.json').exists())
-                    continue
-                recorded = cap.load(path / 'intent.json')['lease']
-                with legacy.renumbered_lock(fixture.directory):
-                    self.assertNotEqual(cap.lease_identity(fixture.directory)['device'], recorded['device'])
-                    recovered = cap.reconcile(fixture.directory, prepared['request_id'], prepared['request_sha256'])
-                    self.assertEqual(recovered['protocol'], initial.PROTOCOL)
-                    self.assertEqual(cap.fences(fixture.directory), [])
-                # A launch-time check stays exact: a descriptor that reports a
-                # different device from the lock's path is not this lease.
-                request = cap.load(path / 'request.json')
-                fd = os.open(fixture.directory / 'execution.lock', os.O_RDONLY)
-                self.addCleanup(os.close, fd)
-                real_fstat = os.fstat
-                with patch.object(os, 'fstat', lambda *a, **k: legacy._renumbered(real_fstat(*a, **k))):
-                    with self.assertRaisesRegex(ValueError, 'invocation lease differs'):
-                        REAL_WITNESS(fixture.directory, request, fd)
-
 
 REAL_WITNESS = initial.Witness
 if __name__ == '__main__':

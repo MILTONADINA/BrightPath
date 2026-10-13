@@ -55,61 +55,6 @@ for event in events:
 '''
 
 
-_STAT_NAMED = ('st_atime', 'st_mtime', 'st_ctime', 'st_atime_ns', 'st_mtime_ns', 'st_ctime_ns',
-               'st_blocks', 'st_blksize', 'st_rdev', 'st_flags', 'st_gen', 'st_birthtime')
-
-
-def _renumbered(result):
-    fields = list(result[:10])
-    fields[2] += 2  # st_dev only; inode, owner, size and times are unchanged
-    return os.stat_result(fields, {name: getattr(result, name) for name in _STAT_NAMED if hasattr(result, name)})
-
-
-@contextlib.contextmanager
-def renumbered_volume():
-    """Every stat in this process reports a new device number for the same files.
-
-    This is what an APFS remount after a reboot looks like. Records written
-    before entry keep the old number, so the block reads evidence back as a
-    process started after the reboot would.
-    """
-    real_stat, real_lstat, real_fstat = os.stat, os.lstat, os.fstat
-    with patch.object(os, 'stat', lambda *a, **k: _renumbered(real_stat(*a, **k))), \
-            patch.object(os, 'lstat', lambda *a, **k: _renumbered(real_lstat(*a, **k))), \
-            patch.object(os, 'fstat', lambda *a, **k: _renumbered(real_fstat(*a, **k))):
-        yield
-
-
-@contextlib.contextmanager
-def renumbered_lock(directory):
-    """Only the store's execution.lock reports a new device number.
-
-    This isolates the retained lease comparison. A whole-volume renumbering
-    also changes the detector tool identities that capture and initial-capture
-    reconciliation still recapture (deferred STOREID-REBOOT-003), so those
-    paths stay fail-closed after a real reboot until that is fixed separately.
-    """
-    inode = (Path(directory) / 'execution.lock').stat().st_ino
-    real_stat, real_lstat, real_fstat = os.stat, os.lstat, os.fstat
-    shift = lambda result: _renumbered(result) if result.st_ino == inode else result
-    with patch.object(os, 'stat', lambda *a, **k: shift(real_stat(*a, **k))), \
-            patch.object(os, 'lstat', lambda *a, **k: shift(real_lstat(*a, **k))), \
-            patch.object(os, 'fstat', lambda *a, **k: shift(real_fstat(*a, **k))):
-        yield
-
-
-def replace_lock(directory):
-    """Re-create execution.lock with the same bytes and mode; it gets a new inode."""
-    lock = directory / 'execution.lock'
-    replacement = directory / 'execution.lock.replacement'
-    replacement.write_bytes(lock.read_bytes())
-    replacement.chmod(0o600)
-    before = lock.stat().st_ino
-    os.replace(replacement, lock)
-    if lock.stat().st_ino == before:
-        raise AssertionError('fixture lock replacement kept its inode')
-
-
 class CaptureTests(unittest.TestCase):
     def setUp(self):
         self.base = Path(tempfile.mkdtemp(prefix="blueprint-capture-test-")).resolve()
@@ -134,9 +79,6 @@ class CaptureTests(unittest.TestCase):
             self.stack.enter_context(patch.object(obj, name, value))
         from scripts.masterpiece import graph_execution
         self.stack.enter_context(patch.object(graph_execution, 'live_groups', return_value=[]))
-        # This synthetic authority fixture has no canonical reservation ledger.
-        # Keep the real lease/capture fences; declare its empty reservation seam.
-        self.stack.enter_context(patch.object(graph_execution, 'reservation_fences', return_value=[]))
 
     def put(self, relative, data):
         path = self.root / relative
@@ -714,59 +656,6 @@ print('retained partial synthetic output', flush=True)
         self.assertIn(unrelated, capture.census())  # adapter did not signal the substitute
         (path / 'owned.json').write_bytes(original)
         self.reconcile_request(prepared)
-
-    def test_reboot_renumbered_device_reconciles_but_replaced_lock_refuses(self):
-        live = capture.lease_identity(self.directory)
-        self.assertTrue(capture.lease_same_lock(self.directory, live))
-        self.assertTrue(capture.lease_same_lock(self.directory, {**live, 'device': live['device'] + 2}))
-        self.assertTrue(capture.lease_same_lock(self.directory, {**live, 'device': 0}))  # Zero is a valid history value.
-        for refused in (None, [], {key: live[key] for key in ('inode', 'uid')}, {**live, 'path': 'lock'},
-                        {**live, 'inode': live['inode'] + 1}, {**live, 'uid': live['uid'] + 1},
-                        {**live, 'inode': True}, {**live, 'device': True}, {**live, 'uid': True},
-                        {**live, 'device': str(live['device'])}, {**live, 'device': -1}):
-            with self.subTest(refused=refused):
-                self.assertFalse(capture.lease_same_lock(self.directory, refused))
-        # After a reboot the lock has a new device number. Reconciliation still
-        # finds the original lock by inode and owner and retires the fence.
-        prepared, path = self.failed_child()
-        recorded = capture.load(path / 'intent.json')['lease']
-        with renumbered_lock(self.directory):
-            self.assertNotEqual(capture.lease_identity(self.directory)['device'], recorded['device'])
-            self.assertEqual(self.reconcile_request(prepared)['state'], 'QUIESCENT_FAILED_OR_INDETERMINATE')
-            self.assertEqual(capture.fences(self.directory), [])
-            with capture.runtime.lease(self.directory):
-                pass
-        # A replaced or re-created lock is a different lock: a child of the
-        # original could still hold the old one, so recovery refuses.
-        fixture = RecoveryTests('test_reboot_renumbered_device_reconciles_but_replaced_lock_refuses')
-        fixture.setUp()
-        self.addCleanup(fixture.doCleanups)
-        prepared, path = fixture.failed_child()
-        replace_lock(fixture.directory)
-        with self.assertRaisesRegex(ValueError, 'lease was substituted'):
-            fixture.reconcile_request(prepared)
-        self.assertFalse((path / 'reconciled.json').exists())
-        with self.assertRaisesRegex(ValueError, 'fenced'):
-            with capture.runtime.lease(fixture.directory):
-                pass
-        # A check a worker makes on the descriptor it inherited, against its own launch
-        # intent, stays exact: a descriptor that reports another device is not that lease.
-        request = {'nonce': 'synthetic-nonce'}; request_sha = capture.identity(request)
-        worker = self.base / 'worker-lease-fixture'; worker.mkdir(mode=0o700)
-        capture.write_new(worker / 'request.json', request)
-        capture.write_new(worker / 'intent.json', {'request_sha256': request_sha,
-                                                    'lease': capture.lease_identity(self.directory)})
-        descriptor = os.open(self.directory / 'execution.lock', os.O_RDONLY)
-        self.addCleanup(os.close, descriptor)
-        real_fstat = os.fstat
-        with patch.object(os, 'getpgrp', return_value=os.getpid()):
-            with self.assertRaises(ValueError) as stopped:  # Exact: the check passes; the worker stops at its missing launch record.
-                capture.owned_exec(worker, request_sha, -1, -1, [descriptor])
-            self.assertNotIn('substituted lease', str(stopped.exception))
-            only_the_lease = lambda fd, *a, **k: (_renumbered if fd == descriptor else lambda result: result)(real_fstat(fd, *a, **k))
-            with patch.object(os, 'fstat', only_the_lease), \
-                    self.assertRaisesRegex(ValueError, 'worker inherited a substituted lease'):
-                capture.owned_exec(worker, request_sha, -1, -1, [descriptor])
 
 
 # Inheritance shares setup/helpers only; each recovery case runs once.

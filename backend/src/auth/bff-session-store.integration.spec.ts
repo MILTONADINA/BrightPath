@@ -884,7 +884,7 @@ describePg('ADR-005 durable BFF authority on real PostgreSQL', () => {
       ]);
       await expect(
         lifecycle.passwordLogin(email.toUpperCase(), 'test-password'),
-      ).rejects.toThrow('Authentication failed');
+      ).rejects.toThrow('fixture provider stop');
     }
     expect(provider.password).toHaveBeenCalledTimes(3);
     const attempts = await owner.query(

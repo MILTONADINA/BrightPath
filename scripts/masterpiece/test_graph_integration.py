@@ -84,8 +84,10 @@ def service_status(binding):
         raise graph.GraphError('fixture service binding changed')
     return {'synthetic': True}
 
-def replay(attempt_directory, dual_request, *, expected_request_sha256, expected_result_sha256):
+def replay(attempt_directory, dual_request, *, expected_request_sha256, expected_result_sha256, advisory=False):
     # This is a closed synthetic provider boundary, never a genuine BOTH receipt.
+    if advisory is not True:
+        raise graph.GraphError('fresh native advice must be read in advisory mode')
     attempt = Path(attempt_directory)
     if (not attempt.is_absolute() or attempt != attempt.resolve(strict=True)
             or not attempt.is_dir() or attempt.stat().st_uid != os.getuid()
@@ -444,14 +446,19 @@ with native.observations(), patch.object(graph_execution, 'worker_command', side
         self.test.assertEqual(events[-1], ('RELEASED', original['seq'] + 1))
 
     def authorize_native_start(self):
-        """Use the primary native CLI; only copied-corpus provider facts are synthetic."""
+        """Use the primary native CLI; only copied-corpus provider facts are synthetic.
+
+        Laya/Jev advice is optional (owner D5): with native_advice False the start
+        uses no decision service, no native-task-request and no --dual-evidence.
+        """
         generation = getattr(self, 'native_generation', 0) + 1
         self.native_generation = generation
+        advice = getattr(self, 'native_advice', True)
         identity = self.private(f'native-identity-{generation}.json',
                                 canonical({'fixture': 'reviewed coordinator identity, not authentication'}))
         data = {'generation': generation, 'summary': 'Synthetic engineering scope with exact native start provenance',
                 'project_id': 'brightpath-native-fixture', 'reservation': None,
-                'service': {'fixture': 'owned-synthetic-service'},
+                'service': {'fixture': 'owned-synthetic-service'} if advice else None,
                 'runner': {'tool': 'codex', 'provider': 'fixture', 'model': 'fixture-model', 'effort': None,
                            'identity_path': str(identity), 'identity_sha256': digest(identity.read_bytes())}}
         prepared_input = self.save(f'native-prepare-{generation}.json', data)
@@ -467,6 +474,15 @@ with native.observations(), patch.object(graph_execution, 'worker_command', side
                     'reasoning': 'Synthetic independent review of exact fixture source, identity and export.',
                     'findings': [], 'limitations': [], 'exclusions': request['exclusions']}
         review = self.private(f'native-review-{generation}.json', canonical(response))
+        start = ['native-task-start', '--owner', self.active['owner'], '--request-id', request['id'],
+                 '--request-sha', request_sha, '--review-sha', digest(review.read_bytes()), '--input', review]
+        if not advice:
+            self.test.assertTrue(all(request[key] is None for key in
+                ('decision_export', 'decision_policy', 'profiles_sha256', 'manifest_sha256', 'service')))
+            refused = self.cli('native-task-request', '--request-id', request['id'], '--request-sha', request_sha,
+                               '--review-sha', digest(review.read_bytes()), '--input', review, expected=1)
+            self.test.assertIn('planned no advisory consultation', refused['error'])
+            return self.native_grant(self.cli(*start), generation)
         reviewed = self.cli('native-task-request', '--request-id', request['id'], '--request-sha', request_sha,
                             '--review-sha', digest(review.read_bytes()), '--input', review)
         self.test.assertEqual(reviewed['state'], 'NATIVE_CONSULTATION_REVIEWED')
@@ -483,9 +499,9 @@ with native.observations(), patch.object(graph_execution, 'worker_command', side
             stream.write(result)
         evidence = self.save(f'native-dual-evidence-{generation}.json',
                              {'attempt_directory': str(attempt), 'result_sha256': digest(result)})
-        granted = self.cli('native-task-start', '--owner', self.active['owner'], '--request-id', request['id'],
-                           '--request-sha', request_sha, '--review-sha', digest(review.read_bytes()),
-                           '--input', review, '--dual-evidence', evidence)
+        return self.native_grant(self.cli(*start, '--dual-evidence', evidence), generation)
+
+    def native_grant(self, granted, generation):
         self.test.assertEqual(granted['state'], 'NATIVE_TASK_START_AUTHORIZED')
         for key in ('model_launched', 'implementation_authority', 'completion_authority'):
             self.test.assertFalse(granted[key])
@@ -648,6 +664,7 @@ class IntegrationTests(unittest.TestCase):
 
     def test_no_product_or_sweep_escalation(self):
         fixture = ProtocolFixture(self, REPOSITORY_ROOT)
+        fixture.native_advice = False  # Owner D5: no Laya/Jev advice is needed to start.
         fixture.start()
         self.assert_authority_refusals(fixture)
         selected = fixture.select('RESUME_HANDOFF', 'GRAPH-COMPLETION')
@@ -801,17 +818,40 @@ class ToolParityTests(unittest.TestCase):
 class CiGraphContractTests(unittest.TestCase):
     """Recipe protocol fixtures, never installed check or CI acceptance receipts."""
 
+    def checked_in_invocation(self):
+        """Label, minimum test count and module paths of the CHECKED-IN recipe call.
+
+        Parsed from the shell file itself, never derived from the worker registry:
+        a fixture that rebuilds the inventory from CHECKS cannot notice that the
+        gate drifted from it (GE-TOOL-PARITY-004, INV-VERIFY-052). The whole
+        command is read, every word after the floor included, so a module placed
+        anywhere in it (not only on a continuation line) is seen.
+        """
+        gates = (REPOSITORY_ROOT / 'scripts/ci-local-gates.sh').read_text()
+        starts = [match.start() for match in re.finditer(r"(?m)^[ \t]*graph_runtime_contract[ \t]+'[^'\n]+'", gates)]
+        self.assertEqual(len(starts), 1, 'exactly one checked-in graph_runtime_contract invocation is required')
+        # The whole shell command: backslash continuations joined, up to its terminating `&&` or
+        # the first line without a continuation, where the shell itself ends the command.
+        statement = re.split(r'&&|\n', gates[starts[0]:].replace('\\\n', ' '), maxsplit=1)[0]
+        match = re.fullmatch(r"\s*graph_runtime_contract\s+'([^'\n]+)'\s+([0-9]+)((?:\s+\S+)+)\s*", statement)
+        self.assertIsNotNone(match, 'the invocation is not a label, a floor and module words')
+        label, floor, block = match.groups()
+        words = block.split()
+        self.assertTrue(all(re.fullmatch(r'scripts/masterpiece/[A-Za-z0-9_]+\.py', word) for word in words),
+                        'every word after the floor must be a registered module path: ' + repr(words))
+        return label, int(floor), words
+
     def recipe(self, defect=None):
         import contextlib
         import io
         import uuid
         from types import SimpleNamespace
         from scripts.masterpiece import engineering_graph_runtime as runtime
-        from scripts.masterpiece.graph_check_worker import CHECKS, collect
+        from scripts.masterpiece.graph_check_worker import collect
 
         gates = (REPOSITORY_ROOT / 'scripts/ci-local-gates.sh').read_text()
         body = gates.split("<<'PYGRAPH'\n", 1)[1].split('\nPYGRAPH\n', 1)[0]
-        paths = [module.replace('.', '/') + '.py' for modules in CHECKS.values() for module in modules]
+        label, floor, paths = self.checked_in_invocation()
         reports, checks = {}, []
         for index, task in enumerate(runtime.TASKS, 1):
             attempt = str(uuid.UUID(int=index))
@@ -857,7 +897,7 @@ class CiGraphContractTests(unittest.TestCase):
             return original_read(path)
 
         with tempfile.TemporaryDirectory(prefix='brightpath-ci-recipe-fixture-') as temp:
-            arguments = ['graph-recipe', 'synthetic recipe', '399', *paths]
+            arguments = ['graph-recipe', label, str(floor), *paths]
             if defect == 'inventory':
                 arguments.pop()
             with patch.dict(os.environ, {'RUNNER_TEMP': str(Path(temp).resolve())}), \
@@ -869,6 +909,31 @@ class CiGraphContractTests(unittest.TestCase):
                     contextlib.redirect_stdout(io.StringIO()):
                 exec(compile(body, 'graph-ci-recipe', 'exec'), {})
         return commands
+
+    def test_checked_in_gate_invocation_lists_exactly_the_registered_worker_modules(self):
+        # GE-TOOL-PARITY-004, INV-VERIFY-052: the recipe's own guard refuses unless the
+        # modules it is called with equal the fixed worker's registry, so a drifted
+        # checked-in list fails every CI run.
+        from scripts.masterpiece.graph_check_worker import CHECKS
+        _, _, paths = self.checked_in_invocation()
+        declared = [path.removesuffix('.py').replace('/', '.') for path in paths]
+        registered = [module for modules in CHECKS.values() for module in modules]
+        self.assertEqual(len(declared), len(set(declared)), 'duplicate module in the checked-in invocation')
+        self.assertEqual(sorted(set(registered) - set(declared)), [], 'registered but missing from the gate')
+        self.assertEqual(sorted(set(declared) - set(registered)), [], 'listed in the gate but not registered')
+        self.assertEqual(sorted(declared), sorted(registered))
+
+    def test_checked_in_gate_floor_equals_the_registered_planned_count(self):
+        # GE-TOOL-PARITY-004, INV-VERIFY-052: the floor is the registered planned count when it
+        # was last set. A floor above the suite would make the gate refuse a complete passing
+        # run, and one below it would let deleted tests pass unnoticed. Raise it with new tests
+        # and lower it only by a deliberate edit of scripts/ci-local-gates.sh.
+        from scripts.masterpiece import engineering_graph_runtime as runtime
+        from scripts.masterpiece.graph_check_worker import collect
+        _, floor, _ = self.checked_in_invocation()
+        planned = sum(len(collect(spec['check'])[1]) for spec in runtime.TASKS.values())
+        self.assertGreater(floor, 0)
+        self.assertEqual(floor, planned, 'set the checked-in floor to the registered planned test count')
 
     def test_recipe_uses_primary_fixed_checks_and_requires_current_receipts(self):
         commands = self.recipe()

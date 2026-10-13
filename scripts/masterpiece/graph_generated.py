@@ -459,7 +459,7 @@ def launch_records(directory, identifier, attempt, *, successful=False):
     intent=graph.strict_json(read(run/'intent.json'))
     if (set(intent)!={'protocol','attempt','request_sha256','parent','lease'}
             or intent['protocol']!='OWNED_GENERATION_V1' or intent['attempt']!=identifier
-            or intent['lease']!=capture.lease_identity(directory)):
+            or not capture.lease_same_lock(directory,intent['lease'])):
         raise graph.GraphError('generation launch intent or lease changed')
     request_path=run/('worker-request.json' if (run/'worker-request.json').exists() else 'request.json')
     if hashlib.sha256(read(request_path)).hexdigest()!=intent['request_sha256']:

@@ -1,7 +1,8 @@
 """BrightPath-owned, reservation-bound Graph Engineering candidate transport.
 
 Fresh managed work requires actual primary reservation authority, independent
-launch/export review, both Laya and Jev, then exact owner stored-plan approval.
+launch/export review, then exact owner stored-plan approval. Laya/Jev advice is
+optional shadow input and this transport never consults either (owner D5).
 GE owns only a copied synthetic repository and returns candidate bytes; the
 existing reviewed materializer and canonical integration remain separate.
 Historical canonical ledgers retain read-only proof/recovery support. Release104
@@ -135,7 +136,7 @@ def _dependency_tree_identity(root):
                 if len(entries) >= 25000 or info.st_size > 128 * 1024 * 1024 or total > 2 * 1024 ** 3:
                     raise graph.GraphError("GE installed dependency tree exceeds identity bounds")
                 entries.append((str(path.relative_to(root)), "file", _hash_file(path)))
-    if not entries:
+    if len(entries) == 0:
         raise graph.GraphError("GE installed dependency tree is empty")
     return graph.digest(entries)
 
@@ -948,7 +949,7 @@ def _launch_review_request(request, context, reviewer, request_id):
             "output_contract": {"kind": "UNAPPLIED_CANDIDATE_ONLY_V1",
                                 "publication": "none", "completion_authority": False},
             "exclusions": ["requirement_approval", "implementation_approval",
-                           "completion", "git_publication", "release"] + ([] if "reservation_transport" in context else ["decision_consult"])}
+                           "completion", "git_publication", "release"] + (["decision_consult"] if context.get("consult") is None else [])}
 
 
 def _pinned_private_json(directory, name, expected_sha256):
@@ -1276,7 +1277,7 @@ def _runtime_identity(ge_root, launcher, launcher_sha256, reviewed=None):
             if len(entries) >= 5000 or path.stat().st_size > 32 * 1024 * 1024:
                 raise graph.GraphError("GE compiled tree exceeds identity bounds")
             entries.append((str(path.relative_to(dist)), hashlib.sha256(path.read_bytes()).hexdigest()))
-    if not entries:
+    if len(entries) == 0:
         raise graph.GraphError("GE compiled tree is empty")
     build_source_path = dist / "build-source.json"
     if build_source_path.is_symlink() or not build_source_path.is_file():
@@ -3137,15 +3138,24 @@ def _transport_request(projection, baseline, dispatch_uuid, owner):
     if node.get('kind') != 'task' or node.get('authority') != 'engineering' or is_capture_task(node):
         raise graph.GraphError('selected reservation has no GE candidate adapter')
     payload, handoff = node['payload'], selected['integration_handoff']
-    acceptance_ids = payload.get('acceptance_ids')
+    if product_tasks.is_development_task(node):
+        # A typed product declaration has no setup acceptance trace; its reviewed
+        # acceptance is the exact per-AC executed-case map (INV-VERIFY-052).
+        acceptance = '; '.join(item['acceptance_id'] + ': ' + item['verification']['anchor']
+                               for item in payload['ac_map'])
+        acceptance_count = len(payload['ac_map'])
+    else:
+        acceptance_ids = payload.get('acceptance_ids')
+        acceptance = payload['trace']['acceptance']['anchor']
+        acceptance_count = len(acceptance_ids) if isinstance(acceptance_ids, list) and acceptance_ids else 1
     paths = projection['write_paths']
     return {'schema_version': 1, 'task': selected['node'], 'owner': owner,
             'dispatch_id': projection['claim']['reservation_id'] + '/' + projection['claim']['request_sha256'] + '/' + dispatch_uuid,
             'task_kind': 'product' if selected['workstream'] == 'product' else 'engineering',
-            'acceptance_count': len(acceptance_ids) if isinstance(acceptance_ids, list) and acceptance_ids else 1,
+            'acceptance_count': acceptance_count,
             'source_dirty': bool(baseline['dirty_paths']),
             'text_only_coverage': any(path.endswith(('.dart', '.sql')) or path.lower().endswith('openapi.json') for path in paths),
-            'title': payload['title'], 'acceptance': payload['trace']['acceptance']['anchor'],
+            'title': payload['title'], 'acceptance': acceptance,
             'handoff': handoff['id'], 'seq': handoff['seq'], 'handoff_head': handoff['head_sha'],
             'graph_sha256': selected['graph_sha256'], 'source_sha256': selected['source_binding'],
             'workspace_sha256': graph.digest(baseline), 'paths': paths}
@@ -3214,19 +3224,27 @@ def _transport_dual_runtime(engine):
 
 def _transport_verification_capability(engine, config):
     policy = config['policy']
-    decision = engine.get('transport_dual_runtime', {}).get('policy', {})
+    # Only a retained historical decision runtime keeps its explicit-null check;
+    # fresh transports bind none because advice is never a dispatch input.
+    dual = engine.get('transport_dual_runtime')
+    decision = None if dual is None else dual.get('policy', {})
     if (engine['identity']['ge_revision'] not in COMPLETION_DRIVEN_REVISIONS
             or 'verificationTimeoutSeconds' not in policy
             or policy['verificationTimeoutSeconds'] is not None
-            or 'decisionTimeoutSeconds' not in decision
-            or decision['decisionTimeoutSeconds'] is not None):
-        raise graph.GraphError('managed dispatch held: reviewed GE completion-driven verification and dual-decision capability are unavailable; required checks are unchanged')
+            or decision is not None and ('decisionTimeoutSeconds' not in decision
+                                         or decision['decisionTimeoutSeconds'] is not None)):
+        raise graph.GraphError('managed dispatch held: reviewed GE completion-driven verification capability is unavailable; required checks are unchanged')
 
 
-def _transport_review_context(context, subject, projection, decision_export, service, history=None):
-    return {**context, 'consult': {'version': '2.0.0', 'required': ['laya', 'jev'],
-            'questions': _dual_questions(), 'decision_profile_sha256': DUAL_PROFILE_BINDING_SHA256,
-            'local_outcome_history': history, 'decision_export': decision_export, 'service': service},
+def _transport_history(context):
+    """Reviewed local history; retired consultation ledgers kept it inside consult."""
+    consult = context.get('consult')
+    return context['local_outcome_history'] if consult is None else consult['local_outcome_history']
+
+
+def _transport_review_context(context, subject, projection, history=None):
+    # No decision provider is consulted (owner D5); the reviewer sees consult null.
+    return {**context, 'consult': None, 'local_outcome_history': history,
             'reservation_transport': {'subject': subject, 'subject_sha256': graph.digest(subject),
                 'projection_sha256': graph.digest(projection), 'omitted_sha256': graph.digest(projection['omitted']),
                 'omitted_count': len(projection['omitted']),
@@ -3237,9 +3255,11 @@ def _transport_review_context(context, subject, projection, decision_export, ser
 
 def transport_prepare(directory, owner, reviewer, reservation_id, request_sha256, paths,
                       source_paths, verification_inputs, instruction_path, launcher_path,
-                      launcher_sha256, manifest_path, data_dir, ge_root, *, service_directory, service_receipt_sha256, check_ids=None,
+                      launcher_sha256, manifest_path, data_dir, ge_root, *, service_directory=None, service_receipt_sha256=None, check_ids=None,
                       task_project_path=None, task_project_sha256=None, learning_refs=None):
     """Reserve one source-bound generation and prepare existing independent review."""
+    if service_directory is not None or service_receipt_sha256 is not None:
+        raise graph.GraphError('managed transport runs no Laya/Jev consultation; advice is optional and never a dispatch input')
     handoffs.owner_name(owner); handoffs.owner_name(reviewer)
     if owner == reviewer:
         raise graph.GraphError('transport requires an independent reviewer')
@@ -3254,8 +3274,6 @@ def transport_prepare(directory, owner, reviewer, reservation_id, request_sha256
         task_project, effective, check_ids = _transport_task_project(
             projection, task_project_path, task_project_sha256, check_ids)
         engine = _reviewed_engine(directory, launcher_path, launcher_sha256, data_dir, ge_root, config, manifest_path)
-        dual = _transport_dual_runtime(engine)
-        service = _transport_service_binding(service_directory, service_receipt_sha256, dual)
         context = _launch_review_context(engine, effective, check_ids=check_ids)
         if context['worker']['kind'] != 'claude':
             raise graph.GraphError('reservation transport requires the reviewed long-term Claude worker')
@@ -3282,8 +3300,7 @@ def transport_prepare(directory, owner, reviewer, reservation_id, request_sha256
                 'launcher_sha256': _hash_file(Path(__file__).resolve()), 'ge_data_root': str(engine['data_dir']),
                 'providers_sha256': providers_sha, 'decision_profile_sha256': DUAL_PROFILE_BINDING_SHA256,
                 'verification_selection_sha256': graph.digest(context['verification']), 'worker_brief_sha256': brief_sha})
-            export = _decision_export(request, context)
-            context = _transport_review_context(context, subject, projection, export, service, history)
+            context = _transport_review_context(context, subject, projection, history)
             context = _task_project_review_context(context, seed)
             review = _launch_review_request(request, context, reviewer, str(uuid.uuid4()))
             review_sha = _retain_exact(directory, LAUNCH_REVIEW_REQUEST, review)
@@ -3314,6 +3331,9 @@ def transport_prepare(directory, owner, reviewer, reservation_id, request_sha256
 
 
 def _transport_current(directory, ledger, seed, subject, *, approval=False):
+    if ledger['launch_review_context'].get('consult') is not None:
+        raise graph.GraphError('transport was prepared under the retired mandatory Laya/Jev consultation; '
+                               'reconcile it, release the reservation and obtain a fresh one')
     request = ledger['request']; args = ledger['engine_arguments']; config = _config()
     engine = _reviewed_engine(directory, args['launcher_path'], args['launcher_sha256'], args['data_dir'],
         args['ge_root'], config, args['manifest_path'])
@@ -3322,7 +3342,6 @@ def _transport_current(directory, ledger, seed, subject, *, approval=False):
             or _hash_file(Path(__file__).resolve()) != subject['launcher_sha256']
             or _transport_providers(engine, seed['project_id']) != subject['providers_sha256']):
         raise graph.GraphError('transport executable/provider identity changed')
-    dual = _transport_dual_runtime(engine)
     config_raw, _ = transport._regular(Path(seed['root']), '.graph/project.json')
     derived = _checked_config(graph.strict_json(config_raw))
     effective = _task_project_current_config(config, seed, derived)
@@ -3334,8 +3353,8 @@ def _transport_current(directory, ledger, seed, subject, *, approval=False):
     if seed.get('kind') == 'GE_SOURCE_SEED_V2' and selected_checks != seed['task_project']['variant']['check_ids']:
         raise graph.GraphError('retained check selection differs from task variant')
     context = _launch_review_context(engine, effective, check_ids=selected_checks)
-    history = _learning_replay_history(directory, retained['consult']['local_outcome_history'], seed['projection'])
-    context = _transport_review_context(context, subject, seed['projection'], _decision_export(request, context), retained['consult']['service'], history)
+    history = _learning_replay_history(directory, retained['local_outcome_history'], seed['projection'])
+    context = _transport_review_context(context, subject, seed['projection'], history)
     context = _task_project_review_context(context, seed)
     if context != retained:
         raise graph.GraphError('transport selected worker/check/export context changed')
@@ -3347,8 +3366,6 @@ def _transport_current(directory, ledger, seed, subject, *, approval=False):
     if expected_subject != subject:
         raise graph.GraphError('transport pre-review subject differs from exact current source/runtime pins')
     _learning_brief_history(directory, request, history)
-    _transport_service_profile(context['consult']['service'], dual)
-    _transport_service_status(context['consult']['service'])
     _transport_seed_replay(seed, engine, ledger.get('run_id'))
     if approval:
         refs = ledger['review_pins']
@@ -3368,7 +3385,7 @@ def _transport_current(directory, ledger, seed, subject, *, approval=False):
     if current != ledger:
         raise graph.GraphError('transport journal changed during current authority replay')
     engine.update(transport_seed=seed, transport_subject=subject, transport_directory=directory,
-                  transport_derived_config=derived, transport_dual_runtime=dual)
+                  transport_derived_config=derived, transport_dual_runtime=None)
     return engine
 
 
@@ -3429,7 +3446,7 @@ def _transport_dual_request(ledger, subject, engine):
         'profiles_sha256': engine['transport_dual_runtime']['binding']['profiles_sha256']}
 
 
-def _bound_dual_result(result, dual_request, request):
+def _bound_dual_result(result, dual_request, request, *, advisory=False):
     expected = {'kind': 'BRIGHTPATH_DUAL_DISPATCH_RESULT_V1', 'version': '2.0.0',
         'request_sha256': graph.digest(dual_request), 'manifest_sha256': DUAL_MANIFEST_SHA256,
         'requestHash': graph.digest(dual_request), 'subject_sha256': dual_request['subject_sha256'],
@@ -3439,10 +3456,18 @@ def _bound_dual_result(result, dual_request, request):
         'policyVersion': graph.digest(dual_request['policy']), 'profiles_sha256': dual_request['profiles_sha256'],
         'inputs_unchanged': True, 'ready': True, 'proceed': True,
         'implementation_authority': False, 'completion_authority': False, 'promotion_authority': False}
-    if (not isinstance(result, dict) or set(result) != set(expected) | {'observations'}
+    if advisory:
+        del expected['proceed']  # Retained verdict, checked for consistency below.
+    if (not isinstance(result, dict) or set(result) != set(expected) | {'observations'} | ({'proceed'} if advisory else set())
             or any(result.get(k) != v for k, v in expected.items())):
         raise graph.GraphError('dual terminal evidence does not bind exact source/envelope/profile')
-    require_dual_proceed(result, request)
+    if advisory:
+        validate_dual(result, request)
+        if result['proceed'] is not all(result['observations'][kind]['choices']['dispatch'] == 'proceed'
+                                        for kind in DECISION_KINDS):
+            raise graph.GraphError('retained dispatch advice differs from both observations')
+    else:
+        require_dual_proceed(result, request)
     _transport_original_records(result, dual_request)
     if len(_decision_ids(result, request)) != 6:
         raise graph.GraphError('both three-question observations are required')
@@ -3494,8 +3519,13 @@ def _native_dual_replay_pins():
     return manifest, binding
 
 
-def native_dual_replay(attempt_directory, dual_request, *, expected_request_sha256, expected_result_sha256):
+def native_dual_replay(attempt_directory, dual_request, *, expected_request_sha256, expected_result_sha256,
+                       advisory=False):
     """Read genuine BOTH evidence, without creating native or GE authority.
+
+    Advisory mode retains a complete pause: the pinned status exits 1 for it but
+    still prints the full bound result. Refusal, UNCERTAIN or incomplete evidence
+    still refuses, so supplied advice is never silently accepted.
 
     The caller owns native subject/review/envelope provenance and current task
     authority. This verifier never creates a GE reservation or transport ledger.
@@ -3533,14 +3563,18 @@ def native_dual_replay(attempt_directory, dual_request, *, expected_request_sha2
         'LANG': 'C', 'LC_ALL': 'C', 'NO_COLOR': '1', 'PYTHONDONTWRITEBYTECODE': '1'})
     if _native_dual_replay_pins() != pins:
         raise graph.GraphError('native decision status pins changed during replay')
-    if completed.returncode or len(completed.stdout) > MAX_EVIDENCE or len(completed.stderr) > MAX_EVIDENCE:
+    paused = advisory and completed.returncode == 1 and bool(completed.stdout.strip())
+    if ((completed.returncode and not paused) or len(completed.stdout) > MAX_EVIDENCE
+            or len(completed.stderr) > MAX_EVIDENCE):
         raise graph.GraphError('native decision accounting replay refused; consultation is never retried')
     result = graph.strict_json(completed.stdout)
     validation = {'task': dual_request['binding']['taskId'],
         'source_sha256': dual_request['binding']['sourceSha256'],
         'dispatch_id': dual_request['dispatch_id'], 'decision_export': {
             'cloudState': dual_request['cloud_state'], 'questions': dual_request['questions']}}
-    _bound_dual_result(result, dual_request, validation)
+    _bound_dual_result(result, dual_request, validation, advisory=advisory)
+    if advisory and paused == result['proceed']:
+        raise graph.GraphError('native decision status exit differs from its retained advice')
     raw = _transport_dual_terminal(attempt, dual_request, result)
     if (hashlib.sha256(raw).hexdigest() != expected_result_sha256
             or _transport_private_bytes(attempt / 'INTENT.json') != intent_raw
@@ -3596,22 +3630,6 @@ LAYA_SERVICE_PRODUCER = Path('/Users/milto/Library/Application Support/BrightPat
 LAYA_SERVICE_PRODUCER_SHA256 = '7f4db3c513c4b29ba9581a54c216552167dc5182d6a1f67f640cddadfe8d59e0'
 
 
-def _transport_service_binding(directory, receipt_sha256, dual):
-    transport.sha(receipt_sha256)
-    directory = Path(directory)
-    if (not directory.is_absolute() or directory != directory.resolve(strict=True)
-            or directory.stat().st_uid != os.getuid() or directory.stat().st_mode & 0o077):
-        raise graph.GraphError('owned private Laya service directory required')
-    receipt = graph.strict_json(_transport_private_bytes(directory / 'READY.json', receipt_sha256))
-    expected = {'directory': str(directory), 'receipt_sha256': receipt_sha256,
-        'producer_path': str(LAYA_SERVICE_PRODUCER), 'producer_sha256': LAYA_SERVICE_PRODUCER_SHA256,
-        'process': receipt['process'], 'model_identity_sha256': receipt['model_identity_sha256']}
-    _transport_service_profile(expected, dual)
-    _transport_service_status(expected)
-    return expected
-
-
-
 def _transport_service_profile(binding, dual):
     profiles = dual['profiles']
     if (not isinstance(profiles, list) or len(profiles) != 2
@@ -3653,10 +3671,6 @@ def _transport_service_status(binding):
     _transport_private_bytes(receipt_path, binding['receipt_sha256'])
     _transport_private_bytes(LAYA_SERVICE_PRODUCER, LAYA_SERVICE_PRODUCER_SHA256)
     return current
-
-
-def _transport_service_receipt(directory, ledger):
-    return _transport_service_status(ledger['launch_review_context']['consult']['service'])
 
 
 def _transport_seed_replay(seed, engine, run_id=None):
@@ -3711,29 +3725,7 @@ def transport_launch(directory, owner, reservation_id):
         ledger, seed, subject = _transport_takeover(directory, owner, 'REVIEWED')
         engine = _transport_current(directory, ledger, seed, subject, approval=True)
         _transport_verification_capability(engine, engine['transport_derived_config'])
-        _transport_service_receipt(directory, ledger)
-        dual_request = _transport_dual_request(ledger, subject, engine)
-        dual_sha = _retain_exact(directory, 'graph-ge-dual-request.json', dual_request)
-        attempt = Path(seed['root']).parent / 'dual-attempt'
-        if attempt.exists() or attempt.is_symlink():
-            raise graph.GraphError('dual attempt already exists; use retained terminal status, never repeat consult')
-        attempt.mkdir(mode=0o700)
-        ledger.update(dual_request_sha256=dual_sha, dual_attempt_directory=str(attempt))
-        _checkpoint(directory, ledger)
-        engine.update(dual_request_sha256=dual_sha, dual_attempt_directory=str(attempt))
-        result = _invoke(directory, ledger, engine, ['consult', str(_private_file(directory, 'graph-ge-dual-request.json')),
-            dual_sha, str(DUAL_RUNTIME_DIRECTORY / 'dual-runtime-manifest.json'), DUAL_MANIFEST_SHA256, str(attempt)], label='dual-consult')
-        _assert_reviewed_engine(engine)
-        _transport_service_receipt(directory, ledger)
-        _transport_dual_result(result, dual_request, ledger)
-        original = _transport_dual_terminal(attempt, dual_request, result)
-        if _transport_dual_status(ledger, engine) != result:
-            raise graph.GraphError('dual status differs before original byte retention')
-        if _transport_dual_terminal(attempt, dual_request, result) != original:
-            raise graph.GraphError('dual original bytes changed across accounting replay')
-        ledger['dual_result_sha256'] = _retain_original_bytes(directory, 'graph-ge-dual-result.json', original)
-        _checkpoint(directory, ledger)
-        _transport_dual_replay(directory, ledger, subject, engine)
+        # Owner D5: no Laya/Jev stage precedes planning; advice is never a dispatch input.
         engine = _transport_current(directory, ledger, seed, subject, approval=True)
         request, context = ledger['request'], ledger['launch_review_context']
         instruction = _worker_brief(directory, request, request['worker_brief_sha256'])
@@ -3765,7 +3757,6 @@ def transport_owner_approve(directory, owner, reservation_id):
         if ledger.get('owner_approval_sha256') is not None:
             raise graph.GraphError('owner approval already retained; do not repeat')
         engine = _transport_current(directory, ledger, seed, subject, approval=True)
-        _transport_dual_replay(directory, ledger, subject, engine)
         plan = _ledger_plan(directory, ledger)
         shown, shown_sha = _plan_text(directory, ledger, 'plan-approve', planned=plan)
         _invoke(directory, ledger, engine, ['plan-status', ledger['plan_id']], label='plan-status-owner-view')
@@ -3790,7 +3781,6 @@ def transport_run(directory, owner, reservation_id):
             raise graph.GraphError('retained GE run requires reconciliation, never redispatch')
         engine = _transport_current(directory, ledger, seed, subject, approval=True)
         _transport_verification_capability(engine, engine['transport_derived_config'])
-        _transport_dual_replay(directory, ledger, subject, engine)
         request, context = ledger['request'], ledger['launch_review_context']
         plan = _ledger_plan(directory, ledger)
         objective = _worker_objective(request, _worker_brief(directory, request, request['worker_brief_sha256']))
@@ -3823,9 +3813,8 @@ def transport_run(directory, owner, reservation_id):
         ledger['run_receipt_sha256'] = _retain_exact(directory, 'graph-ge-run-receipt.json', receipt)
         candidate = {**candidate, 'ge_receipt_authenticated': True, 'subject_sha256': graph.digest(subject),
             'envelope_sha256': ledger['envelope_sha256'], 'owner_approval_sha256': ledger['owner_approval_sha256'],
-            'dual_result_sha256': ledger['dual_result_sha256'], 'run_receipt_sha256': ledger['run_receipt_sha256']}
+            'dual_result_sha256': None, 'run_receipt_sha256': ledger['run_receipt_sha256']}
         _checkpoint(directory, ledger)
-        _transport_dual_replay(directory, ledger, subject, engine)
         with _bridge_lease(directory):
             _transport_current(directory, ledger, seed, subject, approval=True)
             # Capture once more after all external proof reads, before the last
@@ -3927,10 +3916,9 @@ def _transport_cli(args):
     if args.command == 'transport-prepare':
         required = (args.reviewer, args.reservation_request_sha256, args.source_paths,
             args.verification_inputs, args.worker_instruction_file, args.launcher, args.launcher_sha256,
-            args.reviewed_manifest, args.ge_data_dir, args.ge_root, args.laya_service_directory,
-            args.laya_service_receipt_sha256, args.paths)
+            args.reviewed_manifest, args.ge_data_dir, args.ge_root, args.paths)
         if any(value is None for value in required):
-            raise graph.GraphError('transport preparation requires exact sources, checks, runtime and current-service pins')
+            raise graph.GraphError('transport preparation requires exact sources, checks and runtime pins')
         return transport_prepare(args.evidence_dir, args.owner, args.reviewer, args.reservation,
             args.reservation_request_sha256, args.paths, args.source_paths, args.verification_inputs,
             args.worker_instruction_file, args.launcher, args.launcher_sha256, args.reviewed_manifest,
@@ -3970,7 +3958,7 @@ def _transport_cli(args):
 
 
 def _require_reservation_route():
-    raise graph.GraphError('fresh managed work requires the reservation transport with mandatory dual consultation')
+    raise graph.GraphError('fresh managed work requires the reservation transport; legacy dev-GE launch and run stay retired')
 
 
 def _transport_original_records(result, request):
@@ -4035,8 +4023,10 @@ def validate_reservation_completion_proof(proof, task):
     if (not isinstance(proof, dict) or set(proof) != fields or proof['kind'] != RESERVATION_COMPLETION_KIND
             or proof['task'] != task or proof['completion_authority'] is not False):
         raise graph.GraphError('closed reservation/materializer completion proof required')
-    for key in RESERVATION_PROOF_HASHES:
+    for key in RESERVATION_PROOF_HASHES - {'dual_result_sha256'}:
         transport.sha(proof[key])
+    if proof['dual_result_sha256'] is not None:  # Absent advice is never required.
+        transport.sha(proof['dual_result_sha256'])
     for key in ('scope', 'reservation_id'):
         _transport_uuid(proof[key])
     if (not all(isinstance(proof[key], str) and re.fullmatch('[A-Za-z0-9_-]{8,80}', proof[key]) for key in ('run', 'plan'))
@@ -4118,7 +4108,7 @@ def _transport_scope_match(task, candidate, descriptor, row):
 def _transport_retained_run(directory, ledger, seed, subject):
     """Replay retained launch/run custody after canonical source has advanced."""
     request, context = ledger['request'], ledger['launch_review_context']
-    history = _learning_replay_history(directory, context['consult']['local_outcome_history'], seed['projection'], current=False)
+    history = _learning_replay_history(directory, _transport_history(context), seed['projection'], current=False)
     _learning_brief_history(directory, request, history)
     refs = ledger['review_pins']; args = ledger['engine_arguments']
     if (ledger['state'] != 'CANDIDATE_REVIEW_REQUIRED' or ledger.get('process') is not None
@@ -4127,7 +4117,10 @@ def _transport_retained_run(directory, ledger, seed, subject):
             or context.get('ge_data_dir') != ledger['ge_data_dir']
             or context.get('reservation_transport', {}).get('subject') != subject
             or context['reservation_transport']['subject_sha256'] != graph.digest(subject)
-            or context['consult']['decision_profile_sha256'] != subject['decision_profile_sha256']):
+            or context.get('consult') is not None
+                and context['consult']['decision_profile_sha256'] != subject['decision_profile_sha256']
+            or context.get('consult') is None
+                and any(key in ledger for key in ('dual_request_sha256', 'dual_attempt_directory', 'dual_result_sha256'))):
         raise graph.GraphError('retained transport launch/source context changed')
     _validate_launch_review(directory, request, context, refs['request_sha256'], refs['response_sha256'],
                             record_sha256=refs['record_sha256'])
@@ -4148,9 +4141,10 @@ def _transport_retained_run(directory, ledger, seed, subject):
             or _hash_file(Path(__file__).resolve()) != subject['launcher_sha256']):
         raise graph.GraphError('retained GE runtime/source adapter identity changed')
     _task_project_retained_context(seed, subject, context, ledger['runtime_identity'], engine)
+    consulted = context.get('consult') is not None  # Retired mandatory-consultation history only.
     engine.update(transport_seed=seed, transport_subject=subject, transport_directory=directory,
-                  transport_dual_runtime=_transport_dual_runtime(engine))
-    dual = _transport_dual_replay(directory, ledger, subject, engine)
+                  transport_dual_runtime=_transport_dual_runtime(engine) if consulted else None)
+    dual = _transport_dual_replay(directory, ledger, subject, engine) if consulted else None
     instruction = _worker_brief(directory, request, request['worker_brief_sha256'])
     objective = _worker_objective(request, instruction)
     step = _retained_steps(directory, ledger, request, context, objective)
@@ -4183,7 +4177,7 @@ def _transport_retained_run(directory, ledger, seed, subject):
         'ge_receipt_authenticated': True, 'independent_capsule_review_required': True,
         'implementation_authority': False, 'completion_authority': False, 'subject_sha256': graph.digest(subject),
         'envelope_sha256': ledger['envelope_sha256'], 'owner_approval_sha256': ledger['owner_approval_sha256'],
-        'dual_result_sha256': ledger['dual_result_sha256'], 'run_receipt_sha256': ledger['run_receipt_sha256']}
+        'dual_result_sha256': ledger.get('dual_result_sha256'), 'run_receipt_sha256': ledger['run_receipt_sha256']}
     if (set(candidate) != set(fixed) | {'workspace_sha256', 'capsule'}
             or any(candidate[key] != value for key, value in fixed.items())):
         raise graph.GraphError('retained GE candidate capsule/proof binding changed')
@@ -4237,7 +4231,7 @@ def _transport_completion_proof(directory, task, implementation_scopes, *, reser
                 'run': ledger['run_id'], 'plan': ledger['plan_id'], 'ge_revision': ledger['runtime_identity']['ge_revision'],
                 'source_before_sha256': ledger['request']['source_sha256'], 'candidate_sha256': ledger['candidate_sha256'],
                 'subject_sha256': ledger['subject_sha256'], 'envelope_sha256': ledger['envelope_sha256'],
-                'dual_result_sha256': ledger['dual_result_sha256'], 'run_receipt_sha256': ledger['run_receipt_sha256'],
+                'dual_result_sha256': ledger.get('dual_result_sha256'), 'run_receipt_sha256': ledger['run_receipt_sha256'],
                 'ge_plan_sha256': ledger['ge_plan_sha256'], 'owner_approval_sha256': ledger['owner_approval_sha256'],
                 'launch_review_sha256': ledger['review_pins']['response_sha256'],
                 'launch_review_record_sha256': ledger['review_pins']['record_sha256'], 'seed_sha256': ledger['seed_sha256'],
@@ -4318,7 +4312,8 @@ def transport_completion_provenance(directory, reservation_id):
         'run_id': proof['run'], 'candidate_sha256': proof['candidate_sha256'],
         'completion': {'kind': completion_kind, 'evidence_sha256': graph.digest(evidence), 'state': state['state'],
             'request_id': row['id'], 'request_sha256': row['request_sha'], 'review_sha256': row['response_sha']},
-        'dual': {'directory': ledger['dual_attempt_directory'], 'request_sha256': ledger['dual_request_sha256'],
+        'dual': None if ledger.get('dual_result_sha256') is None else {
+            'directory': ledger['dual_attempt_directory'], 'request_sha256': ledger['dual_request_sha256'],
             'manifest_path': str(DUAL_RUNTIME_DIRECTORY / 'dual-runtime-manifest.json'),
             'manifest_sha256': DUAL_MANIFEST_SHA256, 'result_sha256': ledger['dual_result_sha256']},
         'proof': proof, 'source': request['binding'], 'checks': checks,
@@ -4365,6 +4360,8 @@ def _transport_learning_runtime(engine):
 
 def _transport_learning_request(directory, ledger, provenance):
     """Retain original SQL bytes and exact canonical check references privately."""
+    if provenance['dual'] is None:
+        raise graph.GraphError('dispatch retained no advisory consultation; there are no decision records to export')
     key = provenance['completion']['request_sha256']
     transport.sha(key)
     name = lambda role: 'graph-ge-learning-' + key + '-' + role + '.json'

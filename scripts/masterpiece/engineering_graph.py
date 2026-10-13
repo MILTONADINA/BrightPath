@@ -513,10 +513,11 @@ def _main(argv=None):
                     if args.input is None and args.dual_evidence is None and args.review_sha is None:
                         result = graph_admission.native_resume(args.evidence_dir, args.owner, args.request_id, args.request_sha)
                     else:
-                        if args.input is None or args.dual_evidence is None:
-                            raise GraphError('native-task-start requires independent review and retained BOTH input')
+                        if args.input is None or args.review_sha is None:
+                            raise GraphError('native-task-start requires its independent review; Laya/Jev --dual-evidence is optional advice')
                         result = graph_admission.native_start(args.evidence_dir, args.owner, args.request_id,
-                            args.request_sha, args.review_sha, args.input, strict_json(args.dual_evidence.read_bytes()))
+                            args.request_sha, args.review_sha, args.input,
+                            None if args.dual_evidence is None else strict_json(args.dual_evidence.read_bytes()))
                 elif args.command == 'native-task-request':
                     if args.input is None:
                         raise GraphError('native-task-request requires independent --input review')

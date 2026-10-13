@@ -294,6 +294,48 @@ def _feature_requirement(node, prerequisites, status):
     return required, status['available'].get(node['id'])
 
 
+def _recipe_blockers(eligible):
+    """Eligible product declarations that admission would refuse, by reason.
+
+    Product admission derives the fixed verification recipe first, so such a
+    declaration is reported and never selected (INV-VERIFY-052). This is the
+    same derivation, over eligible development tasks only; only its declaration
+    refusal is caught, and any other failure propagates.
+    """
+    from scripts.masterpiece import graph_product_tasks as product
+    from scripts.masterpiece import graph_product_execution as execution
+    blocked = {}
+    for node in eligible:
+        if product.is_development_task(node):
+            try:
+                execution.recipe(node)
+            except graph.GraphError as error:
+                blocked.setdefault(str(error), []).append(node['id'])
+    return {reason: sorted(keys) for reason, keys in sorted(blocked.items())}
+
+
+def _disposition_blockers(nodes, prerequisites, eligible):
+    """Eligible core-route product declarations whose requirement dispositions admission refuses.
+
+    Feature admission accepts only the dispositions that
+    `graph_admission.refused_requirement_dispositions` leaves unrefused, and
+    selection consults that same function, so such a declaration is reported by
+    refused disposition and never selected (INV-VERIFY-052, owner decision D8).
+    Specification tasks take the document route and declarations that still
+    require BLUEPRINT-SEMANTICS take the canonical route, so neither is filtered.
+    """
+    from scripts.masterpiece import graph_admission as admission
+    from scripts.masterpiece import graph_product_tasks as product
+    blocked = {}
+    for node in eligible:
+        if (product.is_development_task(node) and not product.declarations.specification_task(node['payload'])
+                and 'BLUEPRINT-SEMANTICS' not in prerequisites[node['id']]):
+            refused = admission.refused_requirement_dispositions(nodes, node)
+            for disposition in {str(item) for item in refused.values()}:
+                blocked.setdefault(disposition, []).append(node['id'])
+    return {disposition: sorted(keys) for disposition, keys in sorted(blocked.items())}
+
+
 def _prerequisite_bindings(keys, nodes, prerequisites, completion, authority):
     """Bind the selected dependencies, without including unrelated task receipts."""
     retained = dict(completion['available'])
@@ -326,7 +368,7 @@ def _prerequisite_bindings(keys, nodes, prerequisites, completion, authority):
 def _select_pending(directory, value, nodes, prerequisites, local, authority, available, owned_nodes,
                     *, feature_status=None, workstream=None, integration_handoff=None,
                     completion=None, bootstrap=None):
-    """Pure final decision from this invocation's observations, not admission."""
+    """Final decision from this invocation's observations, not admission."""
     for item in local["checks"]:
         if item["state"] in {"RETRY_REQUIRED", "INDETERMINATE"}:
             return {"action": "INSPECT_AND_REPAIR_CHECK", "node": item["id"],
@@ -338,10 +380,35 @@ def _select_pending(directory, value, nodes, prerequisites, local, authority, av
                     "graph_sha256": graph.digest(value),
                     "command": ["python3", "-B", "scripts/masterpiece/engineering_graph.py", "run",
                                 "--evidence-dir", str(directory), "--task", item["id"]]}
+    from scripts.masterpiece import graph_product_tasks as product
+    eligible = [node for key, node in nodes.items() if key not in available and node["kind"] == "task"
+                and node["authority"] == "engineering" and node.get("payload", {}).get("write_paths")
+                and not prerequisites[key] - available
+                and (owned_nodes is None or key in owned_nodes)]
+    if workstream is not None:
+        eligible = [node for node in eligible if
+                    (product.is_development_task(node) if workstream == 'product'
+                     else product.is_setup_task(node))]
+    # Product admissibility and reachability (owner decisions D1 and D8,
+    # INV-VERIFY-052). A declaration whose fixed recipe does not derive, or whose
+    # requirement dispositions feature admission refuses, is reported under its
+    # own key and never selected in any lane. With no retained owner and no
+    # reservation lane, an admissible product precedes every other eligible task,
+    # the matrix branch and lifecycle gates, all outside its prerequisite closure,
+    # even before its feature receipt exists. Ordering only: `available` is
+    # unchanged and BLUEPRINT-SEMANTICS keeps gating D1/CENTRAL.
+    blocked = _recipe_blockers(eligible)
+    unadmitted = _disposition_blockers(nodes, prerequisites, eligible)
+    refused = {key for keys in (*blocked.values(), *unadmitted.values()) for key in keys}
+    eligible = [node for node in eligible if node["id"] not in refused]
+    reachable = (workstream is None and owned_nodes is None
+                 and any(product.is_development_task(node) for node in eligible))
+    reported = {**({'recipe_blockers': blocked} if blocked else {}),
+                **({'disposition_blockers': unadmitted} if unadmitted else {})}
     # Gates require their registered authorities, not a generic agent handoff.
     # Separate canonical review handoff, only after actual local predecessors
     # and explicit owner release. This does not supply semantic authority.
-    if (workstream is None and owned_nodes is None and "BLUEPRINT-SEMANTICS" in nodes
+    if (not reachable and workstream is None and owned_nodes is None and "BLUEPRINT-SEMANTICS" in nodes
             and "BLUEPRINT-SEMANTICS" not in available
             and not prerequisites["BLUEPRINT-SEMANTICS"] - available
             and "BP-REVIEW-CAPTURE" in available):
@@ -355,21 +422,14 @@ def _select_pending(directory, value, nodes, prerequisites, local, authority, av
     if workstream is None and (graph.ROOT / 'scripts/masterpiece/graph_lifecycle.py').is_file():
         from scripts.masterpiece import graph_lifecycle
         lifecycle = graph_lifecycle.pending(value, available, owned_nodes=owned_nodes)
-    eligible = [node for key, node in nodes.items() if key not in available and node["kind"] == "task"
-                and node["authority"] == "engineering" and node.get("payload", {}).get("write_paths")
-                and not prerequisites[key] - available
-                and (owned_nodes is None or key in owned_nodes)]
-    if workstream is not None:
-        from scripts.masterpiece import graph_product_tasks as product
-        eligible = [node for node in eligible if
-                    (product.is_development_task(node) if workstream == 'product'
-                     else product.is_setup_task(node))]
-    eligible.sort(key=lambda node: (-node["priority"], node["id"]))
-    if lifecycle is not None and (not eligible or nodes[lifecycle['node']]['priority'] > eligible[0]['priority']):
+    eligible.sort(key=lambda node: (not (reachable and product.is_development_task(node)),
+                                    -node["priority"], node["id"]))
+    if (lifecycle is not None and not reachable
+            and (not eligible or nodes[lifecycle['node']]['priority'] > eligible[0]['priority'])):
         return lifecycle
     if not eligible:
         return {"action": "BLOCKED", "graph_sha256": graph.digest(value),
-                "authority_blockers": authority["blockers"], "automatic_scope_reduction": False}
+                "authority_blockers": authority["blockers"], "automatic_scope_reduction": False, **reported}
     selected = eligible[0]
     feature_status = feature_status or {'tasks': [], 'available': {}}
     feature_required, feature_proof = _feature_requirement(selected, prerequisites, feature_status)
@@ -383,7 +443,7 @@ def _select_pending(directory, value, nodes, prerequisites, local, authority, av
                 'inputs': selected['payload'], 'unresolved': selected['gaps'],
                 'authority': 'engineering review/decomposition only', 'adapter': 'feature-prepare',
                 'feature_review_required': True, 'implementation_approval': False,
-                'completion_authority': False, 'authority_blockers': authority['blockers']}
+                'completion_authority': False, 'authority_blockers': authority['blockers'], **reported}
         return {'action': 'PREPARE_FEATURE_REVIEW', 'node': selected['id'],
                 'graph_sha256': graph.digest(value), 'source_binding': local['binding'],
                 'inputs': selected['payload'], 'adapter': 'feature-prepare',
@@ -405,5 +465,5 @@ def _select_pending(directory, value, nodes, prerequisites, local, authority, av
             "graph_sha256": graph.digest(value), "source_binding": local["binding"], "inputs": selected["payload"],
             "unresolved": selected["gaps"], "authority": "engineering review/decomposition only",
             "implementation_approval": False, "completion_authority": False,
-            "authority_blockers": authority["blockers"],
+            "authority_blockers": authority["blockers"], **reported,
             **({'feature_review_reference': feature_proof['reference']} if feature_proof is not None else {})}

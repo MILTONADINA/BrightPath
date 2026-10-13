@@ -9,6 +9,7 @@ entry refusal and new isolated consumer boundaries without providers or models.
 import hashlib
 import base64
 import copy
+import inspect
 import io
 import json
 import os
@@ -19,7 +20,7 @@ import tempfile
 import unittest
 import uuid
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from scripts.masterpiece import engineering_graph as graph
 from scripts.masterpiece import engineering_graph_runtime as runtime
@@ -1470,6 +1471,19 @@ class GraphEngineeringBridgeTests(RetiredCanonicalProtocolFixture, unittest.Test
             self.assertIsNone(result["identity"]["ge_revision"])
             self.assertEqual(result["identity"]["node"]["sha256"], engine["identity"]["node"]["sha256"])
 
+    def test_installed_dependency_tree_identity_refuses_an_empty_tree(self):
+        # INV-VERIFY-002: a walk over the installed tree must prove it read something.
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in ("node_modules", "create-graph-app/dist"):
+                (root / name).mkdir(parents=True)
+            with self.assertRaisesRegex(graph.GraphError, "installed dependency tree is empty"):
+                bridge._dependency_tree_identity(root)
+            (root / "node_modules/.package-lock.json").write_text("{}")
+            identity = bridge._dependency_tree_identity(root)
+            (root / "node_modules/.package-lock.json").write_text('{"changed": true}')
+            self.assertNotEqual(bridge._dependency_tree_identity(root), identity)
+
     def test_reviewed_manifest_pin_rejects_profile_drift(self):
         with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
             directory = self.evidence(temporary)
@@ -2908,6 +2922,50 @@ class ReservationManagedTransportTests(unittest.TestCase):
                     record['evidence']['usage'] = {**observation['usage'], 'model': observation['observedModel']}
         return ledger, subject, engine, dual, result
 
+    def test_transport_request_derives_product_acceptance_from_exact_case_map(self):
+        # INV-VERIFY-052: a typed product declaration has no setup acceptance
+        # trace; the managed request binds its exact per-AC executed-case map.
+        value = graph.build()
+        nodes = graph.validate(value)[0]
+        product = next(n for _, n in sorted(nodes.items()) if bridge.product_tasks.is_development_task(n))
+        self.assertNotIn('acceptance', product['payload']['trace'])
+        setup = nodes['GRAPH-AGENT-LAUNCH']
+
+        def request(node, workstream, source=value):
+            projection = {'claim': {'reservation_id': self.reservation, 'request_sha256': 'a' * 64,
+                'selection': {'node': node['id'], 'graph_sha256': graph.digest(source), 'workstream': workstream,
+                              'source_binding': 'b' * 64,
+                              'integration_handoff': {'id': 'synthetic-handoff', 'seq': 0, 'head_sha': 'c' * 64}}},
+                'write_paths': list(node['payload']['write_paths'])}
+            with patch.object(graph, 'build', return_value=source):
+                return bridge._transport_request(projection, {'dirty_paths': []}, self.dispatch, 'synthetic-owner')
+        built = request(product, 'product')
+        ac_map = product['payload']['ac_map']
+        self.assertEqual(built['acceptance_count'], len(ac_map))
+        self.assertEqual(built['acceptance'], '; '.join(
+            item['acceptance_id'] + ': ' + item['verification']['anchor'] for item in ac_map))
+        self.assertNotIn('\n', built['acceptance'])
+        self.assertEqual((built['task'], built['task_kind']), (product['id'], 'product'))
+        # Setup requests keep their reviewed acceptance anchor and count.
+        engineering = request(setup, 'graph')
+        self.assertEqual(engineering['acceptance'], setup['payload']['trace']['acceptance']['anchor'])
+        self.assertEqual((engineering['acceptance_count'], engineering['task_kind']), (1, 'engineering'))
+        # A setup task with several reviewed acceptance ids counts each of them; anything but a
+        # nonempty list of ids (absent, empty, a bare string) counts as one.
+        for ids, count in ((['AC-1', 'AC-2'], 2), (['AC-1'], 1), ([], 1), ('AC-1', 1), (None, 1)):
+            altered = copy.deepcopy(value)
+            next(n for n in altered['nodes'] if n['id'] == setup['id'])['payload']['acceptance_ids'] = ids
+            counted = request(setup, 'graph', altered)
+            with self.subTest(acceptance_ids=ids):
+                self.assertEqual((counted['acceptance_count'], counted['acceptance']),
+                                 (count, setup['payload']['trace']['acceptance']['anchor']))
+        # Only a typed product declaration takes its acceptance from the per-AC case map.
+        altered = copy.deepcopy(value)
+        next(n for n in altered['nodes'] if n['id'] == setup['id'])['payload']['ac_map'] = copy.deepcopy(ac_map)
+        kept = request(setup, 'graph', altered)
+        self.assertEqual((kept['acceptance_count'], kept['acceptance']),
+                         (1, setup['payload']['trace']['acceptance']['anchor']))
+
     def test_absent_transport_observer_is_read_only(self):
         missing = self.directory / 'absent'
         self.assertEqual(bridge.transport_control_snapshot(missing), [])
@@ -2973,9 +3031,10 @@ class ReservationManagedTransportTests(unittest.TestCase):
 
     def test_legacy_fresh_dispatch_is_refused_before_runtime_or_scope(self):
         with patch.object(bridge, '_reviewed_engine') as engine, patch.object(bridge, '_selected') as selected:
-            with self.assertRaisesRegex(graph.GraphError, 'mandatory dual'):
+            message = 'requires the reservation transport; legacy dev-GE launch and run stay retired'
+            with self.assertRaisesRegex(graph.GraphError, message):
                 bridge.launch(None, None, None, None, None, None, None, None, None, None)
-            with self.assertRaisesRegex(graph.GraphError, 'mandatory dual'):
+            with self.assertRaisesRegex(graph.GraphError, message):
                 bridge.run(None, None, None, None, None, None)
         engine.assert_not_called(); selected.assert_not_called()
 
@@ -3005,7 +3064,7 @@ class ReservationManagedTransportTests(unittest.TestCase):
         with (patch.object(bridge, '_transport_session', return_value=nullcontext(self.directory)),
               patch.object(bridge, '_transport_takeover', return_value=(ledger, {}, {})),
               patch.object(bridge, '_transport_current', return_value=engine),
-              patch.object(bridge, '_transport_service_receipt') as service,
+              patch.object(bridge, '_transport_service_status') as service,
               patch.object(bridge, '_invoke') as invoke):
             with self.assertRaisesRegex(graph.GraphError, 'completion-driven'):
                 bridge.transport_launch(self.directory, 'owner', self.reservation)
@@ -3103,6 +3162,192 @@ class ReservationManagedTransportTests(unittest.TestCase):
                     with self.subTest(index=index), self.assertRaises(graph.GraphError):
                         bridge._transport_command(engine, changed, 'dual-consult')
 
+    def test_transport_prepare_refuses_supplied_laya_service_before_any_effect(self):
+        for service in ({'service_directory': self.directory}, {'service_receipt_sha256': 'a' * 64}):
+            with (self.subTest(service=sorted(service)), patch.object(runtime, 'lease') as lease,
+                  patch.object(bridge.transport, 'capture_projection') as projection,
+                  self.assertRaisesRegex(graph.GraphError, 'no Laya/Jev consultation')):
+                bridge.transport_prepare(self.directory, 'owner', 'reviewer', self.reservation, 'a' * 64,
+                    ['src/a.py'], ['src/a.py'], [], None, None, None, None, None, None, **service)
+            lease.assert_not_called(); projection.assert_not_called()
+        self.assertEqual(list(self.directory.iterdir()), [])
+
+    def prepare_seam(self):
+        """Every boundary of transport_prepare is an explicit double: no GE, Git, provider or service runs."""
+        from contextlib import ExitStack
+        stack = ExitStack(); self.addCleanup(stack.close)
+        self.history = {'kind': 'reviewed-local-history-fixture'}
+        self.retained = {}; self.written = []
+        projection = {'omitted': [], 'verification_inputs': ['scripts/masterpiece/test_fixture.py'],
+                      'write_paths': ['src/a.py']}
+        seed = {'kind': 'GE_SOURCE_SEED_V1', 'project_id': 'bp-fixture', 'projection': projection}
+        subject = {'kind': 'GE_RESERVATION_SOURCE_SUBJECT_V1', 'decision_profile_sha256': bridge.DUAL_PROFILE_BINDING_SHA256}
+        request = {'task': 'GRAPH-AGENT', 'owner': 'owner', 'handoff': 'h', 'seq': 0, 'handoff_head': 'x',
+                   'graph_sha256': 'g', 'source_sha256': 's', 'workspace_sha256': 'w', 'paths': ['src/a.py'],
+                   'acceptance': 'approved anchor'}
+        launch = {'worker': {**PROFILE, 'kind': 'claude'}, 'verification': {'required_check_ids': None}, 'tester': None}
+        engine = {'identity': {'ge_revision': 'a' * 40}, 'data_dir': Path('/private/ge-data'),
+                  'reviewed_manifest_sha256': 'e' * 64}
+        def retain(directory, name, value):
+            self.retained[name] = copy.deepcopy(value)
+            return hashlib.sha256(bridge._json_bytes(value)).hexdigest()
+        doubles = {
+            '_private_file': self.directory / 'absent', '_config': {'projectId': 'bp'},
+            '_transport_task_project': (None, {'effective': True}, None), '_reviewed_engine': engine,
+            '_launch_review_context': launch, '_learning_history': self.history,
+            '_learning_worker_instruction': 'bounded instruction', '_instruction_file': 'instruction',
+            '_transport_session': nullcontext(self.directory), '_transport_request': request,
+            '_refuse_unexportable_paths': None, '_require_tester_scope': None,
+            '_transport_providers': 'b' * 64, '_hash_file': 'a' * 64,
+            # The scope digest indexes launch-review pins that the transport request does not carry before
+            # its review. It is outside the D5 change, so it is doubled here and not asserted.
+            '_scope_sha256': 'd' * 64}
+        for name, value in doubles.items():
+            stack.enter_context(patch.object(bridge, name, return_value=copy.deepcopy(value)))
+        stack.enter_context(patch.object(bridge, '_write', side_effect=lambda d, name, value: self.written.append((name, copy.deepcopy(value)))))
+        stack.enter_context(patch.object(bridge, '_retain_exact', side_effect=retain))
+        stack.enter_context(patch.object(runtime, 'lease', return_value=nullcontext()))
+        stack.enter_context(patch.object(runtime, 'process_birth', return_value='birth'))
+        stack.enter_context(patch.object(bridge.transport, 'capture_projection', return_value=projection))
+        stack.enter_context(patch.object(bridge.transport, 'create_seed', return_value=seed))
+        stack.enter_context(patch.object(bridge.transport, '_accepted', return_value=(None, {'dirty_paths': []})))
+        stack.enter_context(patch.object(bridge.transport, 'source_subject', return_value=subject))
+        stack.enter_context(patch.object(bridge.transport, 'replay_projection'))
+        forbidden = ('_transport_dual_runtime', '_transport_service_profile', '_transport_service_status',
+                     '_transport_dual_request', '_transport_dual_replay', '_decision_export')
+        for name in forbidden:
+            stack.enter_context(patch.object(bridge, name, side_effect=AssertionError(name + ' must not run')))
+        return projection, subject
+
+    def prepare(self):
+        return bridge.transport_prepare(self.directory, 'owner', 'reviewer', self.reservation, 'a' * 64,
+            ['src/a.py'], ['src/a.py'], ['scripts/masterpiece/test_fixture.py'], 'instruction-path', '/launcher', 'b' * 64,
+            '/manifest', '/data', '/ge')
+
+    def test_prepare_binds_reviewed_history_and_plans_no_consultation(self):
+        projection, subject = self.prepare_seam()
+        with patch.object(bridge, '_transport_review_context', wraps=bridge._transport_review_context) as review_context:
+            result = self.prepare()
+        self.assertEqual(result['state'], 'LAUNCH_REVIEW_REQUIRED')
+        bound = inspect.signature(bridge._transport_review_context).bind(*review_context.call_args.args,
+                                                                         **review_context.call_args.kwargs)
+        bound.apply_defaults()
+        self.assertEqual((bound.arguments['subject'], bound.arguments['projection'], bound.arguments['history']),
+                         (subject, projection, self.history))
+        ledger = next(value for name, value in reversed(self.written) if name == bridge.LEDGER)
+        self.assertEqual(ledger['state'], 'LAUNCH_REVIEW_REQUIRED')
+        context = ledger['launch_review_context']
+        self.assertIsNone(context['consult']); self.assertEqual(context['local_outcome_history'], self.history)
+        self.assertEqual(bridge._transport_history(context), self.history)
+        self.assertEqual(context['reservation_transport']['subject'], subject)
+        self.assertFalse([key for key in ledger if key.startswith('dual_')])
+        review = self.retained[bridge.LAUNCH_REVIEW_REQUEST]
+        self.assertEqual((review['runtime']['consult'], review['runtime']['local_outcome_history']), (None, self.history))
+        self.assertIn('decision_consult', review['exclusions'])
+        self.assertEqual(review['worker_brief_sha256'], ledger['request']['worker_brief_sha256'])
+
+    def test_fresh_review_context_binds_history_and_shows_no_consultation(self):
+        projection = {'omitted': [], 'verification_inputs': ['scripts/masterpiece/test_fixture.py']}
+        subject = {'kind': 'GE_RESERVATION_SOURCE_SUBJECT_V1', 'decision_profile_sha256': bridge.DUAL_PROFILE_BINDING_SHA256}
+        history = {'kind': 'reviewed-local-history-fixture'}
+        context = bridge._transport_review_context({'worker': PROFILE}, subject, projection, history)
+        self.assertIsNone(context['consult']); self.assertEqual(context['local_outcome_history'], history)
+        self.assertEqual(bridge._transport_history(context), history)
+        self.assertEqual(bridge._transport_history({'consult': {'local_outcome_history': history}}), history)
+        request = {'task': 'GRAPH-AGENT', 'owner': 'owner', 'handoff': 'h', 'seq': 0, 'handoff_head': 'x',
+                   'graph_sha256': 'g', 'source_sha256': 's', 'workspace_sha256': 'w', 'paths': [], 'worker_brief_sha256': 'b'}
+        review = bridge._launch_review_request(request, context, 'reviewer', str(uuid.uuid4()))
+        self.assertIn('decision_consult', review['exclusions'])
+        retired = bridge._launch_review_request(request, {**context, 'consult': {'required': ['laya', 'jev']}},
+                                                'reviewer', review['id'])
+        self.assertNotIn('decision_consult', retired['exclusions'])
+
+    def test_retired_consultation_transport_cannot_progress_fresh_stages(self):
+        ledger = {'launch_review_context': {'consult': {'required': ['laya', 'jev']}}, 'request': {}, 'engine_arguments': {}}
+        with (patch.object(bridge, '_config', side_effect=AssertionError('refused before any runtime read')),
+              self.assertRaisesRegex(graph.GraphError, 'retired mandatory')):
+            bridge._transport_current(self.directory, ledger, {}, {})
+
+    def test_capability_without_decision_runtime_checks_only_verification(self):
+        with patch.object(bridge, 'COMPLETION_DRIVEN_REVISIONS', frozenset({'test-reviewed'})):
+            for engine in ({'identity': {'ge_revision': 'test-reviewed'}},
+                           {'identity': {'ge_revision': 'test-reviewed'}, 'transport_dual_runtime': None}):
+                bridge._transport_verification_capability(engine, {'policy': {'verificationTimeoutSeconds': None}})
+                for policy in ({}, {'verificationTimeoutSeconds': 3600}, {'verificationTimeoutSeconds': False}):
+                    with self.subTest(policy=policy), self.assertRaises(graph.GraphError):
+                        bridge._transport_verification_capability(engine, {'policy': policy})
+        with self.assertRaisesRegex(graph.GraphError, 'completion-driven'):
+            bridge._transport_verification_capability({'identity': {'ge_revision': '104accacf0c4389699bfab3f32140095e13654fa'}},
+                                                      {'policy': {'verificationTimeoutSeconds': None}})
+
+    def test_launch_plans_with_no_consultation_stage_or_provider_runtime(self):
+        request = {'owner': 'owner', 'task': 'GRAPH-AGENT', 'title': 'Exact managed task', 'paths': ['src/a.py'],
+                   'acceptance': 'approved anchor', 'worker_brief_sha256': 'a' * 64}
+        ledger = {'state': 'REVIEWED', 'request': request, 'envelope_sha256': 'b' * 64, 'process': None,
+                  'process_history': [], 'launch_review_context': {'worker': PROFILE, 'tester': None,
+                  'verification': {'required_check_ids': None}, 'consult': None, 'local_outcome_history': None}}
+        engine = {'transport_derived_config': {'policy': {}}, 'identity': {'node': {'path': '/fixed/node'}},
+                  'ge_root': Path('/fixed/ge')}
+        stages = []
+        def invoke(directory, value, runtime_engine, args, **kwargs):
+            stages.append(kwargs.get('label', args[0]))
+            return {'id': PLAN_ID} if args[0] == 'plan' else {}
+        forbidden = {name: AssertionError(name + ' must not run') for name in (
+            '_transport_dual_runtime', '_transport_service_status',
+            '_transport_dual_request', '_transport_dual_replay', '_transport_dual_status')}
+        with (patch.object(bridge, '_transport_session', return_value=nullcontext(self.directory)),
+              patch.object(bridge, '_transport_takeover', return_value=(ledger, {'root': '/private/seed'}, {})),
+              patch.object(bridge, '_transport_current', return_value=engine) as current,
+              patch.object(bridge, '_transport_verification_capability') as capability,
+              patch.object(bridge, '_worker_brief', return_value='bounded instruction'),
+              patch.object(bridge, '_implementation_step', return_value={}),
+              patch.object(bridge, '_retain_exact', return_value='c' * 64),
+              patch.object(bridge, '_checkpoint'), patch.object(bridge, 'validate_plan'),
+              patch.object(bridge, '_plan_id', return_value=PLAN_ID),
+              patch.object(bridge, '_plan_text', return_value=(b'{"planSha256":"' + b'd' * 64 + b'"}', 'e' * 64)),
+              patch.object(bridge, '_ge_environment', return_value={}),
+              patch.object(bridge, '_invoke', side_effect=invoke)):
+            for name, error in forbidden.items():
+                self.enterContext(patch.object(bridge, name, side_effect=error))
+            result = bridge.transport_launch(self.directory, 'owner', self.reservation)
+        self.assertEqual(stages, ['plan', 'plan-approve'])
+        self.assertEqual(result['state'], 'OWNER_APPROVAL_REQUIRED'); capability.assert_called_once()
+        self.assertGreaterEqual(current.call_count, 2)
+        self.assertFalse([key for key in ledger if key.startswith('dual_')])
+
+    def test_current_replay_of_a_fresh_transport_reads_no_decision_runtime_or_service(self):
+        identity = {'ge_revision': 'synthetic-reviewed'}
+        projection = {'omitted': [], 'verification_inputs': []}
+        seed = {'kind': 'GE_SOURCE_SEED_V1', 'root': '/private/seed', 'project_id': 'bp-fixture', 'projection': projection}
+        subject = {'kind': 'GE_RESERVATION_SOURCE_SUBJECT_V1', 'runtime_identity_sha256': graph.digest(identity),
+                   'launcher_sha256': 'a' * 64, 'providers_sha256': 'b' * 64,
+                   'config_sha256': hashlib.sha256(b'{}').hexdigest()}
+        launch = {'worker': PROFILE, 'verification': {'required_check_ids': None}}
+        request = {'owner': 'owner', 'task': 'GRAPH-AGENT', 'worker_brief_sha256': 'c' * 64}
+        ledger = {'request': request, 'runtime_identity': identity, 'dispatch_uuid': self.dispatch,
+                  'reservation_id': self.reservation, 'request_sha256': 'd' * 64, 'run_id': None,
+                  'engine_arguments': {key: '/synthetic' for key in ('launcher_path', 'launcher_sha256', 'data_dir', 'ge_root', 'manifest_path')},
+                  'launch_review_context': bridge._transport_review_context(dict(launch), subject, projection, None)}
+        forbidden = {name: AssertionError(name + ' must not run') for name in (
+            '_transport_dual_runtime', '_transport_service_profile', '_transport_service_status')}
+        doubles = {'_config': {'projectId': 'brightpath'}, '_reviewed_engine': {'identity': identity, 'data_dir': Path('/private/ge-data')},
+                   '_hash_file': 'a' * 64, '_transport_providers': 'b' * 64, '_checked_config': {'projectId': 'bp-fixture'},
+                   '_task_project_current_config': {'projectId': 'brightpath'}, '_launch_review_context': dict(launch),
+                   '_learning_replay_history': None, '_learning_brief_history': None, '_transport_seed_replay': None,
+                   '_transport_request': {key: value for key, value in request.items() if key != 'worker_brief_sha256'},
+                   '_read': ledger}
+        for name, value in doubles.items():
+            self.enterContext(patch.object(bridge, name, return_value=copy.deepcopy(value)))
+        for name, error in forbidden.items():
+            self.enterContext(patch.object(bridge, name, side_effect=error))
+        self.enterContext(patch.object(bridge.transport, '_regular', return_value=(b'{}', None)))
+        self.enterContext(patch.object(bridge.transport, 'source_subject', return_value=copy.deepcopy(subject)))
+        self.enterContext(patch.object(bridge.transport, '_accepted', return_value=(None, {'synthetic': 'baseline'})))
+        self.enterContext(patch.object(bridge.transport, 'replay_projection'))
+        engine = bridge._transport_current(self.directory, ledger, seed, subject)
+        self.assertIsNone(engine['transport_dual_runtime'])
+        self.assertIsNone(ledger['launch_review_context']['consult'])
+
     def test_takeover_cannot_replace_an_owned_live_controller(self):
         ledger = {'state': 'REVIEWED', 'process': None, 'controller': {'pid': os.getpid() + 100, 'birth': 'alive'}}
         with (patch.object(bridge, '_bridge_lease', return_value=nullcontext()),
@@ -3187,6 +3432,75 @@ class ReservationManagedTransportTests(unittest.TestCase):
             bridge.transport_run(self.directory, 'owner', self.reservation)
         capture.assert_not_called()
         self.assertEqual([c.args[3][0] for c in invoke.call_args_list], ['plan-status', 'run', 'run-receipt', 'workspace-fingerprint'])
+
+    def test_owner_approval_and_run_never_replay_a_consultation(self):
+        stack, ledger, invoke, capture = self.run_seam()
+        stack.enter_context(patch.object(bridge, '_transport_dual_replay', side_effect=AssertionError('no consultation replay')))
+        with self.assertRaisesRegex(graph.GraphError, 'no owner approval'):
+            bridge.transport_run(self.directory, 'owner', self.reservation)
+        stack.enter_context(patch.object(bridge, '_plan_text', side_effect=graph.GraphError('reached owner plan display')))
+        with self.assertRaisesRegex(graph.GraphError, 'reached owner plan display'):
+            bridge.transport_owner_approve(self.directory, 'owner', self.reservation)
+        invoke.assert_not_called(); capture.assert_not_called()
+
+    def test_run_retains_a_candidate_that_binds_no_advice_and_replays_no_consultation(self):
+        # Owner D5: the run stage never consults, so the candidate it retains binds an absent
+        # advice digest whatever the ledger carries, and no consultation is replayed after capture.
+        for smuggled in (False, True):
+            with self.subTest(stray_dual_result=smuggled):
+                stack, ledger, invoke, capture = self.run_seam()
+                ledger.update(envelope_sha256='b' * 64, owner_approval_sha256='c' * 64)
+                if smuggled:
+                    ledger['dual_result_sha256'] = 'f' * 64  # A stray key on a fresh ledger.
+                capture.return_value = {'kind': 'GE_RESERVATION_UNREVIEWED_BYTES_V1', 'workspace_sha256': 'a' * 64,
+                                        'capsule': {'changes': []}}
+                retained = {}
+                def retain(directory, name, value):
+                    retained[name] = copy.deepcopy(value)
+                    return hashlib.sha256(bridge._json_bytes(value)).hexdigest()
+                for name, value in [('_owner_record', {'ge_plan_sha256': 'b' * 64}), ('_assert_worker_identities', None),
+                                    ('_verified_snapshot_hash', 'f' * 64), ('_bridge_lease', nullcontext()),
+                                    ('_write', None), ('_private_file', self.directory / 'graph-ge-candidate.json')]:
+                    stack.enter_context(patch.object(bridge, name, return_value=value))
+                stack.enter_context(patch.object(bridge, '_retain_exact', side_effect=retain))
+                stack.enter_context(patch.object(bridge, '_transport_dual_replay',
+                                                 side_effect=AssertionError('no consultation replay')))
+                result = bridge.transport_run(self.directory, 'owner', self.reservation)
+                self.assertEqual(result['state'], 'CANDIDATE_REVIEW_REQUIRED')
+                candidate = retained['graph-ge-candidate.json']
+                self.assertIsNone(candidate['dual_result_sha256'])
+                self.assertIs(candidate['ge_receipt_authenticated'], True)
+                self.assertEqual(candidate['owner_approval_sha256'], 'c' * 64)
+                self.assertEqual([call.args[3][0] for call in invoke.call_args_list],
+                                 ['plan-status', 'run', 'run-receipt', 'workspace-fingerprint', 'workspace-fingerprint'])
+
+    def test_prepare_cli_requires_exact_pins_but_no_service_inputs(self):
+        identity = [('--owner', 'owner'), ('--reservation', self.reservation)]
+        pins = [('--reviewer', 'reviewer'), ('--reservation-request-sha256', 'a' * 64), ('--path', 'src/a.py'),
+                ('--source-path', 'src/a.py'), ('--verification-input', 'scripts/masterpiece/test_fixture.py'),
+                ('--worker-instruction-file', '/synthetic-instruction'), ('--launcher', '/synthetic-launcher'),
+                ('--launcher-sha256', 'b' * 64), ('--reviewed-manifest', '/synthetic-manifest'),
+                ('--ge-data-dir', '/synthetic-data'), ('--ge-root', '/synthetic-root')]
+        def run(*pairs):
+            argv = ['transport-prepare', '--evidence-dir', str(self.directory), *(part for pair in pairs for part in pair)]
+            with redirect_stdout(io.StringIO()) as printed:
+                return bridge.main(argv), printed.getvalue()
+        with patch.object(bridge, 'transport_prepare', return_value={'state': 'LAUNCH_REVIEW_REQUIRED'}) as prepare:
+            code, _ = run(*identity, *pins)
+            self.assertEqual(code, 0)  # Neither Laya service argument is required.
+            self.assertEqual((prepare.call_args.kwargs['service_directory'], prepare.call_args.kwargs['service_receipt_sha256']),
+                             (None, None))
+            for missing in pins:  # Every exact source, check and runtime pin is still required.
+                with self.subTest(missing=missing[0]):
+                    code, printed = run(*identity, *(pin for pin in pins if pin != missing))
+                    self.assertEqual(code, 1)
+                    self.assertIn('transport preparation requires exact sources, checks and runtime pins', printed)
+            prepare.assert_called_once()
+        # A supplied service input reaches the refusing transport; it is never silently dropped.
+        with patch.object(runtime, 'lease') as lease:
+            code, printed = run(*identity, *pins, ('--laya-service-directory', str(self.directory)))
+        self.assertEqual(code, 1); self.assertIn('no Laya/Jev consultation', printed)
+        lease.assert_not_called()
 
     def test_service_receipt_endpoint_port_and_model_match_pinned_profile(self):
         binding = {'directory': str(self.directory), 'receipt_sha256': 'a' * 64, 'model_identity_sha256': 'b' * 64}
@@ -3422,6 +3736,30 @@ class ReservationCompletionJoinTests(unittest.TestCase):
             with self.subTest(changed=changed), self.assertRaises(graph.GraphError):
                 bridge.validate_reservation_completion_proof(changed, value['task'])
 
+    def test_completion_proof_accepts_absent_advice_but_not_a_malformed_digest(self):
+        value = {**self.proof_fixture(), 'dual_result_sha256': None}
+        self.assertEqual(bridge.validate_reservation_completion_proof(value, value['task']), value)
+        for bad in ('bad', '', 0, 'A' * 64):
+            with self.subTest(bad=bad), self.assertRaises(graph.GraphError):
+                bridge.validate_reservation_completion_proof({**value, 'dual_result_sha256': bad}, value['task'])
+
+    def test_advisory_free_retained_run_refuses_smuggled_consultation_evidence(self):
+        subject = {'kind': 'synthetic-subject'}
+        context = {'runtime_identity': 'r', 'reviewed_manifest_sha256': 'm', 'ge_data_dir': '/d', 'consult': None,
+                   'local_outcome_history': None,
+                   'reservation_transport': {'subject': subject, 'subject_sha256': graph.digest(subject)}}
+        ledger = {'state': 'CANDIDATE_REVIEW_REQUIRED', 'process': None, 'request': {}, 'launch_review_context': context,
+                  'runtime_identity': 'r', 'reviewed_manifest_sha256': 'm', 'ge_data_dir': '/d', 'engine_arguments': {},
+                  'review_pins': {'request_sha256': 'a' * 64, 'response_sha256': 'b' * 64, 'record_sha256': 'c' * 64}}
+        with (patch.object(bridge, '_learning_replay_history', return_value=None),
+              patch.object(bridge, '_learning_brief_history'),
+              patch.object(bridge, '_validate_launch_review', side_effect=graph.GraphError('reached retained launch review'))):
+            with self.assertRaisesRegex(graph.GraphError, 'reached retained launch review'):
+                bridge._transport_retained_run(self.directory, ledger, {'projection': {}}, subject)
+            for key in ('dual_request_sha256', 'dual_attempt_directory', 'dual_result_sha256'):
+                with self.subTest(key=key), self.assertRaisesRegex(graph.GraphError, 'launch/source context changed'):
+                    bridge._transport_retained_run(self.directory, {**ledger, key: 'a' * 64}, {'projection': {}}, subject)
+
     def test_history_change_during_retained_run_replay_refuses(self):
         descriptor, row = self.scope_fixture(); ledger = {**self.ledger, 'state': 'CANDIDATE_REVIEW_REQUIRED',
             **{name: 'a' * 64 for name in ('candidate_sha256', 'subject_sha256', 'envelope_sha256', 'dual_result_sha256',
@@ -3497,7 +3835,7 @@ class ReservationCompletionJoinTests(unittest.TestCase):
         with self.assertRaisesRegex(graph.GraphError, 'original shadow'):
             bridge._transport_original_records(changed, request)
 
-    def outcome_seam(self, kind):
+    def outcome_seam(self, kind, *, advised=True):
         from contextlib import ExitStack
         from scripts.masterpiece import graph_completion as completion
         from scripts.masterpiece import graph_scopes
@@ -3513,8 +3851,9 @@ class ReservationCompletionJoinTests(unittest.TestCase):
                'response': '{}', 'response_sha': 'f' * 64}
         observed = {'binding': binding, 'tasks': [{'id': task, 'state': 'CURRENT_ENGINEERING_COMPLETION',
             'request_id': row['id'], 'request_sha256': row['request_sha'], 'review_sha256': row['response_sha']}]}
-        ledger = {**self.ledger, 'subject_sha256': 'a' * 64, 'envelope_sha256': 'b' * 64,
-            'dual_attempt_directory': '/private/dual', 'dual_request_sha256': 'c' * 64, 'dual_result_sha256': 'd' * 64}
+        ledger = {**self.ledger, 'subject_sha256': 'a' * 64, 'envelope_sha256': 'b' * 64}
+        if advised:  # A ledger created under the retired mandatory consultation retains its advice evidence.
+            ledger.update(dual_attempt_directory='/private/dual', dual_request_sha256='c' * 64, dual_result_sha256='d' * 64)
         subject = {'dispatch_id': 'synthetic-dispatch', 'generation': 1, 'ge_project_id': 'bp-synthetic'}
         for owner, name, value in [(bridge, '_transport_session', nullcontext(self.directory)),
                 (bridge, '_transport_load', (ledger, {}, subject)), (graph_controller, 'control_snapshot', {}),
@@ -3538,6 +3877,44 @@ class ReservationCompletionJoinTests(unittest.TestCase):
                 rejected = bridge.transport_completion_provenance(self.directory, self.reservation)
                 self.assertEqual(rejected['completion']['state'], 'REVIEW_REJECTED')
                 # Each loop installs its own explicit synthetic C boundary.
+
+    def test_outcome_reports_advice_evidence_only_when_the_ledger_retained_it(self):
+        for advised in (True, False):
+            with self.subTest(advised=advised):
+                self.outcome_seam('PRODUCT_COMPLETION_V1', advised=advised)
+                result = bridge.transport_completion_provenance(self.directory, self.reservation)
+                if advised:
+                    self.assertEqual(result['dual'], {'directory': '/private/dual', 'request_sha256': 'c' * 64,
+                        'manifest_path': str(bridge.DUAL_RUNTIME_DIRECTORY / 'dual-runtime-manifest.json'),
+                        'manifest_sha256': bridge.DUAL_MANIFEST_SHA256, 'result_sha256': 'd' * 64})
+                else:
+                    self.assertIsNone(result['dual'])  # Advice is never required, so none is invented.
+                self.assertFalse(result['completion_authority'])
+
+    def test_completion_proof_binds_the_advice_digest_only_when_the_ledger_retained_it(self):
+        descriptor, row = self.scope_fixture()
+        digests = ('candidate_sha256', 'subject_sha256', 'envelope_sha256', 'run_receipt_sha256', 'ge_plan_sha256',
+                   'owner_approval_sha256', 'seed_sha256')
+        base = {**self.ledger, 'state': 'CANDIDATE_REVIEW_REQUIRED', **{name: 'a' * 64 for name in digests},
+                'run_id': RUN_ID, 'plan_id': PLAN_ID, 'runtime_identity': {'ge_revision': 'a' * 40},
+                'review_pins': {'response_sha256': 'b' * 64, 'record_sha256': 'c' * 64}}
+        self.candidate['workspace_sha256'] = 'd' * 64
+        captured = ([self.claim], [self.worker], [row])
+        observation = [{'reservation_id': self.reservation, 'index_sha256': 'a' * 64, 'ledger_sha256': 'b' * 64}]
+        for advised in (False, True):
+            ledger = {**base, **({'dual_result_sha256': 'e' * 64} if advised else {})}
+            with self.subTest(advised=advised):
+                with (patch.object(bridge, 'transport_control_snapshot', return_value=observation),
+                      patch.object(bridge, '_transport_completion_rows', side_effect=[captured, captured]),
+                      patch.object(bridge, '_transport_session', return_value=nullcontext(self.directory)),
+                      patch.object(bridge, '_read', return_value=ledger),
+                      patch.object(bridge, '_transport_load', return_value=(ledger, self.seed, {})),
+                      patch.object(bridge, '_transport_bound', return_value=self.candidate),
+                      patch.object(bridge, '_transport_scope_match', return_value=True),
+                      patch.object(bridge, '_transport_retained_run', return_value=(self.candidate, {}, {}))):
+                    proof = bridge._transport_completion_proof(self.directory, 'GRAPH-AGENT-LAUNCH', [descriptor])
+                self.assertEqual(proof['dual_result_sha256'], 'e' * 64 if advised else None)
+                self.assertIs(proof['completion_authority'], False)
 
     def test_outcome_requires_current_review_exact_proof_and_terminal_source_fence(self):
         module, request, row, observed, proof = self.outcome_seam('PRODUCT_COMPLETION_V1')
@@ -3564,6 +3941,109 @@ class ReservationCompletionJoinTests(unittest.TestCase):
               self.assertRaisesRegex(graph.GraphError, 'changed during outcome')):
             bridge.transport_completion_provenance(self.directory, self.reservation)
         self.assertEqual(len(calls), 2)
+
+
+class RetainedRunConsultationTests(unittest.TestCase):
+    """_transport_retained_run over explicit doubles for every custody boundary.
+
+    No GE, Git, provider or service runs. What is exercised is the control flow owner
+    decision D5 changed: a ledger that planned no consultation replays none and binds an
+    absent advice digest, while a ledger created under the retired mandatory consultation
+    keeps its original decision-runtime replay, profile binding and advice digest.
+    """
+    WORKSPACE = '/private/ge-data/projects/bp/workspaces/' + RUN_ID
+
+    def retained_run(self, *, consult, dual_keys, candidate_dual, consult_profile=None):
+        identity = {'ge_revision': 'a' * 40}
+        subject = {'kind': 'GE_RESERVATION_SOURCE_SUBJECT_V1', 'generation': 1,
+                   'runtime_identity_sha256': graph.digest(identity), 'launcher_sha256': 'a' * 64,
+                   'ge_data_root': '/private/ge-data', 'providers_sha256': 'b' * 64,
+                   'decision_profile_sha256': 'c' * 64, 'verification_selection_sha256': 'd' * 64,
+                   'worker_brief_sha256': 'e' * 64}
+        self.history = {'kind': 'retained-' + ('fresh' if consult is None else 'retired') + '-history'}
+        context = {'runtime_identity': identity, 'reviewed_manifest_sha256': 'f' * 64, 'ge_data_dir': '/private/ge-data',
+                   'project_id': 'bp', 'tester': None, 'worker': {'kind': 'claude'}, 'verification': {'required_check_ids': None},
+                   'local_outcome_history': self.history, 'consult': None,
+                   'reservation_transport': {'subject': subject, 'subject_sha256': graph.digest(subject)}}
+        if consult is not None:  # The retired shape keeps its history and decision profile inside consult.
+            del context['local_outcome_history']
+            context['consult'] = {**consult, 'local_outcome_history': self.history,
+                                  'decision_profile_sha256': consult_profile or subject['decision_profile_sha256']}
+        seed = self.seed = {'project_id': 'bp', 'projection': {'claim': {'reservation_id': 'r'}}}
+        ledger = {'request': {'worker_brief_sha256': 'e' * 64, 'acceptance': 'accept'}, 'launch_review_context': context,
+                  'state': 'CANDIDATE_REVIEW_REQUIRED', 'process': None, 'runtime_identity': identity,
+                  'reviewed_manifest_sha256': 'f' * 64, 'ge_data_dir': '/private/ge-data', 'envelope_sha256': '1' * 64,
+                  'plan_text_sha256': '2' * 64, 'run_id': RUN_ID, 'run_receipt_sha256': '3' * 64,
+                  'candidate_sha256': '4' * 64, 'owner_approval_sha256': '5' * 64,
+                  'review_pins': {'request_sha256': '6' * 64, 'response_sha256': '7' * 64, 'record_sha256': '8' * 64},
+                  'engine_arguments': {'launcher_path': '/l', 'launcher_sha256': 'a' * 64, 'data_dir': '/d',
+                                       'ge_root': '/g', 'manifest_path': '/m'}}
+        if dual_keys:
+            ledger.update(dual_request_sha256='9' * 64, dual_attempt_directory='/private/dual', dual_result_sha256='1' * 64)
+        envelope, receipt = {'envelope': True}, {'receipt': True, 'id': RUN_ID}
+        candidate = {'kind': 'GE_RESERVATION_UNREVIEWED_BYTES_V1', 'projection_sha256': graph.digest(seed['projection']),
+                     'seed_sha256': graph.digest(seed), 'run_id': RUN_ID, 'workspace': self.WORKSPACE,
+                     'ge_receipt_authenticated': True, 'independent_capsule_review_required': True,
+                     'implementation_authority': False, 'completion_authority': False,
+                     'subject_sha256': graph.digest(subject), 'envelope_sha256': ledger['envelope_sha256'],
+                     'owner_approval_sha256': ledger['owner_approval_sha256'], 'dual_result_sha256': candidate_dual,
+                     'run_receipt_sha256': ledger['run_receipt_sha256'], 'workspace_sha256': 'a' * 64, 'capsule': {'changes': []}}
+        expected = {'workspace': self.WORKSPACE, 'snapshotHash': 'snap'}
+        stage = {'run': {'id': RUN_ID, 'workspace': self.WORKSPACE}, 'run-receipt': receipt,
+                 'workspace-fingerprint-before': expected, 'workspace-fingerprint-after': expected}
+        bound = {'graph-ge-envelope.json': envelope, 'graph-ge-run-receipt.json': receipt, 'graph-ge-candidate.json': candidate}
+        engine = {'config': {'projectId': 'bp'}, 'identity': identity, 'data_dir': Path('/private/ge-data')}
+        self.runtime_double = {'policy': {'decision': 'runtime'}}
+        self.dual_runtime = MagicMock(return_value=self.runtime_double)
+        self.dual_replay = MagicMock(return_value={'replayed': True})
+        self.replay_history = MagicMock(return_value=None)
+        doubles = {
+            '_learning_replay_history': self.replay_history, '_learning_brief_history': MagicMock(),
+            '_validate_launch_review': MagicMock(), '_config': MagicMock(return_value={}),
+            '_transport_bound': MagicMock(side_effect=lambda directory, name, sha: bound[name]),
+            '_reviewed_engine': MagicMock(return_value=engine), '_hash_file': MagicMock(return_value='a' * 64),
+            '_task_project_retained_context': MagicMock(), '_transport_dual_runtime': self.dual_runtime,
+            '_transport_dual_replay': self.dual_replay, '_worker_brief': MagicMock(return_value='brief'),
+            '_worker_objective': MagicMock(return_value='objective'), '_retained_steps': MagicMock(return_value={}),
+            '_ledger_plan': MagicMock(return_value={'id': PLAN_ID}), 'validate_plan': MagicMock(),
+            '_plan_text': MagicMock(return_value=(b'{"planSha256":"pppp"}', ledger['plan_text_sha256'])),
+            '_owner_record': MagicMock(return_value={'ge_plan_sha256': 'pppp'}), '_plan_approval_status': MagicMock(),
+            '_stage_stdout': MagicMock(side_effect=lambda directory, led, name: json.dumps(stage[name]).encode()),
+            '_assert_approval_used': MagicMock(), 'validate_run_receipt': MagicMock(), '_assert_reviewed_worker': MagicMock(),
+            '_assert_worker_identities': MagicMock(), '_verified_snapshot_hash': MagicMock(return_value='snap'),
+            '_stored_runs': MagicMock(return_value=[receipt]), '_assert_reviewed_engine': MagicMock()}
+        with patch.multiple(bridge, **doubles), \
+                patch.object(bridge.transport, 'reviewed_envelope', return_value=envelope), \
+                patch.object(bridge.transport, 'source_subject', return_value=subject):
+            result = bridge._transport_retained_run(Path('/private/evidence'), ledger, seed, subject)
+        return result, candidate, engine
+
+    def test_advisory_free_ledger_replays_neither_a_decision_runtime_nor_a_consultation(self):
+        result, candidate, engine = self.retained_run(consult=None, dual_keys=False, candidate_dual=None)
+        self.assertEqual((result[0], result[1], result[2]), (candidate, {'receipt': True, 'id': RUN_ID}, None))
+        self.assertIsNone(engine['transport_dual_runtime'])
+        self.dual_runtime.assert_not_called(); self.dual_replay.assert_not_called()
+        # Its reviewed local history is replayed as retained custody, not as current authority.
+        self.replay_history.assert_called_once_with(Path('/private/evidence'), self.history, self.seed['projection'], current=False)
+
+    def test_advisory_free_candidate_must_bind_an_absent_advice_digest(self):
+        with self.assertRaisesRegex(graph.GraphError, 'capsule/proof binding changed'):
+            self.retained_run(consult=None, dual_keys=False, candidate_dual='f' * 64)
+
+    def test_retired_consultation_ledger_replays_its_decision_runtime_and_binds_its_advice_digest(self):
+        retired = {'required': ['laya', 'jev']}
+        result, candidate, engine = self.retained_run(consult=retired, dual_keys=True, candidate_dual='1' * 64)
+        self.assertEqual((result[0], result[2]), (candidate, {'replayed': True}))
+        self.assertIs(engine['transport_dual_runtime'], self.runtime_double)
+        self.dual_runtime.assert_called_once(); self.dual_replay.assert_called_once()
+        self.replay_history.assert_called_once_with(Path('/private/evidence'), self.history, self.seed['projection'], current=False)
+        with self.assertRaisesRegex(graph.GraphError, 'capsule/proof binding changed'):
+            self.retained_run(consult=retired, dual_keys=True, candidate_dual=None)  # Its own digest is still bound.
+
+    def test_retired_consultation_ledger_bound_to_another_decision_profile_is_refused(self):
+        with self.assertRaisesRegex(graph.GraphError, 'launch/source context changed'):
+            self.retained_run(consult={'required': ['laya', 'jev']}, dual_keys=True, candidate_dual='1' * 64,
+                              consult_profile='0' * 64)
 
 
 class ReservationLearningCallerTests(unittest.TestCase):
@@ -3715,6 +4195,12 @@ class ReservationLearningCallerTests(unittest.TestCase):
         path.write_bytes(bridge._json_bytes(event)); result['event_sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
         with self.assertRaisesRegex(graph.GraphError, 'original dual DecisionRecords'):
             bridge._transport_learning_result(self.directory, ledger, request, digest, result)
+
+    def test_feedback_without_retained_advice_refuses_before_any_artifact(self):
+        provenance = {'dual': None, 'completion': {'request_sha256': 'a' * 64}}
+        with self.assertRaisesRegex(graph.GraphError, 'no advisory consultation'):
+            bridge._transport_learning_request(self.directory, {}, provenance)
+        self.assertEqual(list(self.directory.iterdir()), [])
 
     def test_missing_current_independent_outcome_refuses_before_exporter_or_artifacts(self):
         with (patch.object(bridge, 'transport_completion_provenance', side_effect=graph.GraphError('current review missing')),
@@ -4317,6 +4803,124 @@ class NativeDualReplayTests(unittest.TestCase):
             return SimpleNamespace(returncode=0, stdout=bridge._json_bytes(self.result), stderr=b'')
         self.status.side_effect = mutate
         with self.assertRaisesRegex(graph.GraphError, 'executable changed'): self.replay()
+
+    def test_advisory_replay_retains_complete_pause_and_refuses_incomplete_evidence(self):
+        self.assertEqual(self.replay(advisory=True), self.result)
+        pause = copy.deepcopy(self.result); pause['proceed'] = False
+        pause['observations']['jev']['choices']['dispatch'] = 'pause'
+        pause['observations']['jev']['records'][0]['selected'] = 'pause'
+        self.result_sha = self.terminal(pause)
+        self.status.return_value = SimpleNamespace(returncode=1, stdout=bridge._json_bytes(pause), stderr=b'')
+        self.assertEqual(self.replay(advisory=True), pause)  # Pinned status exits 1 for a complete pause.
+        for code in (2, 3, 127, -9):  # Any other non-zero exit is a failure, whatever its output.
+            self.status.return_value = SimpleNamespace(returncode=code, stdout=bridge._json_bytes(pause), stderr=b'')
+            with self.subTest(returncode=code), self.assertRaisesRegex(graph.GraphError, 'accounting replay refused'):
+                self.replay(advisory=True)
+        self.status.return_value = SimpleNamespace(returncode=1, stdout=bridge._json_bytes(pause), stderr=b'')
+        with self.assertRaisesRegex(graph.GraphError, 'accounting replay refused'):
+            self.replay()  # Historical mandatory replay is unchanged.
+        self.status.return_value = SimpleNamespace(returncode=0, stdout=bridge._json_bytes(pause), stderr=b'')
+        with self.assertRaisesRegex(graph.GraphError, 'exit differs'): self.replay(advisory=True)
+        inconsistent = {**copy.deepcopy(pause), 'proceed': True}
+        self.status.return_value = SimpleNamespace(returncode=1, stdout=bridge._json_bytes(inconsistent), stderr=b'')
+        with self.assertRaisesRegex(graph.GraphError, 'advice differs'): self.replay(advisory=True)
+        refused = b'{"state":"DUAL_CONSULTATION_REFUSED","automatic_retry":false}\n'
+        for stdout in (b'', b'{"state":"UNCERTAIN","ready":false,"proceed":false}', bridge._json_bytes({**pause, 'ready': False})):
+            self.status.return_value = SimpleNamespace(returncode=1, stdout=stdout, stderr=refused)
+            with self.subTest(stdout=stdout[:32]), self.assertRaises(graph.GraphError): self.replay(advisory=True)
+        for alteration in ('provider', 'record', 'generation', 'subject', 'profile'):
+            changed = copy.deepcopy(pause)
+            if alteration == 'provider': del changed['observations']['laya']
+            elif alteration == 'record': changed['observations']['laya']['records'].pop()
+            elif alteration == 'generation': changed['generation'] += 1
+            elif alteration == 'subject': changed['subject_sha256'] = '0' * 64
+            else: changed['profiles_sha256'] = '0' * 64
+            self.status.return_value = SimpleNamespace(returncode=1, stdout=bridge._json_bytes(changed), stderr=b'')
+            with self.subTest(alteration=alteration), self.assertRaises(graph.GraphError): self.replay(advisory=True)
+
+    def pausing(self, *providers, proceed=False):
+        """A complete terminal result in which each provider named advises pause, retained as the original RESULT bytes."""
+        pause = copy.deepcopy(self.result); pause['proceed'] = proceed
+        for provider in providers:
+            pause['observations'][provider]['choices']['dispatch'] = 'pause'
+            pause['observations'][provider]['records'][0]['selected'] = 'pause'
+        self.result_sha = self.terminal(pause)
+        return pause
+
+    def exits(self, code, body):
+        self.status.return_value = SimpleNamespace(returncode=code, stdout=bridge._json_bytes(body), stderr=b'')
+
+    def test_advisory_replay_refuses_a_proceed_result_under_the_pause_exit(self):
+        # INV-VERIFY-052 (D5): the pinned status exits 1 only for a complete pause, so the exit and the retained
+        # verdict must agree in both directions. A consistent all-proceed result under exit 1 is not retained advice.
+        self.exits(1, self.result)
+        with self.assertRaisesRegex(graph.GraphError, 'exit differs'): self.replay(advisory=True)
+        self.exits(0, self.result)
+        self.assertEqual(self.replay(advisory=True), self.result)  # The same body under its own exit is retained.
+        pause = self.pausing('laya')
+        self.exits(0, pause)
+        with self.assertRaisesRegex(graph.GraphError, 'exit differs'): self.replay(advisory=True)
+        self.exits(1, pause)
+        self.assertEqual(self.replay(advisory=True), pause)
+
+    def test_advisory_replay_retains_a_laya_pause_and_refuses_it_claimed_as_proceed(self):
+        # INV-VERIFY-052 (D5): the retained verdict must equal BOTH observations' dispatch choices, so a pause by
+        # either provider, or by both, is retained as a pause and can never be reported as proceed (or the reverse).
+        for providers in (('laya',), ('jev',), ('laya', 'jev')):
+            with self.subTest(pausing=providers):
+                pause = self.pausing(*providers)
+                self.exits(1, pause)
+                self.assertEqual(self.replay(advisory=True), pause)
+                claimed = self.pausing(*providers, proceed=True)
+                for code in (0, 1):
+                    self.exits(code, claimed)
+                    with self.subTest(claimed_proceed_exit=code), self.assertRaisesRegex(graph.GraphError, 'advice differs'):
+                        self.replay(advisory=True)
+        liar = self.pausing(proceed=False)  # Both providers advise proceed; the verdict claims a pause.
+        for code in (0, 1):
+            self.exits(code, liar)
+            with self.subTest(claimed_pause_exit=code), self.assertRaisesRegex(graph.GraphError, 'advice differs'):
+                self.replay(advisory=True)
+
+    def test_advisory_replay_requires_the_retained_verdict_to_be_a_real_boolean(self):
+        # INV-VERIFY-052 (D5): the verdict is compared by identity, so a truthy or falsy non-boolean is refused
+        # whether it would have agreed with the observations (1 over all-proceed) or with the exit (0 over a pause).
+        for verdict, providers, code in ((1, (), 0), ('true', (), 0), (1.0, (), 0),
+                                         (0, ('jev',), 1), (None, ('jev',), 1), ('', ('laya',), 1)):
+            with self.subTest(verdict=verdict, pausing=providers):
+                odd = self.pausing(*providers, proceed=verdict)
+                self.exits(code, odd)
+                with self.assertRaisesRegex(graph.GraphError, 'advice differs'): self.replay(advisory=True)
+
+    def test_advisory_replay_requires_exactly_the_closed_result_fields_including_the_verdict(self):
+        # INV-VERIFY-052 (D5): the retained result has exactly the closed field set plus the verdict, so a result
+        # that omits the verdict, or carries a field outside the set, is unbound evidence and refuses with the graph
+        # error: never read as a default verdict and never as a KeyError.
+        for alteration in ('verdict omitted', 'unknown field'):
+            body = copy.deepcopy(self.result)
+            if alteration == 'verdict omitted': del body['proceed']
+            else: body['unreviewed'] = True
+            self.result_sha = self.terminal(body)
+            self.exits(0, body)
+            with self.subTest(alteration=alteration), self.assertRaisesRegex(graph.GraphError, 'does not bind exact'):
+                self.replay(advisory=True)
+
+    def test_non_advisory_replay_still_refuses_a_complete_pause(self):
+        # INV-VERIFY-052 (D5): a grant retained under the retired mandatory consultation keeps its original replay,
+        # which demands the proceed verdict; only advice may retain a pause. The default replay therefore refuses
+        # a complete pause at each of its own layers: the pinned pause exit, the result binding that requires the
+        # proceed verdict under a plain success exit, and the provider choices behind a verdict that claims proceed.
+        pause = self.pausing('jev')
+        for code, message in ((1, 'accounting replay refused'), (0, 'does not bind exact')):
+            self.exits(code, pause)
+            with self.subTest(exit=code), self.assertRaisesRegex(graph.GraphError, message):
+                self.replay()
+        claimed = self.pausing('laya', proceed=True)  # The verdict says proceed; the provider's own choice is pause.
+        self.exits(0, claimed)
+        with self.assertRaisesRegex(graph.GraphError, 'advised pause'): self.replay()
+        pause = self.pausing('jev')  # The identical complete pause is retained as advice, never as a replay.
+        self.exits(1, pause)
+        self.assertEqual(self.replay(advisory=True), pause)
 
     def test_shared_result_validation_preserves_managed_ledger_task_binding(self):
         self.assertIs(bridge._transport_dual_result(self.result, self.request, self.ledger), self.result)

@@ -595,11 +595,28 @@ class ProductProjectionTests(ProductConsumerFixture):
             graph.build(self.root)
 
     def test_existing_primary_selector_keeps_review_and_actual_prerequisites_separate(self):
+        # INV-VERIFY-052: a built declaration whose fixed recipe does not derive is
+        # reported and never selected; admission would refuse it first.
         self.install_synthetic_catalogues()
         value = graph.build(self.root)
         nodes, dependencies, _ = graph.validate(value)
         local = {'checks': [], 'binding': graph.digest(value)}
         authority = {'blockers': []}
+        available = set(nodes) - {self.task['id'], 'D1'}
+        refused = controller._select_pending(self.root, value, nodes, dependencies, local, authority, available, None)
+        self.assertEqual(refused['action'], 'BLOCKED')
+        self.assertEqual(len(refused['recipe_blockers']), 1)
+        self.assertEqual(set().union(*map(set, refused['recipe_blockers'].values())), {self.task['id']})
+        # The same declaration with an exact executed case anchor is selectable.
+        anchor = 'JEST-CASE backend/src/synthetic.spec.ts::synthetic exact case'
+        self.write(self.source, (self.root / self.source).read_bytes() + (anchor + '\n').encode())
+        self.task['trace'] = {key: self.ref('\n' + key + '\n') for key in declarations.TRACE}
+        self.task['ac_map'][0]['verification'] = self.ref(anchor)
+        self.boundary['source'] = self.ref('Boundary envelope')
+        self.install_synthetic_catalogues()
+        value = graph.build(self.root)
+        nodes, dependencies, _ = graph.validate(value)
+        local = {'checks': [], 'binding': graph.digest(value)}
         # Explicit synthetic availability exercises the real selector, never
         # represents replayed completion of these repository nodes.
         available = set(nodes) - {self.task['id'], 'D1'}

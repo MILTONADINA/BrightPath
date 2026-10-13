@@ -260,6 +260,22 @@ def replay_continuation_controls(directory, request, authority):
                     raise graph.GraphError('latest prerequisite review rejects continuation')
 
 
+FEATURE_REQUIREMENT_DISPOSITIONS = frozenset({
+    'APPROVED_REQUIREMENT', 'ACCEPTED', 'IMPLEMENTED', 'PENDING_INDEPENDENT_SEMANTIC_REVIEW'})
+
+
+def refused_requirement_dispositions(nodes, task):
+    """Requirement id to disposition for each requirement of `task` that feature admission refuses.
+
+    The one disposition predicate of the feature route (INV-VERIFY-052, owner decision D8):
+    `feature_authority` raises on any result, and primary selection never offers a core-route
+    product declaration with one, because admission would refuse it after selection. A missing
+    or unrecognised disposition is refused.
+    """
+    return {key: nodes[key]['payload'].get('disposition') for key in task['payload']['requirement_ids']
+            if nodes[key]['payload'].get('disposition') not in FEATURE_REQUIREMENT_DISPOSITIONS}
+
+
 def feature_authority(directory, proposal, value, before):
     """Current feature approval admits only its named product task."""
     from scripts.masterpiece import graph_controller as controller
@@ -270,10 +286,7 @@ def feature_authority(directory, proposal, value, before):
     task = nodes[proposal['task']]
     if 'BLUEPRINT-SEMANTICS' in requires[proposal['task']]:
         raise graph.GraphError('feature admission requires the separately reviewed declaration transition')
-    allowed_dispositions = {'APPROVED_REQUIREMENT', 'ACCEPTED', 'IMPLEMENTED',
-                            'PENDING_INDEPENDENT_SEMANTIC_REVIEW'}
-    if any(nodes[key]['payload'].get('disposition') not in allowed_dispositions
-           for key in task['payload']['requirement_ids']):
+    if refused_requirement_dispositions(nodes, task):
         raise graph.GraphError('feature receipt cannot override owner-pending, roadmap or excluded requirement disposition')
     proof = features.evidence_for_task(directory, value, proposal['task'])
     features.validate_proof(proof, current=True)
@@ -475,8 +488,10 @@ def prepare_reserved_candidate(directory, owner, identifier, seq, reservation_id
 
 
 # Native coordination records authorize one exact task start, not a model launch.
-# Provider execution remains the separately reviewed dual adapter. Historical
-# receipts are immutable; neither an old scope nor an ACTIVE slot is a new start.
+# A Laya/Jev consultation is optional shadow advice (owner decision D5): a
+# request plans one exactly as before or plans none, and no start waits for it.
+# Historical receipts are immutable; neither an old scope nor an ACTIVE slot is
+# a new start.
 NATIVE_REQUEST_KIND = 'NATIVE_TASK_START_REQUEST_V1'
 NATIVE_REF_KIND = 'NATIVE_TASK_START_REFERENCE_V1'
 NATIVE_RESERVATION_REF = 'RESERVATION_TASK_START_REFERENCE_V1'
@@ -486,6 +501,18 @@ NATIVE_TABLES = {
 }
 NATIVE_EXCLUSIONS = ['model-launch', 'authenticated-operator-identity', 'semantic-approval',
                      'scope-approval', 'completion-authority', 'publication-authority']
+NATIVE_GRANT_V1 = 'NATIVE_TASK_START_GRANT_V1'  # Retired mandatory-consultation history.
+NATIVE_GRANT_V2 = 'NATIVE_TASK_START_GRANT_V2'
+NATIVE_CONSULT_FIELDS = ('decision_export', 'decision_policy', 'profiles_sha256', 'manifest_sha256', 'service')
+NATIVE_ADVICE_FIELDS = {'dual_request', 'attempt_directory', 'result_sha256'}
+
+
+def _native_consult_planned(request):
+    """All five consultation fields are present (planned) or all absent."""
+    planned = [request[key] is not None for key in NATIVE_CONSULT_FIELDS]
+    if any(planned) and not all(planned):
+        raise graph.GraphError('native advisory consultation plan is partial')
+    return all(planned)
 
 
 def _native_canonical(value):
@@ -546,8 +573,9 @@ def _native_request_shape(request):
     for key in ('graph_sha256', 'source_binding'):
         _native_sha(subject[key])
     _native_sha(cursor['head_sha'])
-    for key in ('profiles_sha256', 'manifest_sha256'):
-        _native_sha(request[key])
+    if _native_consult_planned(request):
+        for key in ('profiles_sha256', 'manifest_sha256'):
+            _native_sha(request[key])
     if subject['reservation'] is not None:
         ref = subject['reservation']
         if set(ref) != {'id', 'request_sha256', 'review_sha256', 'workspace_baseline'}:
@@ -605,21 +633,38 @@ def native_rows(db):
         stored = grants.pop(row['id'], None)
         grant = None if stored is None else graph.strict_json(stored['grant'])
         if grant is not None:
-            if (not isinstance(grant, dict) or set(grant) != {'kind', 'request_sha256', 'review_path', 'review_sha256',
-                    'review', 'dual_request', 'attempt_directory', 'result_sha256', 'model_launched',
-                    'implementation_authority', 'completion_authority', 'exclusions'}
-                    or grant['kind'] != 'NATIVE_TASK_START_GRANT_V1' or grant['request_sha256'] != row['request_sha']
-                    or any(grant[key] is not False for key in ('model_launched', 'implementation_authority', 'completion_authority'))
-                    or grant['exclusions'] != NATIVE_EXCLUSIONS
-                    or grant['dual_request'] != native_dual_request(request, grant['review_sha256'])):
-                raise graph.GraphError('native grant authority/provenance changed')
+            _native_grant_shape(grant, request, row['request_sha'])
             _native_review(grant['review'], request, row['request_sha'])
-            _native_sha(grant['review_sha256']); _native_sha(grant['result_sha256'])
         result.append({**dict(row), 'value': request, 'grant': grant,
                        'grant_sha': None if stored is None else stored['grant_sha']})
     if grants:
         raise graph.GraphError('orphan native task-start grant')
     return result
+
+
+def _native_grant_shape(grant, request, request_sha):
+    common = {'kind', 'request_sha256', 'review_path', 'review_sha256', 'review', 'model_launched',
+              'implementation_authority', 'completion_authority', 'exclusions'}
+    kind = grant.get('kind') if isinstance(grant, dict) else None
+    extra = ({'dual_request', 'attempt_directory', 'result_sha256'} if kind == NATIVE_GRANT_V1
+             else {'advice', 'advice_authority'} if kind == NATIVE_GRANT_V2 else None)
+    if (extra is None or set(grant) != common | extra or grant['request_sha256'] != request_sha
+            or any(grant[key] is not False for key in ('model_launched', 'implementation_authority', 'completion_authority'))
+            or grant['exclusions'] != NATIVE_EXCLUSIONS):
+        raise graph.GraphError('native grant authority/provenance changed')
+    _native_sha(grant['review_sha256'])
+    if kind == NATIVE_GRANT_V1:
+        if grant['dual_request'] != native_dual_request(request, grant['review_sha256']):
+            raise graph.GraphError('native grant authority/provenance changed')
+        _native_sha(grant['result_sha256'])
+        return
+    advice = grant['advice']
+    if grant['advice_authority'] is not False or advice is not None and (
+            not isinstance(advice, dict) or set(advice) != NATIVE_ADVICE_FIELDS
+            or advice['dual_request'] != native_dual_request(request, grant['review_sha256'])):
+        raise graph.GraphError('native grant authority/provenance changed')
+    if advice is not None:
+        _native_sha(advice['result_sha256'])
 
 
 def native_control_snapshot(db):
@@ -713,20 +758,24 @@ def native_prepare(directory, owner, reviewer, handoff, seq, data):
             raise graph.GraphError('native project identity differs from canonical reviewed configuration')
         subject = _native_subject(directory, owner, handoff, seq, data)
         _native_identity(data['runner'])
-        dual = _native_profile()
-        bridge._transport_service_profile(data['service'], dual)
-        bridge._transport_service_status(data['service'])
-        payload = subject['declaration']['payload']
-        export = bridge._decision_export({'task': subject['task'], 'source_sha256': subject['source_binding'],
-            'paths': subject['write_paths'], 'acceptance_count': len(payload.get('acceptance_ids', [])) or len(payload.get('ac_map', [])) or 1,
-            'source_dirty': bool(subject['baseline']['dirty_paths']), 'text_only_coverage': all(
-                Path(p).suffix in {'.md', '.csv', '.json'} for p in subject['write_paths']),
-            'title': data['summary'], 'task_kind': 'product' if product_tasks.is_development_task(subject['declaration']) else 'engineering'},
-            {'worker': data['runner']})
+        consult = dict.fromkeys(NATIVE_CONSULT_FIELDS)
+        if data['service'] is not None:
+            # Optional advisory consultation plan, validated exactly as before.
+            dual = _native_profile()
+            bridge._transport_service_profile(data['service'], dual)
+            bridge._transport_service_status(data['service'])
+            payload = subject['declaration']['payload']
+            export = bridge._decision_export({'task': subject['task'], 'source_sha256': subject['source_binding'],
+                'paths': subject['write_paths'], 'acceptance_count': len(payload.get('acceptance_ids', [])) or len(payload.get('ac_map', [])) or 1,
+                'source_dirty': bool(subject['baseline']['dirty_paths']), 'text_only_coverage': all(
+                    Path(p).suffix in {'.md', '.csv', '.json'} for p in subject['write_paths']),
+                'title': data['summary'], 'task_kind': 'product' if product_tasks.is_development_task(subject['declaration']) else 'engineering'},
+                {'worker': data['runner']})
+            consult = {'decision_export': export, 'decision_policy': dual['policy'],
+                'profiles_sha256': dual['binding']['profiles_sha256'], 'manifest_sha256': bridge.DUAL_MANIFEST_SHA256,
+                'service': data['service']}
         request = {'kind': NATIVE_REQUEST_KIND, 'id': str(uuid.uuid4()), 'reviewer': reviewer,
-            'subject': subject, 'decision_export': export, 'decision_policy': dual['policy'],
-            'profiles_sha256': dual['binding']['profiles_sha256'], 'manifest_sha256': bridge.DUAL_MANIFEST_SHA256,
-            'service': data['service'], 'exclusions': NATIVE_EXCLUSIONS}
+            'subject': subject, **consult, 'exclusions': NATIVE_EXCLUSIONS}
         _native_request_shape(request)
         with runtime.connect(directory, writable=True) as db:
             db.execute('BEGIN IMMEDIATE')
@@ -754,6 +803,8 @@ def native_prepare(directory, owner, reviewer, handoff, seq, data):
 
 def native_dual_request(request, review_sha):
     _native_sha(review_sha)
+    if not _native_consult_planned(request):
+        raise graph.GraphError('native request planned no advisory consultation')
     subject = request['subject']
     envelope = {'kind': 'NATIVE_CONSULTATION_ENVELOPE_V1', 'subject_sha256': graph.digest(subject),
         'request_sha256': graph.digest(request), 'review_sha256': review_sha, 'exclusions': NATIVE_EXCLUSIONS}
@@ -813,53 +864,77 @@ def _native_replay(directory, row):
     from scripts.masterpiece import graph_ge_bridge as bridge
     grant = row['grant']; request = row['value']
     if grant is None:
-        raise graph.GraphError('native task has no genuine BOTH start authorization')
+        raise graph.GraphError('native task has no independently reviewed start grant')
     response = _native_review_file(directory, grant['review_path'], grant['review_sha256'])
     if response != grant['review']:
         raise graph.GraphError('native independent review changed')
     _native_review(response, request, row['request_sha'])
-    bridge.native_dual_replay(Path(grant['attempt_directory']), grant['dual_request'],
-        expected_request_sha256=graph.digest(grant['dual_request']), expected_result_sha256=grant['result_sha256'])
-    if _native_review_file(directory, grant['review_path'], grant['review_sha256']) != response:
-        raise graph.GraphError('native review changed during retained BOTH replay')
+    if grant['kind'] == NATIVE_GRANT_V1:
+        # Retired mandatory-consultation history keeps its original replay.
+        # V2 advice is validated once at intake and never replayed as authority.
+        bridge.native_dual_replay(Path(grant['attempt_directory']), grant['dual_request'],
+            expected_request_sha256=graph.digest(grant['dual_request']), expected_result_sha256=grant['result_sha256'])
+        if _native_review_file(directory, grant['review_path'], grant['review_sha256']) != response:
+            raise graph.GraphError('native review changed during retained BOTH replay')
     return grant
 
 
-def native_start(directory, owner, identifier, request_sha, review_sha, review_path, evidence):
+def _native_advice(request, review_sha, evidence):
+    """Supplied advice is validated exactly; a proceed or pause verdict grants nothing."""
     from scripts.masterpiece import graph_ge_bridge as bridge
-    directory = runtime.safe_directory(directory); handoffs.owner_name(owner)
-    if not isinstance(evidence, dict) or set(evidence) != {'attempt_directory', 'result_sha256'}:
-        raise graph.GraphError('native start requires exact retained terminal BOTH evidence')
-    _native_sha(evidence['result_sha256'])
-    row = _native_get(directory, identifier, request_sha); request = row['value']
+    dual_request = native_dual_request(request, review_sha)
+    bridge.native_dual_replay(Path(evidence['attempt_directory']), dual_request,
+        expected_request_sha256=graph.digest(dual_request), expected_result_sha256=evidence['result_sha256'],
+        advisory=True)
+    return {'dual_request': dual_request, **evidence}
+
+
+def native_start(directory, owner, identifier, request_sha, review_sha, review_path, evidence=None):
+    directory = runtime.safe_directory(directory); handoffs.owner_name(owner); _native_sha(review_sha)
+    if evidence is not None:
+        if not isinstance(evidence, dict) or set(evidence) != {'attempt_directory', 'result_sha256'}:
+            raise graph.GraphError('supplied native advice requires exact retained terminal evidence')
+        _native_sha(evidence['result_sha256'])
+    row = _native_get(directory, identifier, request_sha); request = row['value']; stored = row['grant']
     if request['subject']['owner'] != owner:
         raise graph.GraphError('native task-start owner changed')
+    if evidence is not None and not _native_consult_planned(request):
+        raise graph.GraphError('native request planned no advisory consultation; start without advice')
     with runtime.lease(directory, reservation_operation=request['subject']['reservation'] is not None):
         before = _native_controls(directory)
         response = _native_review_file(directory, review_path, review_sha)
         _native_review(response, request, request_sha)
-        grant = {'kind': 'NATIVE_TASK_START_GRANT_V1', 'request_sha256': request_sha,
-            'review_path': str(review_path), 'review_sha256': review_sha, 'review': response,
-            'dual_request': native_dual_request(request, review_sha), **evidence, 'model_launched': False,
-            'implementation_authority': False, 'completion_authority': False, 'exclusions': NATIVE_EXCLUSIONS}
-        if row['grant'] is not None and grant != row['grant']:
+        common = {'request_sha256': request_sha, 'review_path': str(review_path), 'review_sha256': review_sha,
+            'review': response, 'model_launched': False, 'implementation_authority': False,
+            'completion_authority': False, 'exclusions': NATIVE_EXCLUSIONS}
+        if stored is not None and stored['kind'] == NATIVE_GRANT_V1:
+            grant = {'kind': NATIVE_GRANT_V1, **common, 'dual_request': native_dual_request(request, review_sha),
+                     **(evidence or {})}  # Unchanged historical lost-ack replay.
+        elif stored is not None:
+            retained = stored['advice']
+            same = evidence == (None if retained is None else {k: retained[k] for k in ('attempt_directory', 'result_sha256')})
+            grant = {'kind': NATIVE_GRANT_V2, **common, 'advice': retained if same else evidence,
+                     'advice_authority': False}  # A lost ack never re-validates advice.
+        else:
+            grant = {'kind': NATIVE_GRANT_V2, **common, 'advice_authority': False,
+                     'advice': None if evidence is None else _native_advice(request, review_sha, evidence)}
+        if stored is not None and grant != stored:
             raise graph.GraphError('native task-start is immutable; recover its original acknowledgment')
         provisional = {**row, 'grant': grant}
         _native_replay(directory, provisional)
-        if row['grant'] is None:
-            bridge._transport_service_profile(request['service'], _native_profile())
-            bridge._transport_service_status(request['service'])
-        _native_current(directory, request, before_start=row['grant'] is None)
-        with _native_custody(directory, grant, request['subject']['runner']) as captures, runtime.connect(directory, writable=True) as db:
+        _native_current(directory, request, before_start=stored is None)
+        with _native_custody(directory, grant, request['subject']['runner'], intake=stored is None) as captures, runtime.connect(directory, writable=True) as db:
             db.execute('BEGIN IMMEDIATE')
             if (next(r for r in native_rows(db) if r['id'] == identifier) != row
                     or before != _native_controls(directory)):
                 raise graph.GraphError('native authority changed before start retention')
             _native_replay(directory, provisional)
-            _native_current(directory, request, before_start=row['grant'] is None)
+            if stored is None and grant['advice'] is not None and _native_advice(request, review_sha, evidence) != grant['advice']:
+                raise graph.GraphError('supplied native advice changed before start retention')
+            _native_current(directory, request, before_start=stored is None)
             for capture in captures:
                 capture.assert_unchanged(allow_parent_metadata_changes=True)
-            if row['grant'] is None:
+            if stored is None:
                 db.execute('INSERT INTO graph_native_grants VALUES (?,?,?)',
                            (identifier, _native_canonical(grant), graph.digest(grant)))
             for capture in captures:
@@ -980,6 +1055,8 @@ def native_consultation_request(directory, identifier, request_sha, review_sha, 
     from scripts.masterpiece import graph_ge_bridge as bridge
     directory = runtime.safe_directory(directory)
     row = _native_get(directory, identifier, request_sha); request = row['value']
+    if not _native_consult_planned(request):
+        raise graph.GraphError('native request planned no advisory consultation; start needs none')
     before = _native_controls(directory)
     response = _native_review_file(directory, review_path, review_sha)
     _native_review(response, request, request_sha)
@@ -998,13 +1075,18 @@ from contextlib import contextmanager as _native_contextmanager
 
 
 @_native_contextmanager
-def _native_custody(directory, grant, runner):
+def _native_custody(directory, grant, runner, *, intake):
     from contextlib import ExitStack
     from scripts.masterpiece import control_plane as canonical
+    if grant['kind'] == NATIVE_GRANT_V1:
+        attempt = grant['attempt_directory']
+    else:
+        attempt = grant['advice']['attempt_directory'] if intake and grant['advice'] is not None else None
     with ExitStack() as stack:
         captures = [stack.enter_context(canonical.RetainedFileCapture(Path(grant['review_path']), 'native review')),
-            stack.enter_context(canonical.RetainedFileCapture(Path(runner['identity_path']), 'native runtime identity')),
-            stack.enter_context(canonical.RetainedTreeCapture(Path(grant['attempt_directory']), 'native BOTH custody'))]
+            stack.enter_context(canonical.RetainedFileCapture(Path(runner['identity_path']), 'native runtime identity'))]
+        if attempt is not None:
+            captures.append(stack.enter_context(canonical.RetainedTreeCapture(Path(attempt), 'native advice custody')))
         yield captures
 
 
@@ -1031,13 +1113,14 @@ def native_guidance(directory, selected, task, source):
             'request_sha256': latest['request_sha'], 'grant_sha256': latest['grant_sha']},
         'before_scoped_work': True, 'model_launched': False, 'task_start_authority': False,
         'applies_to': 'fresh native scoped development; checks, observation, completion renewal and closed recovery remain separate',
-        'managed_route': 'existing reservation transport with actual plan/owner/BOTH evidence'}}
+        'managed_route': 'existing reservation transport with actual reservation/review/owner-plan evidence; Laya/Jev advice is never required'}}
 
 
 def native_resume(directory, owner, identifier, request_sha):
     row = _native_get(runtime.safe_directory(directory), identifier, request_sha)
     grant = row['grant']
     if grant is None:
-        raise graph.GraphError('no retained native grant to resume; genuine BOTH evidence is still required')
-    return native_start(directory, owner, identifier, request_sha, grant['review_sha256'],
-        Path(grant['review_path']), {key: grant[key] for key in ('attempt_directory', 'result_sha256')})
+        raise graph.GraphError('no retained native grant to resume; run native-task-start with its independent review')
+    retained = grant if grant['kind'] == NATIVE_GRANT_V1 else grant['advice']
+    return native_start(directory, owner, identifier, request_sha, grant['review_sha256'], Path(grant['review_path']),
+        None if retained is None else {key: retained[key] for key in ('attempt_directory', 'result_sha256')})

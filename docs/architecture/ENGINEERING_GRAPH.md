@@ -105,7 +105,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/masterpiece/engineering_graph.py st
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/masterpiece/engineering_graph.py snapshot
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/masterpiece/engineering_graph.py impact --previous /absolute/path/to/prior-snapshot.json
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/masterpiece/engineering_graph.py authority-status --review-round /absolute/path/to/canonical-review-round
-PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest scripts.masterpiece.test_engineering_graph scripts.masterpiece.test_engineering_graph_runtime scripts.masterpiece.test_graph_authorities scripts.masterpiece.test_graph_controller scripts.masterpiece.test_graph_handoffs scripts.masterpiece.test_graph_bootstrap scripts.masterpiece.test_graph_workspace scripts.masterpiece.test_graph_admission scripts.masterpiece.test_graph_scopes scripts.masterpiece.test_graph_completion scripts.masterpiece.test_graph_dashboard scripts.masterpiece.test_graph_execution scripts.masterpiece.test_graph_integration scripts.masterpiece.test_graph_product_tasks scripts.masterpiece.test_graph_product_declarations scripts.masterpiece.test_graph_agent_topology
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest scripts.masterpiece.test_engineering_graph scripts.masterpiece.test_engineering_graph_runtime scripts.masterpiece.test_graph_authorities scripts.masterpiece.test_graph_controller scripts.masterpiece.test_graph_handoffs scripts.masterpiece.test_graph_bootstrap scripts.masterpiece.test_graph_workspace scripts.masterpiece.test_graph_admission scripts.masterpiece.test_graph_scopes scripts.masterpiece.test_graph_feature_semantics scripts.masterpiece.test_graph_reservations scripts.masterpiece.test_graph_completion scripts.masterpiece.test_graph_dashboard scripts.masterpiece.test_graph_execution scripts.masterpiece.test_graph_integration scripts.masterpiece.test_graph_product_tasks scripts.masterpiece.test_graph_product_declarations scripts.masterpiece.test_graph_product_execution scripts.masterpiece.test_graph_blueprint_capture scripts.masterpiece.test_graph_blueprint_initial scripts.masterpiece.test_graph_product_compact scripts.masterpiece.test_graph_product_generated scripts.masterpiece.test_graph_generated scripts.masterpiece.test_graph_agent_topology scripts.masterpiece.test_graph_agent_execution scripts.masterpiece.test_graph_ge_bridge scripts.masterpiece.test_graph_git_publication scripts.masterpiece.test_control_plane scripts.masterpiece.test_detector_contract
 ```
 
 Snapshot output is explicit JSON on stdout; no state is silently written.
@@ -135,7 +135,10 @@ inode, so a copied or re-created store is not adoptable: losing the directory
 loses all retained evidence, and no later command can reconstruct it. Its
 recorded `device` number is observation history only and is never compared:
 macOS assigns device numbers when a volume is mounted, so they change across
-the reboots this store must survive. A consistent
+the reboots this store must survive. Execution-lease identities retained in
+capture and generation records follow the same rule when a later process reads
+them back: they match the current `execution.lock` by inode and owning uid, and
+a replaced or re-created lock refuses. A consistent
 forensic copy (SQLite online backup plus a copy of the retained artifacts)
 SHOULD be taken after each recorded milestone; such a copy is history only and
 is never a live store. See also the private evidence directory described under
@@ -186,7 +189,8 @@ counterpart is absent. No task is projected from an unpaired catalogue.
 Product declarations are review inputs. Their closed v1 envelopes carry exact
 D1–D5 engineering boundaries, requirement/AC allocation, source hashes and unique
 anchors, explicit inputs/writes and prerequisites. Children preserve every
-boundary prerequisite, including GRAPH-SETUP and BLUEPRINT-SEMANTICS; original
+boundary prerequisite (GRAPH-TOOL-PARITY on the reviewed core route; GRAPH-SETUP
+and BLUEPRINT-SEMANTICS on the legacy route); original
 package prerequisites and priorities remain intact. The closed code-owned recipe
 vocabulary reserves backend, specification, web, native and multi-surface names
 and their exact source inputs, with no command or caller arguments. Declaration
@@ -267,6 +271,46 @@ mark dashboard, coding-agent launch, detector compatibility or PR publication
 complete. Actual provider dispatch, calibrated detector evidence and publication
 continue to require their own applicable capabilities. Preserve complete
 registered checks, source invalidation and global convergence/release gates.
+
+Product reachability (owner decisions D1, 2026-10-07, and D8, 2026-10-08;
+INV-VERIFY-052). With no retained owner, `next` selects an admissible product
+task before every higher-priority node outside its prerequisite closure: the
+BP-RECON chapter tasks, BP-REVIEW-CAPTURE, PREPARE_BLUEPRINT_MATRIX,
+GRAPH-DASHBOARD, GRAPH-AGENT-LAUNCH, GRAPH-PR-PUBLICATION, GRAPH-DETECTOR-COMPAT
+and lifecycle or owner-gate routes such as GIT-AUTHORITY. Admissible means its
+declared prerequisites are current, its fixed verification recipe derives, and,
+for a non-specification task on the reviewed core route (no BLUEPRINT-SEMANTICS
+among its declared prerequisites), every referenced requirement carries a
+disposition that feature admission accepts: APPROVED_REQUIREMENT, ACCEPTED,
+IMPLEMENTED or PENDING_INDEPENDENT_SEMANTIC_REVIEW. Selection and
+`feature_authority` apply that disposition predicate through one function,
+`graph_admission.refused_requirement_dispositions`; specification tasks and
+declarations that still require BLUEPRINT-SEMANTICS take other admission routes
+and are not filtered by it. Per owner decision D8 the precedence holds before the
+task's feature receipt exists, because the receipt can only be produced after
+selection. A declaration that fails the recipe or the disposition test is never
+selected, assigned or rebound, because admission would refuse it. When it is
+eligible (its prerequisites are current) it is reported with its refusal reason
+in the `recipe_blockers` or `disposition_blockers` field of the primary
+REVIEW_OR_DECOMPOSE and BLOCKED results (a REVALIDATE_HANDOFF result nests such a
+decision as its `prerequisite_action`); no other `next` action and no
+reservation-lane selection carries a report, and a declaration failing both tests
+appears under both fields. A handoff already retained on such a task is resumed
+as before and needs an explicit release. A non-specification product on the core
+route without a current feature receipt is selected as a REVIEW_OR_DECOMPOSE
+result with the feature-prepare adapter, `feature_review_required` true and false
+`implementation_approval` and `completion_authority`; the handoff that `assign`
+persists from it has an empty `write_scope`, which an exact feature-reference
+rebind leaves empty, and the declaration's `write_paths` appear only as the
+result's inputs. Its receipt is prepared through the product reservation lane's
+PREPARE_FEATURE_REVIEW, RESERVE_TASK follows once the receipt exists, and the
+receipt, the native task start and the independent scope review remain required
+before any write. A retained handoff is resumed, never preempted, and needs an
+explicit nonterminal release before another task is assigned. Ordering grants no
+scope, receipt or completion and adds nothing to graph availability.
+BLUEPRINT-SEMANTICS remains the exhaustive project gate before D1 parent
+completion, CENTRAL, convergence and release, and GRAPH-SETUP remains the
+conjunction of all ten setup children.
 
 Feature semantic authority is a separately produced, independently reviewed
 receipt for one exact feature boundary. It must bind the corrected specification
@@ -450,10 +494,23 @@ prospective leaves cannot authorize writes in their declaring capsule. This
 does not open neighbouring docs/product paths or grant
 ADMISSION that publication authority. The existing errorReporting.test.ts is
 preserved; the new contract test requires its own product write ownership.
-The private proposed
-PRODUCT-D3-PORTAL-SENTRY-SDK-COMPAT identifier is a design input, not a selected
-or approved task. Do not borrow broad telemetry-family acceptance, setup write
-scope or publication authority for this repair.
+That publication has occurred: GRAPH-TASKS scope d5d0d693 (independent scope
+review ACCEPT, no findings) published
+docs/product/PORTAL_SENTRY_SDK_COMPAT_SPEC.md,
+docs/product/PRODUCT_DEVELOPMENT_TASKS.json,
+docs/product/PRODUCT_TASK_BOUNDARIES.json,
+docs/product/PRODUCT_REQUIREMENT_REGISTER.csv,
+docs/architecture/BLUEPRINT_RECONCILIATION.json and
+docs/product/BLUEPRINT_RECONCILIATION_TASKS.json, and the current bytes of those
+six files equal that scope's after-images. PRODUCT-D3-PORTAL-SENTRY-SDK-COMPAT is
+therefore a declared task (it requires GRAPH-TOOL-PARITY, uses the
+CANONICAL-WEB-V1 recipe and owns exactly the two paths named above), which the
+primary scheduler selects for review only, as the review/decomposition handoff
+described under product reachability, once GRAPH-TOOL-PARITY is current. It is
+not admitted: admission still requires its exact current feature receipt, a
+native task start and an independent scope review, and the declaration alone
+grants no scope, approval or completion. Do not borrow broad telemetry-family
+acceptance, setup write scope or publication authority for this repair.
 
 ### Blueprint reconciliation dispatch (INV-VERIFY-052, INV-VERIFY-056)
 
@@ -623,37 +680,48 @@ the task, fixes the source/worktree snapshot and exact write ceiling, and admits
 candidate bytes and completion. Its reviewed `.graph/project.json` contains
 policy, never credentials. Dart, SQL, migrations and OpenAPI coverage must be
 reported explicitly; text-only retrieval cannot claim complete symbol coverage.
-Before every graph-led worker dispatch, one real local Laya response and one
-real hosted Jev response are required for bounded, export-reviewed choices.
-Missing, stale or unpriced responses pause dispatch; neither grants write,
-approval or completion authority. Retain outcome-linked context, decisions,
-cost and validation as private observations. Shared memories or routing-policy
-promotion require separate review and real disjoint evaluation; an automated
-learning loop cannot approve its own decisions.
-The V2 consultation asks each provider three closed questions in one observed
-call: mandatory proceed/pause dispatch, advisory retrieval context, and advisory
-worker suitability. A distinct prelaunch reviewer approves the exact metadata
-and question packet before Jev receives it; the review response digest binds the
+Laya and Jev consultation is optional shadow advice (owner decision D5,
+2026-10-07). No graph-led worker dispatch, native task-start, reservation,
+launch, plan, owner approval, run, materialization, scope admission or
+completion requires a Laya or Jev response, and a missing, unavailable,
+unpriced, uncertain, refused or pausing provider never holds any of them.
+Supplied advice is still validated exactly: request, subject, envelope, policy
+and profile binding, private custody, terminal marker, two distinct provider
+calls with all six records, `ready: true`, a proceed flag consistent with both
+observations, and the fixed read-only accounting status. Invalid, incomplete or
+uncertain supplied evidence refuses the operation that names it and is never
+silently accepted. Admitted advice is retained by digest, validated once at
+intake and never re-run as current authority; its proceed/pause verdict grants
+and withholds nothing. Retain outcome-linked context, decisions, cost and
+validation as private observations. Shared memories or routing-policy promotion
+require separate review and real disjoint evaluation; an automated learning loop
+cannot approve its own decisions.
+A supplied V2 consultation asks each provider three closed questions in one
+observed call: proceed/pause dispatch advice, retrieval context and worker
+suitability. A distinct prelaunch reviewer approves the exact metadata and
+question packet before Jev receives it; the review response digest binds the
 export. Task summary, language families, task class and the already reviewed
 selected worker's provider, model and pinned effort are bounded metadata, while
 paths, source text, acceptance text and the private worker brief stay local.
-Retrieval and suitability answers cannot change the selected worker, widen scope
-or promote the shadow routing policy.
+No answer can change the selected worker, widen scope or promote the shadow
+routing policy.
 Retained V1 consultations and their two-decision feedback remain replayable;
 V2 feedback retains all six decision IDs as unverified external observations.
+Grants and ledgers created under the retired mandatory consultation keep their
+original read-only replay.
 
 The coding worker is selected from what is actually available, never from a fixed
 name. Candidates are the owner-authorized worker ids in the reviewed project
 policy's `providers` order, excluding decision providers; that order is the
 owner's preference and changing it requires a new reviewed runtime manifest.
 Each candidate receives one closed state that mirrors Graph Engineering's own
-provider refusals before any consultation spend: missing or ambiguous profile,
+provider refusals before any review or model spend: missing or ambiguous profile,
 unsupported kind or setting, network policy, a cost ceiling that installed
 clients cannot enforce, a non-loopback, unavailable or non-serving local
 endpoint, or an installed client whose read-only capability probe is absent,
 unavailable or unknown. The first eligible candidate is selected; later
 candidates are recorded as not evaluated and are not probed. No eligible
-candidate refuses before either decision provider is called. The selected
+candidate refuses before any review or model spend. The selected
 provider, kind, model, pinned effort, profile digest and any installed client
 version, mode and authentication enter the independently reviewed launch packet
 with every evaluated state. Launch recomputes the selection and refuses as stale
@@ -1489,6 +1557,20 @@ execution/integration/parity and recovery cases remain unexecuted intent until
 implemented and discovered by the registered worker. Parity uses the declared
 `test_graph_integration.py` surface, not an undeclared test module.
 
+GE-TOOL-PARITY-004 (CI enforces the shared contract) includes the CI graph
+recipe's module inventory. `graph_runtime_contract` in `scripts/ci-local-gates.sh`
+is invoked with exactly the modules registered in `graph_check_worker.CHECKS` (the
+projection module and every runtime module), each once, and with a minimum total
+test count that is positive and equal to the registered planned count; the
+recipe's own guard refuses any other inventory. `CiGraphContractTests` parses the
+whole checked-in command, every word after the floor included, instead of
+deriving the inventory from the worker registry, and compares it with that
+registry and the planned count, so a module added to or removed from either side
+alone, a duplicate, an unregistered word anywhere in the command, or a floor
+above or below the suite fails a registered test instead of making CI refuse
+every run or letting deleted tests pass. The floor equals the planned count: it
+is raised with new tests and lowered only by a deliberate edit.
+
 The reviewer must evaluate whether those cases and the actual implementation
 meet the criterion; case names alone do not establish semantic correctness or
 a real joined execution. Protocol fixtures remain explicitly synthetic. The
@@ -2047,7 +2129,13 @@ suppresses the handoff response wrapper, not retained ownership constraints.
 An already evidenced active task still requires explicit release, including
 through internal selection callers. A removed or no-longer-engineering target
 MUST refuse rather than fall back to unrelated global work. With no active owner,
-global priority applies unchanged. Live workers/applications, open scopes,
+global priority applies unchanged except for product reachability: an admissible
+product task precedes every higher-priority node outside its prerequisite
+closure, and a declaration that admission would refuse (its recipe does not
+derive, or a referenced requirement disposition is one feature admission rejects)
+is never selected and, when eligible, is reported by the primary
+REVIEW_OR_DECOMPOSE and BLOCKED results. Live
+workers/applications, open scopes,
 invalid-graph recovery and failed checks retain their existing precedence;
 terminal source/control witnesses surround every selection path.
 Tests MUST compose the actual no-owner assignment, recursive prerequisite
@@ -2430,7 +2518,9 @@ The import output is passed to ordinary scope-request; no repo files are written
 by capture. Scope/import failures retain their original bytes and require review.
 
 After actual capture completion and explicit handoff release, primary selection
-may expose PREPARE_BLUEPRINT_MATRIX for BLUEPRINT-SEMANTICS. The read-only
+may expose PREPARE_BLUEPRINT_MATRIX for BLUEPRINT-SEMANTICS once no admissible
+product task is eligible; until then blueprint-matrix-handoff refuses as not
+graph-selected. The read-only
 blueprint-matrix-handoff requires existing caller-pinned matrix manifest, full
 clean source snapshot, common prompt, canonical detector contract and canary plan,
 plus a new private round directory and current canonical fresh round/mode.
@@ -2449,9 +2539,12 @@ are explicit blockers; neither this local handoff nor fixture processes fill the
 
 Only an engineering D1 task using CANONICAL-SPECIFICATION-V1 and a nonempty
 subset of the five existing Blueprint documentation paths may omit
-BLUEPRINT-SEMANTICS from its child execution prerequisites. GRAPH-SETUP and all
-explicit predecessor tasks remain required. The D1 parent keeps its semantic
-gate; every code recipe and every D2–D5 task keeps canonical semantic admission.
+BLUEPRINT-SEMANTICS from its child execution prerequisites. Its declared
+execution prerequisite (GRAPH-TOOL-PARITY on the reviewed core route, GRAPH-SETUP
+on the legacy route) and all explicit predecessor tasks remain required. The D1
+parent keeps its semantic gate; every code recipe and every D2–D5 task keeps
+semantic admission: canonical review on the legacy route, or its exact current
+feature receipt on the reviewed GRAPH-TOOL-PARITY core route.
 A requirement and AC retain their stable identifiers across D1–D5. Allocation is
 unique within `(package, requirement, acceptance)`, with the complete AC inventory
 and explicit phase dependencies required in each declared phase.
@@ -2602,7 +2695,12 @@ independent implementation review and all release/sweep gates remain separate.
 The initial-capture interruption fence above has one explicit resolution path:
 blueprint-capture-reconcile, selected by the same primary controller. It replays
 original request/intent/lease/process/source/owner bindings, requires quiescence,
-and immutably seals failed or indeterminate evidence. It cannot manufacture a
+and immutably seals failed or indeterminate evidence. The retained lease matches
+the current `execution.lock` by inode and owning uid; a device number changed by
+a reboot is history only for the lease, while a replaced or re-created lock
+still refuses. Detector tool identities keep their exact comparison, so this
+reconciliation stays fail-closed after a device renumbering until they are
+separately specified. It cannot manufacture a
 successful terminal, signal a retained PID, delete history or restart a request.
 A new separately requested preparation derives a fresh identity from retained
 reconciliation seals and revalidates current complete source. Lost-ack success
@@ -2664,6 +2762,8 @@ The ordinary and generator-owned outputs form one full exact diff for independen
 per-change scope review. A retained process reference is replayed at request,
 publication, completion and inverse boundaries; stale source, altered output,
 missing logs, live or failed processes and forged/manual generated bytes refuse.
+Its launch lease matches the current `execution.lock` by inode and owning uid; a
+device number changed by a reboot is history only, while a replaced lock refuses.
 The ordinary executor applies only the reviewed capsule. Current freshness,
 conformance and SDK-consumer checks remain mandatory joined evidence, with real
 device/staging proof required where the selected product recipe demands it.
@@ -2717,10 +2817,14 @@ One further finite EXECUTION path is declared for the detector re-pin (owner
 decision Option A, 2026-09-14): `scripts/masterpiece/test_detector_contract.py`,
 a new hermetic test module for the detector execution contract implemented in
 the already EXECUTION-owned `scripts/masterpiece/control_plane.py`. The module
-does not exist yet; the later exact EXECUTION scope that publishes it must
-register it with `graph_check_worker` in the same scope so a registered check
-discovers it. The retained `test_control_plane.py` stays bound to local gate
-[48] and remains outside graph ownership.
+has since been published and `graph_check_worker.CHECKS` registers it in the
+fixed `graph-runtime-v1` battery, so a registered check discovers it. That
+registry also registers the retained `test_control_plane.py`, so it is not outside
+graph ownership: `test_detector_contract.py` is a declared supporting path of
+GRAPH-EXECUTION and GRAPH-DETECTOR-COMPAT, `test_control_plane.py` is a declared
+supporting path of GRAPH-DETECTOR-COMPAT, and both run in the registered
+GRAPH-RUNTIME battery and in the CI graph recipe (GE-TOOL-PARITY-004).
+`test_control_plane.py` additionally remains bound to local gate [48].
 
 The implementation must provide closed, source-bound producer/result/recovery
 routes for H1/H2, owner Git settlement, CENTRAL, ZERO, both repeats and owner
@@ -3003,14 +3107,24 @@ private evidence, credentials, environment files, dependencies, or source histor
 is copied. Exact copy omissions remain visible in the retained projection.
 The two reservation lanes retain their existing primary prerequisites and
 serialized canonical integration; this transport introduces no scheduler.
+A typed product declaration has no setup acceptance trace: its request binds the
+exact per-AC executed-case map (`acceptance_id: anchor` entries in declaration
+order) as the plan acceptance and the number of mapped ACs as its count, while
+setup requests keep their reviewed acceptance anchor and count each reviewed
+acceptance id, one when there are none (INV-VERIFY-052).
 
-The acyclic proof sequence is source subject S, independent launch/export review,
-approved envelope A, mandatory Laya and Jev consultation, stored GE plan, exact
-owner approval, and terminal candidate. Both providers must return their actual
-three-question records for that S/A/generation; a pause holds dispatch. Only the
-reviewed operational metadata goes to Jev. The service producer, exact current
-Laya READY receipt and its process identity are bound in the independent review
-and therefore A. Status/recovery cannot create another provider call.
+The acyclic proof sequence is source subject S, independent launch review,
+approved envelope A, stored GE plan, exact owner approval, and terminal
+candidate. The managed transport runs no Laya or Jev consultation: its reviewed
+context records `consult: null`, the launch review request excludes
+`decision_consult`, and `transport-prepare` refuses supplied Laya service inputs
+rather than ignoring them. Launch needs no decision runtime, Laya READY receipt
+or service liveness. The subject's `decision_profile_sha256` remains a constant
+shape pin naming the reviewed profile identity; it requires no runtime and
+grants nothing. A transport prepared under the retired mandatory consultation
+keeps its read-only replay, but its fresh review, launch, owner-approval and run
+stages refuse; reconcile it, release the reservation and obtain a fresh one.
+Status/recovery cannot create a provider call.
 
 The source-bound bridge execution adapter invokes only reviewed Node and compiled
 GE CLI bytes against the retained synthetic seed. The regular worker receives
@@ -3032,12 +3146,12 @@ creates a store or grants another writer.
 
 The reviewed release `5b88af9787f9da00e312268847aee27053be8555` supports the
 owner-selected completion-driven modes. The worker policy must explicitly set
-`verificationTimeoutSeconds: null`; the dedicated decision policy must explicitly
-set `decisionTimeoutSeconds: null`. Their actual runtime/profile manifests, owned
-service receipt and fresh exact plan approval remain required. An absent field
-retains its released default and never means null. Each verification check waits
-for completion or cancellation; each decision call waits for completion or caller
-abort. Required checks, source preservation, bounded output, accounting and
+`verificationTimeoutSeconds: null`. Only a retained historical decision runtime
+must also carry `decisionTimeoutSeconds: null`; fresh transports bind none. The
+actual runtime manifest and fresh exact plan approval remain required. An absent
+field retains its released default and never means null. Each verification check
+waits for completion or cancellation; each historical decision call waited for
+completion or caller abort. Required checks, source preservation, bounded output, accounting and
 recovery remain intact. Image probes and cleanup retain separate fixed bounds.
 The private aggregate pin is authority to use only its reviewed executable inputs,
 not task selection, source export, plan approval, completion or publication.
@@ -3049,11 +3163,14 @@ subordinate identity/approval/receipt tests. Separate unpatched tests cover the
 actual refusal. `transport-feedback` requires the exact reservation/materializer/
 captured-candidate/applied-scope/current independent accepted or rejected completion
 join. It retains only an immutable `learning.external-claim-unverified` observation
-and the supported draft of six original decision records. No expected labels,
-memory acceptance, routing promotion, completion or publication authority follows.
+and the supported draft of six original decision records. A dispatch that
+retained no consultation has no decision records, so feedback refuses it before
+any artifact or exporter, and canonical-mode lessons are unavailable for it. No
+expected labels, memory acceptance, routing promotion, completion or publication
+authority follows.
 An uncertain exporter process remains a recovery hold and cannot be relaunched.
 
-One combined independent review covers immutable S, the exact decision export and policy, and the worker/launch/check context. The same accepted response fills both typed export and launch references. A follows that response and D follows A; no second approval is claimed. Before later stages, fixed read-only adapter status must replay retained INTENT and cost reserve/settle artifacts as well as terminal bytes. The owned service endpoint, ready port and model must match the pinned Laya profile; the unrelated existing7337 service remains untouched.
+One combined independent review covers immutable S and the worker/launch/check context; a fresh request carries `consult: null`. The same accepted response fills both typed export and launch references. A follows that response and planning follows A; no second approval is claimed. Only a historical consultation ledger replays its retained INTENT, cost reserve/settle artifacts and terminal bytes through the fixed read-only adapter status. No fresh stage reads a Laya service, and the unrelated existing 7337 service remains untouched.
 
 
 
@@ -3083,9 +3200,10 @@ binds the actual independent response. Only the isolated synthetic project's
 tester and appended check catalogue vary. Current dispatch replays the exact
 canonical template; historical proof replays its retained bytes and original
 runtime identity. GE's actual approved full plan must freeze the tester paths
-and selected commands. Both real consultation receipts, exact owner plan
-approval, worker identity, source/candidate custody and canonical review remain
-required. A variant creates no completion, semantic or production authority.
+and selected commands. Exact owner plan approval, worker identity,
+source/candidate custody and canonical review remain required; no consultation
+receipt is required or created. A variant creates no completion, semantic or
+production authority.
 
 ### Reviewed local outcome history for later managed dispatches
 
@@ -3095,28 +3213,35 @@ required. A variant creates no completion, semantic or production authority.
 
 A fresh reservation transport may select exact records with `--learning-ref reservation/request/record-sha256`. Latest applicability, pending review, supersession and revocation are checked before preparation and at each later dispatch. The selected snapshot is bound into the existing independent launch review and worker-brief identity. Current replay and durable dispatch intent share one lease interval. Historical proof replays its originally approved chain prefix; current selection never silently substitutes a later lesson.
 
-Laya alone receives local outcomeHistory. Jev's closed cloud_state remains unchanged. Raw private artifacts and logs never enter either provider prompt or the worker brief. A separately bounded worker_guidance field may reach the actual cloud worker only through the independent lesson review and the existing exact launch/export review. It conveys advice, not authority. Both providers, actual selected task/specification, independent scope approval, owner plan approval, required checks and canonical completion remain mandatory. No-history dispatches keep their original null/legacy byte contract. This path does not accept GE memory, label evaluations, grant human acceptance, promote routing or publish shared knowledge.
+Selected history is bound as the reviewed context's `local_outcome_history`; retired consultation ledgers kept it inside `consult`, where only Laya received it as outcomeHistory and Jev's closed cloud_state stayed unchanged. Raw private artifacts and logs never enter a provider prompt or the worker brief. A separately bounded worker_guidance field may reach the actual cloud worker only through the independent lesson review and the existing exact launch review. It conveys advice, not authority. Actual selected task/specification, independent scope approval, owner plan approval, required checks and canonical completion remain mandatory; no provider consultation is. No-history dispatches keep their original null/legacy byte contract. This path does not accept GE memory, label evaluations, grant human acceptance, promote routing or publish shared knowledge.
 
-### Native task-start consultation boundary
+### Native task-start boundary with optional advice
 
 For a fresh native scoped development task, primary `next` retains its actual
 selected handoff and adds a `native_development` sub-action. Codex, Claude and
 Cursor must follow `PREPARE_NATIVE_TASK_START` before authoring the governed
 change. Use the same private evidence directory and current owner/handoff/seq.
 Run primary `native-task-prepare` with the exact reviewed coordinator identity,
-summary, generation and owned-service binding. Retain the returned private
-request for independent task/source, runtime and cloud-export review. Then
-`native-task-request` produces the existing closed dual-adapter input using that
-actual accepted review; the separately governed adapter performs the two real
-consultations. `native-task-start` consumes the original terminal result and
-read-only accounting/status replay. Missing, stale, changed, uncertain or paused
-BOTH evidence refuses start.
+summary and generation; its `service` is `null` unless optional Laya/Jev advice
+is planned. Retain the returned private request for independent task/source and
+runtime review. `native-task-start` with that accepted review (`--input`,
+`--review-sha`) grants the start without any provider, decision profile or Laya
+service. Only a request that planned advice, through a reviewed owned-service
+binding validated exactly as before, may use `native-task-request` to produce
+the closed dual-adapter input for the separately governed adapter, and only then
+may `native-task-start --dual-evidence` supply its terminal result. Supplied
+advice must pass the exact read-only status/accounting replay. A complete pause
+is retained as advice and never refuses the start; invalid, incomplete or
+uncertain evidence refuses it, and so does advice for a request that planned
+none.
 
 A start grant is authorization to begin that exact native task. It does not
 claim that a model was launched, authenticate an agent identity, approve product
 semantics, approve write scope, establish completion or allow publication.
 Independently authored private/manual preparation remains outside graph process
-control; a later grant cannot prove that such work happened after consultation.
+control; a later grant cannot prove that such work happened after the start
+review. Advice retained in a grant carries `advice_authority: false` and grants
+nothing.
 Its candidate still owes genuine current task-start, exact source/scope admission,
 independent review and all existing verification.
 
@@ -3124,20 +3249,21 @@ Pass the returned exact task-start reference with `--task-start-file` and
 `--task-start-sha256` to native `scope-propose`, `generated-propose`, or applicable
 `reservation-materialize`. Fresh scope admission and new fixed publication
 workers replay that provenance. Managed GE retains its separate reservation,
-actual BOTH, exact owner-approved plan and candidate custody; a route label is
+launch review, exact owner-approved plan and candidate custody; a route label is
 never a bypass. Creating or independently accepting a reservation does not
-itself require native consultation or claim native work started.
+itself require a native start or claim native work started.
 
 On unchanged native resume, use `native-task-start --request-id ...
 --request-sha ... --owner ... --evidence-dir ...` with the retained grant. This
-replays its original review/status/receipts without calling either model again.
-A new task, changed source or runner, or new dispatch generation needs a fresh
-reviewed subject and genuine BOTH evidence. `native-task-status` and the primary
+replays its original review without calling any provider: a grant never
+re-validates its advice, while a historical mandatory-consultation grant replays
+its original status/receipts. A new task, changed source or runner, or new
+dispatch generation needs a fresh reviewed subject; advice remains optional. `native-task-status` and the primary
 `REPLAY_NATIVE_TASK_START` sub-action expose retained provenance, not cached
 current authority. Historical untagged receipts stay readable, but cannot be
 submitted as a fresh ordinary native proposal. Completion renewal, checks,
 observation, readiness and the existing closed recovery/ordered-stage protocols
-remain distinct and do not recursively require new development consultations.
+remain distinct and do not recursively require a new start or consultation.
 
 The existing attempt-bound failure repair remains a separate closed route. Supply
 its exact `--repair-input` to both `scope-propose` and `scope-request`. Proposal

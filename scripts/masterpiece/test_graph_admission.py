@@ -125,7 +125,6 @@ class AdmissionProposalTests(unittest.TestCase):
         self.addCleanup(self.evidence.cleanup)
         self.directory = Path(self.evidence.name).resolve()
         runtime.initialize(self.directory)
-        handoffs.initialize(self.directory)
         self.value = graph.build()
         task = next(node for node in self.value["nodes"] if node["id"] == "GRAPH-ADMISSION")
         task["payload"]["write_paths"] = ["src/edit.txt", "src/new.txt"]
@@ -364,6 +363,46 @@ class FeatureAdmissionDispositionTests(unittest.TestCase):
                 self.requirement['payload']['disposition'] = disposition
                 with self.assertRaisesRegex(graph.GraphError, 'cannot override owner-pending, roadmap'):
                     self.authority()
+        # A requirement with no disposition key at all is refused too, never a KeyError.
+        del self.requirement['payload']['disposition']
+        with self.subTest(disposition='<missing key>'), self.assertRaisesRegex(
+                graph.GraphError, 'cannot override owner-pending, roadmap'):
+            self.authority()
+        self.assertEqual(admission.refused_requirement_dispositions(
+            self.nodes, self.nodes[self.fixture.task]), {self.requirement['id']: None})
+        self.legacy.assert_not_called()
+
+    def test_every_referenced_requirement_is_judged_by_the_one_disposition_predicate(self):
+        # INV-VERIFY-052, D8: feature admission refuses when ANY referenced requirement carries a refused
+        # disposition, whether it is the first, a middle or the last, and the shared predicate names exactly the
+        # refused requirements, each under its own disposition. The accepted proof is bound to the original
+        # one-requirement declaration, so the multi-requirement declaration is a copy that only the gate sees.
+        self.accepted()
+        admitted = {self.requirement['id']: 'PENDING_INDEPENDENT_SEMANTIC_REVIEW',
+                    'FEATURE-TEST-002': 'ACCEPTED', 'FEATURE-TEST-003': 'IMPLEMENTED'}
+        for key in ('FEATURE-TEST-002', 'FEATURE-TEST-003'):
+            self.nodes[key] = {**self.requirement, 'id': key, 'payload': {'disposition': admitted[key]}}
+            self.requires[key] = set()
+        task = copy.deepcopy(self.nodes[self.fixture.task])
+        task['payload']['requirement_ids'] = list(admitted)
+        self.nodes[self.fixture.task] = task
+        for refused in (None, *admitted):
+            with self.subTest(refused=refused):
+                for key, disposition in admitted.items():
+                    self.nodes[key]['payload']['disposition'] = 'ROADMAP_CANDIDATE' if key == refused else disposition
+                self.assertEqual(admission.refused_requirement_dispositions(self.nodes, task),
+                                 {} if refused is None else {refused: 'ROADMAP_CANDIDATE'})
+                if refused is not None:
+                    with self.assertRaisesRegex(graph.GraphError, 'cannot override owner-pending, roadmap'):
+                        self.authority()
+        # Two refused requirements under different dispositions are both named; the admitted one is not.
+        self.nodes[self.requirement['id']]['payload']['disposition'] = 'PENDING_OWNER_DECISION'
+        self.nodes['FEATURE-TEST-002']['payload']['disposition'] = admitted['FEATURE-TEST-002']
+        self.nodes['FEATURE-TEST-003']['payload']['disposition'] = 'OUT_OF_SCOPE'
+        self.assertEqual(admission.refused_requirement_dispositions(self.nodes, task),
+                         {self.requirement['id']: 'PENDING_OWNER_DECISION', 'FEATURE-TEST-003': 'OUT_OF_SCOPE'})
+        with self.assertRaisesRegex(graph.GraphError, 'cannot override owner-pending, roadmap'):
+            self.authority()
         self.legacy.assert_not_called()
 
     def test_current_feature_proof_still_requires_selected_owner_and_all_declared_prerequisites(self):
@@ -646,6 +685,327 @@ class NativeTaskStartTests(unittest.TestCase):
         # A canonical native start is not authority for a different clone/lane.
         with self.assertRaisesRegex(graph.GraphError, 'different task/source/writer/workspace'):
             admission.materialization_task_start(self.directory, claim, capsule, reference)
+
+    def no_consultation(self):
+        """D5: no decision profile, Laya liveness or advice may be read."""
+        from contextlib import ExitStack
+        stack = ExitStack(); self.addCleanup(stack.close)
+        for owner, name in ((admission, '_native_profile'), (self.bridge, '_transport_service_profile'),
+                            (self.bridge, '_transport_service_status')):
+            stack.enter_context(patch.object(owner, name, side_effect=AssertionError(name + ' must not run')))
+        self.data['service'] = None
+        return stack
+
+    def retain_grant(self, grant):
+        with runtime.lease(self.directory), runtime.connect(self.directory, writable=True) as db:
+            db.execute('BEGIN IMMEDIATE')
+            raw = admission._native_canonical(grant)
+            db.execute('DELETE FROM graph_native_grants WHERE id=?', (self.prepared_value['request']['id'],))
+            db.execute('INSERT INTO graph_native_grants VALUES (?,?,?)',
+                       (self.prepared_value['request']['id'], raw, hashlib.sha256(raw.encode()).hexdigest()))
+
+    def test_start_without_advice_grants_and_scope_admits_without_any_provider(self):
+        from scripts.masterpiece import graph_scopes as scopes
+        self.no_consultation(); prepared = self.prepared(); request = prepared['request']
+        self.assertTrue(all(request[key] is None for key in admission.NATIVE_CONSULT_FIELDS))
+        with self.assertRaisesRegex(graph.GraphError, 'planned no advisory consultation'):
+            admission.native_consultation_request(self.directory, request['id'], prepared['request_sha256'],
+                                                  self.review_sha, self.review)
+        self.evidence = None; grant = self.start()
+        retained = self.rows()[0]['grant']
+        self.assertEqual(retained['kind'], admission.NATIVE_GRANT_V2)
+        self.assertIsNone(retained['advice']); self.assertIs(retained['advice_authority'], False)
+        self.assertFalse(grant['model_launched']); self.assertFalse(grant['implementation_authority'])
+        proposal = self.proposal(grant['reference'])
+        original_path = scope_policy.engineering_path
+        with patch.object(scope_policy, 'engineering_path', side_effect=lambda p: p == 'src/edit.txt' or original_path(p)):
+            result = scopes.create(self.directory, 'native-fixture-owner', self.active['id'], 0,
+                                   'scope-independent', proposal)
+        self.assertEqual(result['request']['proposal']['task_start'], grant['reference'])
+        self.assertEqual(self.start(), grant)  # Lost acknowledgement reuses the one grant.
+        self.assertEqual(admission.native_resume(self.directory, 'native-fixture-owner', request['id'],
+                                                 prepared['request_sha256']), grant)
+        self.assertEqual(self.calls, [])
+
+    def test_supplied_advice_is_validated_and_refusal_never_grants(self):
+        stack = self.no_consultation(); self.prepared()
+        with self.assertRaisesRegex(graph.GraphError, 'planned no advisory consultation; start without advice'):
+            self.start()  # native_start itself refuses advice for a request that planned none.
+        with self.assertRaisesRegex(graph.GraphError, r'planned no advisory consultation$'):
+            admission.native_dual_request(self.prepared_value['request'], self.review_sha)  # The envelope guard stands alone.
+        stack.close(); self.data.update(service={'fixture': 'owned readiness'}, generation=2); self.prepared()
+        p = self.prepared_value
+        # The consultation plan is all-or-none (INV-VERIFY-052): each of its five fields, missing alone from a
+        # planned request or present alone in a request that plans nothing, makes the plan partial.
+        self.assertTrue(all(p['request'][key] is not None for key in admission.NATIVE_CONSULT_FIELDS))
+        unplanned = {**p['request'], **dict.fromkeys(admission.NATIVE_CONSULT_FIELDS)}
+        self.assertIs(admission._native_request_shape(unplanned), unplanned)  # Planning nothing is a whole plan.
+        for key in admission.NATIVE_CONSULT_FIELDS:
+            with self.subTest(missing=key), self.assertRaisesRegex(graph.GraphError, 'partial'):
+                admission._native_request_shape({**p['request'], key: None})
+            with self.subTest(only=key), self.assertRaisesRegex(graph.GraphError, 'partial'):
+                admission._native_request_shape({**unplanned, key: p['request'][key]})
+        for key in ('profiles_sha256', 'manifest_sha256'):  # A planned consultation pins both digests exactly.
+            with self.subTest(key=key), self.assertRaisesRegex(graph.GraphError, 'exact SHA256'):
+                admission._native_request_shape({**p['request'], key: 'not-a-sha256'})
+        for evidence, message in (({**self.evidence, 'extra': True}, 'exact retained terminal evidence'),
+                                  ({'attempt_directory': str(self.attempt)}, 'exact retained terminal evidence'),
+                                  ({**self.evidence, 'result_sha256': 'not-a-sha256'}, 'exact SHA256')):
+            with self.subTest(evidence=evidence), self.assertRaisesRegex(graph.GraphError, message):
+                admission.native_start(self.directory, 'native-fixture-owner', p['request']['id'],
+                                       p['request_sha256'], self.review_sha, self.review, evidence)
+        for failure in ('tampered RESULT bytes', 'incomplete ready=false terminal', 'UNCERTAIN status'):
+            with (self.subTest(failure=failure),
+                  patch.object(self.bridge, 'native_dual_replay', side_effect=graph.GraphError(failure)),
+                  self.assertRaisesRegex(graph.GraphError, failure)):
+                self.start()
+        self.assertTrue(all(row['grant'] is None for row in self.rows()))
+        self.assertEqual(self.calls, [])
+
+    def test_pause_advice_is_retained_and_never_withholds_start(self):
+        self.prepared(); modes = []
+        def pause(attempt, request, **pins):
+            modes.append(pins.pop('advisory', False))
+            self.dual(attempt, request, **pins)
+            return {'synthetic_pause_advice': True}
+        with patch.object(self.bridge, 'native_dual_replay', side_effect=pause):
+            grant = self.start()
+        self.assertEqual(modes, [True, True])  # Intake plus the retention fence only.
+        retained = self.rows()[0]['grant']
+        self.assertEqual(retained['kind'], admission.NATIVE_GRANT_V2)
+        self.assertEqual({key: retained['advice'][key] for key in ('attempt_directory', 'result_sha256')}, self.evidence)
+        self.assertEqual(retained['advice']['dual_request'],
+                         admission.native_dual_request(self.prepared_value['request'], self.review_sha))
+        self.assertIs(retained['advice_authority'], False)
+        with patch.object(self.bridge, 'native_dual_replay', side_effect=AssertionError('advice is never replayed')):
+            self.assertEqual(self.start(), grant)
+            self.proposal(grant['reference'])
+
+    def test_v2_grant_cannot_claim_advice_authority_or_change_shape(self):
+        self.no_consultation(); self.prepared(); self.evidence = None; self.start()
+        original = self.rows()[0]['grant']
+        for change in ({'advice_authority': True}, {'advice': {'attempt_directory': str(self.attempt)}},
+                       {'dual_request': None}, {'kind': 'NATIVE_TASK_START_GRANT_V3'}, {'model_launched': True}):
+            self.retain_grant({**original, **change})
+            with self.subTest(change=change), self.assertRaisesRegex(graph.GraphError, 'authority/provenance'):
+                self.rows()
+        self.retain_grant(original); self.assertEqual(self.rows()[0]['grant'], original)
+
+    def historical_grant(self):
+        """The grant shape retained under the retired mandatory consultation (after prepared())."""
+        return {'kind': admission.NATIVE_GRANT_V1, 'request_sha256': self.prepared_value['request_sha256'],
+            'review_path': str(self.review), 'review_sha256': self.review_sha,
+            'review': json.loads(self.review.read_bytes()),
+            'dual_request': admission.native_dual_request(self.prepared_value['request'], self.review_sha),
+            **self.evidence, 'model_launched': False, 'implementation_authority': False,
+            'completion_authority': False, 'exclusions': admission.NATIVE_EXCLUSIONS}
+
+    def test_planned_consultation_start_never_waits_for_advice(self):
+        # Owner D5: a request that PLANNED a consultation still starts, resumes and
+        # admits scope without any advice (INV-VERIFY-052).
+        from scripts.masterpiece import graph_scopes as scopes
+        self.prepared(); p = self.prepared_value; request = p['request']
+        self.assertTrue(all(request[key] is not None for key in admission.NATIVE_CONSULT_FIELDS))
+        self.evidence = None; grant = self.start()
+        retained = self.rows()[0]['grant']  # Reading it back re-validates the V2 shape for a planned request.
+        self.assertEqual(retained['kind'], admission.NATIVE_GRANT_V2); self.assertIsNone(retained['advice'])
+        self.assertEqual(self.start(), grant)  # Lost acknowledgement.
+        self.assertEqual(admission.native_resume(self.directory, 'native-fixture-owner', request['id'],
+                                                 p['request_sha256']), grant)
+        proposal = self.proposal(grant['reference'])
+        original_path = scope_policy.engineering_path
+        with patch.object(scope_policy, 'engineering_path', side_effect=lambda path: path == 'src/edit.txt' or original_path(path)):
+            result = scopes.create(self.directory, 'native-fixture-owner', self.active['id'], 0,
+                                   'scope-independent', proposal)
+        self.assertEqual(result['request']['proposal']['task_start'], grant['reference'])
+        self.assertEqual(self.calls, [])  # No advice was supplied, so none was replayed.
+
+    def test_advice_custody_ends_at_intake_and_resume_reuses_the_retained_advice(self):
+        self.prepared(); p = self.prepared_value; grant = self.start()
+        retained = self.rows()[0]['grant']
+        self.assertIsNotNone(retained['advice'])
+        (self.attempt / 'RESULT.json').unlink(); self.attempt.rmdir()  # The advice evidence is gone after intake.
+        with patch.object(self.bridge, 'native_dual_replay', side_effect=AssertionError('advice is never replayed')):
+            self.assertEqual(self.start(), grant)  # A lost acknowledgement needs neither the advice nor its tree.
+            self.assertEqual(admission.native_resume(self.directory, 'native-fixture-owner', p['request']['id'],
+                                                     p['request_sha256']), grant)
+            self.assertEqual(admission.native_status(self.directory, p['request']['id'],
+                                                     p['request_sha256'])['state'], 'RETAINED_NATIVE_TASK_START')
+            self.proposal(grant['reference'])
+        self.assertEqual(self.rows()[0]['grant'], retained)
+
+    def disturbing_current(self, added):
+        """_native_current that adds a file to the advice tree each time it runs."""
+        original = admission._native_current
+        def disturb(*args, **kwargs):
+            added.append(self.attempt / ('EXTRA-%d.json' % len(added)))
+            added[-1].write_bytes(b'{}')  # A file the evidence replay never reads.
+            return original(*args, **kwargs)
+        return patch.object(admission, '_native_current', side_effect=disturb)
+
+    def test_advice_tree_is_held_in_custody_during_intake(self):
+        from scripts.masterpiece import control_plane as canonical
+        self.prepared(); added = []
+        with self.disturbing_current(added), self.assertRaisesRegex(
+                canonical.ContractError, r'native advice custody (root|tree) changed after admission'):
+            self.start()
+        self.assertGreaterEqual(len(added), 2)  # Before the custody opened and inside it.
+        self.assertTrue(all(row['grant'] is None for row in self.rows()))
+
+    def test_retired_attempt_tree_is_held_in_custody_on_lost_ack_replay(self):
+        from scripts.masterpiece import control_plane as canonical
+        self.prepared(); self.retain_grant(self.historical_grant()); added = []
+        with self.disturbing_current(added), self.assertRaisesRegex(
+                canonical.ContractError, r'native advice custody (root|tree) changed after admission'):
+            self.start()
+        self.assertGreaterEqual(len(added), 2)
+        self.assertEqual(self.rows()[0]['grant'], self.historical_grant())
+
+    def test_v2_advice_readback_is_bound_to_the_request_and_a_digest(self):
+        self.prepared(); self.start(); original = self.rows()[0]['grant']
+        for change, message in (({'dual_request': {'tampered': True}}, 'authority/provenance'),
+                                ({'result_sha256': 'not-a-sha256'}, 'exact SHA256')):
+            self.retain_grant({**original, 'advice': {**original['advice'], **change}})
+            with self.subTest(change=sorted(change)), self.assertRaisesRegex(graph.GraphError, message):
+                self.rows()
+        self.retain_grant(original); self.assertEqual(self.rows()[0]['grant'], original)
+
+    def test_retained_grants_are_re_bound_to_request_authority_and_digests_on_every_read(self):
+        # The retired V1 and the V2 grants (with and without advice) share one closed read-back.
+        self.prepared(); self.start(); advised = self.rows()[0]['grant']
+        grants = {'V1': self.historical_grant(), 'V2 advised': advised, 'V2 unadvised': {**advised, 'advice': None}}
+        common = (({'request_sha256': 'f' * 64}, 'authority/provenance'),
+                  ({'exclusions': admission.NATIVE_EXCLUSIONS[:-1]}, 'authority/provenance'),
+                  ({'completion_authority': True}, 'authority/provenance'),
+                  ({'implementation_authority': True}, 'authority/provenance'),
+                  ({'model_launched': True}, 'authority/provenance'),
+                  ({'review_sha256': 'not-a-sha256'}, 'exact SHA256'))
+        extra = {'V1': (({'dual_request': {'tampered': True}}, 'authority/provenance'),
+                        ({'result_sha256': 'not-a-sha256'}, 'exact SHA256'))}
+        for name, grant in grants.items():
+            for change, message in common + extra.get(name, ()):
+                self.retain_grant({**grant, **change})
+                with self.subTest(grant=name, change=sorted(change)), self.assertRaisesRegex(graph.GraphError, message):
+                    self.rows()
+            self.retain_grant(grant); self.assertEqual(self.rows()[0]['grant'], grant)
+
+    def test_replay_and_resume_refuse_a_request_that_was_never_started(self):
+        self.prepared(); p = self.prepared_value
+        with self.assertRaisesRegex(graph.GraphError, 'no independently reviewed start grant'):
+            admission._native_replay(self.directory, self.rows()[0])
+        with self.assertRaisesRegex(graph.GraphError, 'no retained native grant to resume'):
+            admission.native_resume(self.directory, 'native-fixture-owner', p['request']['id'], p['request_sha256'])
+        self.assertIsNone(self.rows()[0]['grant']); self.assertEqual(self.calls, [])
+
+    def test_historical_replay_refuses_a_review_changed_during_the_replay(self):
+        self.prepared(); p = self.prepared_value; self.retain_grant(self.historical_grant())
+        status = lambda: admission.native_status(self.directory, p['request']['id'], p['request_sha256'])
+        # The review is read again after the replay and must equal the one the replay started from.
+        reads = []; real = admission._native_review_file
+        def changed_after_replay(*args):
+            reads.append(args); response = real(*args)
+            return response if len(reads) == 1 else {**response, 'reasoning': 'Changed after the replay.'}
+        with patch.object(admission, '_native_review_file', side_effect=changed_after_replay), self.assertRaisesRegex(
+                graph.GraphError, 'native review changed during retained BOTH replay'):
+            status()
+        self.assertEqual((len(reads), len(self.calls)), (2, 1))  # The replay finished before the second read.
+        # Changed bytes fail the pinned digest of that second read.
+        def alter(attempt, dual_request, **pins):
+            value = self.dual(attempt, dual_request, **pins)
+            self.review.write_bytes(self.review.read_bytes() + b'\n')
+            return value
+        with patch.object(self.bridge, 'native_dual_replay', side_effect=alter), self.assertRaises(graph.GraphError):
+            status()
+        self.assertEqual(len(self.calls), 2)
+
+    def test_planned_consultation_is_validated_at_preparation_and_a_failure_refuses_it(self):
+        # Owner D5: a request may still PLAN a consultation. Its service profile and liveness are
+        # checked at preparation (a request that plans none reads neither, see no_consultation).
+        request = self.prepared()['request']
+        self.bridge._transport_service_profile.assert_called_once_with(self.data['service'], self.profile)
+        self.bridge._transport_service_status.assert_called_once_with(self.data['service'])
+        self.assertEqual(request['decision_export']['cloudState'], {  # The exact metadata a reviewer is shown.
+            'taskBinding': {'taskId': 'GRAPH-ADMISSION', 'sourceSha256': request['subject']['source_binding']},
+            'writePathCount': 1, 'acceptanceCount': 1, 'sourceDirty': False, 'textOnlyCoverage': False,
+            'taskClass': 'engineering', 'changeKind': 'other', 'languageFamilies': ['other'],
+            'reviewedTaskSummary': self.data['summary'],
+            'workerProfile': {'provider': 'anthropic', 'model': 'fixture-model', 'efforts': []}})
+        self.assertEqual((request['decision_policy'], request['profiles_sha256']),
+                         (self.profile['policy'], self.profile['binding']['profiles_sha256']))
+        self.data['generation'] += 1  # A typed product declaration is exported as a product task.
+        with patch.object(admission.product_tasks, 'is_development_task', return_value=True):
+            product = self.prepared()['request']
+        self.assertEqual(product['decision_export']['cloudState']['taskClass'], 'product')
+        for name in ('_transport_service_profile', '_transport_service_status'):
+            self.data['generation'] += 1
+            with patch.object(self.bridge, name, side_effect=graph.GraphError(name + ' refused')), \
+                    self.assertRaisesRegex(graph.GraphError, name + ' refused'):
+                self.prepared()
+        self.assertEqual(len(self.rows()), 2)  # Only the two validated preparations were retained.
+
+    def test_advice_is_revalidated_at_the_retention_fence_and_a_change_refuses(self):
+        self.prepared(); validated = []; real = admission._native_advice
+        def changing(request, review_sha, evidence):
+            value = real(request, review_sha, evidence); validated.append(value)
+            return value if len(validated) == 1 else {**value, 'result_sha256': 'f' * 64}
+        with patch.object(admission, '_native_advice', side_effect=changing), self.assertRaisesRegex(
+                graph.GraphError, 'supplied native advice changed before start retention'):
+            self.start()
+        self.assertEqual(len(validated), 2)  # Once at intake and once at the retention fence.
+        self.assertIsNone(self.rows()[0]['grant'])
+
+    def test_historical_v1_grant_keeps_its_original_replay(self):
+        self.prepared(); p = self.prepared_value; request = p['request']; modes = []
+        # The grant kinds are persisted data-format identifiers (INV-VERIFY-052): a grant retained under the retired
+        # mandatory consultation carries the V1 literal and every new grant the V2 literal, so both are pinned apart
+        # from the constants that write them, and the historical grant is retained under its raw literal.
+        self.assertEqual(admission.NATIVE_GRANT_V1, 'NATIVE_TASK_START_GRANT_V1')
+        self.assertEqual(admission.NATIVE_GRANT_V2, 'NATIVE_TASK_START_GRANT_V2')
+        grant = {**self.historical_grant(), 'kind': 'NATIVE_TASK_START_GRANT_V1'}
+        self.retain_grant(grant); self.assertEqual(self.rows()[0]['grant'], grant)
+        def historical(attempt, dual_request, **pins):
+            modes.append(pins.get('advisory', False))
+            return self.dual(attempt, dual_request, **pins)
+        with patch.object(self.bridge, 'native_dual_replay', side_effect=historical):
+            status = admission.native_status(self.directory, request['id'], p['request_sha256'])
+            resumed = admission.native_resume(self.directory, 'native-fixture-owner', request['id'], p['request_sha256'])
+        self.assertEqual(status['state'], 'RETAINED_NATIVE_TASK_START')
+        self.assertEqual(resumed['reference'], status['reference'])
+        self.assertTrue(modes); self.assertNotIn(True, modes)  # Historical replay is never advisory.
+        self.assertEqual(self.rows()[0]['grant'], grant)
+        with (patch.object(self.bridge, 'native_dual_replay', side_effect=graph.GraphError('historical BOTH replay refused')),
+              self.assertRaisesRegex(graph.GraphError, 'historical BOTH')):
+            admission.native_status(self.directory, request['id'], p['request_sha256'])
+
+    def test_other_start_gates_still_refuse_without_advice(self):
+        self.no_consultation(); self.prepared(); self.evidence = None
+        with self.assertRaisesRegex(graph.GraphError, 'native task-start|native development'):
+            self.proposal(None)
+        original = self.review.read_bytes(); response = json.loads(original); response['decision'] = 'REJECT'
+        self.review.write_bytes(admission._native_canonical(response).encode())
+        self.review_sha = hashlib.sha256(self.review.read_bytes()).hexdigest()
+        with self.assertRaises(graph.GraphError): self.start()
+        self.review.write_bytes(original); self.review_sha = hashlib.sha256(original).hexdigest()
+        with self.assertRaisesRegex(graph.GraphError, 'owner'):
+            admission.native_start(self.directory, 'foreign-writer', self.prepared_value['request']['id'],
+                                   self.prepared_value['request_sha256'], self.review_sha, self.review, None)
+        with self.assertRaisesRegex(graph.GraphError, 'invalid logical handoff owner'):
+            admission.native_start(self.directory, 'not a valid owner', self.prepared_value['request']['id'],
+                                   self.prepared_value['request_sha256'], self.review_sha, self.review, None)
+        with self.assertRaisesRegex(graph.GraphError, 'SHA256'):
+            admission.native_start(self.directory, 'native-fixture-owner', self.prepared_value['request']['id'],
+                                   self.prepared_value['request_sha256'], None, self.review, None)
+        with runtime.lease(self.directory):
+            with self.assertRaisesRegex(graph.GraphError, 'lease'): self.start()
+        identity = self.identity.read_bytes(); self.identity.write_bytes(b'changed coordinator identity')
+        with self.assertRaises(graph.GraphError): self.start()
+        self.identity.write_bytes(identity)
+        self.selection['action'] = 'INSPECT_AND_REPAIR_CHECK'
+        with self.assertRaises(graph.GraphError): self.start()
+        self.selection['action'] = 'RESUME_HANDOFF'
+        (self.root / 'src/keep.txt').write_bytes(b'changed source')
+        with self.assertRaises(graph.GraphError): self.start()
+        self.assertIsNone(self.rows()[0]['grant']); self.assertEqual(self.calls, [])
 
     def reserved(self):
         """Actual reservation rows/capsule snapshots; scope-review fact synthetic."""

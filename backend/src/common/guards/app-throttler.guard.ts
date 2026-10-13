@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
+  SkipThrottle,
   ThrottlerGuard,
   ThrottlerModuleOptions,
   ThrottlerStorage,
@@ -8,6 +9,10 @@ import {
   InjectThrottlerStorage,
 } from '@nestjs/throttler';
 import { resolveAuthenticatedUserId } from './subscription-tenant-resolver';
+
+// Health endpoints must never be throttled (monitoring probes hit these rapidly).
+const HEALTH_PREFIXES = ['/health', '/api/health', '/api/v1/health'];
+const isHealthPath = (path: string) => HEALTH_PREFIXES.some((p) => path.startsWith(p));
 
 function sseQueryAuthorization(
   req: Record<string, unknown>,
@@ -46,6 +51,15 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     reflector: Reflector,
   ) {
     super(options, storageService, reflector);
+  }
+
+  override shouldActivate(context: any): boolean {
+    const request = context.switchToHttp().getRequest();
+    const path = typeof request.path === 'string'
+      ? request.path
+      : typeof request.url === 'string' ? request.url.split('?')[0] : '';
+    if (isHealthPath(path)) return false;
+    return super.shouldActivate(context);
   }
 
   protected getTracker(req: Record<string, unknown>): Promise<string> {

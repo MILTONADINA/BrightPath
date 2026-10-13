@@ -10,15 +10,15 @@
   "crons": [
     {
       "path": "/api/v1/internal/jobs/drain",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 2 * * *"
     },
     {
       "path": "/api/v1/internal/cron/payment-cleanup",
-      "schedule": "0 * * * *"
+      "schedule": "0 3 * * *"
     },
     {
       "path": "/api/v1/internal/cron/subscription-lifecycle",
-      "schedule": "0 * * * *"
+      "schedule": "0 4 * * *"
     },
     {
       "path": "/api/v1/internal/cron/file-purge",
@@ -26,7 +26,7 @@
     },
     {
       "path": "/api/v1/internal/cron/rate-limit-cleanup",
-      "schedule": "0 * * * *"
+      "schedule": "0 5 * * *"
     }
   ],
   "rewrites": [

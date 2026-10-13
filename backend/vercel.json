@@ -23,7 +23,16 @@
     {
       "path": "/api/v1/internal/cron/file-purge",
       "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/rate-limit-cleanup",
+      "schedule": "*/5 * * * *"
     }
   ],
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ]
 }

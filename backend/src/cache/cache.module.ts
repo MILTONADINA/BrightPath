@@ -12,7 +12,7 @@ import { RateLimitService } from './rate-limit.service';
 @Global()
 @Module({
   imports: [PrismaModule],
-  providers: [CacheService, RateLimitService],
-  exports: [CacheService, RateLimitService],
+  providers: [CacheService, RateLimitService, DataCleanupService],
+  exports: [CacheService, RateLimitService, DataCleanupService],
 })
 export class CacheModule {}

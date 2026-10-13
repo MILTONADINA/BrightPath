@@ -5,8 +5,6 @@ import {
   Patch,
   Param,
   Delete,
-  Get,
-
   UseGuards,
   Req,
   ParseUUIDPipe,
@@ -17,7 +15,6 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
-  ApiQuery,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
 import { GradesOwnershipService } from './grades-ownership.service';
@@ -27,7 +24,6 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { GRADE_UPSERT_ROLES, GRADE_WRITE_ROLES } from './grades-access';
-import { type StudentGradesPageQuery } from './grades-student-pagination.helper';
 import { ApiBulkGradesBody } from './grades-bulk-api.decorator';
 
 @ApiTags('Grades')
@@ -40,38 +36,6 @@ export class GradesController {
     private readonly ownership: GradesOwnershipService,
   ) {}
 
-
-  // ============ GRADE READS ============
-
-  @Get('student/:studentId/detailed')
-  @Roles(...GRADE_WRITE_ROLES)
-  @ApiOperation({ summary: 'Get detailed grades for a student' })
-  @ApiParam({ name: 'studentId', format: 'uuid' })
-  @ApiQuery({ name: 'termId', required: false, format: 'uuid' })
-  @ApiQuery({ name: 'learnerOnly', required: false })
-  @ApiQuery({ name: 'page', required: false })
-  @ApiQuery({ name: 'limit', required: false })
-  async getStudentDetailed(
-    @Param('studentId') studentId: string,
-    @Req() req: RoleScopedRequest,
-  ) {
-    const termId = req.query?.termId as string | undefined;
-    const learnerOnly = req.query?.learnerOnly as string | undefined;
-    const page = req.query?.page as string | undefined;
-    const limit = req.query?.limit as string | undefined;
-    const tenantId = req.user.tenant_id || '';
-    const learner = learnerOnly === 'true';
-    return this.gradesService.findByStudent(
-      studentId,
-      tenantId,
-      termId,
-      learner,
-      {
-        page: page ? +page : undefined,
-        limit: limit ? +limit : undefined,
-      },
-    );
-  }
   // ============ GRADE CRUD ============
 
   @Post()

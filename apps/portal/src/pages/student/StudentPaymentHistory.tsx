@@ -59,7 +59,7 @@ export function StudentPaymentHistory({ payments, currency }: StudentPaymentHist
                 <TableRow key={payment.id}>
                   <TableCell>
                     {format(
-                      new Date(payment.paid_at || payment.payment_date || payment.created_at),
+                      (() => { const s = payment.paid_at || payment.payment_date || payment.created_at; const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); })(),
                       "MMM d, yyyy",
                     )}
                   </TableCell>

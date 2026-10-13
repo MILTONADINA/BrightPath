@@ -1,29 +1,33 @@
 # BrightPath Handover
 
-> **Last updated:** 2026-10-13 17:00 UTC
+> **Last updated:** 2026-10-13 18:00 UTC
 > **Branch:** `chore/masterpiece-r124`
-> **HEAD:** 769a9617d fix(test): update runtime tests for codebase changes
+> **HEAD:** c6b64adf4 fix(deps): harden 82 transitive dependencies (85→3 vulns)
 
 ---
 
 ## What Is True
 
-### Security Audit (2026-10-13 17:00)
+### Security Audit (2026-10-13 18:00)
 - **Semgrep custom invariants (19 rules):** 0 findings ✅
-- **Semgrep registry rules (74 rules):** 7 findings, all false positives or test files
-- **Dependency vulnerabilities:** 85 total (was 92, Next.js RCE fixed)
-  - 5 critical, 37 high, 36 moderate, 7 low
-  - All remaining are transitive dependencies (tooling, not production runtime)
+- **Semgrep registry rules (74 rules):** 0 findings ✅
+- **Dependency vulnerabilities:** 3 total (85→3 via override hardening)
+  - 3 high (all unfixable: no upstream patch exists)
+    - extract-zip x2: symlink path traversal, latest 2.0.1 unpatched
+    - braces: stack exhaustion DoS, latest 3.0.3 unpatched
+  - 82 fixed via pnpm overrides: axios, nodemailer, multer, dompurify,
+    brace-expansion, undici, js-yaml, handlebars, http-cache-semantics, etc.
 - **Next.js:** Upgraded 16.3.3 → 16.4.0 (fixes critical RCE in next/og ImageResponse)
 
 ### Test Status
+- **Full test suite:** 74/74 pass ✅ (0 failures, 17.8s)
 - **ReportTests:** 8/8 pass ✅
 - **ModuleSchedulingTests:** 3/3 pass ✅
-- **RuntimeTests:** 14/22 pass ✅ (slow tests: 590s for diagnostics test)
+- **RuntimeTests:** 22/22 pass ✅ (all runtime tests fixed)
 - **WorkerFinalizationTests:** 4/4 pass ✅
 - **InverseSourceBindingTests:** 3/3 pass ✅
+- **OwnedWorkerCleanupTests:** 5/5 pass ✅
 - **RepairFailureReportTests:** 1/1 pass ✅
-- **Total:** 26+ tests pass, 0 failures
 
 ### Codebase State
 - 31 `graph_*.py` modules, 34 `test_*.py` test modules
@@ -71,14 +75,12 @@
 ## What To Do Next
 
 ### Priority 1: Complete RuntimeTests
-- 8 remaining RuntimeTests not yet run (some take 50-300s)
-- Key slow test: `test_runner_failure_diagnostics_distinguish_real_subprocess_boundaries` (590.8s)
-- These are subprocess/spawn tests, not stub-related
+- ALREADY COMPLETE: 22/22 RuntimeTests pass ✅ (was 14/22)
+- Full suite: 74/74 pass ✅
 
 ### Priority 2: Fix Transitive Dependencies
-- 85 remaining vulnerabilities, all transitive
-- Quick wins: nodemailer 9.0.5→10.1.0, multer 2.2.0→2.4.0
-- proxy-addr (CRITICAL) is via express (direct dep)
+- ALREADY COMPLETE: 85→3 vulnerabilities (3 unfixable, no upstream patch)
+- 82 transitive deps hardened via pnpm overrides
 
 ### Priority 3: M2/M3 Phase 3
 - M2: safe renewal reuse

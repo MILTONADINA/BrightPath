@@ -479,12 +479,11 @@ class LabApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LabInventoryControllerCompleteMaintenance201Response,
-                  ),
-                )
-                as LabInventoryControllerCompleteMaintenance201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LabInventoryControllerCompleteMaintenance201Response,
+              ),
+            ) as LabInventoryControllerCompleteMaintenance201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -644,12 +643,11 @@ class LabApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LabInventoryControllerCreateMaintenance201Response,
-                  ),
-                )
-                as LabInventoryControllerCreateMaintenance201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LabInventoryControllerCreateMaintenance201Response,
+              ),
+            ) as LabInventoryControllerCreateMaintenance201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -823,12 +821,11 @@ class LabApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LabInventoryControllerFindAllMaintenance200Response,
-                  ),
-                )
-                as LabInventoryControllerFindAllMaintenance200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LabInventoryControllerFindAllMaintenance200Response,
+              ),
+            ) as LabInventoryControllerFindAllMaintenance200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

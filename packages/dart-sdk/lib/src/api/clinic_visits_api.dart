@@ -183,10 +183,9 @@ class ClinicVisitsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(ClinicVisitPageResponseDto),
-                )
-                as ClinicVisitPageResponseDto;
+              rawResponse,
+              specifiedType: const FullType(ClinicVisitPageResponseDto),
+            ) as ClinicVisitPageResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -286,10 +285,9 @@ class ClinicVisitsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(ClinicVisitPageResponseDto),
-                )
-                as ClinicVisitPageResponseDto;
+              rawResponse,
+              specifiedType: const FullType(ClinicVisitPageResponseDto),
+            ) as ClinicVisitPageResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

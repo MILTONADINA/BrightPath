@@ -98,23 +98,19 @@ class _$BulkImportOrganizationsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'organizations':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(BulkImportOrganizationDto),
-                    ]),
-                  )
-                  as BuiltList<BulkImportOrganizationDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(BulkImportOrganizationDto),
+            ]),
+          ) as BuiltList<BulkImportOrganizationDto>;
           result.organizations.replace(valueDes);
           break;
         case r'hasMore':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.hasMore = valueDes;
           break;
         default:

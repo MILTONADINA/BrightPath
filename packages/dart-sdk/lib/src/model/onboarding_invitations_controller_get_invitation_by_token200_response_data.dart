@@ -102,9 +102,10 @@ class _$OnboardingInvitationsControllerGetInvitationByToken200ResponseDataSerial
       FullType(InvitationLookupErrorResponseDto),
     ]);
     oneOfDataSrc = serialized;
-    result.oneOf =
-        serializers.deserialize(oneOfDataSrc, specifiedType: targetType)
-            as OneOf;
+    result.oneOf = serializers.deserialize(
+      oneOfDataSrc,
+      specifiedType: targetType,
+    ) as OneOf;
     return result.build();
   }
 }

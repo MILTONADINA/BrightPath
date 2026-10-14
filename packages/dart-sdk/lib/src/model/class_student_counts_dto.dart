@@ -83,14 +83,10 @@ class _$ClassStudentCountsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'classIds':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.classIds.replace(valueDes);
           break;
         default:

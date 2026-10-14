@@ -124,38 +124,33 @@ class _$UpdateChildConsentPolicyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'enabled':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.enabled = valueDes;
           break;
         case r'minor_age_threshold':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.minorAgeThreshold = valueDes;
           break;
         case r'consent_basis':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UpdateChildConsentPolicyDtoConsentBasisEnum,
-                    ),
-                  )
-                  as UpdateChildConsentPolicyDtoConsentBasisEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UpdateChildConsentPolicyDtoConsentBasisEnum,
+            ),
+          ) as UpdateChildConsentPolicyDtoConsentBasisEnum;
           result.consentBasis = valueDes;
           break;
         case r'require_guardian_for_minor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.requireGuardianForMinor = valueDes;
           break;
         default:

@@ -78,12 +78,10 @@ class _$UpdateConsentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'granted':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.granted = valueDes;
           break;
         default:

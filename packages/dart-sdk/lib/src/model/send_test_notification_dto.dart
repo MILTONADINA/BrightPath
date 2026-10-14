@@ -106,32 +106,24 @@ class _$SendTestNotificationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'channel':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SendTestNotificationDtoChannelEnum,
-                    ),
-                  )
-                  as SendTestNotificationDtoChannelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SendTestNotificationDtoChannelEnum),
+          ) as SendTestNotificationDtoChannelEnum;
           result.channel = valueDes;
           break;
         case r'subject':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.subject = valueDes;
           break;
         case r'body':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.body = valueDes;
           break;
         default:

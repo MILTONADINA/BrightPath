@@ -96,21 +96,17 @@ class _$PlatformPlanPricingResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'monthly':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.monthly = valueDes;
           break;
         case r'annual':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.annual = valueDes;
           break;
         default:

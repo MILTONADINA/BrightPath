@@ -176,79 +176,77 @@ class _$OwnerAggregatedReportResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'total_schools':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.totalSchools = valueDes;
           break;
         case r'total_students':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.totalStudents = valueDes;
           break;
         case r'total_staff':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.totalStaff = valueDes;
           break;
         case r'total_revenue':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.totalRevenue = valueDes;
           break;
         case r'currency':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.currency = valueDes;
           break;
         case r'avg_collection_rate':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.avgCollectionRate = valueDes;
           break;
         case r'avg_attendance_rate':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.avgAttendanceRate = valueDes;
           break;
         case r'avg_gpa':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.avgGpa = valueDes;
           break;
         case r'enrollment_trend':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(OwnerEnrollmentTrendResponseDto),
-                    ]),
-                  )
-                  as BuiltList<OwnerEnrollmentTrendResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(OwnerEnrollmentTrendResponseDto),
+            ]),
+          ) as BuiltList<OwnerEnrollmentTrendResponseDto>;
           result.enrollmentTrend.replace(valueDes);
           break;
         case r'revenue_trend':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(OwnerRevenueTrendResponseDto),
-                    ]),
-                  )
-                  as BuiltList<OwnerRevenueTrendResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(OwnerRevenueTrendResponseDto),
+            ]),
+          ) as BuiltList<OwnerRevenueTrendResponseDto>;
           result.revenueTrend.replace(valueDes);
           break;
         default:

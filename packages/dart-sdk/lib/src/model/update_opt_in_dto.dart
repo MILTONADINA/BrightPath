@@ -90,23 +90,17 @@ class _$UpdateOptInDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'channelType':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UpdateOptInDtoChannelTypeEnum,
-                    ),
-                  )
-                  as UpdateOptInDtoChannelTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UpdateOptInDtoChannelTypeEnum),
+          ) as UpdateOptInDtoChannelTypeEnum;
           result.channelType = valueDes;
           break;
         case r'optedIn':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.optedIn = valueDes;
           break;
         default:

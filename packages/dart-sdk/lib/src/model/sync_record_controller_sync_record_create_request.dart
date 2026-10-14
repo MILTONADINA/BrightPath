@@ -123,9 +123,10 @@ class _$SyncRecordControllerSyncRecordCreateRequestSerializer
       FullType(SyncPushSecurityRoundDto),
     ]);
     oneOfDataSrc = serialized;
-    result.oneOf =
-        serializers.deserialize(oneOfDataSrc, specifiedType: targetType)
-            as OneOf;
+    result.oneOf = serializers.deserialize(
+      oneOfDataSrc,
+      specifiedType: targetType,
+    ) as OneOf;
     return result.build();
   }
 }

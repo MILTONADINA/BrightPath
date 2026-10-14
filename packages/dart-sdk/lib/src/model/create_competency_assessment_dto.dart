@@ -173,76 +173,63 @@ class _$CreateCompetencyAssessmentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'student_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.studentId = valueDes;
           break;
         case r'unit_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.unitId = valueDes;
           break;
         case r'enrollment_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.enrollmentId = valueDes;
           break;
         case r'theory_result':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateCompetencyAssessmentDtoTheoryResultEnum,
-                    ),
-                  )
-                  as CreateCompetencyAssessmentDtoTheoryResultEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CreateCompetencyAssessmentDtoTheoryResultEnum,
+            ),
+          ) as CreateCompetencyAssessmentDtoTheoryResultEnum;
           result.theoryResult = valueDes;
           break;
         case r'practical_result':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateCompetencyAssessmentDtoPracticalResultEnum,
-                    ),
-                  )
-                  as CreateCompetencyAssessmentDtoPracticalResultEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CreateCompetencyAssessmentDtoPracticalResultEnum,
+            ),
+          ) as CreateCompetencyAssessmentDtoPracticalResultEnum;
           result.practicalResult = valueDes;
           break;
         case r'assessment_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.assessmentDate = valueDes;
           break;
         case r'feedback':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.feedback = valueDes;
           break;
         case r'attempt_number':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.attemptNumber = valueDes;
           break;
         default:

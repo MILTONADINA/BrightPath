@@ -109,41 +109,31 @@ class _$BorrowBookDtoSerializer implements PrimitiveSerializer<BorrowBookDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'bookId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.bookId = valueDes;
           break;
         case r'borrowerId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.borrowerId = valueDes;
           break;
         case r'borrowerType':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      BorrowBookDtoBorrowerTypeEnum,
-                    ),
-                  )
-                  as BorrowBookDtoBorrowerTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BorrowBookDtoBorrowerTypeEnum),
+          ) as BorrowBookDtoBorrowerTypeEnum;
           result.borrowerType = valueDes;
           break;
         case r'dueDate':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.dueDate = valueDes;
           break;
         default:

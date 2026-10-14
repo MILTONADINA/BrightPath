@@ -84,14 +84,12 @@ class _$SetupGradingSystemsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'grading_systems':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(GradingSystemDto),
-                    ]),
-                  )
-                  as BuiltList<GradingSystemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(GradingSystemDto),
+            ]),
+          ) as BuiltList<GradingSystemDto>;
           result.gradingSystems.replace(valueDes);
           break;
         default:

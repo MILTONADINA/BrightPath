@@ -81,14 +81,12 @@ class _$SaveGradesDtoSerializer implements PrimitiveSerializer<SaveGradesDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'grades':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TeacherGradeEntryDto),
-                    ]),
-                  )
-                  as BuiltList<TeacherGradeEntryDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TeacherGradeEntryDto),
+            ]),
+          ) as BuiltList<TeacherGradeEntryDto>;
           result.grades.replace(valueDes);
           break;
         default:

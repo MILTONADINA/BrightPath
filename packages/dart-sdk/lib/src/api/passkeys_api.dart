@@ -95,12 +95,11 @@ class PasskeysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PasskeyControllerAuthenticationOptions200Response,
-                  ),
-                )
-                as PasskeyControllerAuthenticationOptions200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PasskeyControllerAuthenticationOptions200Response,
+              ),
+            ) as PasskeyControllerAuthenticationOptions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -194,12 +193,11 @@ class PasskeysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PasskeyControllerRegistrationOptions200Response,
-                  ),
-                )
-                as PasskeyControllerRegistrationOptions200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PasskeyControllerRegistrationOptions200Response,
+              ),
+            ) as PasskeyControllerRegistrationOptions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -293,12 +291,11 @@ class PasskeysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PasskeyControllerVerifyAuthentication200Response,
-                  ),
-                )
-                as PasskeyControllerVerifyAuthentication200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PasskeyControllerVerifyAuthentication200Response,
+              ),
+            ) as PasskeyControllerVerifyAuthentication200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -392,10 +389,9 @@ class PasskeysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(PasskeyRegistrationResultDto),
-                )
-                as PasskeyRegistrationResultDto;
+              rawResponse,
+              specifiedType: const FullType(PasskeyRegistrationResultDto),
+            ) as PasskeyRegistrationResultDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

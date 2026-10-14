@@ -97,23 +97,17 @@ class _$ReviewTransferRequestDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'action':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ReviewTransferRequestDtoActionEnum,
-                    ),
-                  )
-                  as ReviewTransferRequestDtoActionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ReviewTransferRequestDtoActionEnum),
+          ) as ReviewTransferRequestDtoActionEnum;
           result.action = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reason = valueDes;
           break;
         default:

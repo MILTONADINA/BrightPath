@@ -94,23 +94,17 @@ class _$CreateEventReminderDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'remindAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.remindAt = valueDes;
           break;
         case r'channel':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateEventReminderDtoChannelEnum,
-                    ),
-                  )
-                  as CreateEventReminderDtoChannelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateEventReminderDtoChannelEnum),
+          ) as CreateEventReminderDtoChannelEnum;
           result.channel = valueDes;
           break;
         default:

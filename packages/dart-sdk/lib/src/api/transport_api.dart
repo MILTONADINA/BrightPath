@@ -930,12 +930,11 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TransportFuelControllerCreate201Response,
-                  ),
-                )
-                as TransportFuelControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TransportFuelControllerCreate201Response,
+              ),
+            ) as TransportFuelControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1020,12 +1019,11 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TransportFuelControllerList200Response,
-                  ),
-                )
-                as TransportFuelControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TransportFuelControllerList200Response,
+              ),
+            ) as TransportFuelControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1839,12 +1837,11 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TransportStudentAssignmentsControllerGetStats200Response,
-                  ),
-                )
-                as TransportStudentAssignmentsControllerGetStats200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TransportStudentAssignmentsControllerGetStats200Response,
+              ),
+            ) as TransportStudentAssignmentsControllerGetStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

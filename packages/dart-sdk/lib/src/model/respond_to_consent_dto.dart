@@ -83,14 +83,10 @@ class _$RespondToConsentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'response':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RespondToConsentDtoResponseEnum,
-                    ),
-                  )
-                  as RespondToConsentDtoResponseEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RespondToConsentDtoResponseEnum),
+          ) as RespondToConsentDtoResponseEnum;
           result.response = valueDes;
           break;
         default:

@@ -111,36 +111,30 @@ class _$StudentFinancialSummaryResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'invoices':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(StudentStatementInvoiceResponseDto),
-                    ]),
-                  )
-                  as BuiltList<StudentStatementInvoiceResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(StudentStatementInvoiceResponseDto),
+            ]),
+          ) as BuiltList<StudentStatementInvoiceResponseDto>;
           result.invoices.replace(valueDes);
           break;
         case r'payments':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(StudentStatementPaymentResponseDto),
-                    ]),
-                  )
-                  as BuiltList<StudentStatementPaymentResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(StudentStatementPaymentResponseDto),
+            ]),
+          ) as BuiltList<StudentStatementPaymentResponseDto>;
           result.payments.replace(valueDes);
           break;
         case r'summary':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      StudentFinancialSummaryTotalsResponseDto,
-                    ),
-                  )
-                  as StudentFinancialSummaryTotalsResponseDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              StudentFinancialSummaryTotalsResponseDto,
+            ),
+          ) as StudentFinancialSummaryTotalsResponseDto;
           result.summary.replace(valueDes);
           break;
         default:

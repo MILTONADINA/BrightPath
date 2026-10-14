@@ -96,23 +96,19 @@ class _$InvoiceListPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(InvoiceListPageItemDto),
-                    ]),
-                  )
-                  as BuiltList<InvoiceListPageItemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(InvoiceListPageItemDto),
+            ]),
+          ) as BuiltList<InvoiceListPageItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(FinanceGenerationPageMetaDto),
-                  )
-                  as FinanceGenerationPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FinanceGenerationPageMetaDto),
+          ) as FinanceGenerationPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

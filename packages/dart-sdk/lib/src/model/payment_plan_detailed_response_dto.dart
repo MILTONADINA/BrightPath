@@ -136,63 +136,49 @@ class _$PaymentPlanDetailedResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'total_amount':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.totalAmount = valueDes;
           break;
         case r'currency':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.currency = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PaymentPlanDetailedResponseDtoStatusEnum,
-                    ),
-                  )
-                  as PaymentPlanDetailedResponseDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PaymentPlanDetailedResponseDtoStatusEnum,
+            ),
+          ) as PaymentPlanDetailedResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'student':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PaymentPlanStudentResponseDto,
-                    ),
-                  )
-                  as PaymentPlanStudentResponseDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PaymentPlanStudentResponseDto),
+          ) as PaymentPlanStudentResponseDto;
           result.student.replace(valueDes);
           break;
         case r'installments':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PaymentPlanInstallmentResponseDto),
-                    ]),
-                  )
-                  as BuiltList<PaymentPlanInstallmentResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PaymentPlanInstallmentResponseDto),
+            ]),
+          ) as BuiltList<PaymentPlanInstallmentResponseDto>;
           result.installments.replace(valueDes);
           break;
         default:

@@ -90,23 +90,17 @@ class _$AddSessionNoteDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'note_type':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AddSessionNoteDtoNoteTypeEnum,
-                    ),
-                  )
-                  as AddSessionNoteDtoNoteTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AddSessionNoteDtoNoteTypeEnum),
+          ) as AddSessionNoteDtoNoteTypeEnum;
           result.noteType = valueDes;
           break;
         case r'content':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.content = valueDes;
           break;
         default:

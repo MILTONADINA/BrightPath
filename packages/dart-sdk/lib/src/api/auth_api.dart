@@ -192,12 +192,11 @@ class AuthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AuthControllerGetCurrentUserRoles200Response,
-                  ),
-                )
-                as AuthControllerGetCurrentUserRoles200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AuthControllerGetCurrentUserRoles200Response,
+              ),
+            ) as AuthControllerGetCurrentUserRoles200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

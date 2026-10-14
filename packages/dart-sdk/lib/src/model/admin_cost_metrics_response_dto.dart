@@ -130,57 +130,45 @@ class _$AdminCostMetricsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'apiRequests':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AdminUsageMetricDto),
-                  )
-                  as AdminUsageMetricDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AdminUsageMetricDto),
+          ) as AdminUsageMetricDto;
           result.apiRequests.replace(valueDes);
           break;
         case r'databaseSize':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AdminUsageMetricDto),
-                  )
-                  as AdminUsageMetricDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AdminUsageMetricDto),
+          ) as AdminUsageMetricDto;
           result.databaseSize.replace(valueDes);
           break;
         case r'storage':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AdminUsageMetricDto),
-                  )
-                  as AdminUsageMetricDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AdminUsageMetricDto),
+          ) as AdminUsageMetricDto;
           result.storage.replace(valueDes);
           break;
         case r'realtimeConnections':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AdminUsageMetricDto),
-                  )
-                  as AdminUsageMetricDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AdminUsageMetricDto),
+          ) as AdminUsageMetricDto;
           result.realtimeConnections.replace(valueDes);
           break;
         case r'estimatedMonthlyCost':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.estimatedMonthlyCost = valueDes;
           break;
         case r'costBreakdown':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AdminCostBreakdownDto),
-                  )
-                  as AdminCostBreakdownDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AdminCostBreakdownDto),
+          ) as AdminCostBreakdownDto;
           result.costBreakdown.replace(valueDes);
           break;
         default:

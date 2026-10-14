@@ -122,49 +122,42 @@ class _$AnalyticsInsightResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'category':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AnalyticsInsightResponseDtoCategoryEnum,
-                    ),
-                  )
-                  as AnalyticsInsightResponseDtoCategoryEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AnalyticsInsightResponseDtoCategoryEnum,
+            ),
+          ) as AnalyticsInsightResponseDtoCategoryEnum;
           result.category = valueDes;
           break;
         case r'severity':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AnalyticsInsightResponseDtoSeverityEnum,
-                    ),
-                  )
-                  as AnalyticsInsightResponseDtoSeverityEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AnalyticsInsightResponseDtoSeverityEnum,
+            ),
+          ) as AnalyticsInsightResponseDtoSeverityEnum;
           result.severity = valueDes;
           break;
         case r'title':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.title = valueDes;
           break;
         case r'description':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.description = valueDes;
           break;
         case r'affectedCount':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.affectedCount = valueDes;
           break;
         default:

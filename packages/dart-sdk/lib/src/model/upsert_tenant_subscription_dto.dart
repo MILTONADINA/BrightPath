@@ -97,23 +97,19 @@ class _$UpsertTenantSubscriptionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'plan_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.planId = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UpsertTenantSubscriptionDtoStatusEnum,
-                    ),
-                  )
-                  as UpsertTenantSubscriptionDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UpsertTenantSubscriptionDtoStatusEnum,
+            ),
+          ) as UpsertTenantSubscriptionDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

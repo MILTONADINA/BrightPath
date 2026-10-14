@@ -115,36 +115,30 @@ class _$PlatformSubscriptionInvoicesPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PlatformSubscriptionInvoiceRowResponseDto),
-                    ]),
-                  )
-                  as BuiltList<PlatformSubscriptionInvoiceRowResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PlatformSubscriptionInvoiceRowResponseDto),
+            ]),
+          ) as BuiltList<PlatformSubscriptionInvoiceRowResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PlatformSubscriptionInvoicePageMetaResponseDto,
-                    ),
-                  )
-                  as PlatformSubscriptionInvoicePageMetaResponseDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PlatformSubscriptionInvoicePageMetaResponseDto,
+            ),
+          ) as PlatformSubscriptionInvoicePageMetaResponseDto;
           result.meta.replace(valueDes);
           break;
         case r'totals':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PlatformSubscriptionInvoiceTotalsResponseDto,
-                    ),
-                  )
-                  as PlatformSubscriptionInvoiceTotalsResponseDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PlatformSubscriptionInvoiceTotalsResponseDto,
+            ),
+          ) as PlatformSubscriptionInvoiceTotalsResponseDto;
           result.totals.replace(valueDes);
           break;
         default:

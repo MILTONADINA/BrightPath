@@ -80,12 +80,10 @@ class _$RecordDownloadDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'device_info':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(JsonObject),
-                  )
-                  as JsonObject;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(JsonObject),
+          ) as JsonObject;
           result.deviceInfo = valueDes;
           break;
         default:

@@ -112,41 +112,31 @@ class _$CreateRefundDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'payment_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.paymentId = valueDes;
           break;
         case r'amount':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.amount = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reason = valueDes;
           break;
         case r'refund_method':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateRefundDtoRefundMethodEnum,
-                    ),
-                  )
-                  as CreateRefundDtoRefundMethodEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateRefundDtoRefundMethodEnum),
+          ) as CreateRefundDtoRefundMethodEnum;
           result.refundMethod = valueDes;
           break;
         default:

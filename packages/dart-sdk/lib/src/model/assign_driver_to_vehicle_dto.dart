@@ -83,12 +83,10 @@ class _$AssignDriverToVehicleDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'vehicleId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.vehicleId = valueDes;
           break;
         default:

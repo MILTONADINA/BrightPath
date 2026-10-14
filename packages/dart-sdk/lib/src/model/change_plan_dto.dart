@@ -91,23 +91,17 @@ class _$ChangePlanDtoSerializer implements PrimitiveSerializer<ChangePlanDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'planId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.planId = valueDes;
           break;
         case r'billingCycle':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ChangePlanDtoBillingCycleEnum,
-                    ),
-                  )
-                  as ChangePlanDtoBillingCycleEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ChangePlanDtoBillingCycleEnum),
+          ) as ChangePlanDtoBillingCycleEnum;
           result.billingCycle = valueDes;
           break;
         default:

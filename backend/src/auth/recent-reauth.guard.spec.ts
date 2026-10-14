@@ -67,15 +67,12 @@ describe('RecentReauthGuard', () => {
         method: 'password',
       },
     ],
-  ])(
-    'rejects %s',
-    async (_label, proof) => {
-      findFirst.mockResolvedValue(proof);
-      await expect(guard.canActivate(context(actor))).rejects.toEqual(
-        new UnauthorizedException('Recent re-authentication required'),
-      );
-    },
-  );
+  ])('rejects %s', async (_label, proof) => {
+    findFirst.mockResolvedValue(proof);
+    await expect(guard.canActivate(context(actor))).rejects.toEqual(
+      new UnauthorizedException('Recent re-authentication required'),
+    );
+  });
 
   it('accepts a recent proof and queries the exact session', async () => {
     findFirst.mockResolvedValue({

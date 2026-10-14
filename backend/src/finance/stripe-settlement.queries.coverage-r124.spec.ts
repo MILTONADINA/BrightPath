@@ -18,7 +18,6 @@ import {
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 import { FinanceRelationIntegrityException } from './finance-relation-integrity-preflight.helper';
 
-
 jest.mock('./finance-exact-relation-guard.helper', () => ({
   lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
 }));

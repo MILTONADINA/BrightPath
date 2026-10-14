@@ -22,7 +22,6 @@ jest.mock('./finance-exact-relation-guard.helper', () => ({
 
 const relationGuard = jest.mocked(lockAndAssertPaymentRelations);
 
-
 const TENANT = '22222222-2222-4222-8222-222222222222';
 const INVOICE = '11111111-1111-4111-8111-111111111111';
 const PAYMENT = '33333333-3333-4333-8333-333333333333';

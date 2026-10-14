@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart' as _date_symbol;
+import 'package:intl/date_symbol_data_local.dart' as date_symbol;
 import 'package:intl/intl.dart' as intl;
 import 'package:brightpath/l10n/app_localizations.dart';
 import 'package:brightpath/features/attendance/screens/attendance_header.dart';
@@ -10,7 +10,7 @@ import 'package:brightpath/features/attendance/screens/attendance_summary_chip.d
 // Ensure intl locale data is loaded before any test runs.
 void _initIntlLocales() {
   // Load date symbol data for the locales used by tests.
-  _date_symbol.initializeDateFormatting();
+  date_symbol.initializeDateFormatting();
   intl.Intl.defaultLocale = 'en_US';
 }
 

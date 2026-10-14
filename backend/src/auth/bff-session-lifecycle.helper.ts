@@ -17,6 +17,12 @@ export interface BffLifetimePolicy {
 }
 const denied = () => new UnauthorizedException('Authentication failed');
 
+/** Marker added to provider-originated UnauthorizedExceptions so callers
+ *  can distinguish provider credential failures (which must pass through)
+ *  from store / authenticator failures (which must be wrapped as
+ *  "Authentication failed" for operational privacy). */
+const PROVIDER_ERROR = Symbol('provider-error');
+
 /** Private orchestration; callers must apply the separate HTTP ceremony policy. */
 export class BffSessionLifecycle {
   readonly #policy: Readonly<BffLifetimePolicy>;
@@ -88,8 +94,16 @@ export class BffSessionLifecycle {
       // INV-SEC-020: canonical account diagnostics are private, not a public
       // primary-login result. Disabled/unknown/mismatched accounts look alike.
       // Provider UnauthorizedExceptions (e.g. wrong password) must pass through
-      // so the original message is not swallowed by denied().
-      if (error instanceof UnauthorizedException) throw error;
+      // so the original message is not swallowed by denied().  Store and
+      // authenticator failures are wrapped as "Authentication failed".
+      if (
+        error instanceof UnauthorizedException &&
+        (error as any)[PROVIDER_ERROR]
+      ) {
+        // justified: tag check on dynamic property
+        throw error;
+      }
+      if (error instanceof UnauthorizedException) throw denied();
       throw new ServiceUnavailableException('Authentication is unavailable');
     }
   }
@@ -101,7 +115,15 @@ export class BffSessionLifecycle {
       userId,
       new Date(this.now() + this.#policy.loginAttemptMs),
     );
-    const credentials = await this.provider.password(email, password);
+    let credentials: Awaited<ReturnType<typeof this.provider.password>>;
+    try {
+      credentials = await this.provider.password(email, password);
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        (error as any)[PROVIDER_ERROR] = true; // justified: tag provider error
+      }
+      throw error;
+    }
     const principal = await this.strategy.validateProviderAccessToken(
       credentials.accessToken,
     );

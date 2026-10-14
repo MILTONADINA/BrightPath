@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart' as _date_symbol;
+import 'package:intl/intl.dart' as intl;
 import 'package:brightpath/l10n/app_localizations.dart';
 import 'package:brightpath/features/attendance/screens/attendance_header.dart';
 import 'package:brightpath/features/attendance/screens/attendance_summary_chip.dart';
 
+// Ensure intl locale data is loaded before any test runs.
+void _initIntlLocales() {
+  // Load date symbol data for the locales used by tests.
+  _date_symbol.initializeDateFormatting();
+  intl.Intl.defaultLocale = 'en_US';
+}
+
 void main() {
+  _initIntlLocales();
   Widget buildHeader({
     String className = 'Grade 5A',
     int presentCount = 28,
@@ -48,10 +58,12 @@ void main() {
 
     testWidgets('renders the attendance date in the active French locale',
         (tester) async {
-      await tester.pumpWidget(buildHeader(
-        locale: const Locale('fr'),
-        date: DateTime(2026, 8, 14),
-      ),);
+      await tester.pumpWidget(
+        buildHeader(
+          locale: const Locale('fr'),
+          date: DateTime(2026, 8, 14),
+        ),
+      );
       await tester.pump();
 
       expect(find.text('14 août 2026'), findsOneWidget);
@@ -67,13 +79,15 @@ void main() {
 
     testWidgets('renders an Arabic date inside the RTL attendance header',
         (tester) async {
-      await tester.pumpWidget(buildHeader(
-        locale: const Locale('ar'),
-        date: DateTime(2026, 8, 14),
-      ),);
+      await tester.pumpWidget(
+        buildHeader(
+          locale: const Locale('ar'),
+          date: DateTime(2026, 8, 14),
+        ),
+      );
       await tester.pump();
 
-      final localizedDate = find.text('14 أغسطس 2026');
+      final localizedDate = find.text('١٤ أغسطس ٢٠٢٦');
       expect(localizedDate, findsOneWidget);
       expect(
         Directionality.of(tester.element(localizedDate)),

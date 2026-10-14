@@ -60,7 +60,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
     },
   });
 
-  const onSubmit = async (values) => {
+  const onSubmit = async (values: z.infer<typeof bookSchema>) => {
     if (!profile?.school_id) {
       prodConsole.error("No school ID found");
       return;

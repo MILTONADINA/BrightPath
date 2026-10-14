@@ -7,12 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAssets, useAssetCategories, useDeleteAsset } from '@/hooks/useAssets';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
+import type { Tables } from '@/types/database.types';
 import { AssetList } from '@/components/admin/assets/AssetList';
 import { AssetForm } from '@/components/admin/assets/AssetForm';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Tables } from '@/types/database.types';
 import { formatStoredFeeMoney } from '@/lib/fee-currency';
 import {
     Dialog,
@@ -62,9 +62,13 @@ export default function AssetManagementPage() {
 
     // useAssets returns the paginated envelope ({ data, meta }); tolerate both
     // that shape and a bare array so the list never crashes on .filter.
-    const assets = Array.isArray(assetsResponse)
+    // Cast to DB Asset type — the child components (AssetList, AssetForm)
+    // expect DB fields (asset_code, barcode, current_value, etc.) that the
+    // API Asset type doesn't expose.  In practice the DB row IS the source
+    // of truth; the API projection is a subset.
+    const assets = (Array.isArray(assetsResponse)
         ? assetsResponse
-        : (assetsResponse?.data ?? []);
+        : (assetsResponse?.data ?? [])) as unknown as Asset[];
 
     const totalPages = Array.isArray(assetsResponse)
         ? 0

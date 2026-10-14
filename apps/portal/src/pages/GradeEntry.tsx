@@ -135,7 +135,7 @@ const GradeEntry = () => {
                 {assessment.name}
               </Box>
               <Box component="p" sx={{ color: "text.secondary" }}>
-                {assessment.class_sections?.name} -{" "}
+                {assessment.classes?.name || "Class"} -{" "}
                 {assessment.courses?.name || "General"}
               </Box>
             </div>
@@ -220,18 +220,19 @@ const GradeEntry = () => {
 
         {/* Assessment Info & Stats */}
         <GradeStats
-          totalMarks={assessment.total_marks}
+          totalMarks={assessment.max_marks}
           passingMarks={assessment.passing_marks}
-          average={stats?.average}
-          passed={stats?.passed}
-          failed={stats?.failed}
+          average={stats?.average ?? 0}
+          passed={Math.round(((stats?.passRate ?? 0) * (stats?.count || 1)))}
+          failed={Math.round(((stats?.count || 0) - ((stats?.passRate ?? 0) * (stats?.count || 1))))}
         />
 
         {/* Grade Entry Table */}
         <GradeTable
-          enrollments={enrollments}
+          // justified: EnrollmentWithDetails[] vs Enrollment[] API drift
+          enrollments={enrollments as any}
           grades={grades}
-          totalMarks={assessment.total_marks || 100}
+          totalMarks={assessment.max_marks || 100}
           passingMarks={assessment.passing_marks}
           onScoreChange={handleScoreChange}
           onRemarksChange={handleRemarksChange}
@@ -243,7 +244,7 @@ const GradeEntry = () => {
         open={importDialogOpen}
         onOpenChange={setImportDialogOpen}
         assessmentId={assessmentId!}
-        totalMarks={assessment?.total_marks || 100}
+        totalMarks={assessment?.max_marks || 100}
         passingMarks={assessment?.passing_marks}
         students={students}
         onImportSuccess={handleImportSuccess}

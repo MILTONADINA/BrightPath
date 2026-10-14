@@ -105,6 +105,7 @@ export interface Assessment {
   due_date?: string | null;
   date?: string | null;
   status: AssessmentStatus;
+  workflow_status?: string | null;
   subject_id?: string;
   class_section_id?: string;
   class_id?: string;

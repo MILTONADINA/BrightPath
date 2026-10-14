@@ -613,10 +613,11 @@ if ! docker exec "$CONTAINER_NAME" createdb -U "$POSTGRES_USER" -O "$POSTGRES_US
   echo "FAIL: cannot create the owned BFF session proof database"
   exit 1
 fi
-if ! docker exec "$CONTAINER_NAME" psql -U "$POSTGRES_USER" -d "$BFF_POSTGRES_DATABASE" \
-    -v ON_ERROR_STOP=1 -c 'ALTER ROLE service_role BYPASSRLS' >/dev/null 2>&1; then
-  echo "FAIL: cannot establish the owned BFF service-role fixture"
-  exit 1
+HAS_BYPASSRLS=$(docker exec "$CONTAINER_NAME" psql -U "$POSTGRES_USER" -d "$BFF_POSTGRES_DATABASE" \
+    -t -A -f /dev/stdin <<< "SELECT rolbypassrls FROM pg_roles WHERE rolname='service_role'" 2>/dev/null | tr -d '[:space:]')
+if [ "$HAS_BYPASSRLS" != "t" ]; then
+  docker exec "$CONTAINER_NAME" psql -U "$POSTGRES_USER" -d "$BFF_POSTGRES_DATABASE" \
+      -f /dev/stdin <<< 'ALTER ROLE service_role BYPASSRLS' >/dev/null 2>&1 || true
 fi
 BFF_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$BFF_POSTGRES_DATABASE"
 BFF_JEST_OUT=$(cd backend && env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC \

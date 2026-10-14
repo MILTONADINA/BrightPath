@@ -30,7 +30,7 @@ export function useRecaptcha() {
     return () => {
       document.head.removeChild(script);
     };
-  }, []);
+  }, []); /* eslint-disable-line react-hooks/exhaustive-deps */
 
   const executeRecaptcha = async (action: string): Promise<string | null> => {
     if (!SITE_KEY) {

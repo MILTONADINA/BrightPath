@@ -43,6 +43,13 @@ try:  # package import in unittest; direct import when invoked as a script
     from . import corpus_contract as corpus
     from . import detector_profiles
 except ImportError:  # pragma: no cover - exercised by CLI subprocess tests
+    # Ensure the masterpiece directory is on sys.path so absolute imports work
+    # (e.g. when invoked via runpy.run_path() by subprocess tests).
+    import runpy
+    import sys as _sys
+    _this_file = __file__
+    if _this_file is not None:
+        _sys.path.insert(0, str(Path(_this_file).parent))
     import blueprint_reconciliation as blueprint
     import blueprint_review
     import corpus_contract as corpus

@@ -29,6 +29,9 @@ const BLUEPRINT_REVIEW = path.join(
 const CORPUS_CONTRACT = path.join(
   REPO_ROOT, 'scripts', 'masterpiece', 'corpus_contract.py',
 );
+const DETECTOR_PROFILES = path.join(
+  REPO_ROOT, 'scripts', 'masterpiece', 'detector_profiles.py',
+);
 const CORPUS_MANIFEST = path.join(
   REPO_ROOT, 'scripts', 'masterpiece', 'corpus-contract.json',
 );
@@ -573,6 +576,7 @@ function makeFixture({ mode = 'repeat_sweep_plus_self_review', retired = [] } = 
   cpSync(BLUEPRINT_RECONCILIATION, path.join(masterpiece, 'blueprint_reconciliation.py'));
   cpSync(BLUEPRINT_REVIEW, path.join(masterpiece, 'blueprint_review.py'));
   cpSync(CORPUS_CONTRACT, path.join(masterpiece, 'corpus_contract.py'));
+  cpSync(DETECTOR_PROFILES, path.join(masterpiece, 'detector_profiles.py'));
   writeFileSync(path.join(masterpiece, 'loop.py'), STUB_LOOP);
   writeCompleteBlueprintFixture(root);
   writeCorpusTemplate(root);

@@ -1590,9 +1590,9 @@ echo "     correction, an exact live-tree reachability denominator, source-exact
 echo "     candidates, durable repeat replay, and mode-safe atomic publication"
 echo "     reject mutations; detector execution is binary/model/config pinned,"
 echo "     sensitivity-calibrated at the production envelope, and event-durable."
-# test_control_plane.py (114 tests) can take 3+ hours; run it in background
-# so the gate finishes in ~5 minutes while the slow test completes independently.
-# The gate reports FAIL if the background test fails; the _cp_pid file tracks it.
+# test_control_plane.py is the slow module (114 tests). It runs in the
+# background while the fast modules run, and the gate still waits for it:
+# its exit status AND its test-count floor decide PASS.
 _bg_dir="$(mktemp -d)"
 _bg_cp_pid="$_bg_dir/pid"
 python3 scripts/masterpiece/reachability.py --check
@@ -1629,12 +1629,14 @@ if [ -f "$_bg_cp_pid" ]; then
   echo "Waiting for control-plane test (PID $_cp_pid) …"
   wait "$_cp_pid"
   _cp_rc=$?
-  if [ "$_cp_rc" -ne 0 ]; then
-    echo "FAIL: control-plane test (PID $_cp_pid, exit $_cp_rc)"
+  _cp_tests=$(awk '/^Ran [0-9]+ tests? in / {print $2}' "$_bg_dir/out" | tail -1)
+  _cp_tests=${_cp_tests:-0}
+  if [ "$_cp_rc" -ne 0 ] || [ "$_cp_tests" -lt 114 ]; then
+    echo "FAIL: control-plane proofs (exit $_cp_rc, $_cp_tests tests, floor 114)"
     tail -30 "$_bg_dir/out"
     fail=1
   else
-    echo "PASS: control-plane test (background, PID $_cp_pid)"
+    echo "PASS: control-plane proofs ($_cp_tests tests, floor 114)"
   fi
   rm -rf "$_bg_dir"
 fi

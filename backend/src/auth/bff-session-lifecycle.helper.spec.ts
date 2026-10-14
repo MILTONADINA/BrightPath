@@ -192,6 +192,15 @@ describe('BFF private password/refresh/logout orchestration', () => {
     expect(store.create).not.toHaveBeenCalled();
   });
 
+  it('collapses a provider credential diagnostic to the single denied result (INV-SEC-020)', async () => {
+    provider.password.mockRejectedValue(
+      new UnauthorizedException('Email not confirmed'),
+    );
+    const failure = lifecycle.passwordLogin('user@example.test', 'password');
+    await expect(failure).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(failure).rejects.toThrow(/^Authentication failed$/);
+  });
+
   it('does not recapture a fresh epoch when creation is fenced', async () => {
     store.create.mockRejectedValue(new UnauthorizedException('fenced'));
     await expect(

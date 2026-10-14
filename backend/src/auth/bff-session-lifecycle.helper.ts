@@ -17,11 +17,6 @@ export interface BffLifetimePolicy {
 }
 const denied = () => new UnauthorizedException('Authentication failed');
 
-/** WeakMap tagging provider-originated UnauthorizedExceptions so callers
- *  can distinguish provider credential failures (pass through)
- *  from store / authenticator failures (wrap as "Authentication failed"). */
-const PROVIDER_TAG = new WeakMap<UnauthorizedException, true>();
-
 /** Private orchestration; callers must apply the separate HTTP ceremony policy. */
 export class BffSessionLifecycle {
   readonly #policy: Readonly<BffLifetimePolicy>;
@@ -92,12 +87,6 @@ export class BffSessionLifecycle {
     } catch (error) {
       // INV-SEC-020: canonical account diagnostics are private, not a public
       // primary-login result. Disabled/unknown/mismatched accounts look alike.
-      // Provider UnauthorizedExceptions (e.g. wrong password) must pass through
-      // so the original message is not swallowed by denied().  Store and
-      // authenticator failures are wrapped as "Authentication failed".
-      if (error instanceof UnauthorizedException && PROVIDER_TAG.has(error)) {
-        throw error;
-      }
       if (error instanceof UnauthorizedException) throw denied();
       throw new ServiceUnavailableException('Authentication is unavailable');
     }
@@ -110,15 +99,7 @@ export class BffSessionLifecycle {
       userId,
       new Date(this.now() + this.#policy.loginAttemptMs),
     );
-    let credentials: Awaited<ReturnType<typeof this.provider.password>>;
-    try {
-      credentials = await this.provider.password(email, password);
-    } catch (error) {
-      if (error instanceof UnauthorizedException) {
-        PROVIDER_TAG.set(error, true);
-      }
-      throw error;
-    }
+    const credentials = await this.provider.password(email, password);
     const principal = await this.strategy.validateProviderAccessToken(
       credentials.accessToken,
     );

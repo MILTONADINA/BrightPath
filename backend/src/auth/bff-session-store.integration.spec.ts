@@ -884,8 +884,10 @@ describePg('ADR-005 durable BFF authority on real PostgreSQL', () => {
       ]);
       await expect(
         lifecycle.passwordLogin(email.toUpperCase(), 'test-password'),
-      ).rejects.toThrow('fixture provider stop');
+      ).rejects.toThrow('Authentication failed');
     }
+    // Reaching the provider (not the message) proves the literal lookup
+    // resolved; INV-SEC-020 collapses every credential failure to one result.
     expect(provider.password).toHaveBeenCalledTimes(3);
     const attempts = await owner.query(
       'SELECT user_id FROM public.bff_login_attempts',

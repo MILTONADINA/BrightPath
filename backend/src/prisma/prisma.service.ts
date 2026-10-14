@@ -5,6 +5,7 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
+// @ts-ignore — @types/pg Pool declaration is incomplete.
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 

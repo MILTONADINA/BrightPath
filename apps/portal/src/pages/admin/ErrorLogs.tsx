@@ -32,7 +32,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useErrorLogs } from "@/hooks/useErrorLogs";
+import { useErrorLogs, type ErrorLog } from "@/hooks/useErrorLogs";
 import { format, formatDistanceToNow } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -54,7 +54,7 @@ const severityColors: Record<string, "default" | "secondary" | "destructive" | "
 export default function ErrorLogs() {
 
   const [activeTab, setActiveTab] = useState("all");
-  const [selectedError, setSelectedError] = useState<(typeof errors)[0] | null>(null);
+  const [selectedError, setSelectedError] = useState<ErrorLog | null>(null);
 
   const { errors, isLoading, resolveError, error, } = useErrorLogs();
 

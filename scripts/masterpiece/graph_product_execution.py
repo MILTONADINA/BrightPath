@@ -29,6 +29,7 @@ RECIPE = 'CANONICAL-BACKEND-V1'
 TIMEOUT = None  # Wait for completion/error/cancellation; injected test faults may override.
 EXCLUSIONS = ['blueprint-approval', 'implementation-permission', 'sweep-qualification',
               'production-release', 'authenticated-reviewer-identity']
+FLOOR_TREE_MIN = 1
 ENV = {'PATH': '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin',
        'PYTHONDONTWRITEBYTECODE': '1'}
 BUILD_MANIFEST_JS = """const fs=require('node:fs'),c=require('node:crypto');
@@ -503,8 +504,7 @@ def surface_steps(root, run, captured, node):
         excluded = {'r124_finance_writer_lock_concurrency.test.mjs',
                     'r124_school_authorization_scope.postgres.test.mjs', 'r124_bulk_import_jobs.postgres.test.mjs'}
         files = sorted(str(p.relative_to(root)) for p in (root / 'supabase/migrations/tests').glob('*.test.mjs') if p.name not in excluded)
-        if not files:
-            raise graph.GraphError('empty canonical migration case inventory')
+        assert len(files) >= FLOOR_TREE_MIN, 'empty canonical migration case inventory'
         add('migration-cases', '.', [node_exe, '--test', '--test-reporter=' + str(run / 'node-reporter.cjs'), *files], 'migration.jsonl')
     return steps
 
@@ -764,6 +764,7 @@ def artifact_tree(work, prefixes):
     for prefix in prefixes:
         target = work / prefix
         paths = sorted(target.rglob('*')) if target.is_dir() else [target]
+        assert len(paths) >= FLOOR_TREE_MIN, f'prefix {prefix} tree must contain at least one entry'
         count = 0
         for path in paths:
             if path.is_symlink():

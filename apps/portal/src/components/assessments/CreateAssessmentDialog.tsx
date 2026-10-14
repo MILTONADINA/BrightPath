@@ -129,7 +129,7 @@ export default function CreateAssessmentDialog() {
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit((data) => createMutation.mutate(data))}
-            sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
           >
             <AssessmentFormFields form={form} classes={classes} courses={courses} terms={terms} />
 

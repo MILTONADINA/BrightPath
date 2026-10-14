@@ -1,0 +1,58 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/god-files-guard.mjs'"
+          },
+          {
+            "type": "command",
+            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/guard-invariants.mjs'"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/guard-dangerous-bash.mjs'"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/lint-on-edit.mjs'"
+          },
+          {
+            "type": "command",
+            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/openapi-staleness.mjs'"
+          },
+          {
+            "type": "command",
+            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/module-spec-runner.mjs'",
+            "timeout": 45
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/coverage-floor.mjs'"
+          }
+        ]
+      }
+    ]
+  }
+}

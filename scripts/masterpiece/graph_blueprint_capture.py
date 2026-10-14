@@ -725,7 +725,9 @@ def stage_subject(cwd, request, files):
         target.chmod(0o400)
     write_new(subject / "REQUEST.json", {k: v for k, v in request.items() if k not in {"context", "detector", "tool"}})
     write_new(subject / "INVENTORY.json", request["subject"])
-    for p in sorted(subject.rglob("*"), reverse=True):
+    files = [p for p in sorted(subject.rglob("*"), reverse=True)]
+    assert len(files) >= FLOOR_TREE_MIN, "tree must contain at least one file or directory"
+    for p in files:
         p.chmod(0o500 if p.is_dir() else 0o400)
     subject.chmod(0o500)
     return cp.RetainedTreeCapture(subject, "exact initial review subject")

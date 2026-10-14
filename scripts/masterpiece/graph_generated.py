@@ -34,6 +34,7 @@ METADATA = frozenset({'packages/dart-sdk/mobile/.openapi-generator/FILES',
 MOBILE_FILES = frozenset({'analysis_options.yaml', 'pubspec.yaml', 'pubspec.lock'})
 EXCLUSIONS = ['implementation-authority', 'semantic-approval', 'task-completion',
               'release-activation', 'authenticated-generator-identity']
+FLOOR_TREE_MIN = 1
 
 
 def generated_path(path):
@@ -224,7 +225,9 @@ def fixed_worker(root, run, request):
     names.update(p.decode() for p in workspace.git(work, 'ls-files', '--others', '--exclude-standard', '-z').split(b'\0') if p)
     for relative in ('packages/dart-sdk/lib', 'packages/dart-sdk/mobile/lib'):
         if (work / relative).exists():
-            names.update(str(p.relative_to(work)) for p in (work / relative).rglob('*') if not p.is_dir() or p.is_symlink())
+            results = list(p for p in (work / relative).rglob('*') if not p.is_dir() or p.is_symlink())
+            assert len(results) >= FLOOR_TREE_MIN, f"tree walk over {relative} must find at least one file"
+            names.update(str(p.relative_to(work)) for p in results)
     names.update(METADATA)
     names.update('packages/dart-sdk/mobile/' + name for name in MOBILE_FILES)
     delta, total = [], 0

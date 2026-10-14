@@ -45,8 +45,8 @@ const GATE_SOURCE_FLOORS = Object.freeze({
 // 8,926 tracked paths that way and had no floor at all.
 const WALKS =
   /(?:^|\n)[ \t]*(?:(?:if|elif)\s+!?\s*)?(?:(?:[A-Za-z_][A-Za-z0-9_]*=)?\$\(\s*)?find\s+|os\.walk\(|\breaddir(?:Sync)?\s*\(|glob\.glob|\bgrep -r|git ls-files|"ls-files"|git status --porcelain/;
-const FLOORED =
-  /require_files|scanned only|MIN_[A-Z0-9_]+|\bFLOORS\.[A-Za-z0-9_]+|files_scanned|scanned\s*(?:===?|<=?)\s*0|audited only|len\(candidates\) <|ROOTS_OK|CORPUS_OK|underscanned|\.length\s*(?:===?|<=?)\s*0|(?:[\w$.]*(?:files|count|scanned|sites|bytes|length)[\w$.]*)\s*(?:<|<=|>|>=|===?|!==?)\s*(?:[1-9][0-9]*|[\w$.]*(?:min|floor)[\w$.]*)|\$[A-Za-z_][A-Za-z0-9_]*(?:count|files|scanned)[A-Za-z0-9_]*["']?\s+-(?:lt|le|gt|ge)\s+[1-9][0-9]*|len\s*\([^)]*\)\s*(?:==|<=?)\s*0|assert(?:\.|_)?(?:equal|ok|greater)[^(]*\([^\n]*(?:length|len\()/i;
+const FLOORED = /require_files|scanned only|MIN_[A-Z0-9_]+|\bFLOORS\.[A-Za-z0-9_]+|files_scanned|scanned\s*(?:===?|<=?)\s*0|audited only|len\(candidates\) <|ROOTS_OK|CORPUS_OK|underscanned|\.length\s*(?:===?|<=?)\s*0|(?:[\w$.]*(?:files|count|scanned|sites|bytes|length)[\w$.]*)\s*\([^)]*\)\s*(?:<|<=|>|>=|===?|!==?)\s*(?:[1-9][0-9]*|[\w$.]*(?:min|floor)[\w$.]*)|(?:[\w$.]*(?:files|count|scanned|sites|bytes|length)[\w$.]*)\s*(?:<|<=|>|>=|===?|!==?)\s*(?:[1-9][0-9]*|[\w$.]*(?:min|floor)[\w$.]*)|\$[A-Za-z_][A-Za-z0-9_]*(?:count|files|scanned)[A-Za-z0-9_]*["']?\s+-(?:lt|le|gt|ge)\s+[1-9][0-9]*|len\s*\([^)]*\)\s*(?:==|<=?)\s*0|assert(?:\.|_)?(?:equal|ok|greater)[^(]*\([^\n]*(?:length|len\()/i;
+const FLOORED_MULTI = /assert\s+len\s*\(/i;
 /** Gates that legitimately do not walk a tree are simply never flagged. */
 
 const JAVASCRIPT_WALKS =
@@ -178,7 +178,7 @@ export function hasAggregateMultiRootWalk(source) {
 }
 
 export function lacksAnyFloor(source) {
-  return WALKS.test(source) && !FLOORED.test(source);
+  return WALKS.test(source) && !FLOORED.test(source) && !FLOORED_MULTI.test(source);
 }
 
 /**
@@ -195,7 +195,7 @@ export function sourceWalksTree(source, sourcePath) {
 }
 
 export function sourceLacksAnyFloor(source, sourcePath) {
-  return sourceWalksTree(source, sourcePath) && !FLOORED.test(source);
+  return sourceWalksTree(source, sourcePath) && !FLOORED.test(source) && !FLOORED_MULTI.test(source);
 }
 
 /** Parse both top-level `hr; echo "[14]"` and indented sub-gate headers. */

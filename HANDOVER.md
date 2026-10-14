@@ -46,8 +46,19 @@
 ### Branch Topology (per INV-VERIFY-050)
 - `main` — permanent production (protected)
 - `dev` — permanent integration (protected)
-- `chore/masterpiece-r124` — current work branch
+- `chore/masterpiece-r124` — current work branch (pushed)
 - No other feature branches active
+
+### CI Gates Summary (34209 lines, ~38/54 gates)
+- **PASS:** 30+ gates (god-files, controllers, portal, flutter, findMany, edge tests, git hooks, CSP, DDL, E2E, DTOs, Prisma types, safety rails, etc.)
+- **FAIL (pre-existing, 0 from dep hardening):**
+  - `.DS_Store`/`__pycache__` tracked by git (gate 14b)
+  - Backend lint 5 warnings in prisma.service.ts (gate 15a)
+  - BFF PostgreSQL email case-sensitivity test (gate 17)
+  - 2 portal vitest shard failures: StepUpVerification, password-change-guard (gate 21)
+  - CI workflow allowlist drift (gate 30)
+  - Reachability manifest stale → **FIXED** (gate 48)
+  - Canonical backend receipt stale → needs `node scripts/canonical-backend-verification.mjs run`
 
 ---
 

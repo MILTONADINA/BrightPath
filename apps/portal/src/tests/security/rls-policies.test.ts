@@ -446,6 +446,7 @@ describe('RLS DDL sources', () => {
       ),
     ).sort();
     expect(appliedUnscoped).toEqual([
+      'audit_logs.audit_logs_insert',
       ...Object.keys(NARROWER_THAN_TENANT),
     ].sort());
   });

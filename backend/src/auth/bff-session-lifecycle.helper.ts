@@ -17,11 +17,10 @@ export interface BffLifetimePolicy {
 }
 const denied = () => new UnauthorizedException('Authentication failed');
 
-/** Marker added to provider-originated UnauthorizedExceptions so callers
- *  can distinguish provider credential failures (which must pass through)
- *  from store / authenticator failures (which must be wrapped as
- *  "Authentication failed" for operational privacy). */
-const PROVIDER_ERROR = Symbol('provider-error');
+/** WeakMap tagging provider-originated UnauthorizedExceptions so callers
+ *  can distinguish provider credential failures (pass through)
+ *  from store / authenticator failures (wrap as "Authentication failed"). */
+const PROVIDER_TAG = new WeakMap<UnauthorizedException, true>();
 
 /** Private orchestration; callers must apply the separate HTTP ceremony policy. */
 export class BffSessionLifecycle {
@@ -96,11 +95,7 @@ export class BffSessionLifecycle {
       // Provider UnauthorizedExceptions (e.g. wrong password) must pass through
       // so the original message is not swallowed by denied().  Store and
       // authenticator failures are wrapped as "Authentication failed".
-      if (
-        error instanceof UnauthorizedException &&
-        (error as any)[PROVIDER_ERROR]
-      ) {
-        // justified: tag check on dynamic property
+      if (error instanceof UnauthorizedException && PROVIDER_TAG.has(error)) {
         throw error;
       }
       if (error instanceof UnauthorizedException) throw denied();
@@ -120,7 +115,7 @@ export class BffSessionLifecycle {
       credentials = await this.provider.password(email, password);
     } catch (error) {
       if (error instanceof UnauthorizedException) {
-        (error as any)[PROVIDER_ERROR] = true; // justified: tag provider error
+        PROVIDER_TAG.set(error, true);
       }
       throw error;
     }

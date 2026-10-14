@@ -181,6 +181,7 @@ async function buildApp(
 // ── Main test suite (generous throttle limits — never hit during normal tests)
 
 /**
+ * PENDING-MIGRATION-COVERAGE: session_reauth_proofs @ 20260817012200_session_bound_reauth_proofs.sql
  * INV-CONTRACT-008 / INV-VERIFY-023: the replay simulation models the desired
  * post-migration contract; it does not prove step-up works in production.
  */
@@ -431,7 +432,7 @@ describe('Auth flow integration (contract tests)', () => {
       expect(reauthPersistenceCalls(mockPrisma.$executeRaw)).toEqual([]);
     });
 
-    it('accepts a recent provider-signed password AMR and records its timestamp', async () => {
+    it('accepts a recent provider-signed password AMR and records its timestamp [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
       const authenticatedAt = Math.floor(Date.now() / 1000);
       const token = signTestToken({
         sub: 'reauth-signed-valid-user',
@@ -483,7 +484,7 @@ describe('Auth flow integration (contract tests)', () => {
       expect(reauthPersistenceCalls(mockPrisma.$executeRaw)).toEqual([]);
     });
 
-    it('rejects replay of the same signed password event', async () => {
+    it('rejects replay of the same signed password event [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
       const authenticatedAt = Math.floor(Date.now() / 1000);
       const token = signTestToken({
         sub: 'reauth-signed-replay-user',

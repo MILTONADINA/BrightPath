@@ -1,4 +1,5 @@
 /**
+ * PENDING-MIGRATION-COVERAGE: bulk_import_row_effects @ 20260904180000_durable_bulk_import_jobs.sql
  */
 import {
   ConflictException,
@@ -23,7 +24,7 @@ const dto: any = {
   enrollment_date: '2026-08-24',
 };
 
-describe('StudentsImportRowService', () => {
+describe('StudentsImportRowService [PENDING MIGRATION — NOT DEPLOYED: bulk_import_row_effects]', () => {
   const prisma: any = {
     profiles: { findUnique: jest.fn() },
     organizations: { findFirst: jest.fn() },

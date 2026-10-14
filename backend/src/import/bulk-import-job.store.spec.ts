@@ -1,4 +1,5 @@
 /**
+ * PENDING-MIGRATION-COVERAGE: bulk_import_jobs @ 20260904180000_durable_bulk_import_jobs.sql
  */
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -39,7 +40,7 @@ function job(
   };
 }
 
-describe('BulkImportJobStore', () => {
+describe('BulkImportJobStore [PENDING MIGRATION — NOT DEPLOYED: bulk_import_jobs]', () => {
   const create = jest.fn();
   const findUnique = jest.fn();
   const findFirst = jest.fn();

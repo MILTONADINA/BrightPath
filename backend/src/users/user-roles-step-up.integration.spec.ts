@@ -12,6 +12,7 @@ import { UsersRolesAdminService } from './users-roles-admin.service';
 type RawCall = [TemplateStringsArray, ...unknown[]];
 
 /**
+ * PENDING-MIGRATION-COVERAGE: session_reauth_proofs @ 20260817012200_session_bound_reauth_proofs.sql
  * INV-CONTRACT-008 / INV-VERIFY-023: these raw/Prisma doubles model the desired
  * contract; they do not prove POST /user-roles works in production.
  */
@@ -146,7 +147,7 @@ describe('UserRolesController step-up HTTP contract', () => {
     reauthBySession.clear();
   });
 
-  it('rejects POST /user-roles without recent verified step-up freshness', async () => {
+  it('rejects POST /user-roles without recent verified step-up freshness [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
     const res = await request(app.getHttpServer())
       .post('/user-roles')
       .set('x-test-user-id', 'role-no-step-up-admin')
@@ -161,7 +162,7 @@ describe('UserRolesController step-up HTTP contract', () => {
     expect(rolesService.assignRole).not.toHaveBeenCalled();
   });
 
-  it('allows POST and PUT role mutations after valid proof established freshness', async () => {
+  it('allows POST and PUT role mutations after valid proof established freshness [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
     const actor = 'role-fresh-step-up-admin';
     const authenticatedAt = Math.floor(Date.now() / 1000);
     const reauth = await request(app.getHttpServer())
@@ -204,7 +205,7 @@ describe('UserRolesController step-up HTTP contract', () => {
     });
   });
 
-  it('rejects stale proof and PUT /user-roles/:id remains uncallable', async () => {
+  it('rejects stale proof and PUT /user-roles/:id remains uncallable [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
     const actor = 'role-stale-step-up-admin';
     const staleAt = Math.floor(Date.now() / 1000) - 300;
     const reauth = await request(app.getHttpServer())
@@ -235,7 +236,7 @@ describe('UserRolesController step-up HTTP contract', () => {
     expect(rolesService.setRoles).not.toHaveBeenCalled();
   });
 
-  it('rejects replay of the proof that established mutation freshness', async () => {
+  it('rejects replay of the proof that established mutation freshness [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
     const actor = 'role-replayed-step-up-admin';
     const authenticatedAt = Math.floor(Date.now() / 1000);
     const sendProof = () =>
@@ -260,7 +261,7 @@ describe('UserRolesController step-up HTTP contract', () => {
     });
   });
 
-  it('does not let session B step-up authorize stolen session A', async () => {
+  it('does not let session B step-up authorize stolen session A [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
     const actor = 'role-two-session-admin';
     const authenticatedAt = Math.floor(Date.now() / 1000);
 

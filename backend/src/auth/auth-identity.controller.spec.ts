@@ -31,6 +31,7 @@ const sqlText = (call: RawCall | [unknown]): string => {
 const boundValues = (call: RawCall): unknown[] => call.slice(1);
 
 /**
+ * PENDING-MIGRATION-COVERAGE: session_reauth_proofs @ 20260817012200_session_bound_reauth_proofs.sql
  * INV-CONTRACT-008 / INV-VERIFY-023: the raw-SQL double models the desired
  * post-migration contract; it does not prove step-up works in production.
  */
@@ -230,7 +231,7 @@ describe('AuthIdentityController', () => {
       expect(prisma.$executeRaw).not.toHaveBeenCalled();
     });
 
-    it('persists last_reauth_at for the CALLER (req.user.sub), tenant-scoped', async () => {
+    it('persists last_reauth_at for the CALLER (req.user.sub), tenant-scoped [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
       txExecuteRaw.mockResolvedValue(1);
 
       // path :userId is a foreign id — it must be ignored for the write target
@@ -266,7 +267,7 @@ describe('AuthIdentityController', () => {
       expect(prisma.$executeRaw).not.toHaveBeenCalled();
     });
 
-    it('surfaces a DB failure as a 500', async () => {
+    it('surfaces a DB failure as a 500 [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
       txExecuteRaw.mockRejectedValue(new Error('db down'));
 
       await expect(controller.triggerReauth(req, 'u-1')).rejects.toBeInstanceOf(

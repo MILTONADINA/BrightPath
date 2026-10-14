@@ -727,8 +727,8 @@ test('there are no uncollected database assertion suites outside the migration r
     orphanSqlSuites = readdirSync(new URL('../supabase/tests/', import.meta.url)).filter(
       (name) => name.endsWith('.sql')
     );
-  } catch {
-    // Directory doesn't exist — no uncollected suites, invariant passes
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
   }
   assert.deepEqual(orphanSqlSuites, []);
   assert.ok(migrationRunner.includes('r122_postgrest_privilege_boundaries.test.mjs'));

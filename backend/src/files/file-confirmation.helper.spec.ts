@@ -5,6 +5,7 @@ import {
 } from './file-confirmation.helper';
 
 /**
+ * PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
  * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma delegate models the desired
  * post-migration contract; it does not prove confirmation works in production.
  */

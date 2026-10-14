@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
 /**
+ * PENDING-MIGRATION-COVERAGE: announcement_department_recipients @ 20260817021000_w008_hod_authority_and_scoping.sql
  * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma fixture models the desired
  * W008 audience contract; it is not evidence the table is deployed.
  */

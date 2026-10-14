@@ -18,6 +18,8 @@ import {
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 import { FinanceRelationIntegrityException } from './finance-relation-integrity-preflight.helper';
 
+// PENDING-MIGRATION-COVERAGE: stripe_financial_effects @ 20260814120000_atomic_stripe_financial_lifecycle.sql
+
 jest.mock('./finance-exact-relation-guard.helper', () => ({
   lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
 }));

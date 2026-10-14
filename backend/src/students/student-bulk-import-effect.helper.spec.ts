@@ -1,4 +1,5 @@
 /**
+ * PENDING-MIGRATION-COVERAGE: bulk_import_row_effects @ 20260904180000_durable_bulk_import_jobs.sql
  */
 import { DurableEffectReconciliationRequired } from '../common/durable-effect-reconciliation.error';
 import { PendingMigrationException } from '../common/pending-schema.helper';
@@ -17,7 +18,7 @@ const identity: StudentBulkImportEffectIdentity = {
   intentFingerprint: 'f'.repeat(64),
 };
 
-describe('student bulk-import effect receipts', () => {
+describe('student bulk-import effect receipts [PENDING MIGRATION — NOT DEPLOYED: bulk_import_row_effects]', () => {
   const findUnique = jest.fn();
   const create = jest.fn();
   const findStudent = jest.fn();

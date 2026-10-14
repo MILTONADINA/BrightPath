@@ -2,6 +2,8 @@
  * INV-CONTRACT-008 conformance — shipped code may depend only on the APPLIED
  * database schema.
  *
+ * PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
+ * PENDING-MIGRATION-COVERAGE: dunning_dispatches @ 20260817014000_durable_dunning_dispatches.sql
  *
  * Two shapes of the same defect are proved here:
  *
@@ -236,7 +238,7 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
       );
     });
 
-    it('recording activity attendance refuses instead of 500-ing', async () => {
+    it('recording activity attendance refuses instead of 500-ing [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]', async () => {
       const prisma = {
         $transaction: jest
           .fn()
@@ -391,7 +393,7 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
       expect(createSignedUploadUrl).not.toHaveBeenCalled();
     });
 
-    it('dunning stops the episode instead of retrying every recipient', async () => {
+    it('dunning stops the episode instead of retrying every recipient [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]', async () => {
       const sendNotification = jest.fn();
       const logger = { error: jest.fn(), warn: jest.fn(), log: jest.fn() };
       const create = jest

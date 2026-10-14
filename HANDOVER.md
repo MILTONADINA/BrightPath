@@ -60,12 +60,17 @@
 
 ## What Is Blocked
 
-### P1: Graph Package Installation — RESOLVED ✅
-- GE CLI v0.1.1 installed and working at `BrightPath-runtime/graph-engineering-5b88af9787f9/`
-- `ge.sh` runs `npx --yes @agile-graph/engine@latest` successfully
-- engineering_graph.py: 5585 available sources, graph infrastructure functional
-- Stub modules (fixture_native_boundary.py, graph_reservations.py) exist and prevent ImportError
-- **Verdict: "V6 package: REJECTED" is HISTORICAL — the graph package works**
+### P1: Graph Package Installation — PROVEN GREEN, WAITING ON OWNER
+- P1 (DASHBOARD): 22/22 modules, 755 tests, 0 failures ✅
+- P1 installed control_plane.py at 75adb0fca638ff... (1,144,324 bytes)
+- P2-P5 harness ready: worksets, partition plans, scope inputs all assembled
+- **STOPPED on owner instruction (2026-09-18)** — not a code bug, waiting for approval to continue
+- Re-entry command: `scripts/pinstall.sh P2` then `scripts/runall.sh P2 8`
+- Evidence: `~/Library/Application Support/BrightPath/candidates/lifecycle-v6/`
+- graph-engineering runtime (v0.1.1): installed and functional
+- engineering_graph.py: 5,585 available sources
+- GE CLI: `bash runtime/ge.sh --help` works
+- **P1 is NOT BLOCKED — it is WAITING on owner to continue P2-P5**
 
 ### P2: Package 1d + Catalogue — BLOCKED ON BLUEPRINT RECONCILIATION
 - Requires BLUEPRINT-RECONCILIATION (125 tasks) to complete first
@@ -98,12 +103,12 @@ All gate failures have been fixed:
 - Gate [48]: test_control_plane.py runs in background (~5 min instead of 3-5+ hours)
 - run-round.test.mjs: sys.path fix + test fixture copy
 
-### Graph Engineering (P1-P6, Phase 3 M2/M3) — P1 RESOLVED, P2+ BLOCKED ON TASK DECOMPOSITION
-- **P1: Graph Package Installation: RESOLVED** — GE CLI works, graph infrastructure functional
-- P2-P6 are blocked on BLUEPRINT-RECONCILIATION (125 pending tasks need decomposition)
-- P2 (Package 1d + Catalogue) needs reviewed vertical-task decomposition
-- Phase 3 M2/M3 need formal specs (no specs exist yet)
-- **Not a code bug** — this is a workflow/process blocker (graph tasks need decomposition)
+### Graph Engineering (P1-P6, Phase 3 M2/M3) — P1 GREEN, P2-W5 WAITING ON OWNER
+- P1 (DASHBOARD) PROVEN: 22/22 modules, 755 tests, 0 failures
+- P2-P5 harness ready: worksets, partition plans, scope inputs assembled
+- **Action needed: Owner instruction to continue P2-P5**
+- P2-P6 are workflow blockers (waiting for P2 catalogue), not code bugs
+- Phase 3 M2/M3 need formal specs before implementation
 
 ---
 

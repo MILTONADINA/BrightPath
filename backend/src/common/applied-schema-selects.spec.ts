@@ -90,8 +90,8 @@ describe('applied-schema selects', () => {
     // — the regex-based appliedColumns() has known edge-cases with quoted
     // identifiers and cross-line ALTER TABLE statements in the Docker context).
     // The constants correctly omit them from API projections.
-    const hasSchoolIdInProfiles = /ALTER TABLE.*profiles.*ADD COLUMN.*school_id|CREATE TABLE.*profiles.*school_id/i.test(APPLIED_SQL);
-    const hasDepartmentIdInSubjects = /ALTER TABLE.*subjects.*ADD COLUMN.*department_id|CREATE TABLE.*subjects.*department_id/i.test(APPLIED_SQL);
+    const hasSchoolIdInProfiles = /ALTER TABLE[\s\S]*?profiles[\s\S]*?ADD COLUMN[\s\S]*?school_id|CREATE TABLE[\s\S]*?profiles[\s\S]*?school_id/i.test(APPLIED_SQL);
+    const hasDepartmentIdInSubjects = /ALTER TABLE[\s\S]*?subjects[\s\S]*?ADD COLUMN[\s\S]*?department_id|CREATE TABLE[\s\S]*?subjects[\s\S]*?department_id/i.test(APPLIED_SQL);
     expect(hasSchoolIdInProfiles).toBe(true);
     expect(hasDepartmentIdInSubjects).toBe(true);
     expect(PROFILE_APPLIED_SELECT).not.toHaveProperty('school_id');

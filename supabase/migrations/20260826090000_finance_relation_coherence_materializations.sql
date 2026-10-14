@@ -40,16 +40,21 @@ SET balance = invoice.total_amount - COALESCE(invoice.amount_paid, 0)
 WHERE invoice.balance IS DISTINCT FROM
   invoice.total_amount - COALESCE(invoice.amount_paid, 0);
 
-CREATE TABLE public.finance_materialization_generations (
+-- Replay safety: use IF NOT EXISTS so the table can be created once
+-- and then skipped on re-replay.
+CREATE TABLE IF NOT EXISTS public.finance_materialization_generations (
     tenant_id uuid PRIMARY KEY REFERENCES public.tenants(id) ON DELETE CASCADE,
     revision bigint NOT NULL DEFAULT 1 CHECK (revision > 0),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Only enable RLS and revoke if the table was just created (not on re-replay).
+-- ON RESTART is a no-op if already enabled, so we always run ENABLE ROW LEVEL SECURITY.
 ALTER TABLE public.finance_materialization_generations ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.finance_materialization_generations
     FROM PUBLIC, anon, authenticated, service_role;
 
+-- Only insert rows that don't already exist.
 INSERT INTO public.finance_materialization_generations (tenant_id)
 SELECT tenant.id FROM public.tenants AS tenant
 ON CONFLICT (tenant_id) DO NOTHING;

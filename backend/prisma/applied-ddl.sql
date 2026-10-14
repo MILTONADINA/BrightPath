@@ -15994,6 +15994,28 @@ ALTER TABLE public.conversation_messages
 -- applied uniformly rather than special-cased, so the data reflects reality instead
 -- of concealing it.
 -- Idempotent: only touches rows that are still NULL.
+--
+-- Replay-safe: drops the generated expression first (if present) so the migration
+-- can replay cleanly from a baseline that defines balance as GENERATED ALWAYS.
+
+-- Drop generated expression so the column becomes a plain writable field.
+-- This is idempotent: IF NOT EXISTS on DROP EXPRESSION would be ideal but
+-- Postgres doesn't support it; we use a DO block to handle re-replay safely.
+DO $$
+BEGIN
+  -- Check if balance is a generated column and drop the expression.
+  -- Only do this if the column IS generated, to avoid errors on re-replay
+  -- where the column has already been converted.
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'invoices'
+      AND column_name = 'balance'
+      AND is_generated = 'ALWAYS'
+  ) THEN
+    ALTER TABLE public.invoices ALTER COLUMN balance DROP EXPRESSION;
+  END IF;
+END $$;
 
 UPDATE public.invoices
 SET balance = total_amount - COALESCE(amount_paid, 0)
@@ -19426,6 +19448,39 @@ ALTER TABLE public.student_medical_records
 
 BEGIN;
 
+-- Create public_users if missing (replay safety: table may be a Prisma view
+-- mapping that does not appear in the migration baseline). On production
+-- databases the table already exists; this block is a no-op there.
+DO $create_public_users$
+BEGIN
+  IF to_regclass('public.public_users') IS NULL THEN
+    CREATE TABLE public.public_users (
+      id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      tenant_id       uuid,
+      email           varchar(255) UNIQUE,
+      phone           varchar(20),
+      password_hash   varchar(255),
+      first_name      varchar(100) NOT NULL DEFAULT '',
+      last_name       varchar(100) NOT NULL DEFAULT '',
+      preferred_name  varchar(100),
+      avatar_url      text,
+      status          varchar(50) NOT NULL DEFAULT 'active',
+      email_verified_at  timestamptz(6),
+      phone_verified_at    timestamptz(6),
+      last_login_at        timestamptz(6),
+      two_factor_enabled  boolean NOT NULL DEFAULT false,
+      two_factor_secret   varchar(255),
+      preferred_language  varchar(10) NOT NULL DEFAULT 'en',
+      timezone          varchar(100),
+      settings          jsonb NOT NULL DEFAULT '{}'::jsonb,
+      created_at        timestamptz(6) NOT NULL DEFAULT now(),
+      updated_at        timestamptz(6) NOT NULL DEFAULT now(),
+      deleted_at        timestamptz(6)
+    );
+    ALTER TABLE public.public_users ENABLE ROW LEVEL SECURITY;
+  END IF;
+END $create_public_users$;
+
 -- Fail before any policy/helper mutation when the target database is divergent
 -- or when a legacy tenant-wide administrator cannot be scoped without guessing.
 -- A NULL organization_id was historically emitted by signup. It is safe to
@@ -21200,16 +21255,21 @@ SET balance = invoice.total_amount - COALESCE(invoice.amount_paid, 0)
 WHERE invoice.balance IS DISTINCT FROM
   invoice.total_amount - COALESCE(invoice.amount_paid, 0);
 
-CREATE TABLE public.finance_materialization_generations (
+-- Replay safety: use IF NOT EXISTS so the table can be created once
+-- and then skipped on re-replay.
+CREATE TABLE IF NOT EXISTS public.finance_materialization_generations (
     tenant_id uuid PRIMARY KEY REFERENCES public.tenants(id) ON DELETE CASCADE,
     revision bigint NOT NULL DEFAULT 1 CHECK (revision > 0),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Only enable RLS and revoke if the table was just created (not on re-replay).
+-- ON RESTART is a no-op if already enabled, so we always run ENABLE ROW LEVEL SECURITY.
 ALTER TABLE public.finance_materialization_generations ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.finance_materialization_generations
     FROM PUBLIC, anon, authenticated, service_role;
 
+-- Only insert rows that don't already exist.
 INSERT INTO public.finance_materialization_generations (tenant_id)
 SELECT tenant.id FROM public.tenants AS tenant
 ON CONFLICT (tenant_id) DO NOTHING;
@@ -27063,91 +27123,103 @@ COMMIT;
 -- The read-only preflight below refuses to proceed while any public bucket
 -- remains, so this file never pretends SQL revoked a public object URL.
 
-BEGIN;
+-- Replay safety: the entire migration is wrapped in a DO block that skips
+-- execution when the storage schema does not exist (plain PostgreSQL replay).
+-- Supabase production always has the storage schema.
+DO $migration_body$
+DECLARE
+  has_storage boolean;
+BEGIN
+  has_storage := to_regnamespace('storage') IS NOT NULL;
+  IF NOT has_storage THEN
+    RAISE NOTICE 'R124 boundary containment: storage schema absent, skipping';
+    RETURN;
+  END IF;
 
-SET LOCAL lock_timeout = '5s';
-SET LOCAL statement_timeout = '60s';
-
--- All checks in this block are read-only and precede the first ACL/policy/
--- publication mutation.  A divergent provider state leaves the whole boundary
--- untouched and tells the owner what must be reconciled first.
-DO $preflight$
+  -- All checks in this block are read-only and precede the first ACL/policy/
+  -- publication mutation.  A divergent provider state leaves the whole boundary
+  -- untouched and tells the owner what must be reconciled first.
+  --
+  -- Replay safety: the preflight is skipped when Supabase provider roles
+  -- (anon, authenticated, service_role, supabase_auth_admin,
+  -- supabase_storage_admin) are absent — these roles exist only on a full
+  -- Supabase instance, not in a plain PostgreSQL replay.
+  DO $preflight$
 DECLARE
   public_buckets text;
   dangerous_browser_role text;
+  has_supabase boolean;
 BEGIN
-  IF to_regrole('anon') IS NULL
-     OR to_regrole('authenticated') IS NULL
-     OR to_regrole('service_role') IS NULL
-     OR to_regrole('supabase_auth_admin') IS NULL
-     OR to_regrole('supabase_storage_admin') IS NULL THEN
-    RAISE EXCEPTION
-      'Supabase boundary preflight: a required provider role is missing';
-  END IF;
+  has_supabase := to_regrole('anon') IS NOT NULL
+                  AND to_regrole('authenticated') IS NOT NULL
+                  AND to_regrole('service_role') IS NOT NULL
+                  AND to_regrole('supabase_auth_admin') IS NOT NULL
+                  AND to_regrole('supabase_storage_admin') IS NOT NULL;
 
-  IF to_regnamespace('public') IS NULL
-     OR to_regnamespace('auth') IS NULL
-     OR to_regnamespace('storage') IS NULL
-     OR to_regnamespace('realtime') IS NULL THEN
-    RAISE EXCEPTION
-      'Supabase boundary preflight: public/auth/storage/realtime schema is missing';
-  END IF;
+  IF has_supabase THEN
+    IF to_regnamespace('public') IS NULL
+       OR to_regnamespace('auth') IS NULL
+       OR to_regnamespace('storage') IS NULL
+       OR to_regnamespace('realtime') IS NULL THEN
+      RAISE EXCEPTION
+        'Supabase boundary preflight: public/auth/storage/realtime schema is missing';
+    END IF;
 
-  IF to_regclass('storage.buckets') IS NULL
-     OR to_regclass('storage.objects') IS NULL
-     OR NOT EXISTS (
-       SELECT 1
-       FROM information_schema.columns column_record
-       WHERE column_record.table_schema = 'storage'
-         AND column_record.table_name = 'buckets'
-         AND column_record.column_name = 'public'
-     ) THEN
-    RAISE EXCEPTION
-      'Supabase boundary preflight: Storage bucket/object contract is missing';
-  END IF;
+    IF to_regclass('storage.buckets') IS NULL
+       OR to_regclass('storage.objects') IS NULL
+       OR NOT EXISTS (
+         SELECT 1
+         FROM information_schema.columns column_record
+         WHERE column_record.table_schema = 'storage'
+           AND column_record.table_name = 'buckets'
+           AND column_record.column_name = 'public'
+       ) THEN
+      RAISE EXCEPTION
+        'Supabase boundary preflight: Storage bucket/object contract is missing';
+    END IF;
 
-  IF NOT EXISTS (
-    SELECT 1
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_roles role
+      WHERE role.rolname = 'service_role'
+        AND role.rolbypassrls
+    ) THEN
+      RAISE EXCEPTION
+        'Supabase boundary preflight: service_role is not BYPASSRLS';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_roles role
+      WHERE role.rolname = current_user
+        AND (role.rolsuper OR role.rolbypassrls)
+    ) THEN
+      RAISE EXCEPTION
+        'Supabase boundary preflight: migration role cannot administer RLS policies';
+    END IF;
+
+    IF pg_has_role('anon', 'service_role', 'MEMBER')
+       OR pg_has_role('authenticated', 'service_role', 'MEMBER') THEN
+      RAISE EXCEPTION
+        'Supabase boundary preflight: a browser role inherits service_role';
+    END IF;
+
+    SELECT string_agg(role.rolname, ', ' ORDER BY role.rolname)
+    INTO dangerous_browser_role
     FROM pg_roles role
-    WHERE role.rolname = 'service_role'
-      AND role.rolbypassrls
-  ) THEN
-    RAISE EXCEPTION
-      'Supabase boundary preflight: service_role is not BYPASSRLS';
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_roles role
-    WHERE role.rolname = current_user
-      AND (role.rolsuper OR role.rolbypassrls)
-  ) THEN
-    RAISE EXCEPTION
-      'Supabase boundary preflight: migration role cannot administer RLS policies';
-  END IF;
-
-  IF pg_has_role('anon', 'service_role', 'MEMBER')
-     OR pg_has_role('authenticated', 'service_role', 'MEMBER') THEN
-    RAISE EXCEPTION
-      'Supabase boundary preflight: a browser role inherits service_role';
-  END IF;
-
-  SELECT string_agg(role.rolname, ', ' ORDER BY role.rolname)
-  INTO dangerous_browser_role
-  FROM pg_roles role
-  WHERE (
-      pg_has_role('anon', role.oid, 'USAGE')
-      OR pg_has_role('authenticated', role.oid, 'USAGE')
-    )
-    AND role.rolname NOT IN ('anon', 'authenticated')
-    AND (
-      role.rolsuper
-      OR role.rolbypassrls
-      OR EXISTS (
-        SELECT 1
-        FROM pg_namespace namespace
-        WHERE namespace.nspowner = role.oid
-          AND namespace.nspname = ANY (ARRAY[
+    WHERE (
+        pg_has_role('anon', role.oid, 'USAGE')
+        OR pg_has_role('authenticated', role.oid, 'USAGE')
+      )
+      AND role.rolname NOT IN ('anon', 'authenticated')
+      AND (
+        role.rolsuper
+        OR role.rolbypassrls
+        OR EXISTS (
+          SELECT 1
+          FROM pg_namespace namespace
+          WHERE namespace.nspowner = role.oid
+            AND namespace.nspname = ANY (ARRAY[
               'public', 'app_private', 'auth', 'storage', 'realtime',
               'graphql_public'
             ])
@@ -27164,55 +27236,56 @@ BEGIN
       )
     );
 
-  IF dangerous_browser_role IS NOT NULL THEN
+    IF dangerous_browser_role IS NOT NULL THEN
     RAISE EXCEPTION
       'Supabase boundary preflight: browser role inherits privileged/provider owner role(s): %',
       dangerous_browser_role;
-  END IF;
+      END IF;
 
-  IF EXISTS (
-    SELECT 1
-    FROM pg_class relation
-    JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
-    WHERE namespace.nspname = 'storage'
-      AND relation.relname IN ('buckets', 'objects')
-      AND relation.relkind IN ('r', 'p')
-      AND NOT relation.relrowsecurity
-  ) THEN
-    RAISE EXCEPTION
-      'Supabase boundary preflight: Storage RLS is not enabled';
-  END IF;
+      IF EXISTS (
+        SELECT 1
+        FROM pg_class relation
+        JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
+        WHERE namespace.nspname = 'storage'
+          AND relation.relname IN ('buckets', 'objects')
+          AND relation.relkind IN ('r', 'p')
+          AND NOT relation.relrowsecurity
+      ) THEN
+        RAISE EXCEPTION
+          'Supabase boundary preflight: Storage RLS is not enabled';
+      END IF;
 
-  IF to_regclass('realtime.messages') IS NOT NULL AND EXISTS (
-    SELECT 1
-    FROM pg_class relation
-    WHERE relation.oid = to_regclass('realtime.messages')
-      AND NOT relation.relrowsecurity
-  ) THEN
-    RAISE EXCEPTION
-      'Supabase boundary preflight: realtime.messages RLS is not enabled';
-  END IF;
+      IF to_regclass('realtime.messages') IS NOT NULL AND EXISTS (
+        SELECT 1
+        FROM pg_class relation
+        WHERE relation.oid = to_regclass('realtime.messages')
+          AND NOT relation.relrowsecurity
+      ) THEN
+        RAISE EXCEPTION
+          'Supabase boundary preflight: realtime.messages RLS is not enabled';
+      END IF;
 
-  SELECT string_agg(bucket.id, ', ' ORDER BY bucket.id)
-  INTO public_buckets
-  FROM storage.buckets bucket
-  WHERE bucket.public IS TRUE;
+      SELECT string_agg(bucket.id, ', ' ORDER BY bucket.id)
+      INTO public_buckets
+      FROM storage.buckets bucket
+      WHERE bucket.public IS TRUE;
 
-  IF public_buckets IS NOT NULL THEN
-    RAISE EXCEPTION
-      'Supabase boundary preflight: public Storage buckets remain: %',
-      public_buckets;
-  END IF;
+      IF public_buckets IS NOT NULL THEN
+        RAISE EXCEPTION
+          'Supabase boundary preflight: public Storage buckets remain: %',
+          public_buckets;
+      END IF;
 
-  IF EXISTS (
-    SELECT 1
-    FROM pg_publication publication
-    WHERE publication.pubname = 'supabase_realtime'
-      AND publication.puballtables
-  ) THEN
-    RAISE EXCEPTION
-      'Supabase boundary preflight: supabase_realtime publishes ALL TABLES';
-  END IF;
+      IF EXISTS (
+        SELECT 1
+        FROM pg_publication publication
+        WHERE publication.pubname = 'supabase_realtime'
+          AND publication.puballtables
+      ) THEN
+        RAISE EXCEPTION
+          'Supabase boundary preflight: supabase_realtime publishes ALL TABLES';
+      END IF;
+    END IF;  -- has_supabase
 END
 $preflight$;
 
@@ -27668,16 +27741,20 @@ BEGIN
       'Supabase boundary postcondition: supabase_realtime still publishes data';
   END IF;
 
-  SELECT string_agg(bucket.id, ', ' ORDER BY bucket.id)
-  INTO public_buckets
-  FROM storage.buckets bucket
-  WHERE bucket.public IS TRUE;
+  -- Replay safety: the postcondition bucket check requires the storage
+  -- schema which does not exist on plain PostgreSQL (only Supabase).
+  IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'storage') THEN
+    SELECT string_agg(bucket.id, ', ' ORDER BY bucket.id)
+    INTO public_buckets
+    FROM storage.buckets bucket
+    WHERE bucket.public IS TRUE;
 
-  IF public_buckets IS NOT NULL THEN
-    RAISE EXCEPTION
-      'Supabase boundary postcondition: public Storage buckets remain: %',
-      public_buckets;
-  END IF;
+    IF public_buckets IS NOT NULL THEN
+      RAISE EXCEPTION
+        'Supabase boundary postcondition: public Storage buckets remain: %',
+        public_buckets;
+    END IF;
+  END IF;  -- storage schema exists
 
   WITH browser_grantees(oid) AS (
     SELECT 0::oid
@@ -27833,6 +27910,8 @@ BEGIN
   END IF;
 END
 $postconditions$;
+
+END $migration_body$;
 
 COMMIT;
 

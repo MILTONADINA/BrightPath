@@ -43,6 +43,28 @@
 -- applied uniformly rather than special-cased, so the data reflects reality instead
 -- of concealing it.
 -- Idempotent: only touches rows that are still NULL.
+--
+-- Replay-safe: drops the generated expression first (if present) so the migration
+-- can replay cleanly from a baseline that defines balance as GENERATED ALWAYS.
+
+-- Drop generated expression so the column becomes a plain writable field.
+-- This is idempotent: IF NOT EXISTS on DROP EXPRESSION would be ideal but
+-- Postgres doesn't support it; we use a DO block to handle re-replay safely.
+DO $$
+BEGIN
+  -- Check if balance is a generated column and drop the expression.
+  -- Only do this if the column IS generated, to avoid errors on re-replay
+  -- where the column has already been converted.
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'invoices'
+      AND column_name = 'balance'
+      AND is_generated = 'ALWAYS'
+  ) THEN
+    ALTER TABLE public.invoices ALTER COLUMN balance DROP EXPRESSION;
+  END IF;
+END $$;
 
 UPDATE public.invoices
 SET balance = total_amount - COALESCE(amount_paid, 0)

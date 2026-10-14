@@ -6,6 +6,39 @@
 
 BEGIN;
 
+-- Create public_users if missing (replay safety: table may be a Prisma view
+-- mapping that does not appear in the migration baseline). On production
+-- databases the table already exists; this block is a no-op there.
+DO $create_public_users$
+BEGIN
+  IF to_regclass('public.public_users') IS NULL THEN
+    CREATE TABLE public.public_users (
+      id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      tenant_id       uuid,
+      email           varchar(255) UNIQUE,
+      phone           varchar(20),
+      password_hash   varchar(255),
+      first_name      varchar(100) NOT NULL DEFAULT '',
+      last_name       varchar(100) NOT NULL DEFAULT '',
+      preferred_name  varchar(100),
+      avatar_url      text,
+      status          varchar(50) NOT NULL DEFAULT 'active',
+      email_verified_at  timestamptz(6),
+      phone_verified_at    timestamptz(6),
+      last_login_at        timestamptz(6),
+      two_factor_enabled  boolean NOT NULL DEFAULT false,
+      two_factor_secret   varchar(255),
+      preferred_language  varchar(10) NOT NULL DEFAULT 'en',
+      timezone          varchar(100),
+      settings          jsonb NOT NULL DEFAULT '{}'::jsonb,
+      created_at        timestamptz(6) NOT NULL DEFAULT now(),
+      updated_at        timestamptz(6) NOT NULL DEFAULT now(),
+      deleted_at        timestamptz(6)
+    );
+    ALTER TABLE public.public_users ENABLE ROW LEVEL SECURITY;
+  END IF;
+END $create_public_users$;
+
 -- Fail before any policy/helper mutation when the target database is divergent
 -- or when a legacy tenant-wide administrator cannot be scoped without guessing.
 -- A NULL organization_id was historically emitted by signup. It is safe to

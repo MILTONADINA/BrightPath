@@ -145,7 +145,7 @@ test('exact JUnit mode literalizes names without expanding permissions or leakin
   const harness = await fakeDenoHarness();
   try {
     const name = 'scope / [a-z]+ (x|y)? {2} .* ^ $ \\ --allow-all';
-    const result = spawnSync(runner, ['--junit-exact', name, fixture], {
+    const result = spawnSync('bash', [runner, '--junit-exact', name, fixture], {
       cwd: repoRoot,
       encoding: 'utf8',
       env: {

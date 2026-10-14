@@ -1488,7 +1488,7 @@ node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-t
   node scripts/check-release-authority-readiness.mjs && \
   python_test_floor 'blueprint reconciliation mutation proofs' 23 \
     scripts/masterpiece/test_blueprint_reconciliation.py && \
-  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 399 \
+  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 470 \
     scripts/masterpiece/test_engineering_graph.py \
     scripts/masterpiece/test_engineering_graph_runtime.py \
     scripts/masterpiece/test_graph_authorities.py \
@@ -1510,7 +1510,12 @@ node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-t
     scripts/masterpiece/test_graph_product_compact.py \
     scripts/masterpiece/test_graph_product_generated.py \
     scripts/masterpiece/test_graph_generated.py \
-    scripts/masterpiece/test_graph_agent_topology.py && \
+    scripts/masterpiece/test_graph_agent_topology.py \
+    scripts/masterpiece/test_graph_ge_bridge.py \
+    scripts/masterpiece/test_graph_git_publication.py \
+    scripts/masterpiece/test_graph_agent_execution.py \
+    scripts/masterpiece/test_detector_contract.py \
+    scripts/masterpiece/test_control_plane.py && \
   python3 scripts/masterpiece/build_blueprint_task_catalog.py --root . --check && \
   python3 scripts/masterpiece/blueprint_reconciliation.py --root . --structure
 [ $? -ne 0 ] && fail=1

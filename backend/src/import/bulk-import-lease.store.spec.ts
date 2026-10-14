@@ -1,5 +1,4 @@
 /**
- * PENDING-MIGRATION-COVERAGE: bulk_import_jobs @ 20260904180000_durable_bulk_import_jobs.sql
  */
 import { ServiceUnavailableException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -7,7 +6,7 @@ import { PendingMigrationException } from '../common/pending-schema.helper';
 import { BulkImportJobStore } from './bulk-import-job.store';
 import type { BulkImportJobRecord } from './bulk-import.types';
 
-describe('import lease acknowledgements [PENDING MIGRATION — NOT DEPLOYED: bulk_import_jobs]', () => {
+describe('import lease acknowledgements', () => {
   const executeRaw = jest.fn();
   const queryRaw = jest.fn();
   const findFirst = jest.fn();

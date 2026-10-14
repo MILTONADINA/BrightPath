@@ -27,7 +27,7 @@ import { fileURLToPath } from 'url';
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Ledger head: migrations at or before this timestamp are applied to prod. */
-export const APPLIED_THROUGH = '20260726140338';
+export const APPLIED_THROUGH = '20260906020000';
 const MIN_APPLIED_MIGRATIONS = 140;
 
 export const OUTPUT = join(REPO, 'backend', 'prisma', 'applied-ddl.sql');

@@ -1,5 +1,4 @@
 /**
- * PENDING-MIGRATION-COVERAGE: bulk_import_jobs @ 20260904180000_durable_bulk_import_jobs.sql
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -85,7 +84,7 @@ const describePg = process.env.R124_BULK_IMPORT_POSTGRES_URL
   : (_name: string, _suite: () => void) => undefined;
 
 describePg(
-  'production import coordinator/store recovery [PENDING MIGRATION — NOT DEPLOYED: bulk_import_jobs]',
+  'production import coordinator/store recovery',
   () => {
     let pool: Pool;
     let prisma: PrismaClient;

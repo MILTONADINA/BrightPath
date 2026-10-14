@@ -2,7 +2,6 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { ActivitiesSessionsService } from './activities-sessions.service';
 
 /**
- * PENDING-MIGRATION-COVERAGE: activity_session_attendance @ 20260817020000_w008_activity_session_attendance.sql
  * INV-CONTRACT-008 / INV-VERIFY-023: this fixture models the desired
  * post-migration contract; green mocks are not evidence production has it.
  */
@@ -74,7 +73,7 @@ describe('ActivitiesSessionsService W008 regressions', () => {
     });
   });
 
-  it('persists every roster row without overwriting status or outcome [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]', async () => {
+  it('persists every roster row without overwriting status or outcome', async () => {
     const attendees = [
       { studentId: 'student-present-W008', present: true },
       { studentId: 'student-absent-W008', present: false },

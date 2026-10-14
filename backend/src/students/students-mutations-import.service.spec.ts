@@ -1,5 +1,4 @@
 /**
- * PENDING-MIGRATION-COVERAGE: bulk_import_row_effects @ 20260904180000_durable_bulk_import_jobs.sql
  */
 import { StudentsMutationsService } from './students-mutations.service';
 
@@ -7,7 +6,7 @@ jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
   assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
 }));
 
-describe('StudentsMutationsService import options [PENDING MIGRATION — NOT DEPLOYED: bulk_import_row_effects]', () => {
+describe('StudentsMutationsService import options', () => {
   const create = jest.fn();
   const findStudent = jest.fn();
   const findEffect = jest.fn();

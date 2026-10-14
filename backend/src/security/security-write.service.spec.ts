@@ -8,7 +8,6 @@ import { SecurityWriteService } from './security-write.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * PENDING-MIGRATION-COVERAGE: session_reauth_proofs @ 20260817012200_session_bound_reauth_proofs.sql
  * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma delegate models the desired
  * post-migration contract; it does not prove sensitive writes work in production.
  */
@@ -308,7 +307,7 @@ describe('SecurityWriteService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    it('logSensitiveAction writes a low-severity audit event [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
+    it('logSensitiveAction writes a low-severity audit event', async () => {
       withTenant();
       prisma.security_audit_events.create.mockResolvedValue({ id: 'e-2' });
       prisma.session_reauth_proofs.findFirst.mockResolvedValue({
@@ -334,7 +333,7 @@ describe('SecurityWriteService', () => {
       });
     });
 
-    it('ignores forged re-auth fields and records false without session proof [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
+    it('ignores forged re-auth fields and records false without session proof', async () => {
       withTenant();
       prisma.session_reauth_proofs.findFirst.mockResolvedValue(null);
       await service.logSensitiveAction('u-1', 'session-without-proof', {

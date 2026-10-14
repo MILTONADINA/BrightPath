@@ -1,5 +1,4 @@
 /**
- * PENDING-MIGRATION-COVERAGE: bulk_import_jobs @ 20260904180000_durable_bulk_import_jobs.sql
  */
 import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import { performance } from 'node:perf_hooks';
@@ -47,7 +46,7 @@ function claimed(
   };
 }
 
-describe('BulkImportProcessorService [PENDING MIGRATION — NOT DEPLOYED: bulk_import_jobs]', () => {
+describe('BulkImportProcessorService', () => {
   const claimOne = jest.fn();
   const markRowStarted = jest.fn();
   const recordOutcome = jest.fn();

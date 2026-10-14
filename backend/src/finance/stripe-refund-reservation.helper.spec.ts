@@ -5,7 +5,6 @@ import {
 } from './stripe-refund-reservation.helper';
 import { mapStripeRefundResult } from './stripe-refund-provider.helper';
 
-// PENDING-MIGRATION-COVERAGE: stripe_financial_effects @ 20260814120000_atomic_stripe_financial_lifecycle.sql
 
 const TENANT = 'tenant-1';
 const PAYMENT = '11111111-1111-4111-8111-111111111111';

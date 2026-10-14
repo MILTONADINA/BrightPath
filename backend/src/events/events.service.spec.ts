@@ -1,6 +1,4 @@
 /**
- * PENDING-MIGRATION-COVERAGE: realtime_events @ 20260904120000_durable_realtime_event_feed.sql
- * PENDING-MIGRATION-COVERAGE: realtime_event_retention @ 20260904120000_durable_realtime_event_feed.sql
  */
 import { ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';

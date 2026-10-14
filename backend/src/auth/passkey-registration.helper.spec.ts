@@ -1,6 +1,4 @@
 /**
- * PENDING-MIGRATION-COVERAGE: webauthn_ceremonies @ 20260904170000_canonical_passkey_ceremonies.sql
- * PENDING-MIGRATION-COVERAGE: webauthn_user_handles @ 20260904170000_canonical_passkey_ceremonies.sql
  */
 import {
   BadRequestException,

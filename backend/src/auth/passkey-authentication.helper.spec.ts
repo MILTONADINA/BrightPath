@@ -1,5 +1,4 @@
 /**
- * PENDING-MIGRATION-COVERAGE: webauthn_ceremonies @ 20260904170000_canonical_passkey_ceremonies.sql
  */
 import {
   ConflictException,

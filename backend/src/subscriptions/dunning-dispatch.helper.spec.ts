@@ -20,14 +20,13 @@ function duplicateError() {
 }
 
 /**
- * PENDING-MIGRATION-COVERAGE: dunning_dispatches @ 20260817014000_durable_dunning_dispatches.sql
  * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma delegate models the desired
  * post-migration contract; it does not prove durable dispatch works in production.
  */
 describe('dispatchDunningNotifications', () => {
   const logger = { error: jest.fn() } as unknown as Logger;
 
-  it('keyset-pages every role row and deduplicates users across roles [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]', async () => {
+  it('keyset-pages every role row and deduplicates users across roles', async () => {
     const first = Array.from({ length: 100 }, (_, index) => ({
       id: `role-${String(index).padStart(3, '0')}`,
       user_id: `admin-${String(index).padStart(3, '0')}`,
@@ -74,7 +73,7 @@ describe('dispatchDunningNotifications', () => {
     ).toContain('admin-100');
   });
 
-  it('lets only the unique reservation winner dispatch concurrently [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]', async () => {
+  it('lets only the unique reservation winner dispatch concurrently', async () => {
     const prisma = {
       user_roles: {
         findMany: jest
@@ -102,7 +101,7 @@ describe('dispatchDunningNotifications', () => {
     expect(prisma.dunning_dispatches.updateMany).toHaveBeenCalledTimes(1);
   });
 
-  it('retries a failed dispatch and suppresses only after confirmed success [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]', async () => {
+  it('retries a failed dispatch and suppresses only after confirmed success', async () => {
     const prisma = {
       user_roles: {
         findMany: jest
@@ -146,7 +145,7 @@ describe('dispatchDunningNotifications', () => {
     expect(states).toContain('sent');
   });
 
-  it('preserves idempotency after a confirmed sent dispatch [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]', async () => {
+  it('preserves idempotency after a confirmed sent dispatch', async () => {
     const prisma = {
       user_roles: {
         findMany: jest

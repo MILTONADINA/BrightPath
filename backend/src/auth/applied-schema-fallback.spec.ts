@@ -28,7 +28,6 @@ import { deriveAppliedMfaFactorVersion } from './user-mfa-version-fallback.helpe
  * unprojected `profiles.update` fails on its RETURNING clause. Each assertion
  * is about the user-visible outcome, not about which SQL was chosen.
  *
- * PENDING-MIGRATION-COVERAGE: session_reauth_proofs @ 20260817012200_session_bound_reauth_proofs.sql
  */
 
 /** What Prisma raises for `relation "x" does not exist`. */
@@ -74,7 +73,7 @@ describe('applied-schema error predicates', () => {
   });
 });
 
-describe('session-bound re-auth proof survives the unapplied migration [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', () => {
+describe('session-bound re-auth proof survives the unapplied migration', () => {
   const TENANT = 'tenant-1';
   const USER = 'user-1';
   const SESSION = 'session-token-1';

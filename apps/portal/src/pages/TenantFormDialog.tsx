@@ -9,6 +9,8 @@ import type { Tenant } from "@/hooks/useTenants";
 import Box from "@mui/material/Box";
 import { COUNTRIES, TIERS } from "@/lib/tenant-form-constants";
 
+export { COUNTRIES, TIERS };
+
 export type TenantFormData = Omit<Tenant, "id" | "created_at" | "updated_at">;
 
 interface TenantFormFieldsProps {

@@ -32,6 +32,7 @@ CHECKS = {
                          "scripts.masterpiece.test_graph_product_execution", "scripts.masterpiece.test_graph_blueprint_capture", "scripts.masterpiece.test_graph_blueprint_initial",
                          "scripts.masterpiece.test_graph_product_compact", "scripts.masterpiece.test_graph_product_generated", "scripts.masterpiece.test_graph_generated",
                          "scripts.masterpiece.test_graph_agent_topology",
+                         "scripts.masterpiece.test_graph_agent_execution",
                          "scripts.masterpiece.test_graph_ge_bridge",
                          "scripts.masterpiece.test_graph_git_publication",
                          "scripts.masterpiece.test_control_plane",

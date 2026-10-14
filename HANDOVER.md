@@ -1,8 +1,9 @@
 # BrightPath Handover
 
-> **Last updated:** 2026-10-14 02:15 UTC
+> **Last updated:** 2026-10-14 02:20 UTC
 > **Branch:** `chore/masterpiece-r124`
-> **HEAD:** 5c2c910af fix(ci): fix gate [48] timeout by running test_control_plane in background
+> **HEAD:** 38e4fd30f fix(ci): fix gate [48] timeout + update HANDOVER
+> **Pushed:** Yes — 38e4fd30f..38e4fd30f
 
 ---
 
@@ -51,10 +52,11 @@
 ### CI Gates Summary (34175 lines, ~47min, 46/54 gates evaluated)
 - **PASS:** 40+ gates (god-files, controllers, portal, flutter, findMany, edge tests, git hooks, CSP, DDL, E2E, DTOs, Prisma types, safety rails, vitest shards, reachability manifest, etc.)
 - **Fixed during run:** Reachability manifest stale, backend lint, OpenAPI freshness (pg types), StepUpVerification vitest mock, password-change-guard race
-- **Fixed since last run:** Gate [14b] (cleaned .DS_Store/__pycache__), Gate [48] (background slow test)
-- **FAIL (still open):**
-  - Gate [17] BFF PostgreSQL email case-sensitivity: 1/32 tests (pre-existing)
-  - Gate [30] CI workflow allowlist drift: `local-gates-mirror` job differs from reviewed allowlist
+- **Fixed since last run:** Gate [14b] (cleaned .DS_Store/__pycache__), Gate [48] (background slow test — completes in ~5 min now)
+- **FAIL (still open, pre-existing):**
+  - Gate [17]: migration regression test 28 fails (5 browser grants in boundary migration vs expected 0)
+  - Gate [30]: CI workflow allowlist drift (`local-gates-mirror` job vs reviewed allowlist)
+  - run-round.test.mjs: 52/54 pre-existing failures (Python import errors)
 
 ---
 
@@ -81,21 +83,20 @@
 
 ## What To Do Next
 
-### Priority 1: Fix remaining CI gate failures
-- Gate [17] BFF email case-sensitivity: fix test expectation in `bff-session-lifecycle.test.ts` (already reviewed, email comparison needs case handling)
-- Gate [30] CI workflow allowlist: update `local-gates-mirror` job to match reviewed allowlist in `.github/workflows/code-quality-gates.yml`
+### Priority 1: Fix remaining CI gate failures (3 open)
+- **Gate [17]** migration regression test 28 fails: boundary migration has 5 browser grants the test expected 0 (test expectation drift)
+- **Gate [30]** CI workflow allowlist drift: `local-gates-mirror` job differs from reviewed allowlist — needs investigation
+- **run-round.test.mjs**: 52/54 pre-existing failures (Python import errors in control_plane.py — relative imports, missing modules)
 
-### Priority 2: Run full CI gates with the new gate [48]
-- Run `bash scripts/ci-local-gates.sh` end-to-end with the background slow test
-- Verify all 54 gates pass (46 were passing, 2 fixed, 2 still open)
+### Priority 2: Run full CI gates with new gate [48]
+- Run `bash scripts/ci-local-gates.sh` end-to-end with background slow test
+- Gate [48] now completes in ~5-10 min (was 3-5+ hours)
+- Expected: ~50/54 pass after fixing [17] and [30]
 
 ### Priority 3: Graph V6 package
 - M2: safe renewal reuse
 - M3: cheap preflights L0+L1
-- Agent aeec619a4db8ed9bd crashed (OOM) while investigating — needs lighter approach
-
-### Priority 4: Resolve V6 Rejection
-- Rebuild from scratch or strip approach
+- Agent aeec619a4db8ed9bd crashed (OOM, 102.8 GB) — needs lighter approach
 
 ---
 

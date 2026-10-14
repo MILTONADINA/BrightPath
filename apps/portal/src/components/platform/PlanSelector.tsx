@@ -11,10 +11,10 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import type { Database } from "@/integrations/supabase/types";
 
-import { type SubscriptionPlanData } from "@/lib/api/financial/subscription-management";
-
-type SubscriptionPlan = SubscriptionPlanData;
+type SubscriptionPlan =
+  Database["public"]["Tables"]["subscription_plans"]["Row"];
 
 interface PlanSelectorProps {
   plans: SubscriptionPlan[] | undefined;
@@ -129,14 +129,14 @@ export function PlanSelector({
                         Price:
                       </Box>
                       <Box component="span" sx={{ fontWeight: 600 }}>
-                        {plan.price_monthly || plan.monthly_price || '0'}/month (currency unavailable)
+                        {plan.monthly_price}/month (currency unavailable)
                       </Box>
                     </Box>
                     <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                       <Box component="span" sx={{ color: "text.secondary" }}>
                         Classes:
                       </Box>
-                      <span>{plan.max_classes ?? plan.max_students ?? 0}</span>
+                      <span>{plan.max_classes || 0}</span>
                     </Box>
                     <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                       <Box component="span" sx={{ color: "text.secondary" }}>
@@ -148,7 +148,7 @@ export function PlanSelector({
                       <Box component="span" sx={{ color: "text.secondary" }}>
                         Teachers:
                       </Box>
-                      <span>{plan.max_teachers ?? plan.max_staff ?? 0}</span>
+                      <span>{plan.max_teachers || 0}</span>
                     </Box>
                   </Box>
                 </CardContent>

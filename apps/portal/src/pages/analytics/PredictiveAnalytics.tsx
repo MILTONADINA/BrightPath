@@ -45,17 +45,16 @@ const severityVariant: Record<string, "destructive" | "warning" | "secondary"> =
   low: "secondary",
 };
 
-// Backend not yet built; gate is false so reads never fire.
-// Bridge type: UI expects overall_risk/attendance_risk/grade_risk;
-// API returns risk_score/risk_level/factors. Cast through here until fixed.
+// Build-decision: the risk-analytics backend (GET /analytics/risk/scores,
+// GET /analytics/risk/alerts, POST /analytics/risk/calculate-bulk) is not yet
+// built — every read/write here 404s. Gate the page behind this flag so the
+// dead reads never fire and Recalculate All is disabled (Coming-soon).
 const RISK_ANALYTICS_AVAILABLE = false;
 
 export default function PredictiveAnalytics() {
   const [activeTab, setActiveTab] = useState("overview");
 
-  const { data: _riskScoresRaw, isLoading: scoresLoading } = useStudentRiskScores(undefined, RISK_ANALYTICS_AVAILABLE);
-  interface RiskBridge { overall_risk: string; attendance_risk: number; grade_risk?: number; assignment_risk?: number; id: string; }
-  const riskScores: RiskBridge[] = (_riskScoresRaw as unknown as RiskBridge[]) ?? [];
+  const { data: riskScores, isLoading: scoresLoading } = useStudentRiskScores(undefined, RISK_ANALYTICS_AVAILABLE);
   const { data: alerts, isLoading: alertsLoading, error, } = useRiskAlerts({ status: ["new", "acknowledged"] }, RISK_ANALYTICS_AVAILABLE);
   const bulkCalculateMutation = useBulkCalculateRiskScores();
   const acknowledgeMutation = useAcknowledgeAlert();

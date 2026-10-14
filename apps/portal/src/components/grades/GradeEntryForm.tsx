@@ -11,9 +11,9 @@ import { STATUS_CONFIG } from "./GradeWorkflowStatusConfig";
 import { toGradeStatus } from "@/pages/grades/assessmentDetailTypes";
 
 interface Assessment {
-  workflow_status?: string | null;
+  workflow_status: string;
   course_id?: string | null;
-  courses?: unknown;
+  courses?: { department_id?: string };
 }
 
 interface GradeEntryFormProps {

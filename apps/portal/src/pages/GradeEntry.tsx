@@ -135,7 +135,7 @@ const GradeEntry = () => {
                 {assessment.name}
               </Box>
               <Box component="p" sx={{ color: "text.secondary" }}>
-                {assessment.classes?.name || "Class"} -{" "}
+                {assessment.class_sections?.name} -{" "}
                 {assessment.courses?.name || "General"}
               </Box>
             </div>
@@ -220,19 +220,18 @@ const GradeEntry = () => {
 
         {/* Assessment Info & Stats */}
         <GradeStats
-          totalMarks={assessment.max_marks}
+          totalMarks={assessment.total_marks}
           passingMarks={assessment.passing_marks}
-          average={stats?.average ?? 0}
-          passed={Math.round(((stats?.passRate ?? 0) * (stats?.count || 1)))}
-          failed={Math.round(((stats?.count || 0) - ((stats?.passRate ?? 0) * (stats?.count || 1))))}
+          average={stats?.average}
+          passed={stats?.passed}
+          failed={stats?.failed}
         />
 
         {/* Grade Entry Table */}
         <GradeTable
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- justified: EnrollmentWithDetails[] vs Enrollment[] API drift
-          enrollments={enrollments as any}
+          enrollments={enrollments}
           grades={grades}
-          totalMarks={assessment.max_marks || 100}
+          totalMarks={assessment.total_marks || 100}
           passingMarks={assessment.passing_marks}
           onScoreChange={handleScoreChange}
           onRemarksChange={handleRemarksChange}
@@ -244,7 +243,7 @@ const GradeEntry = () => {
         open={importDialogOpen}
         onOpenChange={setImportDialogOpen}
         assessmentId={assessmentId!}
-        totalMarks={assessment?.max_marks || 100}
+        totalMarks={assessment?.total_marks || 100}
         passingMarks={assessment?.passing_marks}
         students={students}
         onImportSuccess={handleImportSuccess}

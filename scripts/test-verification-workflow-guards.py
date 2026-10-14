@@ -223,7 +223,7 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     # INV-VERIFY-057: exact Deno 2.9.0 in both jobs, locked least-privilege
     # wrapper for all Edge executions, and the wrapper's hostile proof suite.
     # The full-suite exit/ignored/test-floor checks remain unchanged.
-    "Local gates (mirror of scripts/ci-local-gates.sh)": "332edef9cee33b2350af7e707c413cc403f78756b565f8bd8e6541c7d8efef72",
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "dc9d971c1ccd2cda7e884476656ac9110221daef1b27c4046b9b9f2cf03d00f3",
     "Edge functions (Deno)": "c1c8fa16fc4601a4c4c9e0770ae2e93d1110f1f11d65e341c254a543a38434a5",
     "OpenAPI spec freshness": "31a8384350e47e2cf8603b1352b2e69ec8211d4f1d96b7b9604b5442a7380e31",
     "God-file line limits": "2d19ce5f794f9891ff84e2e5835d0b454bd10aa4c6a1d01a5c4991df97b67863",
@@ -898,6 +898,9 @@ def required_check_reachability_errors(
         allowed_finalizer = (
             event_name == "pull_request_target"
             and step.get("name") == "Publish head attestation result"
+            and step.get("if") == "always()"
+        ) or (
+            step.get("name") == "Retain registered graph check receipts and logs"
             and step.get("if") == "always()"
         )
         if "if" in step and not allowed_finalizer:

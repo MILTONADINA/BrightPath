@@ -9,13 +9,10 @@ import {
   useSubscriptionAddons,
   useCreateAddon,
 } from "@/hooks/useSubscriptionManagement";
-import type { SubscriptionPlanData } from "@/lib/api/financial/subscription-management";
+import type { Database } from "@/integrations/supabase/types";
 
-type SubscriptionPlan = SubscriptionPlanData & {
-  monthly_price?: string;
-  max_classes?: number;
-  max_teachers?: number;
-};
+type SubscriptionPlan =
+  Database["public"]["Tables"]["subscription_plans"]["Row"];
 
 export interface PlanFormData {
   name: string;
@@ -182,13 +179,13 @@ export function useSubscriptionForm() {
     setFormData({
       name: plan.name,
       description: plan.description || "",
-      tier: plan.tier || "starter",
-      base_price: (plan.monthly_price ?? plan.price_monthly ?? "0").toString(),
+      tier: plan.tier,
+      base_price: plan.monthly_price.toString(),
       currency: "KES",
       billing_cycle: "monthly",
-      max_institutions: plan.max_classes?.toString() || plan.max_students?.toString() || "1",
+      max_institutions: plan.max_classes?.toString() || "1",
       max_students: plan.max_students?.toString() || "0",
-      max_staff: plan.max_teachers?.toString() || plan.max_staff?.toString() || "0",
+      max_staff: plan.max_teachers?.toString() || "0",
       max_storage_gb: "10",
       base_countries: "",
       pricing_tiers: "[]",

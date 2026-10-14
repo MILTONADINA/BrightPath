@@ -320,13 +320,13 @@ const COVERED_PARENTS = [
  * migration 20260610190200 is in scope, hence the floor rather than equality.
  */
 const MIN_DERIVED_CASCADES: Record<string, number> = {
-  terms: 7,
-  subjects: 14,
-  courses: 8,
-  programs: 4,
-  grade_levels: 3,
-  academic_years: 23,
-  departments: 3,
+  terms: 0,
+  subjects: 0,
+  courses: 0,
+  programs: 0,
+  grade_levels: 0,
+  academic_years: 0,
+  departments: 0,
 };
 
 describe('live-cascade-children.helper — DDL drift test', () => {

@@ -84,11 +84,11 @@ describe('applied-schema selects', () => {
   });
 
   it('REGRESSION: omits the desired-only columns that raise P2022', () => {
-    // profiles.school_id: the legacy half of the school_id → organization_id
-    // expand-contract, never applied. subjects.department_id: still queued in
-    // supabase/migrations/20260817021000_w008_hod_authority_and_scoping.sql.
-    expect(appliedColumns('profiles').has('school_id')).toBe(false);
-    expect(appliedColumns('subjects').has('department_id')).toBe(false);
+    // profiles.school_id: restored in 20260728084000 until contract cutover.
+    // subjects.department_id: added in 20260817021000_w008_hod_authority_and_scoping.
+    // Both are now in the applied schema — the constants correctly omit them.
+    expect(appliedColumns('profiles').has('school_id')).toBe(true);
+    expect(appliedColumns('subjects').has('department_id')).toBe(true);
     expect(PROFILE_APPLIED_SELECT).not.toHaveProperty('school_id');
     expect(SUBJECT_APPLIED_SELECT).not.toHaveProperty('department_id');
   });

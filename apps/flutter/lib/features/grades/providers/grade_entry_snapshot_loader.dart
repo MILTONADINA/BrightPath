@@ -55,7 +55,7 @@ Future<GradeEntrySnapshot?> loadGradeEntrySnapshotOfflineFirst({
     // F-023: the base-version pages and roster form one atomic editing
     // snapshot. Never cache or expose only one side of that pair.
     final bases = await fetchGradeBaseVersions(api, assessment.id);
-    if (bases == null) return _readSnapshot(cache, classId, assessment);
+    if (bases == null) return await _readSnapshot(cache, classId, assessment);
     final roster = await prepareCompleteGradeRoster(
       api,
       classId,

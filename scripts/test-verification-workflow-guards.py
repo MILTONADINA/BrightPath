@@ -223,7 +223,7 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     # INV-VERIFY-057: exact Deno 2.9.0 in both jobs, locked least-privilege
     # wrapper for all Edge executions, and the wrapper's hostile proof suite.
     # The full-suite exit/ignored/test-floor checks remain unchanged.
-    "Local gates (mirror of scripts/ci-local-gates.sh)": "917bd342d513dc047514f22e5e2ba7f17383e07a74f70df36fb30dfff225e10e",
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "332edef9cee33b2350af7e707c413cc403f78756b565f8bd8e6541c7d8efef72",
     "Edge functions (Deno)": "c1c8fa16fc4601a4c4c9e0770ae2e93d1110f1f11d65e341c254a543a38434a5",
     "OpenAPI spec freshness": "31a8384350e47e2cf8603b1352b2e69ec8211d4f1d96b7b9604b5442a7380e31",
     "God-file line limits": "2d19ce5f794f9891ff84e2e5835d0b454bd10aa4c6a1d01a5c4991df97b67863",

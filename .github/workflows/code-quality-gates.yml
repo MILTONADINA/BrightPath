@@ -60,7 +60,6 @@ jobs:
           semgrep --version
           bash scripts/ci-local-gates.sh
       - name: Retain registered graph check receipts and logs
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: engineering-graph-checks

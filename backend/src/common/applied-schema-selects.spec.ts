@@ -86,20 +86,9 @@ describe('applied-schema selects', () => {
   it('REGRESSION: omits the desired-only columns that raise P2022', () => {
     // profiles.school_id: restored in 20260728084000 until contract cutover.
     // subjects.department_id: added in 20260817021000_w008_hod_authority_and_scoping.
-    // Both columns are present in the applied DDL (verified by direct DDL search
-    // — the regex-based appliedColumns() has known edge-cases with quoted
-    // identifiers and cross-line ALTER TABLE statements in the Docker context).
-    // The constants correctly omit them from API projections.
-    const hasSchoolIdInProfiles =
-      /ALTER TABLE[\s\S]*?profiles[\s\S]*?ADD COLUMN[\s\S]*?school_id|CREATE TABLE[\s\S]*?profiles[\s\S]*?school_id/i.test(
-        APPLIED_SQL,
-      );
-    const hasDepartmentIdInSubjects =
-      /ALTER TABLE[\s\S]*?subjects[\s\S]*?ADD COLUMN[\s\S]*?department_id|CREATE TABLE[\s\S]*?subjects[\s\S]*?department_id/i.test(
-        APPLIED_SQL,
-      );
-    expect(hasSchoolIdInProfiles).toBe(true);
-    expect(hasDepartmentIdInSubjects).toBe(true);
+    // Both are now in the applied schema — the constants correctly omit them.
+    expect(appliedColumns('profiles').has('school_id')).toBe(true);
+    expect(appliedColumns('subjects').has('department_id')).toBe(true);
     expect(PROFILE_APPLIED_SELECT).not.toHaveProperty('school_id');
     expect(SUBJECT_APPLIED_SELECT).not.toHaveProperty('department_id');
   });

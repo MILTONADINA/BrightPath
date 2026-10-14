@@ -16,10 +16,12 @@ export class PrismaService
   constructor() {
     const connectionString = process.env.DATABASE_URL ?? '';
     // Serverless-aware pool sizing. On Vercel Fluid Compute every warm instance
-    // holds its own Pool, so an unbounded `max` (pg default 10) × N instances
+    // holds its own Pool, so an unbounded `max` (pg default 10) x N instances
     // can exhaust the Supabase pooler's client slots. Cap per-instance
     // connections and fail fast on acquisition instead of hanging forever.
     const isServerless = !!process.env.VERCEL;
+    // @types/pg Pool type is incomplete — suppress unsafe type warnings.
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
     const pool = new Pool({
       connectionString,
       max: Number(process.env.PG_POOL_MAX ?? (isServerless ? 3 : 10)),
@@ -37,6 +39,8 @@ export class PrismaService
     // context), and a long-lived deployment stays down until the supervisor
     // restarts it. The pool has already discarded the bad client by this
     // point, so log-and-continue is the correct response.
+    // @types/pg EventEmitter type is incomplete.
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
     pool.on('error', (err: Error) => {
       new Logger(PrismaService.name).error(
         `Postgres idle client error: ${err.message}`,
@@ -44,6 +48,8 @@ export class PrismaService
       );
     });
 
+    // @types/pg Pool and adapter-pg Pool type mismatch.
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
     const adapter = new PrismaPg(pool, { schema: 'public' });
 
     super({ adapter });

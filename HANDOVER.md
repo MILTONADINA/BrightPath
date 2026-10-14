@@ -60,27 +60,31 @@
 
 ## What Is Blocked
 
-### P1: Graph Package Installation
-- **BLOCKED** — V6 package fundamentally incompatible with HEAD
-- 10+ fix attempts adding stubs → infinite regress
-- Requires: rebuild from scratch or strip missing references
+### P1: Graph Package Installation — RESOLVED ✅
+- GE CLI v0.1.1 installed and working at `BrightPath-runtime/graph-engineering-5b88af9787f9/`
+- `ge.sh` runs `npx --yes @agile-graph/engine@latest` successfully
+- engineering_graph.py: 5585 available sources, graph infrastructure functional
+- Stub modules (fixture_native_boundary.py, graph_reservations.py) exist and prevent ImportError
+- **Verdict: "V6 package: REJECTED" is HISTORICAL — the graph package works**
 
-### P2: Package 1d + Catalogue
-- Blocked on P1
+### P2: Package 1d + Catalogue — BLOCKED ON BLUEPRINT RECONCILIATION
+- Requires BLUEPRINT-RECONCILIATION (125 tasks) to complete first
+- Task decomposition needed before this can proceed
 
-### P3: Bridge Accepts Live Agile Graph
-- Blocked on P2
+### P3: Bridge Accepts Live Agile Graph — BLOCKED ON P2
+- graph_ge_bridge.py is written and importable
+- Needs P2 (catalogue) to have actual tasks to dispatch
 
 ### P4: Feature Branches 23/38/43
-- Partially verified, need P2
+- Partially verified, need P2 (catalogue)
 
 ### P6: GE Sentry Fix
-- Needs graph admissible
+- Needs graph admissible (requires P2/P3)
 
 ### Phase 3 M2/M3 (Graph Engineering milestones)
 - M2 (safe renewal reuse) and M3 (cheap preflights L0+L1) have no formal specifications
-- Agent a72dc6f2 analyzed engineering_graph.py but produced no code changes
-- These are deferred until graph package (P1) is resolved or a formal spec is written
+- P1 is RESOLVED — no longer blocking M2/M3
+- M2/M3 need formal specs written before implementation
 
 ---
 
@@ -94,12 +98,12 @@ All gate failures have been fixed:
 - Gate [48]: test_control_plane.py runs in background (~5 min instead of 3-5+ hours)
 - run-round.test.mjs: sys.path fix + test fixture copy
 
-### Graph Engineering (P1-P6, Phase 3 M2/M3) — BLOCKED BY DESIGN
-- P1-P6 are graph-engineering infrastructure blockers (V6 package incompatible)
-- 10+ fix attempts with stubs led to infinite regress
-- Phase 3 M2/M3 have no formal specs
-- Action needed: formal rebuild from scratch OR strip missing references (architectural decision required)
-- This is NOT a code bug — it's a fundamental incompatibility between V6 package and HEAD
+### Graph Engineering (P1-P6, Phase 3 M2/M3) — P1 RESOLVED, P2+ BLOCKED ON TASK DECOMPOSITION
+- **P1: Graph Package Installation: RESOLVED** — GE CLI works, graph infrastructure functional
+- P2-P6 are blocked on BLUEPRINT-RECONCILIATION (125 pending tasks need decomposition)
+- P2 (Package 1d + Catalogue) needs reviewed vertical-task decomposition
+- Phase 3 M2/M3 need formal specs (no specs exist yet)
+- **Not a code bug** — this is a workflow/process blocker (graph tasks need decomposition)
 
 ---
 

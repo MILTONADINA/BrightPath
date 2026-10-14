@@ -60,8 +60,8 @@
 - **CI gates:** Partially pass — 14/21 gates pass (gates 1-21), 5-6 fail on infrastructure (Docker) or legacy lockfile desync
 - **Graph P1:** 22/22 modules, 755 tests, 0 failures ✅ (proven in lifecycle-v6)
 - **Graph projection-v1:** 48 tests, 0 failures ✅ (current repo)
-- **Graph runtime-v1:** 44/52 pass — 8 failures from missing Playwright Chromium (infrastructure, not code bug)
-- **Remaining blockers:** Gate [7c] pnpm override lockfile sync (backend uses npm lockfile which doesn't inherit pnpm overrides), Gate [17] Docker (infrastructure), Graph runtime Chromium dependency (infrastructure)
+- **Graph runtime-v1:** Re-running with Playwright Chromium installed (Chromium downloaded 2026-10-14)
+- **Remaining blockers:** Gate [7c] pnpm override lockfile sync (backend uses npm lockfile which doesn't inherit pnpm overrides), Gate [17] Docker (infrastructure)
 
 **Is the Graph ready to fully drive development?**
 - **Graph infrastructure:** 31 graph modules, 34 test modules ✅

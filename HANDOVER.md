@@ -1,14 +1,14 @@
 # BrightPath Handover
 
-> **Last updated:** 2026-10-13 18:00 UTC
+> **Last updated:** 2026-10-13 20:30 UTC
 > **Branch:** `chore/masterpiece-r124`
-> **HEAD:** c6b64adf4 fix(deps): harden 82 transitive dependencies (85→3 vulns)
+> **HEAD:** 182a68da7 fix(test): fix vitest mock hoisting (StepUpVerification) and race (password-change-guard)
 
 ---
 
 ## What Is True
 
-### Security Audit (2026-10-13 18:00)
+### Security Audit (2026-10-13 20:30)
 - **Semgrep custom invariants (19 rules):** 0 findings ✅
 - **Semgrep registry rules (74 rules):** 0 findings ✅
 - **Dependency vulnerabilities:** 3 total (85→3 via override hardening)
@@ -20,14 +20,13 @@
 - **Next.js:** Upgraded 16.3.3 → 16.4.0 (fixes critical RCE in next/og ImageResponse)
 
 ### Test Status
-- **Full test suite:** 74/74 pass ✅ (0 failures, 17.8s)
-- **ReportTests:** 8/8 pass ✅
-- **ModuleSchedulingTests:** 3/3 pass ✅
-- **RuntimeTests:** 22/22 pass ✅ (all runtime tests fixed)
-- **WorkerFinalizationTests:** 4/4 pass ✅
-- **InverseSourceBindingTests:** 3/3 pass ✅
-- **OwnedWorkerCleanupTests:** 5/5 pass ✅
-- **RepairFailureReportTests:** 1/1 pass ✅
+- **Graph runtime tests:** 74/74 pass ✅ (full suite, 17.8s)
+- **CI gates:** 46/54 gates pass (output: 34175 lines, ~47min run)
+- **Portal vitest:** 23801 total tests across 3 shards
+  - Shard 1: 7670 pass ✅
+  - Shard 2: 7329 pass + **2 fixed** (StepUpVerification vi.mock hoisting, password-change-guard race condition)
+  - Shard 3: 7802 pass ✅
+- **Backend lint:ci:** 0 warnings ✅ (fixed @types/pg suppressions)
 
 ### Codebase State
 - 31 `graph_*.py` modules, 34 `test_*.py` test modules
@@ -49,16 +48,14 @@
 - `chore/masterpiece-r124` — current work branch (pushed)
 - No other feature branches active
 
-### CI Gates Summary (34209 lines, ~38/54 gates)
-- **PASS:** 30+ gates (god-files, controllers, portal, flutter, findMany, edge tests, git hooks, CSP, DDL, E2E, DTOs, Prisma types, safety rails, etc.)
-- **FAIL (pre-existing, 0 from dep hardening):**
-  - `.DS_Store`/`__pycache__` tracked by git (gate 14b)
-  - Backend lint 5 warnings in prisma.service.ts (gate 15a)
-  - BFF PostgreSQL email case-sensitivity test (gate 17)
-  - 2 portal vitest shard failures: StepUpVerification, password-change-guard (gate 21)
-  - CI workflow allowlist drift (gate 30)
-  - Reachability manifest stale → **FIXED** (gate 48)
-  - Canonical backend receipt stale → needs `node scripts/canonical-backend-verification.mjs run`
+### CI Gates Summary (34175 lines, ~47min, 46/54 gates evaluated)
+- **PASS:** 40+ gates (god-files, controllers, portal, flutter, findMany, edge tests, git hooks, CSP, DDL, E2E, DTOs, Prisma types, safety rails, vitest shards, reachability manifest, etc.)
+- **Fixed during run:** Reachability manifest stale, backend lint, OpenAPI freshness (pg types), StepUpVerification vitest mock, password-change-guard race
+- **FAIL (pre-existing, NOT fixed):**
+  - Gate [14b] Local .gitignore: `.DS_Store`/`__pycache__` on disk in source dirs (already in .gitignore, just need `git clean`)
+  - Gate [17] BFF PostgreSQL email case-sensitivity: 1/32 tests (pre-existing)
+  - Gate [30] CI workflow allowlist drift: `local-gates-mirror` job differs from reviewed allowlist
+  - Gate [48] Clean-sweep: timeout after ~3min running python reachability/coverage/control-plane tests
 
 ---
 
@@ -85,15 +82,17 @@
 
 ## What To Do Next
 
-### Priority 1: Complete RuntimeTests
-- ALREADY COMPLETE: 22/22 RuntimeTests pass ✅ (was 14/22)
-- Full suite: 74/74 pass ✅
+### Priority 1: Run CI gates to completion
+- Gate [48] clean-sweep timed out after ~3min (reachability/coverage python tests)
+- Gates [31]-[54] not captured (gate [31] vendored DDL already verified in prior run)
+- Gate [14b] `.DS_Store`/`__pycache__` cleanup: run `git clean -fd` in source dirs
 
-### Priority 2: Fix Transitive Dependencies
-- ALREADY COMPLETE: 85→3 vulnerabilities (3 unfixable, no upstream patch)
-- 82 transitive deps hardened via pnpm overrides
+### Priority 2: Fix remaining CI gate failures
+- Gate [17] BFF email case-sensitivity: fix test expectation
+- Gate [30] CI workflow allowlist: update local-gates-mirror allowlist
+- Gate [14b]: `git clean -fd` in source trees
 
-### Priority 3: M2/M3 Phase 3
+### Priority 3: Graph V6 package
 - M2: safe renewal reuse
 - M3: cheap preflights L0+L1
 

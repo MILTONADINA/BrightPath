@@ -32,23 +32,34 @@ function appliedColumns(table: string): Set<string> {
     'foreign',
     'check',
   ]);
+  // Replay statements in file order: a later migration may DROP a column and
+  // an even later one re-ADD it (profiles.school_id), so applying every ADD
+  // before every DROP reports a live column as missing.
+  const events: Array<{ at: number; op: 'add' | 'drop'; column: string }> = [];
   let match: RegExpExecArray | null;
   while ((match = create.exec(APPLIED_SQL))) {
     for (const line of match[1].split('\n')) {
       const column = line.trim().match(/^"?([a-z_][a-z0-9_]*)"?\s+[A-Za-z]/);
-      if (column && !reserved.has(column[1])) columns.add(column[1]);
+      if (column && !reserved.has(column[1]))
+        events.push({ at: match.index, op: 'add', column: column[1] });
     }
   }
   const added = new RegExp(
     String.raw`ALTER TABLE (?:IF EXISTS )?(?:ONLY )?(?:"?public"?\.)?"?${table}"?\s+ADD COLUMN (?:IF NOT EXISTS )?"?([a-z_][a-z0-9_]*)"?`,
     'gi',
   );
-  while ((match = added.exec(APPLIED_SQL))) columns.add(match[1]);
+  while ((match = added.exec(APPLIED_SQL)))
+    events.push({ at: match.index, op: 'add', column: match[1] });
   const dropped = new RegExp(
     String.raw`ALTER TABLE (?:IF EXISTS )?(?:ONLY )?(?:"?public"?\.)?"?${table}"?\s+DROP COLUMN (?:IF EXISTS )?"?([a-z_][a-z0-9_]*)"?`,
     'gi',
   );
-  while ((match = dropped.exec(APPLIED_SQL))) columns.delete(match[1]);
+  while ((match = dropped.exec(APPLIED_SQL)))
+    events.push({ at: match.index, op: 'drop', column: match[1] });
+  for (const event of events.sort((a, b) => a.at - b.at)) {
+    if (event.op === 'add') columns.add(event.column);
+    else columns.delete(event.column);
+  }
   return columns;
 }
 

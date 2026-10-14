@@ -73,7 +73,7 @@ class ErrorReporter {
             ...context.extra,
           });
 
-          configureScope && configureScope((scope: { setLevel: (level: import("@sentry/browser").SeverityLevel) => void }) => {
+          if (configureScope) configureScope((scope: { setLevel: (level: import("@sentry/browser").SeverityLevel) => void }) => {
             const severityMap = {
               low: "info" as const,
               medium: "warning" as const,

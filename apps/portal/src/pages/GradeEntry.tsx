@@ -229,7 +229,7 @@ const GradeEntry = () => {
 
         {/* Grade Entry Table */}
         <GradeTable
-          // justified: EnrollmentWithDetails[] vs Enrollment[] API drift
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- justified: EnrollmentWithDetails[] vs Enrollment[] API drift
           enrollments={enrollments as any}
           grades={grades}
           totalMarks={assessment.max_marks || 100}

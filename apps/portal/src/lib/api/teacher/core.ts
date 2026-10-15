@@ -41,6 +41,9 @@ export interface TeacherClass {
   subjects?: SubjectInfo;
   className?: string;
   subjectName?: string;
+  studentCount?: number;
+  // Index signature for downstream consumers that merge extra fields
+  [key: string]: unknown;
 }
 
 export interface TeacherTimetableEntry {

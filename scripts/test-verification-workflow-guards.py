@@ -902,6 +902,7 @@ def required_check_reachability_errors(
         ) or (
             step.get("name") == "Retain registered graph check receipts and logs"
             and step.get("if") == "always()"
+            and str(step.get("uses", "")).startswith("actions/upload-artifact@")
         )
         if "if" in step and not allowed_finalizer:
             errors.append(

@@ -21,21 +21,12 @@ const riskBadgeColors: Record<string, "default" | "secondary" | "destructive" | 
   low: "success",
 };
 
-// Local RiskScore mirrors the API's StudentRiskScore shape so the
-// AtRiskStudentsTab renders correctly when the predictive backend is
-// enabled. Kept as a local type to decouple the tab from the API package.
 interface RiskScore {
-  student_id: string;
-  student_name?: string;
-  risk_score: number;
-  risk_level: 'low' | 'medium' | 'high' | 'critical';
-  factors?: Array<{ factor: string; weight: number; description: string }>;
-  calculated_at?: string;
-  id?: string;
-  overall_risk?: string;
-  attendance_risk?: number;
-  grade_risk?: number;
-  assignment_risk?: number;
+  id: string;
+  overall_risk: string;
+  attendance_risk: number;
+  grade_risk: number;
+  assignment_risk: number;
   updated_at?: string;
   students?: {
     first_name?: string;
@@ -84,22 +75,22 @@ export function AtRiskStudentsTab({ riskScores }: AtRiskStudentsTabProps) {
                     </TableCell>
                     <TableCell>{score.students?.class?.name || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge variant={riskBadgeColors[score.overall_risk || '']}>
-                        {score.overall_risk || '-'}
+                      <Badge variant={riskBadgeColors[score.overall_risk]}>
+                        {score.overall_risk}
                       </Badge>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
-                        {(score.attendance_risk ?? 0) > 60 ? (
+                        {score.attendance_risk > 60 ? (
                           <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                         ) : (
                           <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                         )}
-                        <span>{score.attendance_risk ?? 0}%</span>
+                        <span>{score.attendance_risk}%</span>
                       </Box>
                     </TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{score.grade_risk ?? 0}%</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{score.assignment_risk ?? 0}%</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{score.grade_risk}%</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{score.assignment_risk}%</TableCell>
                     <TableCell>
                       {score.updated_at
                         ? format(new Date(score.updated_at), "MMM d, yyyy")

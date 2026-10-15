@@ -12,7 +12,7 @@ type NewCalendarEvent = Omit<
   'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'created_by'
 >;
 
-function parseRecurrence(value?: string | null): string | null | undefined {
+function parseRecurrence(value?: string | null): unknown {
   if (!value) return undefined;
   try {
     return JSON.parse(value);

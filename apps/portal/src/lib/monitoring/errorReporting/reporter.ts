@@ -60,7 +60,7 @@ class ErrorReporter {
 
       // Report to external service if available
       if (this.sentryEnabled && this.isProduction) {
-        const { captureException, setContext, getCurrentScope } = await import(
+        const { captureException, setContext, configureScope } = await import(
           "@sentry/browser"
         );
 
@@ -74,13 +74,15 @@ class ErrorReporter {
             ...context.extra,
           });
 
-          const severityMap = {
-            low: "info" as const,
-            medium: "warning" as const,
-            high: "error" as const,
-            critical: "fatal" as const,
-          };
-          getCurrentScope().setLevel(severityMap[context.severity] || "error");
+          configureScope((scope) => {
+            const severityMap = {
+              low: "info" as const,
+              medium: "warning" as const,
+              high: "error" as const,
+              critical: "fatal" as const,
+            };
+            scope.setLevel(severityMap[context.severity] || "error");
+          });
         }
 
         captureException(error);

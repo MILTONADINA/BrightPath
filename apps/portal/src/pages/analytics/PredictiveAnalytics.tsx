@@ -199,12 +199,10 @@ export default function PredictiveAnalytics() {
                           alert.severity === "high" ? 'warning.main' : 'warning.main'
                         }} />
                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{alert.description}</Box>
-                          {alert.student_name && (
-                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                              {alert.student_name}
-                            </Box>
-                          )}
+                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{alert.title}</Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                            {alert.students?.first_name} {alert.students?.last_name}
+                          </Box>
                         </Box>
                         <Badge variant={severityVariant[alert.severity] || "secondary"}>
                           {alert.severity}
@@ -247,10 +245,10 @@ export default function PredictiveAnalytics() {
                         <TableCell>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                            <span>{alert.student_name ?? '—'}</span>
+                            <span>{alert.students?.first_name} {alert.students?.last_name}</span>
                           </Box>
                         </TableCell>
-                        <TableCell sx={{ fontWeight: 500 }}>{alert.description.slice(0, 50)}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{alert.title}</TableCell>
                         <TableCell sx={{ textTransform: 'capitalize' }}>{alert.alert_type?.replace("_", " ")}</TableCell>
                         <TableCell>
                           <Badge variant={severityVariant[alert.severity] || "secondary"}>

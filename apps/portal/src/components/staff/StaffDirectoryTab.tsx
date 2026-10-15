@@ -136,7 +136,7 @@ export function StaffDirectoryTab({
                 />
               </Box>
             </Box>
-            <Select value={roleFilter} onValueChange={(v) => setRoleFilter(supportedRoleFilter(v))}>
+            <Select value={roleFilter} onValueChange={setRoleFilter}>
               <SelectTrigger sx={{ width: '150px' }} aria-label="Filter by role">
                 <SelectValue placeholder="All Roles" />
               </SelectTrigger>

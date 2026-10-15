@@ -20,7 +20,7 @@ import Box from "@mui/material/Box";
 import { formatMoneyWithCurrencySymbol } from '@/lib/currency-code-display';
 import { PLAN_CATALOG_CURRENCY } from '@/lib/platform-billing';
 
-interface SubscriptionPlan { id: string; name: string; description?: string | null; price_monthly: number | null; price_annually: number | null; is_active: boolean; max_users?: number | null; tier?: string; code?: string; max_students?: number | null; max_staff?: number | null; features?: unknown; limits?: Record<string, number>; created_at?: string | null; updated_at?: string | null }
+interface SubscriptionPlan { id: string; name: string; description?: string; price_monthly?: string; price_annually?: string; is_active?: boolean; max_users?: number }
 
 export default function SubscriptionPlansManager() {
   const { data: plans, isLoading, error, } = useSubscriptionPlans();

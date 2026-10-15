@@ -18,7 +18,7 @@ import { useStudentRiskScores, useRiskAlerts } from "@/hooks/usePredictiveAnalyt
 
 import Box from "@mui/material/Box";
 
-interface RiskScore { id: string; student_id: string; overall_risk?: string; risk_level?: string; attendance_risk?: number; grade_risk?: number; student?: { first_name: string; last_name: string; class?: { name: string } } }
+interface RiskScore { id: string; student_id: string; overall_risk: number; risk_level?: string; attendance_risk?: number; grade_risk?: number; student?: { first_name: string; last_name: string; class?: { name: string } } }
 interface RiskAlert { id: string; title: string; severity?: string; status?: string; alert_type?: string; student?: { first_name: string; last_name: string } }
 
 export default function PredictiveAnalyticsDashboard() {
@@ -101,7 +101,7 @@ export default function PredictiveAnalyticsDashboard() {
                       <TableRow key={s.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{s.student ? `${s.student.first_name} ${s.student.last_name}` : s.student_id}</TableCell>
                         <TableCell>{s.student?.class?.name || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{s.overall_risk ?? '0'}%</TableCell>
+                        <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{s.overall_risk?.toFixed(0)}%</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{s.attendance_risk?.toFixed(0) || 0}%</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{s.grade_risk?.toFixed(0) || 0}%</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={riskColors[s.risk_level || ""] ?? "outline"}>{s.risk_level || "low"}</Badge></TableCell>

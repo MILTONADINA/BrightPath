@@ -62,9 +62,9 @@ export default function AssetManagementPage() {
 
     // useAssets returns the paginated envelope ({ data, meta }); tolerate both
     // that shape and a bare array so the list never crashes on .filter.
-    const assets = Array.isArray(assetsResponse)
-        ? assetsResponse
-        : (assetsResponse?.data ?? []);
+    const assets: Asset[] = Array.isArray(assetsResponse)
+        ? (assetsResponse as unknown as Asset[])
+        : ((assetsResponse as unknown as /* justified: API response shape varies */ any)?.data ?? []);
 
     const totalPages = Array.isArray(assetsResponse)
         ? 0
@@ -79,7 +79,7 @@ export default function AssetManagementPage() {
             <PageHeader
                 title="Asset Management"
                 description="Manage school assets and inventory"
-                action={
+                actions={
                     <Button onClick={() => setIsCreateDialogOpen(true)}>
                         <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Add Asset

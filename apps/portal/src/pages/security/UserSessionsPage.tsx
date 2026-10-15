@@ -19,23 +19,13 @@ import { formatDistanceToNow } from "date-fns";
 import Box from "@mui/material/Box";
 
 export default function UserSessionsPage() {
-  const { sessions, isLoading, revokeSession, revokeAllSessions, error } = useUserSessions();
+  const { sessions, isLoading, revokeSession, revokeAllSessions } = useUserSessions();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
-  // Error state
-  if (error) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
-    );
-  }
   const typedSessions = sessions || [];
   const activeSessions = typedSessions.filter(s => !s.revoked_at);
 

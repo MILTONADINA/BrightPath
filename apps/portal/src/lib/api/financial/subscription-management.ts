@@ -2,6 +2,7 @@
  * Financial API — Subscription Plans & Fee Reminders
  */
 
+import type { Json } from '@/integrations/supabase/types';
 import { backendApi } from '../backend-api-client';
 import {
   toExactMoneyString,
@@ -15,16 +16,18 @@ import {
 export interface SubscriptionPlanData {
   id: string;
   name: string;
-  code?: string;
-  description?: string;
-  tier?: string;
-  price_monthly?: string;
-  price_annually?: string;
-  max_students?: number;
-  max_staff?: number;
-  features: unknown;
+  code: string;
+  description: string | null;
+  tier: string;
+  price_monthly: number | null;
+  price_annually: number | null;
+  max_students: number | null;
+  max_staff: number | null;
+  features: Json;
   limits?: Record<string, number>;
   is_active: boolean;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 export interface OrganizationInstitution {

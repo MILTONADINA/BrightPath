@@ -35,16 +35,16 @@ export const defaultRouteForm: RouteFormData = {
 
 export interface TransportRoute {
   id: string;
-  route_name?: string;
-  description?: string;
-  vehicle_registration?: string;
-  driver_name?: string;
-  driver_phone?: string;
-  capacity?: number;
+  route_name?: string | null;
+  description?: string | null;
+  vehicle_registration?: string | null;
+  driver_name?: string | null;
+  driver_phone?: string | null;
+  capacity?: number | null;
   /** @db.Decimal(10,2) — a STRING on the wire, both directions. */
   monthly_fee?: string | null;
-  is_active?: boolean;
-  current_passengers?: number;
+  is_active?: boolean | null;
+  current_passengers?: number | null;
 }
 
 export function useTransportManagement() {

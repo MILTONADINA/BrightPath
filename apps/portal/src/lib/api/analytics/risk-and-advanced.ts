@@ -11,6 +11,22 @@ export interface StudentRiskScore {
   risk_level: 'low' | 'medium' | 'high' | 'critical';
   factors: Array<{ factor: string; weight: number; description: string }>;
   calculated_at: string;
+  // Bridge fields for UI components that expect richer shapes.
+  // The predictive-risk backend endpoint is deferred; these fields
+  // keep the dashboards compiling and render gracefully as empty.
+  id?: string;
+  overall_risk?: string;
+  overall_risk_score?: number;
+  attendance_risk?: number;
+  grade_risk?: number;
+  assignment_risk?: number;
+  student?: {
+    first_name?: string;
+    last_name?: string;
+    admission_number?: string;
+    class?: { name?: string };
+  };
+  metrics?: Record<string, number>;
 }
 
 export interface RiskAlert {

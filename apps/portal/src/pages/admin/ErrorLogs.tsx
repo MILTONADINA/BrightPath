@@ -278,7 +278,7 @@ export default function ErrorLogs() {
                 </div>
               )}
 
-              {selectedError.context && (
+              {selectedError.context != null && (
                 <div>
                   <Box component="h4" sx={{ fontWeight: 500, mb: 0.5 }}>Context</Box>
                   <Box component="pre" sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', p: 1.5, borderRadius: 1, overflowX: 'auto' }}>

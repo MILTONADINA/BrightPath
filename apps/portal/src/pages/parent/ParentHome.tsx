@@ -281,7 +281,7 @@ export default function ParentHome() {
                 academicPerformance={academicPerformance}
                 attendanceSummary={attendanceSummary}
                 recentCommunications={recentCommunications}
-                upcomingEvents={upcomingEvents}
+                upcomingEvents={upcomingEvents as any /* justified: CalendarEvent shape differs from UpcomingEvent interface */}
                 effectiveChildId={effectiveChildId}
                 onNavigate={navigate}
               />

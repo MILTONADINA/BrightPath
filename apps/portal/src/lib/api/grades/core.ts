@@ -110,6 +110,8 @@ export interface Assessment {
   class_id?: string;
   course_id?: string | null;
   passing_marks?: number | null;
+  total_marks?: number | null;
+  workflow_status: string | null;
   created_at: string;
   updated_at: string;
   courses?: {
@@ -122,6 +124,9 @@ export interface Assessment {
   // Backend ASSESSMENT_INCLUDE populates `subjects` (name/code), not `courses`.
   subjects?: { id?: string; name?: string; code?: string } | null;
   classes?: { id?: string; name: string } | null;
+  // Backward compat: some callers use `class_sections.name` to refer to the
+  // class display name; the canonical field is `classes.name`.
+  class_sections?: { id?: string; name: string } | null;
   terms?: { id?: string; name: string; is_current?: boolean } | null;
   _count?: { grades?: number };
 }
@@ -146,6 +151,8 @@ export interface GradeStatistics {
   failRate?: number;
   highest?: number;
   lowest?: number;
+  passed?: number;
+  failed?: number;
 }
 
 export interface GradingSystem {

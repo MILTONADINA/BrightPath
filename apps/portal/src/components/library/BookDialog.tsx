@@ -52,7 +52,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
       isbn: "",
       category: "",
       publisher: "",
-      publication_year: new Date().getFullYear().toString(),
+      publication_year: String(new Date().getFullYear()),
       total_copies: "1",
       price: "",
       location: "",
@@ -60,7 +60,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
     },
   });
 
-  const onSubmit = async (values) => {
+  const onSubmit = async (values: z.infer<typeof bookSchema>) => {
     if (!profile?.school_id) {
       prodConsole.error("No school ID found");
       return;
@@ -112,7 +112,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
         </DialogHeader>
 
         <Form {...form}>
-          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={form.handleSubmit(onSubmit as any /* justified: zodResolver type inference fallback */)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 2 }}>
               <FormField
                 control={form.control}

@@ -159,16 +159,16 @@ export function TransportRoutesList({
                         </div>
                       )}
                     </TableCell>
-                    <TableCell>{route.capacity}</TableCell>
+                    <TableCell>{route.capacity ?? 0}</TableCell>
                     <TableCell>
                       <Badge
                         variant={
-                          route.current_passengers >= route.capacity
+                          (route.current_passengers ?? 0) >= (route.capacity ?? 0)
                             ? "destructive"
                             : "secondary"
                         }
                       >
-                        {route.current_passengers}/{route.capacity}
+                        {route.current_passengers ?? 0}/{route.capacity ?? 0}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -181,9 +181,9 @@ export function TransportRoutesList({
                     </TableCell>
                     <TableCell>
                       <Switch
-                        checked={route.is_active}
-                        onCheckedChange={() =>
-                          onToggleActive(route.id, route.is_active)
+                        checked={route.is_active ?? false}
+                        onCheckedChange={(checked) =>
+                          onToggleActive(route.id, checked)
                         }
                       />
                     </TableCell>

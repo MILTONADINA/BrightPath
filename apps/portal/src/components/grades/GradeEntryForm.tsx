@@ -13,7 +13,7 @@ import { toGradeStatus } from "@/pages/grades/assessmentDetailTypes";
 interface Assessment {
   workflow_status: string | null;
   course_id?: string | null;
-  courses?: { id?: string; name?: string; code?: string; course_name?: string; course_code?: string; department_id?: string } | null | undefined;
+  courses?: { department_id?: string };
 }
 
 interface GradeEntryFormProps {

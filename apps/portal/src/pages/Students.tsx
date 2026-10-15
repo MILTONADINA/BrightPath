@@ -67,9 +67,9 @@ const Students = () => {
 
   const statsData = [
     { label: "Total Students", value: stats?.total || 0, muiColor: "primary.main" },
-    { label: "Active", value: 0, muiColor: "success.main" },
-    { label: "Suspended", value: 0, muiColor: "error.main" },
-    { label: "New This Month", value: 0, muiColor: "secondary.main" },
+    { label: "Active", value: stats?.active || 0, muiColor: "success.main" },
+    { label: "Suspended", value: stats?.suspended || 0, muiColor: "error.main" },
+    { label: "New This Month", value: stats?.newThisMonth || 0, muiColor: "secondary.main" },
   ];
 
   // INV-TRUTH-001: failed student statistics are unavailable, not four zero KPIs.

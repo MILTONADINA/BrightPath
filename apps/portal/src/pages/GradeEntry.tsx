@@ -220,8 +220,8 @@ const GradeEntry = () => {
 
         {/* Assessment Info & Stats */}
         <GradeStats
-          totalMarks={assessment.total_marks ?? 100}
-          passingMarks={assessment.passing_marks ?? 0}
+          totalMarks={assessment.total_marks}
+          passingMarks={assessment.passing_marks}
           average={stats?.average}
           passed={stats?.passed}
           failed={stats?.failed}
@@ -229,7 +229,7 @@ const GradeEntry = () => {
 
         {/* Grade Entry Table */}
         <GradeTable
-          enrollments={enrollments as unknown as any /* justified: EnrollmentWithDetails extends Enrollment but type checker rejects covariance */}
+          enrollments={enrollments}
           grades={grades}
           totalMarks={assessment.total_marks || 100}
           passingMarks={assessment.passing_marks}

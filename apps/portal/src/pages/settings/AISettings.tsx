@@ -8,7 +8,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import SecurityIcon from "@mui/icons-material/Security";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { fetchAISettingsDetailed, updateAISettingsDetailed, type AISettingsDetailed } from "@/lib/api/settings";
+import { fetchAISettingsDetailed, updateAISettingsDetailed } from "@/lib/api/settings";
 import { useTenantPlan } from "@/hooks/usePlanGating";
 import type { PlanCode } from "@/lib/features/planMatrix";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -78,7 +78,7 @@ export default function AISettings() {
 
   // Update settings mutation
   const updateSettings = useMutation({
-    mutationFn: async (updates: Partial<AISettingsDetailed>) => {
+    mutationFn: async (updates: Partial<typeof settings>) => {
       if (!profile?.tenant_id) {
         toast({
           title: "Configuration Error",

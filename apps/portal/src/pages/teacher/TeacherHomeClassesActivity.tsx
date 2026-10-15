@@ -29,8 +29,8 @@ interface ClassItem {
 interface ActivityItem {
   id: string;
   action: string;
-  created_at: string | null;
-  metadata?: { description?: string } | null;
+  created_at: string;
+  metadata?: { description?: string };
 }
 
 interface PerformanceItem {

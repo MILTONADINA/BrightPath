@@ -27,13 +27,12 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { useAddBook } from "@/hooks/useLibrary";
 import { useAuth } from "@/contexts/AuthContext";
 import { prodConsole } from "@/lib/production-logger";
 import { toOptionalExactMoneyString } from "@/lib/exact-money";
-import { bookSchema, BOOK_CATEGORIES } from "./bookSchema";
+import { BOOK_CATEGORIES } from "./bookSchema";
+import { bookFormResolver, type BookFormInput, type BookFormValues } from "./bookFormResolver";
 
 interface AddBookDialogProps {
   open: boolean;
@@ -44,8 +43,8 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
   const { profile } = useAuth();
   const addBook = useAddBook();
 
-  const form = useForm<z.infer<typeof bookSchema>>({
-    resolver: zodResolver(bookSchema),
+  const form = useForm<BookFormInput, undefined, BookFormValues>({
+    resolver: bookFormResolver,
     defaultValues: {
       title: "",
       author: "",
@@ -60,7 +59,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
     },
   });
 
-  const onSubmit = async (values) => {
+  const onSubmit = async (values: BookFormValues) => {
     if (!profile?.school_id) {
       prodConsole.error("No school ID found");
       return;

@@ -85,7 +85,7 @@ const ASSESSMENT = {
   class_id: '22222222-2222-4222-8222-222222222222',
   term_id: '33333333-3333-4333-8333-333333333333',
   max_marks: 100,
-  workflow_status: 'draft',
+  status: 'draft',
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -372,5 +372,22 @@ describe('useGradeEntry — letter grades come from the tenant scale (INV-CONTRA
       result.current.handleImportSuccess([{ student_id: 's1', score: 85, remarks: '' }])
     );
     await waitFor(() => expect(result.current.grades.s1.grade).toBe('DIST'));
+  });
+});
+
+describe('useGradeEntry backend assessment status', () => {
+  it.each(['draft', 'submitted', 'verified', 'released'])('recalls only submitted assessments when status is %s', async (status) => {
+    hookState.assessment = { ...ASSESSMENT, status };
+    hookState.enrollments = [{ student_id: 's1' }];
+    const { result } = renderHook(() => useGradeEntry('a1'));
+    await waitFor(() => expect(result.current.grades.s1).toBeTruthy());
+    act(() => result.current.handleScoreChange('s1', '72'));
+    await act(async () => { await result.current.handleSaveDraft(true); });
+    expect(mutateAsync).toHaveBeenCalled();
+    if (status === 'submitted') {
+      expect(statusMutateAsync).toHaveBeenCalledWith({ id: 'a1', status: 'draft' });
+    } else {
+      expect(statusMutateAsync).not.toHaveBeenCalled();
+    }
   });
 });

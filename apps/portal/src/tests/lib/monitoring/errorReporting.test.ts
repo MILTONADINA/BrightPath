@@ -18,7 +18,8 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 // Mock @sentry/browser (used via dynamic import if DSN is set)
-vi.mock('@sentry/browser', () => ({
+vi.mock('@sentry/browser', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@sentry/browser')>(),
   init: vi.fn(),
   captureException: vi.fn(),
   setContext: vi.fn(),
@@ -37,6 +38,7 @@ import {
 } from '@/lib/monitoring/errorReporting';
 import { shouldIgnoreError } from '@/lib/error-handler';
 import { backendApi } from '@/lib/api/backendApi';
+import { captureException, getCurrentScope, setContext } from '@sentry/browser';
 
 const mockShouldIgnore = vi.mocked(shouldIgnoreError);
 const mockPost = vi.mocked(backendApi.post);
@@ -119,6 +121,52 @@ describe('reportPerformanceIssue', () => {
 
 // ------------------------------------------------------------------ errorReporter.reportError
 describe('errorReporter.reportError', () => {
+  it.each([
+    ['low', 'info'],
+    ['medium', 'warning'],
+    ['high', 'error'],
+    ['critical', 'fatal'],
+  ] as const)('reports %s errors with %s severity and full context in production', async (severity, level) => {
+    vi.stubEnv('PROD', true);
+    vi.stubEnv('VITE_SENTRY_DSN', 'https://public@example.invalid/1');
+    vi.resetModules();
+    getCurrentScope().clear();
+
+    try {
+      const { errorReporter: productionReporter } = await import('@/lib/monitoring/errorReporting/reporter');
+      await productionReporter.initialize();
+      const error = new Error('production error');
+
+      await productionReporter.reportError(error, {
+        severity,
+        userId: 'user-1',
+        tenantId: 'tenant-1',
+        schoolId: 'school-1',
+        url: 'https://example.invalid/current-page',
+        timestamp: '2024-01-01T00:00:00.000Z',
+        extra: { operation: 'load-report' },
+      });
+
+      expect(getCurrentScope().getScopeData().level).toBe(level);
+      expect(setContext).toHaveBeenCalledWith('error_context', {
+        userId: 'user-1',
+        tenantId: 'tenant-1',
+        schoolId: 'school-1',
+        url: 'https://example.invalid/current-page',
+        timestamp: '2024-01-01T00:00:00.000Z',
+        operation: 'load-report',
+      });
+      expect(captureException).toHaveBeenCalledWith(error);
+      expect(mockPost).toHaveBeenCalledWith('/logs/errors', expect.objectContaining({
+        message: 'production error',
+        metadata: expect.objectContaining({ severity, operation: 'load-report' }),
+      }));
+    } finally {
+      vi.unstubAllEnvs();
+      getCurrentScope().clear();
+    }
+  });
+
   it('does not throw when error is normal', async () => {
     await expect(
       errorReporter.reportError(new Error('normal'))

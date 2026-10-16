@@ -178,7 +178,7 @@ describe('useTenants', () => {
 
     await waitFor(() => expect(result.current.tenants).toHaveLength(250));
     expect(result.current.tenants!.length).toBeGreaterThan(100);
-    expect(result.current.tenants!.at(-1)?.id).toBe('tenant-250');
+    expect(result.current.tenants?.slice(-1)[0]?.id).toBe('tenant-250');
     expect(mockBackendGet).toHaveBeenNthCalledWith(1, '/platform/tenants', {
       params: { limit: 100 },
     });

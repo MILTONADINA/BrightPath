@@ -536,7 +536,7 @@ describe('useAcademicData Hooks', () => {
       const { result } = renderHook(() => useCourses(), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data?.at(-1)).toMatchObject({
+      expect(result.current.data?.slice(-1)[0]).toMatchObject({
         id: 'course-101',
         name: 'Course 101',
       });

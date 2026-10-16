@@ -22,9 +22,9 @@ import type { GradeData } from "@/hooks/useGradeEntry";
 interface Enrollment {
   student_id: string;
   students?: {
-    profiles?: { full_name?: string };
+    profiles?: { full_name?: string } | null;
     admission_number?: string;
-  };
+  } | null;
 }
 
 interface GradeTableProps {

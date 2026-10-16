@@ -163,7 +163,7 @@ export function TransportRoutesList({
                     <TableCell>
                       <Badge
                         variant={
-                          route.current_passengers >= route.capacity
+                          Number(route.current_passengers) >= Number(route.capacity)
                             ? "destructive"
                             : "secondary"
                         }

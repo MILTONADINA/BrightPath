@@ -160,7 +160,7 @@ describe('PlanSelector', () => {
   it('calls onEditPlan when edit button clicked', () => {
     const onEditPlan = vi.fn();
     wrap(<PlanSelector {...defaultProps} onEditPlan={onEditPlan} />);
-    const editButtons = screen.getAllByData_size?.('icon') ?? screen.getAllByRole('button');
+    const editButtons = screen.getAllByRole('button');
     // The first plan's edit button is index 1 (after Create Plan)
     editButtons[1].click();
     expect(onEditPlan).toHaveBeenCalled();

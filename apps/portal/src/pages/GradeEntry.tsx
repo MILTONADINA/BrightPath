@@ -135,7 +135,7 @@ const GradeEntry = () => {
                 {assessment.name}
               </Box>
               <Box component="p" sx={{ color: "text.secondary" }}>
-                {assessment.class_sections?.name} -{" "}
+                {assessment.classes?.name} -{" "}
                 {assessment.courses?.name || "General"}
               </Box>
             </div>
@@ -183,7 +183,7 @@ const GradeEntry = () => {
               <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
               {bulkUpsertMutation.isPending ? "Saving..." : "Save Draft"}
             </Button>
-            {assessment?.workflow_status === "draft" && (
+            {assessment?.status === "draft" && (
               <Button
                 onClick={() => handleSaveGrades(true)}
                 disabled={
@@ -220,7 +220,7 @@ const GradeEntry = () => {
 
         {/* Assessment Info & Stats */}
         <GradeStats
-          totalMarks={assessment.total_marks}
+          totalMarks={assessment.max_marks}
           passingMarks={assessment.passing_marks}
           average={stats?.average}
           passed={stats?.passed}
@@ -231,7 +231,7 @@ const GradeEntry = () => {
         <GradeTable
           enrollments={enrollments}
           grades={grades}
-          totalMarks={assessment.total_marks || 100}
+          totalMarks={assessment.max_marks || 100}
           passingMarks={assessment.passing_marks}
           onScoreChange={handleScoreChange}
           onRemarksChange={handleRemarksChange}
@@ -243,7 +243,7 @@ const GradeEntry = () => {
         open={importDialogOpen}
         onOpenChange={setImportDialogOpen}
         assessmentId={assessmentId!}
-        totalMarks={assessment?.total_marks || 100}
+        totalMarks={assessment?.max_marks || 100}
         passingMarks={assessment?.passing_marks}
         students={students}
         onImportSuccess={handleImportSuccess}

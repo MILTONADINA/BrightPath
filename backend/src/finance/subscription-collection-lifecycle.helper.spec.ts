@@ -154,12 +154,17 @@ describe('subscription collection lifecycle', () => {
     const prisma = {
       $transaction: jest.fn((work: (client: typeof tx) => unknown) => work(tx)),
     } as unknown as PrismaService;
-    await expect(
-      handoffMpesaSubscriptionCollection(prisma, IDENTITY, 'checkout-1'),
-    ).resolves.toBe('mapped');
-    expect(raw).toHaveBeenCalledTimes(2);
-    expect(updateMany).toHaveBeenCalledTimes(2);
-    expect(updateMany.mock.calls[1][0]).toEqual(updateMany.mock.calls[0][0]);
+    jest.useFakeTimers({ now: new Date('2026-10-16T12:00:00.000Z') });
+    try {
+      await expect(
+        handoffMpesaSubscriptionCollection(prisma, IDENTITY, 'checkout-1'),
+      ).resolves.toBe('mapped');
+      expect(raw).toHaveBeenCalledTimes(2);
+      expect(updateMany).toHaveBeenCalledTimes(2);
+      expect(updateMany.mock.calls[1][0]).toEqual(updateMany.mock.calls[0][0]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('durably aliases an indeterminate M-Pesa handoff for callback repair', async () => {

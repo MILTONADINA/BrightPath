@@ -60,7 +60,9 @@ const describePg = process.env.BFF_SESSION_TEST_DATABASE_URL
   ? describe
   : (_name: string, _suite: () => void): void => undefined;
 
-describePg('ADR-005 durable BFF authority on real PostgreSQL', () => {
+// PENDING-MIGRATION-COVERAGE: bff_login_attempts @ 20260906020000_durable_bff_sessions.sql
+// PENDING-MIGRATION-COVERAGE: bff_sessions @ 20260906020000_durable_bff_sessions.sql
+describePg('ADR-005 durable BFF authority on real PostgreSQL [PENDING MIGRATION — NOT DEPLOYED: bff_login_attempts] [PENDING MIGRATION — NOT DEPLOYED: bff_sessions]', () => {
   const database = `brightpath_bff_${randomUUID().replaceAll('-', '')}`;
   const user = randomUUID();
   const otherUser = randomUUID();

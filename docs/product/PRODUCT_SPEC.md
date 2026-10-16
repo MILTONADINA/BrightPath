@@ -10,10 +10,11 @@
 > **Authority:** The owner's full shipping scope, independent-review permission
 > and engineering-sequence delegation are recorded in
 > [`SHIPPING_SCOPE_DECISION.md`](SHIPPING_SCOPE_DECISION.md). That decision is not
-> a blanket approval of every draft clause or a signed activation receipt. No
-> draft clause, blueprint excerpt, or review endorsement confers no authority
-> to release, deploy, or bind credentials — only an explicit owner approval
-> receipt and the activated release profile do. The engineering lead may sequence work, organize independent reviews and
+> a blanket approval of every draft clause or a signed activation receipt. A
+> draft clause, blueprint excerpt or review endorsement confers no authority
+> to release, deploy or bind credentials; only an explicit owner approval
+> receipt and the activated release profile do.
+> The engineering lead may sequence work, organize independent reviews and
 > develop reviewed technical designs and implementations within that direction
 > and the canonical workflow. The direction does not settle unresolved
 > institution/safety/privacy/business policy, legal or provider commitments,

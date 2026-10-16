@@ -4791,6 +4791,35 @@ service-worker-enabled build at gate `[21]`.
 
 ---
 
+### INV-STRUCT-010 — Every workspace MUST declare each package its source imports
+
+**Applies to:** every package-owned manifest in the pnpm workspace, including a
+manifest that also carries its own npm lockfile (`backend/package.json` with
+`backend/package-lock.json`)
+
+**Normative:** Each module a workspace's source imports, including the `@types/*`
+declaration package the compiler resolves for an untyped runtime import, MUST be
+declared in that workspace's own manifest and recorded for that importer in every
+lockfile the workspace is installed from. A build MUST NOT depend on a transitive
+copy that one install layout happens to hoist: the workspace MUST compile under
+pnpm's isolated layout and npm's flat layout alike.
+
+**Falsified by:** `backend/src/prisma/prisma.service.ts` importing `pg` while
+`@types/pg` reached the backend only transitively through `@prisma/adapter-pg`, so
+the pnpm workspace build failed with TS7016 (taking backend lint and OpenAPI
+freshness down with it) while the npm-installed canonical test run, which only
+transpiles, stayed green; or a manifest dependency missing from either lockfile's
+importer or root entry.
+
+**Why:** a lockfile refresh during r124's dependency hardening left `@types/pg`
+reachable only by hoisting, and the one verification that installs with npm
+cannot see type errors.
+
+**Enforced by:** gate `[6]`, which builds the backend under the pnpm workspace's
+isolated layout, and the in-container `npm ci` of
+`scripts/canonical-backend-verification.mjs`, which rejects a manifest dependency
+that its lockfile does not record.
+
 ## INV-SEC — secrets, headers, guards
 
 ### INV-SEC-001 — Migrations MUST NOT carry credentials or seed auth

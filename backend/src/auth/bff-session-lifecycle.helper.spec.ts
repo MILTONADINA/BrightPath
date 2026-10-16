@@ -2,6 +2,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { PendingMigrationException } from '../common/pending-schema.helper';
 import { Prisma } from '@prisma/client';
 import {
   BffSessionLifecycle,
@@ -375,6 +376,44 @@ describe('BFF private password/refresh/logout orchestration', () => {
     await lifecycle.passwordLogin('user@example.test', 'password');
     expect(store.create.mock.calls[0][3]).toEqual(
       new Date(now + policy.idleMs),
+    );
+  });
+
+  it('passwordLogin propagates PendingMigrationException from store.beginLogin without calling provider', async () => {
+    store.beginLogin.mockRejectedValue(
+      new PendingMigrationException(
+        'Web session storage',
+        '20260906020000_durable_bff_sessions.sql',
+      ),
+    );
+    await expect(
+      lifecycle.passwordLogin('user@example.test', 'password'),
+    ).rejects.toBeInstanceOf(PendingMigrationException);
+    expect(provider.password).not.toHaveBeenCalled();
+  });
+
+  it('refresh propagates PendingMigrationException from store.load without calling provider.refresh', async () => {
+    store.load.mockRejectedValue(
+      new PendingMigrationException(
+        'Web session storage',
+        '20260906020000_durable_bff_sessions.sql',
+      ),
+    );
+    await expect(lifecycle.refresh('old-handle')).rejects.toBeInstanceOf(
+      PendingMigrationException,
+    );
+    expect(provider.refresh).not.toHaveBeenCalled();
+  });
+
+  it('logout propagates PendingMigrationException from store.revoke', async () => {
+    store.revoke.mockRejectedValue(
+      new PendingMigrationException(
+        'Web session storage',
+        '20260906020000_durable_bff_sessions.sql',
+      ),
+    );
+    await expect(lifecycle.logout('handle')).rejects.toBeInstanceOf(
+      PendingMigrationException,
     );
   });
 });

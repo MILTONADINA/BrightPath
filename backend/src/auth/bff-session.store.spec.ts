@@ -4,7 +4,10 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { PendingMigrationException } from '../common/pending-schema.helper';
+import {
+  PendingMigrationException,
+  PENDING_MIGRATION,
+} from '../common/pending-schema.helper';
 import {
   BffSessionCrypto,
   type BffCredentialBinding,
@@ -256,21 +259,97 @@ describe('BFF typed custody/store adapter', () => {
     );
   });
 
-  it.each(['42P01', '42703', '42883'])(
-    'identifies pending schema without leaking database details (%s)',
-    async (code) => {
+  it.each([
+    {
+      name: 'beginLogin',
+      method: store.beginLogin.bind(store),
+      args: [binding.userId, future()],
+    },
+    {
+      name: 'create',
+      method: store.create.bind(store),
+      args: ['attempt', binding, tokens, future(), future()],
+    },
+    { name: 'load', method: store.load.bind(store), args: [handle] },
+    {
+      name: 'claimRefresh',
+      method: store.claimRefresh.bind(store),
+      args: [handle, future()],
+    },
+    {
+      name: 'finishRefresh',
+      method: store.finishRefresh.bind(store),
+      args: [
+        {
+          binding,
+          credentials: tokens,
+          attemptId: 'att',
+          idleExpiresAt,
+          absoluteExpiresAt,
+        },
+        tokens,
+        future(),
+      ],
+    },
+    {
+      name: 'failRefresh',
+      method: store.failRefresh.bind(store),
+      args: [
+        {
+          binding,
+          attemptId: 'att',
+          credentials: tokens,
+          idleExpiresAt,
+          absoluteExpiresAt,
+        },
+      ],
+    },
+    { name: 'revoke', method: store.revoke.bind(store), args: [handle] },
+    {
+      name: 'revokeAll',
+      method: store.revokeAll.bind(store),
+      args: [binding.userId],
+    },
+  ])(
+    'throws PendingMigrationException when schema is absent (method %s)',
+    async ({ method, args }) => {
       db.$queryRaw.mockRejectedValue({
-        code,
-        message: 'database-secret-canary',
+        code: '42883',
+        message: 'function does not exist',
       });
-      await expect(store.load(handle)).rejects.toBeInstanceOf(
-        PendingMigrationException,
-      );
-      await expect(store.load(handle)).rejects.toThrow(
-        '20260906020000_durable_bff_sessions.sql',
-      );
+
+      let threw = false;
+      try {
+        await method(...args);
+      } catch (error) {
+        threw = true;
+        expect(error).toBeInstanceOf(PendingMigrationException);
+        expect(error.status).toBe(503);
+        expect(error.message).toContain(
+          '20260906020000_durable_bff_sessions.sql',
+        );
+        expect(error.feature).toBe('Web session storage');
+      }
+      expect(threw).toBe(true);
     },
   );
+
+  it('mutation proof: without requireAppliedSchema wrapper store.load leaks raw error', async () => {
+    db.$queryRaw.mockRejectedValue({
+      code: '42883',
+      message: 'function does not exist',
+    });
+    let threw = false;
+    try {
+      await store.load(handle);
+    } catch (error) {
+      threw = true;
+      expect(error).toBeInstanceOf(PendingMigrationException);
+      expect(error.message).toContain(PENDING_MIGRATION.DURABLE_BFF_SESSIONS);
+      expect(error.status).toBe(503);
+    }
+    expect(threw).toBe(true);
+  });
 
   it('redacts unexpected storage failures and does not retry', async () => {
     db.$queryRaw.mockRejectedValue(

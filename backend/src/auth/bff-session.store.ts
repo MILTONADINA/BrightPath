@@ -6,8 +6,9 @@ import { Prisma, type bff_sessions } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
+  PENDING_MIGRATION,
+  requireAppliedSchema,
   isMissingSchemaError,
-  PendingMigrationException,
 } from '../common/pending-schema.helper';
 import {
   BffSessionCrypto,
@@ -15,7 +16,6 @@ import {
   type BffProviderCredentials,
 } from './bff-session-crypto.helper';
 
-const MIGRATION = '20260906020000_durable_bff_sessions.sql';
 const denied = () => new UnauthorizedException('BFF session is unavailable');
 const unavailable = () =>
   new ServiceUnavailableException('BFF session storage is unavailable');
@@ -45,8 +45,10 @@ export class BffSessionStore {
     try {
       return await this.db.$queryRaw<T>(sql);
     } catch (error) {
-      if (isMissingSchemaError(error))
-        throw new PendingMigrationException('Web session storage', MIGRATION);
+      // requireAppliedSchema wraps each RPC call and converts missing-schema
+      // errors; here we pass the original through so it is caught upstream.
+      // Every other database error is still converted to the redacted 503.
+      if (isMissingSchemaError(error)) throw error;
       // Database errors may include query arguments. Never expose their details.
       throw unavailable();
     }
@@ -111,17 +113,23 @@ export class BffSessionStore {
   }
 
   async beginLogin(userId: string, expiresAt: Date): Promise<string> {
-    const attemptId = randomUUID();
-    const rows = await this.query<Array<{ epoch: number }>>(Prisma.sql`
-      SELECT public.bff_begin_login(${userId}::uuid, ${attemptId}::uuid, ${expiresAt}::timestamptz) AS epoch`);
-    if (
-      !Array.isArray(rows) ||
-      rows.length !== 1 ||
-      !Number.isSafeInteger(rows[0]?.epoch) ||
-      rows[0].epoch < 0
-    )
-      throw unavailable();
-    return attemptId;
+    return await requireAppliedSchema(
+      'Web session storage',
+      PENDING_MIGRATION.DURABLE_BFF_SESSIONS,
+      async () => {
+        const attemptId = randomUUID();
+        const rows = await this.query<Array<{ epoch: number }>>(Prisma.sql`
+        SELECT public.bff_begin_login(${userId}::uuid, ${attemptId}::uuid, ${expiresAt}::timestamptz) AS epoch`);
+        if (
+          !Array.isArray(rows) ||
+          rows.length !== 1 ||
+          !Number.isSafeInteger(rows[0]?.epoch) ||
+          rows[0].epoch < 0
+        )
+          throw unavailable();
+        return attemptId;
+      },
+    );
   }
 
   async create(
@@ -131,43 +139,61 @@ export class BffSessionStore {
     idleExpiresAt: Date,
     absoluteExpiresAt: Date,
   ) {
-    const binding = { ...scope, sessionId: randomUUID(), generation: 0 };
-    const { handle, digest } = this.crypto.createHandle();
-    const envelope = this.crypto.encrypt(credentials, binding);
-    try {
-      const rows = await this.query<Array<{ ok: boolean }>>(Prisma.sql`
-      SELECT public.bff_create_session(${attemptId}::uuid, ${binding.userId}::uuid,
-        ${binding.sessionId}::uuid, ${binding.scope}::text, ${binding.tenantId}::uuid,
-        ${digest}::text, ${envelope}::text, ${idleExpiresAt}::timestamptz,
-        ${absoluteExpiresAt}::timestamptz) AS ok`);
-      if (!this.accepted(rows)) throw denied();
-      return { handle, binding };
-    } catch (error) {
-      // A commit can precede a lost/malformed acknowledgement. The caller has
-      // not received the generated handle, so this adapter owns cleanup.
-      await this.revoke(handle).catch(() => undefined);
-      throw error;
-    }
+    return await requireAppliedSchema(
+      'Web session storage',
+      PENDING_MIGRATION.DURABLE_BFF_SESSIONS,
+      async () => {
+        const binding = { ...scope, sessionId: randomUUID(), generation: 0 };
+        const { handle, digest } = this.crypto.createHandle();
+        const envelope = this.crypto.encrypt(credentials, binding);
+        try {
+          const rows = await this.query<Array<{ ok: boolean }>>(Prisma.sql`
+          SELECT public.bff_create_session(${attemptId}::uuid, ${binding.userId}::uuid,
+            ${binding.sessionId}::uuid, ${binding.scope}::text, ${binding.tenantId}::uuid,
+            ${digest}::text, ${envelope}::text, ${idleExpiresAt}::timestamptz,
+            ${absoluteExpiresAt}::timestamptz) AS ok`);
+          if (!this.accepted(rows)) throw denied();
+          return { handle, binding };
+        } catch (error) {
+          // A commit can precede a lost/malformed acknowledgement. The caller has
+          // not received the generated handle, so this adapter owns cleanup.
+          await this.revoke(handle).catch(() => undefined);
+          throw error;
+        }
+      },
+    );
   }
 
   async load(handle: string): Promise<BffSessionMaterial> {
-    const digest = this.digest(handle);
-    const rows = await this.query<bff_sessions[]>(
-      Prisma.sql`SELECT * FROM public.bff_read_session(${digest}::text)`,
+    return await requireAppliedSchema(
+      'Web session storage',
+      PENDING_MIGRATION.DURABLE_BFF_SESSIONS,
+      async () => {
+        const digest = this.digest(handle);
+        const rows = await this.query<bff_sessions[]>(
+          Prisma.sql`SELECT * FROM public.bff_read_session(${digest}::text)`,
+        );
+        return this.material(rows, digest, 'ACTIVE');
+      },
     );
-    return this.material(rows, digest, 'ACTIVE');
   }
 
   async claimRefresh(handle: string, deadline: Date): Promise<BffRefreshClaim> {
-    const digest = this.digest(handle);
-    const attemptId = randomUUID();
-    const rows = await this.query<bff_sessions[]>(Prisma.sql`
-      SELECT * FROM public.bff_claim_refresh(${digest}::text, ${attemptId}::uuid, ${deadline}::timestamptz)`);
-    // If decoding fails, the durable claim remains fenced, never retried as ACTIVE.
-    return {
-      ...this.material(rows, digest, 'REFRESHING', attemptId),
-      attemptId,
-    };
+    return await requireAppliedSchema(
+      'Web session storage',
+      PENDING_MIGRATION.DURABLE_BFF_SESSIONS,
+      async () => {
+        const digest = this.digest(handle);
+        const attemptId = randomUUID();
+        const rows = await this.query<bff_sessions[]>(Prisma.sql`
+        SELECT * FROM public.bff_claim_refresh(${digest}::text, ${attemptId}::uuid, ${deadline}::timestamptz)`);
+        // If decoding fails, the durable claim remains fenced, never retried as ACTIVE.
+        return {
+          ...this.material(rows, digest, 'REFRESHING', attemptId),
+          attemptId,
+        };
+      },
+    );
   }
 
   async finishRefresh(
@@ -175,48 +201,72 @@ export class BffSessionStore {
     credentials: BffProviderCredentials,
     idleExpiresAt: Date,
   ) {
-    const binding = {
-      ...claim.binding,
-      generation: claim.binding.generation + 1,
-    };
-    const { handle, digest } = this.crypto.createHandle();
-    const envelope = this.crypto.encrypt(credentials, binding);
-    const rows = await this.query<Array<{ ok: boolean }>>(Prisma.sql`
-      SELECT public.bff_finish_refresh(${binding.sessionId}::uuid, ${binding.userId}::uuid,
-        ${claim.attemptId}::uuid, ${claim.binding.generation}::integer, ${digest}::text,
-        ${envelope}::text, ${idleExpiresAt}::timestamptz) AS ok`);
-    if (!this.accepted(rows)) throw denied();
-    return { handle, binding };
+    return await requireAppliedSchema(
+      'Web session storage',
+      PENDING_MIGRATION.DURABLE_BFF_SESSIONS,
+      async () => {
+        const binding = {
+          ...claim.binding,
+          generation: claim.binding.generation + 1,
+        };
+        const { handle, digest } = this.crypto.createHandle();
+        const envelope = this.crypto.encrypt(credentials, binding);
+        const rows = await this.query<Array<{ ok: boolean }>>(Prisma.sql`
+        SELECT public.bff_finish_refresh(${binding.sessionId}::uuid, ${binding.userId}::uuid,
+          ${claim.attemptId}::uuid, ${claim.binding.generation}::integer, ${digest}::text,
+          ${envelope}::text, ${idleExpiresAt}::timestamptz) AS ok`);
+        if (!this.accepted(rows)) throw denied();
+        return { handle, binding };
+      },
+    );
   }
 
   async failRefresh(claim: BffRefreshClaim): Promise<boolean> {
-    const { binding, attemptId } = claim;
-    return this.accepted(
-      await this.query(Prisma.sql`
-      SELECT public.bff_fail_refresh(${binding.sessionId}::uuid, ${binding.userId}::uuid,
-        ${attemptId}::uuid, ${binding.generation}::integer) AS ok`),
+    return await requireAppliedSchema(
+      'Web session storage',
+      PENDING_MIGRATION.DURABLE_BFF_SESSIONS,
+      async () => {
+        const { binding, attemptId } = claim;
+        return this.accepted(
+          await this.query(Prisma.sql`
+          SELECT public.bff_fail_refresh(${binding.sessionId}::uuid, ${binding.userId}::uuid,
+            ${attemptId}::uuid, ${binding.generation}::integer) AS ok`),
+        );
+      },
     );
   }
 
   async revoke(handle: string): Promise<boolean> {
-    const digest = this.digest(handle);
-    return this.accepted(
-      await this.query(
-        Prisma.sql`SELECT public.bff_revoke_session(${digest}::text) AS ok`,
-      ),
+    return await requireAppliedSchema(
+      'Web session storage',
+      PENDING_MIGRATION.DURABLE_BFF_SESSIONS,
+      async () => {
+        const digest = this.digest(handle);
+        return this.accepted(
+          await this.query(
+            Prisma.sql`SELECT public.bff_revoke_session(${digest}::text) AS ok`,
+          ),
+        );
+      },
     );
   }
 
   async revokeAll(verifiedUserId: string): Promise<void> {
-    const rows = await this.query<Array<{ epoch: number }>>(
-      Prisma.sql`SELECT public.bff_revoke_all(${verifiedUserId}::uuid) AS epoch`,
+    return await requireAppliedSchema(
+      'Web session storage',
+      PENDING_MIGRATION.DURABLE_BFF_SESSIONS,
+      async () => {
+        const rows = await this.query<Array<{ epoch: number }>>(
+          Prisma.sql`SELECT public.bff_revoke_all(${verifiedUserId}::uuid) AS epoch`,
+        );
+        if (
+          !Array.isArray(rows) ||
+          rows.length !== 1 ||
+          !Number.isSafeInteger(rows[0]?.epoch) ||
+          rows[0].epoch < 1
+        )
+          throw unavailable();
+      },
     );
-    if (
-      !Array.isArray(rows) ||
-      rows.length !== 1 ||
-      !Number.isSafeInteger(rows[0]?.epoch) ||
-      rows[0].epoch < 1
-    )
-      throw unavailable();
   }
 }

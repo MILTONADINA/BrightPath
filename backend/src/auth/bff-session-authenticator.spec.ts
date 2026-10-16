@@ -1,4 +1,5 @@
 import { UnauthorizedException } from '@nestjs/common';
+import { PendingMigrationException } from '../common/pending-schema.helper';
 import { sign } from 'jsonwebtoken';
 import type { PrismaService } from '../prisma/prisma.service';
 import { BffSessionAuthenticator } from './bff-session-authenticator';
@@ -268,6 +269,19 @@ describe('BFF intake through the canonical token/live-account validator', () => 
     store.load.mockRejectedValue(new UnauthorizedException('Storage refused'));
     await expect(authenticator.authenticate('handle')).rejects.toThrow(
       'Storage refused',
+    );
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('propagates PendingMigrationException from store.load without reaching account validation', async () => {
+    store.load.mockRejectedValue(
+      new PendingMigrationException(
+        'Web session storage',
+        '20260906020000_durable_bff_sessions.sql',
+      ),
+    );
+    await expect(authenticator.authenticate('handle')).rejects.toBeInstanceOf(
+      PendingMigrationException,
     );
     expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
   });

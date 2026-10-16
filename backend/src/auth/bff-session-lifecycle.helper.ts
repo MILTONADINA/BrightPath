@@ -2,6 +2,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { PendingMigrationException } from '../common/pending-schema.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import type { SupabaseStrategy } from './supabase.strategy';
@@ -88,6 +89,7 @@ export class BffSessionLifecycle {
       // INV-SEC-020: canonical account diagnostics are private, not a public
       // primary-login result. Disabled/unknown/mismatched accounts look alike.
       if (error instanceof UnauthorizedException) throw denied();
+      if (error instanceof PendingMigrationException) throw error;
       throw new ServiceUnavailableException('Authentication is unavailable');
     }
   }

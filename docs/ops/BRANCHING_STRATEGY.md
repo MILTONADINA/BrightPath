@@ -146,8 +146,9 @@ change reaches `main`.
 The nightly `backup-database.yml` schedule is a backup, not a scan, and is
 unchanged.
 
-Every Dependabot ecosystem in `.github/dependabot.yml` updates monthly, keeps
-at most two open pull requests, and targets `dev`.
+Every Dependabot ecosystem in `.github/dependabot.yml` updates monthly and
+targets `dev`. The reviewed version-update limits are npm `1`, GitHub Actions
+`0`, Flutter pub `1`, and Dart SDK pub `0`: an aggregate cap of two open PRs.
 
 ## Pull-request contract
 

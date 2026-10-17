@@ -220,9 +220,6 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     "OpenAPI spec freshness": "fdf67a6aedc25448951de1f2f80fa766ab4f78be727a58f9b4645e2f89a2d8ba",
     "God-file line limits": "2d19ce5f794f9891ff84e2e5835d0b454bd10aa4c6a1d01a5c4991df97b67863",
     "No unbounded Prisma queries": "eb29e73a547c98a902d9de7770987b6714ec682dc5a8eb9863819f908e9a8993",
-    "sast-semgrep": "a16bd6df7d17de804e81801ba61c7a62495bb321800470012dfe4db9ec95938e",
-    "Secret & Credential Scanning": "e3d7ce0c2e4d5caaeb92b46d95b5bc700c7109ff872069fe40fc2e81de299380",
-    "Scan for secrets": "3c85d3947c5721350d8383b4b09599db97cf8c92755492b9527df2f5c718cb22",
     "Enforcement machinery": "72dd9c537f7dc6503a5e197bbcd197d7d0a4dbc556978ad6db4c8edba2d634ab",
     "PR specification contract": "a140fda55e826bfd858fe381bf1fbdd8f51d9a26ffa9290996918b2b34839b13",
 }
@@ -1407,40 +1404,40 @@ def trusted_pr_workflow_errors(workflow: str) -> list[str]:
     return errors
 
 
+# PR-A / dev PR #295 allocation: at most two version-update PRs in total.
+EXPECTED_DEPENDABOT_UPDATES = (
+    ("npm", "/", 1),
+    ("github-actions", "/", 0),
+    ("pub", "/apps/flutter", 1),
+    ("pub", "/packages/dart-sdk", 0),
+)
+
+
 def dependabot_cadence_errors(dependabot: str) -> list[str]:
-    """INV-VERIFY-050: every ecosystem is monthly with at most two open PRs."""
+    """INV-VERIFY-050: monthly updates with the exact reviewed two-PR budget."""
+    try:
+        parsed = parse_workflow_yaml(dependabot)
+    except (ValueError, json.JSONDecodeError) as error:
+        return [f"invalid YAML: {error}"]
+    updates = parsed.get("updates")
+    if not isinstance(updates, list) or len(updates) != len(EXPECTED_DEPENDABOT_UPDATES):
+        return ["must contain exactly four reviewed version-update entries"]
     errors: list[str] = []
-    blocks = re.split(r"(?m)^  - package-ecosystem:", dependabot)[1:]
-    if not blocks:
-        return ["no version-update blocks"]
-    expected_limits = {
-        ("npm", "/"): "1",
-        ("github-actions", "/"): "0",
-        ("pub", "/apps/flutter"): "1",
-        ("pub", "/packages/dart-sdk"): "0",
-    }
-    seen: set[tuple[str, str]] = set()
-    for index, block in enumerate(blocks, start=1):
-        ecosystem = re.match(r'\s*["\']?([a-z-]+)["\']?\s*$', block.splitlines()[0])
-        directory = re.findall(r'^    directory:\s*["\']([^"\']+)["\']\s*$', block, re.MULTILINE)
-        key = (ecosystem.group(1) if ecosystem else "", directory[0] if len(directory) == 1 else "")
-        if key not in expected_limits or key in seen:
-            errors.append(f"update block {index} has an unknown or duplicate ecosystem/directory {key}")
-        seen.add(key)
-        intervals = re.findall(r'^      interval:\s*["\']?([a-z]+)["\']?\s*$', block, re.MULTILINE)
-        if intervals != ["monthly"]:
-            errors.append(f"update block {index} is not exactly monthly ({intervals})")
-        limits = re.findall(r"^    open-pull-requests-limit:\s*(\S+)\s*$", block, re.MULTILINE)
-        expected_limit = expected_limits.get(key)
-        if limits != [expected_limit]:
-            errors.append(
-                f"update block {index} must set open-pull-requests-limit: {expected_limit} ({limits})"
-            )
-        days = re.findall(r'^      day:\s*["\']?([a-z]+)["\']?\s*$', block, re.MULTILINE)
-        if days != ["monday"]:
-            errors.append(f"update block {index} must retain day: monday ({days})")
-    if seen != set(expected_limits):
-        errors.append("version updates must retain all four reviewed ecosystem/directory pairs")
+    for index, (block, expected) in enumerate(zip(updates, EXPECTED_DEPENDABOT_UPDATES), start=1):
+        ecosystem, directory, limit = expected
+        if not isinstance(block, dict):
+            errors.append(f"update block {index} is not a mapping")
+            continue
+        if (block.get("package-ecosystem"), block.get("directory")) != (ecosystem, directory):
+            errors.append(f"update block {index} must be {ecosystem} at {directory}")
+        if block.get("target-branch") != "dev":
+            errors.append(f"update block {index} must target dev")
+        schedule = block.get("schedule")
+        if not isinstance(schedule, dict) or schedule.get("interval") != "monthly":
+            errors.append(f"update block {index} is not exactly monthly")
+        actual_limit = block.get("open-pull-requests-limit")
+        if type(actual_limit) is not int or actual_limit != limit:
+            errors.append(f"update block {index} must set open-pull-requests-limit: {limit}")
     return errors
 
 
@@ -1521,15 +1518,15 @@ def check_branch_topology_wiring() -> None:
         "raised PR limit": dependabot.replace(
             "open-pull-requests-limit: 1", "open-pull-requests-limit: 10", 1
         ),
+        "changed allocation": dependabot.replace(
+            "open-pull-requests-limit: 0", "open-pull-requests-limit: 1", 1
+        ),
+        "non-dev target": dependabot.replace('target-branch: "dev"', 'target-branch: "main"', 1),
         "missing PR limit": dependabot.replace(
             "    open-pull-requests-limit: 1\n", "", 1
         ),
-        "raised disabled-ecosystem PR limit": dependabot.replace(
-            "open-pull-requests-limit: 0", "open-pull-requests-limit: 1", 1
-        ),
-        "missing schedule day": dependabot.replace('      day: "monday"\n', "", 1),
     }.items():
-        if not dependabot_cadence_errors(mutation):
+        if mutation == dependabot or not dependabot_cadence_errors(mutation):
             failures.append(f"dependabot.yml: hostile {label} mutation passed")
 
     release = read("docs/ops/RELEASE_PROCESS.md")

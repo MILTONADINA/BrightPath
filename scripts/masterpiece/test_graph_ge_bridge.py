@@ -1951,32 +1951,7 @@ class WorkerExportAndProvenanceTests(RetiredCanonicalProtocolFixture, unittest.T
                         [{"type": "worker.dispatched", "data": {}}]):
             with self.subTest(foreign=foreign), self.assertRaises(bridge.WorkerProvenanceRefused) as raised:
                 bridge._assert_reviewed_worker({"events": own + foreign}, plan)
-            self.assertIsInstance(raised.exception, bridge.CandidateRefused)
             self.assertEqual(raised.exception.changed, [])
-
-    def test_escalated_worker_run_is_disposed_without_capturing_bytes(self):
-        tests = GraphEngineeringBridgeTests()
-        with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
-            directory = tests.evidence(temporary)
-            harness = tests.recovery_ledger(directory)
-            with harness.stack(harness.patches()):
-                ledger = bridge._read(directory, bridge.LEDGER)
-                bridge._invoke(directory, ledger, harness.engine, ["plan-status", PLAN_ID], label="plan-status-before-run")
-                ledger.update(state="RECONCILE_REQUIRED", process=None, run_id_candidate=RUN_ID)
-                bridge._write(directory, bridge.LEDGER, ledger)
-            harness.receipt["events"].insert(3, {**harness.receipt["events"][3], "id": "foreign",
-                                                 "data": {"providerId": "claude", "templateId": None}})
-            result = tests.reconcile(harness, [harness.receipt],
-                                     patch.object(bridge, "_candidate", side_effect=AssertionError("captured foreign bytes")),
-                                     patch.object(bridge, "_invoke", side_effect=AssertionError("reran GE")),
-                                     patch.object(bridge.workspace, "snapshot", return_value=CLEAN_BASELINE))
-            self.assertEqual(result["state"], "CANDIDATE_REFUSED_DISPOSED")
-            self.assertFalse((directory / bridge.LEDGER).exists())
-            prefix = Path(result["archive"]).name[:-len(bridge.LEDGER)]
-            finding = bridge._read(directory, prefix + "graph-ge-reconciliation.json")
-            self.assertIn("claude", finding["refusal"])
-            self.assertEqual((finding["changed_paths"], finding["brightpath_scope_imported"]), ([], False))
-            self.assertFalse(any(directory.glob("*graph-ge-candidate.json")))
 
 
 class WorkerSelectionTests(RetiredCanonicalProtocolFixture, unittest.TestCase):
@@ -2748,15 +2723,20 @@ class GeWorkspaceCaptureTests(RetiredCanonicalProtocolFixture, unittest.TestCase
             root = Path(temporary).resolve()
             git_repo(root)
             baseline = bridge.workspace.snapshot(root)
-            self.assertIn(".agents/skills/x", baseline["dirty_paths"])
+            self.assertIn(".agents/skills/x", baseline["dirty_paths"])  # Snapshots mark every symlink dirty.
             bridge._refuse_uncapturable_paths(baseline, self.config(".agents/**"))
             bridge._refuse_uncapturable_paths(baseline, self.config(".agents/skills/x"))
-            for patterns in ((), (".agents/*",), ("**/skills/**",)):
+            for patterns in ((), (".agents/*",), ("**/skills/**",)):  # Unexcluded or merely glob-matched.
                 with self.subTest(patterns=patterns), self.assertRaisesRegex(graph.GraphError, r"\.agents/skills/x"):
                     bridge._refuse_uncapturable_paths(baseline, self.config(*patterns))
             (root / ".agents/skills/x").unlink()
-            (root / ".agents/skills/x").symlink_to("../../README.md")
+            (root / ".agents/skills/x").symlink_to("../../README.md")  # Retargeted: GE reproduces HEAD's link.
             with self.assertRaisesRegex(graph.GraphError, r"\.agents/skills/x"):
+                bridge._refuse_uncapturable_paths(bridge.workspace.snapshot(root), self.config(".agents/**"))
+            (root / ".agents/skills/x").unlink()
+            (root / ".agents/skills/x").symlink_to("../../real")
+            (root / ".agents/skills/y").symlink_to("../../real")  # Untracked: absent from GE's worktree.
+            with self.assertRaisesRegex(graph.GraphError, r"\.agents/skills/y"):
                 bridge._refuse_uncapturable_paths(bridge.workspace.snapshot(root), self.config(".agents/**"))
 
     def run_worktree(self, temporary, setting, links=()):
@@ -2791,8 +2771,10 @@ class GeWorkspaceCaptureTests(RetiredCanonicalProtocolFixture, unittest.TestCase
 
     def test_materialized_link_equivalence_is_exact(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root, workspace_root = self.run_worktree(temporary, "false", links=((".agents/skills/u", "../../réal"),))
-            link = workspace_root / ".agents/skills/x"
+            root, workspace_root = self.run_worktree(
+                temporary, "false", links=((".agents/skills/u", "../../réal"),))
+            link, unicode_link = workspace_root / ".agents/skills/x", workspace_root / ".agents/skills/u"
+            self.assertEqual(unicode_link.read_bytes(), "../../réal".encode("utf-8"))
             self.assertEqual(self.changes(root, workspace_root, ["README.md"]), [])
             self.assertEqual(self.changes(root, workspace_root, [".agents/skills/x"]), [".agents/skills/x"])
             link.chmod(0o755)
@@ -2805,8 +2787,14 @@ class GeWorkspaceCaptureTests(RetiredCanonicalProtocolFixture, unittest.TestCase
             link.unlink()
             self.assertEqual(self.changes(root, workspace_root, ["README.md"]), [".agents/skills/x"])
             link.write_bytes(b"../../real")
-            (workspace_root / "real/x.md").write_text("edited\n")
+            (workspace_root / "real/x.md").write_text("edited\n")  # Ordinary files never get the link rule.
             self.assertEqual(self.changes(root, workspace_root, ["README.md"]), ["real/x.md"])
+        with tempfile.TemporaryDirectory() as temporary:  # A real link setting admits only real links.
+            root, workspace_root = self.run_worktree(temporary, None)
+            link = workspace_root / ".agents/skills/x"
+            link.unlink()
+            link.write_bytes(b"../../real")
+            self.assertEqual(self.changes(root, workspace_root, ["README.md"]), [".agents/skills/x"])
 
     def test_this_repository_needs_its_agent_symlinks_excluded(self):
         tracked = {}

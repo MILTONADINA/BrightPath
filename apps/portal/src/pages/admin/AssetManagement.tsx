@@ -12,7 +12,7 @@ import { AssetForm } from '@/components/admin/assets/AssetForm';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Tables } from '@/types/database.types';
+import type { Asset } from '@/hooks/useAssets';
 import { formatStoredFeeMoney } from '@/lib/fee-currency';
 import {
     Dialog,
@@ -31,7 +31,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-type Asset = Tables<'assets'>;
 const ASSETS_PER_PAGE = 20;
 
 export default function AssetManagementPage() {

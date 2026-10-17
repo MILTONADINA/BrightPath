@@ -2617,15 +2617,12 @@ class SealedDetectorProcess:
         return self.executable_capture.path
 
     def binding(self) -> dict[str, Any]:
-        if None in (
-            self.executable_capture,
-            self.home_capture,
-            self.codex_home_capture,
+        if (
+            self.executable_capture is None
+            or self.home_capture is None
+            or self.codex_home_capture is None
         ):
             raise ContractError("sealed detector process is incomplete")
-        assert self.executable_capture is not None
-        assert self.home_capture is not None
-        assert self.codex_home_capture is not None
         return {
             "policy": DETECTOR_PRIVATE_EXECUTION_POLICY,
             "same_uid_tcb": DETECTOR_SAME_UID_TCB,
@@ -2640,15 +2637,12 @@ class SealedDetectorProcess:
         }
 
     def assert_unchanged(self) -> dict[str, Any]:
-        if None in (
-            self.executable_capture,
-            self.home_capture,
-            self.codex_home_capture,
+        if (
+            self.executable_capture is None
+            or self.home_capture is None
+            or self.codex_home_capture is None
         ):
             raise ContractError("sealed detector process is incomplete")
-        assert self.executable_capture is not None
-        assert self.home_capture is not None
-        assert self.codex_home_capture is not None
         self.executable_capture.assert_unchanged(allow_parent_metadata_changes=True)
         self.home_capture.assert_unchanged(allow_parent_metadata_changes=True)
         self.codex_home_capture.assert_unchanged(allow_parent_metadata_changes=True)

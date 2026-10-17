@@ -2,6 +2,8 @@
  * Assets - shared types
  */
 
+import type { Tables } from '@/types/database.types';
+
 export interface ApiError {
     response?: { status?: number };
     message?: string;
@@ -16,30 +18,11 @@ export interface AssetCategory {
     updated_at: string;
 }
 
-export interface Asset {
-    id: string;
-    asset_name: string;
-    description?: string;
-    serial_number?: string;
-    model?: string;
-    manufacturer?: string;
-    purchase_date?: string;
-    // @db.Decimal + @IsExactMoney: exact decimal STRING on the wire, both
-    // directions (INV-MONEY-002). Never a JSON number.
-    purchase_price?: string;
-    warranty_expiry?: string;
-    status: 'available' | 'assigned' | 'maintenance' | 'retired';
-    condition: 'excellent' | 'good' | 'fair' | 'poor';
-    location?: string;
-    category_id?: string;
-    assigned_to?: string;
-    assignment_notes?: string;
-    tenant_id: string;
-    created_at: string;
-    updated_at: string;
-    // Relations
+export type Asset = Omit<Tables<'assets'>, 'purchase_price' | 'current_value'> & {
+    purchase_price: string | null;
+    current_value: string | null;
     asset_categories?: AssetCategory;
-}
+};
 
 export interface AssetStats {
     total: number;

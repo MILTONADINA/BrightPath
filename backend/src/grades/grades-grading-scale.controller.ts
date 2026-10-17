@@ -10,6 +10,7 @@ import { GradeScaleBandDto } from './dto/grade-scale-band.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from './grades-require-tenant.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 /**
@@ -35,7 +36,7 @@ export class GradesGradingScaleController {
   @ApiOperation({ summary: 'Get the tenant letter-grade scale bands' })
   @ApiResponse({ status: 200, description: 'Grade scale bands' })
   getScale(@Req() req: RoleScopedRequest) {
-    return this.service.getScale(req.user?.tenant_id ?? '');
+    return this.service.getScale(requireTenantId(req.user?.tenant_id));
   }
 
   /**
@@ -66,7 +67,7 @@ export class GradesGradingScaleController {
   })
   @ApiResponse({ status: 200, description: 'Effective grade scale bands' })
   getEffectiveScale(@Req() req: RoleScopedRequest) {
-    return this.service.getEffectiveScale(req.user?.tenant_id ?? '');
+    return this.service.getEffectiveScale(requireTenantId(req.user?.tenant_id));
   }
 
   @Post('grade-scale-settings')
@@ -79,6 +80,6 @@ export class GradesGradingScaleController {
       req.organizationScope,
       'Tenant-wide authority is required to configure the grade scale',
     );
-    return this.service.upsertBand(dto, req.user?.tenant_id ?? '');
+    return this.service.upsertBand(dto, requireTenantId(req.user?.tenant_id));
   }
 }

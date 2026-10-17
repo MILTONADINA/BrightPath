@@ -82,10 +82,12 @@ class BlueprintTaskCatalogTests(unittest.TestCase):
     def test_projection_binds_every_candidate_requirement_and_acceptance(self):
         projected = [key for key, node in self.nodes.items() if product_tasks.is_reconciliation_task(node)]
         self.assertEqual(projected, [task["id"] for task in self.tasks])
-        self.assertEqual(self.requires["BLUEPRINT-RECONCILIATION"], set(projected) | {"GRAPH-SETUP", "source:contract", "BP-REVIEW-CAPTURE"})
+        self.assertEqual(self.requires["BLUEPRINT-RECONCILIATION"], set(projected) | {"GRAPH-TOOL-PARITY", "source:contract", "BP-REVIEW-CAPTURE"})
         self.assertIn("BLUEPRINT-RECONCILIATION", self.requires["BLUEPRINT-SEMANTICS"])
         first = self.tasks[0]
-        self.assertEqual(self.requires[first["id"]], {"GRAPH-SETUP"})
+        self.assertEqual(self.requires[first["id"]], {"GRAPH-TOOL-PARITY"})
+        self.assertNotIn('GRAPH-SETUP', self.requires[first['id']])
+        self.assertEqual(self.requires['D1'] & {'BLUEPRINT-SEMANTICS'}, {'BLUEPRINT-SEMANTICS'})
         for candidate in first["candidate_ids"]:
             self.assertIn({"from": first["id"], "to": candidate, "type": "derived_from"}, self.value["edges"])
         for requirement in first["requirement_ids"]:
@@ -593,11 +595,28 @@ class ProductProjectionTests(ProductConsumerFixture):
             graph.build(self.root)
 
     def test_existing_primary_selector_keeps_review_and_actual_prerequisites_separate(self):
+        # INV-VERIFY-052: a built declaration whose fixed recipe does not derive is
+        # reported and never selected; admission would refuse it first.
         self.install_synthetic_catalogues()
         value = graph.build(self.root)
         nodes, dependencies, _ = graph.validate(value)
         local = {'checks': [], 'binding': graph.digest(value)}
         authority = {'blockers': []}
+        available = set(nodes) - {self.task['id'], 'D1'}
+        refused = controller._select_pending(self.root, value, nodes, dependencies, local, authority, available, None)
+        self.assertEqual(refused['action'], 'BLOCKED')
+        self.assertEqual(len(refused['recipe_blockers']), 1)
+        self.assertEqual(set().union(*map(set, refused['recipe_blockers'].values())), {self.task['id']})
+        # The same declaration with an exact executed case anchor is selectable.
+        anchor = 'JEST-CASE backend/src/synthetic.spec.ts::synthetic exact case'
+        self.write(self.source, (self.root / self.source).read_bytes() + (anchor + '\n').encode())
+        self.task['trace'] = {key: self.ref('\n' + key + '\n') for key in declarations.TRACE}
+        self.task['ac_map'][0]['verification'] = self.ref(anchor)
+        self.boundary['source'] = self.ref('Boundary envelope')
+        self.install_synthetic_catalogues()
+        value = graph.build(self.root)
+        nodes, dependencies, _ = graph.validate(value)
+        local = {'checks': [], 'binding': graph.digest(value)}
         # Explicit synthetic availability exercises the real selector, never
         # represents replayed completion of these repository nodes.
         available = set(nodes) - {self.task['id'], 'D1'}

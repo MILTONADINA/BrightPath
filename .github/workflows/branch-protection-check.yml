@@ -938,7 +938,7 @@ jobs:
                 }
                 if (Object.hasOwn(parameters ?? {}, 'ignore_approvals_from_contributors')) {
                   if (parameters.ignore_approvals_from_contributors !== false) {
-                    problems.push('Contributor approvals must not be ignored.');
+                    problems.push('Contributor approvals are ignored; the canonical solo-safe value for ignore_approvals_from_contributors is false.');
                   }
                 } else if (
                   expectedApprovals !== 0 ||

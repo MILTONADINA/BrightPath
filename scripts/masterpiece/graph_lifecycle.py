@@ -1263,7 +1263,8 @@ def retained_inventory(path):
             count += 1
             if len(result) > 4096 or total > 512 * 1024 * 1024:
                 fail('complete lifecycle recovery inventory exceeds explicit bound')
-    assert count >= 1, f"lifecycle evidence tree must contain at least one file, found {count}"
+    if count < 1:
+        fail(f"lifecycle evidence tree must contain at least one file, found {count}")
     return {'absent': False, 'files': result}
 
 

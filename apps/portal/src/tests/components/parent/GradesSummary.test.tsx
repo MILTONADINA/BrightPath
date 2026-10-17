@@ -86,7 +86,7 @@ const mockSubjectPerformance: SubjectPerformance[] = [
       {
         id: 'g1',
         marks_obtained: 80,
-        grade: 'A',
+        letter_grade: 'A',
         remarks: 'Well done',
         assessments: { id: 'a1', name: 'Quiz 1', type: 'quiz', max_marks: 100, due_date: '2024-03-15', is_published: true },
         subjects: { name: 'Mathematics', code: 'MATH101' },
@@ -102,7 +102,7 @@ const mockSubjectPerformance: SubjectPerformance[] = [
       {
         id: 'g2',
         marks_obtained: 42,
-        grade: 'D',
+        letter_grade: 'D',
         remarks: null,
         assessments: { id: 'a2', name: 'Midterm', type: 'exam', max_marks: 100, due_date: null, is_published: false },
         subjects: { name: 'Science', code: 'SCI101' },
@@ -139,8 +139,8 @@ describe('computeSubjectPerformance', () => {
 
   it('groups grades by subject', () => {
     const grades: any[] = [
-      { id: 'g1', marks_obtained: 80, grade: 'A', remarks: null, assessments: { id: 'a1', name: 'Q1', type: 'quiz', max_marks: 100, due_date: null, is_published: true }, subjects: { name: 'Math', code: 'M1' } },
-      { id: 'g2', marks_obtained: 60, grade: 'C', remarks: null, assessments: { id: 'a2', name: 'Q2', type: 'quiz', max_marks: 100, due_date: null, is_published: true }, subjects: { name: 'Math', code: 'M1' } },
+      { id: 'g1', marks_obtained: 80, letter_grade: 'A', remarks: null, assessments: { id: 'a1', name: 'Q1', type: 'quiz', max_marks: 100, due_date: null, is_published: true }, subjects: { name: 'Math', code: 'M1' } },
+      { id: 'g2', marks_obtained: 60, letter_grade: 'C', remarks: null, assessments: { id: 'a2', name: 'Q2', type: 'quiz', max_marks: 100, due_date: null, is_published: true }, subjects: { name: 'Math', code: 'M1' } },
     ];
     const result = computeSubjectPerformance(grades, BANDS);
     expect(result.length).toBe(1);
@@ -152,14 +152,14 @@ describe('computeSubjectPerformance', () => {
 
   it('leaves the subject average unlettered when no school scale is available', () => {
     const grades: any[] = [
-      { id: 'g1', marks_obtained: 80, grade: 'A', remarks: null, assessments: { id: 'a1', name: 'Q1', type: 'quiz', max_marks: 100, due_date: null, is_published: true }, subjects: { name: 'Math', code: 'M1' } },
+      { id: 'g1', marks_obtained: 80, letter_grade: 'A', remarks: null, assessments: { id: 'a1', name: 'Q1', type: 'quiz', max_marks: 100, due_date: null, is_published: true }, subjects: { name: 'Math', code: 'M1' } },
     ];
     expect(computeSubjectPerformance(grades)[0].grade).toBeNull();
   });
 
   it('handles grades with no subject', () => {
     const grades: any[] = [
-      { id: 'g1', marks_obtained: 50, grade: 'C', remarks: null, assessments: { id: 'a1', name: 'Q1', type: 'quiz', max_marks: 100, due_date: null, is_published: false }, subjects: null },
+      { id: 'g1', marks_obtained: 50, letter_grade: 'C', remarks: null, assessments: { id: 'a1', name: 'Q1', type: 'quiz', max_marks: 100, due_date: null, is_published: false }, subjects: null },
     ];
     const result = computeSubjectPerformance(grades);
     expect(result[0].subjectName).toBe('Unknown Subject');
@@ -235,4 +235,9 @@ describe('GradesSummary', () => {
     const progress = screen.getAllByTestId('progress');
     expect(progress.length).toBe(2);
   });
+});
+
+it('renders the stored backend letter_grade beside the assessment mark', () => {
+  render(wrap(<GradesSummary subjectPerformance={mockSubjectPerformance} />));
+  expect(screen.getByText('80.0% • A')).toBeTruthy();
 });

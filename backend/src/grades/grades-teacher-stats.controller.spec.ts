@@ -84,7 +84,7 @@ describe('GradesTeacherStatsController', () => {
     expect(result).toBe(stats);
   });
 
-  it('falls back to user.tenant_id then empty string', async () => {
+  it('falls back to user.tenant_id, and refuses when no tenant exists', async () => {
     mockStats.getAssessmentStats.mockResolvedValue({});
     await controller.getAssessmentStats('teacher-1', makeReq(undefined, 't-2'));
     expect(mockStats.getAssessmentStats).toHaveBeenCalledWith(
@@ -92,11 +92,11 @@ describe('GradesTeacherStatsController', () => {
       't-2',
     );
 
-    await controller.getAssessmentStats(
-      'teacher-1',
-      makeReq(undefined, undefined),
-    );
-    expect(mockStats.getAssessmentStats).toHaveBeenCalledWith('teacher-1', '');
+    mockStats.getAssessmentStats.mockClear();
+    await expect(
+      controller.getAssessmentStats('teacher-1', makeReq(undefined, undefined)),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(mockStats.getAssessmentStats).not.toHaveBeenCalled();
   });
 
   it('delegates class-performance with tenant from JWT (privileged)', async () => {

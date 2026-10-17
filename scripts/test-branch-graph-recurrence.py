@@ -543,7 +543,7 @@ def main() -> None:
     for value in (True, None, 'false', {}):
         check_parameters(f'bad explicit contributor setting {value!r}', good,
                          lambda p, v=value: p.update(ignore_approvals_from_contributors=v),
-                         'Contributor approvals must not be ignored')
+                         'Contributor approvals are ignored; the canonical solo-safe value for ignore_approvals_from_contributors is false.')
     for value, expected in (
         (None, 'Review-dismissal restriction'),
         (True, 'Review-dismissal restriction'),

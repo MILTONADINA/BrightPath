@@ -5,6 +5,7 @@ import {
   Patch,
   Param,
   Delete,
+  Get,
   UseGuards,
   Req,
   ParseUUIDPipe,
@@ -15,6 +16,7 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiQuery,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
 import { GradesOwnershipService } from './grades-ownership.service';
@@ -25,6 +27,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { GRADE_UPSERT_ROLES, GRADE_WRITE_ROLES } from './grades-access';
 import { ApiBulkGradesBody } from './grades-bulk-api.decorator';
+import { getDetailedStudentGrades } from './grades-detailed-query.helper';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
@@ -35,6 +38,20 @@ export class GradesController {
     private readonly gradesService: GradesService,
     private readonly ownership: GradesOwnershipService,
   ) {}
+  @Get('student/:studentId/detailed')
+  @Roles(...GRADE_WRITE_ROLES)
+  @ApiOperation({ summary: 'Get detailed grades for a student' })
+  @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiQuery({ name: 'termId', required: false, format: 'uuid' })
+  @ApiQuery({ name: 'learnerOnly', required: false })
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false, maximum: 100 })
+  getStudentDetailed(
+    @Param('studentId') studentId: string,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return getDetailedStudentGrades(this.gradesService, studentId, req);
+  }
 
   // ============ GRADE CRUD ============
 

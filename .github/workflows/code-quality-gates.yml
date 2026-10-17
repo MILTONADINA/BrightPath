@@ -24,6 +24,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Fetch exact PR base for graph proof selection
+        env:
+          GRAPH_PROOF_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != 'pull_request' ]; then exit 0; fi
+          case "$GRAPH_PROOF_BASE_SHA" in
+            ''|*[!0-9a-f]*) exit 1 ;;
+          esac
+          test "${#GRAPH_PROOF_BASE_SHA}" -eq 40
+          git fetch --no-tags --depth=1 origin "$GRAPH_PROOF_BASE_SHA"
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
@@ -56,6 +68,8 @@ jobs:
       - name: Run the gate script
         env:
           SEMGREP_REQUIRED: '1'
+          GRAPH_PROOF_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GRAPH_PROOF_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           semgrep --version
           bash scripts/ci-local-gates.sh
@@ -132,7 +146,6 @@ jobs:
     # heuristic is insufficient: an unrelated edit to backend/openapi.json can
     # otherwise hide a stale route or DTO contract.
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v7

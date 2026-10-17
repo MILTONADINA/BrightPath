@@ -12,7 +12,6 @@ import { formatCurrency } from "@/lib/utils";
 import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 import { toast } from "sonner";
 import type { SubscriptionAddon } from "@/lib/api/financial";
-import type { SubscriptionPlanData } from "@/lib/api/financial";
 import { useVendorSubscriptions } from "@/hooks/useVendorSubscriptions";
 import { VendorPlanDialog } from "@/components/platform/VendorPlanDialog";
 import { Input } from "@/components/ui/input";
@@ -83,22 +82,18 @@ const VendorSubscriptionManagement = () => {
                   {isLoading ? (
                     <p>Loading plans...</p>
                   ) : plans && plans.length > 0 ? (
-                    plans.map((plan) => {
-                      const limits = (plan.limits as Record<string, number>) || {};
-                      return (
-                        <Card key={plan.id} sx={{ overflow: 'hidden' }}>
-                          <CardHeader sx={{ bgcolor: 'action.hover' }}>
-                            <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-                              <div>
-                                <CardTitle sx={{ fontSize: '1.125rem' }}>{plan.name}</CardTitle>
-                                <Badge variant={plan.is_active ? "default" : "secondary"}>
-                                  {plan.tier || "standard"}
-                                </Badge>
-                              </div>
-                              <Box sx={{ display: 'flex', gap: 1 }}>
-                                <Button variant="ghost" size="icon" onClick={() => openEditDialog(plan as unknown as SubscriptionPlanData)} aria-label={`Edit ${plan.name}`}>
-                                  <EditIcon sx={{ height: 16, width: 16 }} />
-                                </Button>
+                    plans.map((plan) => (
+                      <Card key={plan.id} sx={{ overflow: 'hidden' }}>
+                        <CardHeader sx={{ bgcolor: 'action.hover' }}>
+                          <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                            <div>
+                              <CardTitle sx={{ fontSize: '1.125rem' }}>{plan.name}</CardTitle>
+                              <Badge variant="default">{plan.tier || "standard"}</Badge>
+                            </div>
+                            <Box sx={{ display: 'flex', gap: 1 }}>
+                              <Button variant="ghost" size="icon" onClick={() => openEditDialog(plan)} aria-label={`Edit ${plan.name}`}>
+                                <EditIcon sx={{ height: 16, width: 16 }} />
+                              </Button>
                                 <Button variant="ghost" size="icon" onClick={() => { setPlanToDelete(plan.id); setDeleteConfirmOpen(true); }} aria-label={`Delete ${plan.name}`}>
                                   <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                 </Button>
@@ -112,27 +107,22 @@ const VendorSubscriptionManagement = () => {
                                 <Box component="span" sx={{ color: 'text.secondary' }}>Price:</Box>
                                 <Box component="span" sx={{ fontWeight: 600 }}>{formatCurrency(plan.price_monthly ?? 0, PLAN_CATALOG_CURRENCY)} / month</Box>
                               </Box>
-                              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <Box component="span" sx={{ color: 'text.secondary' }}>Institutions:</Box>
-                                <span>{limits.max_institutions ?? "Unlimited"}</span>
-                              </Box>
-                              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <Box component="span" sx={{ color: 'text.secondary' }}>Students:</Box>
-                                <span>{limits.max_students ?? "Unlimited"}</span>
-                              </Box>
-                              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <Box component="span" sx={{ color: 'text.secondary' }}>Staff:</Box>
-                                <span>{limits.max_staff ?? "Unlimited"}</span>
-                              </Box>
-                              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <Box component="span" sx={{ color: 'text.secondary' }}>Storage:</Box>
-                                <span>{limits.max_storage_gb ? `${limits.max_storage_gb}GB` : "Unlimited"}</span>
-                              </Box>
+                              {plan.max_students != null && (
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                                  <Box component="span" sx={{ color: 'text.secondary' }}>Students:</Box>
+                                  <span>{plan.max_students}</span>
+                                </Box>
+                              )}
+                              {plan.max_staff != null && (
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                                  <Box component="span" sx={{ color: 'text.secondary' }}>Staff:</Box>
+                                  <span>{plan.max_staff}</span>
+                                </Box>
+                              )}
                             </Box>
                           </CardContent>
                         </Card>
-                      );
-                    })
+                    ))
                   ) : (
                     <Box component="p" sx={{ gridColumn: '1 / -1', textAlign: 'center', color: 'text.secondary' }}>
                       No subscription plans yet. Create your first plan!

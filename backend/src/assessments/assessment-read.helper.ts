@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { usageCounterNumber } from '../finance/usage-counter-value.helper';
+import { AssessmentStatisticsResponseDto } from './dto/assessment-statistics-response.dto';
 import {
   createdAtCursorArgs,
   decodeCreatedAtCursor,
@@ -298,7 +300,7 @@ export async function getReadableStatistics(
   assessmentId: string,
   tenantId: string,
   caller?: AssessmentReadCaller,
-) {
+): Promise<AssessmentStatisticsResponseDto> {
   if (caller) {
     await assertAssessmentReadable(prisma, assessmentId, tenantId, caller);
   }
@@ -321,10 +323,12 @@ export async function getReadableStatistics(
       AND assessment_id = ${assessmentId}::uuid
       AND tenant_id = ${tenantId}::uuid
   `);
-  const count = Number(agg?.count ?? 0);
+  const count = usageCounterNumber(agg?.count ?? 0);
   if (count === 0) {
     return {
       count: 0,
+      passed: 0,
+      failed: 0,
       average: 0,
       failRate: 0,
       passRate: 0,
@@ -332,9 +336,12 @@ export async function getReadableStatistics(
       lowest: 0,
     };
   }
-  const passRate = (Number(agg?.passed ?? 0) / count) * 100;
+  const passed = usageCounterNumber(agg?.passed ?? 0);
+  const passRate = (passed / count) * 100;
   return {
     count,
+    passed,
+    failed: count - passed,
     average: Math.round(Number(agg?.average ?? 0) * 100) / 100,
     passRate: Math.round(passRate),
     failRate: 100 - Math.round(passRate),

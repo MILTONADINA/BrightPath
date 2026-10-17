@@ -27,11 +27,13 @@ import type { RouteStop, TransportRoute } from './routes';
 /** The relation as it arrives on the wire, before normalisation. */
 export interface RawRouteFields {
   route_stops?: RouteStop[] | null;
+  _count?: { transport_assignments?: number };
 }
 
 /** The normalised field the portal's `TransportRoute` shape expects. */
 export interface MappedRouteFields {
   stops: RouteStop[];
+  current_passengers: number | undefined;
 }
 
 /**
@@ -41,9 +43,7 @@ export interface MappedRouteFields {
  * them to `unknown`.
  */
 export type RawRouteWireRow = Omit<TransportRoute, 'stops'> &
-  RawRouteFields & {
-    _count?: { transport_assignments?: number };
-  };
+  RawRouteFields;
 
 /** A mapped row: portal-facing `stops` AND the original `route_stops`. */
 export type RouteRow = RawRouteWireRow & MappedRouteFields;
@@ -52,7 +52,14 @@ export type RouteRow = RawRouteWireRow & MappedRouteFields;
 export function mapRouteRow<T extends RawRouteFields>(
   row: T,
 ): T & MappedRouteFields {
-  return { ...row, stops: row.route_stops ?? [] };
+  // INV-CONTRACT-004 / INV-TRUTH-002: the backend list counts active
+  // assignments whose student is not deleted (transport-routes-read.helper.ts:25).
+  // A detail response without this aggregate has no measured occupancy.
+  return {
+    ...row,
+    stops: row.route_stops ?? [],
+    current_passengers: row._count?.transport_assignments,
+  };
 }
 
 /**

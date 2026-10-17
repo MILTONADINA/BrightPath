@@ -26,7 +26,14 @@ vi.mock('@/lib/api/students', () => ({
   fetchStudentAllGrades: vi.fn().mockResolvedValue([{ id: 'g1' }, { id: 'g2' }]),
   fetchStudentFees: vi.fn().mockResolvedValue([{ id: 'f1', amount: 5000 }]),
   fetchStudentPayments: vi.fn().mockResolvedValue([{ id: 'p1', amount: 3000 }]),
-  fetchStudentFeeSummary: vi.fn().mockResolvedValue({ total: 5000, paid: 3000 }),
+  fetchStudentFeeSummary: vi.fn().mockResolvedValue({
+    invoices: [], payments: [],
+    summary: {
+      totalInvoiced: '5000.00', totalPaid: '3000.00', balance: '2000.00',
+      currencies: ['KES'],
+      byCurrency: [{ currency: 'KES', totalInvoiced: '5000.00', totalPaid: '3000.00', totalOutstanding: '2000.00' }],
+    },
+  }),
   fetchStudentAttendance: vi.fn().mockResolvedValue([{ date: '2026-01-01', status: 'present' }]),
   fetchStudentAttendanceSummary: vi.fn().mockResolvedValue({ present: 90, absent: 10 }),
   fetchStudentMaterials: vi.fn().mockResolvedValue([{ id: 'm1' }]),
@@ -209,7 +216,9 @@ describe('useStudents hooks', () => {
     it('should fetch fee summary', async () => {
       const { result } = renderHook(() => useStudentFeeSummaryDashboard('s1'), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(result.current.data?.total).toBe(5000);
+      expect(result.current.data?.summary.totalInvoiced).toBe('5000.00');
+      expect(result.current.data?.summary.totalPaid).toBe('3000.00');
+      expect(result.current.data?.summary.balance).toBe('2000.00');
     });
   });
 

@@ -462,18 +462,23 @@ function assessedSoFar(
 function lockFineSource(
   tx: LibraryTx,
   tenantId: string,
+  organizationId: string,
   dto: Pick<AssessLibraryFineDto, 'source_kind' | 'source_id'>,
 ): Promise<void> {
   return requireAppliedSchema(LIBRARY_FEATURE, LIBRARY_MIGRATION, async () => {
     if (dto.source_kind === 'LOAN') {
       await tx.$queryRaw(Prisma.sql`
       SELECT id FROM public.library_loans
-      WHERE id = ${dto.source_id}::uuid AND tenant_id = ${tenantId}::uuid
+      WHERE id = ${dto.source_id}::uuid
+        AND tenant_id = ${tenantId}::uuid
+        AND organization_id = ${organizationId}::uuid
       FOR UPDATE`);
     } else {
       await tx.$queryRaw(Prisma.sql`
       SELECT id FROM public.library_losses
-      WHERE id = ${dto.source_id}::uuid AND tenant_id = ${tenantId}::uuid
+      WHERE id = ${dto.source_id}::uuid
+        AND tenant_id = ${tenantId}::uuid
+        AND organization_id = ${organizationId}::uuid
       FOR UPDATE`);
     }
   });
@@ -561,7 +566,7 @@ export function assessLibraryFine(
       );
     }
     return intent.run(async (tx) => {
-      await lockFineSource(tx, actor.tenantId, dto);
+      await lockFineSource(tx, actor.tenantId, organizationId, dto);
       // Headroom is re-checked under the source lock: two assessors cannot
       // both pass a check that only one of them fits.
       const again = plan(

@@ -290,10 +290,20 @@ describe('LibraryBooksService — retirement cancels live holds', () => {
       where: {
         book_id: 'book-1',
         tenant_id: 'tenant-1',
+        organization_id: 'org-1',
         status: 'active',
       },
       data: { status: 'cancelled', updated_at: expect.any(Date) },
     });
+    expect(tx.library_books.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'book-1',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+        },
+      }),
+    );
     expect(
       tx.library_reservations.updateMany.mock.invocationCallOrder[0],
     ).toBeLessThan(tx.library_books.update.mock.invocationCallOrder[0]);

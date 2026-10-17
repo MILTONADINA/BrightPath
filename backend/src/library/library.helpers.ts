@@ -90,16 +90,25 @@ export async function applyBookUpdate(
   client: Prisma.TransactionClient,
   id: string,
   tenantId: string,
+  organizationId: string,
   data: Prisma.library_booksUncheckedUpdateInput,
 ) {
   if (data.is_active === false) {
     const now = new Date();
     await client.library_reservations.updateMany({
-      where: { book_id: id, tenant_id: tenantId, status: 'active' },
+      where: {
+        book_id: id,
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        status: 'active',
+      },
       data: { status: 'cancelled', updated_at: now },
     });
   }
-  return client.library_books.update({ where: { id }, data });
+  return client.library_books.update({
+    where: { id, tenant_id: tenantId, organization_id: organizationId },
+    data,
+  });
 }
 
 /**
@@ -259,6 +268,6 @@ export async function updateLibraryBookWithStock(
         Math.min(Number(row.total_copies ?? 0), explicitAvail),
       );
     }
-    return applyBookUpdate(tx, id, tenantId, patch);
+    return applyBookUpdate(tx, id, tenantId, row.organization_id, patch);
   });
 }

@@ -1,6 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument, @typescript-eslint/require-await --
-   a test double over dynamically shaped rows; the shapes it enforces are read
-   from prisma/schema.prisma, not from TypeScript types. */
 import { randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -33,7 +30,12 @@ import { Prisma } from '@prisma/client';
  * required/optional shape of every table is READ FROM prisma/schema.prisma, so
  * the fake cannot drift from the models it stands in for.
  */
+/** The shape callers (the specs) read results and rows in. */
 export type FakeRow = Record<string, any>;
+/** What this file handles internally: nothing is assumed about a cell until it is narrowed. */
+type Row = Record<string, unknown>;
+const asRows = (value: unknown): Row[] =>
+  ([] as Row[]).concat(value as Row | Row[]);
 
 // ---------------------------------------------------------------------------
 // The shape Prisma enforces, read from the schema.
@@ -94,18 +96,18 @@ const isNullFilter = (cond: unknown): boolean =>
   (typeof cond === 'object' &&
     cond !== null &&
     !(cond instanceof Date) &&
-    ((cond as FakeRow).equals === null || (cond as FakeRow).not === null));
+    ((cond as Row).equals === null || (cond as Row).not === null));
 
 /** Reject what Prisma rejects: a null filter on a required scalar, at any depth. */
 function assertWhereAcceptedByPrisma(
   model: string,
-  where: FakeRow | undefined,
+  where: Row | undefined,
 ): void {
   if (!where) return;
   const shape = prismaModelShape(model);
   for (const [key, cond] of Object.entries(where)) {
     if (key === 'AND' || key === 'OR' || key === 'NOT') {
-      for (const part of ([] as FakeRow[]).concat(cond)) {
+      for (const part of asRows(cond)) {
         assertWhereAcceptedByPrisma(model, part);
       }
     } else if (shape?.required.has(key) && isNullFilter(cond)) {
@@ -118,7 +120,7 @@ function assertWhereAcceptedByPrisma(
 
 function assertDataAcceptedByPrisma(
   model: string,
-  data: FakeRow,
+  data: Row,
   creating: boolean,
 ): void {
   const shape = prismaModelShape(model);
@@ -143,11 +145,11 @@ function assertDataAcceptedByPrisma(
 // Row locks with deadlock detection.
 // ---------------------------------------------------------------------------
 class FakeTxn {
-  readonly held = new Set<FakeRow>();
+  readonly held = new Set<object>();
   waitingOn: FakeTxn | null = null;
 }
-const lockOwner = new WeakMap<FakeRow, FakeTxn>();
-const lockWaiters = new WeakMap<FakeRow, Array<() => void>>();
+const lockOwner = new WeakMap<object, FakeTxn>();
+const lockWaiters = new WeakMap<object, Array<() => void>>();
 
 export const FAKE_STATS = { deadlocks: 0 };
 
@@ -171,7 +173,7 @@ function deadlockError() {
   );
 }
 
-async function lockRow(txn: FakeTxn | undefined, row: FakeRow): Promise<void> {
+async function lockRow(txn: FakeTxn | undefined, row: object): Promise<void> {
   if (!txn) return; // autocommit: the statement holds nothing afterwards
   for (;;) {
     const owner = lockOwner.get(row);
@@ -205,32 +207,35 @@ function releaseLocks(txn: FakeTxn): void {
 // ---------------------------------------------------------------------------
 // Row matching (the Prisma where operators the services use).
 // ---------------------------------------------------------------------------
-function fakeMatch(row: FakeRow, where: FakeRow | undefined): boolean {
+function fakeMatch(row: Row, where: Row | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, cond]) => {
-    if (key === 'AND') return [].concat(cond).every((c) => fakeMatch(row, c));
-    if (key === 'OR') return (cond as FakeRow[]).some((c) => fakeMatch(row, c));
-    if (key === 'NOT') return ![].concat(cond).some((c) => fakeMatch(row, c));
+    if (key === 'AND') return asRows(cond).every((c) => fakeMatch(row, c));
+    if (key === 'OR') return asRows(cond).some((c) => fakeMatch(row, c));
+    if (key === 'NOT') return !asRows(cond).some((c) => fakeMatch(row, c));
     return fakeField(row[key], cond);
   });
 }
 
-function fakeField(value: any, cond: any): boolean {
+/** Ordered comparison as the database does it (numbers, strings, dates). */
+type Ordered = number;
+
+function fakeField(value: unknown, cond: unknown): boolean {
   if (cond === null) return value === null || value === undefined;
   if (cond instanceof Date) return value instanceof Date && +value === +cond;
   if (typeof cond !== 'object') return value === cond;
-  return Object.entries(cond).every(([op, arg]: [string, any]) => {
-    if (op === 'in') return arg.includes(value);
+  return Object.entries(cond).every(([op, arg]) => {
+    if (op === 'in') return (arg as unknown[]).includes(value);
     if (op === 'not')
       return arg === null ? value != null : !fakeField(value, arg);
-    if (op === 'gt') return value > arg;
-    if (op === 'gte') return value >= arg;
-    if (op === 'lt') return value < arg;
-    if (op === 'lte') return value <= arg;
+    if (op === 'gt') return (value as Ordered) > (arg as Ordered);
+    if (op === 'gte') return (value as Ordered) >= (arg as Ordered);
+    if (op === 'lt') return (value as Ordered) < (arg as Ordered);
+    if (op === 'lte') return (value as Ordered) <= (arg as Ordered);
     if (op === 'equals') return value === arg;
     if (op === 'mode') return true;
     if (op === 'contains')
-      return String(value ?? '')
+      return String((value as string | null | undefined) ?? '')
         .toLowerCase()
         .includes(String(arg).toLowerCase());
     throw new Error(`fake db: unsupported operator ${op}`);
@@ -255,19 +260,30 @@ function fakeJitter(): boolean {
   return FAKE_HOOKS.seed % 3 !== 0;
 }
 
+export interface Args {
+  where?: Row;
+  select?: Row;
+  orderBy?: unknown;
+  take?: number;
+  skip?: number;
+  cursor?: { id: unknown };
+}
+
+export type Group = Row & { _count: { _all: number } };
+
 class FakeTable {
   rows: FakeRow[] = [];
   calls: string[] = [];
   constructor(
     /** The Prisma model this table stands in for (its shape is read from the schema). */
     private readonly model: string,
-    private readonly defaults: () => FakeRow,
+    private readonly defaults: () => Row,
     private readonly uniques: Array<
-      [string, string[], ((r: FakeRow) => boolean)?]
+      [string, string[], ((r: Row) => boolean)?]
     > = [],
   ) {}
 
-  private checkUnique(row: FakeRow, ignore?: FakeRow) {
+  private checkUnique(row: Row, ignore?: Row) {
     for (const [name, cols, partial] of this.uniques) {
       if (partial && !partial(row)) continue;
       if (cols.some((c) => row[c] === null || row[c] === undefined)) continue;
@@ -283,7 +299,7 @@ class FakeTable {
 
   api = (undo: Array<() => void>, txn?: FakeTxn) => {
     const model = this.model;
-    const pick = (row: FakeRow, select?: FakeRow) =>
+    const pick = (row: Row, select?: Row): Row =>
       select
         ? Object.fromEntries(
             Object.keys(select)
@@ -291,25 +307,27 @@ class FakeTable {
               .map((k) => [k, row[k]]),
           )
         : { ...row };
-    const order = (rows: FakeRow[], orderBy: any) => {
-      const specs = ([] as FakeRow[]).concat(orderBy ?? []);
+    const order = (rows: Row[], orderBy: unknown): Row[] => {
+      const specs = asRows(orderBy ?? []);
       return [...rows].sort((a, b) => {
         for (const spec of specs) {
           const [[k, dir]] = Object.entries(spec) as [[string, string]];
-          if (a[k] < b[k]) return dir === 'desc' ? 1 : -1;
-          if (a[k] > b[k]) return dir === 'desc' ? -1 : 1;
+          if ((a[k] as Ordered) < (b[k] as Ordered))
+            return dir === 'desc' ? 1 : -1;
+          if ((a[k] as Ordered) > (b[k] as Ordered))
+            return dir === 'desc' ? -1 : 1;
         }
         return 0;
       });
     };
-    const apply = (row: FakeRow, data: FakeRow) => {
+    const apply = (row: Row, data: Row) => {
       // Compute the next row first so a violated unique index leaves the row untouched.
       const next = { ...row };
       for (const [k, v] of Object.entries(data)) {
         if (v === undefined) continue;
         next[k] =
-          v && typeof v === 'object' && 'increment' in (v as FakeRow)
-            ? row[k] + (v as FakeRow).increment
+          v && typeof v === 'object' && 'increment' in v
+            ? (row[k] as number) + (v.increment as number)
             : v;
       }
       this.checkUnique(next, row);
@@ -317,10 +335,14 @@ class FakeTable {
       Object.assign(row, next);
       undo.push(() => Object.assign(row, before));
     };
+    const matching = (where: Row | undefined): Row[] => {
+      assertWhereAcceptedByPrisma(model, where);
+      return this.rows.filter((r) => fakeMatch(r, where));
+    };
     const api = {
-      create: async ({ data }: FakeRow) => {
+      create: ({ data }: { data: Row }): Row => {
         assertDataAcceptedByPrisma(model, data, true);
-        const row = {
+        const row: Row = {
           ...this.defaults(),
           ...Object.fromEntries(
             Object.entries(data).filter(([, v]) => v !== undefined),
@@ -333,39 +355,36 @@ class FakeTable {
         undo.push(() => this.rows.splice(this.rows.indexOf(row), 1));
         return { ...row };
       },
-      findFirst: async ({ where, select, orderBy }: FakeRow = {}) => {
-        assertWhereAcceptedByPrisma(model, where);
-        const hit = order(
-          this.rows.filter((r) => fakeMatch(r, where)),
-          orderBy,
-        )[0];
+      findFirst: ({ where, select, orderBy }: Args = {}): Row | null => {
+        const hit = order(matching(where), orderBy)[0];
         return hit ? pick(hit, select) : null;
       },
-      findUnique: async ({ where, select }: FakeRow) => {
-        assertWhereAcceptedByPrisma(model, where);
-        const hit = this.rows.find((r) => fakeMatch(r, where));
+      findUnique: ({ where, select }: Args): Row | null => {
+        const hit = matching(where)[0];
         return hit ? pick(hit, select) : null;
       },
-      findMany: async ({
+      findMany: ({
         where,
         select,
         orderBy,
         take,
         cursor,
         skip,
-      }: FakeRow = {}) => {
-        assertWhereAcceptedByPrisma(model, where);
-        let rows = order(
-          this.rows.filter((r) => fakeMatch(r, where)),
-          orderBy,
-        );
+      }: Args = {}): Row[] => {
+        let rows = order(matching(where), orderBy);
         if (cursor)
           rows = rows.slice(
             rows.findIndex((r) => r.id === cursor.id) + (skip ?? 0),
           );
         return rows.slice(0, take ?? rows.length).map((r) => pick(r, select));
       },
-      updateMany: async ({ where, data }: FakeRow) => {
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where?: Row;
+        data: Row;
+      }): Promise<{ count: number }> => {
         assertWhereAcceptedByPrisma(model, where);
         assertDataAcceptedByPrisma(model, data, false);
         // UPDATE locks each candidate row (waiting for its holder), then re-checks
@@ -379,29 +398,32 @@ class FakeTable {
         }
         return { count };
       },
-      count: async ({ where }: FakeRow = {}) => {
-        assertWhereAcceptedByPrisma(model, where);
-        return this.rows.filter((r) => fakeMatch(r, where)).length;
-      },
-      aggregate: async ({ where, _sum }: FakeRow) => {
-        assertWhereAcceptedByPrisma(model, where);
-        const hits = this.rows.filter((r) => fakeMatch(r, where));
+      count: ({ where }: Args = {}): number => matching(where).length,
+      aggregate: ({
+        where,
+        _sum,
+      }: {
+        where?: Row;
+        _sum: Row;
+      }): { _sum: Row } => {
+        const hits = matching(where);
         return {
           _sum: Object.fromEntries(
             Object.keys(_sum).map((k) => [
               k,
-              hits.length ? hits.reduce((s, r) => s + r[k], 0) : null,
+              hits.length
+                ? hits.reduce((total, r) => total + (r[k] as number), 0)
+                : null,
             ]),
           ),
         };
       },
-      groupBy: async ({ by, where }: FakeRow) => {
-        assertWhereAcceptedByPrisma(model, where);
-        const groups = new Map<string, FakeRow>();
-        for (const r of this.rows.filter((x) => fakeMatch(x, where))) {
-          const key = by.map((k: string) => r[k]).join('|');
-          const g = groups.get(key) ?? {
-            ...Object.fromEntries(by.map((k: string) => [k, r[k]])),
+      groupBy: ({ by, where }: { by: string[]; where?: Row }): Group[] => {
+        const groups = new Map<string, Group>();
+        for (const r of matching(where)) {
+          const key = by.map((k) => String(r[k])).join('|');
+          const g: Group = groups.get(key) ?? {
+            ...Object.fromEntries(by.map((k) => [k, r[k]])),
             _count: { _all: 0 },
           };
           g._count._all += 1;
@@ -410,17 +432,26 @@ class FakeTable {
         return [...groups.values()];
       },
     };
-    return Object.fromEntries(
-      Object.entries(api).map(([name, fn]) => [
-        name,
-        async (...args: any[]) => {
-          if (FAKE_HOOKS.yieldOps && fakeJitter())
-            await new Promise((resolve) => setImmediate(resolve));
-          this.calls.push(name);
-          return (fn as any)(...args);
-        },
-      ]),
-    ) as typeof api;
+    // Every operation is asynchronous to its caller, may yield to other
+    // transactions first, and is recorded in `calls`.
+    const wrap =
+      <A extends unknown[], R>(name: string, fn: (...args: A) => R) =>
+      async (...args: A): Promise<Awaited<R>> => {
+        if (FAKE_HOOKS.yieldOps && fakeJitter())
+          await new Promise((resolve) => setImmediate(resolve));
+        this.calls.push(name);
+        return await fn(...args);
+      };
+    return {
+      create: wrap('create', api.create),
+      findFirst: wrap('findFirst', api.findFirst),
+      findUnique: wrap('findUnique', api.findUnique),
+      findMany: wrap('findMany', api.findMany),
+      updateMany: wrap('updateMany', api.updateMany),
+      count: wrap('count', api.count),
+      aggregate: wrap('aggregate', api.aggregate),
+      groupBy: wrap('groupBy', api.groupBy),
+    };
   };
 }
 
@@ -619,7 +650,10 @@ export function createFakeLibraryDb(
     // = $1 AND tenant_id = $2 [AND organization_id = $3] FOR UPDATE`): lock it for
     // the rest of the transaction and report it when it exists (a borrower must
     // also be live).
-    c.$queryRaw = async (sql: any) => {
+    c.$queryRaw = async (sql: {
+      values?: unknown[];
+      strings: readonly string[];
+    }) => {
       const [id, tenant, org] = sql.values ?? [];
       const text = sql.strings.join('?');
       const table = /public\.staff/.test(text)
@@ -649,7 +683,7 @@ export function createFakeLibraryDb(
   };
 
   const prisma: FakeRow = client([]);
-  prisma.$transaction = async (fn: (tx: FakeRow) => Promise<any>) => {
+  prisma.$transaction = async <T>(fn: (tx: FakeRow) => Promise<T>) => {
     const undo: Array<() => void> = [];
     const txn = new FakeTxn();
     try {

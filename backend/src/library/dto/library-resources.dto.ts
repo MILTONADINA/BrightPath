@@ -143,6 +143,9 @@ export class ListSharedResourcesQueryDto {
 
   @ApiPropertyOptional({
     description: 'Max rows to return (1-100)',
+    type: 'integer',
+    minimum: 1,
+    maximum: 100,
     default: 100,
   })
   @IsOptional()

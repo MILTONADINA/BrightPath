@@ -1,6 +1,6 @@
 import { fetchLibraryRows } from './pagination';
 /**
- * Library API - Books, Borrowing, Reservations & Fines
+ * Library API - Books, Borrowing & Fines
  */
 
 import { backendApi } from '../backendApi';
@@ -104,20 +104,6 @@ export const getOverdueBooks = fetchOverdueBooks;
 
 export async function getLibraryStats(): Promise<LibraryStats> {
     const { data } = await backendApi.get<LibraryStats>('/library/stats'); return data;
-}
-
-// ============================================================================
-// RESERVATIONS
-// ============================================================================
-
-export async function createReservation(bookId: string, studentId: string) {
-    const { data } = await backendApi.post('/library/reservations', { bookId, studentId }); return data;
-}
-
-export async function cancelReservation(reservationId: string): Promise<void> { await backendApi.delete(`/library/reservations/${reservationId}`); }
-
-export async function fetchReservations(studentId?: string) {
-    const { data } = await backendApi.get('/library/reservations', { params: { studentId } }); return data;
 }
 
 // ============================================================================

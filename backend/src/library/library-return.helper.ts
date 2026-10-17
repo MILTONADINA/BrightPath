@@ -600,6 +600,9 @@ export async function returnLibraryBook(
         id: borrowingId,
         tenant_id: tenantId,
         book_id: borrowing.book_id,
+        library_books: {
+          organization_id: borrowing.library_books.organization_id,
+        },
         returned_date: null,
       },
       data: { returned_date: returnedDate },

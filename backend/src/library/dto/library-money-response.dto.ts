@@ -1,4 +1,5 @@
 import { ApiProperty, OmitType } from '@nestjs/swagger';
+import { Max, Min } from 'class-validator';
 import {
   LIBRARY_CUSTODY_STATES,
   LIBRARY_TARGET_KINDS,
@@ -334,7 +335,9 @@ export class LibraryCursorMetaDto {
   @ApiProperty()
   total!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100 })
+  @Min(1)
+  @Max(100)
   limit!: number;
 
   @ApiProperty()

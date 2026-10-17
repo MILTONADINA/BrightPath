@@ -649,8 +649,8 @@ INSERT INTO public.library_copies (
   shelf_location, custody_state, retired_at, generated, created_at, updated_at
 )
 SELECT b.tenant_id, b.organization_id, b.id,
-       'LEGACY-' || upper(substr(replace(b.id::text, '-', ''), 1, 8)) || '-'
-         || lpad(n::text, 4, '0'),
+       'LEGACY-' || upper(replace(b.id::text, '-', '')) || '-'
+         || lpad(n::text, 10, '0'),
        coalesce(nullif(btrim(b.condition), ''), 'good'),
        b.shelf_location,
        CASE
@@ -693,8 +693,8 @@ JOIN public.library_copies c
  AND c.title_id = w.book_id
  AND c.generated
  AND c.copy_identifier = 'LEGACY-'
-   || upper(substr(replace(w.book_id::text, '-', ''), 1, 8)) || '-'
-   || lpad(w.rn::text, 4, '0');
+   || upper(replace(w.book_id::text, '-', '')) || '-'
+   || lpad(w.rn::text, 10, '0');
 
 -- Pending legacy fines whose school or currency cannot be resolved.
 INSERT INTO public.library_backfill_quarantine (
@@ -720,40 +720,81 @@ WHERE f.status = 'pending'
 -- (FR-021): payment is recorded only in the finance ledger and a waiver is an appeal
 -- decision, so the fine stays visible, not collectable by a role label, and open for
 -- the school's decision.
+-- The minor-unit amount is computed in numeric (never integer) so the scaling
+-- cannot overflow; a pending fine whose amount is negative or whose minor-unit
+-- amount falls outside the obligation range 1..2000000000 is recorded in
+-- library_backfill_quarantine as 'amount_out_of_range' and is never truncated,
+-- clamped or allowed to abort the migration.  A zero amount owes nothing and
+-- creates no obligation.
+WITH scaled AS (
+  SELECT f.id AS fine_id, f.tenant_id, b.organization_id, br.id AS borrowing_id,
+         f.student_id, f.amount, f.created_at, f.updated_at,
+         upper(btrim(t.currency)) AS currency,
+         round(
+           f.amount * power(
+             10::numeric,
+             CASE
+               WHEN upper(btrim(t.currency)) IN (
+                 'BIF','CLP','DJF','GNF','ISK','JPY','KMF','KRW','PYG','RWF',
+                 'UGX','UYI','VND','VUV','XAF','XOF','XPF'
+               ) THEN 0
+               WHEN upper(btrim(t.currency)) IN (
+                 'BHD','IQD','JOD','KWD','LYD','OMR','TND'
+               ) THEN 3
+               WHEN upper(btrim(t.currency)) IN ('CLF','UYW') THEN 4
+               ELSE 2
+             END
+           )
+         )::numeric AS minor
+  FROM public.library_fines f
+  JOIN public.library_borrowings br
+    ON br.id = f.borrowing_id AND br.tenant_id = f.tenant_id
+  JOIN public.library_books b
+    ON b.id = br.book_id AND b.tenant_id = br.tenant_id
+  JOIN public.tenants t ON t.id = f.tenant_id
+  WHERE f.status = 'pending'
+    AND f.amount <> 0
+    AND upper(btrim(t.currency)) ~ '^[A-Z]{3}$'
+),
+rejected AS (
+  INSERT INTO public.library_backfill_quarantine (
+    tenant_id, organization_id, source_table, source_id, reason
+  )
+  SELECT s.tenant_id, s.organization_id, 'library_fines', s.fine_id,
+         'amount_out_of_range'
+  FROM scaled s
+  WHERE s.minor < 1 OR s.minor > 2000000000
+  RETURNING source_id
+)
 INSERT INTO public.library_fine_obligations (
   tenant_id, organization_id, source_kind, source_id, borrower_type,
   borrower_id, amount_minor, currency, policy_version, ledger_ref, state,
   assessed_by, assessed_at, intent_id, legacy_fine_id, created_at, updated_at
 )
-SELECT f.tenant_id, b.organization_id, 'LOAN', br.id, 'student', f.student_id,
-       round(
-         f.amount * power(
-           10,
-           CASE
-             WHEN upper(btrim(t.currency)) IN (
-               'BIF','CLP','DJF','GNF','ISK','JPY','KMF','KRW','PYG','RWF',
-               'UGX','UYI','VND','VUV','XAF','XOF','XPF'
-             ) THEN 0
-             WHEN upper(btrim(t.currency)) IN (
-               'BHD','IQD','JOD','KWD','LYD','OMR','TND'
-             ) THEN 3
-             WHEN upper(btrim(t.currency)) IN ('CLF','UYW') THEN 4
-             ELSE 2
-           END
-         )
-       )::integer,
-       upper(btrim(t.currency)), 'legacy_policy', 'legacy:' || f.id::text,
-       'ASSESSED', '00000000-0000-0000-0000-000000000000'::uuid,
-       f.created_at, gen_random_uuid(), f.id, f.created_at, f.updated_at
-FROM public.library_fines f
-JOIN public.library_borrowings br
-  ON br.id = f.borrowing_id AND br.tenant_id = f.tenant_id
-JOIN public.library_books b
-  ON b.id = br.book_id AND b.tenant_id = br.tenant_id
-JOIN public.tenants t ON t.id = f.tenant_id
-WHERE f.status = 'pending'
-  AND f.amount > 0
-  AND upper(btrim(t.currency)) ~ '^[A-Z]{3}$';
+SELECT s.tenant_id, s.organization_id, 'LOAN', s.borrowing_id, 'student',
+       s.student_id, s.minor::integer, s.currency, 'legacy_policy',
+       'legacy:' || s.fine_id::text, 'ASSESSED',
+       '00000000-0000-0000-0000-000000000000'::uuid,
+       s.created_at, gen_random_uuid(), s.fine_id, s.created_at, s.updated_at
+FROM scaled s
+WHERE s.minor BETWEEN 1 AND 2000000000;
+
+-- Legacy tables are read-only to browser roles: custody, loans and fines are
+-- owned by the backend (service_role bypasses RLS), so the tenant-only
+-- INSERT / UPDATE / DELETE policies from 20260404000002_close_rls_gaps.sql are
+-- dropped.  The tenant-scoped SELECT policies stay.
+DROP POLICY IF EXISTS "library_books_insert_tenant" ON public.library_books;
+DROP POLICY IF EXISTS "library_books_update_tenant" ON public.library_books;
+DROP POLICY IF EXISTS "library_books_delete_tenant" ON public.library_books;
+DROP POLICY IF EXISTS "library_borrowings_insert_tenant" ON public.library_borrowings;
+DROP POLICY IF EXISTS "library_borrowings_update_tenant" ON public.library_borrowings;
+DROP POLICY IF EXISTS "library_borrowings_delete_tenant" ON public.library_borrowings;
+DROP POLICY IF EXISTS "library_fines_insert_tenant" ON public.library_fines;
+DROP POLICY IF EXISTS "library_fines_update_tenant" ON public.library_fines;
+DROP POLICY IF EXISTS "library_fines_delete_tenant" ON public.library_fines;
+DROP POLICY IF EXISTS "library_reservations_insert_tenant" ON public.library_reservations;
+DROP POLICY IF EXISTS "library_reservations_update_tenant" ON public.library_reservations;
+DROP POLICY IF EXISTS "library_reservations_delete_tenant" ON public.library_reservations;
 
 -- ---------------------------------------------------------------------------
 -- Access: browser roles get nothing; the backend service role gets exactly the

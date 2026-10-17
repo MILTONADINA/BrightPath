@@ -139,7 +139,8 @@ async function seedLegacy(db) {
       ('${uuid(11)}', '${ids.tenantKes}', '${uuid(1)}', '${ids.student}', 12.50, 'pending'),
       ('${uuid(12)}', '${ids.tenantUgx}', '${uuid(3)}', '${ids.student}', 5000, 'pending'),
       ('${uuid(13)}', '${ids.tenantBad}', '${uuid(4)}', '${ids.student}', 7.00, 'pending'),
-      ('${uuid(14)}', '${ids.tenantKes}', '${uuid(2)}', '${ids.student}', 3.00, 'paid');
+      ('${uuid(14)}', '${ids.tenantKes}', '${uuid(2)}', '${ids.student}', 3.00, 'paid'),
+      ('${uuid(15)}', '${ids.tenantKes}', '${uuid(1)}', '${ids.student}', 99999999.99, 'pending');
     INSERT INTO public.library_reservations (id, tenant_id, book_id, student_id, expiry_date)
     VALUES ('${uuid(21)}', '${ids.tenantKes}', '${ids.bookKes}', '${ids.student}', '2026-12-01');
   `);
@@ -189,7 +190,7 @@ test('R23 backfills titles, generated copies, open loans and exact minor-unit ob
       FROM public.library_copies WHERE title_id = '${ids.bookKes}' ORDER BY copy_identifier`);
     assert.equal(copies.length, 3);
     assert.deepEqual(copies.map((c) => c.custody_state), ['ON_LOAN', 'AVAILABLE', 'AVAILABLE']);
-    assert.ok(copies.every((c) => c.generated && /^LEGACY-[0-9A-F]{8}-000\d$/.test(c.copy_identifier)));
+    assert.ok(copies.every((c) => c.generated && /^LEGACY-[0-9A-F]{32}-000000000\d$/.test(c.copy_identifier)));
     assert.deepEqual(
       await rows(db, `SELECT custody_state, retired_at IS NOT NULL AS retired FROM public.library_copies WHERE title_id = '${ids.bookInactive}'`),
       [{ custody_state: 'RETIRED', retired: true }],
@@ -209,8 +210,11 @@ test('R23 backfills titles, generated copies, open loans and exact minor-unit ob
       ],
     );
     assert.deepEqual(
-      await rows(db, `SELECT source_table, source_id::text, reason, organization_id::text FROM public.library_backfill_quarantine`),
-      [{ source_table: 'library_fines', source_id: uuid(13), reason: 'currency_unresolved', organization_id: ids.schoolBad }],
+      await rows(db, `SELECT source_table, source_id::text, reason, organization_id::text FROM public.library_backfill_quarantine ORDER BY source_id`),
+      [
+        { source_table: 'library_fines', source_id: uuid(13), reason: 'currency_unresolved', organization_id: ids.schoolBad },
+        { source_table: 'library_fines', source_id: uuid(15), reason: 'amount_out_of_range', organization_id: ids.schoolA },
+      ],
     );
     // The legacy hold keeps working and inherits its school from its title.
     assert.deepEqual(
@@ -525,6 +529,32 @@ test('R23 rollback block drops everything it added, leaves the legacy data intac
     await db.exec(migration);
     assert.equal((await rows(db, `SELECT count(*)::int AS n FROM public.library_titles`))[0].n, 4);
     assert.equal((await rows(db, `SELECT count(*)::int AS n FROM public.library_fine_obligations`))[0].n, 2);
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 drops the legacy tenant-only write policies and keeps the tenant-scoped reads', async () => {
+  const db = await baseSchema();
+  try {
+    await seedLegacy(db);
+    const tables = ['library_books', 'library_borrowings', 'library_fines', 'library_reservations'];
+    for (const table of tables) {
+      await db.exec(`
+        ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;
+        CREATE POLICY "${table}_select_tenant" ON public.${table} FOR SELECT USING (true);
+        CREATE POLICY "${table}_insert_tenant" ON public.${table} FOR INSERT WITH CHECK (true);
+        CREATE POLICY "${table}_update_tenant" ON public.${table} FOR UPDATE USING (true);
+        CREATE POLICY "${table}_delete_tenant" ON public.${table} FOR DELETE USING (true);`);
+    }
+    await db.exec(migration);
+    const left = await rows(db, `
+      SELECT c.relname, p.polcmd FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid
+      WHERE c.relname = ANY($1) ORDER BY c.relname`, [tables]);
+    assert.deepEqual(
+      left,
+      tables.slice().sort().map((relname) => ({ relname, polcmd: 'r' })),
+    );
   } finally {
     await db.close();
   }

@@ -5,8 +5,9 @@ import { fetchLibraryRows } from './pagination';
  * Route map note (backend library controllers):
  *   library.controller            → POST/GET/GET:id/PATCH:id/DELETE /library/books, GET /library/stats
  *   library-circulation.controller→ POST /library/borrow, POST /library/return/:id,
- *                                    GET /library/borrowings (?status=overdue), reservations
- *   library-fines.controller      → GET /library/fines, POST /library/fines/:id/{pay,waive}
+ *                                    GET /library/borrowings (?status=overdue)
+ *   library-fines.controller      → GET /library/fines (read-only here; pay and waive were
+ *                                    removed, a waiver is an appeal decision)
  *   library-resources.controller  → ONLY POST :id/publish, POST :id/usage, POST permissions
  *                                    (NO bare @Get list, NO bare @Post create)
  * The list/create shared-resource endpoints are NOT implemented, so those helpers

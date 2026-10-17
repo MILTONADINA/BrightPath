@@ -716,6 +716,7 @@ describe('LibraryBorrowingsService', () => {
             id: 'bor-1',
             tenant_id: 'tenant-1',
             book_id: 'b-1',
+            library_books: { organization_id: 'org-1' },
             returned_date: null,
           },
         }),

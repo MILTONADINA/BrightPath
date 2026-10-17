@@ -1,7 +1,7 @@
 import { applyAssessmentSoftDelete } from './assessment-soft-delete.proxy';
 
-describe('assessment soft-delete proxy [PENDING MIGRATION — NOT DEPLOYED: assessments]', () => {
-  // PENDING-MIGRATION-COVERAGE: assessments @ 20261016090000_assessment_soft_delete.sql
+describe('assessment soft-delete proxy (pending assessments.deleted_at column)', () => {
+  // Pending column coverage: assessments.deleted_at @ 20261016090000_assessment_soft_delete.sql
   it('filters deleted rows while preserving tenant and school predicates for every list/count read', async () => {
     const findMany = jest.fn().mockResolvedValue([]);
     const count = jest.fn().mockResolvedValue(0);

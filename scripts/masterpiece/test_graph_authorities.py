@@ -1209,5 +1209,24 @@ class CentralVerificationTests(unittest.TestCase):
         self.assertFalse((self.directory / 'receipt.json').exists())
 
 
+class LifecycleOptimizationGuardTests(unittest.TestCase):
+    def test_empty_retained_inventory_refuses_under_optimized_python(self):
+        script = r'''
+import tempfile
+from scripts.masterpiece import graph_lifecycle as life
+with tempfile.TemporaryDirectory() as directory:
+    life.retained_inventory(directory)
+'''
+        result = subprocess.run(
+            [sys.executable, '-O', '-c', script],
+            cwd=Path(__file__).resolve().parents[2],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('GraphError: lifecycle evidence tree must contain at least one file', result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

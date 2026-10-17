@@ -2,6 +2,7 @@
 import copy
 import fcntl
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -45,6 +46,7 @@ class ModuleSchedulingTests(unittest.TestCase):
                 result=check_worker.ModuleResults(reports,planned)
                 self.assertTrue(result.wasSuccessful())
                 self.assertEqual(result.successes,planned)
+                self.assertEqual(result.completed,planned)
                 self.assertEqual(result.testsRun,len(planned))
                 self.assertEqual(len(list(directory.glob('module-*.json'))),2)
             finally:
@@ -54,25 +56,32 @@ class ModuleSchedulingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='brightpath-module-report-') as folder:
             args=self.args(Path(folder));planned=['module.one','module.two']
             report={'schema_version':1,'check':args.check,'attempt':args.attempt,'binding':args.binding,
-                'module_index':0,'planned':planned,'successes':planned, 'tests_run':2,
+                'module_index':0,'planned':planned,'successes':planned,'completed':planned, 'tests_run':2,
                 'failures':0,'errors':0,'skipped':0,'expected_failures':0,'unexpected_successes':0}
             self.assertEqual(check_worker.validate_module_report(report,args,0,planned,0),report)
             for change in ({'module_index':True},{'module_index':1},{'planned':planned[:1]},
                            {'successes':['module.one','module.one']},{'successes':['foreign.case']},
-                           {'tests_run':1},{'skipped':True},{'binding':'changed'}):
+                           {'tests_run':1},{'skipped':True},{'binding':'changed'},
+                           {'completed':[]},{'completed':planned[:1]},{'completed':planned[::-1]},
+                           {'completed':['module.one','module.one']},{'completed':['foreign.case','module.two']},
+                           {'completed':tuple(planned)}):
                 with self.subTest(change=change),self.assertRaises(ValueError):
                     check_worker.validate_module_report({**report,**change},args,0,planned,0)
+            with self.assertRaises(ValueError):
+                check_worker.validate_module_report({k:v for k,v in report.items() if k != 'completed'},args,0,planned,0)
+            with self.assertRaises(ValueError):
+                check_worker.validate_module_report({**report,'successes':[],'errors':1},args,0,planned,1)
             failed={**report,'successes':['module.one'],'errors':1}
             with self.assertRaises(ValueError):check_worker.validate_module_report(failed,args,0,planned,0)
             check_worker.validate_module_report(failed,args,0,planned,1)
             self.assertFalse(check_worker.ModuleResults([failed],planned).wasSuccessful())
-            for reports in ([],[report,report]):
+            for reports in ([],[report,report],[{**report,'completed':planned[:1]}]):
                 with self.assertRaises(ValueError):check_worker.ModuleResults(reports,planned)
             count = len(check_worker.CHECKS[args.check])
             complete = sorted('module.case.%d' % index for index in range(count))
             def module_result(_args, index, cancellation):
                 identity = 'module.case.%d' % index
-                return {**report, 'planned': [identity],
+                return {**report, 'planned': [identity], 'completed': [identity],
                         'successes': [] if index == 1 else [identity],
                         'tests_run': 1, 'failures': int(index == 1)}
             with patch.object(check_worker, 'run_module', side_effect=module_result) as run:
@@ -80,6 +89,56 @@ class ModuleSchedulingTests(unittest.TestCase):
             self.assertEqual(run.call_count, count, 'ordinary failures still collect every module')
             self.assertEqual(joined.testsRun, count)
             self.assertFalse(joined.wasSuccessful())
+
+    def test_subtest_and_class_cleanup_errors_retain_complete_method_coverage(self):
+        class SubtestErrors(unittest.TestCase):
+            def test_pass(self):
+                self.assertTrue(True)
+            def test_multiple_adverse_subtests(self):
+                for index in range(3):
+                    with self.subTest(index=index):
+                        if index == 0:
+                            self.fail('synthetic assertion failure')
+                        raise RuntimeError('synthetic subtest error')
+        class ClassCleanupError(unittest.TestCase):
+            def test_pass(self):
+                self.assertTrue(True)
+            @classmethod
+            def tearDownClass(cls):
+                raise RuntimeError('synthetic class cleanup error')
+        with tempfile.TemporaryDirectory(prefix='brightpath-subtest-report-') as folder:
+            args = self.args(Path(folder))
+            for case, expected in ((SubtestErrors, (2, 1, 1, 2)), (ClassCleanupError, (1, 1, 0, 1))):
+                with self.subTest(case=case.__name__):
+                    suite = unittest.defaultTestLoader.loadTestsFromTestCase(case)
+                    planned = sorted(test.id() for test in check_worker.cases(suite))
+                    result = unittest.TextTestRunner(stream=io.StringIO(), resultclass=check_worker.Result).run(suite)
+                    self.assertEqual((result.testsRun, len(result.successes), len(result.failures), len(result.errors)), expected)
+                    self.assertEqual(sorted(result.completed), planned)
+                    report = {'schema_version': 1, 'check': args.check, 'attempt': args.attempt,
+                              'binding': args.binding, 'module_index': 0, 'planned': planned,
+                              'completed': sorted(result.completed), **check_worker.result_fields(result)}
+                    self.assertEqual(check_worker.validate_module_report(report, args, 0, planned, 1), report)
+                    with self.assertRaises(ValueError):
+                        check_worker.validate_module_report(report, args, 0, planned, 0)
+                    joined = check_worker.ModuleResults([report], planned)
+                    self.assertFalse(joined.wasSuccessful())
+                    fields = check_worker.result_fields(joined)
+                    self.assertEqual((fields['tests_run'], len(fields['successes']), fields['failures'], fields['errors']), expected)
+                    self.assertNotIn('completed', fields, 'method coverage is an internal module field only')
+                    outer = {'schema_version': 1, 'check': 'graph-projection-v1', 'attempt': args.attempt,
+                             'binding': args.binding, 'planned': planned, **fields}
+                    self.assertFalse(runtime.report_valid(outer,
+                        {'task': 'GRAPH-PROJECTION', 'id': args.attempt, 'binding': args.binding}, planned))
+
+    def test_module_exception_surfaces_its_original_cause(self):
+        from types import SimpleNamespace
+        args = SimpleNamespace(check='graph-projection-v1')
+        failure = RuntimeError('fixture module report refused')
+        with patch.object(check_worker, 'run_module', side_effect=failure), \
+                self.assertRaisesRegex(RuntimeError, 'fixture module report refused') as caught:
+            check_worker.run_modules(args, ['module.case'])
+        self.assertIs(caught.exception, failure)
 
     def test_timeout_refuses_without_a_terminal_or_partial_result(self):
         from types import SimpleNamespace
@@ -92,6 +151,7 @@ class ModuleSchedulingTests(unittest.TestCase):
             self.assertIsNone(process.communicate.call_args_list[0].kwargs['timeout'])
             process.terminate.assert_called_once_with()
             self.assertFalse(args.result.exists())
+        self._assert_pool_interruption_cancels_queued_and_owned_modules()
 
     def _assert_pool_interruption_cancels_queued_and_owned_modules(self):
         from concurrent.futures import CancelledError, ThreadPoolExecutor
@@ -768,29 +828,22 @@ class RuntimeTests(unittest.TestCase):
                     time.sleep(0.01)
                 self.assertFalse(runtime.group_alive(worker.pid), "controlled grandchild was not reaped")
 
-    # BRIGHTPATH-GRAPH-PROOF-TEST: fail-fast argument and first_failure in report
-    def test_worker_accepts_fail_fast_argument_and_emits_first_failure(self):
-        """--fail-fast is passed through to the worker and first_failure appears when a module fails.
-
-        The worker requires process-group ownership (os.setsid), so we test via
-        the runtime's call path instead of a raw subprocess.
-        """
-        # Build a temporary directory with a failed module report.
-        attempt_dir = self.directory / "ff-attempt"
-        attempt_dir.mkdir(mode=0o700)
-        report = {"schema_version": 1, "check": "graph-projection-v1",
-                  "attempt": "ff-attempt", "binding": "ff-bind", "planned": ["a", "b"],
-                  "successes": ["a"], "tests_run": 2, "failures": 1, "errors": 0,
-                  "skipped": 0, "expected_failures": 0, "unexpected_successes": 0}
-        (attempt_dir / "result.json").write_text(json.dumps(report))
-        (attempt_dir / "output.log").write_bytes(b"log entry\n" +
-            runtime.DIAGNOSTIC_PREFIX + json.dumps({"state": "FAILED", "reason": "CHECK_FAILED",
-                                                     "phase": "FINISHED", "worker_returncode": 1}).encode() + b"\n")
-        # Verify the report shape contains failure data that --fail-fast would surface.
+    def test_worker_failed_module_is_reported_without_optional_arguments(self):
+        """A real scheduler result retains failures without a separate report path."""
+        from types import SimpleNamespace
+        args = SimpleNamespace(check='graph-projection-v1')
+        planned = ['module.one', 'module.two']
+        failed = {'planned': planned, 'completed': planned, 'successes': ['module.one'],
+                  'tests_run': 2, 'failures': 1, 'errors': 0, 'skipped': 0,
+                  'expected_failures': 0, 'unexpected_successes': 0}
+        with patch.object(check_worker, 'run_module', return_value=failed) as run:
+            result = check_worker.run_modules(args, planned)
+        report = check_worker.result_fields(result)
         self.assertTrue(report["failures"] > 0)
-        # The worker writes first_failure.json alongside --result when --fail-fast is set.
-        # We verify the logic by checking the report structure matches what the worker expects.
         self.assertIn("failures", report)
+        self.assertEqual(run.call_count, len(check_worker.CHECKS[args.check]))
+        self.assertEqual(result.completed, planned)
+        self.assertFalse(result.wasSuccessful())
 
     def test_worker_cannot_start_checks_before_durable_parent_handshake(self):
         result = subprocess.run([sys.executable, "-I", "-B", str(graph.ROOT / "scripts/masterpiece/graph_check_worker.py"),
@@ -845,6 +898,7 @@ class ReportTests(unittest.TestCase):
                 self.assertFalse(runtime.report_valid(report, self.attempt, self.expected))
         self.assertFalse(runtime.report_valid({"status": "PASS"}, self.attempt, self.expected))
         self.assertFalse(runtime.report_valid(self.report, self.attempt, []))
+        self.assertFalse(runtime.report_valid({**self.report, "completed": self.expected}, self.attempt, self.expected))
 
     def test_runtime_report_requires_live_viewer_coexistence_receipt(self):
         attempt = {"task": "GRAPH-RUNTIME", "id": str(uuid.uuid4()), "binding": "exact"}

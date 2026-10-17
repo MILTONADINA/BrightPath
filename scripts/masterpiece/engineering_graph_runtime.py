@@ -1248,8 +1248,7 @@ def execute_locked(directory, descriptor, task_id=None, *, retry=False, join=Non
     command = [sys.executable, "-I", "-B", str(ROOT / "scripts/masterpiece/graph_check_worker.py"),
                TASKS[task_id]["check"], "--result", str(run / "result.json"),
                "--attempt", attempt["id"], "--binding", current,
-               "--lease-fds", ",".join(str(fd) for fd in (*INHERITED_LEASES, descriptor)),
-               "--fail-fast"]
+               "--lease-fds", ",".join(str(fd) for fd in (*INHERITED_LEASES, descriptor))]
     if task_id == "GRAPH-RUNTIME":
         command.extend(["--evidence-dir", str(directory)])
     if (ROOT / 'scripts/masterpiece/graph_dashboard.py').is_file():

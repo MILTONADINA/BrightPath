@@ -385,16 +385,14 @@ jobs:
                 problems.push('PR attestation environment must use one custom main-only deployment branch policy and no approval/wait gate.');
               }
               const branchPolicies = policies.data?.branch_policies;
-              const branchPolicyNames = branchPolicies?.map(bp => bp?.name) || [];
               if (
-                policies.data?.total_count !== 2 ||
+                policies.data?.total_count !== 1 ||
                 !Array.isArray(branchPolicies) ||
-                branchPolicies.length !== 2 ||
-                !branchPolicyNames.includes('main') ||
-                !branchPolicyNames.includes('dev') ||
-                !branchPolicies.every(bp => bp?.type === 'branch')
+                branchPolicies.length !== 1 ||
+                branchPolicies[0]?.name !== 'main' ||
+                branchPolicies[0]?.type !== 'branch'
               ) {
-                problems.push('PR attestation environment deployment policy must contain branches main and dev.');
+                problems.push('PR attestation environment deployment policy must contain exactly branch main.');
               }
               const environmentSecretNames = environmentSecrets.data?.secrets?.map(
                 (secret) => secret?.name,

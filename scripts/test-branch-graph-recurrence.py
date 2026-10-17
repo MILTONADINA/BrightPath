@@ -128,10 +128,9 @@ def valid_governance_scenario(*, team: bool = False) -> dict[str, object]:
             "protection_rules": [{"type": "branch_policy"}],
         },
         "prAttestationBranchPolicies": {
-            "total_count": 2,
+            "total_count": 1,
             "branch_policies": [
-                {"id": 2, "name": "main", "type": "branch"},
-                {"id": 3, "name": "dev", "type": "branch"},
+                {"id": 2, "name": "main", "type": "branch"}
             ],
         },
         "prAttestationEnvironmentSecrets": {

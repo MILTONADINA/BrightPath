@@ -235,10 +235,10 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     "PR specification contract": "a140fda55e826bfd858fe381bf1fbdd8f51d9a26ffa9290996918b2b34839b13",
 }
 TRUSTED_PR_WORKFLOW_DIGEST = (
-    "38ca1381be8a862439b49c91e572bc74660f96da64ea9c8e700893d98d167bbb"
+    "e366cd48345607e4dddf3979c445ab1efc8c848ba2094155f05489d3c568c261"
 )
 TRUSTED_BRANCH_WORKFLOW_DIGEST = (
-    "7308368f1aa094f84a179a2ddc4d95aeb95b462407f9e9291d819160f5c031c2"
+    "74dc89954bfb03db802f2d6d380f3dfe6d52febd6736fc8adfa166816d3797aa"
 )
 APPROVED_PRIVILEGED_ACTIONS = {
     "actions/checkout": "11d5960a326750d5838078e36cf38b85af677262",
@@ -348,10 +348,9 @@ def valid_governance_scenario(*, team: bool = False) -> dict[str, object]:
             "protection_rules": [{"type": "branch_policy"}],
         },
         "prAttestationBranchPolicies": {
-            "total_count": 2,
+            "total_count": 1,
             "branch_policies": [
-                {"id": 2, "name": "main", "type": "branch"},
-                {"id": 3, "name": "dev", "type": "branch"},
+                {"id": 2, "name": "main", "type": "branch"}
             ],
         },
         "prAttestationEnvironmentSecrets": {
@@ -1277,7 +1276,6 @@ def trusted_pr_workflow_errors(workflow: str) -> list[str]:
         errors.append("pull_request_target scope/order is not exact")
     if parsed.get("permissions") != {
         "actions": "read",
-        "checks": "read",
         "contents": "read",
         "issues": "read",
         "pull-requests": "read",
@@ -2587,7 +2585,7 @@ def check_branch_protection_workflow() -> None:
             "attestation environment permits feature refs",
             wrong_pr_attestation_environment_branch,
             True,
-            "PR attestation environment deployment policy must contain branches main and dev",
+            "PR attestation environment deployment policy must contain exactly branch main",
         ),
         (
             "attestation private key absent",

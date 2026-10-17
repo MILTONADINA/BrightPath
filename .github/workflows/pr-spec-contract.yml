@@ -11,7 +11,6 @@ on:
 # base/head files are inert API data and are never imported or executed.
 permissions:
   actions: read
-  checks: read
   contents: read
   issues: read
   pull-requests: read

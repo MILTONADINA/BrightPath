@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { GradesController } from './grades.controller';
 import { GradesReadController } from './grades-read.controller';
 import { GradesService } from './grades.service';
@@ -596,6 +596,7 @@ describe('GradesController', () => {
           termId: 'term-1',
         },
         user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['teacher'],
       };
 
       await controller.getStudentDetailed('student-123', mockReq);
@@ -606,6 +607,7 @@ describe('GradesController', () => {
         'term-1',
         true,
         { page: 2, limit: 20 },
+        readCaller,
       );
     });
 
@@ -614,6 +616,7 @@ describe('GradesController', () => {
         params: { studentId: 'student-123' },
         query: { learnerOnly: 'false', page: '1', limit: '10' },
         user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['teacher'],
       };
 
       await controller.getStudentDetailed('student-123', mockReq);
@@ -624,6 +627,7 @@ describe('GradesController', () => {
         undefined,
         false,
         { page: 1, limit: 10 },
+        readCaller,
       );
     });
 
@@ -632,6 +636,7 @@ describe('GradesController', () => {
         params: { studentId: 'student-123' },
         query: { page: '1', limit: '10' },
         user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['teacher'],
       };
 
       await controller.getStudentDetailed('student-123', mockReq);
@@ -642,6 +647,7 @@ describe('GradesController', () => {
         undefined,
         false,
         { page: 1, limit: 10 },
+        readCaller,
       );
     });
 
@@ -650,6 +656,7 @@ describe('GradesController', () => {
         params: { studentId: 'student-123' },
         query: {},
         user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['teacher'],
       };
 
       await controller.getStudentDetailed('student-123', mockReq);
@@ -660,6 +667,7 @@ describe('GradesController', () => {
         undefined,
         false,
         { page: undefined, limit: undefined },
+        readCaller,
       );
     });
 
@@ -668,6 +676,7 @@ describe('GradesController', () => {
         params: { studentId: 'student-456' },
         query: {},
         user: { sub: 'user-2', tenant_id: 'tenant-99' },
+        userRoles: ['teacher'],
       };
 
       await controller.getStudentDetailed('student-456', mockReq);
@@ -678,25 +687,36 @@ describe('GradesController', () => {
         undefined,
         false,
         { page: undefined, limit: undefined },
+        { userId: 'user-2', roles: ['teacher'] },
       );
     });
 
-    it('falls back to empty string when tenant_id is missing', async () => {
+    it('refuses an empty role set without querying grades', () => {
+      const mockReq = {
+        params: { studentId: 'student-456' },
+        query: {},
+        user: { sub: 'user-2', tenant_id: 'tenant-1' },
+        userRoles: [],
+      };
+
+      expect(() => controller.getStudentDetailed('student-456', mockReq)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockGradesService.findByStudent).not.toHaveBeenCalled();
+    });
+
+    it('refuses a missing tenant with roles without querying grades', () => {
       const mockReq = {
         params: { studentId: 'student-456' },
         query: {},
         user: { sub: 'user-2' },
+        userRoles: ['teacher'],
       };
 
-      await controller.getStudentDetailed('student-456', mockReq);
-
-      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
-        'student-456',
-        '',
-        undefined,
-        false,
-        { page: undefined, limit: undefined },
+      expect(() => controller.getStudentDetailed('student-456', mockReq)).toThrow(
+        ForbiddenException,
       );
+      expect(mockGradesService.findByStudent).not.toHaveBeenCalled();
     });
 
     it('passes termId through when provided', async () => {
@@ -704,6 +724,7 @@ describe('GradesController', () => {
         params: { studentId: 'student-123' },
         query: { termId: 'term-xyz' },
         user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['teacher'],
       };
 
       await controller.getStudentDetailed('student-123', mockReq);
@@ -714,6 +735,7 @@ describe('GradesController', () => {
         'term-xyz',
         false,
         { page: undefined, limit: undefined },
+        readCaller,
       );
     });
   });

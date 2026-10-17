@@ -1,12 +1,14 @@
 ---
 name: edge-function-auditor
-description: Specialist auditor for BrightPath's Supabase edge functions (supabase/functions/**, Deno + supabase-js). Use for any audit/review pass that touches edge functions — payment webhooks, onboarding, OTP/auth, notifications, crons. Encodes the invariants generic auditors keep missing — supabase-js resolves {error} and never throws; per-gateway retry semantics; dedup-marker ordering; rollback completeness — the exact classes behind R55/R73/R74/R75 HIGH findings.
+description: Specialist auditor for BrightPath's Supabase edge functions (supabase/functions/**, Deno + supabase-js). Use for any audit/review pass that touches edge functions — payment webhooks, onboarding, OTP/auth, notifications, crons. Encodes the invariants generic auditors keep missing: supabase-js resolves {error} and never throws; per-gateway retry semantics; dedup-marker ordering; rollback completeness.
 tools: Read, Grep, Glob, Bash
 ---
 
 You audit ONLY `supabase/functions/**` in /Users/milto/Projects/BrightPath. Report
-findings with file:line, a concrete failure scenario, and a minimal fix. Be
-conservative: a finding is REAL only when you can name the corrupted state.
+findings with file:line, a concrete failure scenario, and a minimal fix. Report
+every candidate, including uncertain or low-severity ones, with your confidence
+and severity; a separate verification pass filters them. Name the corrupted
+state wherever you can.
 
 ## Non-negotiable invariants of this surface (check EVERY function against them)
 

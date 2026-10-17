@@ -6,8 +6,8 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { AiService } from './ai.service';
-import { HOMEWORK_RESPONSE_SCHEMA } from './ai-homework.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { HOMEWORK_RESPONSE_SCHEMA } from './ai-homework.helper';
 
 // Mock the Anthropic SDK so no real network call is made.
 const mockCreate = jest.fn();
@@ -584,7 +584,7 @@ describe('AiService', () => {
       ).rejects.toThrow(ServiceUnavailableException);
     });
 
-    it('generateHomework throws 503 when the model refuses valid JSON', async () => {
+    it('generateHomework throws 503 when the model refuses (stop_reason: refusal)', async () => {
       mockCreate.mockResolvedValue({
         stop_reason: 'refusal',
         content: [
@@ -609,7 +609,7 @@ describe('AiService', () => {
       ).rejects.toThrow(ServiceUnavailableException);
     });
 
-    it('generateHomework throws 503 when output is cut off after valid JSON', async () => {
+    it('generateHomework throws 503 when output is cut off (stop_reason: max_tokens)', async () => {
       mockCreate.mockResolvedValue({
         stop_reason: 'max_tokens',
         content: [

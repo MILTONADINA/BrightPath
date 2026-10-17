@@ -2525,6 +2525,7 @@
 "backend/src/admin/dto/admin-cost-metrics-response.dto.ts",
 "backend/src/admin/dto/import-log.dto.ts",
 "backend/src/ai/ai-client.ts",
+"backend/src/ai/ai-homework.helper.ts",
 "backend/src/ai/ai-plan-entitlement-reservation.helper.ts",
 "backend/src/ai/ai-settings.store.ts",
 "backend/src/ai/ai-usage-meter.helper.ts",

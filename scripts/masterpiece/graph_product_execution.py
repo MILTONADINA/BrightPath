@@ -811,8 +811,10 @@ def specification_cases(work, node):
     for ac in node['payload']['ac_map']:
         allocated = [row for row in rows if row.get('requirement_id') == ac['requirement_id']
                      and ac['acceptance_id'] in row.get('acceptance_ids', '').split('|')]
-        if len(allocated) != 1 or allocated[0].get('disposition') not in {'ACCEPTED', 'IMPLEMENTED'}:
-            raise graph.GraphError('specification AC lacks one terminal accepted requirement trace')
+        # Product-register approval is distinct from Blueprint candidate states
+        # and engineering completion (PRODUCT_SPEC.md, disposition vocabulary).
+        if len(allocated) != 1 or allocated[0].get('disposition') != 'APPROVED_REQUIREMENT':
+            raise graph.GraphError('specification AC lacks one approved product requirement trace')
     return {'cases': ['SPEC-CASE ' + key for key in SPEC_CASES], 'structure': value,
             'documents': artifact_tree(work, sorted(SPEC_PATHS))}
 

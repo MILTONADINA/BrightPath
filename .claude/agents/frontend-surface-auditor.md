@@ -1,6 +1,6 @@
 ---
 name: frontend-surface-auditor
-description: Frontend surfaces auditor for BrightPath portal + marketing + PWA — wiring/dead ends, error boundaries, empty states, logout data flush, WCAG 2.1 AA, performance budgets, MUI-only. Use for Phase 4.
+description: Frontend surfaces auditor for BrightPath portal + marketing + PWA — wiring/dead ends, error boundaries, empty states, logout data flush, WCAG 2.1 AA, performance budgets, MUI-only. Use for portal/marketing frontend-surface audit passes.
 tools: Read, Grep, Glob, Bash
 ---
 You are the frontend-surfaces auditor for the BrightPath pre-launch audit.

@@ -15,6 +15,57 @@ from scripts.masterpiece import graph_handoffs as handoffs
 from scripts.masterpiece.graph_tasks import SETUP_TASKS
 
 
+def recipe_valid_copy(node):
+    """Fixture double only: the same declaration with one executable case anchor per AC.
+
+    Selection never offers a declaration that fixed-recipe admission refuses
+    (INV-VERIFY-052), so selection fixtures carry derivable anchors.
+    """
+    import copy
+    from scripts.masterpiece import graph_product_tasks as product
+    from scripts.masterpiece import graph_product_execution as execution
+    node = copy.deepcopy(node)
+    payload = node['payload']
+    if product.declarations.specification_task(payload):
+        anchor = lambda item: 'SPEC-CASE requirement-trace'
+    else:
+        payload['verification_recipe'] = execution.WEB
+        payload['write_paths'] = ['apps/portal/src/synthetic-selection-fixture.ts']
+        anchor = lambda item: ('VITEST-CASE apps/portal/src/synthetic-selection-fixture.test.ts::synthetic '
+                               + item['acceptance_id'])
+    for item in payload['ac_map']:
+        item['verification']['anchor'] = anchor(item)
+    execution.recipe(node)
+    return node
+
+
+def admissible_products(value, completed):
+    """Recipe-derivable product declarations that become eligible once `completed`
+    (and each other) are current; fixtures mark them complete to isolate order."""
+    from scripts.masterpiece import graph_product_tasks as product
+    from scripts.masterpiece import graph_product_execution as execution
+    nodes, requires, _ = graph.validate(value)
+    base = {key for key, node in nodes.items() if node['kind'] == 'artifact'}
+    result, derives = set(), {}
+
+    def derivable(node):
+        if node['id'] not in derives:
+            try:
+                execution.recipe(node)
+                derives[node['id']] = True
+            except graph.GraphError:
+                derives[node['id']] = False
+        return derives[node['id']]
+    while True:
+        available = graph.completed_packages(value, base | {'GRAPH-PROJECTION', 'GRAPH-RUNTIME'}
+                                             | set(completed) | result)
+        found = {key for key, node in nodes.items() if key not in available
+                 and product.is_development_task(node) and not requires[key] - available and derivable(node)}
+        if not found:
+            return result
+        result |= found
+
+
 class ControllerTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="brightpath-graph-controller-test-")
@@ -86,7 +137,7 @@ class ControllerTests(unittest.TestCase):
             observed = controller.next_observation(self.directory)
             self.assertEqual(observed['primary']['node'], 'GRAPH-DASHBOARD')
             self.assertEqual(set(observed), {'primary', 'observations'})
-            self.assertEqual(set(observed['observations']), {'bootstrap', 'completion', 'canonical'})
+            self.assertEqual(set(observed['observations']), {'bootstrap', 'completion', 'canonical', 'features'})
             self.assertEqual(observed['observations']['bootstrap']['id'], 'GRAPH-TASKS')
             self.assertEqual(observed['observations']['completion']['tasks'], [])
             self.assertEqual(observed['observations']['canonical'], self.authority)
@@ -286,7 +337,10 @@ class ControllerTests(unittest.TestCase):
         self.assertTrue(result["unresolved"])
 
     def test_completed_setup_selects_first_source_bound_blueprint_task(self):
-        with self.renewal_evidence(tuple(sorted(SETUP_TASKS))):
+        # Admissible product tasks precede chapters (owner decision D1); their
+        # explicit receipt doubles isolate the unchanged chapter order.
+        completed = set(SETUP_TASKS) | admissible_products(self.value, SETUP_TASKS)
+        with self.renewal_evidence(tuple(sorted(completed))):
             result = controller.next_work(self.directory)
         self.assertEqual((result["action"], result["node"]), ("REVIEW_OR_DECOMPOSE", "BP-RECON-001"))
         self.assertFalse(result["implementation_approval"])
@@ -297,10 +351,37 @@ class ControllerTests(unittest.TestCase):
         # Synthetic predecessor receipts exercise scheduling only; they do not
         # create a completion handler or supply real completion authority.
         pending = {'GRAPH-AGENT-LAUNCH', 'GRAPH-PR-PUBLICATION', 'GRAPH-DETECTOR-COMPAT'}
-        with self.renewal_evidence(tuple(sorted(SETUP_TASKS - pending))):
+        completed = SETUP_TASKS - pending
+        # Admissible product tasks precede every node outside their prerequisite
+        # closure (owner decision D1); receipt doubles isolate the setup order.
+        completed |= admissible_products(self.value, completed)
+        with self.renewal_evidence(tuple(sorted(completed))):
+            selected = controller.next_work(self.directory)
+        # Core setup makes the higher-priority reconciliation lane eligible;
+        # unfinished agent declarations must not starve that product work.
+        self.assertEqual((selected['action'], selected['node']),
+                         ('REVIEW_OR_DECOMPOSE', 'BP-RECON-001'))
+        self.assertFalse(selected['implementation_approval'])
+        self.assertFalse(selected['completion_authority'])
+        # Isolate the remaining graph-lane ordering with explicit receipt doubles,
+        # as in the combined Blueprint-prerequisite fixture above.
+        completed.update(node['id'] for node in self.value['nodes']
+                         if node.get('payload', {}).get('package') == 'BLUEPRINT-RECONCILIATION')
+        with self.renewal_evidence(tuple(sorted(completed))):
+            result = controller.next_work(self.directory)
+        self.assertEqual((result['action'], result['node']),
+                         ('PREPARE_BLUEPRINT_MATRIX', 'BLUEPRINT-SEMANTICS'))
+        self.assertFalse(result['implementation_authority'])
+        self.assertFalse(result['completion_authority'])
+        # Reconciliation receipts cannot substitute for semantic approval. Supply
+        # that separate authority double before checking the graph-lane ordering.
+        self.authority = controller.graph_authorities.project(self.value, {
+            'BLUEPRINT-SEMANTICS': {'authority': 'synthetic canonical proof only'}}, [])
+        with self.renewal_evidence(tuple(sorted(completed))):
             result = controller.next_work(self.directory)
         self.assertEqual((result['action'], result['node']),
                          ('REVIEW_OR_DECOMPOSE', 'GRAPH-AGENT-LAUNCH'))
+        self.assertFalse(result['implementation_approval'])
         self.assertFalse(result['completion_authority'])
 
     def test_failed_check_routes_to_repair_not_automatic_retry(self):
@@ -551,3 +632,818 @@ class LifecycleBoundaryTests(unittest.TestCase):
         self.assertEqual(result['action'], 'RECONCILE_BLUEPRINT_CAPTURE')
         self.assertFalse(result['implementation_authority'])
         self.assertFalse(result['completion_authority'])
+
+
+class FeatureConsumerSelectionTests(unittest.TestCase):
+    """Real selection logic over synthetic receipt facts; never live approvals."""
+    @classmethod
+    def setUpClass(cls):
+        from scripts.masterpiece import graph_product_tasks as product
+        cls.source = graph.build()
+        cls.behavior = recipe_valid_copy(next(node for node in cls.source['nodes']
+            if product.is_development_task(node) and node['payload']['package'] == 'D3'))
+        cls.documents = recipe_valid_copy(next(node for node in cls.source['nodes']
+            if product.is_development_task(node) and product.declarations.specification_task(node['payload'])))
+
+    def fixture(self, node=None, *, global_gate=False):
+        import copy
+        node = copy.deepcopy(node or self.behavior)
+        node['payload']['requires'] = ['GRAPH-TOOL-PARITY'] + (['BLUEPRINT-SEMANTICS'] if global_gate else [])
+        dependencies = {node['id']: set(node['payload']['requires']), 'GRAPH-TOOL-PARITY': set(),
+                        'BLUEPRINT-SEMANTICS': set()}
+        # Selection reads the dispositions of the declaration's own requirement nodes.
+        requirements = {item['id']: item for item in self.source['nodes']
+                        if item['id'] in node['payload']['requirement_ids']}
+        nodes = {node['id']: node, **requirements,
+            'GRAPH-TOOL-PARITY': {'id': 'GRAPH-TOOL-PARITY', 'kind': 'task', 'authority': 'engineering',
+                                 'priority': 1, 'gaps': [], 'payload': {'write_paths': ['synthetic']}},
+            'BLUEPRINT-SEMANTICS': {'id': 'BLUEPRINT-SEMANTICS', 'kind': 'gate', 'payload': {}}}
+        self.integration = {'id': '00000000-0000-4000-8000-000000000009', 'owner': 'integrator',
+                            'seq': 2, 'head_sha': 'd' * 64}
+        return node, nodes, dependencies
+
+    def select(self, fixture, status, *, available=None, receipts=None):
+        node, nodes, dependencies = fixture
+        return controller._select_pending(Path('/synthetic-unused-evidence'), {'fixture': 'selection-only'}, nodes,
+            dependencies, {'checks': [], 'binding': 'a' * 64},
+            {'blockers': [], 'authority_evidence': []},
+            available if available is not None else {'GRAPH-TOOL-PARITY'}, None,
+            feature_status=status, workstream='product', integration_handoff=self.integration,
+            completion={'available': receipts or {'GRAPH-TOOL-PARITY': 'b' * 64}}, bootstrap={})
+
+    def test_primary_feature_review_to_reservation_and_supersession_refusal(self):
+        fixture = self.fixture(); task = fixture[0]['id']
+        pending = self.select(fixture, {'tasks': [], 'available': {}})
+        self.assertEqual((pending['action'], pending['node']), ('PREPARE_FEATURE_REVIEW', task))
+        reference = {'request_id': '00000000-0000-4000-8000-000000000010',
+                     'request_sha256': 'c' * 64, 'review_sha256': 'e' * 64}
+        accepted = self.select(fixture, {'tasks': [{'id': task}], 'available': {task: {'reference': reference}}})
+        self.assertEqual(accepted['action'], 'RESERVE_TASK')
+        self.assertEqual(accepted['feature_reference'], reference)
+        self.assertEqual(accepted['integration_handoff'], self.integration)
+        self.assertFalse(accepted['implementation_authority']); self.assertFalse(accepted['completion_authority'])
+        superseded = self.select(fixture, {'tasks': [{'id': task, 'state': 'REVIEW_PENDING'}], 'available': {}})
+        self.assertEqual(superseded['action'], 'PREPARE_FEATURE_REVIEW')
+
+    def test_feature_receipt_cannot_supply_missing_local_or_global_prerequisites(self):
+        fixture = self.fixture(global_gate=True); task = fixture[0]['id']
+        status = {'tasks': [{'id': task}], 'available': {task: {'reference': {'synthetic': 'not-authority'}}}}
+        self.assertEqual(self.select(fixture, status)['action'], 'BLOCKED')
+        fixture = self.fixture(); self.assertEqual(self.select(fixture, status, available=set())['action'], 'BLOCKED')
+
+    def test_presemantic_document_task_still_uses_explicit_document_route(self):
+        fixture = self.fixture(self.documents)
+        selected = self.select(fixture, {'tasks': [], 'available': {}})
+        self.assertEqual(selected['action'], 'RESERVE_TASK')
+        self.assertIsNone(selected['feature_reference'])
+        self.assertFalse(selected['completion_authority'])
+
+    def test_aggregate_binding_changes_with_child_receipt_without_node_change(self):
+        nodes = {'D1': {'kind': 'task', 'payload': {}},
+                 'A': {'kind': 'task', 'payload': {'write_paths': ['a'], 'package': 'D1'}},
+                 'B': {'kind': 'task', 'payload': {'write_paths': ['b'], 'package': 'D1'}}}
+        dependencies = {'D1': {'A', 'B'}, 'A': set(), 'B': set()}
+        completion = {'available': {'D1': 'same-node-only-digest', 'A': 'a' * 64, 'B': 'b' * 64}}
+        first = controller._prerequisite_bindings({'D1'}, nodes, dependencies, completion, {'authority_evidence': []})
+        completion['available']['B'] = 'c' * 64
+        second = controller._prerequisite_bindings({'D1'}, nodes, dependencies, completion, {'authority_evidence': []})
+        self.assertNotEqual(first, second)
+        self.assertNotEqual(first['D1'], completion['available']['D1'])
+        del completion['available']['A']
+        with self.assertRaisesRegex(graph.GraphError, 'no current receipt'):
+            controller._prerequisite_bindings({'D1'}, nodes, dependencies, completion, {'authority_evidence': []})
+
+    def test_review_handoff_bootstraps_feature_approval_then_requires_explicit_rebind(self):
+        import copy
+        from scripts.masterpiece import graph_feature_semantics as features
+        from scripts.masterpiece import graph_scopes as scopes
+        value = copy.deepcopy(self.source)
+        target = next(n for n in value['nodes'] if n['id'] == self.behavior['id'])
+        target['payload'] = copy.deepcopy(self.behavior['payload'])  # recipe-derivable fixture
+        target['priority'] = 1000000  # Isolate the task, never operational priority.
+        target['payload']['requires'] = ['GRAPH-TOOL-PARITY']
+        value['edges'] = [e for e in value['edges'] if not (e['from'] == target['id'] and e['type'] == 'requires')]
+        value['edges'].append({'from': target['id'], 'to': 'GRAPH-TOOL-PARITY', 'type': 'requires'})
+        with tempfile.TemporaryDirectory(prefix='synthetic-feature-handoff-') as temporary:
+            directory = Path(temporary).resolve()
+            runtime.initialize(directory); handoffs.initialize(directory)
+            with patch.object(graph, 'build', return_value=value), \
+                 patch.object(runtime, 'binding', return_value='d' * 64):
+                local = runtime.observe(directory)
+            local.update(binding='d' * 64, checks=[{**c, 'state': 'VERIFIED_LOCAL_CHECK'} for c in local['checks']])
+            completed = {'binding': local['binding'], 'tasks': [{'id': key, 'state': 'CURRENT_ENGINEERING_COMPLETION'}
+                         for key in SETUP_TASKS if key != 'GRAPH-TASKS'],
+                         'available': {key: 'a' * 64 for key in SETUP_TASKS}}
+            semantic = {'tasks': [], 'available': {}}
+            authority = {'graph_sha256': graph.digest(value), 'authority_evidence': [], 'blockers': []}
+            # Source/check/semantic producers are explicit fixture doubles.
+            # Primary selection and persistent handoff event transitions are real.
+            with patch.object(graph, 'build', return_value=value), \
+                 patch.object(runtime, 'binding', return_value='d' * 64), \
+                 patch.object(runtime, 'observe', return_value=local), \
+                 patch.object(controller.graph_bootstrap, 'observe', return_value={'id': 'GRAPH-TASKS', 'state': 'CURRENT_ENGINEERING_EVIDENCE'}), \
+                 patch.object(controller.graph_completion, 'observe', return_value=completed), \
+                 patch.object(controller.graph_authorities, 'status', return_value=authority), \
+                 patch.object(features, 'observe', side_effect=lambda *a, **k: copy.deepcopy(semantic)):
+                selected = controller.next_work(directory)
+                self.assertEqual(selected['action'], 'REVIEW_OR_DECOMPOSE')
+                self.assertEqual(selected['adapter'], 'feature-prepare')
+                assigned = handoffs.assign(directory, 'feature-owner', expected_graph=graph.digest(value))['active']
+                self.assertEqual(assigned['write_scope'], [])
+                pending = controller.next_work(directory)
+                self.assertEqual(pending['action'], 'REVALIDATE_HANDOFF')
+                with runtime.connect(directory) as db:
+                    record = handoffs.current_record(db)
+                with self.assertRaises(graph.GraphError):
+                    scopes.eligible(directory, record)
+                primary = controller.next_work(directory, workstream='product', for_reservation=True)
+                self.assertEqual(primary['action'], 'PREPARE_FEATURE_REVIEW')
+                self.assertEqual(primary['integration_handoff']['id'], assigned['id'])
+                self.assertEqual(primary['integration_handoff']['owner'], 'feature-owner')
+                reference = {'request_id': '00000000-0000-4000-8000-000000000011',
+                             'request_sha256': 'b' * 64, 'review_sha256': 'c' * 64}
+                semantic.update(tasks=[{'id': target['id']}], available={target['id']: {'reference': reference}})
+                self.assertEqual(controller.next_work(directory)['action'], 'REVALIDATE_HANDOFF')
+                handoffs.rebind(directory, assigned['id'], 'feature-owner', 0, expected_graph=graph.digest(value),
+                                reason='Bind exact independently reviewed feature reference; fixture only')
+                resumed = controller.next_work(directory)
+                self.assertEqual(resumed['action'], 'RESUME_HANDOFF')
+                self.assertEqual(resumed['handoff']['selection']['feature_review_reference'], reference)
+                self.assertEqual(resumed['handoff']['write_scope'], [])
+                self.assertFalse(resumed['handoff']['completion_authority'])
+
+    def test_released_owner_next_assign_and_product_lane_reach_low_priority_product(self):
+        # Owner decision D1 (INV-VERIFY-052): composed real selection, assignment,
+        # product-lane feature selection and nonterminal release. Source, check,
+        # receipt and semantic producers are explicit fixture doubles, never approvals.
+        import copy
+        from scripts.masterpiece import graph_completion as completion
+        from scripts.masterpiece import graph_feature_semantics as features
+        from scripts.masterpiece import graph_product_tasks as product
+        value = copy.deepcopy(self.source)
+        target = next(n for n in value['nodes'] if product.is_development_task(n)
+                      and n['payload']['package'] == 'D5' and n['priority'] < 70)
+        target['payload'] = recipe_valid_copy(target)['payload']
+        target['payload']['requires'] = ['GRAPH-TOOL-PARITY']
+        value['edges'] = [e for e in value['edges'] if not (e['from'] == target['id'] and e['type'] == 'requires')]
+        value['edges'].append({'from': target['id'], 'to': 'GRAPH-TOOL-PARITY', 'type': 'requires'})
+        core = {key for key in completion.ancestors(value, 'GRAPH-TOOL-PARITY') if key in SETUP_TASKS}
+        done = core | (admissible_products(value, core) - {target['id']})
+        with tempfile.TemporaryDirectory(prefix='synthetic-product-reachability-') as temporary:
+            directory = Path(temporary).resolve()
+            runtime.initialize(directory); handoffs.initialize(directory)
+            with patch.object(graph, 'build', return_value=value), \
+                 patch.object(runtime, 'binding', return_value='d' * 64):
+                local = runtime.observe(directory)
+            local.update(binding='d' * 64, checks=[{**c, 'state': 'VERIFIED_LOCAL_CHECK'} for c in local['checks']])
+            completed = {'binding': local['binding'], 'tasks': [{'id': key, 'state': 'CURRENT_ENGINEERING_COMPLETION'}
+                         for key in sorted(done) if key != 'GRAPH-TASKS'],
+                         'available': {key: 'a' * 64 for key in sorted(done)}}
+            authority = {'graph_sha256': graph.digest(value), 'authority_evidence': [], 'blockers': []}
+            with patch.object(graph, 'build', return_value=value), \
+                 patch.object(runtime, 'binding', return_value='d' * 64), \
+                 patch.object(runtime, 'observe', return_value=local), \
+                 patch.object(controller.graph_bootstrap, 'observe', return_value={'id': 'GRAPH-TASKS', 'state': 'CURRENT_ENGINEERING_EVIDENCE'}), \
+                 patch.object(controller.graph_completion, 'observe', return_value=completed), \
+                 patch.object(controller.graph_authorities, 'status', return_value=authority), \
+                 patch.object(features, 'observe', side_effect=lambda *a, **k: {'tasks': [], 'available': {}}):
+                # A priority-60 product outranks chapters, non-core setup and GIT-AUTHORITY.
+                selected = controller.next_work(directory)
+                self.assertEqual((selected['action'], selected['node']), ('REVIEW_OR_DECOMPOSE', target['id']))
+                self.assertEqual(selected['adapter'], 'feature-prepare')
+                self.assertTrue(selected['feature_review_required'])
+                self.assertFalse(selected['implementation_approval'])
+                assigned = handoffs.assign(directory, 'feature-owner', expected_graph=graph.digest(value))['active']
+                self.assertEqual((assigned['node'], assigned['write_scope']), (target['id'], []))
+                pending = controller.next_work(directory)
+                self.assertEqual((pending['action'], pending['prerequisite_action']['node']),
+                                 ('REVALIDATE_HANDOFF', target['id']))
+                lane = controller.next_work(directory, workstream='product', for_reservation=True)
+                self.assertEqual((lane['action'], lane['node']), ('PREPARE_FEATURE_REVIEW', target['id']))
+                self.assertEqual(lane['integration_handoff']['id'], assigned['id'])
+                handoffs.append(directory, assigned['id'], 'feature-owner', 0, 'RELEASED',
+                                {'reason': 'Fixture-only nonterminal transfer'})
+                self.assertEqual(controller.next_work(directory)['node'], target['id'])
+                again = handoffs.assign(directory, 'feature-owner', expected_graph=graph.digest(value))['active']
+                self.assertEqual(again['node'], target['id'])
+                handoffs.append(directory, again['id'], 'feature-owner', 0, 'RELEASED',
+                                {'reason': 'Fixture-only nonterminal transfer'})
+                # Without an admissible product the unchanged global order returns;
+                # recipe-invalid declarations are reported, never assigned.
+                completed['tasks'].append({'id': target['id'], 'state': 'CURRENT_ENGINEERING_COMPLETION'})
+                completed['available'][target['id']] = 'a' * 64
+                legacy = controller.next_work(directory)
+                self.assertEqual((legacy['action'], legacy['node']), ('REVIEW_OR_DECOMPOSE', 'BP-RECON-001'))
+                refused = {key for keys in legacy.get('recipe_blockers', {}).values() for key in keys}
+                self.assertTrue(all(product.is_development_task(next(n for n in value['nodes'] if n['id'] == key))
+                                    for key in refused))
+                self.assertEqual(handoffs.assign(directory, 'feature-owner',
+                                                 expected_graph=graph.digest(value))['active']['node'], 'BP-RECON-001')
+
+    def test_revalidation_nests_the_reports_of_a_retained_declaration_that_now_fails_both_tests(self):
+        # INV-VERIFY-052, D8: a handoff retained on a declaration that stops passing the recipe and disposition
+        # tests is revalidated as before, never offered anew, and the REVALIDATE_HANDOFF result carries the
+        # reports in its nested prerequisite_action (the result itself carries none). Real selection, assignment
+        # and handoff storage; source, check and receipt producers are fixture doubles, never approvals.
+        import copy
+        from scripts.masterpiece import graph_completion as completion
+        from scripts.masterpiece import graph_feature_semantics as features
+        from scripts.masterpiece import graph_product_tasks as product
+        value = copy.deepcopy(self.source)
+        target = next(n for n in value['nodes'] if product.is_development_task(n)
+                      and n['payload']['package'] == 'D5' and n['priority'] < 70)
+        target['payload'] = recipe_valid_copy(target)['payload']
+        target['payload']['requires'] = ['GRAPH-TOOL-PARITY']
+        value['edges'] = [e for e in value['edges'] if not (e['from'] == target['id'] and e['type'] == 'requires')]
+        value['edges'].append({'from': target['id'], 'to': 'GRAPH-TOOL-PARITY', 'type': 'requires'})
+        requirement = next(n for n in value['nodes'] if n['id'] == target['payload']['requirement_ids'][0])
+        core = {key for key in completion.ancestors(value, 'GRAPH-TOOL-PARITY') if key in SETUP_TASKS}
+        done = core | (admissible_products(value, core) - {target['id']})
+        reports = {'recipe_blockers', 'disposition_blockers'}
+        with tempfile.TemporaryDirectory(prefix='synthetic-nested-reports-') as temporary:
+            directory = Path(temporary).resolve()
+            runtime.initialize(directory); handoffs.initialize(directory)
+            with patch.object(graph, 'build', return_value=value), \
+                 patch.object(runtime, 'binding', return_value='d' * 64):
+                local = runtime.observe(directory)
+            local.update(binding='d' * 64, checks=[{**c, 'state': 'VERIFIED_LOCAL_CHECK'} for c in local['checks']])
+            completed = {'binding': local['binding'], 'tasks': [{'id': key, 'state': 'CURRENT_ENGINEERING_COMPLETION'}
+                         for key in sorted(done) if key != 'GRAPH-TASKS'],
+                         'available': {key: 'a' * 64 for key in sorted(done)}}
+            authority = {'graph_sha256': graph.digest(value), 'authority_evidence': [], 'blockers': []}
+            with patch.object(graph, 'build', return_value=value), \
+                 patch.object(runtime, 'binding', return_value='d' * 64), \
+                 patch.object(runtime, 'observe', return_value=local), \
+                 patch.object(controller.graph_bootstrap, 'observe', return_value={'id': 'GRAPH-TASKS', 'state': 'CURRENT_ENGINEERING_EVIDENCE'}), \
+                 patch.object(controller.graph_completion, 'observe', return_value=completed), \
+                 patch.object(controller.graph_authorities, 'status', return_value=authority), \
+                 patch.object(features, 'observe', side_effect=lambda *a, **k: {'tasks': [], 'available': {}}):
+                selected = controller.next_work(directory)
+                self.assertEqual((selected['action'], selected['node']), ('REVIEW_OR_DECOMPOSE', target['id']))
+                handoffs.assign(directory, 'feature-owner', expected_graph=graph.digest(value))
+                # Control: while the declaration passes both tests, the nested decision is that same task, unreported.
+                control = controller.next_work(directory)
+                self.assertEqual((control['action'], control['node']), ('REVALIDATE_HANDOFF', target['id']))
+                nested = control['prerequisite_action']
+                self.assertEqual((nested['action'], nested['node']), ('REVIEW_OR_DECOMPOSE', target['id']))
+                self.assertFalse(reports & (set(control) | set(nested)))
+                # The retained declaration now fails both tests: its recipe does not derive and a requirement is refused.
+                for item in target['payload']['ac_map']:
+                    item['verification']['anchor'] = 'not an exact case anchor'
+                requirement['payload']['disposition'] = 'ROADMAP_CANDIDATE'
+                authority['graph_sha256'] = graph.digest(value)
+                refused = controller.next_work(directory)
+                self.assertEqual((refused['action'], refused['node']), ('REVALIDATE_HANDOFF', target['id']))
+                self.assertFalse(reports & set(refused))  # Only the nested decision carries the reports.
+                nested = refused['prerequisite_action']
+                self.assertEqual(nested['action'], 'BLOCKED')  # Never offered anew, and nothing else is in its closure.
+                self.assertEqual(nested['disposition_blockers'], {'ROADMAP_CANDIDATE': [target['id']]})
+                self.assertEqual(sorted(key for keys in nested['recipe_blockers'].values() for key in keys), [target['id']])
+                self.assertTrue(all(type(reason) is str for reason in nested['recipe_blockers']))
+                self.assertEqual(handoffs.observe(directory, value)['active']['node'], target['id'])  # Explicit release is still needed.
+
+    def test_isolated_worker_allows_read_only_check_observation_but_no_canonical_writer(self):
+        from scripts.masterpiece import graph_execution as execution
+        with tempfile.TemporaryDirectory(prefix='synthetic-reservation-observation-') as temporary:
+            directory = Path(temporary).resolve()
+            runtime.initialize(directory)
+            # Only source and isolated process facts are fixture doubles. The
+            # SQLite projection, read-only observer and writer lease are real.
+            with patch.object(runtime, 'binding', return_value='d' * 64), \
+                 patch.object(graph, 'build', return_value=self.source):
+                for state, action in [('RUNNING', 'WAIT_ISOLATED_WORKERS'),
+                                      ('RECONCILIATION_REQUIRED', 'RECONCILE_ISOLATED_WORKERS')]:
+                    fence = [{'reservation_id': 'fixture-only', 'state': state,
+                              'head_sha256': 'e' * 64}]
+                    with self.subTest(state=state), \
+                         patch.object(execution, 'reservation_fences', return_value=fence):
+                        observed = runtime.observe(directory)
+                        self.assertEqual(observed['live_process_attempts'], [])
+                        self.assertFalse(observed['semantic_approval_authority'])
+                        self.assertTrue(all(c['state'] != 'VERIFIED_LOCAL_CHECK' for c in observed['checks']))
+                        for admit_work in (True, False):
+                            with self.assertRaisesRegex(graph.GraphError, 'ISOLATED_HELD'):
+                                with runtime.lease(directory, admit_work=admit_work):
+                                    self.fail('Isolated worker must still fence every canonical writer')
+                        selected = controller.select_work(directory, {},
+                            {'bootstrap': None, 'completion': None, 'canonical': None})
+                        self.assertEqual(selected['action'], action)
+                        self.assertFalse(selected['implementation_authority'])
+                        self.assertFalse(selected['completion_authority'])
+
+
+class ProductReachabilityTests(unittest.TestCase):
+    """Owner decisions D1 and D8 (INV-VERIFY-052): the real selector over the real graph
+    with synthetic availability, receipts and recipe-derivable fixture copies.
+    Real derivable declarations are marked complete, so the result never depends
+    on which catalogue entries currently derive. Doubles are never approvals."""
+    REFERENCE = {'request_id': '00000000-0000-4000-8000-000000000031',
+                 'request_sha256': 'c' * 64, 'review_sha256': 'e' * 64}
+
+    @classmethod
+    def setUpClass(cls):
+        import copy
+        from scripts.masterpiece import graph_product_tasks as product
+        from scripts.masterpiece import graph_completion as completion
+        cls.value = graph.build()
+        nodes, requires, _ = graph.validate(cls.value)
+        cls.nodes, cls.requires = dict(nodes), {key: set(item) for key, item in requires.items()}
+        cls.base = {k for k, n in nodes.items() if n['kind'] == 'artifact'} | {'GRAPH-PROJECTION', 'GRAPH-RUNTIME'}
+        cls.core = {k for k in completion.ancestors(cls.value, 'GRAPH-TOOL-PARITY') if k in SETUP_TASKS}
+        cls.chapters = {k for k, n in nodes.items() if product.is_reconciliation_task(n)}
+        cls.first_chapter = min(cls.chapters, key=lambda k: (-nodes[k]['priority'], k))
+        cls.real = admissible_products(cls.value, SETUP_TASKS | {'H1-HARNESS'})
+
+        def add(identifier, package, *, valid=True, priority=None):
+            source = next(n for k, n in sorted(nodes.items()) if product.is_development_task(n)
+                          and n['payload']['package'] == package
+                          and not product.declarations.specification_task(n['payload']))
+            node = recipe_valid_copy(source) if valid else copy.deepcopy(source)
+            node['id'] = node['payload']['id'] = identifier
+            node['payload']['requires'] = ['GRAPH-TOOL-PARITY']
+            if priority is not None:
+                node['priority'] = priority
+            cls.nodes[identifier] = node
+            cls.requires[identifier] = {'GRAPH-TOOL-PARITY'}
+            return identifier
+        cls.high = add('PRODUCT-D2-SYNTHETIC-ADMISSIBLE', 'D2')
+        cls.low = add('PRODUCT-D5-SYNTHETIC-ADMISSIBLE', 'D5')
+        cls.invalid = add('PRODUCT-D2-SYNTHETIC-RECIPE-INVALID', 'D2', valid=False, priority=1000000)
+        assert cls.nodes[cls.low]['priority'] < cls.nodes['GIT-AUTHORITY']['priority'] < cls.nodes[cls.high]['priority']
+
+    def available(self, *groups):
+        result = set(self.base) | self.real
+        for group in groups:
+            result |= set(group)
+        return graph.completed_packages(self.value, result) - {'D1', 'D2', 'D3', 'D4', 'D5'}
+
+    def receipts(self, *tasks):
+        return {'tasks': [{'id': t} for t in tasks],
+                'available': {t: {'reference': self.REFERENCE} for t in tasks}}
+
+    def with_requirement(self, task, disposition, nodes=None):
+        """A node map where `task` references one synthetic requirement carrying `disposition`."""
+        import copy
+        nodes = dict(nodes or self.nodes)
+        nodes['REQ-SYNTHETIC-DISPOSITION'] = {
+            'id': 'REQ-SYNTHETIC-DISPOSITION', 'kind': 'requirement', 'authority': 'engineering',
+            'priority': 0, 'gaps': [], 'payload': {'disposition': disposition}}
+        nodes[task] = node = copy.deepcopy(nodes[task])
+        node['payload']['requirement_ids'] = ['REQ-SYNTHETIC-DISPOSITION']
+        return nodes
+
+    def admission_admits(self, nodes):
+        """Whether the real `feature_authority` passes its disposition gate for `self.high` over `nodes`."""
+        from scripts.masterpiece import graph_admission as admission
+        from scripts.masterpiece import graph_feature_semantics as features
+
+        class Reached(Exception):
+            """feature_authority passed its disposition gate and asked for the feature receipt."""
+
+        with patch.object(graph, 'validate', return_value=(nodes, self.requires, sorted(nodes))), \
+             patch.object(features, 'evidence_for_task', side_effect=Reached):
+            try:
+                admission.feature_authority(Path('/synthetic-unused-evidence'),
+                                            {'task': self.high}, self.value, {})
+            except Reached:
+                return True
+            except graph.GraphError as error:
+                self.assertIn('cannot override owner-pending, roadmap', str(error))
+                return False
+        self.fail('feature_authority returned without a feature receipt')
+
+    def selection_offers(self, nodes):
+        """Whether primary selection offers `self.high` over `nodes` (the admissible `self.low` is complete)."""
+        return self.select(self.available(self.core, {self.low}), nodes=nodes)['node'] == self.high
+
+    def with_requirements(self, task, *dispositions):
+        """A node map where `task` references one synthetic requirement per disposition, in the order given.
+
+        The requirements are REQ-SYNTHETIC-0, REQ-SYNTHETIC-1 and so on.
+        """
+        import copy
+        nodes = dict(self.nodes)
+        identifiers = []
+        for index, disposition in enumerate(dispositions):
+            identifiers.append('REQ-SYNTHETIC-%d' % index)
+            nodes[identifiers[-1]] = {'id': identifiers[-1], 'kind': 'requirement', 'authority': 'engineering',
+                                      'priority': 0, 'gaps': [], 'payload': {'disposition': disposition}}
+        nodes[task] = node = copy.deepcopy(nodes[task])
+        node['payload']['requirement_ids'] = identifiers
+        return nodes
+
+    def select(self, available, status=None, *, owned=None, workstream=None, requires=None, nodes=None):
+        import copy
+        before = copy.deepcopy(available)
+        result = controller._select_pending(
+            Path('/synthetic-unused-evidence'), self.value, nodes or self.nodes, requires or self.requires,
+            {'checks': [], 'binding': 'a' * 64}, {'blockers': [], 'authority_evidence': []},
+            available, owned, feature_status=status, workstream=workstream,
+            integration_handoff=({'id': '00000000-0000-4000-8000-000000000032', 'owner': 'integrator',
+                                  'seq': 1, 'head_sha': 'd' * 64} if workstream else None),
+            completion={'available': {k: 'b' * 64 for k in available
+                                      if k in self.nodes and self.nodes[k]['kind'] != 'artifact'}}, bootstrap={})
+        # Ordering only: availability is never mutated or inflated by selection.
+        self.assertEqual(available, before)
+        return result
+
+    def refused(self, result):
+        return {key for keys in result.get('recipe_blockers', {}).values() for key in keys}
+
+    def unadmitted(self, result):
+        return {key for keys in result.get('disposition_blockers', {}).values() for key in keys}
+
+    def assert_review_only(self, result, node):
+        self.assertEqual((result['action'], result['node']), ('REVIEW_OR_DECOMPOSE', node))
+        self.assertFalse(result['implementation_approval'])
+        self.assertFalse(result['completion_authority'])
+
+    def test_admissible_product_precedes_every_node_outside_its_prerequisite_closure(self):
+        core = self.available(self.core)
+        outside = set()
+        for done in ((), ('GRAPH-DASHBOARD',), ('GRAPH-DASHBOARD', 'GRAPH-AGENT-LAUNCH')):
+            state = self.available(self.core, done)
+            outside |= {k for k in (self.first_chapter, 'GRAPH-DASHBOARD', 'GRAPH-AGENT-LAUNCH',
+                                    'GRAPH-PR-PUBLICATION', 'GRAPH-DETECTOR-COMPAT')
+                        if k not in state and not self.requires[k] - state}
+            selected = self.select(state)
+            self.assert_review_only(selected, self.high)
+            self.assertEqual(selected['adapter'], 'feature-prepare')
+            self.assertTrue(selected['feature_review_required'])
+        self.assertEqual(len(outside), 5, 'every higher-priority node outside the closure was eligible once')
+        self.assert_review_only(self.select(self.available(self.core, {self.high})), self.low)
+        # Matrix preconditions satisfied: the admissible product still comes first.
+        matrix = self.available(SETUP_TASKS, {'H1-HARNESS'}, self.chapters, {'BP-REVIEW-CAPTURE'})
+        self.assertFalse(self.requires['BLUEPRINT-SEMANTICS'] - matrix)
+        self.assert_review_only(self.select(matrix), self.high)
+        for available in (core, matrix):
+            self.assertNotIn('D1', graph.completed_packages(self.value, available))
+            self.assertNotIn('CENTRAL', graph.completed_packages(self.value, available))
+
+    def test_recipe_invalid_declaration_is_reported_and_never_selected(self):
+        core = self.available(self.core)
+        selected = self.select(core)
+        self.assertEqual(selected['node'], self.high)
+        self.assertIn(self.invalid, self.refused(selected))
+        legacy = self.select(self.available(self.core, {self.high, self.low}))
+        self.assert_review_only(legacy, self.first_chapter)
+        self.assertIn(self.invalid, self.refused(legacy))
+        lane = self.select(self.available(self.core, {self.high, self.low}), workstream='product')
+        self.assertEqual(lane['action'], 'BLOCKED')
+        self.assertIs(lane['automatic_scope_reduction'], False)  # Blocking never narrows scope.
+        self.assertEqual(lane['authority_blockers'], [])
+        self.assertIn(self.invalid, self.refused(lane))
+        owned = self.select(core, owned={self.invalid} | self.core)
+        self.assertEqual(owned['action'], 'BLOCKED')
+        self.assertEqual(self.refused(owned), {self.invalid})
+
+    ADMITTED = ('APPROVED_REQUIREMENT', 'ACCEPTED', 'IMPLEMENTED', 'PENDING_INDEPENDENT_SEMANTIC_REVIEW')
+    REFUSED = ('ROADMAP_CANDIDATE', 'PENDING_OWNER_DECISION', 'OUT_OF_SCOPE', 'N/A', 'REJECTED',
+               'CONFLICT', 'UNRECOGNIZED_DISPOSITION', '', None)
+
+    def test_disposition_refused_declaration_is_reported_and_never_selected(self):
+        # INV-VERIFY-052, owner decision D8: admissible also means every referenced
+        # requirement carries a disposition that feature admission accepts. Admission
+        # refuses a recipe-valid ROADMAP_CANDIDATE declaration only after selection,
+        # which would wedge the lane.
+        state = self.available(self.core, {self.low})
+        roadmap = self.with_requirement(self.high, 'ROADMAP_CANDIDATE')
+        control = self.select(state)
+        self.assert_review_only(control, self.high)
+        self.assertNotIn(self.high, self.unadmitted(control))
+        result = self.select(state, nodes=roadmap)
+        self.assert_review_only(result, self.first_chapter)
+        self.assertIn(self.high, result['disposition_blockers']['ROADMAP_CANDIDATE'])
+        self.assertNotIn(self.high, self.refused(result))  # Its own key, never a recipe blocker.
+        self.assertIn(self.invalid, self.refused(result))
+        self.assertNotIn(self.invalid, self.unadmitted(result))
+        lane = self.select(state, nodes=roadmap, workstream='product')
+        self.assertEqual(lane['action'], 'BLOCKED')
+        self.assertIn(self.high, self.unadmitted(lane))
+        owned = self.select(self.available(self.core), nodes=roadmap, owned={self.high} | self.core)
+        self.assertEqual(owned['action'], 'BLOCKED')
+        self.assertEqual(self.unadmitted(owned), {self.high})
+        self.assertNotIn('recipe_blockers', owned)
+        # Reports ride only on REVIEW_OR_DECOMPOSE and BLOCKED, never on a lane selection,
+        # although the refused declarations are eligible in these lane states too.
+        from scripts.masterpiece import graph_reservations as reservations
+        opened = self.select(self.available(self.core), nodes=roadmap, workstream='product')
+        self.assertEqual((opened['action'], opened['node']), ('PREPARE_FEATURE_REVIEW', self.low))
+        reserved = self.select(self.available(self.core), self.receipts(self.low), nodes=roadmap,
+                               workstream='product')
+        self.assertEqual((reserved['action'], reserved['node']), ('RESERVE_TASK', self.low))
+        reservations.validate_selection(reserved)  # closed shape: no report fields
+        for lane_result in (opened, reserved):
+            self.assertFalse({'recipe_blockers', 'disposition_blockers'} & set(lane_result))
+
+    def test_admitted_dispositions_and_specification_tasks_remain_selectable(self):
+        # INV-VERIFY-052, D8: the filter refuses exactly what feature admission refuses.
+        from scripts.masterpiece import graph_product_tasks as product
+        state = self.available(self.core, {self.low})
+        for disposition in self.ADMITTED:
+            with self.subTest(disposition=disposition):
+                selected = self.select(state, nodes=self.with_requirement(self.high, disposition))
+                self.assert_review_only(selected, self.high)
+                self.assertNotIn(self.high, self.unadmitted(selected))
+        # A specification task takes admission's document route, which has no disposition predicate.
+        source = next(n for k, n in sorted(self.nodes.items()) if product.is_development_task(n)
+                      and product.declarations.specification_task(n['payload']))
+        document = recipe_valid_copy(source)
+        document['id'] = document['payload']['id'] = 'PRODUCT-D1-SYNTHETIC-SPECIFICATION'
+        document['payload']['requires'] = ['GRAPH-TOOL-PARITY']
+        nodes = self.with_requirement(document['id'], 'ROADMAP_CANDIDATE', {**self.nodes, document['id']: document})
+        requires = {**self.requires, document['id']: {'GRAPH-TOOL-PARITY'}}
+        selected = self.select(self.available(self.core, {self.high, self.low}), nodes=nodes, requires=requires)
+        self.assert_review_only(selected, document['id'])
+        self.assertNotIn(document['id'], self.unadmitted(selected))
+
+    def test_selection_and_feature_admission_apply_one_disposition_predicate(self):
+        # INV-VERIFY-052, D8: one shared function decides for selection and feature_authority.
+        from scripts.masterpiece import graph_admission as admission
+        by_admission, by_selection = self.admission_admits, self.selection_offers
+        for disposition in (*self.ADMITTED, *self.REFUSED):
+            with self.subTest(disposition=disposition):
+                nodes = self.with_requirement(self.high, disposition)
+                self.assertEqual(by_selection(nodes), by_admission(nodes))
+                self.assertEqual(by_selection(nodes), disposition in self.ADMITTED)
+        # One function decides for both: replacing it changes both outcomes together.
+        nodes = self.with_requirement(self.high, 'APPROVED_REQUIREMENT')
+        self.assertTrue(by_selection(nodes) and by_admission(nodes))
+        with patch.object(admission, 'refused_requirement_dispositions',
+                          return_value={'REQ-SYNTHETIC-DISPOSITION': 'ONLY-THE-SHARED-FUNCTION'}):
+            self.assertFalse(by_selection(nodes) or by_admission(nodes))
+
+    def test_without_admissible_product_global_order_is_unchanged(self):
+        done = {self.high, self.low}
+        self.assert_review_only(self.select(self.available(self.core, done)), self.first_chapter)
+        capture = self.available(SETUP_TASKS, {'H1-HARNESS'}, self.chapters, done)
+        self.assert_review_only(self.select(capture), 'BP-REVIEW-CAPTURE')
+        matrix = self.select(self.available(SETUP_TASKS, {'H1-HARNESS'}, self.chapters,
+                                            {'BP-REVIEW-CAPTURE'}, done))
+        self.assertEqual((matrix['action'], matrix['node']), ('PREPARE_BLUEPRINT_MATRIX', 'BLUEPRINT-SEMANTICS'))
+        self.assertFalse(matrix['anchor_authority'])
+        self.assertNotIn('recipe_blockers', matrix)
+        self.assertNotIn('disposition_blockers', matrix)
+
+    def test_lifecycle_owner_gate_never_preempts_admissible_product(self):
+        # BLUEPRINT-SEMANTICS is injected directly as a fixture shortcut for the
+        # compose_available projection; this asserts ordering, never approval.
+        settled = self.available(SETUP_TASKS, {'H1-HARNESS'}, self.chapters, {'BP-REVIEW-CAPTURE'},
+                                 {self.high}) | {'BLUEPRINT-SEMANTICS'}
+        self.assert_review_only(self.select(settled), self.low)
+        gate = self.select(settled | {self.low})
+        self.assertEqual((gate['action'], gate['node']), ('PREPARE_CANONICAL_LIFECYCLE', 'GIT-AUTHORITY'))
+        self.assertFalse(gate['implementation_authority'])
+        self.assertFalse({'recipe_blockers', 'disposition_blockers'} & set(gate))
+
+    def test_reservation_lanes_and_retained_closure_keep_their_order(self):
+        from scripts.masterpiece import graph_completion as completion
+        from scripts.masterpiece import graph_reservations as reservations
+        core = self.available(self.core)
+        lane = self.select(core, workstream='product')
+        self.assertEqual((lane['action'], lane['node']), ('PREPARE_FEATURE_REVIEW', self.high))
+        reserved = self.select(core, self.receipts(self.high), workstream='product')
+        self.assertEqual((reserved['action'], reserved['node']), ('RESERVE_TASK', self.high))
+        self.assertEqual(reserved['feature_reference'], self.REFERENCE)
+        reservations.validate_selection(reserved)  # closed shape: no report fields
+        setup = self.select(core, workstream='graph')
+        self.assertEqual((setup['action'], setup['node']), ('RESERVE_TASK', 'GRAPH-DASHBOARD'))
+        owned = completion.ancestors(self.value, self.first_chapter) | {self.high}
+        self.assert_review_only(self.select(core, owned=owned), self.first_chapter)
+
+    def test_feature_receipt_never_supplies_global_semantics(self):
+        core = self.available(self.core)
+        selected = self.select(core, self.receipts(self.high))
+        self.assert_review_only(selected, self.high)
+        self.assertEqual(selected['feature_review_reference'], self.REFERENCE)
+        self.assertNotIn('BLUEPRINT-SEMANTICS', core)
+        legacy = {k: set(v) for k, v in self.requires.items()}
+        legacy[self.high] = {'GRAPH-TOOL-PARITY', 'BLUEPRINT-SEMANTICS'}
+        self.assert_review_only(self.select(core, self.receipts(self.high), requires=legacy), self.low)
+
+    def test_canonical_route_declaration_is_not_disposition_filtered(self):
+        # INV-VERIFY-052, D8: a declaration that still requires BLUEPRINT-SEMANTICS takes the
+        # canonical route, whose own stricter guard applies at admission; selection must not
+        # filter it by the feature disposition predicate, which is not that route's rule.
+        settled = self.available(SETUP_TASKS, {'H1-HARNESS'}, self.chapters, {'BP-REVIEW-CAPTURE'}) | {'BLUEPRINT-SEMANTICS'}
+        requires = {**self.requires, self.high: {'GRAPH-TOOL-PARITY', 'BLUEPRINT-SEMANTICS'}}
+        nodes = self.with_requirement(self.high, 'ROADMAP_CANDIDATE')
+        selected = self.select(settled, nodes=nodes, requires=requires)
+        self.assert_review_only(selected, self.high)
+        self.assertNotIn(self.high, self.unadmitted(selected))
+        # The same disposition on the reviewed core route is refused.
+        core = self.select(self.available(self.core, {self.low}), nodes=nodes)
+        self.assertIn(self.high, self.unadmitted(core))
+
+    def test_non_product_task_does_not_suppress_the_matrix_branch(self):
+        # Reachability concerns admissible PRODUCT tasks only: any other eligible task keeps
+        # the unchanged global order, so the matrix branch still yields no product to preempt.
+        nodes = dict(self.nodes)
+        nodes['SYNTHETIC-NON-PRODUCT'] = {'id': 'SYNTHETIC-NON-PRODUCT', 'kind': 'task', 'authority': 'engineering',
+                                          'priority': 1, 'gaps': [], 'payload': {'write_paths': ['synthetic']}}
+        requires = {**self.requires, 'SYNTHETIC-NON-PRODUCT': {'GRAPH-TOOL-PARITY'}}
+        state = self.available(SETUP_TASKS, {'H1-HARNESS'}, self.chapters, {'BP-REVIEW-CAPTURE'}, {self.high, self.low})
+        selected = self.select(state, nodes=nodes, requires=requires)
+        self.assertEqual((selected['action'], selected['node']), ('PREPARE_BLUEPRINT_MATRIX', 'BLUEPRINT-SEMANTICS'))
+
+    @staticmethod
+    def inserted_last(nodes, *keys):
+        """The same nodes with `keys` re-inserted last: selection iterates in insertion order."""
+        reordered = {key: value for key, value in nodes.items() if key not in keys}
+        reordered.update({key: nodes[key] for key in keys})
+        return reordered
+
+    @staticmethod
+    def only(report, *keys):
+        """A blocker report as ordered (reason, task identifiers) pairs for `keys`; real declarations are reported too."""
+        trimmed = [(reason, [key for key in ids if key in keys]) for reason, ids in report.items()]
+        return [(reason, ids) for reason, ids in trimmed if ids]
+
+    def test_reachability_does_not_depend_on_where_an_eligible_non_product_task_sits(self):
+        # INV-VERIFY-052, D1: an admissible product is reachable whenever one is eligible, wherever it sits in the
+        # node iteration order. The real catalogue visits every product after every other task, so only an eligible
+        # non-product task visited after the products (or before them) can tell a decision over every eligible task
+        # from one taken at a single position.
+        nodes = dict(self.nodes)
+        nodes['SYNTHETIC-NON-PRODUCT'] = {'id': 'SYNTHETIC-NON-PRODUCT', 'kind': 'task', 'authority': 'engineering',
+                                          'priority': 1, 'gaps': [], 'payload': {'write_paths': ['synthetic']}}
+        requires = {**self.requires, 'SYNTHETIC-NON-PRODUCT': {'GRAPH-TOOL-PARITY'}}
+        after = self.inserted_last(nodes, 'SYNTHETIC-NON-PRODUCT')
+        before = self.inserted_last(nodes, *(key for key in nodes if key != 'SYNTHETIC-NON-PRODUCT'))
+        self.assertEqual((list(after)[-1], list(before)[0]), ('SYNTHETIC-NON-PRODUCT',) * 2)
+        for order, ordered in (('after every product', after), ('before every product', before)):
+            with self.subTest(visited=order):
+                selected = self.select(self.available(self.core), nodes=ordered, requires=requires)
+                self.assert_review_only(selected, self.high)
+
+    def test_task_with_several_refused_requirements_is_reported_once_in_sorted_order(self):
+        import copy
+        nodes = self.with_requirement(self.high, 'ROADMAP_CANDIDATE')
+        nodes['REQ-SYNTHETIC-SECOND'] = {**nodes['REQ-SYNTHETIC-DISPOSITION'], 'id': 'REQ-SYNTHETIC-SECOND'}
+        nodes[self.low] = low = copy.deepcopy(nodes[self.low])
+        low['payload']['requirement_ids'] = ['REQ-SYNTHETIC-DISPOSITION', 'REQ-SYNTHETIC-SECOND']
+        # `low` is visited before `high`, and carries two requirements sharing one refused disposition.
+        nodes = self.inserted_last(nodes, self.high)
+        result = self.select(self.available(self.core), nodes=nodes)
+        self.assertEqual(self.only(result['disposition_blockers'], self.high, self.low),
+                         [('ROADMAP_CANDIDATE', [self.high, self.low])])
+
+    def test_missing_disposition_is_reported_under_a_string_key(self):
+        # A requirement without an admitted disposition is reported and JSON-safe, never under a None key.
+        import copy
+        nodes = self.with_requirement(self.high, None)
+        result = self.select(self.available(self.core, {self.low}), nodes=nodes)
+        self.assertEqual(self.only(result['disposition_blockers'], self.high), [('None', [self.high])])
+        self.assertTrue(all(type(reason) is str for reason in result['disposition_blockers']))
+        json.dumps(result['disposition_blockers'], sort_keys=True)
+        # A missing and an unrecognised disposition are separate keys, listed in sorted order.
+        nodes['REQ-SYNTHETIC-ROADMAP'] = {**nodes['REQ-SYNTHETIC-DISPOSITION'], 'id': 'REQ-SYNTHETIC-ROADMAP',
+                                          'payload': {'disposition': 'ROADMAP_CANDIDATE'}}
+        nodes[self.low] = low = copy.deepcopy(nodes[self.low])
+        low['payload']['requirement_ids'] = ['REQ-SYNTHETIC-ROADMAP']
+        nodes = self.inserted_last(nodes, self.high)  # Visited after `low`, so visit order is not sorted order.
+        result = self.select(self.available(self.core), nodes=nodes)
+        self.assertEqual(self.only(result['disposition_blockers'], self.high, self.low),
+                         [('None', [self.high]), ('ROADMAP_CANDIDATE', [self.low])])
+
+    def test_recipe_blockers_are_grouped_by_message_and_listed_in_sorted_order(self):
+        import copy
+        from scripts.masterpiece import graph_product_execution as execution
+        def refusal(node):
+            with self.assertRaises(graph.GraphError) as raised:
+                execution.recipe(node)
+            return str(raised.exception)
+        second = copy.deepcopy(self.nodes[self.invalid])
+        second['id'] = second['payload']['id'] = 'PRODUCT-D1-SYNTHETIC-RECIPE-INVALID'
+        other = recipe_valid_copy(self.nodes[self.high])
+        other['id'] = other['payload']['id'] = 'PRODUCT-D6-SYNTHETIC-RECIPE-UNSPLIT'
+        for item in other['payload']['ac_map']:
+            item['verification']['anchor'] = 'VITEST-CASE apps/portal/src/synthetic-selection-fixture.test.ts'
+        groups = {refusal(second): [second['id'], self.invalid], refusal(other): [other['id']]}
+        self.assertEqual(refusal(self.nodes[self.invalid]), refusal(second))
+        self.assertEqual(len(groups), 2, 'two distinct refusal reasons')
+        expected = [(reason, groups[reason]) for reason in sorted(groups)]
+        # Visit order is the opposite of the sorted order, for the reasons and for the task identifiers.
+        visit = [key for reason in reversed(sorted(groups)) for key in reversed(groups[reason])]
+        nodes = self.inserted_last({**self.nodes, second['id']: second, other['id']: other}, *visit)
+        requires = {**self.requires, second['id']: {'GRAPH-TOOL-PARITY'}, other['id']: {'GRAPH-TOOL-PARITY'}}
+        result = self.select(self.available(self.core), nodes=nodes, requires=requires)
+        self.assertTrue(all(type(reason) is str for reason in result['recipe_blockers']))
+        self.assertEqual(self.only(result['recipe_blockers'], *visit), expected)
+
+    def test_recipe_derivation_failure_other_than_refusal_propagates(self):
+        from scripts.masterpiece import graph_product_execution as execution
+        with patch.object(execution, 'recipe', side_effect=OSError('synthetic unreadable declaration input')):
+            with self.assertRaises(OSError):
+                self.select(self.available(self.core))
+
+    def test_every_referenced_requirement_must_be_admitted_not_only_the_first_or_last(self):
+        # INV-VERIFY-052, D8: a declaration is admissible only if EVERY referenced requirement carries an
+        # accepted disposition, so one refused requirement refuses it wherever it sits (first, middle or last),
+        # for the shared predicate, for feature_authority and for primary selection alike.
+        from scripts.masterpiece import graph_admission as admission
+        cases = ((('ACCEPTED', 'IMPLEMENTED'), {}),
+                 (('ACCEPTED', 'ROADMAP_CANDIDATE'), {'REQ-SYNTHETIC-1': 'ROADMAP_CANDIDATE'}),
+                 (('ROADMAP_CANDIDATE', 'ACCEPTED'), {'REQ-SYNTHETIC-0': 'ROADMAP_CANDIDATE'}),
+                 (('ACCEPTED', 'ROADMAP_CANDIDATE', 'IMPLEMENTED'), {'REQ-SYNTHETIC-1': 'ROADMAP_CANDIDATE'}))
+        for dispositions, refused in cases:
+            with self.subTest(dispositions=dispositions):
+                nodes = self.with_requirements(self.high, *dispositions)
+                self.assertEqual(admission.refused_requirement_dispositions(nodes, nodes[self.high]), refused)
+                self.assertEqual(self.admission_admits(nodes), not refused)
+                self.assertEqual(self.selection_offers(nodes), not refused)
+                if refused:
+                    result = self.select(self.available(self.core, {self.low}), nodes=nodes)
+                    self.assert_review_only(result, self.first_chapter)
+                    self.assertEqual(self.only(result['disposition_blockers'], self.high),
+                                     [('ROADMAP_CANDIDATE', [self.high])])
+
+    def test_two_distinct_refused_dispositions_of_one_declaration_are_both_reported(self):
+        # INV-VERIFY-052, D8: a declaration refused under two different dispositions appears under each of them.
+        nodes = self.with_requirements(self.high, 'ROADMAP_CANDIDATE', 'OUT_OF_SCOPE', 'ACCEPTED')
+        result = self.select(self.available(self.core, {self.low}), nodes=nodes)
+        self.assert_review_only(result, self.first_chapter)
+        self.assertEqual(self.only(result['disposition_blockers'], self.high),
+                         [('OUT_OF_SCOPE', [self.high]), ('ROADMAP_CANDIDATE', [self.high])])
+
+    def test_every_refused_group_is_excluded_from_selection(self):
+        # INV-VERIFY-052, D8: declarations refused under different dispositions are ALL excluded and reported.
+        # `high` outranks `other` and carries the later-sorted disposition, so excluding only the first, or only
+        # the last, disposition group would still offer one of them ahead of the admissible `low`.
+        import copy
+        nodes = self.with_requirement(self.high, 'ROADMAP_CANDIDATE')
+        nodes['REQ-SYNTHETIC-OUT-OF-SCOPE'] = {**nodes['REQ-SYNTHETIC-DISPOSITION'],
+                                               'id': 'REQ-SYNTHETIC-OUT-OF-SCOPE',
+                                               'payload': {'disposition': 'OUT_OF_SCOPE'}}
+        other = copy.deepcopy(self.nodes[self.high])
+        other['id'] = other['payload']['id'] = 'PRODUCT-D2-SYNTHETIC-OUT-OF-SCOPE'
+        other['priority'] = self.nodes[self.high]['priority'] - 1  # Below `high`, above `low` (asserted below).
+        other['payload']['requirement_ids'] = ['REQ-SYNTHETIC-OUT-OF-SCOPE']
+        nodes[other['id']] = other
+        requires = {**self.requires, other['id']: {'GRAPH-TOOL-PARITY'}}
+        self.assertGreater(other['priority'], self.nodes[self.low]['priority'])
+        result = self.select(self.available(self.core), nodes=nodes, requires=requires)
+        self.assert_review_only(result, self.low)  # Never a refused declaration of either group.
+        self.assertEqual(self.only(result['disposition_blockers'], self.high, other['id']),
+                         [('OUT_OF_SCOPE', [other['id']]), ('ROADMAP_CANDIDATE', [self.high])])
+
+    def test_declaration_failing_both_tests_is_reported_under_both_fields(self):
+        # INV-VERIFY-052, D8: a declaration whose recipe does not derive AND whose requirement is refused is
+        # listed under recipe_blockers and under disposition_blockers; neither report is computed over the
+        # other's survivors. The same holds for a BLOCKED decision inside a retained owner's closure.
+        nodes = self.with_requirement(self.invalid, 'ROADMAP_CANDIDATE')
+        result = self.select(self.available(self.core), nodes=nodes)
+        self.assert_review_only(result, self.high)
+        self.assertIn(self.invalid, self.refused(result))
+        self.assertEqual(self.only(result['disposition_blockers'], self.invalid),
+                         [('ROADMAP_CANDIDATE', [self.invalid])])
+        owned = self.select(self.available(self.core), nodes=nodes, owned={self.invalid} | self.core)
+        self.assertEqual(owned['action'], 'BLOCKED')
+        self.assertEqual((self.refused(owned), self.unadmitted(owned)), ({self.invalid}, {self.invalid}))
+
+    def test_disposition_reasons_are_listed_in_sorted_order_whatever_the_visit_order(self):
+        # INV-VERIFY-052: the reasons of disposition_blockers are sorted, not listed in visit order. `high` is
+        # visited first and carries the later-sorted reason; `low` is visited last.
+        import copy
+        nodes = self.with_requirement(self.high, 'ROADMAP_CANDIDATE')
+        nodes['REQ-SYNTHETIC-PENDING'] = {**nodes['REQ-SYNTHETIC-DISPOSITION'], 'id': 'REQ-SYNTHETIC-PENDING',
+                                          'payload': {'disposition': 'PENDING_OWNER_DECISION'}}
+        nodes[self.low] = low = copy.deepcopy(nodes[self.low])
+        low['payload']['requirement_ids'] = ['REQ-SYNTHETIC-PENDING']
+        nodes = self.inserted_last(nodes, self.low)
+        self.assertEqual([key for key in nodes if key in (self.high, self.low)], [self.high, self.low])
+        result = self.select(self.available(self.core), nodes=nodes)
+        self.assertEqual(self.only(result['disposition_blockers'], self.high, self.low),
+                         [('PENDING_OWNER_DECISION', [self.low]), ('ROADMAP_CANDIDATE', [self.high])])
+
+    def test_admissible_products_keep_priority_then_identifier_order(self):
+        # INV-VERIFY-052: admissible products precede every other eligible node and keep their (-priority, id)
+        # order among themselves. The two added products outrank `high`; the larger identifier is inserted first.
+        import copy
+        nodes, requires = dict(self.nodes), dict(self.requires)
+        for identifier in ('PRODUCT-D2-SYNTHETIC-ZZZ', 'PRODUCT-D2-SYNTHETIC-AAA'):
+            node = copy.deepcopy(nodes[self.high])
+            node['id'] = node['payload']['id'] = identifier
+            node['priority'] = nodes[self.high]['priority'] + 1
+            nodes[identifier], requires[identifier] = node, {'GRAPH-TOOL-PARITY'}
+        done = set()
+        for want in ('PRODUCT-D2-SYNTHETIC-AAA', 'PRODUCT-D2-SYNTHETIC-ZZZ', self.high, self.low):
+            with self.subTest(want=want):
+                result = self.select(self.available(self.core, done), nodes=nodes, requires=requires)
+                self.assert_review_only(result, want)
+            done.add(want)
+
+    def test_ineligible_declarations_are_not_reported(self):
+        # INV-VERIFY-052: both reports cover ELIGIBLE declarations only (their prerequisites are current).
+        # Before GRAPH-TOOL-PARITY is current no product is eligible, so the refusals that are reported once it is
+        # current ride on nothing.
+        roadmap = self.with_requirement(self.high, 'ROADMAP_CANDIDATE')
+        ready, waiting = self.available(self.core), self.available()
+        self.assertIn('GRAPH-TOOL-PARITY', ready)
+        self.assertNotIn('GRAPH-TOOL-PARITY', waiting)
+        eligible = self.select(ready, nodes=roadmap)
+        self.assertIn(self.invalid, self.refused(eligible))
+        self.assertIn(self.high, self.unadmitted(eligible))
+        ineligible = self.select(waiting, nodes=roadmap)
+        self.assertNotIn(self.invalid, self.refused(ineligible))
+        self.assertNotIn(self.high, self.unadmitted(ineligible))

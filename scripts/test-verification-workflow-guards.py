@@ -227,7 +227,7 @@ TRUSTED_PR_WORKFLOW_DIGEST = (
     "e366cd48345607e4dddf3979c445ab1efc8c848ba2094155f05489d3c568c261"
 )
 TRUSTED_BRANCH_WORKFLOW_DIGEST = (
-    "f28ae967ba9434aae01fd2c60eff71f9d686b360a8dd83def777f32bf062ee1e"
+    "225be672c8e5fa54dec24f3104d0a68b742381b0e8dccce3f15493f400e2cea3"
 )
 APPROVED_PRIVILEGED_ACTIONS = {
     "actions/checkout": "11d5960a326750d5838078e36cf38b85af677262",
@@ -1821,12 +1821,13 @@ def trusted_branch_workflow_errors(workflow: str) -> list[str]:
     ):
         errors.append("normalized privileged verifier digest is not reviewed")
     if parsed.get("on") != {
+        "schedule": [{"cron": "0 9 * * 1"}],
         "push": {"branches": ["main"]},
         "repository_dispatch": {"types": ["branch_governance_verify"]},
     }:
         errors.append(
-            "privileged verifier triggers must be exact push-to-main and "
-            "default-root repository_dispatch only"
+            "privileged verifier triggers must be exact weekly schedule, "
+            "push-to-main and default-root repository_dispatch only"
         )
     if parsed.get("permissions") != {"contents": "read", "issues": "write"}:
         errors.append("privileged verifier permissions are not exact")
@@ -1853,8 +1854,11 @@ def check_branch_protection_workflow() -> None:
         "pull-request secret exposure": workflow.replace(
             "  push:\n", "  pull_request:\n  push:\n", 1
         ),
-        "scheduled re-trigger": workflow.replace(
-            "  push:\n", "  schedule:\n    - cron: '0 9 * * 1'\n  push:\n", 1
+        "schedule removal": workflow.replace(
+            "  schedule:\n    - cron: '0 9 * * 1'\n", "", 1
+        ),
+        "altered schedule": workflow.replace(
+            "cron: '0 9 * * 1'", "cron: '* * * * *'", 1
         ),
         "non-main push": workflow.replace(
             "    branches: [main]\n", "    branches: [main, dev]\n", 1

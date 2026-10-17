@@ -8,15 +8,15 @@ import Footer from '@/components/Footer';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://marketing-plum-sigma.vercel.app'),
-  title: 'BrightPath — School Management for Africa',
-  description: 'School management designed for African schools: attendance, grades and fees in one web portal. BrightPath is preparing for early access.',
+  title: 'BrightPath — School Management Web Portal',
+  description: 'Attendance, grades and fees in one web portal. BrightPath aims to grow across Africa; the first release is for a single school and is preparing for early access.',
   keywords: ['school management', 'Africa', 'education', 'SaaS', 'attendance', 'grades', 'school fees'],
   icons: {
     icon: '/favicon.png',
   },
   openGraph: {
-    title: 'BrightPath — School Management for Africa',
-    description: 'School management designed for African schools, preparing for early access.',
+    title: 'BrightPath — School Management Web Portal',
+    description: 'School management web portal, preparing for early access. BrightPath aims to grow across Africa.',
     type: 'website',
     images: [{ url: '/og-image.png', width: 1200, height: 630 }],
   },

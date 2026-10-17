@@ -1,8 +1,12 @@
 name: Branch Protection Verification
 
 on:
-  # Owner decision 2026-09-29: scans run only on pushes to main. A push to the
-  # default branch cannot select an untrusted ref.
+  # Owner decision 2026-09-29: scans run only on pushes to main. This verifier
+  # is governance drift detection, not a scan, so it keeps its weekly schedule
+  # in addition to push to main. Both triggers resolve from the default branch
+  # and cannot select an untrusted ref.
+  schedule:
+    - cron: '0 9 * * 1'
   push:
     branches: [main]
   # Repository dispatch always resolves the workflow from the default branch;

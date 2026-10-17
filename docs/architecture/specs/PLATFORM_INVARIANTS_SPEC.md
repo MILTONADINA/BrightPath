@@ -7290,11 +7290,11 @@ of `1 / 0 / 1 / 0` respectively, with an aggregate open-PR cap of two, as
 defined in `.github/dependabot.yml`.
 
 Security and scanning workflows (`security.yml`, `security-scan.yml`,
-`gitleaks.yml`, `nuclei-scan.yml`, `zap-scan.yml`, `portal-coverage.yml`, and
-the privileged `branch-protection-check.yml`) MUST trigger only on a push to
-`main` plus a manual trigger: `workflow_dispatch` for ordinary scans and the
-default-branch `branch_governance_verify` repository dispatch for the
-privileged verifier. They MUST NOT have `pull_request`, `pull_request_target`,
+`gitleaks.yml`, `nuclei-scan.yml`, `zap-scan.yml`, and `portal-coverage.yml`) MUST
+trigger only on a push to `main` plus `workflow_dispatch`. The privileged
+`branch-protection-check.yml` is a governance drift verifier, not a scan: it MUST
+keep its weekly `schedule` in addition to push to `main` and the default-branch
+`branch_governance_verify` repository dispatch. Scan workflows MUST NOT have `pull_request`, `pull_request_target`,
 `schedule`, or non-`main` push triggers, and therefore none of their jobs MAY
 be a required status context. Every ordinary PR head MUST descend from its
 current base SHA; `main` to `dev` reconciliation MAY be diverged but MUST contain
@@ -7325,7 +7325,7 @@ every required workflow, and branch-graph reconciliation. That credential MUST
 exist only as `BRANCH_GOVERNANCE_TOKEN` in a `branch-governance` environment
 whose one custom deployment branch policy is exactly `main`; the same secret
 MUST NOT exist at repository scope. The privileged verifier MUST have only
-push-to-`main` and default-branch `branch_governance_verify` repository-dispatch
+its weekly schedule, push-to-`main` and default-branch `branch_governance_verify` repository-dispatch
 triggers, MUST NOT expose selectable-ref or pull-request execution, and MUST
 match the reviewed normalized workflow digest. Every merged
 canonical `dev` main advance MUST have exactly one subsequent
@@ -7523,7 +7523,7 @@ reported as green; an enabled but non-executable fork route; a feature-to-main
 or arbitrary-to-dev pull request; an accepted `fix/*`, `chore/*`,
 `release/*`, `hotfix/*`, or other non-`feature/*` human head; any non-`dev`
 head accepted to `main`; a scan workflow triggered by a pull request,
-schedule, or non-`main` push, or required as a PR status context; a Dependabot
+schedule, or non-`main` push, or a governance verifier that lost its weekly schedule, or required as a PR status context; a Dependabot
 ecosystem that is not monthly, allows more than two open PRs, or does not
 target `dev`; an untracked main-advance reconciliation; a release
 merged locally around required checks; a human impersonating a Dependabot branch;

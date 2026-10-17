@@ -25,7 +25,6 @@ const planned = [
   'Native Android and iOS apps',
   'Offline daily workflows',
   'Online payments, including mobile money',
-  'Messaging and SMS notifications',
   'Parent and student access',
   'Multi-school networks',
 ];
@@ -33,7 +32,7 @@ const planned = [
 const faqs = [
   { q: 'How much does BrightPath cost?', a: 'During early access, pricing and billing terms, including currency, are agreed directly with each participating school. We will publish plans once they are approved.' },
   { q: 'Can parents pay fees online?', a: 'Not yet. In the first release, school finance staff record cash and bank payments manually. Online and mobile-money payments are planned and not yet available.' },
-  { q: 'What happens when the internet goes down?', a: 'The first release needs an internet connection, and nothing is saved on the device while offline. Offline daily workflows are planned for the native apps.' },
+  { q: 'What happens when the internet goes down?', a: 'The first release needs an internet connection and has no offline mode. Anything not yet saved to BrightPath, such as a form you are still filling in, can be lost if the connection or device is lost. Offline daily workflows are planned for the native apps.' },
   { q: 'Do you support TVET and university institutions?', a: 'Not yet. The first release is for a single school. Support for other institution types, including TVET and universities, is planned.' },
   { q: 'How does setup work?', a: 'During early access the BrightPath team sets up your school with you; your administrator then invites staff.' },
   { q: 'Can I bring records from another system?', a: 'Moving existing records is planned with each school during onboarding. Self-service import is not yet available.' },

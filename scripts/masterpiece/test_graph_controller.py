@@ -543,6 +543,13 @@ def lifecycle_request(operation='CENTRAL'):
 
 
 class LifecycleBoundaryTests(unittest.TestCase):
+    def test_local_control_publication_branch_is_feature_only(self):
+        from scripts.masterpiece import graph_lifecycle as life
+        self.assertTrue(life.owned_work_branch('feature/owned-work'))
+        for retired in ('fix/x', 'chore/x', 'release/x', 'hotfix/x', 'dependabot/npm/x', 'dev', 'main', 'feature/', None):
+            with self.subTest(branch=retired):
+                self.assertFalse(life.owned_work_branch(retired))
+
     def test_closed_harness_routes_never_expand_setup_or_owner_authority(self):
         from scripts.masterpiece import graph_lifecycle as life, graph_tasks as tasks
         self.assertNotIn('H1-HARNESS',tasks.SETUP_TASKS)

@@ -13,7 +13,7 @@ const operatingPrinciples = [
   {
     title: 'Connected workflows',
     description:
-      'Academic, finance, communication, and administration features use one backend contract.',
+      'Academic, finance, and administration features use one backend contract.',
     icon: HubIcon,
   },
   {

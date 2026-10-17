@@ -7275,17 +7275,28 @@ evidence from that tool lineage.
 and every release promotion
 
 **Normative:** The canonical remote MUST retain `main` as the production branch
-and `dev` as the integration branch. Ordinary work MUST use a short-lived
-`feature/*`, `fix/*`, or `chore/*` branch created from `dev` and return through a
-pull request to `dev`; production promotion MUST use a `dev` to `main` pull
-request. An urgent `hotfix/*` MAY branch from and return to `main`, but the exact
-result MUST then be reconciled through a canonical `main` to `dev` pull request.
+and `dev` as the integration branch. Every human change, including an urgent
+production fix, MUST use a short-lived `feature/*` branch created from `dev` and
+return through a pull request to `dev`; production promotion MUST use a `dev`
+to `main` pull request, and no other head MAY target `main`. The retired
+`fix/*`, `chore/*`, `release/*`, and `hotfix/*` prefixes, and every other
+prefix, MUST be rejected on every base. Every main advance MUST then be
+reconciled through a canonical `main` to `dev` pull request.
 Automated dependency updates MAY use `dependabot/*` targeting `dev` only through
 the authenticated route below. Every Dependabot ecosystem entry MUST target
-`dev` and retain the reviewed monthly Monday schedule. The exact
-`open-pull-requests-limit` values MUST remain 1 for root npm, 0 for GitHub
-Actions, 1 for Flutter pub, and 0 for Dart SDK pub. Every ordinary PR head MUST
-descend from its
+`dev` and use a `monthly` interval. The four version-update entries MUST
+retain the reviewed npm / GitHub Actions / Flutter pub / Dart SDK pub limits
+of `1 / 0 / 1 / 0` respectively, with an aggregate open-PR cap of two, as
+defined in `.github/dependabot.yml`.
+
+Security and scanning workflows (`security.yml`, `security-scan.yml`,
+`gitleaks.yml`, `nuclei-scan.yml`, `zap-scan.yml`, and `portal-coverage.yml`) MUST
+trigger only on a push to `main` plus `workflow_dispatch`. The privileged
+`branch-protection-check.yml` is a governance drift verifier, not a scan: it MUST
+keep its weekly `schedule` in addition to push to `main` and the default-branch
+`branch_governance_verify` repository dispatch. Scan workflows MUST NOT have `pull_request`, `pull_request_target`,
+`schedule`, or non-`main` push triggers, and therefore none of their jobs MAY
+be a required status context. Every ordinary PR head MUST descend from its
 current base SHA; `main` to `dev` reconciliation MAY be diverged but MUST contain
 a current `main` commit absent from `dev`. There MUST NOT be a permanent branch
 named `feature`.
@@ -7314,10 +7325,10 @@ every required workflow, and branch-graph reconciliation. That credential MUST
 exist only as `BRANCH_GOVERNANCE_TOKEN` in a `branch-governance` environment
 whose one custom deployment branch policy is exactly `main`; the same secret
 MUST NOT exist at repository scope. The privileged verifier MUST have only
-schedule and default-branch `branch_governance_verify` repository-dispatch
+its weekly schedule, push-to-`main` and default-branch `branch_governance_verify` repository-dispatch
 triggers, MUST NOT expose selectable-ref or pull-request execution, and MUST
 match the reviewed normalized workflow digest. Every merged
-canonical `dev` or `hotfix/*` main advance MUST have exactly one subsequent
+canonical `dev` main advance MUST have exactly one subsequent
 canonical `main` to `dev` reconciliation whose head contains the main-advance
 merge result before another main advance may merge. For the newest advance this
 MAY be an open PR bound to both current branch-head SHAs; every earlier advance
@@ -7358,8 +7369,7 @@ AST; quoted job IDs, comments, and flow mappings MUST NOT evade it. Required
 job semantics MUST be exactly allowlisted (normalizing only an existing
 external action's version) so `||`, `set +e`, pipeline, unpropagated-status, or
 unreviewed `if !` masks cannot be introduced.
-Those two jobs MUST reject job or step conditionals and `continue-on-error`
-masks.
+Those two jobs MUST reject job or step conditionals and `continue-on-error` masks.
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a
@@ -7467,7 +7477,7 @@ They MUST instead bind the exact live source-branch SHA, current base SHA,
 canonical repository, allowed event, and pinned governance actor as both PR
 author and event sender; all ordinary required checks MUST still run. The
 change-level lifecycle evidence MUST remain attributable to the source
-work/hotfix PR. A source-branch movement or actor/SHA mismatch MUST fail.
+`feature/*` PR. A source-branch movement or actor/SHA mismatch MUST fail.
 
 The only dependency-update machine route is an untouched Dependabot PR. It MUST be
 authored by GitHub account `dependabot[bot]` ID `49699333`, use a canonical
@@ -7510,7 +7520,12 @@ on a feature/pull-request ref;
 a self-authorizing base/head checkout or mutable privileged action under
 `pull_request_target`; an API read error
 reported as green; an enabled but non-executable fork route; a feature-to-main
-or arbitrary-to-dev pull request; an untracked hotfix reconciliation; a release
+or arbitrary-to-dev pull request; an accepted `fix/*`, `chore/*`,
+`release/*`, `hotfix/*`, or other non-`feature/*` human head; any non-`dev`
+head accepted to `main`; a scan workflow triggered by a pull request,
+schedule, or non-`main` push, or a governance verifier that lost its weekly schedule, or required as a PR status context; a Dependabot
+ecosystem that is not monthly, allows more than two open PRs, or does not
+target `dev`; an untracked main-advance reconciliation; a release
 merged locally around required checks; a human impersonating a Dependabot branch;
 or an implementation merged with a heading-only clause, body-only receipt,
 unrelated/contradictory RED/GREEN claims, wrong PR/check-suite association,
@@ -7525,6 +7540,13 @@ perform the documented integration flow nor prove that pre-production changes
 passed the same specification gates. Requiring linear history plus squash or
 rebase on both permanent branches also made a second promotion/reconciliation
 cycle impossible because the first promotion discarded shared commit identity.
+On 2026-09-29 the owner narrowed the topology to `main`, `dev`, and short-lived
+`feature/*` (plus bot `dependabot/*`): five human prefixes and a second route
+into production multiplied the states the contract and verifier had to prove
+without adding a capability `feature/*` → `dev` → `main` lacks. The owner also
+moved every scan to pushes on `main` and slowed Dependabot to a monthly,
+two-PR cadence so scheduled and per-PR scan runs stop consuming the limited
+Actions budget while production-bound code is still scanned.
 
 **Enforced by:** `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
@@ -7538,8 +7560,9 @@ issue-upsert scenarios in
 `scripts/spec-clause-grammar.mjs`; the sanitized REST contract fixture in
 `scripts/fixtures/github-ruleset-response.json`; and the signed CAS maintenance
 transaction hostile scenarios executed by
-`scripts/test-verification-workflow-guards.py`, which additionally enforces the
-reviewed Dependabot cadence and per-ecosystem budgets with hostile mutations.
+`scripts/test-verification-workflow-guards.py`, which also enforces the exact
+scan-workflow trigger set and reviewed Dependabot cadence and limits with
+hostile mutations.
 The signed CAS transaction is implemented by `scripts/branch-governance-maintenance.mjs`.
 The bootstrap additionally enforces the source contract through
 `scripts/check-governance-bootstrap-source.mjs`, with hostile cases in
@@ -8532,7 +8555,9 @@ stable-rendering cases in `scripts/masterpiece/test_loop_learning.py` (gate
 
 **Applies to:** `BLUEPRINT.md`, its reconciliation ledger and machine manifest,
 fresh-sweep anchor readiness, frozen anchor evidence, repeat validation, and
-every `CODE-CONVERGED`, `RELEASE-READY`, or `PRODUCTION-COMPLETE` claim
+every `CODE-CONVERGED`, `RELEASE-READY`, or `PRODUCTION-COMPLETE` claim, except
+the profile-qualified release claim of the single controlled, portal-only
+first-school cohort, which owner direction D6 excludes (scope note below)
 
 **Normative:** The exact `BLUEPRINT.md` bytes MUST be content-addressed and
 partitioned deterministically at top-level chapter boundaries and, where a
@@ -8627,6 +8652,21 @@ integrity. Such a manifest is never anchor-eligible. The exact complete manifest
 and independent-review evidence MUST be copied into frozen anchor evidence and
 revalidated for every repeat. Byte coverage by a general detector is not a
 substitute for requirement extraction and reviewed disposition.
+
+Scope under recorded owner direction D6 of 2026-10-07 (recorded in
+`docs/product/DELIVERY_PLAN.md`): D6 narrows this clause, and the Applies-to
+line above records the exclusion. The complete reconciliation and
+global semantic review required here MUST gate code convergence, general
+availability and every release beyond the single controlled, portal-only
+first-school cohort. This clause does not gate that cohort's release claim,
+which `BP-DONE-AC-001` and the D6 record govern instead: an independently
+reviewed, owner-approved semantic disposition of every requirement row its
+profile enables, with every `PENDING` applicability cell in that subset
+settled (whether the subset includes the control prerequisites those rows
+depend on is open: `OWNER-DOC-001` question 4). This scope note MUST NOT relax
+anchor readiness, freeze, repeat
+validation or any falsifier of this clause; it creates no release state and
+approves no profile.
 
 **Falsified by:** freezing while the human ledger says reconciliation is
 incomplete; accepting a stale blueprint hash; assigning the blueprint to an

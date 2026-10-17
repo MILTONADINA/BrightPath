@@ -107,20 +107,20 @@ describe('INV-TRUTH-027 public-claim vocabulary', () => {
 
   it('accepts the approved early-access copy without a finding', () => {
     for (const approved of [
-      "Lighting the path for Africa's scholars",
-      'Attendance, grades and school fees in one web portal, designed for African schools. BrightPath is preparing for early access.',
+      'Lighting the path for school management',
+      'Attendance, grades and school fees in one web portal. BrightPath aims to grow across Africa; the first release is for a single school and BrightPath is preparing for early access.',
       'Per-learner statements of invoices and recorded payments.',
       'Pricing is agreed directly with each participating school; public plans will be published once they are approved.',
       'Online payments, including mobile money',
       'Card and mobile-money payments are planned. Fees are recorded manually in the first release.',
-      'Teacher-parent messaging, announcements and SMS are planned.',
+      'The first release needs an internet connection and has no offline mode. Anything not yet saved to BrightPath, such as a form you are still filling in, can be lost if the connection or device is lost.',
       'Not yet. The first release is for a single school. Support for other institution types, including TVET and universities, is planned.',
       'Native Android and iOS apps are planned and not yet available. Store download links will be published here when they are.',
       'Google Play (Planned)',
       '© 2026 BrightPath. All rights reserved.',
       'We read every message and reply by email',
       'Feel free to email us about error-free, hands-free records.',
-      'Designed to grow across countries, institution types and languages; each release states exactly what it supports.',
+      'BrightPath aims to grow across Africa, its institution types and languages. This is a reach goal, not a current availability claim: each release states exactly what it supports.',
       'Set fee items in the school’s currency and issue invoices to learners.',
       'Up to 100 rows per page; reports are available from the dashboard.',
     ]) {

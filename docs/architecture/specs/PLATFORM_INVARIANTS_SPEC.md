@@ -3465,6 +3465,21 @@ message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
 
+### INV-CONTRACT-029 — Health probes MUST bypass throttling only on exact GET paths
+
+**Applies to:** backend HTTP health probes and request throttling
+
+**Normative:** `GET /health`, `GET /api/health`, and `GET /api/v1/health` MUST
+bypass request throttling so monitoring remains available during traffic
+bursts. Every other method or path, including health-like prefixes and child
+paths, MUST remain subject to the configured throttler.
+
+**Falsified by:** throttling any of the three exact GET probes, or exempting a
+non-GET request, a health-like path, or a child path from throttling.
+
+**Enforced by:** exact-path and method cases in
+`backend/src/common/guards/app-throttler.guard.spec.ts`.
+
 ---
 
 ## INV-CONC — two writers, one truth

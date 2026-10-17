@@ -79,3 +79,39 @@ describe('AppThrottlerGuard.getTracker (finding [4])', () => {
     ).resolves.toBe('203.0.113.10');
   });
 });
+
+describe('AppThrottlerGuard health throttling', () => {
+  let guard: AppThrottlerGuard;
+  let parentCanActivate: jest.SpyInstance;
+
+  const contextFor = (method: string, path: string) => ({
+    switchToHttp: () => ({ getRequest: () => ({ method, path }) }),
+  });
+
+  beforeEach(() => {
+    guard = new AppThrottlerGuard({ throttlers: [] } as never, {} as never, new Reflector());
+    parentCanActivate = jest
+      .spyOn(Object.getPrototypeOf(AppThrottlerGuard.prototype), 'canActivate')
+      .mockResolvedValue(false);
+  });
+
+  afterEach(() => {
+    parentCanActivate.mockRestore();
+  });
+
+  it.each(['/health', '/api/health', '/api/v1/health'])(
+    'exempts GET %s from throttling', async (path) => {
+      await expect(guard.canActivate(contextFor('GET', path) as never)).resolves.toBe(true);
+      expect(parentCanActivate).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['POST', '/health'],
+    ['GET', '/healthz'],
+    ['GET', '/health/x'],
+  ])('keeps %s %s throttled', async (method, path) => {
+    await expect(guard.canActivate(contextFor(method, path) as never)).resolves.toBe(false);
+    expect(parentCanActivate).toHaveBeenCalledTimes(1);
+  });
+});

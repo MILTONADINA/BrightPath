@@ -840,9 +840,6 @@ class StaffLeaveApi {
   /// Parameters:
   /// * [limit] - Number of items per page
   /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
   /// * [status]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -856,9 +853,6 @@ class StaffLeaveApi {
   Future<Response<LeaveControllerFindAll200Response>> leaveControllerFindAll({
     num? limit = 25,
     String? after,
-    String? before,
-    num? page,
-    String? sort,
     String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -891,20 +885,6 @@ class StaffLeaveApi {
         r'after': encodeQueryParameter(
           _serializers,
           after,
-          const FullType(String),
-        ),
-      if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
-      if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
           const FullType(String),
         ),
       if (status != null)
@@ -963,9 +943,6 @@ class StaffLeaveApi {
   /// * [staffId]
   /// * [limit] - Number of items per page
   /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
   /// * [status]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -981,9 +958,6 @@ class StaffLeaveApi {
     required String staffId,
     num? limit = 25,
     String? after,
-    String? before,
-    num? page,
-    String? sort,
     String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1025,20 +999,6 @@ class StaffLeaveApi {
         r'after': encodeQueryParameter(
           _serializers,
           after,
-          const FullType(String),
-        ),
-      if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
-      if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
           const FullType(String),
         ),
       if (status != null)

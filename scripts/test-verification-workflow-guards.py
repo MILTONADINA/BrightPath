@@ -235,10 +235,10 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     "PR specification contract": "a140fda55e826bfd858fe381bf1fbdd8f51d9a26ffa9290996918b2b34839b13",
 }
 TRUSTED_PR_WORKFLOW_DIGEST = (
-    "e366cd48345607e4dddf3979c445ab1efc8c848ba2094155f05489d3c568c261"
+    "38ca1381be8a862439b49c91e572bc74660f96da64ea9c8e700893d98d167bbb"
 )
 TRUSTED_BRANCH_WORKFLOW_DIGEST = (
-    "95137d1706c8d89c7ed9e1c2f86907163bbc2cb82633fb9bdbca7bc651437d69"
+    "c47ed9fabdad7a501d857d7741eed297980d8b3595ac5cbfaf6e606702d25af8"
 )
 APPROVED_PRIVILEGED_ACTIONS = {
     "actions/checkout": "11d5960a326750d5838078e36cf38b85af677262",
@@ -348,9 +348,10 @@ def valid_governance_scenario(*, team: bool = False) -> dict[str, object]:
             "protection_rules": [{"type": "branch_policy"}],
         },
         "prAttestationBranchPolicies": {
-            "total_count": 1,
+            "total_count": 2,
             "branch_policies": [
-                {"id": 2, "name": "main", "type": "branch"}
+                {"id": 2, "name": "main", "type": "branch"},
+                {"id": 3, "name": "dev", "type": "branch"},
             ],
         },
         "prAttestationEnvironmentSecrets": {
@@ -1276,6 +1277,7 @@ def trusted_pr_workflow_errors(workflow: str) -> list[str]:
         errors.append("pull_request_target scope/order is not exact")
     if parsed.get("permissions") != {
         "actions": "read",
+        "checks": "read",
         "contents": "read",
         "issues": "read",
         "pull-requests": "read",
@@ -2405,7 +2407,7 @@ def check_branch_protection_workflow() -> None:
             "ignored contributor approvals",
             ignored_contributor_approvals,
             True,
-            "canonical solo-safe value for ignore_approvals_from_contributors is false",
+            "Contributor approvals must not be ignored",
         ),
         (
             "solo unattributed-change approval deadlock",
@@ -2585,7 +2587,7 @@ def check_branch_protection_workflow() -> None:
             "attestation environment permits feature refs",
             wrong_pr_attestation_environment_branch,
             True,
-            "PR attestation environment deployment policy must contain exactly branch main",
+            "PR attestation environment deployment policy must contain branches main and dev",
         ),
         (
             "attestation private key absent",

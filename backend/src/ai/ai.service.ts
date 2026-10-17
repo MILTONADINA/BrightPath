@@ -1,10 +1,10 @@
-import {
-  Injectable,
-  Logger,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiClient, AI_MODEL, AI_MAX_TOKENS } from './ai-client';
+import {
+  HOMEWORK_RESPONSE_SCHEMA,
+  parseHomeworkResponse,
+} from './ai-homework.helper';
 import { AiSettingsStore, AISettings } from './ai-settings.store';
 import { QuotaCounterKey } from '../entitlements/quota-counter-key';
 
@@ -112,12 +112,10 @@ export class AiService {
     const message = await this.client.invoke({
       model: AI_MODEL,
       max_tokens: AI_MAX_TOKENS,
-      system:
-        'You are a teacher creating homework. Respond with ONLY valid JSON ' +
-        '(no markdown fences, no prose) matching exactly this shape: ' +
-        '{"title": string, "instructions": string, "questions": ' +
-        '[{"question": string, "type": "multiple_choice"|"short_answer", ' +
-        '"points": number, "options"?: string[]}], "totalPoints": number}.',
+      output_config: {
+        format: { type: 'json_schema', schema: HOMEWORK_RESPONSE_SCHEMA },
+      },
+      system: 'You are a teacher creating homework.',
       messages: [
         {
           role: 'user',
@@ -133,21 +131,10 @@ export class AiService {
       tenantId,
       'homework_generation_enabled',
     );
-    const raw = AiClient.extractText(message);
-    let parsed: {
-      title?: string;
-      instructions?: string;
-      questions?: unknown[];
-      totalPoints?: number;
-    };
-    try {
-      parsed = JSON.parse(raw) as typeof parsed;
-    } catch {
-      throw new ServiceUnavailableException({
-        code: 'AI_RESPONSE_INVALID',
-        message: 'The AI provider returned an unparseable homework response.',
-      });
-    }
+    const parsed = parseHomeworkResponse(
+      message.stop_reason,
+      AiClient.extractText(message),
+    );
     const questions = Array.isArray(parsed.questions) ? parsed.questions : [];
     return {
       title: parsed.title ?? `${input.subject} - ${input.topic}`,

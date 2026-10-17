@@ -2,6 +2,7 @@
 // Source-level bootstrap check for the INV-VERIFY-059 required CI context.
 // Live ruleset, App, and protected-branch state belong to the scheduled verifier.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { clauseFieldValues, clauseStructureProblems, parseClauses } from './spec-clause-grammar.mjs';
@@ -70,12 +71,19 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
     if (job && key in job) errors.push(`required job cannot declare ${key}`);
   }
   const steps = job?.steps;
-  if (!Array.isArray(steps) || steps.length !== 4 ||
-      steps[0]?.uses !== 'actions/checkout@v4' ||
-      steps[1]?.uses !== 'actions/setup-node@v7' ||
-      String(steps[1]?.with?.['node-version']) !== '24' ||
-      steps[2]?.run !== 'node scripts/check-governance-bootstrap-source.mjs' ||
-      steps[3]?.run !== 'node scripts/run-governance-bootstrap-proof.mjs') {
+  if (!Array.isArray(steps) || steps.length !== 11 ||
+      steps[0]?.uses !== "actions/checkout@v4" ||
+      steps[1]?.uses !== "pnpm/action-setup@v6" ||
+      steps[2]?.uses !== "actions/setup-node@v7" ||
+      String(steps[2]?.with?.['node-version']) !== '24' ||
+      steps[3]?.run !== "pnpm install --frozen-lockfile" ||
+      steps[4]?.run !== "node scripts/scan-edge-unchecked-writes.mjs" ||
+      steps[5]?.run !== "node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs" ||
+      createHash('sha256').update(steps[6]?.run ?? '').digest('hex') !== 'e8e982713c728249c0150dd644160a8d710a471fc10f2388b1e4af1968b8bb78' ||
+      createHash('sha256').update(steps[7]?.run ?? '').digest('hex') !== '6c53da89fa6af8e30240515e133ebf67123d370a9499d3c6f34b2d4345d6455a' ||
+      steps[8]?.run !== "python3 scripts/check-flutter-money-scale.py" ||
+      steps[9]?.run !== "node scripts/check-governance-bootstrap-source.mjs" ||
+      steps[10]?.run !== "node scripts/run-governance-bootstrap-proof.mjs") {
     errors.push('required job must execute the governance source and proof commands');
   }
   for (const step of Array.isArray(steps) ? steps : []) {

@@ -78,7 +78,7 @@ export default function AISettings() {
 
   // Update settings mutation
   const updateSettings = useMutation({
-    mutationFn: async (updates: Partial<typeof settings>) => {
+    mutationFn: async (updates: Parameters<typeof updateAISettingsDetailed>[0]) => {
       if (!profile?.tenant_id) {
         toast({
           title: "Configuration Error",

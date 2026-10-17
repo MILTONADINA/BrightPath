@@ -504,7 +504,8 @@ def surface_steps(root, run, captured, node):
         excluded = {'r124_finance_writer_lock_concurrency.test.mjs',
                     'r124_school_authorization_scope.postgres.test.mjs', 'r124_bulk_import_jobs.postgres.test.mjs'}
         files = sorted(str(p.relative_to(root)) for p in (root / 'supabase/migrations/tests').glob('*.test.mjs') if p.name not in excluded)
-        assert len(files) >= FLOOR_TREE_MIN, 'empty canonical migration case inventory'
+        if len(files) < FLOOR_TREE_MIN:
+            raise graph.GraphError('empty canonical migration case inventory')
         add('migration-cases', '.', [node_exe, '--test', '--test-reporter=' + str(run / 'node-reporter.cjs'), *files], 'migration.jsonl')
     return steps
 
@@ -764,7 +765,8 @@ def artifact_tree(work, prefixes):
     for prefix in prefixes:
         target = work / prefix
         paths = sorted(target.rglob('*')) if target.is_dir() else [target]
-        assert len(paths) >= FLOOR_TREE_MIN, f'prefix {prefix} tree must contain at least one entry'
+        if len(paths) < FLOOR_TREE_MIN:
+            raise graph.GraphError(f'prefix {prefix} tree must contain at least one entry')
         count = 0
         for path in paths:
             if path.is_symlink():
@@ -811,8 +813,10 @@ def specification_cases(work, node):
     for ac in node['payload']['ac_map']:
         allocated = [row for row in rows if row.get('requirement_id') == ac['requirement_id']
                      and ac['acceptance_id'] in row.get('acceptance_ids', '').split('|')]
-        if len(allocated) != 1 or allocated[0].get('disposition') not in {'ACCEPTED', 'IMPLEMENTED'}:
-            raise graph.GraphError('specification AC lacks one terminal accepted requirement trace')
+        # Product-register approval is distinct from Blueprint candidate states
+        # and engineering completion (PRODUCT_SPEC.md, disposition vocabulary).
+        if len(allocated) != 1 or allocated[0].get('disposition') != 'APPROVED_REQUIREMENT':
+            raise graph.GraphError('specification AC lacks one approved product requirement trace')
     return {'cases': ['SPEC-CASE ' + key for key in SPEC_CASES], 'structure': value,
             'documents': artifact_tree(work, sorted(SPEC_PATHS))}
 

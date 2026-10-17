@@ -7,17 +7,17 @@
       "sha256": "35d49fcefff07ce7baad2f8d6529c1039f8eb5e4de185d3cce3cf940c6b66d97"
     },
     "manifest": {
-      "manifest_id": "5f3b4e531634754ced0dfced623237e9e201b5b453caa726196c0c1e9a6ebfe6",
+      "manifest_id": "d2755f2066c971d695590ca074ff73f9dd47e5e66185727f5def65b3a68a6d6c",
       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
-      "sha256": "ad03dd1605f5728e09f008de323dd6c28c876473e768dbdec8a853c170edf1d4"
+      "sha256": "bb037a34efff90deadbac1f95364ef2d5cdef6392844cf57e84876dd10df1f42"
     },
     "product_spec": {
       "path": "docs/product/PRODUCT_SPEC.md",
-      "sha256": "c9c430cdbc8f678051d47d51f740d38650213de0cd684e0aaedaa8e7bc978665"
+      "sha256": "34bd6adf9b2470617b2b06a28718eac0a449432e771cd4138cc54f79e86957a2"
     },
     "register": {
       "path": "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",
-      "sha256": "9c2aaefe6aea6df6b2abf9ed3d1a1f0b2614907fef591b866090445149d5f35e"
+      "sha256": "5d5cc38b321122a88fe48114a43cd90746714522386263fa872e7c3e145185d3"
     }
   },
   "tasks": [
@@ -30,7 +30,15 @@
         "BP-BLUEPRINT-0384-R01-AC-001",
         "BP-CLIENT-CONTRACT-SYMMETRY-AC-001",
         "BP-PILOT-OUTCOME-AC-001",
-        "BP-RELEASE-AC-007"
+        "BP-RELEASE-AC-007",
+        "PORTAL-SENTRY-SDK-COMPAT-AC-001",
+        "PORTAL-SENTRY-SDK-COMPAT-AC-002",
+        "PORTAL-SENTRY-SDK-COMPAT-AC-003",
+        "PORTAL-SENTRY-SDK-COMPAT-AC-004",
+        "PORTAL-SENTRY-SDK-COMPAT-AC-005",
+        "PORTAL-SENTRY-SDK-COMPAT-AC-006",
+        "PORTAL-SENTRY-SDK-COMPAT-AC-007",
+        "PORTAL-SENTRY-SDK-COMPAT-AC-008"
       ],
       "authority": "engineering",
       "candidate_ids": [
@@ -49,10 +57,11 @@
         "BP-BLUEPRINT-0001-001",
         "BP-BLUEPRINT-0002-001",
         "BP-BLUEPRINT-0003-001",
-        "BP-CLIENT-CONTRACT-SYMMETRY-001"
+        "BP-CLIENT-CONTRACT-SYMMETRY-001",
+        "PORTAL-SENTRY-SDK-COMPAT-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -188,7 +197,7 @@
         "BP-BLUEPRINT-0024-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -493,7 +502,7 @@
         "BP-COMMS-MODERATION-RESTORE-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -659,7 +668,7 @@
         "BP-STAFF-SCHOOL-TRANSFER-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -939,7 +948,7 @@
         "BP-SESSION-LIST-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -1123,7 +1132,7 @@
         "BP-BOARDING-WELFARE-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -1426,7 +1435,7 @@
         "BP-ACADEMIC-RESOURCE-VERSION-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -1541,7 +1550,7 @@
         "BP-ADMISSION-CAPACITY-RESERVE-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -1747,7 +1756,7 @@
         "BP-EMPLOYMENT-TRANSFER-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -1971,7 +1980,7 @@
         "BP-FINANCE-VERIFICATION-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -2147,7 +2156,7 @@
         "BP-COMMS-VERIFICATION-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -2307,7 +2316,7 @@
         "BP-OFFLINE-UNSUPPORTED-TRANSPORT-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -2426,7 +2435,7 @@
         "BP-PROFILE-AC-MATRIX-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -2544,7 +2553,7 @@
         "BP-UX-OUTCOME-OBSERVATION-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -2726,7 +2735,7 @@
         "BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -2910,7 +2919,7 @@
         "BP-BLUEPRINT-0434-DISCLOSURE-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -3046,7 +3055,7 @@
         "BP-BLUEPRINT-0450-PROMPT-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -3149,7 +3158,7 @@
         "BP-BLUEPRINT-0491-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -3243,7 +3252,7 @@
         "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -3439,7 +3448,7 @@
         "BP-PROFESSIONAL-REGISTRATION-PREPARE-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -3605,7 +3614,7 @@
         "BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -3705,7 +3714,7 @@
         "BP-BLUEPRINT-0594-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -3852,7 +3861,7 @@
         "BP-BLUEPRINT-0624-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -4099,7 +4108,7 @@
         "BP-BLUEPRINT-0661-REPLY-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -4317,7 +4326,7 @@
         "BP-BLUEPRINT-0713-ATTENDANCE-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -4426,7 +4435,7 @@
         "BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {
@@ -4541,7 +4550,7 @@
         "BP-BLUEPRINT-0767-001"
       ],
       "requires": [
-        "GRAPH-SETUP"
+        "GRAPH-TOOL-PARITY"
       ],
       "review_allocation": "Source-bound review allocation only; it is not a semantic disposition, product approval, or release profile.",
       "source": {

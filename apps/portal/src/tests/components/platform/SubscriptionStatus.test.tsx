@@ -85,7 +85,6 @@ const defaultFormData = {
   base_price: '',
   currency: 'KES',
   billing_cycle: 'monthly',
-  max_institutions: '',
   max_students: '',
   max_staff: '',
   max_storage_gb: '',
@@ -137,9 +136,9 @@ describe('PlanFormDialog (SubscriptionStatus)', () => {
     expect(screen.getByTestId('input-base_price')).toBeTruthy();
   });
 
-  it('renders max institutions input', () => {
+  it('does not render an unsupported max institutions input', () => {
     wrap(<PlanFormDialog {...defaultProps} />);
-    expect(screen.getByTestId('input-max_institutions')).toBeTruthy();
+    expect(screen.queryByTestId('input-max_institutions')).toBeNull();
   });
 
   it('renders max students input', () => {

@@ -223,22 +223,22 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     # INV-VERIFY-057: exact Deno 2.9.0 in both jobs, locked least-privilege
     # wrapper for all Edge executions, and the wrapper's hostile proof suite.
     # The full-suite exit/ignored/test-floor checks remain unchanged.
-    "Local gates (mirror of scripts/ci-local-gates.sh)": "dc9d971c1ccd2cda7e884476656ac9110221daef1b27c4046b9b9f2cf03d00f3",
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "23efbae1ae29605174d3ec1705d3064c3424b0572ce1385ba4eb09315bb36959",
     "Edge functions (Deno)": "c1c8fa16fc4601a4c4c9e0770ae2e93d1110f1f11d65e341c254a543a38434a5",
-    "OpenAPI spec freshness": "31a8384350e47e2cf8603b1352b2e69ec8211d4f1d96b7b9604b5442a7380e31",
+    "OpenAPI spec freshness": "fdf67a6aedc25448951de1f2f80fa766ab4f78be727a58f9b4645e2f89a2d8ba",
     "God-file line limits": "2d19ce5f794f9891ff84e2e5835d0b454bd10aa4c6a1d01a5c4991df97b67863",
     "No unbounded Prisma queries": "eb29e73a547c98a902d9de7770987b6714ec682dc5a8eb9863819f908e9a8993",
-    "sast-semgrep": "3c243d8dfc2f6e652974d08f8c9d9f83d2847ef8fa83620d8a8566962f269774",
+    "sast-semgrep": "a16bd6df7d17de804e81801ba61c7a62495bb321800470012dfe4db9ec95938e",
     "Secret & Credential Scanning": "e3d7ce0c2e4d5caaeb92b46d95b5bc700c7109ff872069fe40fc2e81de299380",
     "Scan for secrets": "3c85d3947c5721350d8383b4b09599db97cf8c92755492b9527df2f5c718cb22",
-    "Enforcement machinery": "7a8604826145ecdf04b0e146336781dbba0bafba116de0b54cc6a2d14b527a3e",
+    "Enforcement machinery": "72dd9c537f7dc6503a5e197bbcd197d7d0a4dbc556978ad6db4c8edba2d634ab",
     "PR specification contract": "a140fda55e826bfd858fe381bf1fbdd8f51d9a26ffa9290996918b2b34839b13",
 }
 TRUSTED_PR_WORKFLOW_DIGEST = (
     "e366cd48345607e4dddf3979c445ab1efc8c848ba2094155f05489d3c568c261"
 )
 TRUSTED_BRANCH_WORKFLOW_DIGEST = (
-    "95137d1706c8d89c7ed9e1c2f86907163bbc2cb82633fb9bdbca7bc651437d69"
+    "74dc89954bfb03db802f2d6d380f3dfe6d52febd6736fc8adfa166816d3797aa"
 )
 APPROVED_PRIVILEGED_ACTIONS = {
     "actions/checkout": "11d5960a326750d5838078e36cf38b85af677262",
@@ -1646,9 +1646,9 @@ def check_branch_topology_wiring() -> None:
         capture_output=True,
         text=True,
     )
-    if contract_test.returncode != 0 or "# tests 99" not in contract_test.stdout:
+    if contract_test.returncode != 0 or "# tests 105" not in contract_test.stdout:
         failures.append(
-            "pr-spec-contract.yml: behavioral contract suite is not 99/99 green"
+            "pr-spec-contract.yml: behavioral contract suite is not 105/105 green"
         )
 
     maintenance_test = subprocess.run(
@@ -3324,7 +3324,7 @@ def main() -> int:
         print(
             "PASS: branch-protection verifier selftest "
             f"(table-driven governance scenarios, real-YAML hostile "
-            f"reachability mutations, 99 PR-contract cases, and 25 "
+            f"reachability mutations, 105 PR-contract cases, and 25 "
             f"maintenance-transaction cases over "
             f"{len(scanned_files)} files)"
         )

@@ -120,7 +120,7 @@ export function useGradeEntry(
     try {
       await bulkUpsertMutation.mutateAsync(gradesToSave);
 
-      if (revertToDraft && assessment?.workflow_status === "submitted") {
+      if (revertToDraft && assessment?.status === "submitted") {
         await updateStatusMutation.mutateAsync({ id: assessmentId, status: "draft" });
         toast.info("Assessment recalled to draft", {
           description: "It has been removed from the verification queue.",

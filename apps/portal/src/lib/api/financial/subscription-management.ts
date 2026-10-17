@@ -15,16 +15,14 @@ import {
 export interface SubscriptionPlanData {
   id: string;
   name: string;
-  code?: string;
+  code: string;
   description?: string;
-  tier?: string;
-  price_monthly?: string;
-  price_annually?: string;
+  tier: string;
+  price_monthly: string;
+  price_annually: string;
+  currency: string;
   max_students?: number;
   max_staff?: number;
-  features: unknown;
-  limits?: Record<string, number>;
-  is_active: boolean;
 }
 
 export interface OrganizationInstitution {

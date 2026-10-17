@@ -22,6 +22,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from './grades-require-tenant.helper';
 
 /**
  * GradesTeacherStatsController — teacher dashboard aggregates.
@@ -91,7 +92,7 @@ export class GradesTeacherStatsController {
     @Param('teacherId') teacherId: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.tenantId ?? req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.tenantId ?? req.user.tenant_id);
     await this.assertCanViewTeacher(teacherId, tenantId, req);
     return this.statsService.getAssessmentStats(teacherId, tenantId);
   }
@@ -107,7 +108,7 @@ export class GradesTeacherStatsController {
     @Param('teacherId') teacherId: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.tenantId ?? req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.tenantId ?? req.user.tenant_id);
     await this.assertCanViewTeacher(teacherId, tenantId, req);
     return this.performanceService.getClassPerformance(teacherId, tenantId);
   }

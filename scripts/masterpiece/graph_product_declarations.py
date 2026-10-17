@@ -15,9 +15,9 @@ import stat
 from typing import Literal, TypedDict
 
 if __package__:
-    from .graph_tasks import exact_path, nonempty_list
+    from .graph_tasks import exact_input_path, exact_path, nonempty_list
 else:
-    from graph_tasks import exact_path, nonempty_list
+    from graph_tasks import exact_input_path, exact_path, nonempty_list
 
 
 class DeclarationError(ValueError):
@@ -96,6 +96,7 @@ FIELDS = {"id", "title", "work_kind", "package", "authority", "requires",
           "requirement_ids", "ac_map", "input_paths", "write_paths", "trace", "verification_recipe"}
 PACKAGES = frozenset({"D1", "D2", "D3", "D4", "D5"})
 MANDATORY = frozenset({"GRAPH-SETUP", "BLUEPRINT-SEMANTICS"})
+CORE_PREREQUISITES = frozenset({"GRAPH-TOOL-PARITY"})
 # Name and source closure only: no argv, shell, environment or caller parameters.
 # Recipe suitability for a particular AC remains an independent C review duty.
 RECIPE = "CANONICAL-BACKEND-V1"
@@ -139,6 +140,12 @@ def specification_task(value):
 
 
 def mandatory_prerequisites(value, *, boundary=False):
+    # Explicit prospective declarations use the current core capability closure.
+    # Feature authority is separately replayed by admission, never supplied by
+    # this schema. Retain the exact legacy route for old declaration/receipt
+    # replay, including its global semantic gate for product behaviour.
+    if isinstance(value, dict) and 'GRAPH-TOOL-PARITY' in value.get('requires', ()):
+        return CORE_PREREQUISITES
     before_semantics = specification_boundary(value) if boundary else specification_task(value)
     return frozenset({'GRAPH-SETUP'}) if before_semantics else MANDATORY
 
@@ -172,8 +179,8 @@ def strings(value, label):
     return value
 
 
-def path(value, root):
-    exact_path(value, root, DeclarationError)
+def path(value, root, *, read_only=False):
+    (exact_input_path if read_only else exact_path)(value, root, DeclarationError)
     if any(ord(c) < 32 or ord(c) == 127 for c in value) or ":" in value:
         fail("unsafe task path")
     return value
@@ -209,7 +216,7 @@ def unpaired_sources(value, boundaries, *, root, nodes, prerequisites):
     retained = {}
 
     def bind(relative, required=True):
-        path(relative, root)
+        path(relative, root, read_only=True)
         target = root / relative
         if not target.exists() and required:
             fail("unresolved source/input: " + relative)
@@ -245,6 +252,8 @@ def unpaired_sources(value, boundaries, *, root, nodes, prerequisites):
                 fail("unresolved requirement")
         for field in ("input_paths", "write_paths"):
             for relative in entry[field]:
+                if field == "write_paths":
+                    path(relative, root)
                 bind(relative, required=field == "input_paths")
                 if field == "write_paths" and not product_write_path(entry["package"], relative):
                     fail("product declaration cannot own control-plane or owner files")
@@ -339,7 +348,7 @@ def validate_catalogue(value, *, root: Path, nodes: dict, prerequisites: dict,
 
     def witness(relative):
         if not isinstance(relative, str) or relative not in components:
-            path(relative, root)
+            path(relative, root, read_only=True)
             parts = Path(relative).parts
             components[relative] = tuple(str(root.joinpath(*parts[:n]))
                                          for n in range(1, len(parts) + 1))
@@ -439,6 +448,8 @@ def validate_catalogue(value, *, root: Path, nodes: dict, prerequisites: dict,
                     allocated_requirements.add(phase_requirement)
             else:
                 for relative in items:
+                    if label == "write_paths":
+                        path(relative, root)
                     bind(relative, required=label == "input_paths")
         limits[boundary.package] = boundary
     tasks = value["tasks"]
@@ -463,11 +474,12 @@ def validate_catalogue(value, *, root: Path, nodes: dict, prerequisites: dict,
             fail("task title required")
         requires = strings(task["requires"], "prerequisites")
         if not mandatory_prerequisites(task) <= set(requires) or task["package"] in requires:
-            fail("setup and canonical semantic gate required; parent completion is cyclic")
+            fail("declared core or complete legacy prerequisites required; parent completion is cyclic")
         if not set(boundary.requires) <= set(requires):
             fail("task omits declared boundary prerequisites")
-        for mandatory, kind in (("GRAPH-SETUP", "task"), ("BLUEPRINT-SEMANTICS", "gate")):
-            node(mandatory, kind)
+        required_nodes = CORE_PREREQUISITES if 'GRAPH-TOOL-PARITY' in requires else MANDATORY
+        for mandatory in required_nodes:
+            node(mandatory, 'gate' if mandatory == 'BLUEPRINT-SEMANTICS' else 'task')
         dependencies[identifier] = set(requires)
         dependencies.setdefault(task["package"], set()).add(identifier)
         children[task["package"]].append(identifier)
@@ -479,6 +491,8 @@ def validate_catalogue(value, *, root: Path, nodes: dict, prerequisites: dict,
             if not set(paths) <= set(getattr(boundary, field)):
                 fail("file scope escalation")
             for relative in paths:
+                if field == "write_paths":
+                    path(relative, root)
                 bind(relative, required=field == "input_paths")
                 if field == "write_paths" and not product_write_path(task["package"], relative):
                     fail("product declaration cannot own control-plane or owner files")

@@ -123,19 +123,28 @@ export async function deleteStudent(id: string): Promise<void> {
  * closed rather than returning the tenant total under a school heading. An
  * unscoped call (every live caller today) is unchanged.
  */
+export interface StudentStatistics {
+  total: number;
+  active: number;
+  suspended: number;
+  newThisMonth: number;
+  inactive: number;
+  organization_id?: string | null;
+}
+
 export async function getStudentStats(
   organizationId?: string,
-): Promise<{ total: number; organization_id?: string | null }> {
+): Promise<StudentStatistics> {
   const scope = normalizeOrganizationScope(organizationId);
   if (!scope) {
-    const { data } = await backendApi.get<{ total: number }>('/students/stats');
+    const { data } = await backendApi.get<StudentStatistics>('/students/stats');
     return data;
   }
-  const { data } = await backendApi.get<{ total: number; organization_id?: string | null }>(
+  const { data } = await backendApi.get<StudentStatistics>(
     '/students/stats',
     { params: { organization_id: scope } },
   );
-  return assertScopeApplied('Student statistics', scope, data ?? { total: 0 });
+  return assertScopeApplied('Student statistics', scope, data);
 }
 
 /**

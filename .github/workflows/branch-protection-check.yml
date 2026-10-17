@@ -880,9 +880,19 @@ jobs:
               if (pullRequest) {
                 exactObjectKeys(pullRequest, ['type', 'parameters'], 'Pull-request rule');
                 const parameters = pullRequest.parameters;
+                // GitHub's live GET may omit these two disabled/default fields
+                // even when the reviewed PUT explicitly included them. Every
+                // other key remains mandatory and unknown keys still fail.
+                const optionalWhenOmitted = [
+                  'dismissal_restriction',
+                  'ignore_approvals_from_contributors',
+                ];
                 exactObjectKeys(
                   parameters,
-                  PULL_REQUEST_PARAMETER_KEYS,
+                  PULL_REQUEST_PARAMETER_KEYS.filter(
+                    (key) => !optionalWhenOmitted.includes(key) ||
+                      Object.hasOwn(parameters ?? {}, key),
+                  ),
                   'Pull-request rule parameters',
                 );
                 if (
@@ -909,24 +919,34 @@ jobs:
                 ) {
                   problems.push('Pull-request rule must have no required reviewers.');
                 }
-                const dismissal = parameters?.dismissal_restriction;
-                exactObjectKeys(
-                  dismissal,
-                  ['allowed_actors', 'enabled'],
-                  'Review-dismissal restriction',
-                );
-                if (
-                  dismissal?.enabled !== false ||
-                  !Array.isArray(dismissal?.allowed_actors) ||
-                  dismissal.allowed_actors.length !== 0
+                if (Object.hasOwn(parameters ?? {}, 'dismissal_restriction')) {
+                  const dismissal = parameters.dismissal_restriction;
+                  exactObjectKeys(
+                    dismissal,
+                    ['allowed_actors', 'enabled'],
+                    'Review-dismissal restriction',
+                  );
+                  if (
+                    dismissal?.enabled !== false ||
+                    !Array.isArray(dismissal?.allowed_actors) ||
+                    dismissal.allowed_actors.length !== 0
+                  ) {
+                    problems.push('Review dismissal must have no actor restriction.');
+                  }
+                }
+                if (Object.hasOwn(parameters ?? {}, 'ignore_approvals_from_contributors')) {
+                  if (parameters.ignore_approvals_from_contributors !== false) {
+                    problems.push('Contributor approvals are ignored; the canonical solo-safe value for ignore_approvals_from_contributors is false.');
+                  }
+                } else if (
+                  expectedApprovals !== 0 ||
+                  parameters?.required_approving_review_count !== 0
                 ) {
-                  problems.push('Review dismissal must have no actor restriction.');
+                  problems.push(
+                    'Omitted contributor-approval setting is allowed only when derived and live approval counts are both exactly zero.',
+                  );
                 }
                 for (const [key, label] of [
-                  [
-                    'ignore_approvals_from_contributors',
-                    'Contributor approvals are ignored',
-                  ],
                   ['require_code_owner_review', 'Code-owner review is required'],
                   [
                     'require_extra_approval_for_unattributed_changes',

@@ -2,7 +2,7 @@
   "kind": "UNAPPROVED_BLUEPRINT_TRACEABILITY_WORKING_SET",
   "schema_version": 1,
   "status": "TERMINAL_SEED_PREPARED_CANONICAL_ADMISSION_PENDING",
-  "manifest_id": "5f3b4e531634754ced0dfced623237e9e201b5b453caa726196c0c1e9a6ebfe6",
+  "manifest_id": "be8f65a7be4073b5fc36553aba338d5059d213a3814047870225413869236f9e",
   "coverage": {
     "total_candidates": 767,
     "mapped_candidates": 767,
@@ -54,7 +54,7 @@
     },
     {
       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
-      "sha256": "ad03dd1605f5728e09f008de323dd6c28c876473e768dbdec8a853c170edf1d4"
+      "sha256": "b48e6cf55de95210b2494446fd1a3784f4b31254327cb9504765b685c227258a"
     },
     {
       "path": "docs/architecture/specs/API_DESIGN_SPEC.md",
@@ -70,7 +70,7 @@
     },
     {
       "path": "docs/product/PRODUCT_SPEC.md",
-      "sha256": "c9c430cdbc8f678051d47d51f740d38650213de0cd684e0aaedaa8e7bc978665"
+      "sha256": "34bd6adf9b2470617b2b06a28718eac0a449432e771cd4138cc54f79e86957a2"
     },
     {
       "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",

@@ -115,3 +115,13 @@ describe('student reads — INV-TENANCY-003', () => {
     });
   });
 });
+
+it('preserves all backend student status counters', async () => {
+  const counters = { total: 23, active: 17, suspended: 3, newThisMonth: 5, inactive: 3 };
+  mockGet.mockResolvedValue({ data: counters });
+  const stats = await getStudentStats();
+  expect(stats).toEqual(counters);
+  expect(stats.active).toBe(17);
+  expect(stats.suspended).toBe(3);
+  expect(stats.newThisMonth).toBe(5);
+});

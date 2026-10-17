@@ -15,6 +15,10 @@ name: Gate integrity
 # No `paths:` filter. These gates guard the enforcement machinery itself, and a
 # filter would mean the only runs that skip them are the ones that change
 # nothing they watch — which is precisely when a silently-inert gate survives.
+
+# INV-VERIFY-050 bootstrap: this required context proves the source-level
+# governance machinery while the live ruleset and App remain owner-controlled.
+# It has no path, branch, or event-type filter on pull requests.
 on:
   pull_request:
   push:
@@ -89,3 +93,7 @@ jobs:
 
       - name: INV-MONEY-002 on the Flutter surface (Dart is unparsable by Semgrep)
         run: python3 scripts/check-flutter-money-scale.py
+      - name: Verify governance source and required-check reachability
+        run: node scripts/check-governance-bootstrap-source.mjs
+      - name: Exercise governance refusal paths with test floors
+        run: node scripts/run-governance-bootstrap-proof.mjs

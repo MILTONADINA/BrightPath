@@ -47,6 +47,7 @@ CRITERIA = [f"BR-CAPTURE-{i:03d}" for i in range(1, 5)]
 MAX_FILE = 2 * 1024 * 1024  # existing graph capsule per-file ceiling
 MAX_INPUT = 64 * 1024 * 1024
 MAX_FILES = 4096
+FLOOR_TREE_MIN = 1  # Nonempty subject invariant introduced by aff4da555.
 EXCLUSIONS = ["anchor-authority", "authenticated-reviewer-identity", "product-approval",
               "implementation-permission", "task-completion", "sweep-qualification"]
 
@@ -397,7 +398,7 @@ def reconcile(directory, request_id, request_sha):
                     fail('successful terminal capture is replayed/imported, never failure-reconciled')
                 validate_failed_process(path, request)
             intent, owned = owned_record(path, request)
-            if intent['lease'] != lease_identity(directory):
+            if not lease_same_lock(directory, intent['lease']):
                 fail('capture execution lease was substituted')
             assert_quiescent(intent, owned)
             terminal(directory, request)  # current exact source AND original owner
@@ -432,6 +433,23 @@ def assert_quiescent(intent, owned):
 def lease_identity(directory):
     info = runtime.checked_file(Path(directory), 'execution.lock').stat()
     return {'device': info.st_dev, 'inode': info.st_ino, 'uid': info.st_uid}
+
+
+LEASE_IDENTITY_FIELDS = frozenset({'device', 'inode', 'uid'})
+
+
+def lease_same_lock(directory, recorded):
+    """A persisted lease names this store's execution.lock by inode and owner.
+
+    Only for records a later process reads back, possibly after a reboot. The
+    recorded device is observation history: macOS assigns device numbers when
+    a volume is mounted. A replaced or re-created lock gets a new inode and is
+    refused. Inherited-descriptor checks within one launch stay exact.
+    """
+    current = lease_identity(directory)  # checked_file: this user's single-link regular file
+    return (isinstance(recorded, dict) and set(recorded) == LEASE_IDENTITY_FIELDS
+            and all(type(recorded[key]) is int and recorded[key] >= 0 for key in LEASE_IDENTITY_FIELDS)
+            and (recorded['inode'], recorded['uid']) == (current['inode'], current['uid']))
 
 
 def owned_exec(path, request_sha, ready_fd, permit_fd, lease_fds):
@@ -726,7 +744,8 @@ def stage_subject(cwd, request, files):
     write_new(subject / "REQUEST.json", {k: v for k, v in request.items() if k not in {"context", "detector", "tool"}})
     write_new(subject / "INVENTORY.json", request["subject"])
     files = [p for p in sorted(subject.rglob("*"), reverse=True)]
-    assert len(files) >= FLOOR_TREE_MIN, "tree must contain at least one file or directory"
+    if len(files) < FLOOR_TREE_MIN:
+        raise graph.GraphError("tree must contain at least one file or directory")
     for p in files:
         p.chmod(0o500 if p.is_dir() else 0o400)
     subject.chmod(0o500)
@@ -1244,7 +1263,8 @@ CASE_GROUPS = (
             "test_lost_ack_replays_success_without_new_execution",
             "test_quiescent_failure_reconciliation_then_explicit_success",
             "test_changed_source_owner_and_sealed_partial_evidence_refuse",
-            "test_unrelated_pid_substitution_is_never_authority")],
+            "test_unrelated_pid_substitution_is_never_authority",
+            "test_reboot_renumbered_device_reconciles_but_replaced_lock_refuses")],
     ["test_graph_blueprint_capture.MatrixTests." + n for n in (
         "test_missing_selected_matrix_fails_without_launch", "test_missing_actual_producer_inputs_refuses",
         "test_adapter_calls_canonical_stages_only_and_retains_failure")]
@@ -1269,7 +1289,8 @@ _INITIAL_CASES = (
      'test_interruption_before_and_after_owned_handshake_retains_tree_recovery',
      'test_prelaunch_interruption_replays_exact_prefix_without_losing_unknown_children',
      'test_child_and_root_terminal_failure_remain_recoverable_but_never_importable',
-     'test_real_witness_refuses_source_control_owner_and_tool_drift'),
+     'test_real_witness_refuses_source_control_owner_and_tool_drift',
+     'test_reboot_renumbered_tree_reconciles_but_replaced_lock_refuses'),
     ('test_historical_capture_fences_import_without_new_helper',),
 )
 CASE_GROUPS = tuple([*existing, *('test_graph_blueprint_initial.InitialTests.' + name for name in additions)]

@@ -9,10 +9,7 @@ import {
   useSubscriptionAddons,
   useCreateAddon,
 } from "@/hooks/useSubscriptionManagement";
-import type { Database } from "@/integrations/supabase/types";
-
-type SubscriptionPlan =
-  Database["public"]["Tables"]["subscription_plans"]["Row"];
+import type { SubscriptionPlanData } from "@/lib/api/financial/subscription-management";
 
 export interface PlanFormData {
   name: string;
@@ -21,10 +18,8 @@ export interface PlanFormData {
   base_price: string;
   currency: string;
   billing_cycle: string;
-  max_institutions: string;
   max_students: string;
   max_staff: string;
-  max_storage_gb: string;
   base_countries: string;
   pricing_tiers: string;
 }
@@ -46,10 +41,8 @@ const DEFAULT_PLAN_FORM: PlanFormData = {
   base_price: "",
   currency: "KES",
   billing_cycle: "monthly",
-  max_institutions: "",
   max_students: "",
   max_staff: "",
-  max_storage_gb: "",
   base_countries: "KE,UG,TZ,RW",
   pricing_tiers: "[]",
 };
@@ -75,7 +68,7 @@ export function useSubscriptionForm() {
   const [createPlanOpen, setCreatePlanOpen] = useState(false);
   const [editPlanOpen, setEditPlanOpen] = useState(false);
   const [createAddonOpen, setCreateAddonOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlanData | null>(
     null
   );
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -174,19 +167,17 @@ export function useSubscriptionForm() {
     });
   };
 
-  const openEditDialog = (plan: SubscriptionPlan) => {
+  const openEditDialog = (plan: SubscriptionPlanData) => {
     setSelectedPlan(plan);
     setFormData({
       name: plan.name,
       description: plan.description || "",
       tier: plan.tier,
-      base_price: plan.monthly_price.toString(),
-      currency: "KES",
+      base_price: plan.price_monthly,
+      currency: plan.currency,
       billing_cycle: "monthly",
-      max_institutions: plan.max_classes?.toString() || "1",
-      max_students: plan.max_students?.toString() || "0",
-      max_staff: plan.max_teachers?.toString() || "0",
-      max_storage_gb: "10",
+      max_students: plan.max_students?.toString() ?? "",
+      max_staff: plan.max_staff?.toString() ?? "",
       base_countries: "",
       pricing_tiers: "[]",
     });

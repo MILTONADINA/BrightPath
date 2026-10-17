@@ -89,6 +89,29 @@ anchor. Unresolved profile applicability, competent policy, measured thresholds
 and activation authority remain explicit dependent gates, never inferred from
 structural completion or a peer review.
 
+## Removed / unbacked portal elements (CANDIDATE — open product requirements)
+
+The following fields were removed from the portal vendor subscription and
+analytics surfaces because no backend endpoint returns them and no approved
+requirement defines them. Each entry is dispositioned `CANDIDATE` per the
+reconciliation contract: a future specification is needed before the UI may
+re-introduce the field.
+
+| Field | Disposition | Evidence (no backend support) |
+|-------|-------------|-------------------------------|
+| `limits.max_institutions` | CANDIDATE | `subscription_plans` Prisma model has no `max_institutions` column; `finance-subscription-catalog.service.ts:40-51` `listPlans()` does not return it. |
+| `limits.max_storage_gb` | CANDIDATE | `subscription_plans` Prisma model has no `max_storage_gb` column; `listPlans()` does not return it. |
+| `limits` (composite) | CANDIDATE | Backend returns flat `max_students` and `max_staff`; no `limits` object exists in any endpoint response. |
+| `features` (composite) | CANDIDATE | `subscription_plans` has a `features` Json column, but `listPlans()` does not project it into the response; the `plan_features[]` join is an accepted design for future use. |
+| `is_active` (in plan response) | CANDIDATE | `listPlans()` filters `is_active: true` at line 36 but never includes `is_active` in the response shape; vendor UI previously used it for a badge. |
+| `assignment` risk factor | CANDIDATE | `analytics-risk.util.ts` computes only `attendance` and `academic` factors; no BLUEPRINT.md clause defines an `assignment` factor. Tables `assignment_submissions` and `lms_assignments` exist but no risk-scoring requirement ties them. |
+
+These entries reference rules in the reconciliation ledger: each must remain
+`CANDIDATE` until a product owner assigns an APPROVED_REQUIREMENT and an
+acceptance-criterion trace (see section "Reviewed outcome and decisions" and
+the `CANDIDATE` disposition rule). No portal UI should surface these fields
+until their `CANDIDATE` is elevated to `ACCEPTED` or `IMPLEMENTED`.
+
 ## Admission work still required
 
 - Settle and independently record the actual chapter-review completions through

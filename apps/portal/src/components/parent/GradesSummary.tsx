@@ -111,7 +111,7 @@ export function GradesSummary({ subjectPerformance, isCurrent }: GradesSummaryPr
                         {grade.marks_obtained} / {grade.assessments?.max_marks || 100}
                       </Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        {percentage.toFixed(1)}% • {grade.grade}
+                        {percentage.toFixed(1)}% • {grade.letter_grade}
                       </Box>
                       <Badge variant={isPass ? "default" : "destructive"} sx={{ mt: 0.5 }}>
                         {isPass ? "Pass" : "Fail"}

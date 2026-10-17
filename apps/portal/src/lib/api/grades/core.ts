@@ -148,6 +148,12 @@ export interface GradeStatistics {
   lowest?: number;
 }
 
+/** Backend: assessments/dto/assessment-statistics-response.dto.ts:16,22. */
+export interface AssessmentGradeStatistics extends GradeStatistics {
+  passed: number;
+  failed: number;
+}
+
 export interface GradingSystem {
   system_type: 'percentage' | 'letter' | 'points';
   is_active?: boolean;

@@ -21,10 +21,9 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useCreateAsset, useUpdateAsset, useAssetCategories } from '@/hooks/useAssets';
-import { Tables } from '@/types/database.types';
+import type { Asset } from '@/hooks/useAssets';
 import { Box } from "@mui/material";
 
-type Asset = Tables<'assets'>;
 
 export function AssetForm({ asset, onSuccess }: { asset?: Asset; onSuccess: () => void }) {
     const { data: categories } = useAssetCategories();

@@ -16,6 +16,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AssessmentsService } from './assessments.service';
+import { AssessmentStatisticsResponseDto } from './dto/assessment-statistics-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -98,6 +99,7 @@ export class AssessmentsReadController {
   @ApiResponse({
     status: 200,
     description: 'Assessment statistics returned successfully',
+    type: AssessmentStatisticsResponseDto,
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })

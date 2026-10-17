@@ -124,22 +124,20 @@ export function useVendorSubscriptions() {
 
   const openEditDialog = (plan: SubscriptionPlanData) => {
     setSelectedPlan(plan);
-    const limits = (plan.limits as Record<string, unknown>) || {};
-    const features = (plan.features as Record<string, unknown>) || {};
 
     setFormData({
       name: plan.name,
       description: plan.description || "",
       tier: plan.tier || "starter",
       base_price: (plan.price_monthly ?? 0).toString(),
-      currency: (features.currency as string) || "KES",
+      currency: plan.currency || "KES",
       billing_cycle: "monthly",
-      max_institutions: (limits.max_institutions || "").toString(),
-      max_students: (limits.max_students || "").toString(),
-      max_staff: (limits.max_staff || "").toString(),
-      max_storage_gb: (limits.max_storage_gb || "").toString(),
-      base_countries: Array.isArray(features.base_countries) ? features.base_countries.join(",") : "",
-      pricing_tiers: JSON.stringify(features.pricing_tiers || []),
+      max_students: plan.max_students != null ? plan.max_students.toString() : "",
+      max_staff: plan.max_staff != null ? plan.max_staff.toString() : "",
+      max_institutions: "",
+      max_storage_gb: "",
+      base_countries: "",
+      pricing_tiers: "[]",
     });
     setEditPlanOpen(true);
   };

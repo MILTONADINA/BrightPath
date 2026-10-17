@@ -61,7 +61,6 @@ interface UpcomingEvent {
   title?: string;
   start_date: string;
   event_type?: string;
-  [key: string]: unknown;
 }
 
 interface ParentHomeDetailSectionsProps {

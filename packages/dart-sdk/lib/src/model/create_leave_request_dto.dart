@@ -3,7 +3,7 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/leave_evidence_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -14,12 +14,16 @@ part 'create_leave_request_dto.g.dart';
 /// Properties:
 /// * [tenantId] - Tenant UUID — server-authoritative. The controller stamps this from the verified caller identity AFTER validation, so the client never sends it. @IsOptional() lets the body validate without it; the type stays definite because the controller guarantees it is set before the service runs.
 /// * [staffId] - Staff member UUID — server-authoritative. The create endpoint is self-service (@SkipRoles), so the controller resolves the caller's own staff PK from the verified JWT subject and stamps this AFTER validation; the client never sends it. @IsOptional() lets the body validate without it while the type stays definite because the controller guarantees it is set before the service runs.
-/// * [leaveType] - Type of leave
+/// * [leaveType] - Leave type code. The employer policy in force defines the valid codes; the legacy codes remain accepted for balances carried over from before.
 /// * [startDate] - Start date of leave (ISO 8601)
 /// * [endDate] - End date of leave (ISO 8601)
 /// * [totalDays] - Total number of leave days
 /// * [reason] - Reason for leave request
-/// * [attachmentUrl] - URL of supporting document
+/// * [requestedDays] - Exact days requested, e.g. \"2.50\". Only part days where the effective policy allows them; otherwise derived from the dates
+/// * [reasonCategory] - Reason category shown to managers instead of the free-text reason
+/// * [evidence] - Confidential evidence: a category plus a typed reference (never a URL)
+/// * [designatedDeciderUserId] - Manager who will decide this request (same school)
+/// * [intentId] - Client intent id: a retry of the same intent returns the committed request
 @BuiltValue()
 abstract class CreateLeaveRequestDto
     implements Built<CreateLeaveRequestDto, CreateLeaveRequestDtoBuilder> {
@@ -31,10 +35,9 @@ abstract class CreateLeaveRequestDto
   @BuiltValueField(wireName: r'staff_id')
   String? get staffId;
 
-  /// Type of leave
+  /// Leave type code. The employer policy in force defines the valid codes; the legacy codes remain accepted for balances carried over from before.
   @BuiltValueField(wireName: r'leave_type')
-  CreateLeaveRequestDtoLeaveTypeEnum get leaveType;
-  // enum leaveTypeEnum {  annual,  sick,  maternity,  paternity,  bereavement,  study,  unpaid,  other,  };
+  String get leaveType;
 
   /// Start date of leave (ISO 8601)
   @BuiltValueField(wireName: r'start_date')
@@ -52,9 +55,25 @@ abstract class CreateLeaveRequestDto
   @BuiltValueField(wireName: r'reason')
   String get reason;
 
-  /// URL of supporting document
-  @BuiltValueField(wireName: r'attachment_url')
-  String? get attachmentUrl;
+  /// Exact days requested, e.g. \"2.50\". Only part days where the effective policy allows them; otherwise derived from the dates
+  @BuiltValueField(wireName: r'requested_days')
+  String? get requestedDays;
+
+  /// Reason category shown to managers instead of the free-text reason
+  @BuiltValueField(wireName: r'reason_category')
+  String? get reasonCategory;
+
+  /// Confidential evidence: a category plus a typed reference (never a URL)
+  @BuiltValueField(wireName: r'evidence')
+  LeaveEvidenceDto? get evidence;
+
+  /// Manager who will decide this request (same school)
+  @BuiltValueField(wireName: r'designated_decider_user_id')
+  String? get designatedDeciderUserId;
+
+  /// Client intent id: a retry of the same intent returns the committed request
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
 
   CreateLeaveRequestDto._();
 
@@ -103,7 +122,7 @@ class _$CreateLeaveRequestDtoSerializer
     yield r'leave_type';
     yield serializers.serialize(
       object.leaveType,
-      specifiedType: const FullType(CreateLeaveRequestDtoLeaveTypeEnum),
+      specifiedType: const FullType(String),
     );
     yield r'start_date';
     yield serializers.serialize(
@@ -125,13 +144,39 @@ class _$CreateLeaveRequestDtoSerializer
       object.reason,
       specifiedType: const FullType(String),
     );
-    if (object.attachmentUrl != null) {
-      yield r'attachment_url';
+    if (object.requestedDays != null) {
+      yield r'requested_days';
       yield serializers.serialize(
-        object.attachmentUrl,
+        object.requestedDays,
         specifiedType: const FullType(String),
       );
     }
+    if (object.reasonCategory != null) {
+      yield r'reason_category';
+      yield serializers.serialize(
+        object.reasonCategory,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.evidence != null) {
+      yield r'evidence';
+      yield serializers.serialize(
+        object.evidence,
+        specifiedType: const FullType(LeaveEvidenceDto),
+      );
+    }
+    if (object.designatedDeciderUserId != null) {
+      yield r'designated_decider_user_id';
+      yield serializers.serialize(
+        object.designatedDeciderUserId,
+        specifiedType: const FullType(String),
+      );
+    }
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -176,8 +221,8 @@ class _$CreateLeaveRequestDtoSerializer
         case r'leave_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(CreateLeaveRequestDtoLeaveTypeEnum),
-          ) as CreateLeaveRequestDtoLeaveTypeEnum;
+            specifiedType: const FullType(String),
+          ) as String;
           result.leaveType = valueDes;
           break;
         case r'start_date':
@@ -208,12 +253,40 @@ class _$CreateLeaveRequestDtoSerializer
           ) as String;
           result.reason = valueDes;
           break;
-        case r'attachment_url':
+        case r'requested_days':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.attachmentUrl = valueDes;
+          result.requestedDays = valueDes;
+          break;
+        case r'reason_category':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.reasonCategory = valueDes;
+          break;
+        case r'evidence':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LeaveEvidenceDto),
+          ) as LeaveEvidenceDto;
+          result.evidence.replace(valueDes);
+          break;
+        case r'designated_decider_user_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.designatedDeciderUserId = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -242,56 +315,4 @@ class _$CreateLeaveRequestDtoSerializer
     );
     return result.build();
   }
-}
-
-class CreateLeaveRequestDtoLeaveTypeEnum extends EnumClass {
-  /// Type of leave
-  @BuiltValueEnumConst(wireName: r'annual')
-  static const CreateLeaveRequestDtoLeaveTypeEnum annual =
-      _$createLeaveRequestDtoLeaveTypeEnum_annual;
-
-  /// Type of leave
-  @BuiltValueEnumConst(wireName: r'sick')
-  static const CreateLeaveRequestDtoLeaveTypeEnum sick =
-      _$createLeaveRequestDtoLeaveTypeEnum_sick;
-
-  /// Type of leave
-  @BuiltValueEnumConst(wireName: r'maternity')
-  static const CreateLeaveRequestDtoLeaveTypeEnum maternity =
-      _$createLeaveRequestDtoLeaveTypeEnum_maternity;
-
-  /// Type of leave
-  @BuiltValueEnumConst(wireName: r'paternity')
-  static const CreateLeaveRequestDtoLeaveTypeEnum paternity =
-      _$createLeaveRequestDtoLeaveTypeEnum_paternity;
-
-  /// Type of leave
-  @BuiltValueEnumConst(wireName: r'bereavement')
-  static const CreateLeaveRequestDtoLeaveTypeEnum bereavement =
-      _$createLeaveRequestDtoLeaveTypeEnum_bereavement;
-
-  /// Type of leave
-  @BuiltValueEnumConst(wireName: r'study')
-  static const CreateLeaveRequestDtoLeaveTypeEnum study =
-      _$createLeaveRequestDtoLeaveTypeEnum_study;
-
-  /// Type of leave
-  @BuiltValueEnumConst(wireName: r'unpaid')
-  static const CreateLeaveRequestDtoLeaveTypeEnum unpaid =
-      _$createLeaveRequestDtoLeaveTypeEnum_unpaid;
-
-  /// Type of leave
-  @BuiltValueEnumConst(wireName: r'other')
-  static const CreateLeaveRequestDtoLeaveTypeEnum other =
-      _$createLeaveRequestDtoLeaveTypeEnum_other;
-
-  static Serializer<CreateLeaveRequestDtoLeaveTypeEnum> get serializer =>
-      _$createLeaveRequestDtoLeaveTypeEnumSerializer;
-
-  const CreateLeaveRequestDtoLeaveTypeEnum._(String name) : super(name);
-
-  static BuiltSet<CreateLeaveRequestDtoLeaveTypeEnum> get values =>
-      _$createLeaveRequestDtoLeaveTypeEnumValues;
-  static CreateLeaveRequestDtoLeaveTypeEnum valueOf(String name) =>
-      _$createLeaveRequestDtoLeaveTypeEnumValueOf(name);
 }

@@ -11,10 +11,15 @@ part 'deny_leave_request_dto.g.dart';
 /// DenyLeaveRequestDto
 ///
 /// Properties:
+/// * [intentId] - Client-generated intent id: a retry of the same intent returns the committed result
 /// * [reason] - Optional reason for denying the request
 @BuiltValue()
 abstract class DenyLeaveRequestDto
     implements Built<DenyLeaveRequestDto, DenyLeaveRequestDtoBuilder> {
+  /// Client-generated intent id: a retry of the same intent returns the committed result
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
+
   /// Optional reason for denying the request
   @BuiltValueField(wireName: r'reason')
   String? get reason;
@@ -48,6 +53,11 @@ class _$DenyLeaveRequestDtoSerializer
     DenyLeaveRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
     if (object.reason != null) {
       yield r'reason';
       yield serializers.serialize(
@@ -82,6 +92,13 @@ class _$DenyLeaveRequestDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
+          break;
         case r'reason':
           final valueDes = serializers.deserialize(
             value,

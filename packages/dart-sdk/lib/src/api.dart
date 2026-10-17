@@ -96,6 +96,7 @@ import 'package:brightpath_api/src/api/security_ops_api.dart';
 import 'package:brightpath_api/src/api/settings_api.dart';
 import 'package:brightpath_api/src/api/staff_api.dart';
 import 'package:brightpath_api/src/api/staff_leave_api.dart';
+import 'package:brightpath_api/src/api/staff_work_and_leave_api.dart';
 import 'package:brightpath_api/src/api/storage_api.dart';
 import 'package:brightpath_api/src/api/students_api.dart';
 import 'package:brightpath_api/src/api/subjects_api.dart';
@@ -696,6 +697,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   StaffLeaveApi getStaffLeaveApi() {
     return StaffLeaveApi(dio, serializers);
+  }
+
+  /// Get StaffWorkAndLeaveApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  StaffWorkAndLeaveApi getStaffWorkAndLeaveApi() {
+    return StaffWorkAndLeaveApi(dio, serializers);
   }
 
   /// Get StorageApi instance, base route and serializer can be overridden by a given but be careful,

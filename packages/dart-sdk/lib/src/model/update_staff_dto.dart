@@ -38,7 +38,7 @@ part 'update_staff_dto.g.dart';
 /// * [taxPin] - Tax PIN
 /// * [nssfNumber] - NSSF number
 /// * [nhifNumber] - NHIF number
-/// * [salary] - Monthly salary as an exact Decimal(15,2) string
+/// * [salary] - DEPRECATED (removed in the contract step): compensation is an effective-dated version, never an overwritten field. Legacy salary uses an exact Decimal(15,2) string. Change it with POST /staff/{id}/employment-terms (expected_version, compensation_ref).
 @BuiltValue()
 abstract class UpdateStaffDto
     implements Built<UpdateStaffDto, UpdateStaffDtoBuilder> {
@@ -148,7 +148,8 @@ abstract class UpdateStaffDto
   @BuiltValueField(wireName: r'nhif_number')
   String? get nhifNumber;
 
-  /// Monthly salary as an exact Decimal(15,2) string
+  /// DEPRECATED (removed in the contract step): compensation is an effective-dated version, never an overwritten field. Legacy salary uses an exact Decimal(15,2) string. Change it with POST /staff/{id}/employment-terms (expected_version, compensation_ref).
+  @Deprecated('salary has been deprecated')
   @BuiltValueField(wireName: r'salary')
   String? get salary;
 

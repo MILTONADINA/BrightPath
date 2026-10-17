@@ -39,7 +39,7 @@ import {
 describe('api/library', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false }, data: [] });
     mockPost.mockResolvedValue({ data: { id: 'bk1' } });
     mockPatch.mockResolvedValue({ data: { id: 'bk1' } });
     mockDelete.mockResolvedValue({ data: undefined });
@@ -49,21 +49,21 @@ describe('api/library', () => {
     it('calls GET /library/books', async () => {
       await fetchBooks();
       expect(mockGet).toHaveBeenCalledWith('/library/books', {
-        params: { search: undefined, category: undefined, available: undefined },
+        params: { page: 1, limit: 100, search: undefined, category: undefined, available: undefined },
       });
     });
 
     it('passes only the backend-supported search, category, and availability params', async () => {
       await fetchBooks({ search: 'math', category: 'textbook', available: true });
       expect(mockGet).toHaveBeenCalledWith('/library/books', {
-        params: { search: 'math', category: 'textbook', available: true },
+        params: { page: 1, limit: 100, search: 'math', category: 'textbook', available: true },
       });
     });
   });
 
   describe('fetchBookById', () => {
     it('calls GET /library/books/:id', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'bk1', title: 'Chemistry' } });
+      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false }, data: { id: 'bk1', title: 'Chemistry' } });
       const result = await fetchBookById('bk1');
       expect(mockGet).toHaveBeenCalledWith('/library/books/bk1');
       expect(result.title).toBe('Chemistry');
@@ -162,14 +162,14 @@ describe('api/library', () => {
     it('calls GET /library/borrowings', async () => {
       await fetchBorrowings();
       expect(mockGet).toHaveBeenCalledWith('/library/borrowings', {
-        params: { borrowerId: undefined, status: undefined },
+        params: { page: 1, limit: 100, borrowerId: undefined, status: undefined },
       });
     });
 
     it('passes status filter', async () => {
       await fetchBorrowings({ status: 'overdue' });
       expect(mockGet).toHaveBeenCalledWith('/library/borrowings', {
-        params: { borrowerId: undefined, status: 'overdue' },
+        params: { page: 1, limit: 100, borrowerId: undefined, status: 'overdue' },
       });
     });
   });
@@ -178,14 +178,14 @@ describe('api/library', () => {
     it('calls GET /library/borrowings with status=overdue', async () => {
       await fetchOverdueBooks();
       expect(mockGet).toHaveBeenCalledWith('/library/borrowings', {
-        params: { status: 'overdue' },
+        params: { page: 1, limit: 100, status: 'overdue' },
       });
     });
   });
 
   describe('getLibraryStats', () => {
     it('calls GET /library/stats', async () => {
-      mockGet.mockResolvedValue({ data: { totalBooks: 100 } });
+      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false }, data: { totalBooks: 100 } });
       await getLibraryStats();
       expect(mockGet).toHaveBeenCalledWith('/library/stats');
     });
@@ -194,7 +194,7 @@ describe('api/library', () => {
   describe('fetchLibraryStatistics', () => {
     // R21-05: backend route is GET /library/stats (no /library/statistics route).
     it('calls GET /library/stats (not /library/statistics)', async () => {
-      mockGet.mockResolvedValue({
+      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false },
         data: {
           totalBooks: 200,
           availableBooks: 150,
@@ -216,16 +216,16 @@ describe('api/library', () => {
   describe('fetchOverdueBooksList', () => {
     // R21-06: no GET /library/overdue route; map GET /library/borrowings?status=overdue.
     it('calls GET /library/borrowings with status=overdue (not /library/overdue)', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false }, data: [] });
       await fetchOverdueBooksList('2026-06-01');
       expect(mockGet).toHaveBeenCalledWith('/library/borrowings', {
-        params: { status: 'overdue' },
+        params: { page: 1, limit: 100, status: 'overdue' },
       });
       expect(mockGet).not.toHaveBeenCalledWith('/library/overdue');
     });
 
     it('maps borrowing rows to the overdue display shape with computed days_overdue', async () => {
-      mockGet.mockResolvedValue({
+      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false },
         data: [
           {
             id: 'br1',
@@ -254,7 +254,7 @@ describe('api/library', () => {
     });
 
     it('R121-35 / INV-TIME-001: uses the supplied tenant day rather than Date.now()', async () => {
-      mockGet.mockResolvedValue({
+      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false },
         data: [
           {
             id: 'br-zone',
@@ -273,14 +273,14 @@ describe('api/library', () => {
   describe('fetchLibraryTransactions', () => {
     // R21-04: no GET /library/transactions route; map GET /library/borrowings.
     it('calls GET /library/borrowings (not /library/transactions)', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false }, data: [] });
       await fetchLibraryTransactions('2026-06-01');
-      expect(mockGet).toHaveBeenCalledWith('/library/borrowings');
+      expect(mockGet).toHaveBeenCalledWith('/library/borrowings', { params: { page: 1, limit: 100 } });
       expect(mockGet).not.toHaveBeenCalledWith('/library/transactions');
     });
 
     it('maps borrowing rows to the transaction display shape', async () => {
-      mockGet.mockResolvedValue({
+      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false },
         data: [
           {
             id: 't1',
@@ -313,7 +313,7 @@ describe('api/library', () => {
     });
 
     it('does not derive overdue from the browser instant on the due day', async () => {
-      mockGet.mockResolvedValue({
+      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false },
         data: [
           {
             id: 'today-1',
@@ -345,7 +345,7 @@ describe('api/library', () => {
     });
 
     it('does not invent unsupported rating or version claims', async () => {
-      mockGet.mockResolvedValue({
+      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false },
         data: [
           {
             id: 'r1',
@@ -395,12 +395,12 @@ describe('api/library', () => {
   describe('fetchLibraryBooksList', () => {
     it('calls GET /library/books without params when no search', async () => {
       await fetchLibraryBooksList();
-      expect(mockGet).toHaveBeenCalledWith('/library/books', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/library/books', { params: { search: undefined, page: 1, limit: 100 } });
     });
 
     it('passes search param when provided', async () => {
       await fetchLibraryBooksList('biology');
-      expect(mockGet).toHaveBeenCalledWith('/library/books', { params: { search: 'biology' } });
+      expect(mockGet).toHaveBeenCalledWith('/library/books', { params: { page: 1, limit: 100, search: 'biology' } });
     });
   });
 });

@@ -1,3 +1,4 @@
+import { fetchLibraryRows } from '@/lib/api/library/pagination';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
@@ -54,14 +55,7 @@ export function useLibraryBooks(filters?: {
   return useQuery({
     queryKey: ["library-books", filters],
     queryFn: async () => {
-      const params = new URLSearchParams();
-      if (filters?.category) params.append("category", filters.category);
-      if (filters?.available !== undefined) params.append("available", String(filters.available));
-      if (filters?.search) params.append("search", filters.search);
-      
-      const { data } = await backendApi.get(`/library/books?${params}`);
-      // Endpoint returns a raw array; tolerate a paginated {data,meta} shape too.
-      return (Array.isArray(data) ? data : (data?.data ?? [])) as LibraryBook[];
+      return fetchLibraryRows<LibraryBook>('/library/books', filters, backendApi);
     },
   });
 }
@@ -187,14 +181,7 @@ export function useLibraryBorrowings(filters?: {
   return useQuery({
     queryKey: ["library-borrowings", filters],
     queryFn: async () => {
-      const params = new URLSearchParams();
-      if (filters?.borrowerId) params.append("borrowerId", filters.borrowerId);
-      if (filters?.bookId) params.append("bookId", filters.bookId);
-      if (filters?.status) params.append("status", filters.status);
-      
-      const { data } = await backendApi.get(`/library/borrowings?${params}`);
-      // Endpoint returns a raw array; tolerate a paginated {data,meta} shape too.
-      return (Array.isArray(data) ? data : (data?.data ?? [])) as LibraryBorrowing[];
+      return fetchLibraryRows<LibraryBorrowing>('/library/borrowings', filters, backendApi);
     },
   });
 }

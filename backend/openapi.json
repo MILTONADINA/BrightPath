@@ -27434,11 +27434,97 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "List of books"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "data",
+                        "meta"
+                      ],
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "maxItems": 100,
+                          "items": {
+                            "$ref": "#/components/schemas/LibraryBookResponseDto"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "hasMore"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "limit": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            },
+                            "hasMore": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28035,6 +28121,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -28043,6 +28130,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -28070,11 +28158,97 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "data",
+                        "meta"
+                      ],
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "maxItems": 100,
+                          "items": {
+                            "$ref": "#/components/schemas/LibraryBorrowingResponseDto"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "hasMore"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "limit": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            },
+                            "hasMore": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28354,11 +28528,97 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Borrowing records for the student"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "data",
+                        "meta"
+                      ],
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "maxItems": 100,
+                          "items": {
+                            "$ref": "#/components/schemas/LibraryBorrowingResponseDto"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "hasMore"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "limit": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            },
+                            "hasMore": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28601,6 +28861,28 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -28622,10 +28904,7 @@
                       ]
                     },
                     "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/LibraryFineResponseDto"
-                      }
+                      "$ref": "#/components/schemas/LibraryFinePageResponseDto"
                     },
                     "message": {
                       "type": "string"
@@ -77434,6 +77713,125 @@
           "category"
         ]
       },
+      "LibraryBookResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string",
+            "nullable": true
+          },
+          "isbn": {
+            "type": "string",
+            "nullable": true
+          },
+          "publisher": {
+            "type": "string",
+            "nullable": true
+          },
+          "publication_year": {
+            "type": "number",
+            "nullable": true
+          },
+          "edition": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string"
+          },
+          "total_copies": {
+            "type": "number"
+          },
+          "available_copies": {
+            "type": "number"
+          },
+          "shelf_location": {
+            "type": "string",
+            "nullable": true
+          },
+          "condition": {
+            "type": "string",
+            "nullable": true
+          },
+          "purchase_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "purchase_price": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d+\\.\\d{2}$",
+            "description": "Exact decimal purchase price; never a JSON number"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "cover_image_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "title",
+          "author",
+          "isbn",
+          "publisher",
+          "publication_year",
+          "edition",
+          "category",
+          "subject",
+          "language",
+          "total_copies",
+          "available_copies",
+          "shelf_location",
+          "condition",
+          "purchase_date",
+          "purchase_price",
+          "is_active",
+          "cover_image_url",
+          "notes",
+          "created_at",
+          "updated_at"
+        ]
+      },
       "UpdateBookDto": {
         "type": "object",
         "properties": {
@@ -77935,125 +78333,6 @@
           "dueDate"
         ]
       },
-      "LibraryBookResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string"
-          },
-          "author": {
-            "type": "string",
-            "nullable": true
-          },
-          "isbn": {
-            "type": "string",
-            "nullable": true
-          },
-          "publisher": {
-            "type": "string",
-            "nullable": true
-          },
-          "publication_year": {
-            "type": "number",
-            "nullable": true
-          },
-          "edition": {
-            "type": "string",
-            "nullable": true
-          },
-          "category": {
-            "type": "string"
-          },
-          "subject": {
-            "type": "string",
-            "nullable": true
-          },
-          "language": {
-            "type": "string"
-          },
-          "total_copies": {
-            "type": "number"
-          },
-          "available_copies": {
-            "type": "number"
-          },
-          "shelf_location": {
-            "type": "string",
-            "nullable": true
-          },
-          "condition": {
-            "type": "string",
-            "nullable": true
-          },
-          "purchase_date": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "purchase_price": {
-            "type": "string",
-            "nullable": true,
-            "pattern": "^\\d+\\.\\d{2}$",
-            "description": "Exact decimal purchase price; never a JSON number"
-          },
-          "is_active": {
-            "type": "boolean"
-          },
-          "cover_image_url": {
-            "type": "string",
-            "nullable": true
-          },
-          "notes": {
-            "type": "string",
-            "nullable": true
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "tenant_id",
-          "organization_id",
-          "title",
-          "author",
-          "isbn",
-          "publisher",
-          "publication_year",
-          "edition",
-          "category",
-          "subject",
-          "language",
-          "total_copies",
-          "available_copies",
-          "shelf_location",
-          "condition",
-          "purchase_date",
-          "purchase_price",
-          "is_active",
-          "cover_image_url",
-          "notes",
-          "created_at",
-          "updated_at"
-        ]
-      },
       "LibraryReturnResponseDto": {
         "type": "object",
         "properties": {
@@ -78150,6 +78429,105 @@
           "created_at",
           "updated_at",
           "fineAmount"
+        ]
+      },
+      "LibraryBorrowingResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "book_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrower_type": {
+            "type": "string",
+            "enum": [
+              "student",
+              "staff"
+            ]
+          },
+          "borrower_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrowed_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "returned_date": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "condition_at_return": {
+            "type": "string",
+            "nullable": true
+          },
+          "fine_amount": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d+\\.\\d{2}$",
+            "description": "Exact decimal assessed fine; never a JSON number"
+          },
+          "fine_paid": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "issued_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "returned_to": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "library_books": {
+            "$ref": "#/components/schemas/LibraryBookResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "book_id",
+          "borrower_type",
+          "borrower_id",
+          "borrowed_date",
+          "due_date",
+          "returned_date",
+          "status",
+          "condition_at_return",
+          "fine_amount",
+          "fine_paid",
+          "notes",
+          "issued_by",
+          "returned_to",
+          "created_at",
+          "updated_at"
         ]
       },
       "CommitLibraryLoanDto": {
@@ -78684,105 +79062,6 @@
           "meta"
         ]
       },
-      "LibraryBorrowingResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "book_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "borrower_type": {
-            "type": "string",
-            "enum": [
-              "student",
-              "staff"
-            ]
-          },
-          "borrower_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "borrowed_date": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "due_date": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "returned_date": {
-            "type": "string",
-            "nullable": true
-          },
-          "status": {
-            "type": "string"
-          },
-          "condition_at_return": {
-            "type": "string",
-            "nullable": true
-          },
-          "fine_amount": {
-            "type": "string",
-            "nullable": true,
-            "pattern": "^\\d+\\.\\d{2}$",
-            "description": "Exact decimal assessed fine; never a JSON number"
-          },
-          "fine_paid": {
-            "type": "boolean"
-          },
-          "notes": {
-            "type": "string",
-            "nullable": true
-          },
-          "issued_by": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "returned_to": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "library_books": {
-            "$ref": "#/components/schemas/LibraryBookResponseDto"
-          }
-        },
-        "required": [
-          "id",
-          "tenant_id",
-          "book_id",
-          "borrower_type",
-          "borrower_id",
-          "borrowed_date",
-          "due_date",
-          "returned_date",
-          "status",
-          "condition_at_return",
-          "fine_amount",
-          "fine_paid",
-          "notes",
-          "issued_by",
-          "returned_to",
-          "created_at",
-          "updated_at"
-        ]
-      },
       "LibraryFineResponseDto": {
         "type": "object",
         "properties": {
@@ -78863,6 +79142,47 @@
           "notes",
           "created_at",
           "updated_at"
+        ]
+      },
+      "LibraryPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "hasMore"
+        ]
+      },
+      "LibraryFinePageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryFineResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/LibraryPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "AssessLibraryFineDto": {

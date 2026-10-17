@@ -2,11 +2,9 @@ import { Test } from '@nestjs/testing';
 import { LibraryBooksService } from './library-books.service';
 import { LibraryBorrowingsService } from './library-borrowings.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { readAllLibraryBooks } from './library-complete-reads.helper';
 import { DomainException } from '../common/errors/domain.exception';
-import {
-  LIBRARY_BOOK_READ_BUDGET,
-  LIBRARY_BORROWING_READ_BUDGET,
-} from './library-complete-reads.helper';
+import { LIBRARY_BOOK_READ_BUDGET } from './library-complete-reads.helper';
 
 /**
  * INV-TRUTH-004 — the portal Library tab derives tenant-wide figures from
@@ -28,7 +26,7 @@ function pagedFindMany<T extends { id: string }>(rows: T[]) {
     }): Promise<T[]> => {
       const from = args.cursor
         ? rows.findIndex((r) => r.id === args.cursor!.id) + (args.skip ?? 0)
-        : 0;
+        : (args.skip ?? 0);
       return Promise.resolve(rows.slice(from, from + args.take));
     },
   );
@@ -45,6 +43,7 @@ describe('LibraryBooksService.findAllBooks — completeness', () => {
   }));
 
   let service: LibraryBooksService;
+  let prisma: PrismaService;
   let findMany: ReturnType<typeof pagedFindMany>;
 
   beforeEach(async () => {
@@ -68,10 +67,19 @@ describe('LibraryBooksService.findAllBooks — completeness', () => {
       ],
     }).compile();
     service = module.get(LibraryBooksService);
+    prisma = module.get(PrismaService);
   });
 
   it('REGRESSION: sums computed off this array cover the WHOLE catalogue', async () => {
-    const rows = await service.findAllBooks('tenant-1', 'actor-1');
+    const rows = [];
+    for (let page = 1; ; page++) {
+      const result = await service.findAllBooks('tenant-1', 'actor-1', {
+        page,
+        limit: 100,
+      });
+      rows.push(...result.data);
+      if (!result.meta.hasMore) break;
+    }
 
     expect(rows).toHaveLength(CATALOGUE);
     // The three tiles the tab renders, computed exactly as it computes them.
@@ -82,21 +90,26 @@ describe('LibraryBooksService.findAllBooks — completeness', () => {
     expect(totalBooks - available).toBe(CATALOGUE * 2);
   });
 
-  it('follows the cursor with a unique tail instead of an offset', async () => {
-    await service.findAllBooks('tenant-1', 'actor-1');
+  it('orders equal titles by a unique tail and advances the page', async () => {
+    await service.findAllBooks('tenant-1', 'actor-1', { page: 1, limit: 100 });
+    await service.findAllBooks('tenant-1', 'actor-1', { page: 2, limit: 100 });
     const first = findMany.mock.calls[0][0];
     expect(first.cursor).toBeUndefined();
     expect(first.orderBy).toEqual([{ title: 'asc' }, { id: 'asc' }]);
     expect(findMany.mock.calls[1][0]).toMatchObject({
-      cursor: { id: books[LIBRARY_BOOK_READ_BUDGET.pageSize - 1].id },
-      skip: 1,
+      skip: 100,
+      take: 101,
     });
   });
 
   it('keeps the retirement + caller filters on every page of the walk', async () => {
-    await service.findAllBooks('tenant-1', 'actor-1', {
-      category: 'fiction',
-    });
+    for (let page = 1; page <= 3; page++) {
+      await service.findAllBooks('tenant-1', 'actor-1', {
+        category: 'fiction',
+        page,
+        limit: 100,
+      });
+    }
     expect(findMany).toHaveBeenCalledTimes(3);
     for (const [args] of findMany.mock.calls) {
       expect(args.where).toMatchObject({
@@ -120,7 +133,7 @@ describe('LibraryBooksService.findAllBooks — completeness', () => {
     );
     findMany.mockImplementation(pagedFindMany(huge));
     await expect(
-      service.findAllBooks('tenant-1', 'actor-1'),
+      readAllLibraryBooks(prisma, { tenant_id: 'tenant-1', is_active: true }),
     ).rejects.toBeInstanceOf(DomainException);
   });
 });
@@ -171,7 +184,15 @@ describe('LibraryBorrowingsService.findBorrowings — completeness', () => {
   });
 
   it('REGRESSION: the overdue count sees the OLDEST loans, not the newest page', async () => {
-    const rows = await service.findBorrowings('tenant-1', 'actor-1');
+    const rows = [];
+    for (let page = 1; ; page++) {
+      const result = await service.findBorrowings('tenant-1', 'actor-1', {
+        page,
+        limit: 100,
+      });
+      rows.push(...result.data);
+      if (!result.meta.hasMore) break;
+    }
 
     expect(rows).toHaveLength(LIFETIME);
     const overdue = rows.filter((_, i) => isOverdue(i)).length;
@@ -180,17 +201,24 @@ describe('LibraryBorrowingsService.findBorrowings — completeness', () => {
     expect(rows.slice(0, 100).filter((_, i) => isOverdue(i))).toHaveLength(0);
   });
 
-  it('walks by cursor and keeps the tenant scope on every page', async () => {
-    await service.findBorrowings('tenant-1', 'actor-1');
+  it('walks numbered pages and keeps the tenant scope on every page', async () => {
+    await service.findBorrowings('tenant-1', 'actor-1', {
+      page: 1,
+      limit: 100,
+    });
+    await service.findBorrowings('tenant-1', 'actor-1', {
+      page: 2,
+      limit: 100,
+    });
     expect(findMany.mock.calls.length).toBeGreaterThan(1);
     for (const [args] of findMany.mock.calls) {
       expect(args.where).toMatchObject({ tenant_id: 'tenant-1' });
       expect(args.include).toEqual({ library_books: true });
-      expect(args.take).toBe(LIBRARY_BORROWING_READ_BUDGET.pageSize);
+      expect(args.take).toBe(101);
     }
     expect(findMany.mock.calls[1][0]).toMatchObject({
-      cursor: { id: loans[LIBRARY_BORROWING_READ_BUDGET.pageSize - 1].id },
-      skip: 1,
+      skip: 100,
+      take: 101,
     });
   });
 });

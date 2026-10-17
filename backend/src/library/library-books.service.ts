@@ -14,7 +14,8 @@ import {
   updateLibraryBookWithStock,
 } from './library.helpers';
 import { deleteUnusedLibraryBook } from './library-book-delete.helper';
-import { readAllLibraryBooks } from './library-complete-reads.helper';
+import { libraryPageArgs, toLibraryPage } from './library-page.helper';
+import type { LibraryPageQueryDto } from './dto/library-list-query.dto';
 import {
   libraryBookOrganizationWhere,
   resolveLibraryActorScope,
@@ -78,15 +79,13 @@ export class LibraryBooksService {
   async findAllBooks(
     tenantId: string,
     actorUserId: string,
-    filters?: { category?: string; available?: boolean; search?: string },
+    filters: LibraryPageQueryDto & {
+      category?: string;
+      available?: boolean;
+      search?: string;
+    } = {},
   ) {
-    // Retired titles are hidden from the catalogue. `is_active` is the
-    // withdrawal mechanism the delete guard points operators at (a circulated
-    // book cannot be hard-deleted without destroying its paid/waived fine and
-    // loan history) — but nothing used to READ the column, so "retiring" a lost
-    // or damaged title changed nothing: it stayed listed, counted and
-    // borrowable. The index idx_library_books_category is already
-    // [tenant_id, category, is_active].
+    // Retired titles remain in history, but not in the catalogue.
     const scope = await resolveLibraryActorScope(
       this.prisma,
       tenantId,
@@ -111,9 +110,12 @@ export class LibraryBooksService {
       ];
     }
 
-    // INV-TRUTH-004: the portal reduces this array into tenant-wide stock
-    // totals, so a `take` would report page one's sums as the library's.
-    return readAllLibraryBooks(this.prisma, where);
+    const rows = await this.prisma.library_books.findMany({
+      where,
+      orderBy: [{ title: 'asc' }, { id: 'asc' }],
+      ...libraryPageArgs(filters),
+    });
+    return toLibraryPage(rows, filters);
   }
 
   async findBookById(id: string, tenantId: string, actorUserId: string) {

@@ -1,3 +1,5 @@
+import { LibraryBorrowingPageResponse } from './library-page.swagger';
+import { ListLegacyLibraryBorrowingsQueryDto } from './dto/library-list-query.dto';
 import {
   Controller,
   Get,
@@ -47,8 +49,6 @@ import { LibraryRoute, LibraryReturnResponse } from './library-money.swagger';
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryCirculationController {
   constructor(private readonly libraryService: LibraryService) {}
-
-  // Legacy borrowings (dual-read period): a late return creates no fine.
   @Post('borrow')
   @LegacyCirculationRoute()
   @ApiOperation({ summary: 'Issue a book to a borrower' })
@@ -77,8 +77,7 @@ export class LibraryCirculationController {
   @Get('borrowings')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER)
   @ApiOperation({ summary: 'List borrowing records with optional filters' })
-  @ApiQuery({ name: 'borrowerId', required: false })
-  @ApiQuery({ name: 'bookId', required: false })
+  @LibraryBorrowingPageResponse()
   @ApiQuery({
     name: 'borrowerType',
     required: false,
@@ -103,11 +102,12 @@ export class LibraryCirculationController {
       new ParseEnumPipe(LibraryBorrowingStatus, { optional: true }),
     )
     status?: 'borrowed' | 'returned' | 'overdue',
+    @Query() query: ListLegacyLibraryBorrowingsQueryDto = {},
   ) {
     return this.libraryService.findBorrowings(
       req.user?.tenant_id ?? '',
       req.user?.sub ?? '',
-      { borrowerId, bookId, borrowerType, status },
+      { ...query, borrowerId, bookId, borrowerType, status },
     );
   }
   @Post('loans')

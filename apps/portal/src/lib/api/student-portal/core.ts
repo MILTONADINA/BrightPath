@@ -1,3 +1,4 @@
+import { fetchLibraryRows } from '../library/pagination';
 /**
  * Student Portal Service - Core & Academic
  *
@@ -249,7 +250,7 @@ export const studentPortalService = {
     type RawRow = Omit<LibraryTransaction, 'issue_date' | 'return_date' | 'student_id' | 'fine_amount'> & {
       borrowed_date: string; returned_date?: string | null; borrower_id: string; fine_amount?: string | null;
     };
-    const { data } = await backendApi.get<RawRow[]>(`/library/borrowings/student/${studentId}`);
+    const data = await fetchLibraryRows<RawRow>(`/library/borrowings/student/${studentId}`);
     return (data ?? []).map(({ borrowed_date, returned_date, borrower_id, fine_amount, ...row }) => ({
       ...row,
       issue_date: borrowed_date,

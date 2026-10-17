@@ -548,9 +548,39 @@ describe('LibraryCirculationService', () => {
           student_id: OWN_STUDENT,
         },
         include: { library_borrowings: { include: { library_books: true } } },
-        orderBy: { created_at: 'desc' },
-        take: 100,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        skip: 0,
+        take: 26,
       });
+    });
+
+    it('REGRESSION: 250 fines are all reachable and totals are not cut at 100', async () => {
+      roles(['admin', SCHOOL_A]);
+      const all = Array.from({ length: 250 }, (_, i) => ({
+        id: `fine-${String(i).padStart(3, '0')}`,
+        amount: '2.00',
+      }));
+      prisma.library_fines.findMany.mockImplementation(
+        ({ skip, take }: { skip: number; take: number }) =>
+          Promise.resolve(all.slice(skip, skip + take)),
+      );
+
+      const seen: Array<{ id: string; amount: string }> = [];
+      for (let page = 1; ; page++) {
+        const result = await service.findFines(TENANT, CALLER, {
+          page,
+          limit: 100,
+        });
+        expect(result.data.length).toBeLessThanOrEqual(100);
+        seen.push(...result.data);
+        if (!result.meta.hasMore) break;
+      }
+
+      expect(seen).toHaveLength(250);
+      expect(new Set(seen.map((f) => f.id)).size).toBe(250);
+      for (const [args] of prisma.library_fines.findMany.mock.calls) {
+        expect(args.where).toMatchObject({ tenant_id: TENANT });
+      }
     });
 
     it('lists fines without optional filters', async () => {

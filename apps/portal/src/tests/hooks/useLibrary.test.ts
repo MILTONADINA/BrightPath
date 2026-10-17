@@ -11,7 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // undefined → onSuccess crash on `data.fineAmount > 0`).
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: [] }),
+    get: vi.fn().mockResolvedValue({ data: [], meta: { page: 1, limit: 100, hasMore: false } }),
     post: vi.fn().mockResolvedValue({ data: { id: 'book1' } }),
     patch: vi.fn().mockResolvedValue({ data: { id: 'book1' } }),
     delete: vi.fn().mockResolvedValue({}),

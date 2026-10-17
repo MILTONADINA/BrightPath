@@ -1,3 +1,5 @@
+import { LibraryPageResponse } from './library-page.swagger';
+import { ListLegacyLibraryBooksQueryDto } from './dto/library-list-query.dto';
 import {
   Controller,
   Get,
@@ -38,7 +40,6 @@ import { LIB_CAP } from './library-organization-scope.helper';
 import { libraryActor } from './library.helper';
 import { LibraryRoute, LibraryStatsResponse } from './library-money.swagger';
 
-/** The verified principal as (tenantId, actorUserId); never read from a body. */
 const who = (req: Request) =>
   [req.user?.tenant_id ?? '', req.user?.sub ?? ''] as const;
 
@@ -67,15 +68,17 @@ export class LibraryController {
   @ApiQuery({ name: 'category', required: false })
   @ApiQuery({ name: 'available', required: false, enum: ['true', 'false'] })
   @ApiQuery({ name: 'search', required: false })
-  @ApiResponse({ status: 200, description: 'List of books' })
+  @LibraryPageResponse(R.LibraryBookResponseDto)
   findAllBooks(
     @Req() req: Request,
     @Query('category') category?: string,
     @Query('available') available?: string,
     @Query('search') search?: string,
+    @Query() query: ListLegacyLibraryBooksQueryDto = {},
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.libraryService.findAllBooks(tenantId, req.user?.sub ?? '', {
+      ...query,
       category,
       available:
         available === 'true' ? true : available === 'false' ? false : undefined,
@@ -114,7 +117,6 @@ export class LibraryController {
     return this.libraryService.getLibraryStats(...who(req));
   }
 
-  // BPA-LIBRARY catalogue: titles and copies.
   @Post('titles')
   @LibraryRoute(LIB_CAP.title, 'Create a title', R.LibraryTitleResponseDto)
   createTitle(@Body() dto: CreateLibraryTitleDto, @Req() req: Request) {

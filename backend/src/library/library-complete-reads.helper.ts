@@ -6,19 +6,9 @@ import {
 } from '../common/complete-read.helper';
 
 /**
- * INV-TRUTH-004 — the library list reads that feed DERIVED figures.
- *
- * Both endpoints return a bare array, and the portal Library tab reduces those
- * arrays into tenant-wide totals: `total_copies`/`available_copies` sums and
- * their difference ("Issued") from the catalogue, an overdue COUNT from the
- * circulation list. With `take: 100` the catalogue sums covered only the
- * alphabetically-first 100 titles, and — worse — the circulation cap was
- * applied BEFORE the overdue predicate under `borrowed_date desc`, so the rows
- * dropped were exactly the OLDEST loans, the population most likely to be
- * overdue. A 60-book overdue backlog rendered as "0".
- *
- * The response shape cannot carry `meta.hasMore`, so these reads are complete
- * (INV-TRUTH-006 ceiling included) rather than capped.
+ * Internal complete-read budgets retained for explicitly bounded materialization.
+ * Public catalogue and borrowing routes use library-page.helper.ts; portal views
+ * walk those pages and apply the same collection ceilings before deriving totals.
  */
 export const LIBRARY_BOOK_READ_BUDGET: CompleteReadBudget = {
   pageSize: 1_000,

@@ -1,9 +1,11 @@
+import { fetchLibraryRows } from './pagination';
 /**
  * Library API - Books, Borrowing, Reservations & Fines
  */
 
 import { backendApi } from '../backendApi';
 import type { LibraryStats } from './resources';
+import type { LibraryFine } from '@/types/database';
 import { decodeLibraryReturnMoney } from './return-money';
 
 export interface LibraryBook {
@@ -47,7 +49,7 @@ export async function updateBook(id: string, updates: Partial<LibraryBook>): Pro
 }
 
 export async function fetchBooks(params?: { search?: string; category?: string; available?: boolean }): Promise<LibraryBook[]> {
-    const { data } = await backendApi.get('/library/books', { params: { search: params?.search, category: params?.category, available: params?.available } }); return data;
+    return fetchLibraryRows<LibraryBook>('/library/books', { search: params?.search, category: params?.category, available: params?.available });
 }
 
 export const searchBooks = fetchBooks;
@@ -89,13 +91,13 @@ export async function renewBorrowing(_borrowingId: string, _days = 14): Promise<
 
 export async function fetchBorrowings(params?: { studentId?: string; borrowerId?: string; borrowerType?: 'student' | 'staff'; status?: LibraryBorrowing['status'] }): Promise<LibraryBorrowing[]> {
     const borrowerId = params?.borrowerId || params?.studentId;
-    const { data } = await backendApi.get('/library/borrowings', { params: { borrowerId, borrowerType: params?.borrowerType, status: params?.status } }); return data;
+    return fetchLibraryRows<LibraryBorrowing>('/library/borrowings', { borrowerId, borrowerType: params?.borrowerType, status: params?.status });
 }
 
 export const getBorrowingHistory = fetchBorrowings;
 
 export async function fetchOverdueBooks(): Promise<LibraryBorrowing[]> {
-    const { data } = await backendApi.get('/library/borrowings', { params: { status: 'overdue' } }); return data;
+    return fetchLibraryRows<LibraryBorrowing>('/library/borrowings', { status: 'overdue' });
 }
 
 export const getOverdueBooks = fetchOverdueBooks;
@@ -123,7 +125,7 @@ export async function fetchReservations(studentId?: string) {
 // ============================================================================
 
 export async function fetchFines(params?: { studentId?: string; status?: 'pending' | 'paid' | 'waived' }) {
-    const { data } = await backendApi.get('/library/fines', { params }); return data;
+    return fetchLibraryRows<LibraryFine>('/library/fines', { studentId: params?.studentId, status: params?.status });
 }
 
 export async function payFine(fineId: string) { const { data } = await backendApi.post(`/library/fines/${fineId}/pay`); return data; }

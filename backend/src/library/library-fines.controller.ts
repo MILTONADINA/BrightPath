@@ -1,3 +1,4 @@
+import { ListLegacyLibraryFinesQueryDto } from './dto/library-list-query.dto';
 import {
   Controller,
   Get,
@@ -59,11 +60,12 @@ export class LibraryFinesController {
     @Query('studentId') studentId?: string,
     @Query('status', new ParseEnumPipe(LibraryFineStatus, { optional: true }))
     status?: 'pending' | 'paid' | 'waived',
+    @Query() query: ListLegacyLibraryFinesQueryDto = {},
   ) {
     return this.libraryService.findFines(
       req.user?.tenant_id ?? '',
       req.user?.sub ?? '',
-      { studentId, status },
+      { ...query, studentId, status },
     );
   }
 

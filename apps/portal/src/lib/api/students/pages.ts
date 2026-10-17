@@ -1,3 +1,5 @@
+import type { LibraryBook, LibraryBorrowing } from '../library/books';
+import { fetchLibraryRows } from '../library/pagination';
 import { backendApi } from '../backendApi';
 import { fetchCompleteAssignments } from '../assignments/pages';
 import { fetchAllStudentGradeRows } from '../grades/student-grade-pages';
@@ -204,10 +206,7 @@ export async function fetchAssignmentDetail(assignmentId: string) {
  * Fetch library books for student
  */
 export async function fetchLibraryBooksForStudent(_tenantId?: string, search?: string) {
-  const { data } = await backendApi.get('/library/books', {
-    params: { available: true, search },
-  });
-  return data;
+  return fetchLibraryRows<LibraryBook>('/library/books', { available: true, search });
 }
 
 /**
@@ -216,10 +215,7 @@ export async function fetchLibraryBooksForStudent(_tenantId?: string, search?: s
 export async function fetchStudentBookLoansDetailed(studentId: string) {
   // Realigned to the canonical borrowings list endpoint (GET /library/borrowings)
   // filtered by borrowerId; response includes joined library_books details.
-  const { data } = await backendApi.get('/library/borrowings', {
-    params: { borrowerId: studentId },
-  });
-  return data;
+  return fetchLibraryRows<LibraryBorrowing>('/library/borrowings', { borrowerId: studentId });
 }
 
 /**

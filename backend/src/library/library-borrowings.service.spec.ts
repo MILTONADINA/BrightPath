@@ -851,7 +851,7 @@ describe('LibraryBorrowingsService', () => {
 
       const result = await service.findBorrowings('tenant-1', 'librarian-1');
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
     });
 
     it('should filter by borrowerId', async () => {

@@ -23,6 +23,7 @@ import {
 } from './lab/dto/lab-maintenance-response.dto';
 import { LibraryCirculationController } from './library/library-circulation.controller';
 import { LibraryFinesController } from './library/library-fines.controller';
+import { LibraryFinePageResponseDto } from './library/dto/library-fine-page-response.dto';
 import { LibraryController } from './library/library.controller';
 import {
   LibraryBookResponseDto,
@@ -124,7 +125,7 @@ describe('exact-money Swagger response contracts', () => {
       '201',
       LibraryReturnResponseDto,
     ],
-    [LibraryFinesController, 'findFines', '200', LibraryFineResponseDto],
+    [LibraryFinesController, 'findFines', '200', LibraryFinePageResponseDto],
     [
       LibraryFinesController,
       'assessFine',

@@ -2,6 +2,8 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { Prisma } from '@prisma/client';
+import { libraryPageArgs, toLibraryPage } from './library-page.helper';
+import type { LibraryPageQueryDto } from './dto/library-list-query.dto';
 import {
   decodeCreatedAtCursor,
   createdAtCursorArgs,
@@ -145,7 +147,10 @@ export class LibraryCirculationService {
   async findFines(
     tenantId: string,
     actorUserId: string,
-    filters?: { studentId?: string; status?: 'pending' | 'paid' | 'waived' },
+    filters: LibraryPageQueryDto & {
+      studentId?: string;
+      status?: 'pending' | 'paid' | 'waived';
+    } = {},
   ) {
     const scope = await resolveLibraryActorScope(
       this.prisma,
@@ -159,11 +164,12 @@ export class LibraryCirculationService {
     };
     if (filters?.status) where.status = filters.status;
     if (filters?.studentId) where.student_id = filters.studentId;
-    return this.prisma.library_fines.findMany({
+    const rows = await this.prisma.library_fines.findMany({
       where,
       include: { library_borrowings: { include: { library_books: true } } },
-      orderBy: { created_at: 'desc' },
-      take: 100,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      ...libraryPageArgs(filters),
     });
+    return toLibraryPage(rows, filters);
   }
 }

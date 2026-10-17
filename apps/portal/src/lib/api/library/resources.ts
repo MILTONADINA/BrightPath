@@ -1,3 +1,4 @@
+import { fetchLibraryRows } from './pagination';
 /**
  * Library API - Shared Resources, Transactions, Statistics & Management
  *
@@ -73,7 +74,7 @@ function toBook(b: RawBorrowing): LibraryTransactionWithDetails['library_books']
 export async function fetchLibraryTransactions(
   today: string
 ): Promise<LibraryTransactionWithDetails[]> {
-  const { data } = await backendApi.get<RawBorrowing[]>('/library/borrowings');
+  const data = await fetchLibraryRows<RawBorrowing>('/library/borrowings');
   return (data || []).map((b) => ({
     id: b.id,
     transaction_type: b.borrower_type ?? 'borrow',
@@ -137,9 +138,7 @@ export interface OverdueBookEntry {
 // No GET /library/overdue route exists; 'overdue' is a status filter on
 // GET /library/borrowings. Map those rows into the overdue display shape.
 export async function fetchOverdueBooksList(today: string): Promise<OverdueBookEntry[]> {
-  const { data } = await backendApi.get<RawBorrowing[]>('/library/borrowings', {
-    params: { status: 'overdue' },
-  });
+  const data = await fetchLibraryRows<RawBorrowing>('/library/borrowings', { status: 'overdue' });
   return (data || []).map((b) => {
     // R121-35 / INV-TIME-001: this mapper has no tenant context, so its
     // caller supplies the tenant day; browser milliseconds are forbidden.
@@ -180,10 +179,7 @@ export interface LibraryBookListItem {
 }
 
 export async function fetchLibraryBooksList(search?: string): Promise<LibraryBookListItem[]> {
-  const { data } = await backendApi.get<LibraryBookListItem[]>('/library/books', {
-    params: search ? { search } : undefined,
-  });
-  return data;
+  return fetchLibraryRows<LibraryBookListItem>('/library/books', { search });
 }
 
 export async function addLibraryBook(book: {

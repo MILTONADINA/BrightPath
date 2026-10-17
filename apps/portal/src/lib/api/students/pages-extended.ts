@@ -1,3 +1,5 @@
+import type { LibraryBorrowing } from '../library/books';
+import { fetchLibraryRows } from '../library/pagination';
 /**
  * Students API — Extended Pages (Library, Materials, Activity Log, Parents, Transcript)
  */
@@ -26,10 +28,7 @@ export async function fetchStudentIdByUserIdForLibrary(
 export async function fetchBorrowedBooksWithDetails(studentId: string, _tenantId?: string) {
   // Realigned to the canonical borrowings list endpoint (GET /library/borrowings)
   // filtered by borrowerId; response already joins library_books for detail.
-  const { data } = await backendApi.get('/library/borrowings', {
-    params: { borrowerId: studentId },
-  });
-  return data;
+  return fetchLibraryRows<LibraryBorrowing>('/library/borrowings', { borrowerId: studentId });
 }
 
 // ============================================================================

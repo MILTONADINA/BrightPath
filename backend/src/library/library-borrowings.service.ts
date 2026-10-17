@@ -11,7 +11,8 @@ import {
   resolveTenantLocalDate,
   startOfTenantLocalDay,
 } from '../common/tenant-timezone.util';
-import { readAllLibraryBorrowings } from './library-complete-reads.helper';
+import { readLibraryBorrowingPage } from './library-page.helper';
+import type { LibraryPageQueryDto } from './dto/library-list-query.dto';
 import {
   assertBorrowerInBookOrganization,
   libraryBookOrganizationWhere,
@@ -19,7 +20,6 @@ import {
   resolveLibraryActorScope,
 } from './library-organization-scope.helper';
 import { returnLibraryBook } from './library-return.helper';
-import { attachLibraryBorrowerIdentities } from './library-borrower-identity.helper';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import { authorizeStudentTarget } from '../common/student-target-access.helper';
 
@@ -42,9 +42,7 @@ export class LibraryBorrowingsService {
       data.issuedBy,
       ['admin', 'librarian'],
     );
-    // borrowed_date is @db.Date — store the tenant-local calendar date so a
-    // `new Date()` instant near tenant-local midnight is not truncated to the
-    // previous/next UTC calendar date.
+    // Store tenant-local calendar dates for @db.Date columns.
     const borrowedDate = await resolveTenantLocalDate(
       this.prisma,
       data.tenantId,
@@ -78,9 +76,7 @@ export class LibraryBorrowingsService {
         book.organization_id,
       );
 
-      // The plain tenant guard can race a student soft-delete/staff offboarding.
-      // Lock and re-check the live borrower before the title-row allocation lock;
-      // otherwise the polymorphic borrower_id (no FK) accepts a ghost loan.
+      // Re-check under a borrower lock before allocating stock.
       await lockLiveLibraryBorrower(
         tx,
         data.borrowerId,
@@ -124,12 +120,12 @@ export class LibraryBorrowingsService {
   async findBorrowings(
     tenantId: string,
     actorUserId: string,
-    filters?: {
+    filters: LibraryPageQueryDto & {
       borrowerId?: string;
       bookId?: string;
       borrowerType?: 'student' | 'staff';
       status?: 'borrowed' | 'returned' | 'overdue';
-    },
+    } = {},
   ) {
     const scope = await resolveLibraryActorScope(
       this.prisma,
@@ -137,9 +133,7 @@ export class LibraryBorrowingsService {
       actorUserId,
       ['admin', 'librarian', 'teacher'],
     );
-    // due_date is @db.Date: compare against tenant-local start-of-today (UTC
-    // midnight), not the current instant, so a book due TODAY is not flagged
-    // overdue (matches the fine engine's no-same-day-fine rule).
+    // A loan due today is not overdue until the next tenant-local day.
     const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
     const where: Prisma.library_borrowingsWhereInput = {
       tenant_id: tenantId,
@@ -153,11 +147,7 @@ export class LibraryBorrowingsService {
     else if (filters?.status) where.returned_date = null; // borrowed | overdue
     if (filters?.status === 'overdue') where.due_date = { lt: startOfToday };
 
-    // INV-TRUTH-004: the cap used to be applied BEFORE the overdue predicate
-    // under `borrowed_date desc`, so it dropped the oldest — most overdue —
-    // loans, and the portal counted the residue as the overdue total.
-    const rows = await readAllLibraryBorrowings(this.prisma, where);
-    return attachLibraryBorrowerIdentities(this.prisma, tenantId, rows);
+    return readLibraryBorrowingPage(this.prisma, tenantId, where, filters);
   }
 
   async findStudentBorrowings(
@@ -165,6 +155,7 @@ export class LibraryBorrowingsService {
     actorUserId: string,
     studentId: string,
     authorizedRoleRows: readonly ActorRoleRow[],
+    query: LibraryPageQueryDto = {},
   ) {
     const target = await authorizeStudentTarget(this.prisma, {
       tenantId,
@@ -173,14 +164,17 @@ export class LibraryBorrowingsService {
       authorizedRoleRows,
       staffCapabilities: ['admin', 'librarian', 'teacher'],
     });
-    const rows = await readAllLibraryBorrowings(this.prisma, {
-      tenant_id: tenantId,
-      borrower_id: target.id,
-      borrower_type: 'student',
-      // Retain the authorized school on the terminal read. The polymorphic
-      // borrower_id has no FK, so the required book relation is the boundary.
-      library_books: { organization_id: target.organizationId },
-    });
-    return attachLibraryBorrowerIdentities(this.prisma, tenantId, rows);
+    return readLibraryBorrowingPage(
+      this.prisma,
+      tenantId,
+      {
+        tenant_id: tenantId,
+        borrower_id: target.id,
+        borrower_type: 'student',
+        // Retain the authorized school on the terminal read.
+        library_books: { organization_id: target.organizationId },
+      },
+      query,
+    );
   }
 }

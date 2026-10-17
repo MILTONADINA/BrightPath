@@ -144,7 +144,7 @@ describe('LibraryService', () => {
 
       const result = await service.findAllBooks('tenant-1', ACTOR_ID);
 
-      expect(result).toHaveLength(2);
+      expect(result.data).toHaveLength(2);
       expect(mockPrismaService.library_books.findMany).toHaveBeenCalled();
     });
 
@@ -783,7 +783,7 @@ describe('LibraryService', () => {
 
       const result = await service.findFines('tenant-1', ACTOR_ID);
 
-      expect(result).toEqual(fines);
+      expect(result.data).toEqual(fines);
     });
 
     it('should filter by status', async () => {
@@ -820,7 +820,7 @@ describe('LibraryService', () => {
 
       const result = await service.findBorrowings('tenant-1', ACTOR_ID);
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
     });
 
     it('should filter by borrowerId', async () => {
@@ -3527,6 +3527,7 @@ describe('Library D4 joined journey', () => {
         LEARNER_USER,
         LEARNER,
         roleRows,
+        undefined,
       );
     });
   });

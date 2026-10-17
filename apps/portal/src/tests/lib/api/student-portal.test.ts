@@ -319,9 +319,9 @@ describe('api/student-portal - studentPortalService', () => {
     // student_id column, and unmapped the component crashed on parseISO(undefined)
     // and fine_amount.toFixed (string has no toFixed).
     const books = [{ id: 'lt1', book_id: 'b1', borrower_id: 's1', borrowed_date: '2026-01-01', returned_date: null, due_date: '2026-01-15', status: 'borrowed', fine_amount: '5.50' }];
-    mockGet.mockResolvedValue({ data: books });
+    mockGet.mockResolvedValue({ data: books, meta: { page: 1, limit: 100, hasMore: false } });
     const result = await studentPortalService.getBorrowedBooks('s1', 't1');
-    expect(mockGet).toHaveBeenCalledWith('/library/borrowings/student/s1');
+    expect(mockGet).toHaveBeenCalledWith('/library/borrowings/student/s1', { params: { page: 1, limit: 100 } });
     expect(result[0].book_id).toBe('b1');
     expect(result[0].issue_date).toBe('2026-01-01');
     expect(result[0].student_id).toBe('s1');
@@ -331,7 +331,7 @@ describe('api/student-portal - studentPortalService', () => {
   });
 
   it('getBorrowedBooks coerces a missing fine_amount to 0', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'lt2', book_id: 'b2', borrower_id: 's1', borrowed_date: '2026-02-01', due_date: '2026-02-15', status: 'borrowed' }] });
+    mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false }, data: [{ id: 'lt2', book_id: 'b2', borrower_id: 's1', borrowed_date: '2026-02-01', due_date: '2026-02-15', status: 'borrowed' }] });
     const result = await studentPortalService.getBorrowedBooks('s1', 't1');
     expect(result[0].fine_amount).toBe('0.00');
   });

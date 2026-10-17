@@ -1,3 +1,9 @@
+import type {
+  LibraryBookFilters,
+  LibraryBorrowingFilters,
+  LibraryFineFilters,
+  LibraryPageQueryDto,
+} from './dto/library-list-query.dto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { LibraryBooksService } from './library-books.service';
@@ -42,7 +48,7 @@ export class LibraryService {
   findAllBooks(
     tenantId: string,
     actorUserId: string,
-    filters?: { category?: string; available?: boolean; search?: string },
+    filters?: LibraryBookFilters,
   ) {
     return this.booksService.findAllBooks(tenantId, actorUserId, filters);
   }
@@ -138,7 +144,7 @@ export class LibraryService {
   findFines(
     tenantId: string,
     actorUserId: string,
-    filters?: { studentId?: string; status?: 'pending' | 'paid' | 'waived' },
+    filters?: LibraryFineFilters,
   ) {
     return this.circulationService.findFines(tenantId, actorUserId, filters);
   }
@@ -164,12 +170,7 @@ export class LibraryService {
   findBorrowings(
     tenantId: string,
     actorUserId: string,
-    filters?: {
-      borrowerId?: string;
-      bookId?: string;
-      borrowerType?: 'student' | 'staff';
-      status?: 'borrowed' | 'returned' | 'overdue';
-    },
+    filters?: LibraryBorrowingFilters,
   ) {
     return this.borrowingsService.findBorrowings(
       tenantId,
@@ -182,12 +183,14 @@ export class LibraryService {
     actorUserId: string,
     studentId: string,
     authorizedRoleRows: readonly ActorRoleRow[],
+    query?: LibraryPageQueryDto,
   ) {
     return this.borrowingsService.findStudentBorrowings(
       tenantId,
       actorUserId,
       studentId,
       authorizedRoleRows,
+      query,
     );
   }
 }

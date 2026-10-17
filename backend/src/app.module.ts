@@ -114,6 +114,7 @@ import { ImportModule } from './import/import.module';
     WinstonLoggerModule,
     ConfigModule.forRoot({
       isGlobal: true,
+      ignoreEnvFile: process.env.SWAGGER_EXPORT === 'true',
       validationSchema: Joi.object({
         DATABASE_URL: Joi.string().required(),
         SUPABASE_URL: Joi.string().required(),

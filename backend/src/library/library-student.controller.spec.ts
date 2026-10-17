@@ -50,6 +50,7 @@ describe('LibraryStudentController', () => {
         'u1',
         's1',
         [],
+        {},
       );
       expect(result).toEqual([{ id: 'b1' }]);
     });
@@ -62,6 +63,7 @@ describe('LibraryStudentController', () => {
         'u1',
         's2',
         [],
+        {},
       );
     });
 
@@ -73,6 +75,7 @@ describe('LibraryStudentController', () => {
         '',
         's3',
         [],
+        {},
       );
     });
   });

@@ -1,3 +1,5 @@
+import { LibraryPageResponse } from './library-page.swagger';
+import { LibraryPageQueryDto } from './dto/library-list-query.dto';
 import {
   Controller,
   Get,
@@ -13,7 +15,6 @@ import {
 import {
   ApiTags,
   ApiOperation,
-  ApiResponse,
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
@@ -30,6 +31,7 @@ import {
   ListLibraryTitlesQueryDto,
 } from './dto/library.dto';
 import {
+  LibraryBorrowingResponseDto,
   LibraryReservationPageResponseDto,
   LibraryReservationResponseDto,
   LibraryTitlePageResponseDto,
@@ -71,20 +73,19 @@ export class LibraryStudentController {
   )
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'List borrowing records for a specific student' })
-  @ApiResponse({
-    status: 200,
-    description: 'Borrowing records for the student',
-  })
+  @LibraryPageResponse(LibraryBorrowingResponseDto)
   @ApiParam({ name: 'studentId', format: 'uuid' })
   findStudentBorrowings(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: RoleScopedRequest,
+    @Query() query: LibraryPageQueryDto = {},
   ) {
     return this.libraryService.findStudentBorrowings(
       req.user?.tenant_id ?? '',
       req.user?.sub ?? '',
       studentId,
       req.authorizedRoleRows ?? [],
+      query,
     );
   }
 

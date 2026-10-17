@@ -1,3 +1,4 @@
+import { fetchLibraryRows } from '../library/pagination';
 import { backendApi } from '../backendApi';
 import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
 import { fetchAllRows } from '../pagination';
@@ -223,20 +224,14 @@ export async function fetchStudentMaterials(classId: string): Promise<LearningMa
  * Fetch library books
  */
 export async function fetchLibraryBooks(_tenantId?: string, search?: string): Promise<LibraryBook[]> {
-  const { data } = await backendApi.get<LibraryBook[]>('/library/books', {
-    params: { search },
-  });
-  return data;
+  return fetchLibraryRows<LibraryBook>('/library/books', { search });
 }
 
 /**
  * Fetch student book loans
  */
 export async function fetchStudentBookLoans(studentId: string): Promise<BookLoan[]> {
-  const { data } = await backendApi.get<BookLoan[]>('/library/borrowings', {
-    params: { borrowerId: studentId },
-  });
-  return data;
+  return fetchLibraryRows<BookLoan>('/library/borrowings', { borrowerId: studentId });
 }
 
 /**

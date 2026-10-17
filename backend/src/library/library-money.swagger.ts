@@ -5,6 +5,7 @@ import {
   ApiOkResponse,
   ApiOperation,
 } from '@nestjs/swagger';
+import { LibraryFinePageResponseDto } from './dto/library-fine-page-response.dto';
 import { Roles } from '../auth/roles.decorator';
 import type { AppRole } from '../auth/app-roles';
 import type { LibraryCapability } from '../common/graph-library-policy-helper';
@@ -13,7 +14,6 @@ import {
   LIBRARY_THROTTLE,
 } from './library-organization-scope.helper';
 import {
-  LibraryFineResponseDto,
   LibraryReturnResponseDto,
   LibraryStatsResponseDto,
 } from './dto/library-money-response.dto';
@@ -66,7 +66,7 @@ export function LibraryReturnResponse(): MethodDecorator {
 export function LibraryFineListResponse(): MethodDecorator {
   return applyDecorators(
     ApiOperation({ summary: 'List library fines with optional filters' }),
-    ApiOkResponse({ type: LibraryFineResponseDto, isArray: true }),
+    ApiOkResponse({ type: LibraryFinePageResponseDto }),
   );
 }
 

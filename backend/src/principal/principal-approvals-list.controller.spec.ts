@@ -8,8 +8,12 @@ describe('PrincipalApprovalsListController', () => {
   let controller: PrincipalApprovalsListController;
 
   const mockService = {
-    pendingAssessments: jest.fn().mockResolvedValue([{ id: 'a1' }]),
-    pendingLeaveRequests: jest.fn().mockResolvedValue([{ id: 'l1' }]),
+    pendingAssessments: jest
+      .fn()
+      .mockResolvedValue({ data: [{ id: 'a1' }], meta: {} }),
+    pendingLeaveRequests: jest
+      .fn()
+      .mockResolvedValue({ data: [{ id: 'l1' }], meta: {} }),
     recentCommunications: jest.fn().mockResolvedValue([{ id: 'c1' }]),
   };
 
@@ -40,17 +44,27 @@ describe('PrincipalApprovalsListController', () => {
   });
 
   it('delegates pendingAssessments with the JWT subject', async () => {
-    await expect(controller.pendingAssessments(req)).resolves.toEqual([
-      { id: 'a1' },
-    ]);
-    expect(mockService.pendingAssessments).toHaveBeenCalledWith('user-1');
+    const query = { limit: 10 };
+    await expect(controller.pendingAssessments(req, query)).resolves.toEqual({
+      data: [{ id: 'a1' }],
+      meta: {},
+    });
+    expect(mockService.pendingAssessments).toHaveBeenCalledWith(
+      'user-1',
+      query,
+    );
   });
 
   it('delegates pendingLeaveRequests with the JWT subject', async () => {
-    await expect(controller.pendingLeaveRequests(req)).resolves.toEqual([
-      { id: 'l1' },
-    ]);
-    expect(mockService.pendingLeaveRequests).toHaveBeenCalledWith('user-1');
+    const query = { limit: 10 };
+    await expect(controller.pendingLeaveRequests(req, query)).resolves.toEqual({
+      data: [{ id: 'l1' }],
+      meta: {},
+    });
+    expect(mockService.pendingLeaveRequests).toHaveBeenCalledWith(
+      'user-1',
+      query,
+    );
   });
 
   it('delegates recentCommunications with the JWT subject', async () => {

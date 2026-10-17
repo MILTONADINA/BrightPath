@@ -186,6 +186,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         data: expect.objectContaining({
           tenant_id: 'tenant-1',
           organization_id: 'org-1',
+          // the column has no database default: the writer states the status
+          employment_status: 'active',
         }),
       }),
     );

@@ -9,6 +9,8 @@ import {
   readTimesheetEntries,
   readTimesheetFlags,
 } from './work-and-leave-json.helper';
+import { WL_CODES } from '../common/graph-work-and-leave-policy-helper';
+import type { WorkLeaveException } from './dto/work-and-leave.dto';
 import {
   ADMIN,
   O1,
@@ -216,6 +218,34 @@ describe('product review: complete reads and school scope', () => {
         expect.objectContaining({ leave_request_id: null }),
       ]),
     );
+  });
+});
+
+describe('product review: timesheet leave evidence fails closed', () => {
+  it('refuses a covering leave row with no recorded state instead of reading it as empty', async () => {
+    const w = createWorld();
+    w.db.intercept = (call) =>
+      call.table === 'staff_leave_requests' && call.op === 'findMany'
+        ? [
+            {
+              id: 'stateless-leave',
+              status: null,
+              start_date: new Date('2026-03-02'),
+              end_date: new Date('2026-03-03'),
+            },
+          ]
+        : undefined;
+
+    const refusal = await w.helper
+      .prepareTimesheet(actor(ADMIN), period())
+      .catch((e: WorkLeaveException) => e);
+
+    expect(refusal).toMatchObject({
+      code: WL_CODES.LEAVE_DECISION_INVALID,
+      details: { request_id: 'stateless-leave' },
+    });
+    expect((refusal as WorkLeaveException).getStatus()).toBe(409);
+    expect(w.rows('timesheets')).toEqual([]);
   });
 });
 

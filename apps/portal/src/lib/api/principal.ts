@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllRows } from './pagination';
 
 // ============================================================================
 // TYPES
@@ -162,7 +163,7 @@ export interface PendingLeaveRequest {
   start_date: string;
   end_date: string;
   leave_type: string;
-  reason: string;
+  reason_category: string | null;
   status: string;
   created_at: string;
   staff?: { profiles?: { full_name: string } | null } | null;
@@ -171,17 +172,20 @@ export interface PendingLeaveRequest {
 export async function fetchPendingAssessmentsForApproval(
   _tenantId?: string
 ): Promise<PendingAssessment[]> {
-  const { data } = await backendApi.get<PendingAssessment[]>('/principal/approvals/assessments');
-  return data;
+  // The endpoint returns {data, meta} keyset pages of at most 100 rows.
+  return fetchAllRows<PendingAssessment>(
+    (after) => backendApi.get('/principal/approvals/assessments', { params: { limit: 100, after } }),
+    { resource: 'Assessments awaiting approval' }
+  );
 }
 
 export async function fetchPendingLeaveRequests(
   _tenantId?: string
 ): Promise<PendingLeaveRequest[]> {
-  const { data } = await backendApi.get<PendingLeaveRequest[]>(
-    '/principal/approvals/leave-requests'
+  return fetchAllRows<PendingLeaveRequest>(
+    (after) => backendApi.get('/principal/approvals/leave-requests', { params: { limit: 100, after } }),
+    { resource: 'Leave requests awaiting approval' }
   );
-  return data;
 }
 
 export async function approveAssessment(assessmentId: string, _tenantId?: string): Promise<void> {

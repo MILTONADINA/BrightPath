@@ -4259,7 +4259,7 @@ model staff {
   emergency_contact_relationship                              String?                            @db.VarChar(100)
   hire_date                                                   DateTime                           @db.Date
   probation_end_date                                          DateTime?                          @db.Date
-  employment_status                                           String                             @default("probation") @db.VarChar(50)
+  employment_status                                           String                             @db.VarChar(50)
   contract_end_date                                           DateTime?                          @db.Date
   resignation_date                                            DateTime?                          @db.Date
   termination_date                                            DateTime?                          @db.Date

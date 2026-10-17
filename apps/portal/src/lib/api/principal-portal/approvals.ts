@@ -3,21 +3,26 @@
  */
 
 import { backendApi } from "../backendApi";
+import { fetchAllRows } from "../pagination";
 import { principalPortalService } from './dashboard';
 
 // Extend the service with approvals and broadcast methods
 Object.assign(principalPortalService, {
   async getPendingAssessments(_tenantId: string): Promise<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { name: string } | null }[]> {
     // tenant_id is derived server-side from the JWT — never sent by the client.
-    // This endpoint applies pending/unpublished predicates before its cap.
-    const { data } = await backendApi.get<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { name: string } | null }[]>('/principal/approvals/assessments');
-    return data || [];
+    // The endpoint returns {data, meta} keyset pages of at most 100 rows.
+    return fetchAllRows<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { name: string } | null }>(
+      (after) => backendApi.get('/principal/approvals/assessments', { params: { limit: 100, after } }),
+      { resource: 'Assessments awaiting approval' },
+    );
   },
 
   async getPendingLeaveRequests(_tenantId: string): Promise<{ id: string; start_date: string; end_date: string; leave_type: string; reason_category: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]> {
     // Propagate failures so the approvals page never presents them as an empty queue.
-    const { data } = await backendApi.get<{ id: string; start_date: string; end_date: string; leave_type: string; reason_category: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]>('/principal/approvals/leave-requests');
-    return data || [];
+    return fetchAllRows<{ id: string; start_date: string; end_date: string; leave_type: string; reason_category: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }>(
+      (after) => backendApi.get('/principal/approvals/leave-requests', { params: { limit: 100, after } }),
+      { resource: 'Leave requests awaiting approval' },
+    );
   },
 
   async approveAssessment(_tenantId: string, assessmentId: string): Promise<void> {

@@ -20,7 +20,7 @@ import { useLeaveRequests, useApproveLeave, useRejectLeave } from "@/hooks/useLe
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
-interface LeaveRequest { id: string; staff_id: string; leave_type: string; start_date: string; end_date: string; days_requested: number; reason: string; status: string; created_at: string; staff?: { profiles?: { full_name: string } } }
+interface LeaveRequest { id: string; staff_id: string; leave_type: string; start_date: string; end_date: string; days_requested: number | null; reason?: string; reason_category?: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } } }
 
 export default function LeaveManagementDashboard() {
 
@@ -99,7 +99,7 @@ export default function LeaveManagementDashboard() {
                     <TableCell><Badge variant={typeColors[r.leave_type] || "outline"}>{r.leave_type}</Badge></TableCell>
                     <TableCell>{formatDbDate(r.start_date, "MMM d")} - {formatDbDate(r.end_date, "MMM d")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{r.days_requested}</TableCell>
-                    <TableCell>{r.reason.slice(0, 30)}{r.reason.length > 30 ? "..." : ""}</TableCell>
+                    <TableCell>{(r.reason ?? r.reason_category ?? "-").slice(0, 30)}{(r.reason ?? r.reason_category ?? "-").length > 30 ? "..." : ""}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[r.status] || "outline"}>{r.status}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       {r.status === "pending" && (

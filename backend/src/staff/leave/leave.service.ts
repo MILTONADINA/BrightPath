@@ -92,7 +92,7 @@ export class LeaveService {
     );
   }
 
-  cancel(a: WlActor, id: string, intentId?: string) {
+  cancel(a: WlActor, id: string, intentId: string) {
     return this.run(a, () =>
       this.requestsService.cancel(id, a.tenantId, a.userId, intentId),
     );

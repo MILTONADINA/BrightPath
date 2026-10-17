@@ -204,20 +204,25 @@ describe('api/principal', () => {
 
   it('fetchPendingAssessmentsForApproval calls GET /principal/approvals/assessments', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        {
-          id: 'a1',
-          name: 'Quiz 1',
-          type: 'quiz',
-          max_marks: 20,
-          due_date: null,
-          is_published: false,
-          created_at: '2026-01-05',
-        },
-      ],
+      data: {
+        data: [
+          {
+            id: 'a1',
+            name: 'Quiz 1',
+            type: 'quiz',
+            max_marks: 20,
+            due_date: null,
+            is_published: false,
+            created_at: '2026-01-05',
+          },
+        ],
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      },
     });
     const result = await fetchPendingAssessmentsForApproval();
-    expect(mockGet).toHaveBeenCalledWith('/principal/approvals/assessments');
+    expect(mockGet).toHaveBeenCalledWith('/principal/approvals/assessments', {
+      params: { limit: 100, after: undefined },
+    });
     expect(result[0].name).toBe('Quiz 1');
   });
 
@@ -225,20 +230,26 @@ describe('api/principal', () => {
 
   it('fetchPendingLeaveRequests calls GET /principal/approvals/leave-requests', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        {
-          id: 'lr1',
-          start_date: '2026-01-20',
-          end_date: '2026-01-22',
-          leave_type: 'sick',
-          reason: 'Flu',
-          status: 'pending',
-          created_at: '2026-01-18',
-        },
-      ],
+      data: {
+        data: [
+          {
+            id: 'lr1',
+            start_date: '2026-01-20',
+            end_date: '2026-01-22',
+            leave_type: 'sick',
+            reason_category: 'HEALTH',
+            status: 'pending',
+            created_at: '2026-01-18',
+          },
+        ],
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      },
     });
     const result = await fetchPendingLeaveRequests();
-    expect(mockGet).toHaveBeenCalledWith('/principal/approvals/leave-requests');
+    expect(mockGet).toHaveBeenCalledWith('/principal/approvals/leave-requests', {
+      params: { limit: 100, after: undefined },
+    });
+    expect(result[0].reason_category).toBe('HEALTH');
     expect(result[0].leave_type).toBe('sick');
     expect(result[0].status).toBe('pending');
   });

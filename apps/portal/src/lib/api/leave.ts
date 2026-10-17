@@ -6,46 +6,71 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllRows, unwrapPage } from './pagination';
+
+const PAGE_LIMIT = 100;
 
 // ============================================
 // Types
 // ============================================
 
+/** Leave types a request may be filed with (CreateLeaveRequestDto). */
+export type LeaveTypeCode = 'annual' | 'sick' | 'maternity' | 'paternity' | 'bereavement' | 'study' | 'unpaid' | 'other';
+
+export type LeaveStatus = 'pending' | 'approved' | 'partially_approved' | 'rejected' | 'cancelled';
+
+/**
+ * LeaveRequestResponseDto (backend/openapi.json). Day counts are exact decimal
+ * strings. The free-text `reason`, `rejection_reason`, `handover_notes` and
+ * `designated_decider_user_id` are present only for the requester and the
+ * designated decider; a manager receives the category and dates.
+ */
 export interface LeaveRequest {
   id: string;
-  tenant_id: string;
   staff_id: string;
-  leave_type: 'annual' | 'sick' | 'maternity' | 'paternity' | 'bereavement' | 'study' | 'unpaid' | 'other';
+  staff?: { id: string; staff_number?: string | null; profiles?: { full_name?: string | null } | null } | null;
+  created_at?: string;
+  leave_type: string;
+  reason_category?: string | null;
   start_date: string;
   end_date: string;
-  days_requested: number;
-  reason: string;
-  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
-  attachment_url?: string;
-  approved_by?: string;
-  approved_at?: string;
-  rejection_reason?: string;
-  created_at: string;
-  updated_at: string;
-  staff?: { id: string; first_name: string; last_name: string };
+  status: LeaveStatus;
+  requested_days?: string;
+  decided_days?: string | null;
+  version?: number;
+  reason?: string;
+  rejection_reason?: string | null;
+  handover_notes?: string | null;
+  designated_decider_user_id?: string | null;
 }
 
+/** LeavePageMetaDto: keyset page metadata; `limit` is at most 100. */
+export interface LeavePageMeta {
+  total: number;
+  limit: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+}
+
+/** LeaveRequestPageResponseDto: the list endpoints return a page, not an array. */
+export interface LeaveRequestPage {
+  data: LeaveRequest[];
+  meta: LeavePageMeta;
+}
+
+/** LeaveBalanceResponseDto: exact decimal-string days summed from the ledger. */
 export interface LeaveBalance {
-  id: string;
-  tenant_id: string;
   staff_id: string;
-  leave_type: LeaveRequest['leave_type'];
-  academic_year_id?: string;
-  total_days: number;
-  used_days: number;
-  remaining_days: number;
-  created_at: string;
-  updated_at: string;
+  leave_type: string;
+  total_days: string;
+  used_days: string;
+  remaining_days: string;
+  policy_confirmed: boolean;
 }
 
 export interface CreateLeaveRequestInput {
   staff_id: string;
-  leave_type: LeaveRequest['leave_type'];
+  leave_type: LeaveTypeCode;
   start_date: string;
   end_date: string;
   // Wire field MUST be `total_days` — the backend CreateLeaveRequestDto
@@ -67,16 +92,30 @@ export interface CreateLeaveRequestInput {
 // real backend LeaveController (@Controller('staff/leave')). The action
 // endpoints are POST on the backend (not PATCH), approve takes no body (the
 // approver is derived from the JWT), and the by-staff list is a path param.
+/** One keyset page of the register; `after` is the previous page's `meta.nextCursor`. */
+export async function fetchLeaveRequestsPage(status?: LeaveRequest['status'], after?: string): Promise<LeaveRequestPage> {
+  const { data, meta } = unwrapPage(
+    await backendApi.get<LeaveRequest[] | LeaveRequestPage>('/staff/leave/requests', {
+      params: { status, limit: PAGE_LIMIT, after },
+    })
+  );
+  if (!Array.isArray(data) || !meta) throw new Error('Leave request register returned no page');
+  return { data, meta: { total: meta.total ?? data.length, limit: meta.limit ?? PAGE_LIMIT, hasMore: meta.hasMore === true, nextCursor: meta.nextCursor ?? null } };
+}
+
+/** Every request, walking the keyset pages (bounded by the materialization limit). */
 export async function fetchLeaveRequests(status?: LeaveRequest['status']): Promise<LeaveRequest[]> {
-  const { data } = await backendApi.get<LeaveRequest[]>('/staff/leave/requests', {
-    params: status ? { status } : undefined,
-  });
-  return data;
+  return fetchAllRows<LeaveRequest>(
+    (after) => backendApi.get('/staff/leave/requests', { params: { status, limit: PAGE_LIMIT, after } }),
+    { resource: 'Leave request register' }
+  );
 }
 
 export async function fetchLeaveRequestsByStaff(staffId: string): Promise<LeaveRequest[]> {
-  const { data } = await backendApi.get<LeaveRequest[]>(`/staff/leave/requests/staff/${staffId}`);
-  return data;
+  return fetchAllRows<LeaveRequest>(
+    (after) => backendApi.get(`/staff/leave/requests/staff/${staffId}`, { params: { limit: PAGE_LIMIT, after } }),
+    { resource: 'Staff leave request history' }
+  );
 }
 
 export async function fetchLeaveBalance(staffId: string): Promise<LeaveBalance[]> {

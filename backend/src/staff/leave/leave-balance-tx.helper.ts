@@ -401,6 +401,19 @@ export async function postLeaveEntry(
       'Your own leave balance is changed by another principal.',
     );
   }
+  // Prisma bypasses RLS: a caller-named policy version must belong to this
+  // tenant AND this staff member's school, else it does not exist for them.
+  if (dto.policy_version_id) {
+    const named = await deps.prisma.leave_policy_versions.findFirst({
+      where: {
+        id: dto.policy_version_id,
+        tenant_id: tenantId,
+        organization_id: staff.organization_id,
+      },
+      select: { id: true },
+    });
+    if (!named) throw new NotFoundException('Leave policy version not found');
+  }
   const policy = await deps.ledger.effectivePolicy(
     deps.prisma,
     tenantId,

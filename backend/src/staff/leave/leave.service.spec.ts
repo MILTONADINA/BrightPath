@@ -11,6 +11,10 @@ import {
   LeaveStatus,
 } from './dto/create-leave-request.dto';
 import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
+import { CancelLeaveRequestDto } from './dto/cancel-leave-request.dto';
+import { DenyLeaveRequestDto } from './dto/deny-leave-request.dto';
+import { RejectLeaveRequestDto } from './dto/reject-leave-request.dto';
+import { ReconcileDto } from '../dto/work-and-leave.dto';
 import {
   ADMIN,
   ADMIN_X,
@@ -911,7 +915,11 @@ describe('LeaveService', () => {
       await seed(w);
       const head = (await file(w)) as Row;
 
-      const done = await w.leaveService.cancel(actor(U1), String(head.id));
+      const done = await w.leaveService.cancel(
+        actor(U1),
+        String(head.id),
+        intent(),
+      );
 
       expect(done).toMatchObject({ status: 'cancelled' });
       expect(ledger(w, 'REFUND')).toEqual([]);
@@ -923,9 +931,9 @@ describe('LeaveService', () => {
       const head = (await file(w)) as Row;
       await w.leaveService.decide(actor(HOD), String(head.id), verdict());
 
-      await w.leaveService.cancel(actor(U1), String(head.id));
+      await w.leaveService.cancel(actor(U1), String(head.id), intent());
       await refused(
-        () => w.leaveService.cancel(actor(U1), String(head.id)),
+        () => w.leaveService.cancel(actor(U1), String(head.id), intent()),
         409,
         WL_CODES.LEAVE_TERMINAL,
       );
@@ -950,8 +958,8 @@ describe('LeaveService', () => {
       await w.leaveService.decide(actor(HOD), String(head.id), verdict());
 
       const results = await Promise.allSettled([
-        w.leaveService.cancel(actor(U1), String(head.id)),
-        w.leaveService.cancel(actor(HOD), String(head.id)),
+        w.leaveService.cancel(actor(U1), String(head.id), intent()),
+        w.leaveService.cancel(actor(HOD), String(head.id), intent()),
       ]);
 
       expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
@@ -969,7 +977,7 @@ describe('LeaveService', () => {
 
       await Promise.allSettled([
         w.leaveService.decide(actor(HOD), String(head.id), verdict()),
-        w.leaveService.cancel(actor(U1), String(head.id)),
+        w.leaveService.cancel(actor(U1), String(head.id), intent()),
       ]);
 
       const final = w.rows('staff_leave_requests')[0];
@@ -1012,20 +1020,68 @@ describe('LeaveService', () => {
       );
     });
 
+    it('refuses a retry of the same intent that names a different request: 409, nothing cancelled', async () => {
+      const w = createWorld();
+      await seed(w);
+      const a = (await file(w)) as Row;
+      const b = (await file(w, U1, {
+        start_date: '2026-07-01',
+        end_date: '2026-07-03',
+      })) as Row;
+      const shared = intent();
+      await w.leaveService.cancel(actor(U1), String(a.id), shared);
+
+      await refused(
+        () => w.leaveService.cancel(actor(U1), String(b.id), shared),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
+
+      expect(stored(w, b.id).status).toBe('pending');
+    });
+
+    it('refuses a cancel body without a client intent, so a retry can always be replayed', async () => {
+      await expect(validates(CancelLeaveRequestDto, {})).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      await expect(
+        validates(CancelLeaveRequestDto, { intent_id: 'not-a-uuid' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        validates(CancelLeaveRequestDto, { intent_id: intent() }),
+      ).resolves.toBeInstanceOf(CancelLeaveRequestDto);
+    });
+
     it('lets the decider cancel, and tells a peer or a missing request not found', async () => {
       const w = createWorld();
       await seed(w);
       const head = (await file(w)) as Row;
 
       await expect(
-        w.leaveService.cancel(actor(U2), String(head.id)),
+        w.leaveService.cancel(actor(U2), String(head.id), intent()),
       ).rejects.toBeInstanceOf(NotFoundException);
       await expect(
-        w.leaveService.cancel(actor(U1), randomUUID()),
+        w.leaveService.cancel(actor(U1), randomUUID(), intent()),
       ).rejects.toBeInstanceOf(NotFoundException);
       await expect(
-        w.leaveService.cancel(actor(HOD), String(head.id)),
+        w.leaveService.cancel(actor(HOD), String(head.id), intent()),
       ).resolves.toMatchObject({ status: 'cancelled' });
+    });
+  });
+
+  describe('a missing client intent is refused on every deprecated and reconcile route', () => {
+    it.each([
+      ['approve', ReconcileDto, {}],
+      ['reject', RejectLeaveRequestDto, { reason: 'No cover' }],
+      ['deny', DenyLeaveRequestDto, { reason: 'No cover' }],
+      ['reconcile', ReconcileDto, {}],
+    ])('%s', async (_route, dto, withoutIntent) => {
+      await expect(validates(dto, withoutIntent)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      await expect(
+        validates(dto, { ...withoutIntent, intent_id: intent() }),
+      ).resolves.toBeInstanceOf(dto);
     });
   });
 
@@ -1157,7 +1213,7 @@ describe('LeaveService', () => {
         w.leaveService.decide(actor(HOD), String(head.id), verdict()),
       ).rejects.toBeInstanceOf(NotFoundException);
       await expect(
-        w.leaveService.cancel(actor(U1), String(head.id)),
+        w.leaveService.cancel(actor(U1), String(head.id), intent()),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -1183,7 +1239,7 @@ describe('LeaveService', () => {
 
       // a manager of the staff member's school may cancel it
       await expect(
-        w.leaveService.cancel(actor(HOD), 'legacy-1'),
+        w.leaveService.cancel(actor(HOD), 'legacy-1', intent()),
       ).resolves.toMatchObject({ status: 'cancelled' });
       // a request whose staff member no longer exists cannot be decided
       await expect(
@@ -1228,7 +1284,7 @@ describe('LeaveService', () => {
         () => w.leaveService.decide(actor(HOD), id, verdict()),
         () => w.leaveService.approve(actor(HOD), id, intent()),
         () => w.leaveService.reject(actor(HOD), id, 'no', intent()),
-        () => w.leaveService.cancel(actor(U1), id),
+        () => w.leaveService.cancel(actor(U1), id, intent()),
         () => w.leaveService.readEvidence(actor(U1), id),
         () => w.leaveService.getBalance(actor(U1), S1),
         () => w.leaveService.publishPolicy(actor(ADMIN), {} as never),
@@ -1287,7 +1343,7 @@ describe('LeaveService decision authority and confidential evidence', () => {
       WL_CODES.LEAVE_NOT_DESIGNATED,
     );
     await refused(
-      () => w.leaveService.cancel(actor(HOD2), String(head.id)),
+      () => w.leaveService.cancel(actor(HOD2), String(head.id), intent()),
       403,
       WL_CODES.LEAVE_NOT_DESIGNATED,
     );
@@ -1352,7 +1408,11 @@ describe('LeaveService decision authority and confidential evidence', () => {
       String(a.id),
       verdict(),
     );
-    const cancelled = await w.leaveService.cancel(actor(ADMIN), String(b.id));
+    const cancelled = await w.leaveService.cancel(
+      actor(ADMIN),
+      String(b.id),
+      intent(),
+    );
 
     for (const response of [decided, cancelled]) {
       expect(JSON.stringify(response)).not.toMatch(/Funeral|cancer|PAPER-1/);
@@ -1387,7 +1447,11 @@ describe('LeaveService decision authority and confidential evidence', () => {
 
     // an administrator who merely cancels is recorded on a CANCELLED decision
     // but never becomes a reader of the confidential evidence
-    await w.leaveService.cancel(actor(ADMIN), String(cancelledByAdmin.id));
+    await w.leaveService.cancel(
+      actor(ADMIN),
+      String(cancelledByAdmin.id),
+      intent(),
+    );
     expect(
       w
         .rows('leave_decisions')
@@ -1485,7 +1549,7 @@ describe('LeaveService concurrent actors on ONE request', () => {
     async (_name, decideFirst) => {
       const { w, id } = await pending();
       const decide = () => w.leaveService.decide(actor(HOD), id, verdict());
-      const cancel = () => w.leaveService.cancel(actor(U1), id);
+      const cancel = () => w.leaveService.cancel(actor(U1), id, intent());
 
       const { won, lost } = decideFirst
         ? await outcomes([decide(), cancel()])

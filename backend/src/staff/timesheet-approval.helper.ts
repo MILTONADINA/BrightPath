@@ -50,6 +50,19 @@ import {
  * connects as service_role and bypasses RLS.
  */
 
+/** An approved leave row always carries its state; a missing one is refused, never read as ''. */
+function leaveStateOf(leave: { id: string; status: string | null }): string {
+  if (leave.status === null) {
+    throw new WlPolicyError(
+      WL_CODES.LEAVE_DECISION_INVALID,
+      409,
+      'An approved leave request has no recorded state.',
+      { request_id: leave.id },
+    );
+  }
+  return leave.status;
+}
+
 export class TimesheetApprovalHelper {
   constructor(
     private readonly prisma: PrismaService,
@@ -161,7 +174,7 @@ export class TimesheetApprovalHelper {
                 corrects_id: o.corrects_id,
               })),
             leave: covering
-              ? { request_id: covering.id, state: covering.status ?? '' }
+              ? { request_id: covering.id, state: leaveStateOf(covering) }
               : null,
             approved_entry: null,
             payroll_input: false,

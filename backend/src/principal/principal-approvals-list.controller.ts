@@ -1,5 +1,15 @@
-import { Controller, Get, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+} from '@nestjs/swagger';
+import {
+  PendingAssessmentPageDto,
+  PendingLeaveRequestPageDto,
+  PrincipalApprovalsPageQueryDto,
+} from './dto/principal-approvals-page.dto';
 import { PrincipalApprovalsListService } from './principal-approvals-list.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -26,15 +36,23 @@ export class PrincipalApprovalsListController {
   @Get('approvals/assessments')
   @Roles(...PRINCIPAL_ROLES)
   @ApiOperation({ summary: 'Assessments awaiting principal sign-off' })
-  pendingAssessments(@Req() req: AuthenticatedRequest) {
-    return this.service.pendingAssessments(req.user.sub);
+  @ApiOkResponse({ type: PendingAssessmentPageDto })
+  pendingAssessments(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: PrincipalApprovalsPageQueryDto,
+  ) {
+    return this.service.pendingAssessments(req.user.sub, query);
   }
 
   @Get('approvals/leave-requests')
   @Roles(...PRINCIPAL_ROLES)
   @ApiOperation({ summary: 'Staff leave requests awaiting approval' })
-  pendingLeaveRequests(@Req() req: AuthenticatedRequest) {
-    return this.service.pendingLeaveRequests(req.user.sub);
+  @ApiOkResponse({ type: PendingLeaveRequestPageDto })
+  pendingLeaveRequests(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: PrincipalApprovalsPageQueryDto,
+  ) {
+    return this.service.pendingLeaveRequests(req.user.sub, query);
   }
 
   @Get('recent-communications')

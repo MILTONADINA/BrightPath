@@ -2,9 +2,13 @@
 -- Migration: Staff work, time and leave (feature 43, BPA-WORK-AND-LEAVE)
 -- Date: 2026-10-09
 --
--- Expands the schema and backfills legacy data without dropping legacy columns
--- or tables. Replaces legacy leave RLS policies with backend-only access policies;
--- the later column/table contract step ships separately with its own mutation proof.
+-- Expands the schema and backfills legacy data. No legacy table or column is
+-- dropped, but the file does change the two legacy leave tables in place:
+-- staff_leave_requests gains columns, a defaults trigger, a unique index and two
+-- NOT VALID constraints (status CHECK, leaf-scope FK), and BOTH legacy leave
+-- tables (staff_leave_requests, staff_leave_balances) have every existing RLS
+-- policy dropped and replaced by a deny-all policy for client roles. It also
+-- registers the staff.hr.enabled feature flag, OFF.
 --
 --   * employment_term_versions / employment_notice_acknowledgements
 --       effective-dated terms, compare-and-swap by (staff, version), no overlap
@@ -23,20 +27,29 @@
 --   * performance_criteria_versions / performance_assessments (+_versions) /
 --     performance_responses             no foreign key to pay or discipline
 --   * payroll_time_inputs               only APPROVED, current sources
---   * staff_leave_requests              gains leaf scope, version and decided days
+--   * staff_leave_requests (existing)   gains leaf organization_id, version,
+--     requested_days, decided_days, reason_category, designated_decider_user_id,
+--     intent_id and request_digest
 --
--- Scope: every table carries tenant_id and the leaf organization_id with
--- composite same-scope foreign keys. RLS is enabled everywhere with a deny
--- policy for client roles: all access is through NestJS (service_role), and no
--- authenticated browser/native session may read HR data directly. That includes
--- the two LEGACY tables this feature builds on (staff_leave_requests and
--- staff_leave_balances): their tenant-wide permissive policies are dropped and
--- replaced by the same deny policy.
+-- Supporting objects: the btree_gist extension, composite (tenant_id, id) unique
+-- indexes on organizations, staff and staff_leave_requests, and the wl_* guard
+-- and default functions and triggers.
 --
--- Legacy staff_leave_balances become LEGACY ledger openings (latest year per
--- staff and type): shown as "not confirmed by policy", never as entitlement.
+-- Scope: every new table carries tenant_id and the leaf organization_id with
+-- composite same-scope foreign keys. RLS is enabled on every new table with a
+-- deny policy for client roles: all access is through NestJS (service_role), and
+-- no authenticated browser/native session may read HR data directly. That
+-- includes the two LEGACY tables this feature builds on: their tenant-wide
+-- permissive policies are dropped and replaced by the same deny policy.
 --
--- Rollback (manual, reversible; nothing legacy is touched): see the end of file.
+-- Backfill (idempotent): every legacy request with a valid date range gets a
+-- version-1 snapshot, and each legacy staff_leave_balances row that is the
+-- latest year per staff and type, with remaining_days > 0, becomes a LEGACY
+-- ledger opening, shown as "not confirmed by policy", never as entitlement.
+--
+-- The later column/table contract step ships separately with its own mutation
+-- proof. Rollback is manual: see the end of file. It drops what this file adds,
+-- but it does not restore the legacy policies it dropped.
 -- ============================================================================
 
 CREATE SCHEMA IF NOT EXISTS extensions;

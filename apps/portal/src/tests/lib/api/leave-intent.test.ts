@@ -7,6 +7,7 @@ describe('leave mutation intent', () => {
     '/staff/leave/requests/request-id/approve',
     '/staff/leave/requests/request-id/reject',
     '/staff/leave/requests/request-id/deny',
+    '/staff/leave/requests/request-id/cancel',
     '/staff/leave/requests/request-id/decisions',
     '/staff/leave/emergency-records/record-id/reconcile',
   ])('adds a UUID to %s and retains it when serialized transport is retried', (url) => {

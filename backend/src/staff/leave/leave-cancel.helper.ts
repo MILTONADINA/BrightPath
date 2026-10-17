@@ -510,7 +510,7 @@ export async function cancelLeaveRequest(
   id: string,
   tenantId: string,
   actorUserId: string,
-  intentId: string = randomUUID(),
+  intentId: string,
 ) {
   const head = await deps.prisma.staff_leave_requests.findFirst({
     where: { id, tenant_id: tenantId },

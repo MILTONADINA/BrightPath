@@ -6,7 +6,13 @@ import {
   MANAGER_ROLES,
   assertHrAdmitted,
 } from '../staff/dto/work-and-leave.dto';
+import { toCursorPage } from '../common/keyset-pagination.helper';
+import type { PrincipalApprovalsPageQueryDto } from './dto/principal-approvals-page.dto';
 import { requirePrincipalApprovalScope } from './principal-approval-scope.helper';
+import {
+  approvalsWindow,
+  toPendingLeaveRequest,
+} from './principal-approvals-page.helper';
 
 /** An assessment awaiting principal sign-off. */
 export interface PendingAssessment {
@@ -59,35 +65,46 @@ export class PrincipalApprovalsListService {
   ) {}
 
   /** Assessments awaiting sign-off (unpublished, pending/submitted). */
-  async pendingAssessments(userId: string): Promise<PendingAssessment[]> {
+  async pendingAssessments(
+    userId: string,
+    query: PrincipalApprovalsPageQueryDto,
+  ) {
     const scope = await requirePrincipalApprovalScope(this.prisma, userId);
-    const rows = await this.prisma.assessments.findMany({
-      where: {
-        tenant_id: scope.tenantId,
-        ...(scope.tenantWide
-          ? {}
-          : {
-              classes: {
-                is: { organization_id: { in: scope.organizationIds } },
-              },
-            }),
-        is_published: false,
-        status: { in: ['pending', 'submitted'] },
-      },
-      select: {
-        id: true,
-        name: true,
-        type: true,
-        max_marks: true,
-        due_date: true,
-        is_published: true,
-        created_at: true,
-        terms: { select: { name: true } },
-      },
-      orderBy: { created_at: 'desc' },
-      take: 1000,
-    });
-    return rows.map((r) => ({ ...r, terms: r.terms ?? null }));
+    const { limit, args } = approvalsWindow(query);
+    const where = {
+      tenant_id: scope.tenantId,
+      ...(scope.tenantWide
+        ? {}
+        : {
+            classes: {
+              is: { organization_id: { in: scope.organizationIds } },
+            },
+          }),
+      is_published: false,
+      status: { in: ['pending', 'submitted'] },
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.assessments.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          type: true,
+          max_marks: true,
+          due_date: true,
+          is_published: true,
+          created_at: true,
+          terms: { select: { name: true } },
+        },
+        ...args,
+      }),
+      this.prisma.assessments.count({ where }),
+    ]);
+    const page = toCursorPage(rows, limit, total);
+    return {
+      data: page.data.map((r) => ({ ...r, terms: r.terms ?? null })),
+      meta: page.meta,
+    };
   }
 
   /**
@@ -97,7 +114,10 @@ export class PrincipalApprovalsListService {
    * leaf schools the caller holds a manager role in (a NULL-scope role row
    * grants none, ADR-006 section 5) and carries the category, never the reason.
    */
-  async pendingLeaveRequests(userId: string): Promise<PendingLeaveRequest[]> {
+  async pendingLeaveRequests(
+    userId: string,
+    query: PrincipalApprovalsPageQueryDto,
+  ) {
     const scope = await requirePrincipalApprovalScope(
       this.prisma,
       userId,
@@ -111,48 +131,39 @@ export class PrincipalApprovalsListService {
         MANAGER_ROLES,
       )),
     ];
-    const rows = await this.prisma.staff_leave_requests.findMany({
-      where: {
-        tenant_id: scope.tenantId,
-        organization_id: { in: leaves },
-        status: 'pending',
-        ...(scope.tenantWide
-          ? {}
-          : {
-              staff: {
-                is: { organization_id: { in: scope.organizationIds } },
-              },
-            }),
-      },
-      select: {
-        id: true,
-        start_date: true,
-        end_date: true,
-        leave_type: true,
-        reason_category: true,
-        status: true,
-        created_at: true,
-        staff: { select: { profiles: { select: { full_name: true } } } },
-      },
-      orderBy: { created_at: 'desc' },
-      take: 1000,
-    });
-    return rows.map((r) => ({
-      id: r.id,
-      start_date: r.start_date,
-      end_date: r.end_date,
-      leave_type: r.leave_type,
-      reason_category: r.reason_category,
-      status: r.status ?? 'pending',
-      created_at: r.created_at,
-      staff: r.staff
-        ? {
-            profiles: r.staff.profiles
-              ? { full_name: r.staff.profiles.full_name ?? '' }
-              : null,
-          }
-        : null,
-    }));
+    const { limit, args } = approvalsWindow(query);
+    const where = {
+      tenant_id: scope.tenantId,
+      organization_id: { in: leaves },
+      status: 'pending',
+      ...(scope.tenantWide
+        ? {}
+        : {
+            staff: {
+              is: { organization_id: { in: scope.organizationIds } },
+            },
+          }),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.staff_leave_requests.findMany({
+        where,
+        select: {
+          id: true,
+          start_date: true,
+          end_date: true,
+          leave_type: true,
+          reason_category: true,
+          status: true,
+          created_at: true,
+          staff: { select: { profiles: { select: { full_name: true } } } },
+        },
+        ...args,
+      }),
+      this.prisma.staff_leave_requests.count({ where }),
+    ]);
+    const page = toCursorPage(rows, limit, total);
+    const data = page.data.map(toPendingLeaveRequest);
+    return { data, meta: page.meta };
   }
 
   /**

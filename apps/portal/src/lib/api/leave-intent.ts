@@ -1,7 +1,7 @@
 /** Attach one identity before transport; serialized retries retain the same intent. */
 export function withLeaveIntent(method: string, url: string | undefined, data: unknown): unknown {
   if (method.toLowerCase() !== 'post' || !url || !(
-    /^\/staff\/leave\/requests(?:\/[^/]+\/(?:approve|reject|deny|decisions))?$/.test(url) ||
+    /^\/staff\/leave\/requests(?:\/[^/]+\/(?:approve|reject|deny|cancel|decisions))?$/.test(url) ||
     /^\/staff\/leave\/emergency-records\/[^/]+\/reconcile$/.test(url)
   )) return data;
   const body: unknown = typeof data === 'string' ? JSON.parse(data) : data;

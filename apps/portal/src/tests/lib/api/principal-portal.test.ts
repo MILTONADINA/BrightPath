@@ -312,42 +312,56 @@ describe('api/principal-portal (principalPortalService)', () => {
   // ---- getPendingAssessments ----
 
   it('getPendingAssessments fetches the server-filtered principal approval list', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } } });
     await principalPortalService.getPendingAssessments('tenant1');
-    expect(mockGet).toHaveBeenCalledWith('/principal/approvals/assessments');
+    expect(mockGet).toHaveBeenCalledWith('/principal/approvals/assessments', {
+      params: { limit: 100, after: undefined },
+    });
   });
 
   it('getPendingAssessments preserves the canonical pending-assessment shape', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        {
-          id: 'a1',
-          name: 'Midterm',
-          type: 'exam',
-          max_marks: 100,
-          due_date: null,
-          is_published: false,
-          created_at: '2026-01-01',
-          terms: { name: 'Term 1' },
-        },
-      ],
+      data: {
+        data: [
+          {
+            id: 'a1',
+            name: 'Midterm',
+            type: 'exam',
+            max_marks: 100,
+            due_date: null,
+            is_published: false,
+            created_at: '2026-01-01',
+            terms: { name: 'Term 1' },
+          },
+        ],
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      },
     });
     const result = await principalPortalService.getPendingAssessments('tenant1');
     expect(result[0].terms).toEqual({ name: 'Term 1' });
   });
 
-  it('getPendingAssessments returns [] when the principal route yields no data', async () => {
-    mockGet.mockResolvedValue({ data: null });
+  it('getPendingAssessments returns [] for an empty page', async () => {
+    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } } });
     const result = await principalPortalService.getPendingAssessments('tenant1');
     expect(result).toEqual([]);
+  });
+
+  it('getPendingAssessments rejects a response that is not a page instead of showing an empty queue', async () => {
+    mockGet.mockResolvedValue({ data: null });
+    await expect(principalPortalService.getPendingAssessments('tenant1')).rejects.toThrow(
+      'omitted its row array'
+    );
   });
 
   // ---- getPendingLeaveRequests ----
 
   it('getPendingLeaveRequests uses the principal approval endpoint', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } } });
     await principalPortalService.getPendingLeaveRequests('tenant1');
-    expect(mockGet).toHaveBeenCalledWith('/principal/approvals/leave-requests');
+    expect(mockGet).toHaveBeenCalledWith('/principal/approvals/leave-requests', {
+      params: { limit: 100, after: undefined },
+    });
   });
 
   it('getPendingLeaveRequests propagates request failures', async () => {

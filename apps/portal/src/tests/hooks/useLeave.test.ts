@@ -67,28 +67,45 @@ describe('useLeaveRequests', () => {
   // staff.profiles.full_name). The mapper must surface days_requested (the field
   // the HR pages read) and preserve the staff profile for the name column —
   // the prior pages read days_requested/staff.first_name = undefined.
-  it('maps the real backend row (total_days -> days_requested, staff profile preserved)', async () => {
+  it('maps the real backend page row (requested_days -> days_requested, category and staff profile preserved)', async () => {
     vi.mocked(backendApi.get).mockResolvedValueOnce({
-      data: [
-        {
-          id: 'lr1',
-          tenant_id: 't1',
-          staff_id: 'st1',
-          leave_type: 'annual',
-          start_date: '2026-01-01',
-          end_date: '2026-01-05',
-          total_days: 5,
-          reason: 'Vacation',
-          status: 'pending',
-          staff: { id: 'st1', staff_number: 'EMP-1', profiles: { full_name: 'Jane Doe' } },
-        },
-      ],
+      data: {
+        data: [
+          {
+            id: 'lr1',
+            staff_id: 'st1',
+            leave_type: 'annual',
+            start_date: '2026-01-01',
+            end_date: '2026-01-05',
+            requested_days: '5.00',
+            decided_days: null,
+            version: 1,
+            reason_category: 'FAMILY',
+            status: 'pending',
+            staff: { id: 'st1', staff_number: 'EMP-1', profiles: { full_name: 'Jane Doe' } },
+          },
+          {
+            id: 'lr2',
+            staff_id: 'st1',
+            leave_type: 'sick',
+            start_date: '2026-02-01',
+            end_date: '2026-02-01',
+            reason_category: null,
+            status: 'approved',
+          },
+        ],
+        meta: { total: 2, limit: 100, hasMore: false, nextCursor: null },
+      },
     });
     const { result } = renderHook(() => useLeaveRequests(), { wrapper });
-    await waitFor(() => expect(result.current.data?.length).toBe(1));
-    const row = result.current.data![0];
+    await waitFor(() => expect(result.current.data?.length).toBe(2));
+    const [row, noDays] = result.current.data!;
     expect(row.days_requested).toBe(5);
+    expect(row.reason_category).toBe('FAMILY');
+    expect(row.reason).toBeUndefined();
     expect(row.staff?.profiles?.full_name).toBe('Jane Doe');
+    // a row without requested_days is never read as a zero-day request
+    expect(noDays.days_requested).toBeNull();
   });
 });
 

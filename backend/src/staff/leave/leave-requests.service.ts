@@ -139,7 +139,7 @@ export class LeaveRequestsService {
     id: string,
     tenantId: string,
     actorUserId: string,
-    intentId?: string,
+    intentId: string,
   ) {
     await cancelLeaveRequest(this.deps, id, tenantId, actorUserId, intentId);
     return this.projected(id, tenantId, actorUserId);

@@ -8,8 +8,10 @@ import * as D from '../dto/work-and-leave.dto';
 import {
   ADMIN,
   O1,
+  O2,
   S1,
   T,
+  T2,
   actor,
   U1,
   createWorld,
@@ -78,6 +80,64 @@ describe('LeaveBalanceService', () => {
         policy_confirmed: false,
       },
     ]);
+  });
+
+  describe('a caller-named policy_version_id is scope-checked before it is written', () => {
+    const policyRow = (tenant_id: string, organization_id: string) => ({
+      id: randomUUID(),
+      tenant_id,
+      organization_id,
+      version: 1,
+      effective_from: new Date('2026-01-01'),
+      effective_to: null,
+      rules: { leave_types: [] },
+      authority_ref: 'SIGNED-1',
+      created_by: ADMIN,
+      intent_id: randomUUID(),
+      request_digest: 'd',
+    });
+    const adjust = (w: World, policy_version_id: string) =>
+      w.balance.postEntry(T, S1, ADMIN, {
+        leave_type: 'annual',
+        entry_type: 'ADJUSTMENT',
+        days: '2',
+        effective_on: '2026-02-01',
+        policy_version_id,
+        reason: 'grant',
+        intent_id: intent(),
+      });
+
+    it.each([
+      ['another tenant', T2, O1],
+      ['a sibling school of the same tenant', T, O2],
+    ])(
+      'refuses a policy version of %s as not found and posts nothing',
+      async (_name, tenant, org) => {
+        const w = createWorld();
+        const foreign = policyRow(tenant, org);
+        w.rows('leave_policy_versions').push(foreign);
+
+        await expect(adjust(w, foreign.id)).rejects.toBeInstanceOf(
+          NotFoundException,
+        );
+        expect(w.rows('leave_balance_ledger')).toEqual([]);
+      },
+    );
+
+    it("refuses an unknown id and records the version of the staff member's own school", async () => {
+      const w = createWorld();
+      const own = policyRow(T, O1);
+      w.rows('leave_policy_versions').push(own);
+
+      await expect(adjust(w, randomUUID())).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await adjust(w, own.id);
+
+      expect(w.rows('leave_balance_ledger')).toEqual([
+        expect.objectContaining({ policy_version_id: own.id }),
+      ]);
+    });
   });
 
   it('confirms a balance only when a policy version supplied it', async () => {

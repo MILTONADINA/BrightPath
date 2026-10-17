@@ -1668,7 +1668,7 @@ node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-t
   node scripts/check-release-authority-readiness.mjs && \
   python_test_floor 'blueprint reconciliation mutation proofs' 23 \
     scripts/masterpiece/test_blueprint_reconciliation.py && \
-  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 1620 \
+  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 1631 \
     scripts/masterpiece/test_engineering_graph.py \
     scripts/masterpiece/test_engineering_graph_runtime.py \
     scripts/masterpiece/test_graph_authorities.py \

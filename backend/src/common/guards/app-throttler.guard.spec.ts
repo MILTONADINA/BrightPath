@@ -89,7 +89,11 @@ describe('AppThrottlerGuard health throttling', () => {
   });
 
   beforeEach(() => {
-    guard = new AppThrottlerGuard({ throttlers: [] } as never, {} as never, new Reflector());
+    guard = new AppThrottlerGuard(
+      { throttlers: [] } as never,
+      {} as never,
+      new Reflector(),
+    );
     parentCanActivate = jest
       .spyOn(Object.getPrototypeOf(AppThrottlerGuard.prototype), 'canActivate')
       .mockResolvedValue(false);
@@ -100,8 +104,11 @@ describe('AppThrottlerGuard health throttling', () => {
   });
 
   it.each(['/health', '/api/health', '/api/v1/health'])(
-    'exempts GET %s from throttling', async (path) => {
-      await expect(guard.canActivate(contextFor('GET', path) as never)).resolves.toBe(true);
+    'exempts GET %s from throttling',
+    async (path) => {
+      await expect(
+        guard.canActivate(contextFor('GET', path) as never),
+      ).resolves.toBe(true);
       expect(parentCanActivate).not.toHaveBeenCalled();
     },
   );
@@ -111,7 +118,9 @@ describe('AppThrottlerGuard health throttling', () => {
     ['GET', '/healthz'],
     ['GET', '/health/x'],
   ])('keeps %s %s throttled', async (method, path) => {
-    await expect(guard.canActivate(contextFor(method, path) as never)).resolves.toBe(false);
+    await expect(
+      guard.canActivate(contextFor(method, path) as never),
+    ).resolves.toBe(false);
     expect(parentCanActivate).toHaveBeenCalledTimes(1);
   });
 });

@@ -3477,6 +3477,10 @@ paths, MUST remain subject to the configured throttler.
 **Falsified by:** throttling any of the three exact GET probes, or exempting a
 non-GET request, a health-like path, or a child path from throttling.
 
+**Why:** Health probes are the platform's availability signal during request
+bursts, while broad prefix exemptions would let unrelated routes bypass their
+configured abuse limits.
+
 **Enforced by:** exact-path and method cases in
 `backend/src/common/guards/app-throttler.guard.spec.ts`.
 

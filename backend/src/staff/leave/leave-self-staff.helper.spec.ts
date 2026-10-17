@@ -179,9 +179,32 @@ describe('LeaveSelfStaffHelper', () => {
         leaves: ['org-1'],
       });
       expect(prisma.user_roles.findMany).toHaveBeenCalledWith({
-        where: { user_id: 'u-1', tenant_id: 'tenant-1' },
+        where: {
+          user_id: 'u-1',
+          tenant_id: 'tenant-1',
+          organization_id: { not: null },
+          role: {
+            in: [
+              'admin',
+              'principal',
+              'owner',
+              'org_admin',
+              'deputy_principal',
+              'hod',
+              'hod_tvet',
+              'department_chair',
+              'dean',
+              'school_admin',
+              'school_owner',
+              'head_of_department',
+              'headmaster',
+              'headmistress',
+              'head_teacher',
+            ],
+            mode: 'insensitive',
+          },
+        },
         select: { role: true, organization_id: true },
-        take: 100,
       });
     });
 

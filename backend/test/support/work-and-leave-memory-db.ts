@@ -176,11 +176,23 @@ function test(value: unknown, cond: unknown): boolean {
   ) {
     return unwrap(value) === unwrap(cond);
   }
+  const insensitive = (cond as Row).mode === 'insensitive';
+  const comparable = (input: unknown): unknown => {
+    const unwrapped = unwrap(input);
+    return insensitive && typeof unwrapped === 'string'
+      ? unwrapped.toLowerCase()
+      : unwrapped;
+  };
   return Object.entries(cond as Row).every(([op, arg]) => {
-    const v = unwrap(value);
+    const v = comparable(value);
     switch (op) {
+      case 'mode':
+        if (arg !== 'insensitive' && arg !== 'default') {
+          throw new Error(`fake prisma: unsupported query mode ${String(arg)}`);
+        }
+        return true;
       case 'in':
-        return (arg as unknown[]).map(unwrap).includes(v);
+        return (arg as unknown[]).map(comparable).includes(v);
       case 'lt':
         return v !== null && (v as number) < (unwrap(arg) as number);
       case 'lte':
@@ -190,9 +202,9 @@ function test(value: unknown, cond: unknown): boolean {
       case 'gte':
         return v !== null && (v as number) >= (unwrap(arg) as number);
       case 'startsWith':
-        return typeof v === 'string' && v.startsWith(arg as string);
+        return typeof v === 'string' && v.startsWith(comparable(arg) as string);
       case 'not':
-        return !test(value, arg);
+        return !test(v, comparable(arg));
       default:
         throw new Error(`fake prisma: unsupported operator ${op}`);
     }

@@ -148,67 +148,52 @@ class _$CreateReservationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'target_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateReservationDtoTargetKindEnum,
-                    ),
-                  )
-                  as CreateReservationDtoTargetKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateReservationDtoTargetKindEnum),
+          ) as CreateReservationDtoTargetKindEnum;
           result.targetKind = valueDes;
           break;
         case r'target_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.targetId = valueDes;
           break;
         case r'borrower_type':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateReservationDtoBorrowerTypeEnum,
-                    ),
-                  )
-                  as CreateReservationDtoBorrowerTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateReservationDtoBorrowerTypeEnum),
+          ) as CreateReservationDtoBorrowerTypeEnum;
           result.borrowerType = valueDes;
           break;
         case r'borrower_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.borrowerId = valueDes;
           break;
         case r'expires_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.expiresAt = valueDes;
           break;
         case r'expected_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.expectedVersion = valueDes;
           break;
         default:

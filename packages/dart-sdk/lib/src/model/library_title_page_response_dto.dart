@@ -96,23 +96,19 @@ class _$LibraryTitlePageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LibraryTitleListItemDto),
-                    ]),
-                  )
-                  as BuiltList<LibraryTitleListItemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LibraryTitleListItemDto),
+            ]),
+          ) as BuiltList<LibraryTitleListItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(LibraryCursorMetaDto),
-                  )
-                  as LibraryCursorMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LibraryCursorMetaDto),
+          ) as LibraryCursorMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

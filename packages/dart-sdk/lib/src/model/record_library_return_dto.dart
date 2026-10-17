@@ -118,41 +118,31 @@ class _$RecordLibraryReturnDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'condition':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordLibraryReturnDtoConditionEnum,
-                    ),
-                  )
-                  as RecordLibraryReturnDtoConditionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RecordLibraryReturnDtoConditionEnum),
+          ) as RecordLibraryReturnDtoConditionEnum;
           result.condition = valueDes;
           break;
         case r'condition_disputed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.conditionDisputed = valueDes;
           break;
         case r'condition_note':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.conditionNote = valueDes;
           break;
         default:

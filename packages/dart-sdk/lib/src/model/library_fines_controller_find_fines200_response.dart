@@ -3,9 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/library_fine_page_response_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:built_collection/built_collection.dart';
-import 'package:brightpath_api/src/model/library_fine_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -29,7 +28,7 @@ abstract class LibraryFinesControllerFindFines200Response
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  BuiltList<LibraryFineResponseDto> get data;
+  LibraryFinePageResponseDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -76,9 +75,7 @@ class _$LibraryFinesControllerFindFines200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LibraryFineResponseDto),
-      ]),
+      specifiedType: const FullType(LibraryFinePageResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -131,10 +128,8 @@ class _$LibraryFinesControllerFindFines200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryFineResponseDto),
-            ]),
-          ) as BuiltList<LibraryFineResponseDto>;
+            specifiedType: const FullType(LibraryFinePageResponseDto),
+          ) as LibraryFinePageResponseDto;
           result.data.replace(valueDes);
           break;
         case r'message':

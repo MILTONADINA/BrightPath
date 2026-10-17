@@ -99,23 +99,19 @@ class _$LibraryReservationPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LibraryReservationResponseDto),
-                    ]),
-                  )
-                  as BuiltList<LibraryReservationResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LibraryReservationResponseDto),
+            ]),
+          ) as BuiltList<LibraryReservationResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(LibraryCursorMetaDto),
-                  )
-                  as LibraryCursorMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LibraryCursorMetaDto),
+          ) as LibraryCursorMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

@@ -21,9 +21,11 @@ import 'package:brightpath_api/src/model/decide_library_fine_appeal_dto.dart';
 import 'package:brightpath_api/src/model/file_library_fine_appeal_dto.dart';
 import 'package:brightpath_api/src/model/grant_resource_permission_dto.dart';
 import 'package:brightpath_api/src/model/library_circulation_controller_commit_loan201_response.dart';
+import 'package:brightpath_api/src/model/library_circulation_controller_find_borrowings200_response.dart';
 import 'package:brightpath_api/src/model/library_circulation_controller_register_licence201_response.dart';
 import 'package:brightpath_api/src/model/library_circulation_controller_return_book201_response.dart';
 import 'package:brightpath_api/src/model/library_controller_create_title201_response.dart';
+import 'package:brightpath_api/src/model/library_controller_find_all_books200_response.dart';
 import 'package:brightpath_api/src/model/library_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/library_controller_register_copy201_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_assess_fine201_response.dart';
@@ -191,12 +193,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryCirculationControllerRegisterLicence201Response,
-                  ),
-                )
-                as LibraryCirculationControllerRegisterLicence201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryCirculationControllerRegisterLicence201Response,
+              ),
+            ) as LibraryCirculationControllerRegisterLicence201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -290,12 +291,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryCirculationControllerCommitLoan201Response,
-                  ),
-                )
-                as LibraryCirculationControllerCommitLoan201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryCirculationControllerCommitLoan201Response,
+              ),
+            ) as LibraryCirculationControllerCommitLoan201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -326,6 +326,8 @@ class LibraryApi {
   /// * [bookId]
   /// * [borrowerType]
   /// * [status]
+  /// * [limit] - Number of items per page
+  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -333,13 +335,16 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LibraryCirculationControllerFindBorrowings200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> libraryCirculationControllerFindBorrowings({
+  Future<Response<LibraryCirculationControllerFindBorrowings200Response>>
+  libraryCirculationControllerFindBorrowings({
     String? borrowerId,
     String? bookId,
     String? borrowerType,
     String? status,
+    num? limit = 25,
+    num? page,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -385,6 +390,14 @@ class LibraryApi {
           status,
           const FullType(String),
         ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -396,7 +409,38 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LibraryCirculationControllerFindBorrowings200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryCirculationControllerFindBorrowings200Response,
+              ),
+            ) as LibraryCirculationControllerFindBorrowings200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LibraryCirculationControllerFindBorrowings200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a return
@@ -477,12 +521,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryCirculationControllerCommitLoan201Response,
-                  ),
-                )
-                as LibraryCirculationControllerCommitLoan201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryCirculationControllerCommitLoan201Response,
+              ),
+            ) as LibraryCirculationControllerCommitLoan201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -576,12 +619,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryCirculationControllerRegisterLicence201Response,
-                  ),
-                )
-                as LibraryCirculationControllerRegisterLicence201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryCirculationControllerRegisterLicence201Response,
+              ),
+            ) as LibraryCirculationControllerRegisterLicence201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -826,12 +868,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryControllerCreateTitle201Response,
-                  ),
-                )
-                as LibraryControllerCreateTitle201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryControllerCreateTitle201Response,
+              ),
+            ) as LibraryControllerCreateTitle201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -913,6 +954,8 @@ class LibraryApi {
   /// * [category]
   /// * [available]
   /// * [search]
+  /// * [limit] - Number of items per page
+  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -920,12 +963,15 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LibraryControllerFindAllBooks200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> libraryControllerFindAllBooks({
+  Future<Response<LibraryControllerFindAllBooks200Response>>
+  libraryControllerFindAllBooks({
     String? category,
     String? available,
     String? search,
+    num? limit = 25,
+    num? page,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -965,6 +1011,14 @@ class LibraryApi {
           search,
           const FullType(String),
         ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -976,7 +1030,38 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LibraryControllerFindAllBooks200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryControllerFindAllBooks200Response,
+              ),
+            ) as LibraryControllerFindAllBooks200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LibraryControllerFindAllBooks200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get book details by ID
@@ -1179,12 +1264,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryControllerRegisterCopy201Response,
-                  ),
-                )
-                as LibraryControllerRegisterCopy201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryControllerRegisterCopy201Response,
+              ),
+            ) as LibraryControllerRegisterCopy201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1285,12 +1369,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryControllerRegisterCopy201Response,
-                  ),
-                )
-                as LibraryControllerRegisterCopy201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryControllerRegisterCopy201Response,
+              ),
+            ) as LibraryControllerRegisterCopy201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1391,12 +1474,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryControllerCreateTitle201Response,
-                  ),
-                )
-                as LibraryControllerCreateTitle201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryControllerCreateTitle201Response,
+              ),
+            ) as LibraryControllerCreateTitle201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1560,12 +1642,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryFinesControllerAssessFine201Response,
-                  ),
-                )
-                as LibraryFinesControllerAssessFine201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryFinesControllerAssessFine201Response,
+              ),
+            ) as LibraryFinesControllerAssessFine201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1666,12 +1747,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryFinesControllerFileAppeal201Response,
-                  ),
-                )
-                as LibraryFinesControllerFileAppeal201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryFinesControllerFileAppeal201Response,
+              ),
+            ) as LibraryFinesControllerFileAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1772,12 +1852,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryFinesControllerFileAppeal201Response,
-                  ),
-                )
-                as LibraryFinesControllerFileAppeal201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryFinesControllerFileAppeal201Response,
+              ),
+            ) as LibraryFinesControllerFileAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1804,8 +1883,10 @@ class LibraryApi {
   ///
   ///
   /// Parameters:
-  /// * [studentId]
   /// * [status]
+  /// * [limit] - Number of items per page
+  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
+  /// * [studentId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1817,8 +1898,10 @@ class LibraryApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryFinesControllerFindFines200Response>>
   libraryFinesControllerFindFines({
-    String? studentId,
     String? status,
+    num? limit = 25,
+    num? page,
+    String? studentId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1840,16 +1923,24 @@ class LibraryApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (studentId != null)
-        r'studentId': encodeQueryParameter(
-          _serializers,
-          studentId,
-          const FullType(String),
-        ),
       if (status != null)
         r'status': encodeQueryParameter(
           _serializers,
           status,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+      if (studentId != null)
+        r'studentId': encodeQueryParameter(
+          _serializers,
+          studentId,
           const FullType(String),
         ),
     };
@@ -1968,12 +2059,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryFinesControllerRecordLoss201Response,
-                  ),
-                )
-                as LibraryFinesControllerRecordLoss201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryFinesControllerRecordLoss201Response,
+              ),
+            ) as LibraryFinesControllerRecordLoss201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2074,12 +2164,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryFinesControllerRecordLoss201Response,
-                  ),
-                )
-                as LibraryFinesControllerRecordLoss201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryFinesControllerRecordLoss201Response,
+              ),
+            ) as LibraryFinesControllerRecordLoss201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2500,12 +2589,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryStudentControllerReserve201Response,
-                  ),
-                )
-                as LibraryStudentControllerReserve201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryStudentControllerReserve201Response,
+              ),
+            ) as LibraryStudentControllerReserve201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2606,12 +2694,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryStudentControllerFindReservations200Response,
-                  ),
-                )
-                as LibraryStudentControllerFindReservations200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryStudentControllerFindReservations200Response,
+              ),
+            ) as LibraryStudentControllerFindReservations200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2639,6 +2726,8 @@ class LibraryApi {
   ///
   /// Parameters:
   /// * [studentId]
+  /// * [limit] - Number of items per page
+  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2646,10 +2735,13 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LibraryCirculationControllerFindBorrowings200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> libraryStudentControllerFindStudentBorrowings({
+  Future<Response<LibraryCirculationControllerFindBorrowings200Response>>
+  libraryStudentControllerFindStudentBorrowings({
     required String studentId,
+    num? limit = 25,
+    num? page,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2679,15 +2771,58 @@ class LibraryApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LibraryCirculationControllerFindBorrowings200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryCirculationControllerFindBorrowings200Response,
+              ),
+            ) as LibraryCirculationControllerFindBorrowings200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LibraryCirculationControllerFindBorrowings200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Browse the catalogue
@@ -2776,12 +2911,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryStudentControllerListTitles200Response,
-                  ),
-                )
-                as LibraryStudentControllerListTitles200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryStudentControllerListTitles200Response,
+              ),
+            ) as LibraryStudentControllerListTitles200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2875,12 +3009,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryStudentControllerReserve201Response,
-                  ),
-                )
-                as LibraryStudentControllerReserve201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryStudentControllerReserve201Response,
+              ),
+            ) as LibraryStudentControllerReserve201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -125,12 +125,10 @@ class _$LibraryControllerRegisterCopy201ResponseSerializer
           result.success = valueDes;
           break;
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(LibraryCopyResponseDto),
-                  )
-                  as LibraryCopyResponseDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LibraryCopyResponseDto),
+          ) as LibraryCopyResponseDto;
           result.data.replace(valueDes);
           break;
         case r'message':

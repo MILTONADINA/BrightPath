@@ -929,6 +929,7 @@ export 'package:brightpath_api/src/model/transport_assignment_list_item_dto.dart
 export 'package:brightpath_api/src/model/transport_assignments_controller_escalate_incident201_response.dart';
 export 'package:brightpath_api/src/model/transport_assignments_controller_list_incidents200_response.dart';
 export 'package:brightpath_api/src/model/transport_assignments_controller_record_incident201_response.dart';
+export 'package:brightpath_api/src/model/transport_creation_controller_create_route201_response.dart';
 export 'package:brightpath_api/src/model/transport_creation_controller_create_vehicle201_response.dart';
 export 'package:brightpath_api/src/model/transport_fuel_controller_create201_response.dart';
 export 'package:brightpath_api/src/model/transport_fuel_controller_list200_response.dart';

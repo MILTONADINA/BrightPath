@@ -27,6 +27,7 @@ import 'package:brightpath_api/src/model/resolve_handover_dto.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_escalate_incident201_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_list_incidents200_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_record_incident201_response.dart';
+import 'package:brightpath_api/src/model/transport_creation_controller_create_route201_response.dart';
 import 'package:brightpath_api/src/model/transport_creation_controller_create_vehicle201_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_list200_response.dart';
@@ -767,7 +768,7 @@ class TransportApi {
     );
   }
 
-  /// transportCreationControllerCreateRoute
+  /// Create a route
   ///
   ///
   /// Parameters:
@@ -779,9 +780,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportCreationControllerCreateRoute201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportCreationControllerCreateRoute({
+  Future<Response<TransportCreationControllerCreateRoute201Response>>
+  transportCreationControllerCreateRoute({
     required CreateRouteDto createRouteDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -827,7 +829,38 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportCreationControllerCreateRoute201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportCreationControllerCreateRoute201Response,
+              ),
+            ) as TransportCreationControllerCreateRoute201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportCreationControllerCreateRoute201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a vehicle (with optional safety evidence)
@@ -2214,7 +2247,7 @@ class TransportApi {
     );
   }
 
-  /// transportRoutesControllerUpdateRoute
+  /// Update a route
   ///
   ///
   /// Parameters:
@@ -2227,9 +2260,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportCreationControllerCreateRoute201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportRoutesControllerUpdateRoute({
+  Future<Response<TransportCreationControllerCreateRoute201Response>>
+  transportRoutesControllerUpdateRoute({
     required String id,
     required UpdateRouteDto updateRouteDto,
     CancelToken? cancelToken,
@@ -2281,7 +2315,38 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportCreationControllerCreateRoute201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportCreationControllerCreateRoute201Response,
+              ),
+            ) as TransportCreationControllerCreateRoute201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportCreationControllerCreateRoute201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Assign a student to a transport route, or to a trip (tripId)

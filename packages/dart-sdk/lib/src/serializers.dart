@@ -66,6 +66,7 @@ import 'package:brightpath_api/src/model/assign_prefect_duty_dto.dart';
 import 'package:brightpath_api/src/model/assign_principal_dto.dart';
 import 'package:brightpath_api/src/model/assign_student_class_dto.dart';
 import 'package:brightpath_api/src/model/assign_student_dto.dart';
+import 'package:brightpath_api/src/model/assign_student_response_dto.dart';
 import 'package:brightpath_api/src/model/assign_student_to_house_dto.dart';
 import 'package:brightpath_api/src/model/assign_subject_dto.dart';
 import 'package:brightpath_api/src/model/assign_teacher_dto.dart';
@@ -836,11 +837,15 @@ import 'package:brightpath_api/src/model/transport_fuel_log_response_dto.dart';
 import 'package:brightpath_api/src/model/transport_route_stops_controller_list_route_versions200_response.dart';
 import 'package:brightpath_api/src/model/transport_route_stops_controller_publish_route201_response.dart';
 import 'package:brightpath_api/src/model/transport_stats_response_dto.dart';
+import 'package:brightpath_api/src/model/transport_student_assignments_controller_assign_student201_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_end_trip_assignment200_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_find_assignments200_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_get_stats200_response.dart';
+import 'package:brightpath_api/src/model/transport_trip_dto.dart';
 import 'package:brightpath_api/src/model/transport_trips_controller_alight201_response.dart';
 import 'package:brightpath_api/src/model/transport_trips_controller_board201_response.dart';
+import 'package:brightpath_api/src/model/transport_trips_controller_create201_response.dart';
+import 'package:brightpath_api/src/model/transport_trips_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/transport_trips_controller_manifest200_response.dart';
 import 'package:brightpath_api/src/model/transport_trips_controller_resolve_handover201_response.dart';
 import 'package:brightpath_api/src/model/transport_vehicle_records_controller_records200_response.dart';
@@ -1073,6 +1078,7 @@ part 'serializers.g.dart';
   AssignPrincipalDto,
   AssignStudentClassDto,
   AssignStudentDto,
+  AssignStudentResponseDto,
   AssignStudentToHouseDto,
   AssignSubjectDto,
   AssignTeacherDto,
@@ -1843,11 +1849,15 @@ part 'serializers.g.dart';
   TransportRouteStopsControllerListRouteVersions200Response,
   TransportRouteStopsControllerPublishRoute201Response,
   TransportStatsResponseDto,
+  TransportStudentAssignmentsControllerAssignStudent201Response,
   TransportStudentAssignmentsControllerEndTripAssignment200Response,
   TransportStudentAssignmentsControllerFindAssignments200Response,
   TransportStudentAssignmentsControllerGetStats200Response,
+  TransportTripDto,
   TransportTripsControllerAlight201Response,
   TransportTripsControllerBoard201Response,
+  TransportTripsControllerCreate201Response,
+  TransportTripsControllerList200Response,
   TransportTripsControllerManifest200Response,
   TransportTripsControllerResolveHandover201Response,
   TransportVehicleRecordsControllerRecords200Response,

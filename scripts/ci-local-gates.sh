@@ -397,6 +397,8 @@ echo "     nothing reports 0 findings, which reads as compliance."
 echo "    These rules are named in CLAUDE.md and as check S4 in VERIFICATION.md"
 echo "    but nothing ran them: the CI semgrep job passes only registry rulesets"
 echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
+echo "    INV-SEC-026: the raw-SQL sink rules are ratcheted here against the main"
+echo "    zero baseline; every dynamic Prisma.raw identifier is runtime-guarded."
 sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-invariants-ratchet.sh
 [ $? -ne 0 ] && fail=1
 node scripts/check-direct-db-calls.mjs --selftest \
@@ -1891,6 +1893,13 @@ node_test_floor 'ratchet bootstrap proposal read-only proof' \
 [ $? -ne 0 ] && fail=1
 node scripts/check-ratchet-maintenance-policy.mjs --selftest \
   && node scripts/check-ratchet-maintenance-policy.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[58] Every public table created by a migration enables RLS and a policy."
+echo "     INV-TENANCY-010: replaying supabase/migrations in order, each public"
+echo "     table needs ENABLE ROW LEVEL SECURITY, a CREATE POLICY, and a tenant_id"
+echo "     column or a reasoned entry in the closed control-plane catalogue."
+node scripts/check-migration-rls.mjs --selftest && node scripts/check-migration-rls.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."

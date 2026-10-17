@@ -81,6 +81,31 @@ export function invoiceCount(row: { total_invoices: unknown }) {
 }
 """
 
+RAW_SQL_FIXTURE = """\
+import { Prisma } from '@prisma/client';
+export async function probe(db: any, tx: any, name: string, id: string, parts: TemplateStringsArray) {
+  await db.$queryRawUnsafe('SELECT 1');
+  await db.$queryRawUnsafe('SELECT $1', id);
+  await db.$queryRawUnsafe(`SELECT ${name}`);
+  await db.$executeRawUnsafe('DELETE FROM t WHERE id = ' + id);
+  await db.$executeRawUnsafe(name);
+  const a = Prisma.raw('FOR UPDATE');
+  const b = Prisma.raw(assertSafeIdentifier(name, 'table'));
+  const c = Prisma.raw(`public.${assertSafeIdentifier(name, 'table')}`);
+  const d = Prisma.raw(`public.${name}`);
+  const e = Prisma.raw(name);
+  const f = Prisma.raw('a' + name);
+  const g = Prisma.raw(`${assertSafeIdentifier(name, 'table')}.${name}`);
+  const h = Prisma.sql`SELECT ${id}`;
+  const i = Prisma.sql(parts, id);
+  await tx.$queryRaw`SELECT ${id}`;
+  await tx.$queryRaw(`SELECT ${name}`);
+  await tx.$queryRaw(Prisma.sql`SELECT ${id}`);
+  await tx.$executeRaw('A' + name);
+  return [a, b, c, d, e, f, g, h, i];
+}
+"""
+
 GENERATED_DATABASE_FIXTURE = """\
 export type GeneratedRow = {
   amount: number | null;
@@ -174,6 +199,7 @@ def run_fixture(config: str) -> list[dict]:
             "apps/portal/src/pages/primary/HomeworkTracker.tsx": PORTAL_FIXTURE,
             "apps/portal/src/components/forms/MoneyAlias.tsx": PORTAL_MONEY_ALIAS_FIXTURE,
             "backend/src/probe.service.ts": BACKEND_FIXTURE,
+            "backend/src/probe-raw-sql.helper.ts": RAW_SQL_FIXTURE,
             "supabase/functions/probe/index.ts": EDGE_FIXTURE,
             "backend/src/probe-invoice.helper.ts": MONEY_CONTEXT_FIXTURE,
             "backend/src/analytics/probe-data.helper.ts": ANALYTICS_MONEY_ROOT_FIXTURE,
@@ -290,6 +316,15 @@ def behavior_failures(config: str) -> list[str]:
         "brightpath-no-success-false-200-in-controllers": {
             ("backend/src/probe.service.ts", 3),
         },
+        "brightpath-no-dynamic-unsafe-raw-sql": {
+            ("backend/src/probe-raw-sql.helper.ts", line) for line in (5, 6, 7)
+        },
+        "brightpath-no-unguarded-prisma-raw": {
+            ("backend/src/probe-raw-sql.helper.ts", line) for line in (11, 12, 13, 14)
+        },
+        "brightpath-no-built-prisma-sql-text": {
+            ("backend/src/probe-raw-sql.helper.ts", line) for line in (16, 18, 20)
+        },
     }
     for rule, required in expected.items():
         missing = required - found.get(rule, set())
@@ -328,6 +363,15 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-money-arithmetic-after-display-conversion": {
             ("apps/portal/src/components/forms/MoneyAlias.tsx", 16),
+        },
+        "brightpath-no-dynamic-unsafe-raw-sql": {
+            ("backend/src/probe-raw-sql.helper.ts", line) for line in (3, 4)
+        },
+        "brightpath-no-unguarded-prisma-raw": {
+            ("backend/src/probe-raw-sql.helper.ts", line) for line in (8, 9, 10)
+        },
+        "brightpath-no-built-prisma-sql-text": {
+            ("backend/src/probe-raw-sql.helper.ts", line) for line in (15, 17, 19)
         },
     }
     for rule, rejected in forbidden.items():
@@ -431,6 +475,27 @@ def main() -> int:
             "  - id: brightpath-no-parsefloat-in-money-context",
             1,
         ),
+        "unsafe raw SQL detector removed": config.replace(
+            "  - id: brightpath-no-dynamic-unsafe-raw-sql",
+            "  - id: brightpath-disabled-dynamic-unsafe-raw-sql",
+            1,
+        ),
+        "Prisma.raw detector removed": config.replace(
+            "  - id: brightpath-no-unguarded-prisma-raw",
+            "  - id: brightpath-disabled-unguarded-prisma-raw",
+            1,
+        ),
+        "built Prisma.sql detector removed": config.replace(
+            "  - id: brightpath-no-built-prisma-sql-text",
+            "  - id: brightpath-disabled-built-prisma-sql-text",
+            1,
+        ),
+        "interpolation guard check disabled": config.replace(
+            "regex: '^(?!assertSafeIdentifier\\()'", "regex: '^(?!)'", 1
+        ),
+        "identifier guard no longer exempts Prisma.raw": config.replace(
+            "          - pattern-not: Prisma.raw(assertSafeIdentifier(...))\n", "", 1
+        ),
     }
     for name, mutated in mutations.items():
         if mutated == config:
@@ -447,7 +512,7 @@ def main() -> int:
     print(
         f"PASS: Semgrep rule behavior + {len(mutations)} live mutation proofs "
         "(receiver alias, cross-surface parseFloat, calendar-day exclusion, "
-        "service-layer IDOR)"
+        "service-layer IDOR, raw-SQL injection sinks)"
     )
     return 0
 

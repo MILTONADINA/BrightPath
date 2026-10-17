@@ -1,5 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { normalizeRole } from '../auth/app-roles';
 import { RoleScopedRequest } from '../auth/roles.guard';
@@ -69,7 +70,12 @@ export function analyticsOrganizationSql(
   const ids = Prisma.join(
     scope.organizationIds.map((id) => Prisma.sql`${id}::uuid`),
   );
-  const field = Prisma.raw(column);
+  const field = Prisma.raw(
+    assertSafeIdentifier(column, 'analytics organization column', {
+      qualified: true,
+      allowUppercase: true,
+    }),
+  );
   return includeTenantGlobalRows
     ? Prisma.sql`AND (${field} IN (${ids}) OR ${field} IS NULL)`
     : Prisma.sql`AND ${field} IN (${ids})`;

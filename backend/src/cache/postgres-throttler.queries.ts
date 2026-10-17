@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface RateLimitHitRow {
@@ -94,9 +95,13 @@ async function drainTable(
   for (let batchNo = 0; batchNo < REAP_MAX_BATCHES_PER_TABLE; batchNo += 1) {
     const deleted = await prisma.$executeRaw(
       Prisma.sql`
-        DELETE FROM ${Prisma.raw(`public.${table}`)}
+        DELETE FROM ${Prisma.raw(
+          `public.${assertSafeIdentifier(table, 'throttler table')}`,
+        )}
         WHERE ctid IN (
-          SELECT ctid FROM ${Prisma.raw(`public.${table}`)}
+          SELECT ctid FROM ${Prisma.raw(
+            `public.${assertSafeIdentifier(table, 'throttler table')}`,
+          )}
           WHERE expires_at < now()
           ${terminalOnly}
           LIMIT ${REAP_BATCH}

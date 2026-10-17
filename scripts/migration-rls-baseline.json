@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "note": "Shrink-only. Each entry is an existing table with RLS enabled and no CREATE POLICY (deny-all to non-service roles). Fix by adding a policy or an explicit deny policy, then delete the entry and lower BASELINE_CEILING in scripts/check-migration-rls.mjs.",
+  "total": 23,
+  "entries": [
+    {
+      "table": "announcement_department_recipients",
+      "problem": "no-policy"
+    },
+    {
+      "table": "bff_login_attempts",
+      "problem": "no-policy"
+    },
+    {
+      "table": "bff_session_events",
+      "problem": "no-policy"
+    },
+    {
+      "table": "bff_session_handle_history",
+      "problem": "no-policy"
+    },
+    {
+      "table": "bff_session_principals",
+      "problem": "no-policy"
+    },
+    {
+      "table": "bff_sessions",
+      "problem": "no-policy"
+    },
+    {
+      "table": "bulk_import_jobs",
+      "problem": "no-policy"
+    },
+    {
+      "table": "bulk_import_row_effects",
+      "problem": "no-policy"
+    },
+    {
+      "table": "dunning_dispatches",
+      "problem": "no-policy"
+    },
+    {
+      "table": "file_upload_intents",
+      "problem": "no-policy"
+    },
+    {
+      "table": "finance_materialization_generations",
+      "problem": "no-policy"
+    },
+    {
+      "table": "grade_release_notification_claims",
+      "problem": "no-policy"
+    },
+    {
+      "table": "idempotency_keys",
+      "problem": "no-policy"
+    },
+    {
+      "table": "job_queue",
+      "problem": "no-policy"
+    },
+    {
+      "table": "lab_maintenance_tenant_quarantine",
+      "problem": "no-policy"
+    },
+    {
+      "table": "mfa_backup_codes",
+      "problem": "no-policy"
+    },
+    {
+      "table": "rate_limit",
+      "problem": "no-policy"
+    },
+    {
+      "table": "realtime_event_retention",
+      "problem": "no-policy"
+    },
+    {
+      "table": "realtime_events",
+      "problem": "no-policy"
+    },
+    {
+      "table": "session_reauth_proofs",
+      "problem": "no-policy"
+    },
+    {
+      "table": "usage_counters",
+      "problem": "no-policy"
+    },
+    {
+      "table": "webauthn_ceremonies",
+      "problem": "no-policy"
+    },
+    {
+      "table": "webauthn_user_handles",
+      "problem": "no-policy"
+    }
+  ]
+}

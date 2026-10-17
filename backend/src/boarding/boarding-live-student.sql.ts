@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 
 /**
  * "This student is still here."
@@ -35,9 +36,9 @@ export function liveStudentSql(
     }
   }
   return Prisma.raw(`
-       AND ${studentAlias}.tenant_id = ${allocationAlias}.tenant_id
-       AND ${studentAlias}.deleted_at IS NULL
-       AND (${studentAlias}.current_status IS NULL
-            OR ${studentAlias}.current_status NOT IN ('withdrawn','graduated','transferred'))
+       AND ${assertSafeIdentifier(studentAlias, 'student alias', { allowUppercase: true })}.tenant_id = ${assertSafeIdentifier(allocationAlias, 'allocation alias', { allowUppercase: true })}.tenant_id
+       AND ${assertSafeIdentifier(studentAlias, 'student alias', { allowUppercase: true })}.deleted_at IS NULL
+       AND (${assertSafeIdentifier(studentAlias, 'student alias', { allowUppercase: true })}.current_status IS NULL
+            OR ${assertSafeIdentifier(studentAlias, 'student alias', { allowUppercase: true })}.current_status NOT IN ('withdrawn','graduated','transferred'))
   `);
 }

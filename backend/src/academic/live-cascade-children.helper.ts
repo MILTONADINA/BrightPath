@@ -1,5 +1,9 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
+
+// Kept as an export so existing callers keep their import path.
+export { assertSafeIdentifier };
 
 // justified: every `total`/`count` in this file is a ROW COUNT (an integer
 // number of dependent records), not a monetary amount. No money crosses this
@@ -599,25 +603,7 @@ export interface LiveCascadeCountClient {
   $queryRaw(query: Prisma.Sql, ...values: unknown[]): Promise<unknown>;
 }
 
-const IDENTIFIER = /^[a-z][a-z0-9_]*$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/**
- * Identifier allowlist gate. Table and column names reach `Prisma.raw` ONLY
- * through this function, and the only values ever passed to it are the
- * compile-time literals in `LIVE_CASCADE_CHILDREN` — never request data. This
- * is belt-and-braces on top of that: a name that is not a plain lower-snake
- * identifier is refused rather than interpolated.
- */
-export function assertSafeIdentifier(name: string, what: string): string {
-  if (!IDENTIFIER.test(name)) {
-    throw new Error(
-      `live cascade guard: refusing to build SQL with an unsafe ${what} ` +
-        `identifier ${JSON.stringify(name)}`,
-    );
-  }
-  return name;
-}
 
 /** `null` means "not a usable number" — which must never read as zero. */
 const toRowCount = (value: unknown): number | null => {

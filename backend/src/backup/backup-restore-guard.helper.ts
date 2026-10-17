@@ -1,9 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import {
-  LIVE_CASCADE_CHILDREN,
-  assertSafeIdentifier,
-} from '../academic/live-cascade-children.helper';
+import { LIVE_CASCADE_CHILDREN } from '../academic/live-cascade-children.helper';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 
 /**
  * Data-loss guards for backup restore.
@@ -202,7 +200,11 @@ async function rawTenantCount(
   try {
     rows = await client.$queryRaw(Prisma.sql`
       SELECT COUNT(*)::bigint AS count
-      FROM ${Prisma.raw(qualified)}
+      FROM ${Prisma.raw(
+        assertSafeIdentifier(qualified, 'restore count table', {
+          qualified: true,
+        }),
+      )}
       WHERE tenant_id = ${tenantId}::uuid
     `);
   } catch {

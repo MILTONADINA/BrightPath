@@ -1,5 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import { APP_ROLES } from '../auth/app-roles';
 import {
   type ActorRoleRow,
@@ -134,7 +135,9 @@ async function lockEventParent(
     FROM calendar_events
     WHERE id = ${eventId}::uuid
       AND tenant_id = ${tenantId}::uuid
-    FOR ${Prisma.raw(lock)}
+    FOR ${Prisma.raw(
+      assertSafeIdentifier(lock, 'row lock mode', { allowUppercase: true }),
+    )}
   `);
   if (!rows[0]) throw new NotFoundException('Calendar event not found');
   return rows[0];

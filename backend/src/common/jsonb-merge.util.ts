@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from './safe-sql-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -62,8 +63,12 @@ export async function mergeJsonbColumn(
     if (!deep.has(k)) topLevel[k] = v;
   }
 
-  const tableSql = Prisma.raw(`"${table}"`);
-  const columnSql = Prisma.raw(`"${column}"`);
+  const tableSql = Prisma.raw(
+    `"${assertSafeIdentifier(table, 'jsonb merge table')}"`,
+  );
+  const columnSql = Prisma.raw(
+    `"${assertSafeIdentifier(column, 'jsonb merge column')}"`,
+  );
   let expr = Prisma.sql`COALESCE(${columnSql}, '{}'::jsonb) || ${JSON.stringify(
     topLevel,
   )}::jsonb`;

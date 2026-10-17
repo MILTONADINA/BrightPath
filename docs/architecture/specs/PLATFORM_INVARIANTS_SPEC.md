@@ -1755,6 +1755,40 @@ bulk-import discovery, admission, and per-row revalidation are covered by
 gate `[17]` runs both, rejects skipped or shrunken PostgreSQL evidence, and
 destroys the runner-owned database container afterward.
 
+### INV-TENANCY-010 — Every public table MUST end the migration chain with RLS, a policy, and a declared scope
+
+**Applies to:** every table that a `supabase/migrations/*.sql` file creates in
+schema `public`
+
+**Normative:** Replaying the migration chain in filename order, every table that
+exists in schema `public` at the end MUST have `ENABLE ROW LEVEL SECURITY` and at
+least one `CREATE POLICY`, whether they appear in the creating migration or a
+later one. The table MUST also either carry a `tenant_id` column or be a member
+of the closed control-plane catalogue, where each entry names one catalogue
+class and a written reason. A table MUST NOT be exempted by omission, by a
+class outside the catalogue, or by an entry that no longer matches a table.
+Statically visible DDL is the only evidence: quoted identifiers,
+`IF NOT EXISTS`, unqualified names, `LIKE` column copies, renames, drops and
+literal DDL inside `DO` blocks are replayed, while a dynamically built
+`EXECUTE format(...)` statement proves nothing. Violations that predate the
+gate live in a shrink-only baseline: a new violation, a stale entry or a count
+above the pinned ceiling fails.
+
+**Falsified by:** a migration that creates a `public` table and never enables
+RLS on it; a table with RLS enabled and no policy that is not baselined; a
+tenant-less table absent from the catalogue; a catalogue entry for a table that
+has `tenant_id`, is unknown, or has no reason.
+
+**Why:** Backend Prisma uses `service_role` and bypasses RLS, so RLS is the only
+protection for every other role. A table added without it is readable and
+writable through PostgREST by any authenticated user across tenants, and nothing
+else in the chain notices.
+
+**Enforced by:** `scripts/check-migration-rls.mjs` (gate `[58]`), with its
+catalogue in `scripts/migration-rls-control-plane-allowlist.json` and its
+shrink-only baseline in `scripts/migration-rls-baseline.json`. The
+`--selftest` carries positive and negative cases for every replayed DDL form.
+
 ---
 
 ## INV-AUTHZ — who may do what
@@ -5395,6 +5429,38 @@ own effects. The SDK's independent automatic refresh, cross-engine session
 serialization, crash-atomic custody and account-change/clear fencing remain
 open requirements in the native custody review; this repair is not full native
 session conformance.
+
+### INV-SEC-026 — Raw SQL text MUST be literal or an asserted identifier
+
+**Applies to:** backend (`backend/src`, excluding specs)
+
+**Normative:** SQL text handed to PostgreSQL through Prisma MUST be a literal.
+Values travel as bound parameters through the `Prisma.sql`, `$queryRaw` and
+`$executeRaw` tagged templates. `$queryRawUnsafe` and `$executeRawUnsafe` MUST
+NOT receive a non-literal SQL string, `Prisma.raw` MUST receive only a literal
+or an identifier that passed `assertSafeIdentifier`, and `Prisma.sql` MUST NOT
+be called as a function nor `$queryRaw`/`$executeRaw` be given SQL built by
+interpolation or concatenation. A template passed to `Prisma.raw` is accepted
+only when every interpolation is such a guarded call. No pre-existing finding
+is baselined: every dynamic identifier is routed through the one shared runtime
+guard `backend/src/common/safe-sql-identifier.helper.ts`, so the invariants
+ratchet stays at its zero baseline.
+
+**Falsified by:** a request-derived or otherwise variable string reaching
+`Prisma.raw` or an `*Unsafe` method; a template with one guarded and one
+unguarded interpolation; a SQL string built with `+` or interpolation and passed
+to `$queryRaw`.
+
+**Why:** Prisma binds `${...}` in tagged templates, but `Prisma.raw` and the
+`*Unsafe` methods splice text into the statement. The service role bypasses RLS,
+so an injected statement runs with full database authority.
+
+**Enforced by:** the `brightpath-no-dynamic-unsafe-raw-sql`,
+`brightpath-no-unguarded-prisma-raw` and `brightpath-no-built-prisma-sql-text`
+rules in `.claude/semgrep/brightpath-invariants.yml` under the fingerprint
+ratchet `scripts/semgrep-invariants-ratchet.sh` (gate `[8]`), with positive and
+negative canaries and mutation proofs in
+`scripts/test_brightpath_semgrep_rules.py` (gate `[30]`).
 
 ## INV-VERIFY — the integrity of the checks themselves
 

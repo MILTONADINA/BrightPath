@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 
 /**
  * Race guard for backup restore.
@@ -69,7 +70,11 @@ export async function lockRestoreParents(
       );
     }
     await tx.$queryRaw(Prisma.sql`
-      SELECT id FROM ${Prisma.raw(qualified)}
+      SELECT id FROM ${Prisma.raw(
+        assertSafeIdentifier(qualified, 'restore lock table', {
+          qualified: true,
+        }),
+      )}
       WHERE tenant_id = ${tenantId}::uuid
       FOR UPDATE
     `);

@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertSafeIdentifier } from './safe-sql-identifier.helper';
 
 /**
  * Delete a tenant-owned parent row while HOLDING it locked across the
@@ -19,8 +20,9 @@ import { PrismaService } from '../prisma/prisma.service';
  * forces the inserting transaction to either finish before the guard reads or
  * wait until after the delete — which is the only thing that closes the window.
  *
- * `table` is interpolated as an identifier, so it must be a compile-time
- * literal from this codebase and never request data.
+ * `table` is interpolated as an identifier. It is expected to be a
+ * compile-time literal, and `assertSafeIdentifier` refuses anything else
+ * BEFORE any query is issued, so a future caller cannot inject SQL here.
  */
 export async function deleteParentWithLockedGuard<T>(
   prisma: PrismaService,
@@ -39,10 +41,12 @@ export async function deleteParentWithLockedGuard<T>(
    */
   timeoutMs?: number,
 ): Promise<T> {
+  // Fail before a transaction is even opened.
+  assertSafeIdentifier(table, 'locked parent table');
   return prisma.$transaction(
     async (tx) => {
       const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-      SELECT id FROM ${Prisma.raw(`public.${table}`)}
+      SELECT id FROM ${Prisma.raw(`public.${assertSafeIdentifier(table, 'locked parent table')}`)}
       WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
       FOR UPDATE
     `);

@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import {
   type ActorOrganizationScope,
   resolveActorCapabilityOrganizationScope,
@@ -41,7 +42,11 @@ function scopedOrganizationSql(
   column: StoreOrganizationColumn,
 ): Prisma.Sql {
   if (scope.tenantWide) return Prisma.empty;
-  const identifier = Prisma.raw(column);
+  const identifier = Prisma.raw(
+    assertSafeIdentifier(column, 'store organization column', {
+      qualified: true,
+    }),
+  );
   const ids = Prisma.join(scope.organizationIds);
   return Prisma.sql`AND ${identifier} IN (${ids})`;
 }

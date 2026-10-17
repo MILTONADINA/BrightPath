@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEFAULT_CURRENCY } from './currency-default';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
@@ -51,7 +52,11 @@ export function sameCurrencySql(alias: string, currency: string): Prisma.Sql {
   if (!/^[a-z_][a-z0-9_]*$/i.test(alias)) {
     throw new Error(`unsafe SQL alias: ${alias}`);
   }
-  const column = Prisma.raw(`${alias}.currency`);
+  const column = Prisma.raw(
+    `${assertSafeIdentifier(alias, 'currency alias', {
+      allowUppercase: true,
+    })}.currency`,
+  );
   const code = normalizeCurrencyCode(currency);
   return code === DEFAULT_CURRENCY
     ? Prisma.sql`AND (upper(btrim(${column})) = ${DEFAULT_CURRENCY} OR ${column} IS NULL)`

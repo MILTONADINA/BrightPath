@@ -7295,8 +7295,9 @@ impersonate a required context. Reachability MUST be parsed from a real YAML
 AST; quoted job IDs, comments, and flow mappings MUST NOT evade it. Required
 job semantics MUST be exactly allowlisted (normalizing only an existing
 external action's version) so `||`, `set +e`, pipeline, unpropagated-status, or
-unreviewed `if !` masks cannot be introduced. Every required job MUST also
-reject job or step conditionals and `continue-on-error` masks.
+unreviewed `if !` masks cannot be introduced.
+Those two jobs MUST reject job or step conditionals and `continue-on-error`
+masks.
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a

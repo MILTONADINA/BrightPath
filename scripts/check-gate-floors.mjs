@@ -21,6 +21,7 @@
  * Usage:
  *   node scripts/check-gate-floors.mjs
  *   node scripts/check-gate-floors.mjs --selftest
+ *   node scripts/check-gate-floors.mjs --selftest path/to/copied-gate.py
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
@@ -45,7 +46,7 @@ const GATE_SOURCE_FLOORS = Object.freeze({
 // 8,926 tracked paths that way and had no floor at all.
 const WALKS =
   /(?:^|\n)[ \t]*(?:(?:if|elif)\s+!?\s*)?(?:(?:[A-Za-z_][A-Za-z0-9_]*=)?\$\(\s*)?find\s+|os\.walk\(|\breaddir(?:Sync)?\s*\(|glob\.glob|\bgrep -r|git ls-files|"ls-files"|git status --porcelain/;
-const FLOORED = /require_files|scanned only|MIN_[A-Z0-9_]+|\bFLOORS\.[A-Za-z0-9_]+|files_scanned|scanned\s*(?:===?|<=?)\s*0|audited only|len\(candidates\) <|ROOTS_OK|CORPUS_OK|underscanned|\.length\s*(?:===?|<=?)\s*0|(?:[\w$.]*(?:files|count|scanned|sites|bytes|length)[\w$.]*)\s*\([^)]*\)\s*(?:<|<=|>|>=|===?|!==?)\s*(?:[1-9][0-9]*|[\w$.]*(?:min|floor)[\w$.]*)|(?:[\w$.]*(?:files|count|scanned|sites|bytes|length)[\w$.]*)\s*(?:<|<=|>|>=|===?|!==?)\s*(?:[1-9][0-9]*|[\w$.]*(?:min|floor)[\w$.]*)|\$[A-Za-z_][A-Za-z0-9_]*(?:count|files|scanned)[A-Za-z0-9_]*["']?\s+-(?:lt|le|gt|ge)\s+[1-9][0-9]*|len\s*\([^)]*\)\s*(?:==|<=?)\s*0|assert(?:\.|_)?(?:equal|ok|greater)[^(]*\([^\n]*(?:length|len\()/i;
+const FLOORED = /require_files|scanned only|MIN_[A-Z0-9_]+|\bFLOORS\.[A-Za-z0-9_]+|files_scanned|scanned\s*(?:===?|<=?)\s*0|audited only|len\(candidates\) <|ROOTS_OK|CORPUS_OK|underscanned|\.length\s*(?:===?|<=?)\s*0|(?:[\w$.]*(?:files|count|scanned|sites|bytes|length)[\w$.]*)\s*\([^)]*\)\s*(?:<|<=|>|>=|===?|!==?)\s*(?:[1-9][0-9]*|[\w$.]*(?:min|floor)[\w$.]*)|(?:[\w$.]*(?:files|count|scanned|sites|bytes|length)[\w$.]*)\s*(?:<|<=|>|>=|===?|!==?)\s*(?:[1-9][0-9]*|[\w$.]*(?:min|floor)[\w$.]*)|\$[A-Za-z_][A-Za-z0-9_]*(?:count|files|scanned)[A-Za-z0-9_]*["']?\s+-(?:lt|le|gt|ge)\s+[1-9][0-9]*|\blen\s*\([^)]*\)\s*<=?\s*(?:[1-9][0-9]*|(?=[A-Za-z_])\w*(?:min|floor)\w*)\b(?![\w.])|len\s*\([^)]*\)\s*(?:==|<=)\s*0|assert(?:\.|_)?(?:equal|ok|greater)[^(]*\([^\n]*(?:length|len\()/i;
 const FLOORED_MULTI = /assert\s+len\s*\(/i;
 /** Gates that legitimately do not walk a tree are simply never flagged. */
 
@@ -407,6 +408,32 @@ const SELFTEST_CASES = [
     want: true,
     run: () => sourceLacksAnyFloor('files = list(root.rglob("*.py"))', 'gate.py'),
   },
+  ...[
+    ['a Python raise floor survives optimized execution', 'if len(results) < FLOOR_TREE_MIN:', false],
+    ['an inclusive Python raise floor is accepted', 'if len(results) <= tree_floor:', false],
+    ['a minimum identifier is accepted', 'if len(results) < minimum_size:', false],
+    ['a floor identifier with a numeric prefix segment is accepted', 'if len(results) < x1floor2:', false],
+    ['a positive literal floor is accepted', 'if len(results) < 1:', false],
+    ['an inclusive positive literal floor is accepted', 'if len(results) <= 12:', false],
+    ['an inclusive zero rejection remains accepted', 'if len(results) <= 0:', false],
+    ['an exact zero rejection remains accepted', 'if len(results) == 0:', false],
+    ['a Python tree walk without a floor is rejected', '', true],
+    ['a negative-only Python rejection is not a floor', 'if len(results) < 0:', true],
+    ['an unnamed threshold is not a floor', 'if len(results) < threshold:', true],
+    ['a greater-than comparison is not a floor', 'if len(results) > FLOOR_TREE_MIN:', true],
+    ['a greater-or-equal comparison is not a floor', 'if len(results) >= FLOOR_TREE_MIN:', true],
+    ['an equality comparison is not a floor', 'if len(results) == FLOOR_TREE_MIN:', true],
+    ['a fractional literal is not an integer floor', 'if len(results) < 0.5:', true],
+    ['a fractional literal above one is not an integer floor', 'if len(results) < 1.5:', true],
+    ['a negative literal is not a floor', 'if len(results) < -1:', true],
+  ].map(([name, condition, want]) => ({
+    name,
+    want,
+    run: () => sourceLacksAnyFloor(
+      ['results = list(root.rglob("*.py"))', condition, '    raise RuntimeError("empty tree")'].join('\n'),
+      'gate.py',
+    ),
+  })),
   {
     name: 'a workflow shell find is a delegated tree walk',
     want: true,
@@ -444,8 +471,8 @@ const SELFTEST_CASES = [
   },
 ];
 
-export function selftest() {
-  return SELFTEST_CASES.flatMap((test) => {
+export function selftest(sourcePaths = []) {
+  const failures = SELFTEST_CASES.flatMap((test) => {
     let got;
     try {
       got = test.run();
@@ -454,10 +481,17 @@ export function selftest() {
     }
     return got === test.want ? [] : [`${test.name}: expected ${test.want}, got ${got}`];
   });
+  for (const sourcePath of sourcePaths) {
+    if (sourceLacksAnyFloor(readFileSync(sourcePath, 'utf8'), sourcePath)) {
+      failures.push(`${sourcePath}: tree walk has no non-empty floor`);
+    }
+  }
+  return failures;
 }
 
 function main() {
-  const selftestFailures = selftest();
+  const selftestIndex = process.argv.indexOf('--selftest');
+  const selftestFailures = selftest(selftestIndex < 0 ? [] : process.argv.slice(selftestIndex + 1));
   if (selftestFailures.length > 0) {
     console.error('FAIL: gate-floor selftest failed —');
     selftestFailures.forEach((failure) => console.error(`  ${failure}`));

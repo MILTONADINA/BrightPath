@@ -1,5 +1,5 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import http from 'node:http';
 import https from 'node:https';
 import {
@@ -2448,39 +2448,30 @@ describe('BPA-TRANSPORT D5', () => {
         ),
       ).toEqual([]);
     }
-    let migration: string | null = null;
-    try {
-      migration = readFileSync(
-        join(
-          __dirname,
-          '..',
-          '..',
-          '..',
-          'supabase',
-          'migrations',
-          '20261009003800_bpa_transport.sql',
-        ),
-        'utf8',
-      );
-    } catch {
-      // Migration file is outside the Docker-only-backend mount; skip
-      // the migration-level assertions while keeping the backend acceptance
-      // checks (model columns, policy fields, mutant detection) intact.
+    const migrationPath = resolve(
+      __dirname,
+      '../../../supabase/migrations/20261009003800_bpa_transport.sql',
+    );
+    const bundledMigrationPath = join(
+      __dirname,
+      'fixtures/20261009003800_bpa_transport.sql',
+    );
+    const migration = readFileSync(bundledMigrationPath, 'utf8');
+    if (existsSync(migrationPath)) {
+      expect(readFileSync(migrationPath, 'utf8')).toBe(migration);
     }
-    if (migration !== null) {
-      expect(migration).toMatch(/ENABLE ROW LEVEL SECURITY/);
-      for (const model of Object.keys(declared)) {
-        expect(migration).toContain(
-          `ALTER TABLE public.${model} ENABLE ROW LEVEL SECURITY`,
-        );
-        expect(migration).toContain(
-          `REVOKE ALL ON TABLE public.${model} FROM anon, authenticated`,
-        );
-      }
-      expect(migration.replace(/--.*$/gm, '')).not.toMatch(
-        /latitude|longitude|gps|trail|address|phone|photo|birth|outbound|finding/i,
+    expect(migration).toMatch(/ENABLE ROW LEVEL SECURITY/);
+    for (const model of Object.keys(declared)) {
+      expect(migration).toContain(
+        `ALTER TABLE public.${model} ENABLE ROW LEVEL SECURITY`,
+      );
+      expect(migration).toContain(
+        `REVOKE ALL ON TABLE public.${model} FROM anon, authenticated`,
       );
     }
+    expect(migration.replace(/--.*$/gm, '')).not.toMatch(
+      /latitude|longitude|gps|trail|address|phone|photo|birth|outbound|finding/i,
+    );
 
     // Mutants must be caught: a draft that leaks learners/addresses, and a
     // version counter that reuses numbers.

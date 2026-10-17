@@ -1,0 +1,409 @@
+{
+ "feature": "BPB-LMS-DISCUSSION-UNLOCKING",
+ "tasks": {
+  "PRODUCT-D1-BPB-LMS-DISCUSSION-UNLOCKING": [
+   {
+    "requirement": "BP-BLUEPRINT-0660-001",
+    "acceptance": "BP-BLUEPRINT-0660-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-001",
+    "acceptance": "BP-BLUEPRINT-0661-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0661-APPEAL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-BLOCK-001",
+    "acceptance": "BP-BLUEPRINT-0661-BLOCK-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0661-CORRECT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-ENDORSE-001",
+    "acceptance": "BP-BLUEPRINT-0661-ENDORSE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-ESCALATE-001",
+    "acceptance": "BP-BLUEPRINT-0661-ESCALATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-LOCK-001",
+    "acceptance": "BP-BLUEPRINT-0661-LOCK-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-PIN-001",
+    "acceptance": "BP-BLUEPRINT-0661-PIN-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-QUARANTINE-001",
+    "acceptance": "BP-BLUEPRINT-0661-QUARANTINE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPLY-001",
+    "acceptance": "BP-BLUEPRINT-0661-REPLY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPLY-001",
+    "acceptance": "BP-BLUEPRINT-0661-FRESH022-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPORT-001",
+    "acceptance": "BP-BLUEPRINT-0661-REPORT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-RETAIN-001",
+    "acceptance": "BP-BLUEPRINT-0661-RETAIN-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0662-001",
+    "acceptance": "BP-BLUEPRINT-0662-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-LMS-DISCUSSION-UNLOCKING": [
+   {
+    "requirement": "BP-BLUEPRINT-0660-001",
+    "acceptance": "BP-BLUEPRINT-0660-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0660-AC-001: Revoke a course participant between topic draft and publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-001",
+    "acceptance": "BP-BLUEPRINT-0661-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0661-AC-001: Hide a reported reply in the browser while the direct API remains accessible"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0661-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0661-APPEAL-AC-001: An authorized appeal succeeds and a stale or unauthorized appeal is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-BLOCK-001",
+    "acceptance": "BP-BLUEPRINT-0661-BLOCK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0661-BLOCK-AC-001: An authorized block succeeds and a stale or unauthorized block is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0661-CORRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0661-CORRECT-AC-001: An authorized correction succeeds and a stale or unauthorized correction is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-ENDORSE-001",
+    "acceptance": "BP-BLUEPRINT-0661-ENDORSE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0661-ENDORSE-AC-001: Endorse the correct answer version under current teaching authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-ESCALATE-001",
+    "acceptance": "BP-BLUEPRINT-0661-ESCALATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0661-ESCALATE-AC-001: An authorized safeguarding escalation succeeds and a stale or unauthorized safeguarding escalation is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-LOCK-001",
+    "acceptance": "BP-BLUEPRINT-0661-LOCK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0661-LOCK-AC-001: Lock a thread and race a reply"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-PIN-001",
+    "acceptance": "BP-BLUEPRINT-0661-PIN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0661-PIN-AC-001: Pin an eligible contribution then change its audience or quarantine it"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-QUARANTINE-001",
+    "acceptance": "BP-BLUEPRINT-0661-QUARANTINE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0661-QUARANTINE-AC-001: An authorized quarantine succeeds and a stale or unauthorized quarantine is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPLY-001",
+    "acceptance": "BP-BLUEPRINT-0661-REPLY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0661-REPLY-AC-001: Create one attributable reply under current thread policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPLY-001",
+    "acceptance": "BP-BLUEPRINT-0661-FRESH022-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0661-FRESH022-AC-001: Reply to an authorized parent reply and quarantine the parent"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPORT-001",
+    "acceptance": "BP-BLUEPRINT-0661-REPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0661-REPORT-AC-001: An authorized report succeeds and a stale or unauthorized report is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-RETAIN-001",
+    "acceptance": "BP-BLUEPRINT-0661-RETAIN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0661-RETAIN-AC-001: Apply a synthetic approved retention plan"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0662-001",
+    "acceptance": "BP-BLUEPRINT-0662-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts::graph-lms-discussion-unlocking policy helper BP-BLUEPRINT-0662-AC-001: Create a prerequisite cycle or stale completion proof and reorder modules"
+   }
+  ],
+  "PRODUCT-D3-BPB-LMS-DISCUSSION-UNLOCKING": [
+   {
+    "requirement": "BP-BLUEPRINT-0660-001",
+    "acceptance": "BP-BLUEPRINT-0660-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0660-AC-001: Revoke a course participant between topic draft and publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-001",
+    "acceptance": "BP-BLUEPRINT-0661-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0661-AC-001: Hide a reported reply in the browser while the direct API remains accessible"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0661-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0661-APPEAL-AC-001: An authorized appeal succeeds and a stale or unauthorized appeal is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-BLOCK-001",
+    "acceptance": "BP-BLUEPRINT-0661-BLOCK-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0661-BLOCK-AC-001: An authorized block succeeds and a stale or unauthorized block is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0661-CORRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0661-CORRECT-AC-001: An authorized correction succeeds and a stale or unauthorized correction is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-ENDORSE-001",
+    "acceptance": "BP-BLUEPRINT-0661-ENDORSE-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0661-ENDORSE-AC-001: Endorse the correct answer version under current teaching authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-ESCALATE-001",
+    "acceptance": "BP-BLUEPRINT-0661-ESCALATE-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0661-ESCALATE-AC-001: An authorized safeguarding escalation succeeds and a stale or unauthorized safeguarding escalation is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-LOCK-001",
+    "acceptance": "BP-BLUEPRINT-0661-LOCK-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0661-LOCK-AC-001: Lock a thread and race a reply"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-PIN-001",
+    "acceptance": "BP-BLUEPRINT-0661-PIN-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0661-PIN-AC-001: Pin an eligible contribution then change its audience or quarantine it"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-QUARANTINE-001",
+    "acceptance": "BP-BLUEPRINT-0661-QUARANTINE-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0661-QUARANTINE-AC-001: An authorized quarantine succeeds and a stale or unauthorized quarantine is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPLY-001",
+    "acceptance": "BP-BLUEPRINT-0661-REPLY-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0661-REPLY-AC-001: Create one attributable reply under current thread policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPLY-001",
+    "acceptance": "BP-BLUEPRINT-0661-FRESH022-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0661-FRESH022-AC-001: Reply to an authorized parent reply and quarantine the parent"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPORT-001",
+    "acceptance": "BP-BLUEPRINT-0661-REPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0661-REPORT-AC-001: An authorized report succeeds and a stale or unauthorized report is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-RETAIN-001",
+    "acceptance": "BP-BLUEPRINT-0661-RETAIN-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-coverage-gaps.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0661-RETAIN-AC-001: Apply a synthetic approved retention plan"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0662-001",
+    "acceptance": "BP-BLUEPRINT-0662-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/material-progress.service.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives BP-BLUEPRINT-0662-AC-001: Create a prerequisite cycle or stale completion proof and reorder modules"
+   }
+  ],
+  "PRODUCT-D4-BPB-LMS-DISCUSSION-UNLOCKING": [
+   {
+    "requirement": "BP-BLUEPRINT-0660-001",
+    "acceptance": "BP-BLUEPRINT-0660-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/DiscussionForums.test.tsx::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0660-AC-001: Revoke a course participant between topic draft and publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-001",
+    "acceptance": "BP-BLUEPRINT-0661-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/ForumDetail.test.tsx::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0661-AC-001: Hide a reported reply in the browser while the direct API remains accessible"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0661-APPEAL-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/ForumDetail.test.tsx::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0661-APPEAL-AC-001: An authorized appeal succeeds and a stale or unauthorized appeal is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-BLOCK-001",
+    "acceptance": "BP-BLUEPRINT-0661-BLOCK-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.controller.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0661-BLOCK-AC-001: An authorized block succeeds and a stale or unauthorized block is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0661-CORRECT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/ForumDetail.test.tsx::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0661-CORRECT-AC-001: An authorized correction succeeds and a stale or unauthorized correction is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-ENDORSE-001",
+    "acceptance": "BP-BLUEPRINT-0661-ENDORSE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/ForumDetail.test.tsx::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0661-ENDORSE-AC-001: Endorse the correct answer version under current teaching authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-ESCALATE-001",
+    "acceptance": "BP-BLUEPRINT-0661-ESCALATE-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.controller.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0661-ESCALATE-AC-001: An authorized safeguarding escalation succeeds and a stale or unauthorized safeguarding escalation is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-LOCK-001",
+    "acceptance": "BP-BLUEPRINT-0661-LOCK-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.controller.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0661-LOCK-AC-001: Lock a thread and race a reply"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-PIN-001",
+    "acceptance": "BP-BLUEPRINT-0661-PIN-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/ForumDetail.test.tsx::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0661-PIN-AC-001: Pin an eligible contribution then change its audience or quarantine it"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-QUARANTINE-001",
+    "acceptance": "BP-BLUEPRINT-0661-QUARANTINE-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.controller.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0661-QUARANTINE-AC-001: An authorized quarantine succeeds and a stale or unauthorized quarantine is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPLY-001",
+    "acceptance": "BP-BLUEPRINT-0661-REPLY-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.controller.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0661-REPLY-AC-001: Create one attributable reply under current thread policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPLY-001",
+    "acceptance": "BP-BLUEPRINT-0661-FRESH022-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.controller.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0661-FRESH022-AC-001: Reply to an authorized parent reply and quarantine the parent"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPORT-001",
+    "acceptance": "BP-BLUEPRINT-0661-REPORT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/ForumDetail.test.tsx::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0661-REPORT-AC-001: An authorized report succeeds and a stale or unauthorized report is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-RETAIN-001",
+    "acceptance": "BP-BLUEPRINT-0661-RETAIN-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.controller.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0661-RETAIN-AC-001: Apply a synthetic approved retention plan"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0662-001",
+    "acceptance": "BP-BLUEPRINT-0662-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/material-progress.controller.spec.ts::BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey BP-BLUEPRINT-0662-AC-001: Create a prerequisite cycle or stale completion proof and reorder modules"
+   }
+  ],
+  "PRODUCT-D5-BPB-LMS-DISCUSSION-UNLOCKING": [
+   {
+    "requirement": "BP-BLUEPRINT-0660-001",
+    "acceptance": "BP-BLUEPRINT-0660-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0660-AC-001: Revoke a course participant between topic draft and publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-001",
+    "acceptance": "BP-BLUEPRINT-0661-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0661-AC-001: Hide a reported reply in the browser while the direct API remains accessible"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0661-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0661-APPEAL-AC-001: An authorized appeal succeeds and a stale or unauthorized appeal is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-BLOCK-001",
+    "acceptance": "BP-BLUEPRINT-0661-BLOCK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0661-BLOCK-AC-001: An authorized block succeeds and a stale or unauthorized block is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0661-CORRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0661-CORRECT-AC-001: An authorized correction succeeds and a stale or unauthorized correction is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-ENDORSE-001",
+    "acceptance": "BP-BLUEPRINT-0661-ENDORSE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0661-ENDORSE-AC-001: Endorse the correct answer version under current teaching authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-ESCALATE-001",
+    "acceptance": "BP-BLUEPRINT-0661-ESCALATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0661-ESCALATE-AC-001: An authorized safeguarding escalation succeeds and a stale or unauthorized safeguarding escalation is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-LOCK-001",
+    "acceptance": "BP-BLUEPRINT-0661-LOCK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0661-LOCK-AC-001: Lock a thread and race a reply"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-PIN-001",
+    "acceptance": "BP-BLUEPRINT-0661-PIN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0661-PIN-AC-001: Pin an eligible contribution then change its audience or quarantine it"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-QUARANTINE-001",
+    "acceptance": "BP-BLUEPRINT-0661-QUARANTINE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0661-QUARANTINE-AC-001: An authorized quarantine succeeds and a stale or unauthorized quarantine is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPLY-001",
+    "acceptance": "BP-BLUEPRINT-0661-REPLY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0661-REPLY-AC-001: Create one attributable reply under current thread policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPLY-001",
+    "acceptance": "BP-BLUEPRINT-0661-FRESH022-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0661-FRESH022-AC-001: Reply to an authorized parent reply and quarantine the parent"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-REPORT-001",
+    "acceptance": "BP-BLUEPRINT-0661-REPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0661-REPORT-AC-001: An authorized report succeeds and a stale or unauthorized report is denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0661-RETAIN-001",
+    "acceptance": "BP-BLUEPRINT-0661-RETAIN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0661-RETAIN-AC-001: Apply a synthetic approved retention plan"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0662-001",
+    "acceptance": "BP-BLUEPRINT-0662-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts::graph-lms-discussion-unlocking acceptance BP-BLUEPRINT-0662-AC-001: Create a prerequisite cycle or stale completion proof and reorder modules"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPB-LMS-DISCUSSION-UNLOCKING": [
+   "apps/portal/src/pages/lms/DiscussionForums.test.tsx",
+   "apps/portal/src/pages/lms/ForumDetail.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-LMS-DISCUSSION-UNLOCKING": [
+   "backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-LMS-DISCUSSION-UNLOCKING": [
+   "backend/src/common/graph-lms-discussion-unlocking-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-DISCUSSION-UNLOCKING": [
+   "backend/src/lms/lms-discussion-unlocking.controller.ts",
+   "backend/src/lms/lms-discussion-unlocking.helper.ts",
+   "backend/src/lms/dto/lms-discussion-unlocking.dto.ts"
+  ]
+ }
+}

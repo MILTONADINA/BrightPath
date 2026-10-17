@@ -1,0 +1,418 @@
+{
+ "feature": "BPA-SURFACE-CONTRACTS",
+ "tasks": {
+  "PRODUCT-D1-BPA-SURFACE-CONTRACTS": [
+   {
+    "requirement": "BP-BLUEPRINT-0001-001",
+    "acceptance": "BP-BLUEPRINT-0001-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0002-001",
+    "acceptance": "BP-BLUEPRINT-0002-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0003-001",
+    "acceptance": "BP-BLUEPRINT-0003-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0006-001",
+    "acceptance": "BP-BLUEPRINT-0006-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0008-001",
+    "acceptance": "BP-BLUEPRINT-0008-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-CLIENT-CONTRACT-SYMMETRY-001",
+    "acceptance": "BP-CLIENT-CONTRACT-SYMMETRY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-RELEASE-AC-004",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0005-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0007-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0013-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0026-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-RELEASE-AC-009",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0004-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0072-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0073-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-SURFACE-CONTRACTS": [
+   {
+    "requirement": "BP-BLUEPRINT-0001-001",
+    "acceptance": "BP-BLUEPRINT-0001-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0001-AC-001: one changed byte leaves the replacement ineffective"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0002-001",
+    "acceptance": "BP-BLUEPRINT-0002-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0002-AC-001: stale ledger, missing trace or objection blocks authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0003-001",
+    "acceptance": "BP-BLUEPRINT-0003-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0003-AC-001: each built surface is inspected for its assigned technology"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0006-001",
+    "acceptance": "BP-BLUEPRINT-0006-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0006-AC-001: Tailwind, embedded portal UI or a desktop target fails structural review"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0008-001",
+    "acceptance": "BP-BLUEPRINT-0008-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0008-AC-001: same-origin /api for browsers, native Bearer for Flutter, mixed credentials rejected"
+   },
+   {
+    "requirement": "BP-CLIENT-CONTRACT-SYMMETRY-001",
+    "acceptance": "BP-CLIENT-CONTRACT-SYMMETRY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-CLIENT-CONTRACT-SYMMETRY-AC-001: DTO change without regeneration fails, regeneration preserves semantics"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-RELEASE-AC-004",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-RELEASE-AC-004: artifact substitution is refused before exposure"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0005-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0005-R01-AC-001: substituted backend identity or binary fails admission before an availability claim"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0007-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0007-R01-AC-001: reproducible build from exact locks; changed lock invalidates evidence"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0013-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0013-R01-AC-001: missing project, origin, region or cron-limit evidence rejects readiness"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0026-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0026-R01-AC-001: skipped, empty or masked check and substituted build invalidate verification"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-RELEASE-AC-009",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-RELEASE-AC-009: old/new clients across every supported server, schema and profile state"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0004-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0004-R01-AC-001: coexistence: stale TypeScript derivation fails, regeneration preserves semantics"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0072-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0072-R01-AC-001: expand/backfill/contract states and destructive cleanup before retirement"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0073-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0073-R01-AC-001: interrupted tenant-bounded backfill leaves ambiguous rows unresolved"
+   }
+  ],
+  "PRODUCT-D3-BPA-SURFACE-CONTRACTS": [
+   {
+    "requirement": "BP-BLUEPRINT-0001-001",
+    "acceptance": "BP-BLUEPRINT-0001-AC-001",
+    "anchor": "JEST-CASE backend/src/common/blueprint-effective-identity.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0001-AC-001: one changed byte leaves the replacement ineffective"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0002-001",
+    "acceptance": "BP-BLUEPRINT-0002-AC-001",
+    "anchor": "JEST-CASE backend/src/common/blueprint-effective-identity.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0002-AC-001: stale ledger, missing trace or objection blocks authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0003-001",
+    "acceptance": "BP-BLUEPRINT-0003-AC-001",
+    "anchor": "JEST-CASE backend/src/common/surface-structure.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0003-AC-001: each built surface is inspected for its assigned technology"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0006-001",
+    "acceptance": "BP-BLUEPRINT-0006-AC-001",
+    "anchor": "JEST-CASE backend/src/common/surface-boundaries.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0006-AC-001: Tailwind, embedded portal UI or a desktop target fails structural review"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0008-001",
+    "acceptance": "BP-BLUEPRINT-0008-AC-001",
+    "anchor": "JEST-CASE backend/src/common/surface-credential-paths.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0008-AC-001: same-origin /api for browsers, native Bearer for Flutter, mixed credentials rejected"
+   },
+   {
+    "requirement": "BP-CLIENT-CONTRACT-SYMMETRY-001",
+    "acceptance": "BP-CLIENT-CONTRACT-SYMMETRY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/client-contract-symmetry.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-CLIENT-CONTRACT-SYMMETRY-AC-001: DTO change without regeneration fails, regeneration preserves semantics"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-RELEASE-AC-004",
+    "anchor": "JEST-CASE backend/src/common/release-artifact-set.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-RELEASE-AC-004: artifact substitution is refused before exposure"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0005-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-artifact-set.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0005-R01-AC-001: substituted backend identity or binary fails admission before an availability claim"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0007-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-artifact-set.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0007-R01-AC-001: reproducible build from exact locks; changed lock invalidates evidence"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0013-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-artifact-set.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0013-R01-AC-001: missing project, origin, region or cron-limit evidence rejects readiness"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0026-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-artifact-set.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0026-R01-AC-001: skipped, empty or masked check and substituted build invalidate verification"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-RELEASE-AC-009",
+    "anchor": "JEST-CASE backend/src/common/release-coexistence.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-RELEASE-AC-009: old/new clients across every supported server, schema and profile state"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0004-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-coexistence.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0004-R01-AC-001: coexistence: stale TypeScript derivation fails, regeneration preserves semantics"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0072-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-coexistence.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0072-R01-AC-001: expand/backfill/contract states and destructive cleanup before retirement"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0073-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-coexistence.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0073-R01-AC-001: interrupted tenant-bounded backfill leaves ambiguous rows unresolved"
+   }
+  ],
+  "PRODUCT-D4-BPA-SURFACE-CONTRACTS": [
+   {
+    "requirement": "BP-BLUEPRINT-0001-001",
+    "acceptance": "BP-BLUEPRINT-0001-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0001-AC-001: one changed byte leaves the replacement ineffective"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0002-001",
+    "acceptance": "BP-BLUEPRINT-0002-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0002-AC-001: stale ledger, missing trace or objection blocks authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0003-001",
+    "acceptance": "BP-BLUEPRINT-0003-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0003-AC-001: each built surface is inspected for its assigned technology"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0006-001",
+    "acceptance": "BP-BLUEPRINT-0006-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0006-AC-001: Tailwind, embedded portal UI or a desktop target fails structural review"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0008-001",
+    "acceptance": "BP-BLUEPRINT-0008-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0008-AC-001: same-origin /api for browsers, native Bearer for Flutter, mixed credentials rejected"
+   },
+   {
+    "requirement": "BP-CLIENT-CONTRACT-SYMMETRY-001",
+    "acceptance": "BP-CLIENT-CONTRACT-SYMMETRY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-CLIENT-CONTRACT-SYMMETRY-AC-001: DTO change without regeneration fails, regeneration preserves semantics"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-RELEASE-AC-004",
+    "anchor": "JEST-CASE backend/src/common/health-admin.controller.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-RELEASE-AC-004: artifact substitution is refused before exposure"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0005-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/health-admin.controller.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0005-R01-AC-001: substituted backend identity or binary fails admission before an availability claim"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0007-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/health-admin.controller.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0007-R01-AC-001: reproducible build from exact locks; changed lock invalidates evidence"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0013-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/health-admin.controller.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0013-R01-AC-001: missing project, origin, region or cron-limit evidence rejects readiness"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0026-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/health-admin.controller.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0026-R01-AC-001: skipped, empty or masked check and substituted build invalidate verification"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-RELEASE-AC-009",
+    "anchor": "JEST-CASE backend/src/common/interceptors/response.interceptor.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-RELEASE-AC-009: old/new clients across every supported server, schema and profile state"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0004-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/response.interceptor.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0004-R01-AC-001: coexistence: stale TypeScript derivation fails, regeneration preserves semantics"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0072-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/response.interceptor.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0072-R01-AC-001: expand/backfill/contract states and destructive cleanup before retirement"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0073-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/response.interceptor.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0073-R01-AC-001: interrupted tenant-bounded backfill leaves ambiguous rows unresolved"
+   }
+  ],
+  "PRODUCT-D5-BPA-SURFACE-CONTRACTS": [
+   {
+    "requirement": "BP-BLUEPRINT-0001-001",
+    "acceptance": "BP-BLUEPRINT-0001-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0001-AC-001: one changed byte leaves the replacement ineffective"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0002-001",
+    "acceptance": "BP-BLUEPRINT-0002-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0002-AC-001: stale ledger, missing trace or objection blocks authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0003-001",
+    "acceptance": "BP-BLUEPRINT-0003-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0003-AC-001: each built surface is inspected for its assigned technology"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0006-001",
+    "acceptance": "BP-BLUEPRINT-0006-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0006-AC-001: Tailwind, embedded portal UI or a desktop target fails structural review"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0008-001",
+    "acceptance": "BP-BLUEPRINT-0008-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0008-AC-001: same-origin /api for browsers, native Bearer for Flutter, mixed credentials rejected"
+   },
+   {
+    "requirement": "BP-CLIENT-CONTRACT-SYMMETRY-001",
+    "acceptance": "BP-CLIENT-CONTRACT-SYMMETRY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-CLIENT-CONTRACT-SYMMETRY-AC-001: DTO change without regeneration fails, regeneration preserves semantics"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-RELEASE-AC-004",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-RELEASE-AC-004: artifact substitution is refused before exposure"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0005-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0005-R01-AC-001: substituted backend identity or binary fails admission before an availability claim"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0007-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0007-R01-AC-001: reproducible build from exact locks; changed lock invalidates evidence"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0013-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0013-R01-AC-001: missing project, origin, region or cron-limit evidence rejects readiness"
+   },
+   {
+    "requirement": "BP-RELEASE-ARTIFACT-001",
+    "acceptance": "BP-BLUEPRINT-0026-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0026-R01-AC-001: skipped, empty or masked check and substituted build invalidate verification"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-RELEASE-AC-009",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-RELEASE-AC-009: old/new clients across every supported server, schema and profile state"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0004-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0004-R01-AC-001: coexistence: stale TypeScript derivation fails, regeneration preserves semantics"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0072-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0072-R01-AC-001: expand/backfill/contract states and destructive cleanup before retirement"
+   },
+   {
+    "requirement": "BP-RELEASE-COEXISTENCE-001",
+    "acceptance": "BP-BLUEPRINT-0073-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0073-R01-AC-001: interrupted tenant-bounded backfill leaves ambiguous rows unresolved"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D3-BPA-SURFACE-CONTRACTS": [
+   "backend/src/common/blueprint-effective-identity.spec.ts",
+   "backend/src/common/surface-structure.spec.ts",
+   "backend/src/common/surface-boundaries.spec.ts",
+   "backend/src/common/surface-credential-paths.spec.ts",
+   "backend/src/common/client-contract-symmetry.spec.ts",
+   "backend/src/common/release-artifact-set.spec.ts",
+   "backend/src/common/release-coexistence.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-SURFACE-CONTRACTS": [
+   "backend/src/common/graph-surface-contracts-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-SURFACE-CONTRACTS": [
+   "backend/src/common/graph-surface-contracts-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-SURFACE-CONTRACTS": [
+   "backend/src/common/blueprint-effective-identity.helper.ts",
+   "backend/src/common/surface-structure.helper.ts",
+   "backend/src/common/surface-boundaries.helper.ts",
+   "backend/src/common/surface-credential-paths.helper.ts",
+   "backend/src/common/client-contract-symmetry.helper.ts",
+   "backend/src/common/release-artifact-set.helper.ts",
+   "backend/src/common/release-coexistence.helper.ts"
+  ]
+ }
+}

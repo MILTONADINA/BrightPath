@@ -17,9 +17,9 @@ const operatingPrinciples = [
     icon: HubIcon,
   },
   {
-    title: 'Web access today',
+    title: 'Web portal first',
     description:
-      'The administration portal is available through desktop web browsers. Native mobile apps are coming soon.',
+      'The first release is a web portal used in a browser with an internet connection. Native mobile apps are planned.',
     icon: LanguageIcon,
   },
 ];

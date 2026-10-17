@@ -100,7 +100,8 @@ export default function ContactPage() {
             Contact Us
           </Typography>
           <Typography variant="body1" sx={{ color: '#6B7280', fontSize: { xs: '1rem', md: '1.15rem' } }}>
-            Have questions about BrightPath? We would love to hear from you.
+            Have questions about BrightPath or early access? We would love to
+            hear from you.
           </Typography>
         </Container>
       </Box>
@@ -123,7 +124,7 @@ export default function ContactPage() {
                   '& .MuiAlert-message': { color: 'text.primary' },
                 }}
               >
-                Thank you! We will get back to you within 24 hours.
+                Thank you! We will reply by email.
               </Alert>
             ) : (
               <Box
@@ -268,10 +269,10 @@ export default function ContactPage() {
                 <LocationOnIcon aria-hidden="true" sx={{ color: '#0A0A0A', mt: 0.3 }} />
                 <Box>
                   <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0A0A0A', mb: 0.5 }}>
-                    Serving
+                    Early access
                   </Typography>
                   <Typography variant="body2" sx={{ color: '#6B7280' }}>
-                    Educational institutions across African markets
+                    By agreement with each participating school
                   </Typography>
                 </Box>
               </Box>
@@ -280,10 +281,10 @@ export default function ContactPage() {
                 <AccessTimeIcon aria-hidden="true" sx={{ color: '#0A0A0A', mt: 0.3 }} />
                 <Box>
                   <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0A0A0A', mb: 0.5 }}>
-                    Response time
+                    Replies
                   </Typography>
                   <Typography variant="body2" sx={{ color: '#6B7280' }}>
-                    Within 24 hours on business days
+                    We read every message and reply by email
                   </Typography>
                 </Box>
               </Box>

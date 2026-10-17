@@ -1106,8 +1106,12 @@ if [ "$MARKETING_BUILD_STATUS" -ne 0 ]; then
   fail=1
 else
   echo "PASS: marketing production build"
-  MARKETING_CONTRACT_MIN_TESTS=7
-  MARKETING_E2E_MIN_TESTS=18
+  # INV-TRUTH-027: the floors count the public-claims vocabulary controls and
+  # the Playwright public-claims case, and the title check fails the gate when
+  # that case is skipped, renamed or deleted.
+  MARKETING_CONTRACT_MIN_TESTS=19
+  MARKETING_E2E_MIN_TESTS=19
+  MARKETING_PUBLIC_CLAIMS_TITLE='public pages make no claim the draft release profile does not support'
   MARKETING_TEST_OUT=$(env \
     CI=true \
     NEXT_TELEMETRY_DISABLED=1 \
@@ -1123,12 +1127,18 @@ else
     | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
     | awk '/^[[:space:]]*[0-9]+ passed \(/ { print $1 }' \
     | tail -1)
+  MARKETING_PUBLIC_CLAIMS_PASSED=$(printf '%s\n' "$MARKETING_TEST_OUT" \
+    | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
+    | grep -E '^[[:space:]]*(✓|ok)[[:space:]]+[0-9]+ ' \
+    | grep -cF -- "$MARKETING_PUBLIC_CLAIMS_TITLE")
   MARKETING_CONTRACT_PASSED=${MARKETING_CONTRACT_PASSED:-0}
   MARKETING_E2E_PASSED=${MARKETING_E2E_PASSED:-0}
+  MARKETING_PUBLIC_CLAIMS_PASSED=${MARKETING_PUBLIC_CLAIMS_PASSED:-0}
   if [ "$MARKETING_TEST_STATUS" -ne 0 ] \
       || [ "$MARKETING_CONTRACT_PASSED" -lt "$MARKETING_CONTRACT_MIN_TESTS" ] \
-      || [ "$MARKETING_E2E_PASSED" -lt "$MARKETING_E2E_MIN_TESTS" ]; then
-    echo "FAIL: marketing suites (exit $MARKETING_TEST_STATUS, contracts $MARKETING_CONTRACT_PASSED/$MARKETING_CONTRACT_MIN_TESTS, E2E $MARKETING_E2E_PASSED/$MARKETING_E2E_MIN_TESTS):"
+      || [ "$MARKETING_E2E_PASSED" -lt "$MARKETING_E2E_MIN_TESTS" ] \
+      || [ "$MARKETING_PUBLIC_CLAIMS_PASSED" -lt 1 ]; then
+    echo "FAIL: marketing suites (exit $MARKETING_TEST_STATUS, contracts $MARKETING_CONTRACT_PASSED/$MARKETING_CONTRACT_MIN_TESTS, E2E $MARKETING_E2E_PASSED/$MARKETING_E2E_MIN_TESTS, public-claims case passed $MARKETING_PUBLIC_CLAIMS_PASSED):"
     printf '%s\n' "$MARKETING_TEST_OUT" | tail -120
     fail=1
   else

@@ -1,8 +1,10 @@
 name: Branch Protection Verification
 
 on:
-  schedule:
-    - cron: '0 9 * * 1'
+  # Owner decision 2026-09-29: scans run only on pushes to main. A push to the
+  # default branch cannot select an untrusted ref.
+  push:
+    branches: [main]
   # Repository dispatch always resolves the workflow from the default branch;
   # unlike workflow_dispatch, callers cannot select an untrusted feature ref.
   repository_dispatch:
@@ -85,6 +87,9 @@ jobs:
             // behavioral guard checks these declarations against the workflow
             // files themselves; this live verifier rejects an incomplete
             // declaration and binds every context to GitHub Actions' App ID.
+            // Security scans (security.yml, security-scan.yml, gitleaks.yml)
+            // run only on pushes to main, so they cannot be required PR
+            // contexts; the custom-invariant Semgrep ratchet runs in Local gates.
             const REQUIRED_CHECK_SOURCES = [
               {
                 context: 'Local gates (mirror of scripts/ci-local-gates.sh)',
@@ -119,27 +124,6 @@ jobs:
                 workflow: '.github/workflows/code-quality-gates.yml',
                 job: 'unbounded-queries',
                 job_name: 'No unbounded Prisma queries',
-                pull_request_bases: ['main', 'dev'],
-              },
-              {
-                context: 'sast-semgrep',
-                workflow: '.github/workflows/security.yml',
-                job: 'sast-semgrep',
-                job_name: 'sast-semgrep',
-                pull_request_bases: ['main', 'dev'],
-              },
-              {
-                context: 'Secret & Credential Scanning',
-                workflow: '.github/workflows/security-scan.yml',
-                job: 'secret-scan',
-                job_name: 'Secret & Credential Scanning',
-                pull_request_bases: ['main', 'dev'],
-              },
-              {
-                context: 'Scan for secrets',
-                workflow: '.github/workflows/gitleaks.yml',
-                job: 'gitleaks',
-                job_name: 'Scan for secrets',
                 pull_request_bases: ['main', 'dev'],
               },
               {
@@ -510,7 +494,7 @@ jobs:
             }
 
             // Persistent main/dev recurrence needs provenance-preserving merge
-            // commits. Bind every canonical dev/hotfix -> main merge to its
+            // commits. Bind every canonical dev -> main merge to its
             // exact two parents. Each advance must have one reconciliation before
             // the next main advance; only the newest advance may use a current
             // open main -> dev PR instead of an incorporated two-parent merge.
@@ -524,7 +508,7 @@ jobs:
                   .filter(
                     (pull) =>
                       pull?.merged_at &&
-                      (pull?.head?.ref === 'dev' || pull?.head?.ref?.startsWith('hotfix/')) &&
+                      pull?.head?.ref === 'dev' &&
                       pull?.head?.repo?.full_name === canonicalRepository &&
                       /^[0-9a-f]{40}$/.test(pull?.base?.sha ?? '') &&
                       /^[0-9a-f]{40}$/.test(pull?.head?.sha ?? '') &&

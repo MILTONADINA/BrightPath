@@ -52,7 +52,18 @@ export async function fetchVehiclesDueService(_tenantId?: string): Promise<Vehic
 // ============================================
 
 export async function fetchTransportTrips(_tenantId?: string, limit: number = 20): Promise<TransportTrip[]> { const { data } = await backendApi.get<TransportTrip[]>('/transport/trips', { params: { limit: String(limit) } }); return data; }
-export async function fetchTodayTrips(_tenantId?: string): Promise<TransportTrip[]> { const { data } = await backendApi.get<TransportTrip[]>('/transport/trips/today'); return data; }
+const TODAY_TRIPS_PAGE_SIZE = 100;
+const TODAY_TRIPS_MAX_PAGES = 1000;
+/** Reads every page of today's trips (backend pages at <=100) so >100 trips are never silently dropped. */
+export async function fetchTodayTrips(_tenantId?: string): Promise<TransportTrip[]> {
+  const all: TransportTrip[] = [];
+  for (let page = 1; page <= TODAY_TRIPS_MAX_PAGES; page += 1) {
+    const { data } = await backendApi.get<TransportTrip[]>('/transport/trips/today', { params: { limit: String(TODAY_TRIPS_PAGE_SIZE), page: String(page) } });
+    all.push(...data);
+    if (data.length < TODAY_TRIPS_PAGE_SIZE) return all;
+  }
+  throw new Error('Today trips exceeded the page bound');
+}
 export async function createTransportTrip(_tenantId: string, input: Omit<TransportTrip, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'vehicle' | 'route'>): Promise<TransportTrip> { const { data } = await backendApi.post<TransportTrip>('/transport/trips', input); return data; }
 export async function updateTransportTrip(tripId: string, updates: Partial<TransportTrip>): Promise<TransportTrip> { const { data } = await backendApi.patch<TransportTrip>(`/transport/trips/${tripId}`, updates); return data; }
 export async function updateTripStatus(tripId: string, status: TransportTrip['status']): Promise<TransportTrip> { return updateTransportTrip(tripId, { status }); }

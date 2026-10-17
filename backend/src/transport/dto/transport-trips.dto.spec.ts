@@ -7,6 +7,7 @@ import {
   UpdateTripDto,
   CreateFuelLogDto,
   ListLimitQueryDto,
+  TodayTripsQueryDto,
   EscalateIncidentDto,
   IncidentListQueryDto,
   PublishRouteDto,
@@ -330,5 +331,16 @@ describe('BPA-TRANSPORT custody and incident DTOs', () => {
     // The decorator factories hand back real decorators for the route endpoints.
     expect(typeof tripDtos.RoutePublishResponse()).toBe('function');
     expect(typeof tripDtos.RouteVersionsResponse()).toBe('function');
+  });
+});
+
+describe('TodayTripsQueryDto', () => {
+  it('accepts limit 100 / page 2 and rejects limit 101 or page 0', async () => {
+    const ok = plainToInstance(TodayTripsQueryDto, { limit: '100', page: '2' });
+    expect(await validate(ok)).toHaveLength(0);
+    for (const bad of [{ limit: '101' }, { page: '0' }]) {
+      const errors = await validate(plainToInstance(TodayTripsQueryDto, bad));
+      expect(errors).toHaveLength(1);
+    }
   });
 });

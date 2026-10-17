@@ -123,6 +123,24 @@ describe('TransportTripsService', () => {
         where.trip_date.gte.getTime(),
       );
     });
+
+    it('pages with a stable total order and never exceeds 100 rows', async () => {
+      withTenant();
+      prisma.transport_trips.findMany.mockResolvedValue([]);
+      await service.today('u1');
+      await service.today('u1', 9999, 3);
+      const [first, second] = prisma.transport_trips.findMany.mock.calls.map(
+        (c: unknown[]) => c[0],
+      );
+      expect(first.take).toBe(100);
+      expect(first.skip).toBe(0);
+      expect(second.take).toBe(100);
+      expect(second.skip).toBe(200);
+      expect(second.orderBy).toEqual([
+        { departure_time: 'asc' },
+        { id: 'asc' },
+      ]);
+    });
   });
 
   describe('findOne', () => {

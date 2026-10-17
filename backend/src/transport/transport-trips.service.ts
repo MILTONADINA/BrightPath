@@ -13,7 +13,7 @@ import {
   assertRouteInTenant,
   assertDriverInTenant,
 } from './transport-tenant-guards';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { todayTripsPage } from './transport-trip-page.helper';
 import {
   assertTripStatusChangeAllowed,
   createTripWithLockedVehicle,
@@ -68,7 +68,11 @@ export class TransportTripsService extends TransportCustodyOperations {
     });
   }
 
-  async today(userId: string) {
+  async today(
+    userId: string,
+    limit = TransportTripsService.MAX_TAKE,
+    page = 1,
+  ) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
     const vehicleIds = await authorizedTransportVehicleIds(
@@ -77,22 +81,7 @@ export class TransportTripsService extends TransportCustodyOperations {
       userId,
       TRANSPORT_OPERATION_ROLES,
     );
-    // "Today" is the TENANT-LOCAL day, not server-UTC (Vercel runs UTC).
-    // trip_date is @db.Date (midnight-UTC of the date): match [day, day+1).
-    const localDate = await resolveTenantLocalDate(this.prisma, tenantId); // YYYY-MM-DD
-    const start = new Date(localDate);
-    const end = new Date(start);
-    end.setUTCDate(end.getUTCDate() + 1);
-    return this.prisma.transport_trips.findMany({
-      where: {
-        tenant_id: tenantId,
-        vehicle_id: { in: vehicleIds },
-        trip_date: { gte: start, lt: end },
-      },
-      omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
-      orderBy: { departure_time: 'asc' },
-      take: TransportTripsService.MAX_TAKE,
-    });
+    return todayTripsPage(this.prisma, tenantId, vehicleIds, limit, page);
   }
 
   async findOne(userId: string, id: string) {

@@ -464,8 +464,17 @@ describe('Transport API', () => {
       const trips = [{ id: 'tr1', status: 'in_progress', trip_date: '2026-04-09' }];
       mockGet.mockResolvedValue({ data: trips });
       const result = await fetchTodayTrips();
-      expect(mockGet).toHaveBeenCalledWith('/transport/trips/today');
+      expect(mockGet).toHaveBeenCalledWith('/transport/trips/today', { params: { limit: '100', page: '1' } });
       expect(result[0].status).toBe('in_progress');
+    });
+
+    it('follows pages until a short page so >100 trips are not truncated', async () => {
+      const full = Array.from({ length: 100 }, (_, i) => ({ id: `a${i}` }));
+      mockGet.mockResolvedValueOnce({ data: full }).mockResolvedValueOnce({ data: [{ id: 'b0' }] });
+      const result = await fetchTodayTrips();
+      expect(mockGet).toHaveBeenCalledTimes(2);
+      expect(mockGet).toHaveBeenLastCalledWith('/transport/trips/today', { params: { limit: '100', page: '2' } });
+      expect(result).toHaveLength(101);
     });
   });
 

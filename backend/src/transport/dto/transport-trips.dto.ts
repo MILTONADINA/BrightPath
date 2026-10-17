@@ -219,6 +219,25 @@ export class ListLimitQueryDto {
   limit?: number;
 }
 
+/** Today's trips are paged: clients request page 2.. until a short page. */
+export class TodayTripsQueryDto {
+  @ApiPropertyOptional({ default: 100, maximum: TRANSPORT_LIST_MAX_LIMIT })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(TRANSPORT_LIST_MAX_LIMIT)
+  limit?: number;
+
+  @ApiPropertyOptional({ default: 1, minimum: 1, maximum: 1000 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  page?: number;
+}
+
 // ============ CUSTODY (boarding, alighting, handover) ============
 
 /** Boarding is its own transition against the current trip (never implied by an assignment). */

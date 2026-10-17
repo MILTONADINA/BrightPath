@@ -49,10 +49,10 @@ describe('TransportTripsController', () => {
     expect(svc.list).toHaveBeenCalledWith('a', 5);
   });
 
-  it('today → service.today(sub)', () => {
+  it('today → service.today(sub, limit, page)', () => {
     svc.today.mockReturnValue('t');
-    expect(controller.today(req('a'))).toBe('t');
-    expect(svc.today).toHaveBeenCalledWith('a');
+    expect(controller.today(req('a'), { limit: 50, page: 2 })).toBe('t');
+    expect(svc.today).toHaveBeenCalledWith('a', 50, 2);
   });
 
   it('create → service.create(sub, dto)', () => {

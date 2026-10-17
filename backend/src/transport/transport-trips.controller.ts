@@ -29,6 +29,7 @@ import {
   RecordAlightingDto,
   RecordBoardingDto,
   ResolveHandoverDto,
+  TodayTripsQueryDto,
   UpdateTripDto,
 } from './dto/transport-trips.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -57,8 +58,8 @@ export class TransportTripsController {
   @Get('today')
   @Roles(...TRANSPORT_OPERATION_ROLES)
   @ApiOperation({ summary: "List today's trips" })
-  today(@Req() req: AuthenticatedRequest) {
-    return this.service.today(req.user.sub);
+  today(@Req() req: AuthenticatedRequest, @Query() query: TodayTripsQueryDto) {
+    return this.service.today(req.user.sub, query.limit, query.page);
   }
 
   @Post()

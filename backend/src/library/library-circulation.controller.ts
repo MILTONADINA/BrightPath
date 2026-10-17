@@ -11,14 +11,12 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  ParseEnumPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
   ApiParam,
-  ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -34,14 +32,10 @@ import {
   RegisterLibraryLicenceDto,
 } from './dto/library.dto';
 import * as R from './dto/library-money-response.dto';
-import {
-  LibraryBorrowerType,
-  LibraryBorrowingStatus,
-} from './library-query.enums';
 import { LIB_CAP } from './library-organization-scope.helper';
 import { LegacyCirculationRoute } from './library-circulation-mode.guard';
 import { libraryActor } from './library.helper';
-import { requireLibraryTenantId } from './library-require-tenant.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 import { LibraryRoute, LibraryReturnResponse } from './library-money.swagger';
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
@@ -56,7 +50,7 @@ export class LibraryCirculationController {
   borrowBook(@Body() data: BorrowBookDto, @Req() req: Request) {
     return this.libraryService.borrowBook({
       ...data,
-      tenantId: requireLibraryTenantId(req.user?.tenant_id),
+      tenantId: requireTenantId(req.user?.tenant_id),
       issuedBy: req.user?.sub ?? '',
     });
   }
@@ -70,7 +64,7 @@ export class LibraryCirculationController {
   ) {
     return this.libraryService.returnBook(
       borrowingId,
-      requireLibraryTenantId(req.user?.tenant_id),
+      requireTenantId(req.user?.tenant_id),
       req.user?.sub ?? '',
     );
   }
@@ -78,36 +72,14 @@ export class LibraryCirculationController {
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER)
   @ApiOperation({ summary: 'List borrowing records with optional filters' })
   @LibraryBorrowingPageResponse()
-  @ApiQuery({
-    name: 'borrowerType',
-    required: false,
-    enum: LibraryBorrowerType,
-  })
-  @ApiQuery({
-    name: 'status',
-    required: false,
-    enum: LibraryBorrowingStatus,
-  })
   findBorrowings(
     @Req() req: Request,
-    @Query('borrowerId') borrowerId?: string,
-    @Query('bookId') bookId?: string,
-    @Query(
-      'borrowerType',
-      new ParseEnumPipe(LibraryBorrowerType, { optional: true }),
-    )
-    borrowerType?: 'student' | 'staff',
-    @Query(
-      'status',
-      new ParseEnumPipe(LibraryBorrowingStatus, { optional: true }),
-    )
-    status?: 'borrowed' | 'returned' | 'overdue',
     @Query() query: ListLegacyLibraryBorrowingsQueryDto = {},
   ) {
     return this.libraryService.findBorrowings(
-      requireLibraryTenantId(req.user?.tenant_id),
+      requireTenantId(req.user?.tenant_id),
       req.user?.sub ?? '',
-      { ...query, borrowerId, bookId, borrowerType, status },
+      query,
     );
   }
   @Post('loans')

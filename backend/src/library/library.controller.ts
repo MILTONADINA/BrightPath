@@ -12,17 +12,16 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
   ApiParam,
-  ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { requireTenantId } from '../common/require-tenant-id';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -41,7 +40,7 @@ import { libraryActor } from './library.helper';
 import { LibraryRoute, LibraryStatsResponse } from './library-money.swagger';
 
 const who = (req: Request) =>
-  [req.user?.tenant_id ?? '', req.user?.sub ?? ''] as const;
+  [requireTenantId(req.user?.tenant_id), req.user?.sub ?? ''] as const;
 
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
@@ -55,8 +54,7 @@ export class LibraryController {
   @ApiOperation({ summary: 'Add a new book to the library' })
   @ApiResponse({ status: 201, description: 'Book created' })
   async createBook(@Body() data: CreateBookDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.libraryService.createBook(
       { ...data, tenant_id: tenantId },
       req.user?.sub ?? '',
@@ -65,25 +63,25 @@ export class LibraryController {
   @Get('books')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'List books with optional filters' })
-  @ApiQuery({ name: 'category', required: false })
-  @ApiQuery({ name: 'available', required: false, enum: ['true', 'false'] })
-  @ApiQuery({ name: 'search', required: false })
   @LibraryPageResponse(R.LibraryBookResponseDto)
   findAllBooks(
     @Req() req: Request,
-    @Query('category') category?: string,
-    @Query('available') available?: string,
-    @Query('search') search?: string,
     @Query() query: ListLegacyLibraryBooksQueryDto = {},
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.libraryService.findAllBooks(tenantId, req.user?.sub ?? '', {
-      ...query,
-      category,
-      available:
-        available === 'true' ? true : available === 'false' ? false : undefined,
-      search,
-    });
+    const { available, ...rest } = query;
+    return this.libraryService.findAllBooks(
+      requireTenantId(req.user?.tenant_id),
+      req.user?.sub ?? '',
+      {
+        ...rest,
+        available:
+          available === 'true'
+            ? true
+            : available === 'false'
+              ? false
+              : undefined,
+      },
+    );
   }
   @Get('books/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)

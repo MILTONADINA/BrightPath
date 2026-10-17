@@ -2,10 +2,12 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   RequestMethod,
   ValidationPipe,
 } from '@nestjs/common';
 import { DECORATORS } from '@nestjs/swagger';
+import { ListLegacyLibraryBooksQueryDto } from './dto/library-list-query.dto';
 import { LibraryController } from './library.controller';
 import { LibraryCirculationController } from './library-circulation.controller';
 import { LibraryStudentController } from './library-student.controller';
@@ -145,7 +147,7 @@ describe('LibraryController', () => {
       const noTenantReq: any = { user: { tenant_id: '', sub: 'u1' } };
       const dto: any = { title: 'Test' };
       await expect(controller.createBook(dto, noTenantReq)).rejects.toThrow(
-        'Tenant ID is required',
+        'Tenant context required',
       );
     });
   });
@@ -182,33 +184,29 @@ describe('LibraryController', () => {
   const getSvc = () => controller['libraryService'] as any;
 
   describe('branch: createBook with no tenant_id', () => {
-    it('should throw BadRequestException when tenant_id is empty', async () => {
+    it('should throw Forbidden when tenant_id is empty', async () => {
       await expect(
         controller.createBook({} as any, noTenantReq()),
-      ).rejects.toThrow('Tenant ID is required');
+      ).rejects.toThrow('Tenant context required');
     });
   });
 
   describe('branch: findAllBooks with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse with 403 instead of coercing to empty string', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      await controller.findAllBooks(noTenantReq());
-      expect(getSvc().findAllBooks).toHaveBeenCalledWith(
-        '',
-        'u1',
-        expect.any(Object),
+      expect(() => controller.findAllBooks(noTenantReq())).toThrow(
+        ForbiddenException,
       );
+      expect(getSvc().findAllBooks).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findAllBooks available ternary', () => {
     it('should pass true when available=true', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      await controller.findAllBooks(
-        { user: { tenant_id: 't1' } } as any,
-        undefined,
-        'true',
-      );
+      await controller.findAllBooks({ user: { tenant_id: 't1' } } as any, {
+        available: 'true',
+      });
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
         '',
@@ -218,11 +216,9 @@ describe('LibraryController', () => {
 
     it('should pass false when available=false', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      await controller.findAllBooks(
-        { user: { tenant_id: 't1' } } as any,
-        undefined,
-        'false',
-      );
+      await controller.findAllBooks({ user: { tenant_id: 't1' } } as any, {
+        available: 'false',
+      });
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
         '',
@@ -234,8 +230,7 @@ describe('LibraryController', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       await controller.findAllBooks(
         { user: { tenant_id: 't1' } } as any,
-        undefined,
-        'maybe',
+        { available: 'maybe' } as any,
       );
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
@@ -246,76 +241,88 @@ describe('LibraryController', () => {
   });
 
   describe('branch: findBook with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse with 403 instead of coercing to empty string', () => {
       getSvc().findBookById = jest.fn().mockResolvedValue(null);
-      await controller.findBook('b1', noTenantReq());
-      expect(getSvc().findBookById).toHaveBeenCalledWith('b1', '', 'u1');
+      expect(() => controller.findBook('b1', noTenantReq())).toThrow(
+        ForbiddenException,
+      );
+      expect(getSvc().findBookById).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: updateBook with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse with 403 instead of coercing to empty string', () => {
       getSvc().updateBook = jest.fn().mockResolvedValue({});
-      await controller.updateBook('b1', {} as any, noTenantReq());
-      expect(getSvc().updateBook).toHaveBeenCalledWith('b1', '', 'u1', {});
+      expect(() =>
+        controller.updateBook('b1', {} as any, noTenantReq()),
+      ).toThrow(ForbiddenException);
+      expect(getSvc().updateBook).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: deleteBook with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse with 403 instead of coercing to empty string', () => {
       getSvc().deleteBook = jest.fn().mockResolvedValue({});
-      await controller.deleteBook('b1', noTenantReq());
-      expect(getSvc().deleteBook).toHaveBeenCalledWith('b1', '', 'u1');
+      expect(() => controller.deleteBook('b1', noTenantReq())).toThrow(
+        ForbiddenException,
+      );
+      expect(getSvc().deleteBook).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getStats with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse with 403 instead of coercing to empty string', () => {
       getSvc().getLibraryStats = jest.fn().mockResolvedValue({});
-      await controller.getStats(noTenantReq());
-      expect(getSvc().getLibraryStats).toHaveBeenCalledWith('', 'u1');
+      expect(() => controller.getStats(noTenantReq())).toThrow(
+        ForbiddenException,
+      );
+      expect(getSvc().getLibraryStats).not.toHaveBeenCalled();
     });
   });
 
   // Branch coverage — req.user undefined
-  it('createBook with undefined req.user triggers BadRequest', async () => {
+  it('createBook with undefined req.user is refused', async () => {
     await expect(controller.createBook({} as any, reqNoUser())).rejects.toThrow(
-      'Tenant ID is required',
+      'Tenant context required',
     );
   });
 
   it('findAllBooks with undefined req.user', () => {
     getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-    controller.findAllBooks(reqNoUser());
-    expect(getSvc().findAllBooks).toHaveBeenCalledWith(
-      '',
-      '',
-      expect.any(Object),
+    expect(() => controller.findAllBooks(reqNoUser())).toThrow(
+      ForbiddenException,
     );
+    expect(getSvc().findAllBooks).not.toHaveBeenCalled();
   });
 
   it('findBook with undefined req.user', () => {
     getSvc().findBookById = jest.fn().mockResolvedValue({});
-    controller.findBook('b1', reqNoUser());
-    expect(getSvc().findBookById).toHaveBeenCalledWith('b1', '', '');
+    expect(() => controller.findBook('b1', reqNoUser())).toThrow(
+      ForbiddenException,
+    );
+    expect(getSvc().findBookById).not.toHaveBeenCalled();
   });
 
   it('updateBook with undefined req.user', () => {
     getSvc().updateBook = jest.fn().mockResolvedValue({});
-    controller.updateBook('b1', {} as any, reqNoUser());
-    expect(getSvc().updateBook).toHaveBeenCalledWith('b1', '', '', {});
+    expect(() => controller.updateBook('b1', {} as any, reqNoUser())).toThrow(
+      ForbiddenException,
+    );
+    expect(getSvc().updateBook).not.toHaveBeenCalled();
   });
 
   it('deleteBook with undefined req.user', () => {
     getSvc().deleteBook = jest.fn().mockResolvedValue({});
-    controller.deleteBook('b1', reqNoUser());
-    expect(getSvc().deleteBook).toHaveBeenCalledWith('b1', '', '');
+    expect(() => controller.deleteBook('b1', reqNoUser())).toThrow(
+      ForbiddenException,
+    );
+    expect(getSvc().deleteBook).not.toHaveBeenCalled();
   });
 
   it('getStats with undefined req.user', () => {
     getSvc().getLibraryStats = jest.fn().mockResolvedValue({});
-    controller.getStats(reqNoUser());
-    expect(getSvc().getLibraryStats).toHaveBeenCalledWith('', '');
+    expect(() => controller.getStats(reqNoUser())).toThrow(ForbiddenException);
+    expect(getSvc().getLibraryStats).not.toHaveBeenCalled();
   });
 
   // =========================================================================
@@ -324,7 +331,7 @@ describe('LibraryController', () => {
   describe('branch coverage — findAllBooks available ternary', () => {
     it('available=true resolves to boolean true', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      controller.findAllBooks(req, undefined, 'true');
+      controller.findAllBooks(req, { available: 'true' });
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
         'u1',
@@ -334,7 +341,7 @@ describe('LibraryController', () => {
 
     it('available=false resolves to boolean false', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      controller.findAllBooks(req, undefined, 'false');
+      controller.findAllBooks(req, { available: 'false' });
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
         'u1',
@@ -354,11 +361,52 @@ describe('LibraryController', () => {
 
     it('available=other resolves to undefined', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      controller.findAllBooks(req, undefined, 'yes');
+      controller.findAllBooks(req, { available: 'yes' } as any);
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
         'u1',
         expect.objectContaining({ available: undefined }),
+      );
+    });
+  });
+
+  describe('findAllBooks query validation', () => {
+    const validation = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    const check = (value: object) =>
+      validation.transform(value, {
+        type: 'query',
+        metatype: ListLegacyLibraryBooksQueryDto,
+      });
+
+    it.each(['yes', 'TRUE', '1', ''])(
+      'rejects available=%j with 400',
+      async (available) => {
+        await expect(check({ available })).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+      },
+    );
+
+    it('still forwards valid filters to the service as a boolean', async () => {
+      const query = await check({
+        category: 'fiction',
+        available: 'false',
+        search: 'harry',
+      });
+      getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
+      controller.findAllBooks(req, query);
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith(
+        't1',
+        'u1',
+        expect.objectContaining({
+          category: 'fiction',
+          available: false,
+          search: 'harry',
+        }),
       );
     });
   });
@@ -376,7 +424,11 @@ describe('LibraryController', () => {
   describe('branch coverage — findAllBooks with all filters', () => {
     it('should pass category and search', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      controller.findAllBooks(req, 'fiction', 'true', 'harry');
+      controller.findAllBooks(req, {
+        category: 'fiction',
+        available: 'true',
+        search: 'harry',
+      });
       expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', 'u1', {
         category: 'fiction',
         available: true,

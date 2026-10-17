@@ -9,9 +9,8 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  ParseEnumPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -25,7 +24,7 @@ import {
   ReviewLibraryLossDto,
 } from './dto/library.dto';
 import * as R from './dto/library-money-response.dto';
-import { LibraryFineStatus } from './library-query.enums';
+import { requireTenantId } from '../common/require-tenant-id';
 import { LibraryFineListResponse, LibraryRoute } from './library-money.swagger';
 import {
   LIBRARY_BORROWER_ROLES,
@@ -49,22 +48,14 @@ export class LibraryFinesController {
   @Get('fines')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @LibraryFineListResponse()
-  @ApiQuery({ name: 'studentId', required: false })
-  @ApiQuery({
-    name: 'status',
-    required: false,
-    enum: LibraryFineStatus,
-  })
   findFines(
     @Req() req: Request,
-    @Query('status', new ParseEnumPipe(LibraryFineStatus, { optional: true }))
-    status?: 'pending' | 'paid' | 'waived',
     @Query() query: ListLegacyLibraryFinesQueryDto = {},
   ) {
     return this.libraryService.findFines(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.user?.sub ?? '',
-      { ...query, status },
+      query,
     );
   }
 

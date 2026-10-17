@@ -28,6 +28,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireTenantId } from '../common/require-tenant-id';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { isTransientTransactionConflict } from '../common/pg-error.util';
@@ -102,7 +103,10 @@ export type LibraryClient = PrismaService | LibraryTx;
 export function libraryActor(req: {
   user?: { tenant_id?: string; sub?: string };
 }): LibraryActor {
-  return { tenantId: req.user?.tenant_id ?? '', userId: req.user?.sub ?? '' };
+  return {
+    tenantId: requireTenantId(req.user?.tenant_id),
+    userId: req.user?.sub ?? '',
+  };
 }
 
 export function assertLibraryActor(actor: LibraryActor): void {

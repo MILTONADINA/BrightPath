@@ -19,6 +19,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { requireTenantId } from '../common/require-tenant-id';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
@@ -81,7 +82,7 @@ export class LibraryStudentController {
     @Query() query: LibraryPageQueryDto = {},
   ) {
     return this.libraryService.findStudentBorrowings(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.user?.sub ?? '',
       studentId,
       req.authorizedRoleRows ?? [],
@@ -138,7 +139,7 @@ export class LibraryStudentController {
     @Req() req: Request,
   ) {
     return this.libraryService.findReservations(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.user?.sub ?? '',
       query,
     );

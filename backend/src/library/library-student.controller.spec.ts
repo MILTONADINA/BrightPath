@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { LibraryStudentController } from './library-student.controller';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -55,28 +56,20 @@ describe('LibraryStudentController', () => {
       expect(result).toEqual([{ id: 'b1' }]);
     });
 
-    it('falls back to empty tenant when req.user has no tenant_id', () => {
+    it('refuses with 403 when req.user has no tenant_id', () => {
       mockService.findStudentBorrowings.mockReturnValue([]);
-      controller.findStudentBorrowings('s2', noTenantReq());
-      expect(mockService.findStudentBorrowings).toHaveBeenCalledWith(
-        '',
-        'u1',
-        's2',
-        [],
-        {},
-      );
+      expect(() =>
+        controller.findStudentBorrowings('s2', noTenantReq()),
+      ).toThrow(ForbiddenException);
+      expect(mockService.findStudentBorrowings).not.toHaveBeenCalled();
     });
 
-    it('falls back to empty tenant when req.user is undefined', () => {
+    it('refuses with 403 when req.user is undefined', () => {
       mockService.findStudentBorrowings.mockReturnValue([]);
-      controller.findStudentBorrowings('s3', reqNoUser());
-      expect(mockService.findStudentBorrowings).toHaveBeenCalledWith(
-        '',
-        '',
-        's3',
-        [],
-        {},
+      expect(() => controller.findStudentBorrowings('s3', reqNoUser())).toThrow(
+        ForbiddenException,
       );
+      expect(mockService.findStudentBorrowings).not.toHaveBeenCalled();
     });
   });
 
@@ -113,10 +106,10 @@ describe('LibraryStudentController', () => {
       await controller.cancelReservation(
         'r1',
         { intent_id: 'intent-1', tenant_id: 'evil', user_id: 'evil' } as any,
-        noTenantReq(),
+        req,
       );
       expect(mockService.cancelReservation).toHaveBeenCalledWith(
-        { tenantId: '', userId: 'u1' },
+        { tenantId: 't1', userId: 'u1' },
         'r1',
         'intent-1',
       );
@@ -139,10 +132,12 @@ describe('LibraryStudentController', () => {
       );
     });
 
-    it('falls back to empty identifiers when req.user is absent', async () => {
+    it('refuses with 403 when req.user is absent', () => {
       mockService.findReservations.mockResolvedValue({ data: [], meta: {} });
-      await controller.findReservations({} as any, reqNoUser());
-      expect(mockService.findReservations).toHaveBeenCalledWith('', '', {});
+      expect(() => controller.findReservations({} as any, reqNoUser())).toThrow(
+        ForbiddenException,
+      );
+      expect(mockService.findReservations).not.toHaveBeenCalled();
     });
   });
 });

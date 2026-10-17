@@ -7,10 +7,10 @@ import { LibraryLegacyCirculationGuard } from './library-circulation-mode.guard'
 import {
   BadRequestException,
   ForbiddenException,
-  ParseEnumPipe,
+  ValidationPipe,
 } from '@nestjs/common';
-import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { DECORATORS } from '@nestjs/swagger';
+import { ListLegacyLibraryBorrowingsQueryDto } from './dto/library-list-query.dto';
 import {
   LibraryBorrowerType,
   LibraryBorrowingStatus,
@@ -85,58 +85,72 @@ describe('LibraryCirculationController', () => {
   describe('findBorrowings', () => {
     it('should list borrowings with filters', async () => {
       mockService.findBorrowings.mockResolvedValue([]);
-      const result = await controller.findBorrowings(
-        req,
-        'borrower1',
-        undefined,
-        undefined,
-        'borrowed',
-      );
+      const result = await controller.findBorrowings(req, {
+        borrowerId: 'borrower1',
+        status: LibraryBorrowingStatus.BORROWED,
+      });
       expect(mockService.findBorrowings).toHaveBeenCalledWith('t1', 'u1', {
         borrowerId: 'borrower1',
-        bookId: undefined,
-        borrowerType: undefined,
         status: 'borrowed',
       });
       expect(result).toEqual([]);
     });
 
-    const enumPipes = (): ParseEnumPipe[] => {
-      const args = Reflect.getMetadata(
-        ROUTE_ARGS_METADATA,
-        LibraryCirculationController,
-        'findBorrowings',
-      ) as Record<string, { pipes?: unknown[] }> | undefined;
-      return Object.values(args ?? {})
-        .flatMap((entry) => entry.pipes ?? [])
-        .filter((pipe): pipe is ParseEnumPipe => pipe instanceof ParseEnumPipe);
-    };
+    const validation = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    const check = (value: object) =>
+      validation.transform(value, {
+        type: 'query',
+        metatype: ListLegacyLibraryBorrowingsQueryDto,
+      });
 
     it('rejects borrowerType/status values outside the published enums', async () => {
-      const pipes = enumPipes();
-      expect(pipes).toHaveLength(2);
-      for (const pipe of pipes) {
-        await expect(
-          pipe.transform('invented', { type: 'query' }),
-        ).rejects.toBeInstanceOf(BadRequestException);
-        await expect(
-          pipe.transform(undefined, { type: 'query' }),
-        ).resolves.toBeUndefined();
-      }
+      await expect(check({ borrowerType: 'invented' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      await expect(check({ status: 'invented' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      await expect(check({ borrowerId: 'not-a-uuid' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      await expect(check({})).resolves.toMatchObject({ limit: 25 });
     });
 
-    it('publishes the same borrowerType/status enums enforced at runtime', () => {
-      const parameters = Reflect.getMetadata(
-        DECORATORS.API_PARAMETERS,
-        LibraryCirculationController.prototype.findBorrowings,
-      ) as Array<{ name: string; schema?: { enum?: string[] } }>;
-      const byName = new Map(parameters.map((entry) => [entry.name, entry]));
-      expect(byName.get('borrowerType')?.schema?.enum).toEqual(
+    it('forwards validated filters to the service', async () => {
+      const bookId = 'a0000000-0000-4000-8000-0000000000aa';
+      const query = await check({ bookId, borrowerType: 'staff' });
+      mockService.findBorrowings.mockResolvedValue([]);
+      await controller.findBorrowings(req, query);
+      expect(mockService.findBorrowings).toHaveBeenCalledWith(
+        't1',
+        'u1',
+        expect.objectContaining({ bookId, borrowerType: 'staff' }),
+      );
+    });
+
+    it('documents the borrowerType/status enums on the query DTO only', () => {
+      const props = (key: string) =>
+        Reflect.getMetadata(
+          DECORATORS.API_MODEL_PROPERTIES,
+          ListLegacyLibraryBorrowingsQueryDto.prototype,
+          key,
+        ) as { enum?: unknown } | undefined;
+      expect(props('borrowerType')?.enum).toEqual(
         Object.values(LibraryBorrowerType),
       );
-      expect(byName.get('status')?.schema?.enum).toEqual(
+      expect(props('status')?.enum).toEqual(
         Object.values(LibraryBorrowingStatus),
       );
+      expect(
+        Reflect.getMetadata(
+          DECORATORS.API_PARAMETERS,
+          LibraryCirculationController.prototype.findBorrowings,
+        ),
+      ).toBeUndefined();
     });
   });
 
@@ -218,7 +232,12 @@ describe('LibraryCirculationController', () => {
   // branch coverage — findBorrowings with all filters
   it('should pass all filters for findBorrowings', () => {
     getSvc().findBorrowings = jest.fn().mockResolvedValue([]);
-    controller.findBorrowings(req, 'borrower1', 'book1', 'staff', 'borrowed');
+    controller.findBorrowings(req, {
+      borrowerId: 'borrower1',
+      bookId: 'book1',
+      borrowerType: LibraryBorrowerType.STAFF,
+      status: LibraryBorrowingStatus.BORROWED,
+    });
     expect(getSvc().findBorrowings).toHaveBeenCalledWith('t1', 'u1', {
       borrowerId: 'borrower1',
       bookId: 'book1',
@@ -314,14 +333,11 @@ describe('LibraryCirculationController', () => {
       );
     });
 
-    it('fall back to an empty principal, which the service refuses', async () => {
-      mockService.changeLicence.mockResolvedValue({});
-      await controller.changeLicence('licence-1', {} as any, reqNoUser());
-      expect(mockService.changeLicence).toHaveBeenCalledWith(
-        { tenantId: '', userId: '' },
-        'licence-1',
-        {},
-      );
+    it('refuse a tenantless principal with 403 before any service call', () => {
+      expect(() =>
+        controller.changeLicence('licence-1', {} as any, reqNoUser()),
+      ).toThrow(ForbiddenException);
+      expect(mockService.changeLicence).not.toHaveBeenCalled();
     });
   });
 });

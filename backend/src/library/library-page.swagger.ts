@@ -1,11 +1,6 @@
 import { LibraryBorrowingResponseDto } from './dto/library-money-response.dto';
 import { applyDecorators, type Type } from '@nestjs/common';
-import {
-  ApiExtraModels,
-  ApiOkResponse,
-  ApiQuery,
-  getSchemaPath,
-} from '@nestjs/swagger';
+import { ApiExtraModels, ApiOkResponse, getSchemaPath } from '@nestjs/swagger';
 
 export function LibraryPageResponse(type: Type<unknown>): MethodDecorator {
   return applyDecorators(
@@ -36,9 +31,5 @@ export function LibraryPageResponse(type: Type<unknown>): MethodDecorator {
 }
 
 export function LibraryBorrowingPageResponse(): MethodDecorator {
-  return applyDecorators(
-    LibraryPageResponse(LibraryBorrowingResponseDto),
-    ApiQuery({ name: 'borrowerId', required: false, format: 'uuid' }),
-    ApiQuery({ name: 'bookId', required: false, format: 'uuid' }),
-  );
+  return LibraryPageResponse(LibraryBorrowingResponseDto);
 }

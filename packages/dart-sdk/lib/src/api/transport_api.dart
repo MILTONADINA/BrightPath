@@ -27,10 +27,12 @@ import 'package:brightpath_api/src/model/resolve_handover_dto.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_escalate_incident201_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_list_incidents200_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_record_incident201_response.dart';
+import 'package:brightpath_api/src/model/transport_creation_controller_create_vehicle201_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/transport_route_stops_controller_list_route_versions200_response.dart';
 import 'package:brightpath_api/src/model/transport_route_stops_controller_publish_route201_response.dart';
+import 'package:brightpath_api/src/model/transport_routes_controller_find_route200_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_assign_student201_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_end_trip_assignment200_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_find_assignments200_response.dart';
@@ -660,7 +662,7 @@ class TransportApi {
     return _response;
   }
 
-  /// Update a vehicle
+  /// Update a vehicle (and any evidence sent with it)
   ///
   ///
   /// Parameters:
@@ -673,9 +675,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportCreationControllerCreateVehicle201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportControllerUpdateVehicle({
+  Future<Response<TransportCreationControllerCreateVehicle201Response>>
+  transportControllerUpdateVehicle({
     required String id,
     required UpdateVehicleDto updateVehicleDto,
     CancelToken? cancelToken,
@@ -730,7 +733,38 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportCreationControllerCreateVehicle201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportCreationControllerCreateVehicle201Response,
+              ),
+            ) as TransportCreationControllerCreateVehicle201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportCreationControllerCreateVehicle201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// transportCreationControllerCreateRoute
@@ -796,7 +830,7 @@ class TransportApi {
     return _response;
   }
 
-  /// Create a vehicle
+  /// Create a vehicle (with optional safety evidence)
   ///
   ///
   /// Parameters:
@@ -808,9 +842,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportCreationControllerCreateVehicle201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportCreationControllerCreateVehicle({
+  Future<Response<TransportCreationControllerCreateVehicle201Response>>
+  transportCreationControllerCreateVehicle({
     required CreateVehicleDto createVehicleDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -859,7 +894,38 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportCreationControllerCreateVehicle201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportCreationControllerCreateVehicle201Response,
+              ),
+            ) as TransportCreationControllerCreateVehicle201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportCreationControllerCreateVehicle201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a driver
@@ -2064,7 +2130,7 @@ class TransportApi {
     return _response;
   }
 
-  /// transportRoutesControllerFindRoute
+  /// Get a route with its stops and publication state
   ///
   ///
   /// Parameters:
@@ -2076,9 +2142,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportRoutesControllerFindRoute200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportRoutesControllerFindRoute({
+  Future<Response<TransportRoutesControllerFindRoute200Response>>
+  transportRoutesControllerFindRoute({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2113,7 +2180,38 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportRoutesControllerFindRoute200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportRoutesControllerFindRoute200Response,
+              ),
+            ) as TransportRoutesControllerFindRoute200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportRoutesControllerFindRoute200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// transportRoutesControllerUpdateRoute
@@ -2848,7 +2946,7 @@ class TransportApi {
     );
   }
 
-  /// Schedule a trip
+  /// Schedule a trip (idempotent by intent_id)
   ///
   ///
   /// Parameters:

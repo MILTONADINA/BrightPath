@@ -5,7 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/assignment_page_meta_dto.dart';
-import 'package:built_value/json_object.dart';
+import 'package:brightpath_api/src/model/transport_assignment_list_item_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -22,7 +22,7 @@ abstract class AssignmentPageResponseDto
         Built<AssignmentPageResponseDto, AssignmentPageResponseDtoBuilder> {
   /// Assignments with student identity, route and stop
   @BuiltValueField(wireName: r'data')
-  BuiltList<BuiltMap<String, JsonObject?>> get data;
+  BuiltList<TransportAssignmentListItemDto> get data;
 
   @BuiltValueField(wireName: r'meta')
   AssignmentPageMetaDto get meta;
@@ -61,7 +61,7 @@ class _$AssignmentPageResponseDtoSerializer
     yield serializers.serialize(
       object.data,
       specifiedType: const FullType(BuiltList, [
-        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        FullType(TransportAssignmentListItemDto),
       ]),
     );
     yield r'meta';
@@ -100,12 +100,9 @@ class _$AssignmentPageResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BuiltMap, [
-                FullType(String),
-                FullType.nullable(JsonObject),
-              ]),
+              FullType(TransportAssignmentListItemDto),
             ]),
-          ) as BuiltList<BuiltMap<String, JsonObject?>>;
+          ) as BuiltList<TransportAssignmentListItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':

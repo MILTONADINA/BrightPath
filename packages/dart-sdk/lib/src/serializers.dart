@@ -72,6 +72,8 @@ import 'package:brightpath_api/src/model/assign_subject_dto.dart';
 import 'package:brightpath_api/src/model/assign_teacher_dto.dart';
 import 'package:brightpath_api/src/model/assign_tertiary_invigilator_dto.dart';
 import 'package:brightpath_api/src/model/assign_user_role_dto.dart';
+import 'package:brightpath_api/src/model/assigned_student_identity_dto.dart';
+import 'package:brightpath_api/src/model/assigned_student_identity_dto_profiles.dart';
 import 'package:brightpath_api/src/model/assignment_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/assignment_page_response_dto.dart';
 import 'package:brightpath_api/src/model/attendance_report_response_dto.dart';
@@ -828,14 +830,22 @@ import 'package:brightpath_api/src/model/track_onboarding_event_dto.dart';
 import 'package:brightpath_api/src/model/transfer_assets_dto.dart';
 import 'package:brightpath_api/src/model/transfer_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/translate_text_dto.dart';
+import 'package:brightpath_api/src/model/transport_assignment_list_item_dto.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_escalate_incident201_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_list_incidents200_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_record_incident201_response.dart';
+import 'package:brightpath_api/src/model/transport_creation_controller_create_vehicle201_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_log_response_dto.dart';
+import 'package:brightpath_api/src/model/transport_publication_dto.dart';
+import 'package:brightpath_api/src/model/transport_roster_assignment_dto.dart';
+import 'package:brightpath_api/src/model/transport_route_detail_response_dto.dart';
+import 'package:brightpath_api/src/model/transport_route_row_dto.dart';
+import 'package:brightpath_api/src/model/transport_route_stop_row_dto.dart';
 import 'package:brightpath_api/src/model/transport_route_stops_controller_list_route_versions200_response.dart';
 import 'package:brightpath_api/src/model/transport_route_stops_controller_publish_route201_response.dart';
+import 'package:brightpath_api/src/model/transport_routes_controller_find_route200_response.dart';
 import 'package:brightpath_api/src/model/transport_stats_response_dto.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_assign_student201_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_end_trip_assignment200_response.dart';
@@ -849,6 +859,7 @@ import 'package:brightpath_api/src/model/transport_trips_controller_list200_resp
 import 'package:brightpath_api/src/model/transport_trips_controller_manifest200_response.dart';
 import 'package:brightpath_api/src/model/transport_trips_controller_resolve_handover201_response.dart';
 import 'package:brightpath_api/src/model/transport_vehicle_records_controller_records200_response.dart';
+import 'package:brightpath_api/src/model/transport_vehicle_with_records_response_dto.dart';
 import 'package:brightpath_api/src/model/trigger_fee_reminders_dto.dart';
 import 'package:brightpath_api/src/model/trip_assignment_view_dto.dart';
 import 'package:brightpath_api/src/model/university_courses_read_controller_list_course_offerings200_response.dart';
@@ -1003,6 +1014,7 @@ import 'package:brightpath_api/src/model/validate_username_dto.dart';
 import 'package:brightpath_api/src/model/vehicle_blocker_dto.dart';
 import 'package:brightpath_api/src/model/vehicle_evidence_dto.dart';
 import 'package:brightpath_api/src/model/vehicle_records_response_dto.dart';
+import 'package:brightpath_api/src/model/vehicle_records_verdict_dto.dart';
 import 'package:brightpath_api/src/model/verify2fa_dto.dart';
 import 'package:brightpath_api/src/model/verify_bank_transfer_dto.dart';
 import 'package:brightpath_api/src/model/verify_grades_dto.dart';
@@ -1084,6 +1096,8 @@ part 'serializers.g.dart';
   AssignTeacherDto,
   AssignTertiaryInvigilatorDto,
   AssignUserRoleDto,
+  AssignedStudentIdentityDto,
+  AssignedStudentIdentityDtoProfiles,
   AssignmentPageMetaDto,
   AssignmentPageResponseDto,
   AttendanceReportResponseDto,
@@ -1840,14 +1854,22 @@ part 'serializers.g.dart';
   TransferAssetsDto,
   TransferEnrollmentDto,
   TranslateTextDto,
+  TransportAssignmentListItemDto,
   TransportAssignmentsControllerEscalateIncident201Response,
   TransportAssignmentsControllerListIncidents200Response,
   TransportAssignmentsControllerRecordIncident201Response,
+  TransportCreationControllerCreateVehicle201Response,
   TransportFuelControllerCreate201Response,
   TransportFuelControllerList200Response,
   TransportFuelLogResponseDto,
+  TransportPublicationDto,
+  TransportRosterAssignmentDto,
+  TransportRouteDetailResponseDto,
+  TransportRouteRowDto,
+  TransportRouteStopRowDto,
   TransportRouteStopsControllerListRouteVersions200Response,
   TransportRouteStopsControllerPublishRoute201Response,
+  TransportRoutesControllerFindRoute200Response,
   TransportStatsResponseDto,
   TransportStudentAssignmentsControllerAssignStudent201Response,
   TransportStudentAssignmentsControllerEndTripAssignment200Response,
@@ -1861,6 +1883,7 @@ part 'serializers.g.dart';
   TransportTripsControllerManifest200Response,
   TransportTripsControllerResolveHandover201Response,
   TransportVehicleRecordsControllerRecords200Response,
+  TransportVehicleWithRecordsResponseDto,
   TriggerFeeRemindersDto,
   TripAssignmentViewDto,
   UniversityCoursesReadControllerListCourseOfferings200Response,
@@ -2015,6 +2038,7 @@ part 'serializers.g.dart';
   VehicleBlockerDto,
   VehicleEvidenceDto,
   VehicleRecordsResponseDto,
+  VehicleRecordsVerdictDto,
   Verify2faDto,
   VerifyBankTransferDto,
   VerifyGradesDto,

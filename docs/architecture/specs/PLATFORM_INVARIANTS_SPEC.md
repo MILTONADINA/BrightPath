@@ -3465,7 +3465,7 @@ message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
 
-### INV-CONTRACT-031 — A published API MUST stay backward compatible with the released snapshot
+### INV-CONTRACT-032 — A published API MUST stay backward compatible with the released snapshot
 
 **Applies to:** backend OpenAPI document, every released operation consumed by native apps
 

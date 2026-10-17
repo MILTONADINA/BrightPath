@@ -1894,7 +1894,7 @@ node scripts/check-ratchet-maintenance-policy.mjs --selftest \
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[58] The published API stays backward compatible with the released snapshot."
-echo "     INV-CONTRACT-031: removed operations/2xx fields, new required inputs,"
+echo "     INV-CONTRACT-032: removed operations/2xx fields, new required inputs,"
 echo "     narrowed enums and changed types are refused unless reviewed."
 node scripts/check-openapi-breaking.mjs --selftest \
   && node scripts/check-openapi-breaking.mjs

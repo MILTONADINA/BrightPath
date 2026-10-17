@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * INV-CONTRACT-031 — the published API must stay backward compatible with the
+ * INV-CONTRACT-032 — the published API must stay backward compatible with the
  * released snapshot, because native apps stay in the field after a release.
  *
  * Compares backend/openapi.json (current) against backend/openapi.released.json
@@ -287,7 +287,7 @@ export function validateExceptions(doc) {
       problems.push(`${at}: reason must be a descriptive string`);
     }
     if (typeof e?.clause !== "string" || !CLAUSE_ID.test(e.clause)) {
-      problems.push(`${at}: clause must be a clause id such as INV-CONTRACT-031`);
+      problems.push(`${at}: clause must be a clause id such as INV-CONTRACT-032`);
     }
   });
   return problems;
@@ -503,12 +503,12 @@ export function selftest() {
   const next = baseSpec();
   delete next.paths["/items/{id}"];
   const key = compareSpecs(baseSpec(), next)[0].key;
-  const good = { exceptions: [{ key, reason: "endpoint replaced by /v2 before any native release", clause: "INV-CONTRACT-031" }] };
+  const good = { exceptions: [{ key, reason: "endpoint replaced by /v2 before any native release", clause: "INV-CONTRACT-032" }] };
   let r = evaluate(baseSpec(), next, good);
   check("reviewed exception admits the intentional break", r.blocked.length === 0 && r.problems.length === 0 && r.excepted.length === 1);
   r = evaluate(baseSpec(), next, { exceptions: [] });
   check("no exception leaves the break blocked", r.blocked.length === 1);
-  r = evaluate(baseSpec(), next, { exceptions: [{ key, reason: "short", clause: "INV-CONTRACT-031" }] });
+  r = evaluate(baseSpec(), next, { exceptions: [{ key, reason: "short", clause: "INV-CONTRACT-032" }] });
   check("exception without a real reason is rejected", r.problems.some((p) => p.includes("reason")));
   r = evaluate(baseSpec(), next, { exceptions: [{ key, reason: "a long enough reason here", clause: "nope" }] });
   check("exception without a clause id is rejected", r.problems.some((p) => p.includes("clause")));

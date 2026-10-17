@@ -567,7 +567,6 @@ describe('teaching-role read scope — the ONLY tenant isolation on this path', 
   });
 });
 
-
 describe('assessment statistics exact counts', () => {
   it.each([
     ['zero', 0, 0, 0, 0, 0],
@@ -579,10 +578,22 @@ describe('assessment statistics exact counts', () => {
     async (_label, count, passed, failed, passRate, failRate) => {
       const prisma = prismaMock();
       prisma.$queryRaw.mockResolvedValue([
-        { count: BigInt(count), passed: BigInt(passed), average: 50, highest: 100, lowest: 0 },
+        {
+          count: BigInt(count),
+          passed: BigInt(passed),
+          average: 50,
+          highest: 100,
+          lowest: 0,
+        },
       ]);
       const result = await getReadableStatistics(prisma, 'a1', 'tenant-1');
-      expect(result).toMatchObject({ count, passed, failed, passRate, failRate });
+      expect(result).toMatchObject({
+        count,
+        passed,
+        failed,
+        passRate,
+        failRate,
+      });
       expect(result.passed + result.failed).toBe(count);
       expect(Number.isInteger(result.passed)).toBe(true);
       expect(Number.isInteger(result.failed)).toBe(true);
@@ -591,12 +602,23 @@ describe('assessment statistics exact counts', () => {
 });
 
 describe('assessment statistics safe integer projection', () => {
-  it.each(['count', 'passed'] as const)('rejects unsafe %s instead of rounding it', async (field) => {
-    const prisma = prismaMock();
-    prisma.$queryRaw.mockResolvedValue([{
-      count: 7n, passed: 3n, average: 50, highest: 100, lowest: 0,
-      [field]: BigInt(Number.MAX_SAFE_INTEGER) + 1n,
-    }]);
-    await expect(getReadableStatistics(prisma, 'a1', 'tenant-1')).rejects.toThrow('safe response range');
-  });
+  it.each(['count', 'passed'] as const)(
+    'rejects unsafe %s instead of rounding it',
+    async (field) => {
+      const prisma = prismaMock();
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          count: 7n,
+          passed: 3n,
+          average: 50,
+          highest: 100,
+          lowest: 0,
+          [field]: BigInt(Number.MAX_SAFE_INTEGER) + 1n,
+        },
+      ]);
+      await expect(
+        getReadableStatistics(prisma, 'a1', 'tenant-1'),
+      ).rejects.toThrow('safe response range');
+    },
+  );
 });

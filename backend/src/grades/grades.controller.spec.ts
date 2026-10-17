@@ -699,9 +699,9 @@ describe('GradesController', () => {
         userRoles: [],
       };
 
-      expect(() => controller.getStudentDetailed('student-456', mockReq)).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        controller.getStudentDetailed('student-456', mockReq),
+      ).toThrow(ForbiddenException);
       expect(mockGradesService.findByStudent).not.toHaveBeenCalled();
     });
 
@@ -713,9 +713,9 @@ describe('GradesController', () => {
         userRoles: ['teacher'],
       };
 
-      expect(() => controller.getStudentDetailed('student-456', mockReq)).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        controller.getStudentDetailed('student-456', mockReq),
+      ).toThrow(ForbiddenException);
       expect(mockGradesService.findByStudent).not.toHaveBeenCalled();
     });
 

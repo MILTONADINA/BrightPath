@@ -273,6 +273,8 @@ describe('AssessmentsService', () => {
     const result = await service.getStatistics('a1', tenantId);
     expect(result).toEqual({
       count: 0,
+      passed: 0,
+      failed: 0,
       average: 0,
       failRate: 0,
       passRate: 0,

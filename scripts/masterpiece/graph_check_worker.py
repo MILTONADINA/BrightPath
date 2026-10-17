@@ -26,6 +26,7 @@ CHECKS = {
                          "scripts.masterpiece.test_graph_controller", "scripts.masterpiece.test_graph_handoffs",
                          "scripts.masterpiece.test_graph_bootstrap", "scripts.masterpiece.test_graph_workspace",
                          "scripts.masterpiece.test_graph_admission", "scripts.masterpiece.test_graph_scopes",
+                         "scripts.masterpiece.test_graph_feature_semantics", "scripts.masterpiece.test_graph_reservations",
                          "scripts.masterpiece.test_graph_completion", "scripts.masterpiece.test_graph_dashboard",
                          "scripts.masterpiece.test_graph_execution", "scripts.masterpiece.test_graph_integration",
                          "scripts.masterpiece.test_graph_product_tasks", "scripts.masterpiece.test_graph_product_declarations",

@@ -7710,6 +7710,49 @@ neither may bypass escalation/retention or replace the primary failure. The
 inventory in `graph_completion.py`, registered runtime tests and gate [41]
 enforce this boundary. This grants no retry, completion or semantic authority.
 
+The owner-authorized two-team feature-delivery transition MUST preserve the
+ENGINEERING_GRAPH.md contract. Its initial supporting-path declaration MUST NOT
+be treated as an implemented feature-semantic producer, a workspace reservation,
+or permission to remove current global semantic and single-owner guards. The
+later coherent implementation MUST bind feature specification source and
+anchors, exhaustive requirement/AC coverage, policy/owner authority, dependencies,
+reviewer independence and contrary findings to independently replayable receipts.
+Partial, stale, substituted, unrelated or negatively reviewed feature evidence
+MUST refuse without falling back to legacy global approval. Feature authority
+MUST NOT satisfy global Blueprint reconciliation, D1 parent completion, zero
+anchors, exact repeats, release or deployment. Historical exact-effect S0/S1
+continuation MUST remain source- and review-bound without upgrading old evidence.
+
+The primary scheduler alone MUST issue at most two isolated implementation
+reservations, at most one graph and one product, from current eligible task/source/
+prerequisite observations. Each workspace MUST have one exact-scope writer,
+distinct independent review and retained source-bound evidence. Reservation
+output MUST remain a candidate until serialized canonical integration admits
+and verifies its exact capsule. Caller task overrides, cloned receipts,
+overlapping workspaces, stale source, changed ownership, duplicate execution
+and unknown surviving workers MUST NOT grant authority. Retain failures and
+explicit reconciliation; declarations and reported agent activity are not
+execution evidence. GRAPH-SETUP MUST still require every setup child even after
+the reviewed core-prerequisite transition is implemented. The existing complete
+checks, publication, settlement and global Masterpiece gates remain mandatory.
+
+The staged transition MUST retain TASKS-only product catalogue publication.
+TASKS first publishes the coherent prerequisite/catalogue/projection transition.
+Missing ADMISSION producers and current core evidence remain blocking throughout.
+ADMISSION then installs the complete closed feature/reservation producers and
+consumers; AGENT finally installs its exact reviewed private integration. TASKS
+supporting graph_completion.py ownership remains limited to the reconciliation
+projection predicate and direct tests, never semantic producer/replay or
+completion-authority changes. The finite independently reviewed setup continuation
+MUST preserve actual per-stage scope approvals, exact original/after-image and
+outside/Git/index custody, one writer, terminal sealed stage evidence and final
+combined current verification. It MUST NOT relabel historical origin passes as
+current checks or authorize any product effect through setup ownership. The final
+source binding MUST have current joined checks and independent TASKS, ADMISSION
+and core-capability evidence before new dispatch. Absent or incompatible
+producers, partial installation, stale receipts or declaration-only activation
+MUST refuse.
+
 A named Astra/Luna agent topology is a declared coordination projection, not
 proof that a model, human or worker is active. Astra may select and challenge
 work only through the current graph; read-only specialist lanes may analyse a

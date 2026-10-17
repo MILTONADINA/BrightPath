@@ -58,10 +58,11 @@ conservative: a finding is REAL only when you can name the corrupted state.
 - For unchecked-write hunting, flag statements that start `await supabase.` /
   `await admin.` with no destructuring, then adjudicate against invariant 1's
   money/auth/entitlement bar.
-- Run existing Deno tests to ground claims:
-  `cd supabase/functions && deno test --no-lock --no-check --allow-all <fn>/<t>_test.ts`
-  (`--no-check` is required — a pre-existing npm:@types/node resolution issue
-  breaks `deno check`; it is NOT your finding.)
+- Run existing Deno tests to ground claims through the repository-owned runner,
+  from the repo root: `bash scripts/test-edge-functions.sh supabase/functions/<fn>/<t>_test.ts`
+  (it freezes `deno.lock`, grants only the reads/env the tests need, and keeps
+  `--no-check` for the recorded npm:@types/node resolution defect — that
+  `deno check` failure is NOT your finding).
 - Fixes must preserve each webhook's required response contract (M-Pesa always
   200/ResultCode 0; others may 5xx) and must NEVER revert money already
   credited.

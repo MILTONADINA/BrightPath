@@ -54,8 +54,9 @@ const mockPlans = [
     tier: 'starter',
     is_active: true,
     description: 'For small schools',
-    monthly_price: 5000,
-    max_classes: 10,
+    price_monthly: '5000.00',
+    price_annually: '60000.00',
+    currency: 'KES',
     max_students: 200,
     max_teachers: 20,
   },
@@ -65,8 +66,9 @@ const mockPlans = [
     tier: 'professional',
     is_active: false,
     description: 'For medium schools',
-    monthly_price: 15000,
-    max_classes: 50,
+    price_monthly: '15000.00',
+    price_annually: '180000.00',
+    currency: 'KES',
     max_students: 1000,
     max_teachers: 100,
   },
@@ -137,12 +139,12 @@ describe('PlanSelector', () => {
 
   it('renders monthly price', () => {
     wrap(<PlanSelector {...defaultProps} />);
-    expect(screen.getByText('5000/month (currency unavailable)')).toBeTruthy();
+    expect(screen.getByText('5000.00/month (KES)')).toBeTruthy();
   });
 
-  it('renders max_classes', () => {
+  it('does not render the unsupported class limit', () => {
     wrap(<PlanSelector {...defaultProps} />);
-    expect(screen.getByText('10')).toBeTruthy();
+    expect(screen.queryByText('Classes:')).toBeNull();
   });
 
   it('renders max_students', () => {

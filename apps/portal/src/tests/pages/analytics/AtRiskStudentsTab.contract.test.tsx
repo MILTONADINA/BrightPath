@@ -19,6 +19,7 @@ describe('at-risk student backend factors', () => {
     expect(screen.getByText('Amina Test')).toBeInTheDocument();
     expect(screen.getByText('Attendance rate 30%')).toBeInTheDocument();
     expect(screen.getByText('Average grade 10%')).toBeInTheDocument();
+    expect(screen.getByText('80%')).toBeInTheDocument();
     expect(screen.getByText('critical')).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Assignments' })).not.toBeInTheDocument();
   });

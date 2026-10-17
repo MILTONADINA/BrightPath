@@ -62,6 +62,9 @@ export function AtRiskStudentsTab({ riskScores }: AtRiskStudentsTabProps) {
                       <Badge variant={riskBadgeColors[score.risk_level]}>
                         {score.risk_level}
                       </Badge>
+                      <Box component="span" sx={{ display: 'block' }}>
+                        {score.risk_score}%
+                      </Box>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       {score.factors.find((factor) => factor.factor === 'attendance')?.description ?? "—"}

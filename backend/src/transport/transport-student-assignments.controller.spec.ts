@@ -59,12 +59,11 @@ describe('TransportStudentAssignmentsController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', () => {
-      controller.assignStudent({ routeId: 'r1' } as any, {} as any);
-      expect(mockTransportService.assignStudentToRoute).toHaveBeenCalledWith(
-        expect.objectContaining({ tenantId: '' }),
-        '',
-      );
+    it('refuses a missing tenant on the route branch with 403, never an empty tenant', () => {
+      expect(() =>
+        controller.assignStudent({ routeId: 'r1' } as any, {} as any),
+      ).toThrow(ForbiddenException);
+      expect(mockTransportService.assignStudentToRoute).not.toHaveBeenCalled();
     });
   });
 

@@ -205,10 +205,13 @@ export function parseEvidencePolicy(
   const kinds = (raw as { required_evidence_kinds?: unknown } | null)
     ?.required_evidence_kinds;
   if (!Array.isArray(kinds) || kinds.length === 0) return null;
-  const valid = kinds.every(
-    (kind) => typeof kind === 'string' && EVIDENCE_KIND.test(kind),
+  const valid = kinds.filter(
+    (kind): kind is string =>
+      typeof kind === 'string' && EVIDENCE_KIND.test(kind),
   );
-  return valid ? { requiredKinds: [...new Set(kinds as string[])] } : null;
+  return valid.length === kinds.length
+    ? { requiredKinds: [...new Set(valid)] }
+    : null;
 }
 
 export type VehicleBlocker =

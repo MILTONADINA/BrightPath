@@ -30,6 +30,7 @@ import {
   RecordBoardingDto,
   ResolveHandoverDto,
   TodayTripsQueryDto,
+  TransportTripDto,
   UpdateTripDto,
 } from './dto/transport-trips.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -51,6 +52,7 @@ export class TransportTripsController {
   @Get()
   @Roles(...TRANSPORT_OPERATION_ROLES)
   @ApiOperation({ summary: 'List trips (most recent first)' })
+  @ApiOkResponse({ type: [TransportTripDto] })
   list(@Req() req: AuthenticatedRequest, @Query() query: ListLimitQueryDto) {
     return this.service.list(req.user.sub, query.limit ?? 20);
   }
@@ -58,6 +60,7 @@ export class TransportTripsController {
   @Get('today')
   @Roles(...TRANSPORT_OPERATION_ROLES)
   @ApiOperation({ summary: "List today's trips" })
+  @ApiOkResponse({ type: [TransportTripDto] })
   today(@Req() req: AuthenticatedRequest, @Query() query: TodayTripsQueryDto) {
     return this.service.today(req.user.sub, query.limit, query.page);
   }
@@ -65,6 +68,7 @@ export class TransportTripsController {
   @Post()
   @Roles(...TRANSPORT_OPERATION_ROLES)
   @ApiOperation({ summary: 'Schedule a trip' })
+  @ApiCreatedResponse({ type: TransportTripDto })
   create(@Req() req: AuthenticatedRequest, @Body() dto: CreateTripDto) {
     return this.service.create(req.user.sub, dto);
   }
@@ -72,6 +76,7 @@ export class TransportTripsController {
   @Patch(':id')
   @Roles(...TRANSPORT_OPERATION_ROLES)
   @ApiOperation({ summary: 'Update a trip (status/fields)' })
+  @ApiOkResponse({ type: TransportTripDto })
   @ApiParam({ name: 'id', format: 'uuid' })
   update(
     @Req() req: AuthenticatedRequest,

@@ -56,6 +56,16 @@ import {
   type VehicleEvidenceItem,
   type VehicleRecordsVerdict,
 } from '../common/graph-transport-policy-helper';
+import {
+  replayPayloadMatches,
+  storedLocation,
+  type ReplayPayload,
+} from './transport-replay-payload.helper';
+import { toDateOnly } from './transport-date-only.helper';
+import {
+  parseStoredStops,
+  stopsToJson,
+} from './transport-route-stops-json.helper';
 import { assignedTransportIds } from './transport-driver-scope.helper';
 import {
   CONTENDED_SERIALIZABLE_ATTEMPTS,
@@ -220,7 +230,7 @@ export async function guardOutage<T>(
     const view = evaluateOutage({ serverReachable: false, operation });
     throw new ServiceUnavailableException({
       code: TRANSPORT_OUTAGE.code,
-      message: view.message as string,
+      message: view.message ?? TRANSPORT_COPY.notConfirmedManual,
     });
   }
 }
@@ -611,9 +621,7 @@ export async function createVehicleWithEvidence(
       data: {
         ...vehicleData,
         // insurance_expiry is a date-only (@db.Date) column; coerce raw string.
-        insurance_expiry: vehicleData.insurance_expiry
-          ? new Date(vehicleData.insurance_expiry as string)
-          : undefined,
+        insurance_expiry: toDateOnly(vehicleData.insurance_expiry),
       },
     });
     await upsertVehicleEvidence(tx, ctx, vehicle, evidence);
@@ -646,9 +654,7 @@ export async function updateVehicleWithEvidence(
       where: { id: vehicle.id, tenant_id: ctx.tenantId },
       data: {
         ...vehicleData,
-        insurance_expiry: vehicleData.insurance_expiry
-          ? new Date(vehicleData.insurance_expiry as string)
-          : undefined,
+        insurance_expiry: toDateOnly(vehicleData.insurance_expiry),
         updated_at: new Date(),
       },
     });
@@ -1201,6 +1207,7 @@ function findEventReplay(
   eventId: string,
   studentId: string,
   kinds: readonly CustodyEventKind[],
+  expected: ReplayPayload = {},
 ) {
   return requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
     const prior = await db.transport_custody_events.findFirst({
@@ -1211,7 +1218,8 @@ function findEventReplay(
       prior.organization_id === access.organizationId &&
       prior.trip_id === access.trip.id &&
       prior.student_id === studentId &&
-      kinds.includes(prior.kind as CustodyEventKind);
+      kinds.includes(prior.kind as CustodyEventKind) &&
+      replayPayloadMatches(prior, expected);
     if (!same) throw intentConflict();
     return prior;
   });
@@ -1366,6 +1374,10 @@ function boardOnce(
       dto.event_id,
       dto.student_id,
       ['boarded'],
+      {
+        captured_at: new Date(dto.captured_at),
+        ...storedLocation(dto.location_present, dto.stop_label),
+      },
     );
     if (replay) return boardingView(replay, true);
     const now = new Date();
@@ -1433,6 +1445,12 @@ function alightOnce(
       dto.event_id,
       dto.student_id,
       ['alighted', 'uncertain'],
+      {
+        captured_at: new Date(dto.captured_at),
+        recipient_ref: dto.recipient_ref ?? null,
+        verification_ref: dto.verification_ref ?? null,
+        ...storedLocation(dto.location_present, dto.stop_label),
+      },
     );
     if (replay) return alightingView(replay, true);
     const now = new Date();
@@ -1513,6 +1531,11 @@ function resolveOnce(
       dto.resolution_id,
       uncertain.student_id,
       ['uncertain_resolved'],
+      {
+        recipient_ref: dto.recipient_ref ?? null,
+        verification_ref: dto.verification_ref ?? null,
+        reason: dto.reason ?? null,
+      },
     );
     if (replay) return resolutionView(replay, true);
     const resolved = await prisma.transport_custody_events.findFirst({
@@ -1758,7 +1781,7 @@ const versionView = (row: transport_route_versions, replayed: boolean) => ({
     routeId: row.route_id,
     version: row.version,
     publishedAt: row.published_at,
-    stops: row.stops as unknown as RouteStopInput[],
+    stops: parseStoredStops(row.stops),
   }),
   replayed,
 });
@@ -1818,7 +1841,7 @@ export async function publishRouteVersion(
               organization_id: route.organization_id,
               route_id: routeId,
               version,
-              stops: stops as unknown as Prisma.InputJsonValue,
+              stops: stopsToJson(stops),
               published_by: actorUserId,
               intent_id: intentId,
             },
@@ -1989,10 +2012,15 @@ const incidentView = (row: transport_incidents) => {
 };
 
 /** A prior report under this id is the same intent only for the same trip and school. */
-const incidentReplay = (prior: transport_incidents, access: TripAccess) => {
+const incidentReplay = (
+  prior: transport_incidents,
+  access: TripAccess,
+  expected: ReplayPayload,
+) => {
   if (
     prior.trip_id !== access.trip.id ||
-    prior.organization_id !== access.organizationId
+    prior.organization_id !== access.organizationId ||
+    !replayPayloadMatches(prior, expected)
   ) {
     throw intentConflict();
   }
@@ -2013,17 +2041,6 @@ export function recordIncident(
     requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
       const access = await resolveTripAccess(prisma, ctx, dto.trip_id);
       const scope = schoolScope(ctx.tenantId, access.organizationId);
-      const prior = await prisma.transport_incidents.findFirst({
-        where: { tenant_id: ctx.tenantId, id: dto.id },
-      });
-      if (prior) return incidentReplay(prior, access);
-      if (dto.student_id) {
-        const learner = await prisma.students.findFirst({
-          where: { id: dto.student_id, ...scope, deleted_at: null },
-          select: { id: true },
-        });
-        if (!learner) throw new NotFoundException('Student not found');
-      }
       const report = classifyIncident({
         kind: dto.kind,
         locationPresent: dto.location_present === true,
@@ -2031,6 +2048,25 @@ export function recordIncident(
         studentId: dto.student_id ?? null,
         summary: dto.summary ?? null,
       });
+      const expected: ReplayPayload = {
+        kind: report.kind,
+        student_id: report.studentId,
+        summary: report.summary,
+        location_present: report.location.present,
+        stop_label: report.location.label,
+        captured_at: new Date(dto.captured_at),
+      };
+      const prior = await prisma.transport_incidents.findFirst({
+        where: { tenant_id: ctx.tenantId, id: dto.id },
+      });
+      if (prior) return incidentReplay(prior, access, expected);
+      if (dto.student_id) {
+        const learner = await prisma.students.findFirst({
+          where: { id: dto.student_id, ...scope, deleted_at: null },
+          select: { id: true },
+        });
+        if (!learner) throw new NotFoundException('Student not found');
+      }
       try {
         const row = await prisma.$transaction(async (tx) => {
           const created = await tx.transport_incidents.create({
@@ -2064,7 +2100,7 @@ export function recordIncident(
         const winner = await prisma.transport_incidents.findFirst({
           where: { tenant_id: ctx.tenantId, id: dto.id },
         });
-        return incidentReplay(orConflict(winner), access);
+        return incidentReplay(orConflict(winner), access, expected);
       }
     }),
   );

@@ -16,6 +16,7 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiOkResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -25,13 +26,17 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
+  AssignmentActiveFilter,
   AssignmentListQueryDto,
   AssignmentPageResponseDto,
   AssignStudentDto,
 } from './dto/transport.dto';
 import { narrowAssignStudent } from './transport-assign-student-input.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
-import { EndTripAssignmentResponseDto } from './dto/transport-trips.dto';
+import {
+  AssignStudentResponseDto,
+  EndTripAssignmentResponseDto,
+} from './dto/transport-trips.dto';
 import {
   TRANSPORT_OPERATION_ROLES,
   TRANSPORT_STATS_ROLES,
@@ -53,15 +58,10 @@ export class TransportStudentAssignmentsController {
     description:
       'With tripId: one serializable transaction checks eligibility, custody and consent, vehicle records and capacity; a lost race is a 409, never an over-full trip.',
   })
-  @ApiResponse({ status: 201, description: 'Student assigned' })
+  @ApiCreatedResponse({ type: AssignStudentResponseDto })
   assignStudent(@Body() data: AssignStudentDto, @Req() req: Request) {
     const actor = req.user?.sub ?? '';
-    // The route branch keeps its legacy tenant handling; the trip branch is new
-    // and fails closed on a missing tenant before any query.
-    const tenant =
-      data.tripId !== undefined
-        ? requireTenantId(req.user?.tenant_id)
-        : (req.user?.tenant_id ?? '');
+    const tenant = requireTenantId(req.user?.tenant_id);
     const narrowed = narrowAssignStudent(data, tenant);
     return narrowed.kind === 'trip'
       ? this.transportService.assignLearnerToTrip(narrowed.input, actor)
@@ -120,7 +120,10 @@ export class TransportStudentAssignmentsController {
       {
         routeId,
         studentId,
-        active: active === undefined ? undefined : active === 'true',
+        active:
+          active === undefined
+            ? undefined
+            : active === AssignmentActiveFilter.TRUE,
         page,
         limit,
       },

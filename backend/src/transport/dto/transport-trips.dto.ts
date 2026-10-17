@@ -757,3 +757,42 @@ export class VehicleRecordsResponseDto {
   @ApiProperty({ type: () => [VehicleBlockerDto] })
   blockers!: VehicleBlockerDto[];
 }
+
+/** A scheduled trip row (organization and route-version ids are not exposed here). */
+export class TransportTripDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) tenant_id!: string;
+  @ApiProperty({ format: 'uuid' }) vehicle_id!: string;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  route_id?: string | null;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  driver_id?: string | null;
+  @ApiProperty({ format: 'date-time', description: 'Date-only (@db.Date)' })
+  trip_date!: string;
+  @ApiPropertyOptional({ nullable: true }) departure_time?: string | null;
+  @ApiPropertyOptional({ nullable: true }) arrival_time?: string | null;
+  @ApiPropertyOptional({ nullable: true }) purpose?: string | null;
+  @ApiProperty() status!: string;
+  @ApiPropertyOptional({ nullable: true }) passengers?: number | null;
+  @ApiPropertyOptional({ nullable: true }) notes?: string | null;
+  @ApiProperty({ format: 'date-time' }) created_at!: string;
+  @ApiProperty({ format: 'date-time' }) updated_at!: string;
+}
+
+/** Result of POST /transport/assignments. */
+export class AssignStudentResponseDto {
+  @ApiPropertyOptional({
+    type: () => TripAssignmentViewDto,
+    description: 'Present for a trip seat (tripId given)',
+  })
+  assignment?: TripAssignmentViewDto;
+  @ApiPropertyOptional({
+    description: 'Trip seat only: true when the first result is returned again',
+  })
+  replayed?: boolean;
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Route assignment only: the created assignment id',
+  })
+  id?: string;
+}

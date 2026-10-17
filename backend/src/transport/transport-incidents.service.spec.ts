@@ -438,7 +438,9 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         tenant_id: TENANT,
         organization_id: ORG,
         trip_id: TRIP,
+        student_id: null,
         kind: 'delay',
+        summary: null,
         location_present: false,
         stop_label: null,
         escalation_state: 'none',
@@ -668,5 +670,41 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       .catch((e) => e);
     expect(refused).toBeInstanceOf(ConflictException);
     expect(JSON.stringify(refused.getResponse())).not.toContain(uid(999));
+  });
+});
+
+describe('TransportIncidentsService replay payload', () => {
+  it('answers a replayed incident id with a different payload as 409, and never writes', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    const report = (extra: Row = {}) =>
+      service.record('u-driver', {
+        id: uid(80),
+        trip_id: TRIP,
+        kind: 'breakdown',
+        summary: 'Engine stopped near the main gate',
+        captured_at: at,
+        location_present: true,
+        stop_label: 'Main gate',
+        ...extra,
+      } as any);
+    expect(await report()).toMatchObject({ duplicate: false });
+    expect(db.transport_incidents.create).toHaveBeenCalledTimes(1);
+
+    for (const changed of [
+      { kind: 'delay' },
+      { summary: 'A different account of the event' },
+      { stop_label: 'Back gate' },
+      { location_present: false },
+      { captured_at: '2026-10-12T11:00:00.000Z' },
+    ]) {
+      const refused: any = await report(changed).catch((e) => e);
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(refused.getResponse()).toMatchObject({
+        code: 'TRANSPORT.INTENT.CONFLICT',
+      });
+    }
+    expect(db.transport_incidents.create).toHaveBeenCalledTimes(1);
+    expect(await report()).toMatchObject({ duplicate: true });
   });
 });

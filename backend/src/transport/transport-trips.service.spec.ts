@@ -1688,4 +1688,51 @@ describe('BPA-TRANSPORT D3', () => {
     );
     expect(boarded.duplicate).toBe(false);
   });
+
+  it('answers a replayed alighting with a different payload as 409, and never writes', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.events.push({
+      id: uid(400),
+      tenant_id: 'tenant-1',
+      organization_id: 'org-1',
+      trip_id: TRIP_ID,
+      student_id: STUDENT,
+      kind: 'boarded',
+      recorded_by: 'u-driver',
+      captured_at: new Date(capturedAt),
+    });
+    const alight = (extra: Record<string, unknown> = {}) =>
+      service.recordAlighting('u-officer', TRIP_ID, {
+        event_id: uid(401),
+        student_id: STUDENT,
+        outcome: 'confirmed',
+        recipient_ref: 'guardian-1',
+        verification_ref: 'id-check-77',
+        captured_at: capturedAt,
+        location_present: false,
+        ...extra,
+      } as any);
+    expect(await alight()).toMatchObject({ duplicate: false });
+    const writes = db.transport_custody_events.create.mock.calls.length;
+
+    // Same intent id and learner, but a different recipient / verification /
+    // capture time / location: a request id reused for a different request.
+    for (const changed of [
+      { recipient_ref: 'someone-else' },
+      { verification_ref: 'id-check-99' },
+      { captured_at: '2026-10-12T09:00:00.000Z' },
+      { location_present: true, stop_label: 'Main gate' },
+    ]) {
+      const refused: any = await alight(changed).catch((e) => e);
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(refused.getResponse()).toMatchObject({
+        code: 'TRANSPORT.INTENT.CONFLICT',
+      });
+    }
+    expect(db.transport_custody_events.create.mock.calls).toHaveLength(writes);
+
+    // The identical payload is still an idempotent replay.
+    expect(await alight()).toMatchObject({ duplicate: true });
+  });
 });

@@ -369,6 +369,25 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       ).toMatchObject({ available: 0, reserved: 1 });
     });
 
+    it('rejects a student withdrawn after the pre-transaction check and writes no hold', async () => {
+      const title = await newTitle();
+      const copy = await newCopy(title.id, 'W-001');
+      const original = kernel.planReservationTerms;
+      // planReservationTerms runs after the borrower pre-check and before the
+      // reservation transaction: the withdrawal commits in exactly that gap.
+      jest.spyOn(kernel, 'planReservationTerms').mockImplementation((input) => {
+        const student = rows('students').find((r) => r.id === LEARNER) as any;
+        student.deleted_at = new Date(START.getTime());
+        return original(input);
+      });
+
+      await expect(hold(learner, 'COPY', copy.id)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(rows('library_reservations')).toHaveLength(0);
+      expect(copyRow(copy.id).custody_state).toBe('AVAILABLE');
+    });
+
     it('leaves one consistent winner when a cancel and a loan race for the same hold', async () => {
       FAKE_HOOKS.yieldOps = true;
       const title = await newTitle();

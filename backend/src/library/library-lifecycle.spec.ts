@@ -38,6 +38,11 @@ import {
  * corrected loss, a transaction re-run after a deadlock, and the redacted
  * denial / outcome signals.
  */
+interface StudentRow {
+  id: string;
+  deleted_at: Date | null;
+}
+
 describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATION — NOT DEPLOYED: library_copies] [PENDING MIGRATION — NOT DEPLOYED: library_licences] [PENDING MIGRATION — NOT DEPLOYED: library_custody_transitions] [PENDING MIGRATION — NOT DEPLOYED: library_loans] [PENDING MIGRATION — NOT DEPLOYED: library_losses] [PENDING MIGRATION — NOT DEPLOYED: library_loss_versions] [PENDING MIGRATION — NOT DEPLOYED: library_intents] Library lifecycle', () => {
   const TENANT = 'a0000000-0000-4000-8000-000000000001';
   const TENANT2 = 'b0000000-0000-4000-8000-000000000001';
@@ -376,7 +381,10 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       // planReservationTerms runs after the borrower pre-check and before the
       // reservation transaction: the withdrawal commits in exactly that gap.
       jest.spyOn(kernel, 'planReservationTerms').mockImplementation((input) => {
-        const student = rows('students').find((r) => r.id === LEARNER) as any;
+        const student: StudentRow | undefined = rows('students').find(
+          (r) => r.id === LEARNER,
+        );
+        if (!student) throw new Error('learner row missing');
         student.deleted_at = new Date(START.getTime());
         return original(input);
       });

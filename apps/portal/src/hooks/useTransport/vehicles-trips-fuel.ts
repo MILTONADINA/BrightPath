@@ -104,10 +104,11 @@ export function useScheduleTrip() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: Omit<transportApi.TransportTrip, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'vehicle' | 'route'>) => {
+    mutationFn: async (input: transportApi.TransportTripDraft) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      const result = await transportApi.createTransportTrip(profile.tenant_id, input);
+      // One intent id per submission: a network retry of this request replays the committed trip.
+      const result = await transportApi.createTransportTrip(profile.tenant_id, { ...input, intent_id: crypto.randomUUID() });
 
       await logAuditEvent({
         userId: profile.id,

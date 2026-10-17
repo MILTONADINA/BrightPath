@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { TransportDriversController } from './transport-drivers.controller';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -75,10 +75,10 @@ describe('TransportDriversController', () => {
       );
     });
 
-    it('should throw BadRequestException when tenant_id is empty', () => {
+    it('should refuse 403 when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
       expect(() => controller.createDriver({} as any, req)).toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
     });
   });
@@ -147,43 +147,38 @@ describe('TransportDriversController', () => {
   describe('branch coverage — missing tenant_id', () => {
     const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
 
-    it('createDriver with missing tenant_id should throw', () => {
+    it('createDriver with missing tenant_id is a 403', () => {
       expect(() => controller.createDriver({} as any, reqNoTenant())).toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
     });
-    it('findAllDrivers with missing tenant_id', () => {
-      controller.findAllDrivers(reqNoTenant());
-      expect(mockTransportService.findAllDrivers).toHaveBeenCalledWith(
-        '',
-        'u1',
-        { status: undefined, search: undefined, page: 1, limit: 50 },
+    it('findAllDrivers with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.findAllDrivers(reqNoTenant())).toThrow(
+        ForbiddenException,
       );
+      expect(mockTransportService.findAllDrivers).not.toHaveBeenCalled();
     });
-    it('findDriver with missing tenant_id', () => {
-      controller.findDriver('d1', reqNoTenant());
-      expect(mockTransportService.findDriverById).toHaveBeenCalledWith(
-        'd1',
-        '',
-        'u1',
+    it('findDriver with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.findDriver('d1', reqNoTenant())).toThrow(
+        ForbiddenException,
       );
+      expect(mockTransportService.findDriverById).not.toHaveBeenCalled();
     });
-    it('updateDriver with missing tenant_id', () => {
-      controller.updateDriver('d1', {} as any, reqNoTenant());
-      expect(mockTransportService.updateDriver).toHaveBeenCalledWith(
-        'd1',
-        '',
-        {},
-        'u1',
-      );
+    it('updateDriver with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() =>
+        controller.updateDriver('d1', {} as any, reqNoTenant()),
+      ).toThrow(ForbiddenException);
+      expect(mockTransportService.updateDriver).not.toHaveBeenCalled();
     });
-    it('deleteDriver with missing tenant_id', () => {
-      controller.deleteDriver('d1', reqNoTenant());
-      expect(mockTransportService.deleteDriver).toHaveBeenCalledWith(
-        'd1',
-        '',
-        'u1',
+    it('deleteDriver with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.deleteDriver('d1', reqNoTenant())).toThrow(
+        ForbiddenException,
       );
+      expect(mockTransportService.deleteDriver).not.toHaveBeenCalled();
     });
   });
 

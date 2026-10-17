@@ -196,6 +196,37 @@ test('the migration backfills legacy trips with the school of their vehicle and 
   assert.equal(row.rows[0].organization_id, ids.schoolA2);
 });
 
+test('a trip intent id is unique per tenant, carries its payload digest, and legacy trips without an intent never collide', async () => {
+  const insert = (id, tenant, vehicle, intent, digest = intent ? 'digest' : null) =>
+    db.query(
+      `INSERT INTO public.transport_trips
+         (id, tenant_id, vehicle_id, trip_date, intent_id, intent_digest)
+       VALUES ($1, $2, $3, '2026-10-15', $4, $5)`,
+      [id, tenant, vehicle, intent, digest],
+    );
+  const intent = uuid(5, 95);
+  await insert(uuid(5, 93), ids.tenantA, ids.vehicleA1, intent);
+  assert.equal(
+    await code(insert(uuid(5, 94), ids.tenantA, ids.vehicleA1, intent)),
+    '23505',
+    'the same intent twice in one tenant',
+  );
+  assert.equal(
+    await code(insert(uuid(5, 98), ids.tenantA, ids.vehicleA1, uuid(5, 99), null)),
+    '23514',
+    'an intent without the digest of its payload',
+  );
+  assert.equal(
+    await code(insert(uuid(5, 100), ids.tenantA, ids.vehicleA1, null, 'digest')),
+    '23514',
+    'a digest without an intent',
+  );
+  // Rows written before the migration (or by the previous application) have
+  // no intent; NULLs never collide.
+  await insert(uuid(5, 96), ids.tenantA, ids.vehicleA1, null);
+  await insert(uuid(5, 97), ids.tenantA, ids.vehicleA1, null);
+});
+
 test('a trip cannot name another school, another tenant vehicle or a foreign route version', async () => {
   const insert = (id, vehicle, tenant, org = null, version = null, route = null) =>
     db.query(

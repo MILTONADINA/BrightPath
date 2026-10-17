@@ -18,6 +18,7 @@ import {
   assertTripStatusChangeAllowed,
   createTripWithLockedVehicle,
 } from './transport-trip-create-helper';
+import { tripCreateDigest } from './transport-trip-intent.helper';
 import {
   TRANSPORT_OPERATION_ROLES,
   authorizedTransportVehicleIds,
@@ -121,8 +122,7 @@ export class TransportTripsService extends TransportCustodyOperations {
       await assertRouteInTenant(this.prisma, dto.route_id, tenantId);
     if (dto.driver_id)
       await assertDriverInTenant(this.prisma, dto.driver_id, tenantId);
-    return createTripWithLockedVehicle(this.prisma, tenantId, dto.vehicle_id, {
-      tenant_id: tenantId,
+    const payload = {
       vehicle_id: dto.vehicle_id,
       route_id: dto.route_id ?? null,
       driver_id: dto.driver_id ?? null,
@@ -133,7 +133,14 @@ export class TransportTripsService extends TransportCustodyOperations {
       status: dto.status ?? 'scheduled',
       passengers: dto.passengers ?? null,
       notes: dto.notes ?? null,
-    });
+    };
+    return createTripWithLockedVehicle(
+      this.prisma,
+      tenantId,
+      dto.vehicle_id,
+      { tenant_id: tenantId, ...payload },
+      { id: dto.intent_id, digest: tripCreateDigest(payload) },
+    );
   }
 
   async update(userId: string, id: string, dto: UpdateTripDto) {

@@ -464,6 +464,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
           tenant_id: TENANT,
           incident_id: uid(30),
           authority_class: 'school_leadership',
+          reason: 'r',
           escalated_at: new Date(),
           intent_id: uid(70),
         });
@@ -670,6 +671,61 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       .catch((e) => e);
     expect(refused).toBeInstanceOf(ConflictException);
     expect(JSON.stringify(refused.getResponse())).not.toContain(uid(999));
+  });
+
+  it('replays an escalation only when the payload is the same: a changed authority class or reason is an intent conflict', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.incidents.push(stored(36));
+    const escalate = (extra: Row = {}) =>
+      service.escalate('u-officer', uid(36), {
+        intent_id: uid(93),
+        authority_class: 'school_leadership',
+        reason: 'Bus stuck at the gate',
+        ...extra,
+      });
+    const first = await escalate();
+    expect(first).toMatchObject({ duplicate: false });
+    expect(db.escalations).toHaveLength(1);
+
+    for (const changed of [
+      { authority_class: 'emergency_services' },
+      { reason: 'A different account of the event' },
+    ]) {
+      const refused: any = await escalate(changed).catch((e) => e);
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(refused.getResponse()).toMatchObject({
+        code: 'TRANSPORT.INTENT.CONFLICT',
+      });
+    }
+    expect(db.transport_incident_escalations.create).toHaveBeenCalledTimes(1);
+    expect(await escalate()).toMatchObject({
+      duplicate: true,
+      escalation: { id: first.escalation.id },
+    });
+
+    // The same holds when the replay lost a race to the stored act.
+    db.escalations.splice(0, db.escalations.length);
+    db.incidents[0].escalation_state = 'none';
+    db.transport_incident_escalations.create.mockImplementationOnce(
+      async () => {
+        db.escalations.push({
+          id: 'esc-twin',
+          tenant_id: TENANT,
+          incident_id: uid(36),
+          authority_class: 'emergency_services',
+          reason: 'Bus stuck at the gate',
+          escalated_at: new Date(),
+          intent_id: uid(93),
+        });
+        throw unique();
+      },
+    );
+    const raced: any = await escalate().catch((e) => e);
+    expect(raced).toBeInstanceOf(ConflictException);
+    expect(raced.getResponse()).toMatchObject({
+      code: 'TRANSPORT.INTENT.CONFLICT',
+    });
   });
 });
 

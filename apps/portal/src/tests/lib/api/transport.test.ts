@@ -481,6 +481,7 @@ describe('Transport API', () => {
   describe('createTransportTrip', () => {
     it('creates a new trip', async () => {
       const input = {
+        intent_id: '7b1f6d1e-5a3c-4c52-9f0e-2d8a4b6c9e10',
         vehicle_id: 'v1',
         trip_date: '2026-04-10',
         status: 'scheduled' as const,

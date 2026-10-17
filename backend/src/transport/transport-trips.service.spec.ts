@@ -18,6 +18,8 @@ import {
   findForbiddenFields,
 } from '../common/graph-transport-policy-helper';
 
+const INTENT = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
+
 describe('TransportTripsService', () => {
   let service: TransportTripsService;
 
@@ -34,6 +36,7 @@ describe('TransportTripsService', () => {
     transport_trips: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
+      findFirstOrThrow: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
@@ -167,10 +170,20 @@ describe('TransportTripsService', () => {
   });
 
   describe('create', () => {
+    beforeEach(() => {
+      // No trip is committed for the intent unless a test says so.
+      prisma.transport_trips.findFirst.mockReset();
+      prisma.transport_trips.findFirst.mockResolvedValue(null);
+    });
+
     it('throws when no tenant', async () => {
       noTenant();
       await expect(
-        service.create('u1', { vehicle_id: 'v1', trip_date: '2026-07-14' }),
+        service.create('u1', {
+          intent_id: INTENT,
+          vehicle_id: 'v1',
+          trip_date: '2026-07-14',
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -179,6 +192,7 @@ describe('TransportTripsService', () => {
       prisma.$queryRaw.mockResolvedValueOnce([]);
       await expect(
         service.create('u1', {
+          intent_id: INTENT,
           vehicle_id: 'v-other',
           trip_date: '2026-07-14',
         }),
@@ -194,6 +208,7 @@ describe('TransportTripsService', () => {
 
       await expect(
         service.create('u1', {
+          intent_id: INTENT,
           vehicle_id: 'v-maintenance-tag',
           trip_date: '2026-07-14',
         }),
@@ -214,6 +229,7 @@ describe('TransportTripsService', () => {
 
       await expect(
         service.create('u1', {
+          intent_id: INTENT,
           vehicle_id: 'v-available-tag',
           trip_date: '2026-07-14',
         }),
@@ -227,6 +243,7 @@ describe('TransportTripsService', () => {
       prisma.transport_drivers.findFirst.mockResolvedValue({ id: 'd1' });
       prisma.transport_trips.create.mockResolvedValue({ id: 'new' });
       await service.create('u1', {
+        intent_id: INTENT,
         vehicle_id: 'v1',
         route_id: 'r1',
         driver_id: 'd1',
@@ -243,12 +260,127 @@ describe('TransportTripsService', () => {
       expect(data.arrival_time).toBeNull();
     });
 
+    describe('durable idempotency (intent_id)', () => {
+      const request = (extra: Record<string, unknown> = {}) => ({
+        intent_id: INTENT,
+        vehicle_id: 'v1',
+        route_id: 'r1',
+        trip_date: '2026-07-14',
+        purpose: 'field trip',
+        ...extra,
+      });
+      /** Create once and return the digest the intent was committed with. */
+      const commit = async () => {
+        withTenant();
+        prisma.transport_trips.create.mockResolvedValue({ id: 'trip-1' });
+        await service.create('u1', request());
+        const data = prisma.transport_trips.create.mock.calls[0][0].data;
+        prisma.transport_trips.create.mockClear();
+        prisma.$transaction.mockClear();
+        return data.intent_digest as string;
+      };
+      const committed = (digest: string) => {
+        prisma.transport_trips.findFirst.mockResolvedValue({
+          id: 'trip-1',
+          intent_digest: digest,
+        });
+        prisma.transport_trips.findFirstOrThrow.mockResolvedValue({
+          id: 'trip-1',
+          purpose: 'edited since',
+        });
+      };
+
+      it('replays the committed trip, even after it was edited and its vehicle stopped being schedulable', async () => {
+        const digest = await commit();
+        committed(digest);
+        prisma.$queryRaw.mockResolvedValue([
+          { id: 'v1', status: 'maintenance' },
+        ]);
+        await expect(service.create('u1', request())).resolves.toEqual({
+          id: 'trip-1',
+          purpose: 'edited since',
+        });
+        expect(prisma.transport_trips.create).not.toHaveBeenCalled();
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+        expect(prisma.transport_trips.findFirst.mock.calls[0][0].where).toEqual(
+          { tenant_id: 'tenant-1', intent_id: INTENT },
+        );
+      });
+
+      it('answers the same intent with a different payload as a 409 TRANSPORT.INTENT.CONFLICT', async () => {
+        const digest = await commit();
+        committed(digest);
+        for (const changed of [
+          { purpose: 'another purpose' },
+          { trip_date: '2026-07-15' },
+          { vehicle_id: 'v2' },
+          { passengers: 3 },
+          { status: 'in_progress' },
+        ]) {
+          const refused: any = await service
+            .create('u1', request(changed))
+            .catch((e) => e);
+          expect(refused).toBeInstanceOf(ConflictException);
+          expect(refused.getResponse()).toMatchObject({
+            code: 'TRANSPORT.INTENT.CONFLICT',
+          });
+        }
+        expect(prisma.transport_trips.create).not.toHaveBeenCalled();
+      });
+
+      it('returns the winner of a concurrent create of the same intent, or a conflict when its payload differs', async () => {
+        const digest = await commit();
+        const unique = () =>
+          new Prisma.PrismaClientKnownRequestError('unique', {
+            code: 'P2002',
+            clientVersion: 'test',
+          });
+        prisma.transport_trips.create.mockRejectedValue(unique());
+        prisma.transport_trips.findFirst
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({ id: 'trip-1', intent_digest: digest });
+        prisma.transport_trips.findFirstOrThrow.mockResolvedValue({
+          id: 'trip-1',
+        });
+        await expect(service.create('u1', request())).resolves.toEqual({
+          id: 'trip-1',
+        });
+
+        prisma.transport_trips.findFirst
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({ id: 'trip-1', intent_digest: 'other' });
+        const refused: any = await service
+          .create('u1', request())
+          .catch((e) => e);
+        expect(refused).toBeInstanceOf(ConflictException);
+        expect(refused.getResponse()).toMatchObject({
+          code: 'TRANSPORT.INTENT.CONFLICT',
+        });
+
+        // A unique violation with no committed winner is a conflict, never a 500.
+        prisma.transport_trips.findFirst.mockResolvedValue(null);
+        const orphan: any = await service
+          .create('u1', request())
+          .catch((e) => e);
+        expect(orphan).toBeInstanceOf(ConflictException);
+      });
+
+      it('lets any other database error through untouched', async () => {
+        await commit();
+        prisma.transport_trips.create.mockRejectedValue(new TypeError('bug'));
+        await expect(service.create('u1', request())).rejects.toBeInstanceOf(
+          TypeError,
+        );
+      });
+    });
+
     it('rejects a cross-tenant route_id (IDOR guard)', async () => {
       withTenant();
       prisma.transport_vehicles.findFirst.mockResolvedValue({ id: 'v1' });
       prisma.transport_routes.findFirst.mockResolvedValue(null); // foreign route
       await expect(
         service.create('u1', {
+          intent_id: INTENT,
           vehicle_id: 'v1',
           route_id: 'route-of-tenant-B',
           trip_date: '2026-07-14',
@@ -263,6 +395,7 @@ describe('TransportTripsService', () => {
       prisma.transport_drivers.findFirst.mockResolvedValue(null); // foreign driver
       await expect(
         service.create('u1', {
+          intent_id: INTENT,
           vehicle_id: 'v1',
           driver_id: 'driver-of-tenant-B',
           trip_date: '2026-07-14',
@@ -276,6 +409,7 @@ describe('TransportTripsService', () => {
       prisma.transport_vehicles.findFirst.mockResolvedValue({ id: 'v1' });
       prisma.transport_trips.create.mockResolvedValue({ id: 'new' });
       await service.create('u1', {
+        intent_id: INTENT,
         vehicle_id: 'v1',
         trip_date: '2026-07-14',
         status: 'in_progress',
@@ -410,7 +544,16 @@ describe('TransportTripsService', () => {
   // that has not applied the transport migration yet, and must say so honestly
   // (a 503 naming the migration) where a feature truly needs it.
   describe('applied-schema boundary (legacy trip API)', () => {
-    const UNAPPLIED = { organization_id: true, route_version_id: true };
+    const UNAPPLIED = {
+      organization_id: true,
+      route_version_id: true,
+      intent_id: true,
+      intent_digest: true,
+    };
+    beforeEach(() => {
+      prisma.transport_trips.findFirst.mockReset();
+      prisma.transport_trips.findFirst.mockResolvedValue(null);
+    });
     const missingTable = (name: string) =>
       Object.assign(new Error(`relation "public.${name}" does not exist`), {
         code: '42P01',
@@ -437,10 +580,12 @@ describe('TransportTripsService', () => {
       expect(prisma.transport_trips.findFirst).toHaveBeenCalledTimes(3);
     });
 
-    it('creates a trip without writing a column the migration adds, and without a published route', async () => {
+    it('creates a trip with its intent, without writing the school or a route version for an unpublished route', async () => {
       withTenant();
+      prisma.transport_trips.findFirst.mockResolvedValue(null);
       prisma.transport_trips.create.mockResolvedValue({ id: 'new' });
       await service.create('u1', {
+        intent_id: INTENT,
         vehicle_id: 'v1',
         route_id: 'r1',
         trip_date: '2026-07-14',
@@ -449,6 +594,8 @@ describe('TransportTripsService', () => {
       // The school is derived from the vehicle by the migration's trigger.
       expect(call.data).not.toHaveProperty('organization_id');
       expect(call.data).not.toHaveProperty('route_version_id');
+      expect(call.data.intent_id).toBe(INTENT);
+      expect(call.data.intent_digest).toMatch(/^[0-9a-f]{64}$/);
       expect(call.omit).toEqual(UNAPPLIED);
     });
 
@@ -460,6 +607,7 @@ describe('TransportTripsService', () => {
       });
       prisma.transport_trips.create.mockResolvedValue({ id: 'new' });
       await service.create('u1', {
+        intent_id: INTENT,
         vehicle_id: 'v1',
         route_id: 'r1',
         trip_date: '2026-07-14',
@@ -476,6 +624,7 @@ describe('TransportTripsService', () => {
       );
       const unavailable: any = await service
         .create('u1', {
+          intent_id: INTENT,
           vehicle_id: 'v1',
           route_id: 'r1',
           trip_date: '2026-07-14',
@@ -484,11 +633,25 @@ describe('TransportTripsService', () => {
       expect(unavailable).toBeInstanceOf(ServiceUnavailableException);
       expect(unavailable.message).toContain('20261009003800_bpa_transport.sql');
       expect(prisma.transport_trips.create).not.toHaveBeenCalled();
-      // A trip with no route never touches the migration at all.
-      prisma.transport_trips.create.mockResolvedValue({ id: 'plain' });
-      await expect(
-        service.create('u1', { vehicle_id: 'v1', trip_date: '2026-07-14' }),
-      ).resolves.toEqual({ id: 'plain' });
+    });
+
+    it('answers a 503 naming the migration when creating a trip needs the intent column the deployment lacks', async () => {
+      withTenant();
+      prisma.transport_trips.findFirst.mockRejectedValueOnce(
+        Object.assign(new Error('column "intent_id" does not exist'), {
+          code: '42703',
+        }),
+      );
+      const unavailable: any = await service
+        .create('u1', {
+          intent_id: INTENT,
+          vehicle_id: 'v1',
+          trip_date: '2026-07-14',
+        })
+        .catch((e) => e);
+      expect(unavailable).toBeInstanceOf(ServiceUnavailableException);
+      expect(unavailable.message).toContain('20261009003800_bpa_transport.sql');
+      expect(prisma.transport_trips.create).not.toHaveBeenCalled();
     });
 
     it('refuses to repoint a trip scheduled on a route version (typed 409), but not a re-sent route or an unpinned trip', async () => {

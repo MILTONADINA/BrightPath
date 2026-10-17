@@ -28318,7 +28318,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportVehicleWithRecordsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28326,7 +28355,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Create a vehicle",
+        "summary": "Create a vehicle (with optional safety evidence)",
         "tags": [
           "Transport"
         ]
@@ -28556,7 +28585,36 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportVehicleWithRecordsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28564,7 +28622,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Update a vehicle",
+        "summary": "Update a vehicle (and any evidence sent with it)",
         "tags": [
           "Transport"
         ]
@@ -28862,7 +28920,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportRouteDetailResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28870,6 +28957,7 @@
             "supabase-jwt": []
           }
         ],
+        "summary": "Get a route with its stops and publication state",
         "tags": [
           "Transport"
         ]
@@ -29932,7 +30020,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Schedule a trip",
+        "summary": "Schedule a trip (idempotent by intent_id)",
         "tags": [
           "Transport"
         ]
@@ -78415,6 +78503,174 @@
           "organization_id"
         ]
       },
+      "VehicleBlockerDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "capacity_invalid",
+              "policy_unconfigured",
+              "capacity_stale",
+              "evidence_missing",
+              "evidence_expired"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "description": "The evidence kind that is not current"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "VehicleRecordsVerdictDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "records_complete",
+              "records_incomplete"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "records complete",
+              "records incomplete"
+            ]
+          },
+          "assignable": {
+            "type": "boolean",
+            "description": "False while the records are incomplete: no new assignment"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleBlockerDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "label",
+          "assignable",
+          "blockers"
+        ]
+      },
+      "TransportVehicleWithRecordsResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicle_registration": {
+            "type": "string"
+          },
+          "vehicle_type": {
+            "type": "string"
+          },
+          "make": {
+            "type": "string",
+            "nullable": true
+          },
+          "model": {
+            "type": "string",
+            "nullable": true
+          },
+          "year": {
+            "type": "number",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "number"
+          },
+          "insurance_policy": {
+            "type": "string",
+            "nullable": true
+          },
+          "insurance_expiry": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_service_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "next_service_due": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "condition": {
+            "type": "string",
+            "nullable": true
+          },
+          "fuel_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "current_mileage": {
+            "type": "number",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "records": {
+            "$ref": "#/components/schemas/VehicleRecordsVerdictDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "vehicle_registration",
+          "vehicle_type",
+          "make",
+          "model",
+          "year",
+          "capacity",
+          "insurance_policy",
+          "insurance_expiry",
+          "last_service_date",
+          "next_service_due",
+          "status",
+          "condition",
+          "fuel_type",
+          "notes",
+          "current_mileage",
+          "created_at",
+          "updated_at",
+          "records"
+        ]
+      },
       "CreateRouteDto": {
         "type": "object",
         "properties": {
@@ -78528,28 +78784,6 @@
             }
           }
         }
-      },
-      "VehicleBlockerDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "capacity_invalid",
-              "policy_unconfigured",
-              "capacity_stale",
-              "evidence_missing",
-              "evidence_expired"
-            ]
-          },
-          "kind": {
-            "type": "string",
-            "description": "The evidence kind that is not current"
-          }
-        },
-        "required": [
-          "code"
-        ]
       },
       "VehicleRecordsResponseDto": {
         "type": "object",
@@ -78686,6 +78920,283 @@
             "description": "Notes"
           }
         }
+      },
+      "TransportRouteStopRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stop_name": {
+            "type": "string"
+          },
+          "stop_order": {
+            "type": "number"
+          },
+          "pickup_time": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dropoff_time": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "location_description": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "route_id",
+          "stop_name",
+          "stop_order",
+          "pickup_time",
+          "dropoff_time",
+          "location_description",
+          "created_at",
+          "updated_at",
+          "tenant_id"
+        ]
+      },
+      "AssignedStudentIdentityDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "profiles": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "full_name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "admission_number",
+          "profiles"
+        ]
+      },
+      "TransportRosterAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stop_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "students": {
+            "$ref": "#/components/schemas/AssignedStudentIdentityDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "route_id",
+          "stop_id",
+          "academic_year_id",
+          "start_date",
+          "end_date",
+          "is_active",
+          "created_at",
+          "updated_at",
+          "students"
+        ]
+      },
+      "TransportPublicationDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "published",
+              "draft"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "nullable": true,
+            "description": "Latest published version; null while the route is a draft"
+          }
+        },
+        "required": [
+          "state",
+          "version"
+        ]
+      },
+      "TransportRouteDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_name": {
+            "type": "string"
+          },
+          "route_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "vehicle_registration": {
+            "type": "string",
+            "nullable": true
+          },
+          "driver_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "driver_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true
+          },
+          "monthly_fee": {
+            "type": "string",
+            "nullable": true,
+            "description": "Exact decimal; never a JSON number"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "route_stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransportRouteStopRowDto"
+            }
+          },
+          "transport_assignments": {
+            "description": "Present only for staff and only once a version is published",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransportRosterAssignmentDto"
+            }
+          },
+          "publication": {
+            "$ref": "#/components/schemas/TransportPublicationDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "route_name",
+          "route_code",
+          "description",
+          "vehicle_registration",
+          "driver_name",
+          "driver_phone",
+          "capacity",
+          "monthly_fee",
+          "is_active",
+          "created_at",
+          "updated_at",
+          "route_stops",
+          "publication"
+        ]
       },
       "UpdateRouteDto": {
         "type": "object",
@@ -79422,6 +79933,163 @@
           "ended"
         ]
       },
+      "TransportRouteRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_name": {
+            "type": "string"
+          },
+          "route_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "vehicle_registration": {
+            "type": "string",
+            "nullable": true
+          },
+          "driver_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "driver_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true
+          },
+          "monthly_fee": {
+            "type": "string",
+            "nullable": true,
+            "description": "Exact decimal; never a JSON number"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "route_name",
+          "route_code",
+          "description",
+          "vehicle_registration",
+          "driver_name",
+          "driver_phone",
+          "capacity",
+          "monthly_fee",
+          "is_active",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "TransportAssignmentListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stop_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "students": {
+            "$ref": "#/components/schemas/AssignedStudentIdentityDto"
+          },
+          "transport_routes": {
+            "$ref": "#/components/schemas/TransportRouteRowDto"
+          },
+          "route_stops": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportRouteStopRowDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "route_id",
+          "stop_id",
+          "academic_year_id",
+          "start_date",
+          "end_date",
+          "is_active",
+          "created_at",
+          "updated_at",
+          "students",
+          "transport_routes",
+          "route_stops"
+        ]
+      },
       "AssignmentPageMetaDto": {
         "type": "object",
         "properties": {
@@ -79449,12 +80117,11 @@
         "type": "object",
         "properties": {
           "data": {
+            "description": "Assignments with student identity, route and stop",
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": true
-            },
-            "description": "Assignments with student identity, route and stop"
+              "$ref": "#/components/schemas/TransportAssignmentListItemDto"
+            }
           },
           "meta": {
             "$ref": "#/components/schemas/AssignmentPageMetaDto"
@@ -79595,6 +80262,11 @@
       "CreateTripDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated id of this create. A replay with the same id returns the committed trip; the same id with a different payload is a 409 TRANSPORT.INTENT.CONFLICT."
+          },
           "vehicle_id": {
             "type": "string",
             "format": "uuid"
@@ -79641,6 +80313,7 @@
           }
         },
         "required": [
+          "intent_id",
           "vehicle_id",
           "trip_date"
         ]

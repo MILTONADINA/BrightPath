@@ -64,7 +64,11 @@ export async function fetchTodayTrips(_tenantId?: string): Promise<TransportTrip
   }
   throw new Error('Today trips exceeded the page bound');
 }
-export async function createTransportTrip(_tenantId: string, input: Omit<TransportTrip, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'vehicle' | 'route'>): Promise<TransportTrip> { const { data } = await backendApi.post<TransportTrip>('/transport/trips', input); return data; }
+/** What the form collects, before the submission gets its intent id. */
+export type TransportTripDraft = Omit<TransportTrip, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'vehicle' | 'route'>;
+/** `intent_id` makes the create durably idempotent: a retry of the same submission returns the committed trip. */
+export type CreateTransportTripInput = TransportTripDraft & { intent_id: string };
+export async function createTransportTrip(_tenantId: string, input: CreateTransportTripInput): Promise<TransportTrip> { const { data } = await backendApi.post<TransportTrip>('/transport/trips', input); return data; }
 export async function updateTransportTrip(tripId: string, updates: Partial<TransportTrip>): Promise<TransportTrip> { const { data } = await backendApi.patch<TransportTrip>(`/transport/trips/${tripId}`, updates); return data; }
 export async function updateTripStatus(tripId: string, status: TransportTrip['status']): Promise<TransportTrip> { return updateTransportTrip(tripId, { status }); }
 

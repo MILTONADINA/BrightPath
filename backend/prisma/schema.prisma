@@ -5541,7 +5541,12 @@ model transport_trips {
   organization_id  String?  @db.Uuid
   /// BPA-TRANSPORT: the immutable route version this trip was scheduled on.
   route_version_id String?  @db.Uuid
+  /// BPA-TRANSPORT: the client intent id; one trip per (tenant, intent). NULL on legacy rows.
+  intent_id        String?  @db.Uuid
+  /// BPA-TRANSPORT: sha256 of the creation payload this intent was first sent with.
+  intent_digest    String?
 
+  @@unique([tenant_id, intent_id], map: "transport_trips_intent_key")
   @@unique([tenant_id, organization_id, id], map: "idx_transport_trips_tenant_org_identity")
   @@index([tenant_id], map: "idx_transport_trips_tenant")
   @@index([tenant_id, trip_date], map: "idx_transport_trips_date")

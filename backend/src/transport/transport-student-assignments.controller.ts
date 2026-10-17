@@ -98,7 +98,7 @@ export class TransportStudentAssignmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.removeStudentFromRoute(
       id,
       tenantId,
@@ -135,7 +135,7 @@ export class TransportStudentAssignmentsController {
   @Roles(...TRANSPORT_STATS_ROLES)
   @TransportStatsResponse()
   getStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.getTransportStats(
       tenantId,
       req.user?.sub ?? '',

@@ -15,7 +15,7 @@
 -- Data minimisation (SC-004): there is no address, coordinate, trail, photo,
 -- phone number or outbound-contact column anywhere in this migration.
 --
--- Reversible until contract: a rollback drops the new tables, the two new
+-- Reversible until contract: a rollback drops the new tables, the four new
 -- transport_trips columns, their trigger and the helper functions; no existing
 -- column is changed or removed.
 
@@ -70,11 +70,25 @@ CREATE INDEX transport_route_versions_route_idx
   ON public.transport_route_versions (tenant_id, route_id, version DESC);
 
 -- ---------------------------------------------------------------------------
--- Trips: add the leaf school and the route version they were scheduled on.
+-- Trips: add the leaf school, the route version they were scheduled on and the
+-- client intent id that makes creating a trip durably idempotent.
 -- ---------------------------------------------------------------------------
 ALTER TABLE public.transport_trips
   ADD COLUMN IF NOT EXISTS organization_id UUID,
-  ADD COLUMN IF NOT EXISTS route_version_id UUID;
+  ADD COLUMN IF NOT EXISTS route_version_id UUID,
+  ADD COLUMN IF NOT EXISTS intent_id UUID,
+  ADD COLUMN IF NOT EXISTS intent_digest TEXT;
+
+-- One trip per (tenant, intent). Trips created before this migration carry no
+-- intent (NULL), and NULLs never collide, so the index is safe on existing data.
+-- The digest binds the creation payload to its intent: trips are editable, so a
+-- replay is judged against what was requested, not against the current row.
+CREATE UNIQUE INDEX IF NOT EXISTS transport_trips_intent_key
+  ON public.transport_trips (tenant_id, intent_id);
+
+ALTER TABLE public.transport_trips
+  ADD CONSTRAINT transport_trips_intent_digest_check
+    CHECK ((intent_id IS NULL) = (intent_digest IS NULL));
 
 -- A vehicle belongs to exactly one school, so the backfill is unambiguous.
 UPDATE public.transport_trips AS trip

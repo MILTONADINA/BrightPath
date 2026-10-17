@@ -1,0 +1,197 @@
+import { PrismaService } from '../prisma/prisma.service';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
+import {
+  TRANSPORT_COPY,
+  evaluateAlighting,
+  reconcileBoardingCapture,
+} from '../common/graph-transport-policy-helper';
+import { storedLocation } from './transport-replay-payload.helper';
+import {
+  TripAccess,
+  recordTransportSignal,
+  resolveTripAccess,
+  schoolScope,
+} from './transport-access.helper';
+import { loadAuthorities } from './transport-authorities.helper';
+import {
+  CustodyRow,
+  TRANSPORT_SCHEMA,
+  TransportContext,
+  orConflict,
+  refusalException,
+} from './transport-core.helper';
+import {
+  AlightingInput,
+  BoardingInput,
+  LostRace,
+  appendCustodyEvent,
+  eventView,
+  findEventReplay,
+  loadLearnerState,
+  runTransportOperation,
+  settleLostRace,
+  terminalEvent,
+} from './transport-custody-events.helper';
+
+export const boardingView = (row: CustodyRow, duplicate: boolean) => ({
+  event: eventView(row),
+  duplicate,
+  physicalHeadcountRequired: true as const,
+  headcountPrompt: TRANSPORT_COPY.headcountPrompt,
+});
+
+export const alightingView = (row: CustodyRow, duplicate: boolean) => ({
+  event: eventView(row),
+  state:
+    row.kind === 'uncertain' ? ('uncertain' as const) : ('alighted' as const),
+  duplicate,
+  message: row.kind === 'uncertain' ? TRANSPORT_COPY.handoverUnconfirmed : null,
+});
+
+export function boardOnce(
+  prisma: PrismaService,
+  ctx: TransportContext,
+  access: TripAccess,
+  dto: BoardingInput,
+) {
+  return requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
+    const replay = await findEventReplay(
+      prisma,
+      ctx,
+      access,
+      dto.event_id,
+      dto.student_id,
+      ['boarded'],
+      {
+        captured_at: new Date(dto.captured_at),
+        ...storedLocation(dto.location_present, dto.stop_label),
+      },
+    );
+    if (replay) return boardingView(replay, true);
+    const now = new Date();
+    const custody = await loadLearnerState(prisma, ctx, access, dto.student_id);
+    // Pickup authority only matters for a learner who has not boarded yet.
+    const authorities =
+      custody.state === 'assigned'
+        ? await loadAuthorities(
+            prisma,
+            schoolScope(ctx.tenantId, access.organizationId),
+            dto.student_id,
+            null,
+            now,
+          )
+        : [];
+    const verdict = reconcileBoardingCapture({
+      state: custody.state,
+      authorities,
+      now,
+    });
+    if (verdict.outcome === 'refused') throw refusalException(verdict.reason);
+    if (verdict.outcome === 'duplicate') {
+      recordTransportSignal('transport_board_duplicate_total');
+      // A boarded event exists whenever the state is past `assigned`: the
+      // transition trigger refuses every later event without one.
+      const recorded = custody.events.find((event) => event.kind === 'boarded');
+      return boardingView(orConflict(recorded), true);
+    }
+    const row = await appendCustodyEvent(prisma, ctx, access, {
+      id: dto.event_id,
+      studentId: dto.student_id,
+      kind: 'boarded',
+      capturedAt: dto.captured_at,
+      locationPresent: dto.location_present,
+      stopLabel: dto.stop_label,
+    });
+    return row instanceof LostRace ? row : boardingView(row, false);
+  });
+}
+
+/** FR-005/FR-006/FR-007: boarding is its own transition against the current trip. */
+export function recordBoarding(
+  prisma: PrismaService,
+  userId: string,
+  tripId: string,
+  dto: BoardingInput,
+) {
+  return runTransportOperation(prisma, userId, 'board', async (ctx) => {
+    const access = await resolveTripAccess(prisma, ctx, tripId);
+    return settleLostRace(() => boardOnce(prisma, ctx, access, dto));
+  });
+}
+
+export function alightOnce(
+  prisma: PrismaService,
+  ctx: TransportContext,
+  access: TripAccess,
+  dto: AlightingInput,
+) {
+  return requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
+    const replay = await findEventReplay(
+      prisma,
+      ctx,
+      access,
+      dto.event_id,
+      dto.student_id,
+      ['alighted', 'uncertain'],
+      {
+        captured_at: new Date(dto.captured_at),
+        recipient_ref: dto.recipient_ref ?? null,
+        verification_ref: dto.verification_ref ?? null,
+        ...storedLocation(dto.location_present, dto.stop_label),
+      },
+    );
+    if (replay) return alightingView(replay, true);
+    const now = new Date();
+    const custody = await loadLearnerState(prisma, ctx, access, dto.student_id);
+    // Only a boarded learner and a named recipient are judged against authority.
+    const authorities =
+      custody.state === 'boarded' && dto.recipient_ref
+        ? await loadAuthorities(
+            prisma,
+            schoolScope(ctx.tenantId, access.organizationId),
+            dto.student_id,
+            dto.recipient_ref,
+            now,
+          )
+        : [];
+    const verdict = evaluateAlighting({
+      state: custody.state,
+      outcome: dto.outcome,
+      recipient: {
+        ref: dto.recipient_ref ?? null,
+        verificationRef: dto.verification_ref ?? null,
+        phoneNumber: dto.recipient_phone ?? null,
+      },
+      authorities,
+      now,
+    });
+    if (verdict.outcome === 'refused') throw refusalException(verdict.reason);
+    if (verdict.outcome === 'duplicate') {
+      return alightingView(terminalEvent(custody.events, custody.state), true);
+    }
+    const row = await appendCustodyEvent(prisma, ctx, access, {
+      id: dto.event_id,
+      studentId: dto.student_id,
+      kind: verdict.outcome === 'uncertain' ? 'uncertain' : 'alighted',
+      capturedAt: dto.captured_at,
+      locationPresent: dto.location_present,
+      stopLabel: dto.stop_label,
+      recipientRef: dto.recipient_ref,
+      verificationRef: dto.verification_ref,
+    });
+    return row instanceof LostRace ? row : alightingView(row, false);
+  });
+}
+
+/** FR-001/FR-002: release needs a verified recipient on a current authority. */
+export function recordAlighting(
+  prisma: PrismaService,
+  userId: string,
+  tripId: string,
+  dto: AlightingInput,
+) {
+  return runTransportOperation(prisma, userId, 'alight', async (ctx) => {
+    const access = await resolveTripAccess(prisma, ctx, tripId);
+    return settleLostRace(() => alightOnce(prisma, ctx, access, dto));
+  });
+}

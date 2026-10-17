@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { TransportController } from './transport.controller';
 import { TransportCreationController } from './transport-creation.controller';
 import { TransportService } from './transport.service';
@@ -68,10 +68,10 @@ describe('TransportController', () => {
       );
     });
 
-    it('should throw BadRequestException when tenant_id is empty', () => {
+    it('should refuse 403 when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
       expect(() => creation.createVehicle({} as any, req)).toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
     });
   });
@@ -203,43 +203,39 @@ describe('TransportController', () => {
   describe('branch coverage — missing tenant_id', () => {
     const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
 
-    it('createVehicle with missing tenant_id should throw', () => {
+    it('createVehicle with missing tenant_id is a 403', () => {
       expect(() => creation.createVehicle({} as any, reqNoTenant())).toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
     });
-    it('findAllVehicles with missing tenant_id', () => {
-      controller.findAllVehicles(reqNoTenant());
-      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
-        '',
-        'u1',
-        { status: undefined, search: undefined, serviceDue: false },
+    it('findAllVehicles with missing tenant_id is a 403', async () => {
+      jest.clearAllMocks();
+      await expect(controller.findAllVehicles(reqNoTenant())).rejects.toThrow(
+        ForbiddenException,
       );
+      expect(mockTransportService.findAllVehicles).not.toHaveBeenCalled();
     });
-    it('findVehicle with missing tenant_id', () => {
-      controller.findVehicle('v1', reqNoTenant());
-      expect(mockTransportService.findVehicleById).toHaveBeenCalledWith(
-        'v1',
-        '',
-        'u1',
-      );
+    it('findVehicle with missing tenant_id is a 403', async () => {
+      jest.clearAllMocks();
+      await expect(
+        (async () => controller.findVehicle('v1', reqNoTenant()))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTransportService.findVehicleById).not.toHaveBeenCalled();
     });
-    it('updateVehicle with missing tenant_id', () => {
-      controller.updateVehicle('v1', {} as any, reqNoTenant());
-      expect(mockTransportService.updateVehicle).toHaveBeenCalledWith(
-        'v1',
-        '',
-        {},
-        'u1',
-      );
+    it('updateVehicle with missing tenant_id is a 403', async () => {
+      jest.clearAllMocks();
+      await expect(
+        (async () =>
+          controller.updateVehicle('v1', {} as any, reqNoTenant()))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTransportService.updateVehicle).not.toHaveBeenCalled();
     });
-    it('deleteVehicle with missing tenant_id', () => {
-      controller.deleteVehicle('v1', reqNoTenant());
-      expect(mockTransportService.deleteVehicle).toHaveBeenCalledWith(
-        'v1',
-        '',
-        'u1',
-      );
+    it('deleteVehicle with missing tenant_id is a 403', async () => {
+      jest.clearAllMocks();
+      await expect(
+        (async () => controller.deleteVehicle('v1', reqNoTenant()))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTransportService.deleteVehicle).not.toHaveBeenCalled();
     });
   });
 

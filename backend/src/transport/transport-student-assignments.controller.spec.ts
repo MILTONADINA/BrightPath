@@ -176,12 +176,10 @@ describe('TransportStudentAssignmentsController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', () => {
-      controller.getStats({} as any);
-      expect(mockTransportService.getTransportStats).toHaveBeenCalledWith(
-        '',
-        '',
-      );
+    it('refuses 403 with no service call when the user is missing', () => {
+      jest.clearAllMocks();
+      expect(() => controller.getStats({} as any)).toThrow(ForbiddenException);
+      expect(mockTransportService.getTransportStats).not.toHaveBeenCalled();
     });
   });
 

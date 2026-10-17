@@ -5,8 +5,11 @@ import { requireAppliedSchema } from '../common/pending-schema.helper';
 import {
   TRANSPORT_SCHEMA,
   TRANSPORT_TRIPS_UNAPPLIED_OMIT,
+  isUniqueViolation,
   latestPublishedVersion,
+  orConflict,
 } from './transport.helper';
+import { findCommittedTrip } from './transport-trip-intent.helper';
 
 const SCHEDULABLE_VEHICLE_STATUSES = new Set(['active', 'available']);
 
@@ -30,52 +33,82 @@ export function assertTripStatusChangeAllowed(
   }
 }
 
+export interface TripIntent {
+  id: string;
+  digest: string;
+}
+
 export async function createTripWithLockedVehicle(
   prisma: PrismaService,
   tenantId: string,
   vehicleId: string,
   data: Prisma.transport_tripsUncheckedCreateInput,
+  intent: TripIntent,
 ) {
-  return prisma.$transaction(async (tx) => {
-    const vehicles = await tx.$queryRaw<
-      Array<{ id: string; status: string | null }>
-    >(
-      Prisma.sql`
-        SELECT id, status
-        FROM public.transport_vehicles
-        WHERE id = ${vehicleId}::uuid
-          AND tenant_id = ${tenantId}::uuid
-        FOR UPDATE
-      `,
+  // Durable idempotency: the same intent returns the committed trip, even when
+  // the vehicle has since stopped being schedulable.
+  return requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
+    const committed = await findCommittedTrip(
+      prisma,
+      tenantId,
+      intent.id,
+      intent.digest,
     );
-    const vehicle = vehicles[0];
-    if (!vehicle) {
-      throw new BadRequestException('Vehicle not found in tenant');
-    }
-    if (!SCHEDULABLE_VEHICLE_STATUSES.has(vehicle.status ?? '')) {
-      throw new ConflictException(
-        `Vehicle status ${vehicle.status ?? 'unknown'} is not schedulable`,
+    if (committed) return committed;
+    try {
+      return await prisma.$transaction((tx) =>
+        createLockedTrip(tx, tenantId, vehicleId, data, intent),
+      );
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      // Another request with this intent won the race: it is the committed trip.
+      return orConflict(
+        await findCommittedTrip(prisma, tenantId, intent.id, intent.digest),
       );
     }
-    // The trip's school is derived from its vehicle by a database trigger, so
-    // no new column is written here. A trip on a PUBLISHED route also keeps the
-    // route version it was scheduled on (FR-012) - the only write that needs
-    // the migration, so it alone runs behind the schema guard; every other
-    // trip is created on the applied schema.
-    const version = data.route_id
-      ? await latestPublishedVersion(tx, tenantId, data.route_id)
-      : null;
-    if (!version) {
-      return tx.transport_trips.create({
-        data,
-        omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
-      });
-    }
-    return requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
-      tx.transport_trips.create({
-        data: { ...data, route_version_id: version.id },
-        omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
-      }),
+  });
+}
+
+async function createLockedTrip(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  vehicleId: string,
+  data: Prisma.transport_tripsUncheckedCreateInput,
+  intent: TripIntent,
+) {
+  const vehicles = await tx.$queryRaw<
+    Array<{ id: string; status: string | null }>
+  >(
+    Prisma.sql`
+      SELECT id, status
+      FROM public.transport_vehicles
+      WHERE id = ${vehicleId}::uuid
+        AND tenant_id = ${tenantId}::uuid
+      FOR UPDATE
+    `,
+  );
+  const vehicle = vehicles[0];
+  if (!vehicle) {
+    throw new BadRequestException('Vehicle not found in tenant');
+  }
+  if (!SCHEDULABLE_VEHICLE_STATUSES.has(vehicle.status ?? '')) {
+    throw new ConflictException(
+      `Vehicle status ${vehicle.status ?? 'unknown'} is not schedulable`,
     );
+  }
+  // The trip's school is derived from its vehicle by a database trigger, so
+  // it is not written here. A trip on a PUBLISHED route also keeps the route
+  // version it was scheduled on (FR-012).
+  const version = data.route_id
+    ? await latestPublishedVersion(tx, tenantId, data.route_id)
+    : null;
+  return tx.transport_trips.create({
+    data: {
+      ...data,
+      intent_id: intent.id,
+      intent_digest: intent.digest,
+      ...(version && { route_version_id: version.id }),
+    },
+    omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
   });
 }

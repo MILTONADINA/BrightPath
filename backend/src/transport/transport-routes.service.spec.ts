@@ -833,15 +833,22 @@ describe('BPA-TRANSPORT D3', () => {
         ]),
       transport_route_versions: db.transport_route_versions,
       transport_trips: {
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn(async ({ data }: Row) => (created.push(data), data)),
       },
     };
-    await createTripWithLockedVehicle(tripDb, TENANT, 'veh-1', {
-      tenant_id: TENANT,
-      vehicle_id: 'veh-1',
-      route_id: 'route-1',
-      trip_date: new Date('2026-10-12'),
-    } as any);
+    await createTripWithLockedVehicle(
+      tripDb,
+      TENANT,
+      'veh-1',
+      {
+        tenant_id: TENANT,
+        vehicle_id: 'veh-1',
+        route_id: 'route-1',
+        trip_date: new Date('2026-10-12'),
+      } as any,
+      { id: intent(11), digest: 'digest-1' },
+    );
     expect(created[0].route_version_id).toBe('rv-1');
 
     // ... and revising the route publishes version 2 without touching version 1
@@ -866,12 +873,18 @@ describe('BPA-TRANSPORT D3', () => {
     }
     expect(db.transport_trips.update).not.toHaveBeenCalled();
     expect(db.transport_trips.updateMany).not.toHaveBeenCalled();
-    await createTripWithLockedVehicle(tripDb, TENANT, 'veh-1', {
-      tenant_id: TENANT,
-      vehicle_id: 'veh-1',
-      route_id: 'route-1',
-      trip_date: new Date('2026-10-13'),
-    } as any);
+    await createTripWithLockedVehicle(
+      tripDb,
+      TENANT,
+      'veh-1',
+      {
+        tenant_id: TENANT,
+        vehicle_id: 'veh-1',
+        route_id: 'route-1',
+        trip_date: new Date('2026-10-13'),
+      } as any,
+      { id: intent(12), digest: 'digest-2' },
+    );
     expect(created.map((t) => t.route_version_id)).toEqual(['rv-1', 'rv-2']);
 
     // Replaying a publish returns the first result and adds no version.

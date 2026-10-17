@@ -67,7 +67,7 @@ export class TransportTripsController {
 
   @Post()
   @Roles(...TRANSPORT_OPERATION_ROLES)
-  @ApiOperation({ summary: 'Schedule a trip' })
+  @ApiOperation({ summary: 'Schedule a trip (idempotent by intent_id)' })
   @ApiCreatedResponse({ type: TransportTripDto })
   create(@Req() req: AuthenticatedRequest, @Body() dto: CreateTripDto) {
     return this.service.create(req.user.sub, dto);

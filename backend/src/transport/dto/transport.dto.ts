@@ -24,6 +24,7 @@ import {
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 import { Type } from 'class-transformer';
 import { IsExactMoney } from '../../common/exact-money.decorator';
+import { TransportAssignmentListItemDto } from './transport-read-response.dto';
 
 // ============ VEHICLES ============
 
@@ -698,11 +699,10 @@ export class AssignmentPageMetaDto {
 
 export class AssignmentPageResponseDto {
   @ApiProperty({
-    type: 'array',
-    items: { type: 'object', additionalProperties: true },
+    type: () => [TransportAssignmentListItemDto],
     description: 'Assignments with student identity, route and stop',
   })
-  data!: Record<string, unknown>[];
+  data!: TransportAssignmentListItemDto[];
   @ApiProperty({ type: () => AssignmentPageMetaDto })
   meta!: AssignmentPageMetaDto;
 }

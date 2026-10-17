@@ -25,6 +25,8 @@ import {
 } from './transport-driver-scope.helper';
 import { TRANSPORT_ROUTE_LIST_ROLES } from './transport-read-organization-scope.helper';
 import { TransportRouteListQueryDto } from './dto/transport-route-list-query.dto';
+import { requireTenantId } from './transport-require-tenant.helper';
+import { TransportRouteDetailResponse } from './transport-read-response.swagger';
 
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
 
@@ -53,7 +55,7 @@ export class TransportRoutesController {
     @Req() req: RoleAwareRequest,
     @Query() query: TransportRouteListQueryDto = {},
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     if (requiresDriverAssignment(req.authorizedRoles)) {
       const { routeIds } = await assignedTransportIds(
         this.prisma,
@@ -82,11 +84,12 @@ export class TransportRoutesController {
     UserRole.TRANSPORT_OFFICER,
     UserRole.DRIVER,
   )
+  @TransportRouteDetailResponse()
   async findRoute(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleAwareRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     if (requiresDriverAssignment(req.authorizedRoles)) {
       await assertAssignedTransportId(
         this.prisma,
@@ -114,7 +117,7 @@ export class TransportRoutesController {
     @Body() data: UpdateRouteDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.updateRoute(
       id,
       tenantId,
@@ -126,7 +129,7 @@ export class TransportRoutesController {
   @Delete('routes/:id')
   @Roles(UserRole.ADMIN)
   deleteRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.deleteRoute(id, tenantId, req.user?.sub ?? '');
   }
 }

@@ -30,6 +30,8 @@ import {
   requiresDriverAssignment,
 } from './transport-driver-scope.helper';
 import { TRANSPORT_VEHICLE_LIST_ROLES } from './transport-read-organization-scope.helper';
+import { requireTenantId } from './transport-require-tenant.helper';
+import { TransportVehicleUpdateResponse } from './transport-read-response.swagger';
 
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
 
@@ -58,7 +60,7 @@ export class TransportController {
     @Query('search') search?: string,
     @Query('serviceDue') serviceDue?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     if (requiresDriverAssignment(req.authorizedRoles)) {
       const { vehicleIds } = await assignedTransportIds(
         this.prisma,
@@ -96,7 +98,7 @@ export class TransportController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleAwareRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     if (requiresDriverAssignment(req.authorizedRoles)) {
       await assertAssignedTransportId(
         this.prisma,
@@ -115,14 +117,14 @@ export class TransportController {
 
   @Patch('vehicles/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Update a vehicle' })
+  @TransportVehicleUpdateResponse()
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   updateVehicle(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateVehicleDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.updateVehicle(
       id,
       tenantId,
@@ -136,7 +138,7 @@ export class TransportController {
   @ApiOperation({ summary: 'Delete a vehicle' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   deleteVehicle(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.deleteVehicle(
       id,
       tenantId,

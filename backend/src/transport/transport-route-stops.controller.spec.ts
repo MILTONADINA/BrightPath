@@ -64,15 +64,13 @@ describe('TransportRouteStopsController', () => {
       );
     });
 
-    it('should pass empty tenant_id when user missing', () => {
+    it('refuses with 403 and no service call when the tenant is missing', () => {
+      jest.clearAllMocks();
       const data = { stop_name: 'Stop 1', stop_order: 1 } as any;
-      controller.addRouteStop('r1', data, { user: { sub: 'u1' } } as any);
-      expect(mockTransportService.addRouteStop).toHaveBeenCalledWith(
-        'r1',
-        '',
-        data,
-        'u1',
-      );
+      expect(() =>
+        controller.addRouteStop('r1', data, { user: { sub: 'u1' } } as any),
+      ).toThrow(ForbiddenException);
+      expect(mockTransportService.addRouteStop).not.toHaveBeenCalled();
     });
   });
 
@@ -121,31 +119,26 @@ describe('TransportRouteStopsController', () => {
   describe('branch coverage — missing tenant_id', () => {
     const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
 
-    it('updateRouteStop with missing tenant_id', () => {
-      controller.updateRouteStop('s1', {} as any, reqNoTenant());
-      expect(mockTransportService.updateRouteStop).toHaveBeenCalledWith(
-        's1',
-        '',
-        {},
-        'u1',
-      );
+    it('updateRouteStop with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() =>
+        controller.updateRouteStop('s1', {} as any, reqNoTenant()),
+      ).toThrow(ForbiddenException);
+      expect(mockTransportService.updateRouteStop).not.toHaveBeenCalled();
     });
-    it('deleteRouteStop with missing tenant_id', () => {
-      controller.deleteRouteStop('s1', reqNoTenant());
-      expect(mockTransportService.deleteRouteStop).toHaveBeenCalledWith(
-        's1',
-        '',
-        'u1',
+    it('deleteRouteStop with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.deleteRouteStop('s1', reqNoTenant())).toThrow(
+        ForbiddenException,
       );
+      expect(mockTransportService.deleteRouteStop).not.toHaveBeenCalled();
     });
-    it('reorderStops with missing tenant_id', () => {
-      controller.reorderStops('r1', { stops: [] } as any, reqNoTenant());
-      expect(mockTransportService.reorderRouteStops).toHaveBeenCalledWith(
-        'r1',
-        [],
-        '',
-        'u1',
-      );
+    it('reorderStops with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() =>
+        controller.reorderStops('r1', { stops: [] } as any, reqNoTenant()),
+      ).toThrow(ForbiddenException);
+      expect(mockTransportService.reorderRouteStops).not.toHaveBeenCalled();
     });
   });
 

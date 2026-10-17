@@ -38,6 +38,14 @@ export const TRIP_STATUSES = [
 // ============ TRIPS ============
 
 export class CreateTripDto {
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'Client-generated id of this create. A replay with the same id returns the committed trip; the same id with a different payload is a 409 TRANSPORT.INTENT.CONFLICT.',
+  })
+  @IsUUID()
+  intent_id!: string;
+
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   vehicle_id!: string;
@@ -448,6 +456,7 @@ export class RouteVersionListQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2_147_483_647)
   before_version?: number;
 }
 

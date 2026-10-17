@@ -2273,15 +2273,25 @@ describe('BPA-TRANSPORT D5', () => {
           ],
           transport_route_versions: s.world.prisma.transport_route_versions,
           transport_trips: {
+            findFirst: async () => null,
             create: async ({ data }: Row) => (created.push(data), data),
           },
         };
-        await createTripWithLockedVehicle(tx, TENANT, 'veh-1', {
-          tenant_id: TENANT,
-          vehicle_id: 'veh-1',
-          route_id: 'route-1',
-          trip_date: new Date(day),
-        } as any);
+        await createTripWithLockedVehicle(
+          tx,
+          TENANT,
+          'veh-1',
+          {
+            tenant_id: TENANT,
+            vehicle_id: 'veh-1',
+            route_id: 'route-1',
+            trip_date: new Date(day),
+          } as any,
+          {
+            id: `00000000-0000-4000-8000-${day.replace(/\D/g, '').padStart(12, '0')}`,
+            digest: day,
+          },
+        );
         return created[0].route_version_id as string;
       };
       const tripA = await tripCreate('2026-10-12');

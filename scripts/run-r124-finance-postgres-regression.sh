@@ -460,10 +460,13 @@ if ! require_tap_floor \
 fi
 BULK_IMPORT_POSTGRES_TESTS=$(tap_metric "$BULK_IMPORT_POSTGRES_OUT" tests)
 
-# BPA-TRANSPORT (feature 38): execute the exact transport migration on
-# PostgreSQL 17 in its own database and prove what PGlite cannot - that two
-# independent sessions writing different custody kinds for one learner and
-# trip are serialised, so a release and an uncertain report never both commit.
+# INV-CONC-001 / INV-TENANCY-009 / INV-VERIFY-001/008/014 (BPA-TRANSPORT,
+# feature 38): execute the exact transport migration on PostgreSQL 17 in its
+# own database and prove what PGlite cannot - that two independent sessions
+# writing different custody kinds for one learner and trip are serialised, so
+# a release and an uncertain report never both commit. The TAP floor below is
+# selftested above, and the same clauses are cited by run-migration-regression-
+# gate.sh, which runs this runner as gate [17].
 if ! docker exec "$CONTAINER_NAME" \
     createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
       "$BPA_TRANSPORT_POSTGRES_DATABASE" >/dev/null 2>&1; then

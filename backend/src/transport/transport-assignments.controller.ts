@@ -37,6 +37,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { TransportIncidentsService } from './transport-incidents.service';
 import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.helper';
 import { TRANSPORT_OPERATOR_ROLES } from './transport.helper';
+import { requireTenantId } from './transport-require-tenant.helper';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -58,7 +59,7 @@ export class TransportAssignmentsController {
     @Body() data: AssignDriverToVehicleDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.assignDriverToVehicle(
       { driverId, vehicleId: data.vehicleId, tenantId },
       req.user?.sub ?? '',
@@ -74,7 +75,7 @@ export class TransportAssignmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.endDriverAssignment(
       id,
       tenantId,

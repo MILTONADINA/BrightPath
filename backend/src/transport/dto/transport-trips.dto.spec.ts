@@ -23,14 +23,28 @@ const UUID = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 describe('CreateTripDto', () => {
   it('passes with valid data', async () => {
     const dto = plainToInstance(CreateTripDto, {
+      intent_id: UUID,
       vehicle_id: UUID,
       trip_date: '2026-07-14',
     });
     expect(await validate(dto)).toHaveLength(0);
   });
 
+  it('requires a uuid intent_id', async () => {
+    for (const intent of [undefined, 'nope', '']) {
+      const dto = plainToInstance(CreateTripDto, {
+        intent_id: intent,
+        vehicle_id: UUID,
+        trip_date: '2026-07-14',
+      });
+      const errors = await validate(dto);
+      expect(errors.some((e) => e.property === 'intent_id')).toBe(true);
+    }
+  });
+
   it('rejects a non-uuid vehicle_id', async () => {
     const dto = plainToInstance(CreateTripDto, {
+      intent_id: UUID,
       vehicle_id: 'nope',
       trip_date: '2026-07-14',
     });
@@ -40,6 +54,7 @@ describe('CreateTripDto', () => {
 
   it('rejects a non-date trip_date', async () => {
     const dto = plainToInstance(CreateTripDto, {
+      intent_id: UUID,
       vehicle_id: UUID,
       trip_date: 'yesterday',
     });
@@ -49,6 +64,7 @@ describe('CreateTripDto', () => {
 
   it('rejects an invalid status', async () => {
     const dto = plainToInstance(CreateTripDto, {
+      intent_id: UUID,
       vehicle_id: UUID,
       trip_date: '2026-07-14',
       status: 'flying',
@@ -61,6 +77,7 @@ describe('CreateTripDto', () => {
     // The Schedule Trip dialog sends route_id:"" when no route is picked; the
     // transform maps "" -> undefined so @IsUUID does not 400 the request.
     const dto = plainToInstance(CreateTripDto, {
+      intent_id: UUID,
       vehicle_id: UUID,
       trip_date: '2026-07-14',
       route_id: '',
@@ -300,6 +317,12 @@ describe('BPA-TRANSPORT custody and incident DTOs', () => {
     ).toEqual([]);
     expect(
       await valid(RouteVersionListQueryDto, { before_version: '0' }),
+    ).toContain('before_version');
+    expect(
+      await valid(RouteVersionListQueryDto, { before_version: '2147483647' }),
+    ).toEqual([]);
+    expect(
+      await valid(RouteVersionListQueryDto, { before_version: '2147483648' }),
     ).toContain('before_version');
     expect(await valid(PublishRouteDto, {})).toContain('intent_id');
     expect(await valid(PublishRouteDto, { intent_id: UUID })).toEqual([]);

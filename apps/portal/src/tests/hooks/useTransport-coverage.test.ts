@@ -368,7 +368,10 @@ describe('useTransport Hooks', () => {
         } as any);
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(transportApi.createTransportTrip).toHaveBeenCalledWith('tenant1', expect.objectContaining({ purpose: 'morning_pickup' }));
+      expect(transportApi.createTransportTrip).toHaveBeenCalledWith('tenant1', expect.objectContaining({
+        purpose: 'morning_pickup',
+        intent_id: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/),
+      }));
     });
   });
 

@@ -41,6 +41,7 @@ import {
   listVersionsForRequest,
   publishRouteForRequest,
 } from './transport-route-stops-helper';
+import { requireTenantId } from './transport-require-tenant.helper';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -59,7 +60,7 @@ export class TransportRouteStopsController {
     @Body() data: CreateRouteStopDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.addRouteStop(
       routeId,
       tenantId,
@@ -78,7 +79,7 @@ export class TransportRouteStopsController {
     @Body() data: UpdateRouteStopDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.updateRouteStop(
       id,
       tenantId,
@@ -93,7 +94,7 @@ export class TransportRouteStopsController {
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Route stop deleted' })
   deleteRouteStop(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.deleteRouteStop(
       id,
       tenantId,
@@ -111,7 +112,7 @@ export class TransportRouteStopsController {
     @Body() data: ReorderStopsDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.reorderRouteStops(
       routeId,
       data.stops,

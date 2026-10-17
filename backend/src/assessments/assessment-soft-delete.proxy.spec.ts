@@ -24,13 +24,60 @@ describe('assessment soft-delete proxy (pending assessments.deleted_at column)',
     });
   });
 
+  it.each([
+    'aggregate',
+    'count',
+    'findFirst',
+    'findFirstOrThrow',
+    'findMany',
+    'findUnique',
+    'findUniqueOrThrow',
+    'groupBy',
+  ])(
+    'filters the %s read without weakening its existing scope',
+    async (operation) => {
+      const read = jest.fn().mockResolvedValue([]);
+      const scoped = applyAssessmentSoftDelete({
+        assessments: { [operation]: read },
+      });
+      const where = { tenant_id: 'tenant-a', id: 'assessment-a' };
+
+      await scoped.assessments[operation]({ where });
+
+      expect(read).toHaveBeenCalledWith({
+        where: { ...where, deleted_at: null },
+      });
+    },
+  );
+
+  it('filters assessment reads inside interactive transactions', async () => {
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const tx = { assessments: { findFirst } };
+    const scoped = applyAssessmentSoftDelete({
+      assessments: { findFirst: jest.fn() },
+      $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
+    });
+
+    await scoped.$transaction((client) =>
+      client.assessments.findFirst({
+        where: { tenant_id: 'tenant-a', id: 'assessment-a' },
+      }),
+    );
+
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { tenant_id: 'tenant-a', id: 'assessment-a', deleted_at: null },
+    });
+  });
+
   it('excludes tombstones from a bare findMany call', async () => {
     const rows = [
       { id: 'live', deleted_at: null },
       { id: 'deleted', deleted_at: new Date('2026-10-16T00:00:00Z') },
     ];
     const findMany = jest.fn(({ where = {} } = {}) =>
-      Promise.resolve(rows.filter((row) => row.deleted_at === where.deleted_at)),
+      Promise.resolve(
+        rows.filter((row) => row.deleted_at === where.deleted_at),
+      ),
     );
     const scoped = applyAssessmentSoftDelete({ assessments: { findMany } });
 

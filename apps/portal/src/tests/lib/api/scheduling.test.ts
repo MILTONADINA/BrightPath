@@ -313,10 +313,15 @@ describe('api/scheduling', () => {
 
   it('fetchTransportAssignments calls GET /transport/assignments', async () => {
     mockGet.mockResolvedValue({
-      data: [{ id: 'ta1', student_id: 's1', route_id: 'r1' }],
+      data: {
+        data: [{ id: 'ta1', student_id: 's1', route_id: 'r1' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
     });
     const result = await fetchTransportAssignments();
-    expect(mockGet).toHaveBeenCalledWith('/transport/assignments');
+    expect(mockGet).toHaveBeenCalledWith('/transport/assignments', {
+      params: { page: 1, limit: 100 },
+    });
     expect(result[0].student_id).toBe('s1');
   });
 });

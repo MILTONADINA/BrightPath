@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportVehicleRecordsController } from './transport-vehicle-records.controller';
 import { TransportService } from './transport.service';
@@ -39,13 +40,16 @@ describe('TransportVehicleRecordsController', () => {
     );
   });
 
-  it('uses an empty tenant when the session carries none (the lookup then 404s)', () => {
-    const req = { user: { sub: 'user-1' } } as unknown as AuthenticatedRequest;
-    controller.records('veh-1', req);
-    expect(service.getVehicleRecords).toHaveBeenCalledWith(
-      'veh-1',
-      '',
-      'user-1',
-    );
-  });
+  it.each([undefined, ''])(
+    'refuses 403 before any service call when the session tenant is %p',
+    (tenant_id) => {
+      const req = {
+        user: { sub: 'user-1', tenant_id },
+      } as unknown as AuthenticatedRequest;
+      expect(() => controller.records('veh-1', req)).toThrow(
+        ForbiddenException,
+      );
+      expect(service.getVehicleRecords).not.toHaveBeenCalled();
+    },
+  );
 });

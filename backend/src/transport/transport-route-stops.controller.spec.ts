@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportRouteStopsController } from './transport-route-stops.controller';
 import { TransportService } from './transport.service';
@@ -187,7 +188,7 @@ describe('TransportRouteStopsController', () => {
       );
     });
 
-    it('listRouteVersions delegates route, tenant, query and actor; a missing tenant is empty', () => {
+    it('listRouteVersions delegates route, tenant, query and actor', () => {
       mockTransportService.listRouteVersions.mockReturnValue('page');
       expect(
         controller.listRouteVersions('r1', { limit: 5 }, authed('tenant-1')),
@@ -198,13 +199,22 @@ describe('TransportRouteStopsController', () => {
         { limit: 5 },
         'u-1',
       );
-      controller.listRouteVersions('r1', {}, authed());
-      expect(mockTransportService.listRouteVersions).toHaveBeenLastCalledWith(
-        'r1',
-        '',
-        {},
-        'u-1',
-      );
     });
+
+    it.each([undefined, ''])(
+      'publishRoute and listRouteVersions refuse 403 before any service call when the tenant is %p',
+      (tenant) => {
+        mockTransportService.publishRoute.mockClear();
+        mockTransportService.listRouteVersions.mockClear();
+        expect(() =>
+          controller.publishRoute('r1', { intent_id: 'i1' }, authed(tenant)),
+        ).toThrow(ForbiddenException);
+        expect(() =>
+          controller.listRouteVersions('r1', {}, authed(tenant)),
+        ).toThrow(ForbiddenException);
+        expect(mockTransportService.publishRoute).not.toHaveBeenCalled();
+        expect(mockTransportService.listRouteVersions).not.toHaveBeenCalled();
+      },
+    );
   });
 });

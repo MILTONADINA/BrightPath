@@ -17,10 +17,28 @@ import 'package:brightpath_api/src/model/create_route_dto.dart';
 import 'package:brightpath_api/src/model/create_route_stop_dto.dart';
 import 'package:brightpath_api/src/model/create_trip_dto.dart';
 import 'package:brightpath_api/src/model/create_vehicle_dto.dart';
+import 'package:brightpath_api/src/model/escalate_incident_dto.dart';
+import 'package:brightpath_api/src/model/publish_route_dto.dart';
+import 'package:brightpath_api/src/model/record_alighting_dto.dart';
+import 'package:brightpath_api/src/model/record_boarding_dto.dart';
+import 'package:brightpath_api/src/model/record_incident_dto.dart';
 import 'package:brightpath_api/src/model/reorder_stops_dto.dart';
+import 'package:brightpath_api/src/model/resolve_handover_dto.dart';
+import 'package:brightpath_api/src/model/transport_assignments_controller_escalate_incident201_response.dart';
+import 'package:brightpath_api/src/model/transport_assignments_controller_list_incidents200_response.dart';
+import 'package:brightpath_api/src/model/transport_assignments_controller_record_incident201_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/transport_route_stops_controller_list_route_versions200_response.dart';
+import 'package:brightpath_api/src/model/transport_route_stops_controller_publish_route201_response.dart';
+import 'package:brightpath_api/src/model/transport_student_assignments_controller_end_trip_assignment200_response.dart';
+import 'package:brightpath_api/src/model/transport_student_assignments_controller_find_assignments200_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_get_stats200_response.dart';
+import 'package:brightpath_api/src/model/transport_trips_controller_alight201_response.dart';
+import 'package:brightpath_api/src/model/transport_trips_controller_board201_response.dart';
+import 'package:brightpath_api/src/model/transport_trips_controller_manifest200_response.dart';
+import 'package:brightpath_api/src/model/transport_trips_controller_resolve_handover201_response.dart';
+import 'package:brightpath_api/src/model/transport_vehicle_records_controller_records200_response.dart';
 import 'package:brightpath_api/src/model/update_driver_dto.dart';
 import 'package:brightpath_api/src/model/update_route_dto.dart';
 import 'package:brightpath_api/src/model/update_route_stop_dto.dart';
@@ -162,6 +180,306 @@ class TransportApi {
     );
 
     return _response;
+  }
+
+  /// Record a human escalation to the independent emergency authority
+  /// Records who, to which authority class, when and why. The server makes no outbound call.
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [escalateIncidentDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TransportAssignmentsControllerEscalateIncident201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TransportAssignmentsControllerEscalateIncident201Response>>
+  transportAssignmentsControllerEscalateIncident({
+    required String id,
+    required EscalateIncidentDto escalateIncidentDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/transport/incidents/{id}/escalations'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(EscalateIncidentDto);
+      _bodyData = _serializers.serialize(
+        escalateIncidentDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TransportAssignmentsControllerEscalateIncident201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportAssignmentsControllerEscalateIncident201Response,
+              ),
+            ) as TransportAssignmentsControllerEscalateIncident201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportAssignmentsControllerEscalateIncident201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List incident reports (minimum fields, no text)
+  ///
+  ///
+  /// Parameters:
+  /// * [limit]
+  /// * [after] - Opaque cursor from meta.nextCursor
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TransportAssignmentsControllerListIncidents200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TransportAssignmentsControllerListIncidents200Response>>
+  transportAssignmentsControllerListIncidents({
+    num? limit = 25,
+    String? after,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/transport/incidents';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TransportAssignmentsControllerListIncidents200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportAssignmentsControllerListIncidents200Response,
+              ),
+            ) as TransportAssignmentsControllerListIncidents200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportAssignmentsControllerListIncidents200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Record a transport incident report
+  ///
+  ///
+  /// Parameters:
+  /// * [recordIncidentDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TransportAssignmentsControllerRecordIncident201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TransportAssignmentsControllerRecordIncident201Response>>
+  transportAssignmentsControllerRecordIncident({
+    required RecordIncidentDto recordIncidentDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/transport/incidents';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(RecordIncidentDto);
+      _bodyData = _serializers.serialize(
+        recordIncidentDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TransportAssignmentsControllerRecordIncident201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportAssignmentsControllerRecordIncident201Response,
+              ),
+            ) as TransportAssignmentsControllerRecordIncident201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportAssignmentsControllerRecordIncident201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Delete a vehicle
@@ -1220,6 +1538,220 @@ class TransportApi {
     return _response;
   }
 
+  /// Route version history plus the draft projection
+  ///
+  ///
+  /// Parameters:
+  /// * [routeId]
+  /// * [limit]
+  /// * [beforeVersion] - Return versions older than this one
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TransportRouteStopsControllerListRouteVersions200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TransportRouteStopsControllerListRouteVersions200Response>>
+  transportRouteStopsControllerListRouteVersions({
+    required String routeId,
+    num? limit = 25,
+    num? beforeVersion,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/transport/routes/{routeId}/versions'.replaceAll(
+      '{'
+      r'routeId'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        routeId,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (beforeVersion != null)
+        r'before_version': encodeQueryParameter(
+          _serializers,
+          beforeVersion,
+          const FullType(num),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TransportRouteStopsControllerListRouteVersions200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportRouteStopsControllerListRouteVersions200Response,
+              ),
+            ) as TransportRouteStopsControllerListRouteVersions200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportRouteStopsControllerListRouteVersions200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Publish the next immutable route version
+  ///
+  ///
+  /// Parameters:
+  /// * [routeId]
+  /// * [publishRouteDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TransportRouteStopsControllerPublishRoute201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TransportRouteStopsControllerPublishRoute201Response>>
+  transportRouteStopsControllerPublishRoute({
+    required String routeId,
+    required PublishRouteDto publishRouteDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/transport/routes/{routeId}/publish'.replaceAll(
+      '{'
+      r'routeId'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        routeId,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(PublishRouteDto);
+      _bodyData = _serializers.serialize(publishRouteDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TransportRouteStopsControllerPublishRoute201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportRouteStopsControllerPublishRoute201Response,
+              ),
+            ) as TransportRouteStopsControllerPublishRoute201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportRouteStopsControllerPublishRoute201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Reorder stops on a route
   ///
   ///
@@ -1651,8 +2183,8 @@ class TransportApi {
     return _response;
   }
 
-  /// Assign a student to a transport route
-  ///
+  /// Assign a student to a transport route, or to a trip (tripId)
+  /// With tripId: one serializable transaction checks eligibility, custody and consent, vehicle records and capacity; a lost race is a 409, never an over-full trip.
   ///
   /// Parameters:
   /// * [assignStudentDto]
@@ -1717,13 +2249,11 @@ class TransportApi {
     return _response;
   }
 
-  /// List student transport assignments
-  ///
+  /// End a learner&#39;s seat on a trip
+  /// Idempotent. Refused with 409 while the learner is on board: custody must first be handed over or resolved.
   ///
   /// Parameters:
-  /// * [routeId]
-  /// * [studentId]
-  /// * [active]
+  /// * [id]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1731,12 +2261,110 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportStudentAssignmentsControllerEndTripAssignment200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportStudentAssignmentsControllerFindAssignments({
-    required String routeId,
-    required String studentId,
-    required String active,
+  Future<
+    Response<TransportStudentAssignmentsControllerEndTripAssignment200Response>
+  >
+  transportStudentAssignmentsControllerEndTripAssignment({
+    required String id,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/transport/trip-assignments/{id}/end'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TransportStudentAssignmentsControllerEndTripAssignment200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportStudentAssignmentsControllerEndTripAssignment200Response,
+              ),
+            ) as TransportStudentAssignmentsControllerEndTripAssignment200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TransportStudentAssignmentsControllerEndTripAssignment200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List student transport assignments (paginated, max 100 per page)
+  ///
+  ///
+  /// Parameters:
+  /// * [routeId] - Only this route
+  /// * [studentId] - Only this student
+  /// * [active] - Active assignments only (default true) or ended ones
+  /// * [page]
+  /// * [limit]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TransportStudentAssignmentsControllerFindAssignments200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<
+    Response<TransportStudentAssignmentsControllerFindAssignments200Response>
+  >
+  transportStudentAssignmentsControllerFindAssignments({
+    String? routeId,
+    String? studentId,
+    String? active,
+    num? page = 1,
+    num? limit = 25,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1758,21 +2386,32 @@ class TransportApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'routeId': encodeQueryParameter(
-        _serializers,
-        routeId,
-        const FullType(String),
-      ),
-      r'studentId': encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ),
-      r'active': encodeQueryParameter(
-        _serializers,
-        active,
-        const FullType(String),
-      ),
+      if (routeId != null)
+        r'routeId': encodeQueryParameter(
+          _serializers,
+          routeId,
+          const FullType(String),
+        ),
+      if (studentId != null)
+        r'studentId': encodeQueryParameter(
+          _serializers,
+          studentId,
+          const FullType(String),
+        ),
+      if (active != null)
+        r'active': encodeQueryParameter(
+          _serializers,
+          active,
+          const FullType(String),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -1784,7 +2423,41 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportStudentAssignmentsControllerFindAssignments200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportStudentAssignmentsControllerFindAssignments200Response,
+              ),
+            ) as TransportStudentAssignmentsControllerFindAssignments200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TransportStudentAssignmentsControllerFindAssignments200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get transport statistics
@@ -1917,6 +2590,224 @@ class TransportApi {
     return _response;
   }
 
+  /// Record release to a verified recipient
+  ///
+  ///
+  /// Parameters:
+  /// * [tripId]
+  /// * [recordAlightingDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TransportTripsControllerAlight201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TransportTripsControllerAlight201Response>>
+  transportTripsControllerAlight({
+    required String tripId,
+    required RecordAlightingDto recordAlightingDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/transport/trips/{tripId}/alightings'.replaceAll(
+      '{'
+      r'tripId'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        tripId,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(RecordAlightingDto);
+      _bodyData = _serializers.serialize(
+        recordAlightingDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TransportTripsControllerAlight201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportTripsControllerAlight201Response,
+              ),
+            ) as TransportTripsControllerAlight201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportTripsControllerAlight201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Record boarding against the current trip
+  ///
+  ///
+  /// Parameters:
+  /// * [tripId]
+  /// * [recordBoardingDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TransportTripsControllerBoard201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TransportTripsControllerBoard201Response>>
+  transportTripsControllerBoard({
+    required String tripId,
+    required RecordBoardingDto recordBoardingDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/transport/trips/{tripId}/boardings'.replaceAll(
+      '{'
+      r'tripId'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        tripId,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(RecordBoardingDto);
+      _bodyData = _serializers.serialize(
+        recordBoardingDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TransportTripsControllerBoard201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportTripsControllerBoard201Response,
+              ),
+            ) as TransportTripsControllerBoard201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportTripsControllerBoard201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Schedule a trip
   ///
   ///
@@ -2037,10 +2928,223 @@ class TransportApi {
     return _response;
   }
 
+  /// The operator&#39;s minimum manifest for this trip
+  ///
+  ///
+  /// Parameters:
+  /// * [tripId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TransportTripsControllerManifest200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TransportTripsControllerManifest200Response>>
+  transportTripsControllerManifest({
+    required String tripId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/transport/trips/{tripId}/manifest'.replaceAll(
+      '{'
+      r'tripId'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        tripId,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TransportTripsControllerManifest200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportTripsControllerManifest200Response,
+              ),
+            ) as TransportTripsControllerManifest200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportTripsControllerManifest200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Clear an uncertain handover (a named officer, not its recorder)
+  ///
+  ///
+  /// Parameters:
+  /// * [tripId]
+  /// * [eventId]
+  /// * [resolveHandoverDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TransportTripsControllerResolveHandover201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TransportTripsControllerResolveHandover201Response>>
+  transportTripsControllerResolveHandover({
+    required String tripId,
+    required String eventId,
+    required ResolveHandoverDto resolveHandoverDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/transport/trips/{tripId}/handovers/{eventId}/resolutions'
+            .replaceAll(
+              '{'
+              r'tripId'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                tripId,
+                const FullType(String),
+              ).toString(),
+            )
+            .replaceAll(
+              '{'
+              r'eventId'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                eventId,
+                const FullType(String),
+              ).toString(),
+            );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(ResolveHandoverDto);
+      _bodyData = _serializers.serialize(
+        resolveHandoverDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TransportTripsControllerResolveHandover201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportTripsControllerResolveHandover201Response,
+              ),
+            ) as TransportTripsControllerResolveHandover201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportTripsControllerResolveHandover201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// List today&#39;s trips
   ///
   ///
   /// Parameters:
+  /// * [limit]
+  /// * [page]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2051,6 +3155,8 @@ class TransportApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> transportTripsControllerToday({
+    num? limit = 100,
+    num? page = 1,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2071,9 +3177,21 @@ class TransportApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -2150,5 +3268,89 @@ class TransportApi {
     );
 
     return _response;
+  }
+
+  /// Records status of one vehicle (records complete / incomplete)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TransportVehicleRecordsControllerRecords200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TransportVehicleRecordsControllerRecords200Response>>
+  transportVehicleRecordsControllerRecords({
+    required String id,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/transport/vehicles/{id}/records'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TransportVehicleRecordsControllerRecords200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportVehicleRecordsControllerRecords200Response,
+              ),
+            ) as TransportVehicleRecordsControllerRecords200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportVehicleRecordsControllerRecords200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

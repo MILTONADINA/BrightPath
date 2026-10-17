@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import type { AssignmentFilters } from './transport-assignment-scope.helper';
 import { TransportAssignmentsService } from './transport-assignments.service';
 import { TransportFleetService } from './transport-fleet.service';
 import type { RouteListQuery } from './transport-routes-read.helper';
@@ -49,7 +50,7 @@ export class TransportFacadeHelper {
   assignLearnerToTrip(data: AssignLearnerInput, actor: string) { return this.assignments.assignLearnerToTrip(data, actor); } // prettier-ignore
   endTripAssignment(id: string, tenant: string, actor: string) { return this.assignments.endTripAssignment(id, tenant, actor); } // prettier-ignore
   removeStudentFromRoute(id: string, tenant: string, actor: string) { return this.assignments.removeStudentFromRoute(id, tenant, actor); } // prettier-ignore
-  findStudentAssignments(tenant: string, filters?: { routeId?: string; studentId?: string; active?: boolean }, actor?: string) { return this.assignments.findStudentAssignments(tenant, filters, actor); } // prettier-ignore
+  findStudentAssignments(tenant: string, filters?: AssignmentFilters, actor?: string) { return this.assignments.findStudentAssignments(tenant, filters, actor); } // prettier-ignore
   assignDriverToVehicle(data: { driverId: string; vehicleId: string; tenantId: string }, actor: string) { return this.assignments.assignDriverToVehicle(data, actor); } // prettier-ignore
   endDriverAssignment(id: string, tenant: string, actor: string) { return this.assignments.endDriverAssignment(id, tenant, actor); } // prettier-ignore
   getTransportStats(tenant: string, actor: string) { return this.assignments.getTransportStats(tenant, actor); } // prettier-ignore

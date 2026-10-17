@@ -24,7 +24,13 @@ import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { AssignStudentDto } from './dto/transport.dto';
+import {
+  AssignmentListQueryDto,
+  AssignmentPageResponseDto,
+  AssignStudentDto,
+} from './dto/transport.dto';
+import { narrowAssignStudent } from './transport-assign-student-input.helper';
+import { requireTenantId } from './transport-require-tenant.helper';
 import { EndTripAssignmentResponseDto } from './dto/transport-trips.dto';
 import {
   TRANSPORT_OPERATION_ROLES,
@@ -49,24 +55,17 @@ export class TransportStudentAssignmentsController {
   })
   @ApiResponse({ status: 201, description: 'Student assigned' })
   assignStudent(@Body() data: AssignStudentDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
     const actor = req.user?.sub ?? '';
-    if (data.tripId) {
-      return this.transportService.assignLearnerToTrip(
-        {
-          tenantId,
-          tripId: data.tripId,
-          studentId: data.studentId,
-          consentRef: data.consentRef as string,
-          intentId: data.intentId as string,
-        },
-        actor,
-      );
-    }
-    return this.transportService.assignStudentToRoute(
-      { ...data, routeId: data.routeId as string, tenantId },
-      actor,
-    );
+    // The route branch keeps its legacy tenant handling; the trip branch is new
+    // and fails closed on a missing tenant before any query.
+    const tenant =
+      data.tripId !== undefined
+        ? requireTenantId(req.user?.tenant_id)
+        : (req.user?.tenant_id ?? '');
+    const narrowed = narrowAssignStudent(data, tenant);
+    return narrowed.kind === 'trip'
+      ? this.transportService.assignLearnerToTrip(narrowed.input, actor)
+      : this.transportService.assignStudentToRoute(narrowed.input, actor);
   }
 
   @Post('trip-assignments/:id/end')
@@ -85,7 +84,7 @@ export class TransportStudentAssignmentsController {
   ) {
     return this.transportService.endTripAssignment(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.user?.sub ?? '',
     );
   }
@@ -109,22 +108,21 @@ export class TransportStudentAssignmentsController {
 
   @Get('assignments')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'List student transport assignments' })
-  @ApiResponse({ status: 200, description: 'List of student assignments' })
-  findAssignments(
-    @Req() req: Request,
-    @Query('routeId') routeId?: string,
-    @Query('studentId') studentId?: string,
-    @Query('active') active?: string,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
+  @ApiOperation({
+    summary: 'List student transport assignments (paginated, max 100 per page)',
+  })
+  @ApiOkResponse({ type: AssignmentPageResponseDto })
+  findAssignments(@Req() req: Request, @Query() query: AssignmentListQueryDto) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const { routeId, studentId, active, page, limit } = query;
     return this.transportService.findStudentAssignments(
       tenantId,
       {
         routeId,
         studentId,
-        active:
-          active === 'true' ? true : active === 'false' ? false : undefined,
+        active: active === undefined ? undefined : active === 'true',
+        page,
+        limit,
       },
       req.user?.sub ?? '',
     );

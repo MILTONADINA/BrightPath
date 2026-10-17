@@ -21,6 +21,7 @@ import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { VehicleRecordsResponseDto } from './dto/transport-trips.dto';
 import { TRANSPORT_VEHICLE_LIST_ROLES } from './transport-read-organization-scope.helper';
+import { requireTenantId } from './transport-require-tenant.helper';
 
 /**
  * FR-013/FR-014: the records status of ONE existing vehicle - "records
@@ -46,7 +47,7 @@ export class TransportVehicleRecordsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const { tenant_id: tenant = '', sub } = req.user;
-    return this.transportService.getVehicleRecords(id, tenant, sub);
+    const tenant = requireTenantId(req.user.tenant_id);
+    return this.transportService.getVehicleRecords(id, tenant, req.user.sub);
   }
 }

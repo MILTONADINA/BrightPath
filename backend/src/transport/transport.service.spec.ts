@@ -1231,7 +1231,10 @@ describe('TransportService', () => {
     it('should return assignments for a tenant', async () => {
       mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
       const result = await service.findStudentAssignments('tenant-1');
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        data: [],
+        meta: { total: 0, page: 1, limit: 25, hasMore: false },
+      });
     });
 
     it('should apply filters', async () => {

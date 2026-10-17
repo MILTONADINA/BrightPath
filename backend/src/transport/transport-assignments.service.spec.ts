@@ -627,7 +627,38 @@ describe('TransportAssignmentsService', () => {
         students: { deleted_at: null },
         transport_routes: {},
       });
+      expect(arg.take).toBe(25);
+      expect(arg.skip).toBe(0);
+    });
+
+    it('returns the paginated envelope with total and hasMore', async () => {
+      const rows = [{ id: 'a1' }, { id: 'a2' }];
+      mockPrismaService.transport_assignments.findMany.mockResolvedValue(rows);
+      mockPrismaService.transport_assignments.count.mockResolvedValue(7);
+      const result = await service.findStudentAssignments('tenant-1', {
+        page: 2,
+        limit: 2,
+      });
+      const arg =
+        mockPrismaService.transport_assignments.findMany.mock.calls[0][0];
+      expect(arg.take).toBe(2);
+      expect(arg.skip).toBe(2);
+      expect(result).toEqual({
+        data: rows,
+        meta: { total: 7, page: 2, limit: 2, hasMore: true },
+      });
+    });
+
+    it('clamps the page size to 100 even if a caller bypasses the DTO', async () => {
+      mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
+      mockPrismaService.transport_assignments.count.mockResolvedValue(0);
+      const result = await service.findStudentAssignments('tenant-1', {
+        limit: 5000,
+      });
+      const arg =
+        mockPrismaService.transport_assignments.findMany.mock.calls[0][0];
       expect(arg.take).toBe(100);
+      expect(result.meta.limit).toBe(100);
     });
 
     it('applies routeId, studentId and active=false filters', async () => {

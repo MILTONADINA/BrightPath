@@ -37,6 +37,7 @@ import {
 } from './dto/transport-trips.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.helper';
+import { requireTenantId } from './transport-require-tenant.helper';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -126,12 +127,12 @@ export class TransportRouteStopsController {
     @Body() dto: PublishRouteDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const { tenant_id: tenant = '', sub } = req.user;
+    const tenant = requireTenantId(req.user.tenant_id);
     return this.transportService.publishRoute(
       routeId,
       tenant,
       dto.intent_id,
-      sub,
+      req.user.sub,
     );
   }
 
@@ -144,7 +145,12 @@ export class TransportRouteStopsController {
     @Query() query: RouteVersionListQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const { tenant_id: tenant = '', sub } = req.user;
-    return this.transportService.listRouteVersions(routeId, tenant, query, sub);
+    const tenant = requireTenantId(req.user.tenant_id);
+    return this.transportService.listRouteVersions(
+      routeId,
+      tenant,
+      query,
+      req.user.sub,
+    );
   }
 }

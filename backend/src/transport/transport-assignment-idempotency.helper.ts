@@ -207,7 +207,7 @@ export async function createStudentAssignmentGuarded(
     data: {
       student_id: data.studentId,
       route_id: data.routeId,
-      stop_id: data.stopId ?? (undefined as unknown as string),
+      stop_id: data.stopId,
       academic_year_id: currentYear.id,
       start_date: data.startDate,
       is_active: true,

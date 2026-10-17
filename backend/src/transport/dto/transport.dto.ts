@@ -6,6 +6,7 @@ import {
   IsUUID,
   IsOptional,
   IsBoolean,
+  IsEnum,
   IsInt,
   IsArray,
   IsDateString,
@@ -638,4 +639,70 @@ export class AssignStudentDto {
   @ValidateIf((o: AssignStudentDto) => o.tripId !== undefined)
   @IsUUID()
   intentId?: string;
+}
+
+export enum AssignmentActiveFilter {
+  TRUE = 'true',
+  FALSE = 'false',
+}
+
+/** Page-size ceiling for the assignments list (AGENTS.md: max 100). */
+export const ASSIGNMENT_LIST_MAX_LIMIT = 100;
+
+export class AssignmentListQueryDto {
+  @ApiPropertyOptional({ description: 'Only this route', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  routeId?: string;
+
+  @ApiPropertyOptional({ description: 'Only this student', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
+
+  @ApiPropertyOptional({
+    enum: AssignmentActiveFilter,
+    description: 'Active assignments only (default true) or ended ones',
+  })
+  @IsOptional()
+  @IsEnum(AssignmentActiveFilter)
+  active?: AssignmentActiveFilter;
+
+  @ApiPropertyOptional({ default: 1, minimum: 1, maximum: 100000 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100000)
+  page?: number;
+
+  @ApiPropertyOptional({
+    default: 25,
+    minimum: 1,
+    maximum: ASSIGNMENT_LIST_MAX_LIMIT,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(ASSIGNMENT_LIST_MAX_LIMIT)
+  limit?: number;
+}
+
+export class AssignmentPageMetaDto {
+  @ApiProperty() total!: number;
+  @ApiProperty() page!: number;
+  @ApiProperty() limit!: number;
+  @ApiProperty() hasMore!: boolean;
+}
+
+export class AssignmentPageResponseDto {
+  @ApiProperty({
+    type: 'array',
+    items: { type: 'object', additionalProperties: true },
+    description: 'Assignments with student identity, route and stop',
+  })
+  data!: Record<string, unknown>[];
+  @ApiProperty({ type: () => AssignmentPageMetaDto })
+  meta!: AssignmentPageMetaDto;
 }

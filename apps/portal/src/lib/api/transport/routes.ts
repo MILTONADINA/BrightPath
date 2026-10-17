@@ -7,6 +7,7 @@ import { toExactMoneyString } from '@/lib/exact-money';
 import { mapRouteRow, mapRouteRows } from './route-row-mapper';
 import type { RawRouteWireRow, RouteRow } from './route-row-mapper';
 import { fetchAllTransportRouteRows } from '../transport-route-pages';
+import { fetchAllTransportAssignmentRows } from '../transport-assignment-pages';
 
 // ============================================
 // Types
@@ -140,9 +141,9 @@ export async function deleteRouteStop(stopId: string): Promise<void> { await bac
 // nested /transport/routes/:routeId/* and /transport/students/:id/* paths are
 // NOT registered, so these calls were 404 dead-ends (R23-01). The joined student
 // arrives under `students` and the joined route under `transport_routes`.
-export async function fetchRouteStudents(routeId: string): Promise<StudentTransport[]> { const { data } = await backendApi.get<StudentTransport[]>('/transport/assignments', { params: { routeId } }); return data; }
+export async function fetchRouteStudents(routeId: string): Promise<StudentTransport[]> { return fetchAllTransportAssignmentRows<StudentTransport>({ routeId }); }
 export async function fetchStudentTransport(studentId: string): Promise<(StudentTransport & { route?: TransportRoute }) | null> {
-  const { data } = await backendApi.get<Array<StudentTransport & { transport_routes?: TransportRoute }>>('/transport/assignments', { params: { studentId } });
+  const data = await fetchAllTransportAssignmentRows<StudentTransport & { transport_routes?: TransportRoute }>({ studentId });
   const assignment = data?.[0];
   return assignment ? { ...assignment, route: assignment.transport_routes } : null;
 }
@@ -165,7 +166,7 @@ export async function removeStudentFromRoute(id: string): Promise<void> { await 
 export async function fetchRouteAssignments(routeId: string): Promise<{ id: string; student_id: string; route_id: string; student?: { first_name?: string; last_name?: string; admission_number?: string } }[]> {
   // GET /transport/assignments?routeId= is the real route; the dialog reads
   // `assignment.student`, but the backend includes the row under `students`.
-  const { data } = await backendApi.get<Array<{ id: string; student_id: string; route_id: string; students?: { first_name?: string; last_name?: string; admission_number?: string } }>>('/transport/assignments', { params: { routeId } });
+  const data = await fetchAllTransportAssignmentRows<{ id: string; student_id: string; route_id: string; students?: { first_name?: string; last_name?: string; admission_number?: string } }>({ routeId });
   return (data || []).map(({ students, ...rest }) => ({ ...rest, student: students }));
 }
 export async function fetchTransportStats(_tenantId?: string): Promise<TransportStats> { const { data } = await backendApi.get<TransportStats>('/transport/stats'); return data; }

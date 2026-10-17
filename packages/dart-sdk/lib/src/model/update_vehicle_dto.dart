@@ -3,6 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/vehicle_evidence_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -22,6 +24,7 @@ part 'update_vehicle_dto.g.dart';
 /// * [fuelType] - Fuel type
 /// * [condition] - Vehicle condition
 /// * [notes] - Notes
+/// * [evidence] - Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.
 @BuiltValue()
 abstract class UpdateVehicleDto
     implements Built<UpdateVehicleDto, UpdateVehicleDtoBuilder> {
@@ -68,6 +71,10 @@ abstract class UpdateVehicleDto
   /// Notes
   @BuiltValueField(wireName: r'notes')
   String? get notes;
+
+  /// Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.
+  @BuiltValueField(wireName: r'evidence')
+  BuiltList<VehicleEvidenceDto>? get evidence;
 
   UpdateVehicleDto._();
 
@@ -170,6 +177,15 @@ class _$UpdateVehicleDtoSerializer
       yield serializers.serialize(
         object.notes,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.evidence != null) {
+      yield r'evidence';
+      yield serializers.serialize(
+        object.evidence,
+        specifiedType: const FullType(BuiltList, [
+          FullType(VehicleEvidenceDto),
+        ]),
       );
     }
   }
@@ -275,6 +291,15 @@ class _$UpdateVehicleDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.notes = valueDes;
+          break;
+        case r'evidence':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(VehicleEvidenceDto),
+            ]),
+          ) as BuiltList<VehicleEvidenceDto>;
+          result.evidence.replace(valueDes);
           break;
         default:
           unhandled.add(key);

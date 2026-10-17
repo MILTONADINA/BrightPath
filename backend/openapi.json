@@ -29531,32 +29531,92 @@
         "parameters": [
           {
             "name": "routeId",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Only this route",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
           {
             "name": "studentId",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Only this student",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
           {
             "name": "active",
-            "required": true,
+            "required": false,
+            "in": "query",
+            "description": "Active assignments only (default true) or ended ones",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
             "in": "query",
             "schema": {
-              "type": "string"
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "List of student assignments"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssignmentPageResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29564,7 +29624,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List student transport assignments",
+        "summary": "List student transport assignments (paginated, max 100 per page)",
         "tags": [
           "Transport"
         ]
@@ -79187,6 +79247,49 @@
         "required": [
           "assignment",
           "ended"
+        ]
+      },
+      "AssignmentPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "hasMore"
+        ]
+      },
+      "AssignmentPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Assignments with student identity, route and stop"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AssignmentPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "TransportStatsResponseDto": {

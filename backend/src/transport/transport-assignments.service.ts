@@ -23,6 +23,7 @@ import {
 import {
   findDriverAssignmentForWrite,
   findStudentAssignmentForWrite,
+  AssignmentFilters,
   findStudentAssignmentsForActor,
 } from './transport-assignment-scope.helper';
 import {
@@ -130,7 +131,7 @@ export class TransportAssignmentsService {
 
   async findStudentAssignments(
     tenantId: string,
-    filters?: { routeId?: string; studentId?: string; active?: boolean },
+    filters?: AssignmentFilters,
     actorUserId = MISSING_TRANSPORT_ACTOR,
   ) {
     return findStudentAssignmentsForActor(

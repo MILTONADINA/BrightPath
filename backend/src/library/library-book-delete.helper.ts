@@ -32,7 +32,7 @@ export async function deleteUnusedLibraryBook(
     assertLibraryBookOrganization(scope, locked[0].organization_id);
 
     await assertNoActiveLibraryDependents(
-      tx as unknown as PrismaService,
+      tx,
       id,
       tenantId,
     );

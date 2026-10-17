@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 /**
  * Cascade guard for library book hard-deletes.
@@ -48,7 +48,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * 200-line backend-service god-file limit.
  */
 export async function assertNoActiveLibraryDependents(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   bookId: string,
   tenantId: string,
 ): Promise<void> {

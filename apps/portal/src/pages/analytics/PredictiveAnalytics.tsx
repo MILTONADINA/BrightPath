@@ -62,10 +62,10 @@ export default function PredictiveAnalytics() {
   // Calculate stats
   const stats = {
     total: riskScores?.length || 0,
-    critical: riskScores?.filter((s) => s.overall_risk === "critical").length || 0,
-    high: riskScores?.filter((s) => s.overall_risk === "high").length || 0,
-    moderate: riskScores?.filter((s) => s.overall_risk === "moderate").length || 0,
-    low: riskScores?.filter((s) => s.overall_risk === "low").length || 0,
+    critical: riskScores?.filter((s) => s.risk_level === "critical").length || 0,
+    high: riskScores?.filter((s) => s.risk_level === "high").length || 0,
+    moderate: riskScores?.filter((s) => s.risk_level === "medium").length || 0,
+    low: riskScores?.filter((s) => s.risk_level === "low").length || 0,
     activeAlerts: alerts?.filter((a) => a.status === "new").length || 0,
   };
 

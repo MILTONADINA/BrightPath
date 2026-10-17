@@ -177,7 +177,7 @@ function parseDdl(chunks: string[]): {
           constraint: m[2],
           fkColumn: m[3].replace(/"/g, '').trim(),
           parent: m[4],
-          parentColumn: m[5],
+          parentColumn: m[5].replace(/"/g, '').trim(),
           onDelete: (ON_DELETE.exec(m[6])?.[1] ?? 'NO ACTION').toUpperCase(),
         },
       });

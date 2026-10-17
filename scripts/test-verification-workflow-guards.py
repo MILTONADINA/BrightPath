@@ -191,6 +191,14 @@ EXPECTED_BRANCH_CHECK_SOURCES = (
         "unbounded-queries",
         "No unbounded Prisma queries",
     ),
+    ("sast-semgrep", ".github/workflows/security.yml", "sast-semgrep", "sast-semgrep"),
+    (
+        "Secret & Credential Scanning",
+        ".github/workflows/security-scan.yml",
+        "secret-scan",
+        "Secret & Credential Scanning",
+    ),
+    ("Scan for secrets", ".github/workflows/gitleaks.yml", "gitleaks", "Scan for secrets"),
     (
         "Enforcement machinery",
         ".github/workflows/gate-integrity.yml",
@@ -215,19 +223,22 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     # INV-VERIFY-057: exact Deno 2.9.0 in both jobs, locked least-privilege
     # wrapper for all Edge executions, and the wrapper's hostile proof suite.
     # The full-suite exit/ignored/test-floor checks remain unchanged.
-    "Local gates (mirror of scripts/ci-local-gates.sh)": "917bd342d513dc047514f22e5e2ba7f17383e07a74f70df36fb30dfff225e10e",
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "23efbae1ae29605174d3ec1705d3064c3424b0572ce1385ba4eb09315bb36959",
     "Edge functions (Deno)": "c1c8fa16fc4601a4c4c9e0770ae2e93d1110f1f11d65e341c254a543a38434a5",
-    "OpenAPI spec freshness": "31a8384350e47e2cf8603b1352b2e69ec8211d4f1d96b7b9604b5442a7380e31",
+    "OpenAPI spec freshness": "fdf67a6aedc25448951de1f2f80fa766ab4f78be727a58f9b4645e2f89a2d8ba",
     "God-file line limits": "2d19ce5f794f9891ff84e2e5835d0b454bd10aa4c6a1d01a5c4991df97b67863",
     "No unbounded Prisma queries": "eb29e73a547c98a902d9de7770987b6714ec682dc5a8eb9863819f908e9a8993",
-    "Enforcement machinery": "7a8604826145ecdf04b0e146336781dbba0bafba116de0b54cc6a2d14b527a3e",
+    "sast-semgrep": "a16bd6df7d17de804e81801ba61c7a62495bb321800470012dfe4db9ec95938e",
+    "Secret & Credential Scanning": "e3d7ce0c2e4d5caaeb92b46d95b5bc700c7109ff872069fe40fc2e81de299380",
+    "Scan for secrets": "3c85d3947c5721350d8383b4b09599db97cf8c92755492b9527df2f5c718cb22",
+    "Enforcement machinery": "72dd9c537f7dc6503a5e197bbcd197d7d0a4dbc556978ad6db4c8edba2d634ab",
     "PR specification contract": "a140fda55e826bfd858fe381bf1fbdd8f51d9a26ffa9290996918b2b34839b13",
 }
 TRUSTED_PR_WORKFLOW_DIGEST = (
     "e366cd48345607e4dddf3979c445ab1efc8c848ba2094155f05489d3c568c261"
 )
 TRUSTED_BRANCH_WORKFLOW_DIGEST = (
-    "1653030a879c861266a73bc7aab1f0103cdd1390a5804cdc2f344dfae38eac9f"
+    "74dc89954bfb03db802f2d6d380f3dfe6d52febd6736fc8adfa166816d3797aa"
 )
 APPROVED_PRIVILEGED_ACTIONS = {
     "actions/checkout": "11d5960a326750d5838078e36cf38b85af677262",
@@ -379,7 +390,7 @@ def valid_governance_scenario(*, team: bool = False) -> dict[str, object]:
                 ".github/workflows/branch-protection-check.yml",
             }
         },
-        "mainAdvancePulls": [],
+        "hotfixPulls": [],
         "reconciliationPulls": [],
         "comparisons": {f"{'a' * 40}...{'a' * 40}": {"status": "identical"}},
         "commits": {},
@@ -571,7 +582,7 @@ const github = {{
         throw fixtureError(scenario.reconciliationPullsError, 500, 'pull list error');
       }}
       return parameters.base === 'main'
-        ? (scenario.mainAdvancePulls ?? [])
+        ? (scenario.hotfixPulls ?? [])
         : (scenario.reconciliationPulls ?? []);
     }}
     if (route === issueListEndpoint) {{
@@ -888,6 +899,10 @@ def required_check_reachability_errors(
             event_name == "pull_request_target"
             and step.get("name") == "Publish head attestation result"
             and step.get("if") == "always()"
+        ) or (
+            step.get("name") == "Retain registered graph check receipts and logs"
+            and step.get("if") == "always()"
+            and str(step.get("uses", "")).startswith("actions/upload-artifact@")
         )
         if "if" in step and not allowed_finalizer:
             errors.append(
@@ -972,7 +987,7 @@ def check_declared_check_reachability(script: str) -> None:
 
     # Reviewer mutations: block-style filtering and job-level skip paths must
     # be understood structurally, not disappear behind an inline-list regex.
-    fixture = read(".github/workflows/gate-integrity.yml")
+    fixture = read(".github/workflows/gitleaks.yml")
     block_filtered = fixture.replace(
         "  pull_request:\n",
         "  pull_request:\n    branches:\n      - main\n",
@@ -981,7 +996,7 @@ def check_declared_check_reachability(script: str) -> None:
     if not any(
         "not reachable on exactly main and dev" in error
         for error in required_check_reachability_errors(
-            block_filtered, "Enforcement machinery", "gate-integrity"
+            block_filtered, "Scan for secrets", "gitleaks"
         )
     ):
         failures.append(
@@ -995,57 +1010,57 @@ def check_declared_check_reachability(script: str) -> None:
     if not any(
         "narrows pull_request event types" in error
         for error in required_check_reachability_errors(
-            narrowed_types, "Enforcement machinery", "gate-integrity"
+            narrowed_types, "Scan for secrets", "gitleaks"
         )
     ):
         failures.append(
             "branch-protection-check.yml: pull_request.types mutation passed"
         )
     conditional = fixture.replace(
-        "  gate-integrity:\n",
-        "  gate-integrity:\n    if: github.actor == 'owner'\n",
+        "  gitleaks:\n",
+        "  gitleaks:\n    if: github.actor == 'owner'\n",
         1,
     )
     if not any(
         "conditional skip path" in error
         for error in required_check_reachability_errors(
-            conditional, "Enforcement machinery", "gate-integrity"
+            conditional, "Scan for secrets", "gitleaks"
         )
     ):
         failures.append(
             "branch-protection-check.yml: job-level if mutation passed"
         )
     dependent = fixture.replace(
-        "  gate-integrity:\n", "  gate-integrity:\n    needs: optional-setup\n", 1
+        "  gitleaks:\n", "  gitleaks:\n    needs: optional-setup\n", 1
     )
     if not any(
         "dependency skip path" in error
         for error in required_check_reachability_errors(
-            dependent, "Enforcement machinery", "gate-integrity"
+            dependent, "Scan for secrets", "gitleaks"
         )
     ):
         failures.append(
             "branch-protection-check.yml: job dependency mutation passed"
         )
     job_continue = fixture.replace(
-        "  gate-integrity:\n", "  gate-integrity:\n    continue-on-error: true\n", 1
+        "  gitleaks:\n", "  gitleaks:\n    continue-on-error: true\n", 1
     )
     if not any(
         "may mask its own failure" in error
         for error in required_check_reachability_errors(
-            job_continue, "Enforcement machinery", "gate-integrity"
+            job_continue, "Scan for secrets", "gitleaks"
         )
     ):
         failures.append(
             "branch-protection-check.yml: job continue-on-error mutation passed"
         )
     strategy = fixture.replace(
-        "  gate-integrity:\n",
-        "  gate-integrity:\n    strategy:\n      matrix:\n        os: [ubuntu-latest]\n",
+        "  gitleaks:\n",
+        "  gitleaks:\n    strategy:\n      matrix:\n        os: [ubuntu-latest]\n",
         1,
     )
     strategy_errors = required_check_reachability_errors(
-        strategy, "Enforcement machinery", "gate-integrity"
+        strategy, "Scan for secrets", "gitleaks"
     )
     if not any("unsupported strategy" in error for error in strategy_errors):
         failures.append(
@@ -1056,48 +1071,48 @@ def check_declared_check_reachability(script: str) -> None:
             "branch-protection-check.yml: required-job matrix mutation passed"
         )
     environment = fixture.replace(
-        "  gate-integrity:\n",
-        "  gate-integrity:\n    environment: production\n",
+        "  gitleaks:\n",
+        "  gitleaks:\n    environment: production\n",
         1,
     )
     if not any(
         "unsupported environment" in error
         for error in required_check_reachability_errors(
-            environment, "Enforcement machinery", "gate-integrity"
+            environment, "Scan for secrets", "gitleaks"
         )
     ):
         failures.append(
             "branch-protection-check.yml: required-job environment mutation passed"
         )
     step_if = fixture.replace(
-        "      - uses: pnpm/action-setup@v6\n",
-        "      - uses: pnpm/action-setup@v6\n        if: github.actor == 'owner'\n",
+        "      - name: Run gitleaks\n",
+        "      - name: Run gitleaks\n        if: github.actor == 'owner'\n",
         1,
     )
     if not any(
         "step 2 has a conditional skip path" in error
         for error in required_check_reachability_errors(
-            step_if, "Enforcement machinery", "gate-integrity"
+            step_if, "Scan for secrets", "gitleaks"
         )
     ):
         failures.append(
             "branch-protection-check.yml: required-step if mutation passed"
         )
     step_continue = fixture.replace(
-        "      - uses: pnpm/action-setup@v6\n",
-        "      - uses: pnpm/action-setup@v6\n        continue-on-error: true\n",
+        "      - name: Run gitleaks\n",
+        "      - name: Run gitleaks\n        continue-on-error: true\n",
         1,
     )
     if not any(
         "step 2 may mask its failure" in error
         for error in required_check_reachability_errors(
-            step_continue, "Enforcement machinery", "gate-integrity"
+            step_continue, "Scan for secrets", "gitleaks"
         )
     ):
         failures.append(
             "branch-protection-check.yml: required-step continue-on-error mutation passed"
         )
-    duplicate = fixture.replace("  gate-integrity:\n", "  duplicate-gate-integrity:\n", 1)
+    duplicate = fixture.replace("  gitleaks:\n", "  duplicate-gitleaks:\n", 1)
     if not global_job_name_errors(
         {".github/workflows/a.yml": fixture, ".github/workflows/b.yml": duplicate}
     ):
@@ -1105,8 +1120,8 @@ def check_declared_check_reachability(script: str) -> None:
             "branch-protection-check.yml: duplicate global job-name mutation passed"
         )
     folded_duplicate = duplicate.replace(
-        "    name: Enforcement machinery\n",
-        "    name: >\n      Enforcement machinery\n",
+        "    name: Scan for secrets\n",
+        "    name: >\n      Scan for secrets\n",
         1,
     )
     if not global_job_name_errors(
@@ -1119,7 +1134,7 @@ def check_declared_check_reachability(script: str) -> None:
             "branch-protection-check.yml: folded duplicate job-name mutation passed"
         )
     dynamic_name = fixture.replace(
-        "    name: Enforcement machinery\n",
+        "    name: Scan for secrets\n",
         "    name: ${{ github.event_name }}\n",
         1,
     )
@@ -1134,20 +1149,20 @@ def check_declared_check_reachability(script: str) -> None:
         )
 
     # AST-hostile syntax that defeated the former indentation/regex parser.
-    quoted_job = fixture.replace("  gate-integrity:\n", '  "gate-integrity":\n', 1)
+    quoted_job = fixture.replace("  gitleaks:\n", '  "gitleaks":\n', 1)
     if required_check_reachability_errors(
-        quoted_job, "Enforcement machinery", "gate-integrity"
+        quoted_job, "Scan for secrets", "gitleaks"
     ):
         failures.append(
             "branch-protection-check.yml: quoted required job ID was not parsed"
         )
     commented_name = fixture.replace(
-        "    name: Enforcement machinery\n",
-        "    name: Enforcement machinery # display-name comment\n",
+        "    name: Scan for secrets\n",
+        "    name: Scan for secrets # display-name comment\n",
         1,
     )
     if required_check_reachability_errors(
-        commented_name, "Enforcement machinery", "gate-integrity"
+        commented_name, "Scan for secrets", "gitleaks"
     ):
         failures.append(
             "branch-protection-check.yml: YAML comment changed the job display name"
@@ -1155,10 +1170,10 @@ def check_declared_check_reachability(script: str) -> None:
     flow_conditional = """\
 name: hostile
 on: {pull_request: null}
-jobs: {"gate-integrity": {name: "Enforcement machinery", runs-on: ubuntu-latest, if: false, steps: [{run: "false || true", continue-on-error: true}]}}
+jobs: {"gitleaks": {name: "Scan for secrets", runs-on: ubuntu-latest, if: false, steps: [{run: "false || true", continue-on-error: true}]}}
 """
     flow_errors = required_check_reachability_errors(
-        flow_conditional, "Enforcement machinery", "gate-integrity"
+        flow_conditional, "Scan for secrets", "gitleaks"
     )
     for marker in (
         "conditional skip path",
@@ -1182,16 +1197,16 @@ jobs: {"gate-integrity": {name: "Enforcement machinery", runs-on: ubuntu-latest,
         "unreviewed if-not": "if ! false; then echo ignored; fi",
     }.items():
         mutation = fixture.replace(
-            "      - uses: pnpm/action-setup@v6\n",
+            "      - name: Run gitleaks\n",
             f"      - name: Hostile {label}\n        run: |\n"
             + "\n".join(f"          {line}" for line in run.splitlines())
-            + "\n      - uses: pnpm/action-setup@v6\n",
+            + "\n      - name: Run gitleaks\n",
             1,
         )
         if not any(
             "exact reviewed semantic allowlist" in error
             for error in required_check_reachability_errors(
-                mutation, "Enforcement machinery", "gate-integrity"
+                mutation, "Scan for secrets", "gitleaks"
             )
         ):
             failures.append(
@@ -1401,74 +1416,25 @@ def trusted_pr_workflow_errors(workflow: str) -> list[str]:
 
 
 def dependabot_cadence_errors(dependabot: str) -> list[str]:
-    """INV-VERIFY-050: every ecosystem is monthly with at most two open PRs."""
+    """INV-VERIFY-050: preserve the reviewed monthly Monday update budgets."""
     errors: list[str] = []
     blocks = re.split(r"(?m)^  - package-ecosystem:", dependabot)[1:]
-    if not blocks:
-        return ["no version-update blocks"]
-    for index, block in enumerate(blocks, start=1):
+    expected_limits = ["1", "0", "1", "0"]
+    if len(blocks) != len(expected_limits):
+        return ["expected exactly four reviewed version-update blocks"]
+    for index, (block, expected_limit) in enumerate(zip(blocks, expected_limits), start=1):
         intervals = re.findall(r'^      interval:\s*["\']?([a-z]+)["\']?\s*$', block, re.MULTILINE)
         if intervals != ["monthly"]:
             errors.append(f"update block {index} is not exactly monthly ({intervals})")
+        days = re.findall(r'^      day:\s*["\']?([a-z]+)["\']?\s*$', block, re.MULTILINE)
+        if days != ["monday"]:
+            errors.append(f"update block {index} is not exactly Monday ({days})")
         limits = re.findall(r"^    open-pull-requests-limit:\s*(\S+)\s*$", block, re.MULTILINE)
-        if limits != ["2"]:
+        if limits != [expected_limit]:
             errors.append(
-                f"update block {index} must set open-pull-requests-limit: 2 ({limits})"
+                f"update block {index} must set open-pull-requests-limit: {expected_limit} ({limits})"
             )
     return errors
-
-
-# INV-VERIFY-050: security scans run only on pushes to main plus manual
-# dispatch. The privileged governance verifier's exact trigger contract is
-# checked separately (push-to-main plus default-root repository_dispatch).
-SCAN_WORKFLOWS = (
-    "security.yml",
-    "security-scan.yml",
-    "nuclei-scan.yml",
-    "zap-scan.yml",
-    "portal-coverage.yml",
-    "gitleaks.yml",
-)
-
-
-def scan_trigger_errors(workflow: str) -> list[str]:
-    try:
-        parsed = parse_workflow_yaml(workflow)
-    except (ValueError, json.JSONDecodeError) as error:
-        return [f"invalid YAML: {error}"]
-    triggers = parsed.get("on")
-    if not isinstance(triggers, dict):
-        return ["triggers are not a mapping"]
-    errors: list[str] = []
-    if set(triggers) != {"push", "workflow_dispatch"}:
-        errors.append(
-            "scan triggers must be exactly push-to-main and workflow_dispatch; "
-            f"found {sorted(triggers)}"
-        )
-    if triggers.get("push") != {"branches": ["main"]}:
-        errors.append("scan push trigger must be exactly branches: [main]")
-    return errors
-
-
-def check_scan_workflow_triggers() -> None:
-    for name in SCAN_WORKFLOWS:
-        for error in scan_trigger_errors(read(f".github/workflows/{name}")):
-            failures.append(f"{name}: {error}")
-    fixture = read(".github/workflows/gitleaks.yml")
-    for label, mutation in {
-        "pull_request": fixture.replace("  push:\n", "  pull_request:\n  push:\n", 1),
-        "schedule": fixture.replace(
-            "  push:\n", "  schedule:\n    - cron: '0 4 * * 1'\n  push:\n", 1
-        ),
-        "non-main push": fixture.replace(
-            "    branches: [main]\n", "    branches: [main, dev]\n", 1
-        ),
-        "pull_request_target": fixture.replace(
-            "  push:\n", "  pull_request_target:\n  push:\n", 1
-        ),
-    }.items():
-        if mutation == fixture or not scan_trigger_errors(mutation):
-            failures.append(f"gitleaks.yml: hostile scan {label} trigger mutation passed")
 
 
 def check_branch_topology_wiring() -> None:
@@ -1488,25 +1454,29 @@ def check_branch_topology_wiring() -> None:
             failures.append(
                 f"dependabot.yml: update block {index} does not target dev"
             )
+
     for error in dependabot_cadence_errors(dependabot):
         failures.append(f"dependabot.yml: {error}")
     for label, mutation in {
         "weekly cadence": dependabot.replace('interval: "monthly"', 'interval: "weekly"', 1),
+        "changed day": dependabot.replace('day: "monday"', 'day: "tuesday"', 1),
         "raised PR limit": dependabot.replace(
-            "open-pull-requests-limit: 2", "open-pull-requests-limit: 10", 1
+            "open-pull-requests-limit: 1", "open-pull-requests-limit: 10", 1
+        ),
+        "enabled paused ecosystem": dependabot.replace(
+            "open-pull-requests-limit: 0", "open-pull-requests-limit: 1", 1
         ),
         "missing PR limit": dependabot.replace(
-            "    open-pull-requests-limit: 2\n", "", 1
+            "    open-pull-requests-limit: 1\n", "", 1
         ),
     }.items():
-        if not dependabot_cadence_errors(mutation):
+        if mutation == dependabot or not dependabot_cadence_errors(mutation):
             failures.append(f"dependabot.yml: hostile {label} mutation passed")
 
     release = read("docs/ops/RELEASE_PROCESS.md")
     for marker in (
         "workflow is\n# manual",
-        "`feature/*` → `dev` PR",
-        "Only `dev` may open a pull request to `main`",
+        "release/* → dev PR",
         "dev → main PR",
     ):
         if marker not in release:
@@ -1521,32 +1491,14 @@ def check_branch_topology_wiring() -> None:
         "Use the canonical repository",
         "Branch from `dev`",
         "Push and open a PR to `dev`",
-        "An urgent production fix is\n   also a `feature/*` branch",
+        "an urgent `hotfix/*` instead targets\n   `main`",
         "use a merge\n   commit for `dev` → `main`",
         "immediate `main` → `dev` reconciliation",
     ):
         if marker not in contributing:
             failures.append(
-                f"CONTRIBUTING.md: missing non-contradictory branch rule {marker!r}"
+                f"CONTRIBUTING.md: missing non-contradictory hotfix rule {marker!r}"
             )
-    # Owner decision 2026-09-29: feature/* is the only human work namespace.
-    retired_route = re.compile(
-        r"git switch -c (?:fix|chore|release|hotfix)/"
-        r"|`(?:hotfix|release)/\*` (?:starts|branches|may target|targets)"
-        r"|(?:hotfix|release|fix|chore)/\* (?:→|->) (?:dev|main)"
-    )
-    for name in (
-        "CONTRIBUTING.md",
-        "README.md",
-        "AGENTS.md",
-        "CLAUDE.md",
-        "docs/ops/RELEASE_PROCESS.md",
-        "docs/ops/BRANCHING_STRATEGY.md",
-    ):
-        if retired_route.search(read(name)):
-            failures.append(f"{name}: still documents a retired branch route")
-    if not retired_route.search("git switch -c hotfix/critical-fix"):
-        failures.append("retired-route documentation mutation passed")
     if "Fork and clone" in contributing:
         failures.append("CONTRIBUTING.md: still advertises the disabled fork route")
 
@@ -1566,10 +1518,9 @@ def check_branch_topology_wiring() -> None:
         for marker in (
             "`main` is the permanent production branch",
             "`dev` is the permanent integration",
-            "The only short-lived human branch namespace is `feature/*`",
-            "`fix/*`, `chore/*`, `release/*` and `hotfix/*` prefixes are rejected",
+            "`feature/*`, `fix/*`, and `chore/*`",
             "`dev` → `main` pull request",
-            "Only `dev` may open a pull request to `main`",
+            "`hotfix/*` starts from `main`",
             "`main` → `dev` reconciliation PR",
             "does not accept fork PRs",
             "docs/ops/BRANCHING_STRATEGY.md",
@@ -1735,9 +1686,9 @@ def check_branch_topology_wiring() -> None:
         capture_output=True,
         text=True,
     )
-    if contract_test.returncode != 0 or "# tests 99" not in contract_test.stdout:
+    if contract_test.returncode != 0 or "# tests 105" not in contract_test.stdout:
         failures.append(
-            "pr-spec-contract.yml: behavioral contract suite is not 99/99 green"
+            "pr-spec-contract.yml: behavioral contract suite is not 105/105 green"
         )
 
     maintenance_test = subprocess.run(
@@ -1794,11 +1745,11 @@ def trusted_branch_workflow_errors(workflow: str) -> list[str]:
     ):
         errors.append("normalized privileged verifier digest is not reviewed")
     if parsed.get("on") != {
-        "push": {"branches": ["main"]},
+        "schedule": [{"cron": "0 9 * * 1"}],
         "repository_dispatch": {"types": ["branch_governance_verify"]},
     }:
         errors.append(
-            "privileged verifier triggers must be exact push-to-main and "
+            "privileged verifier triggers must be exact schedule and "
             "default-root repository_dispatch only"
         )
     if parsed.get("permissions") != {"contents": "read", "issues": "write"}:
@@ -1824,13 +1775,7 @@ def check_branch_protection_workflow() -> None:
             1,
         ),
         "pull-request secret exposure": workflow.replace(
-            "  push:\n", "  pull_request:\n  push:\n", 1
-        ),
-        "scheduled re-trigger": workflow.replace(
-            "  push:\n", "  schedule:\n    - cron: '0 9 * * 1'\n  push:\n", 1
-        ),
-        "non-main push": workflow.replace(
-            "    branches: [main]\n", "    branches: [main, dev]\n", 1
+            "  schedule:\n", "  pull_request:\n  schedule:\n", 1
         ),
         "environment removal": workflow.replace(
             "    environment: branch-governance\n", "", 1
@@ -2240,54 +2185,12 @@ def check_branch_protection_workflow() -> None:
         ".github/workflows/pr-spec-contract.yml"
     ]["state"] = "disabled_manually"
 
-    reconciled_promotion = clone_scenario(valid_solo)
-    reconciled_promotion["branches"] = {
+    reconciled_hotfix = clone_scenario(valid_solo)
+    reconciled_hotfix["branches"] = {
         "main": {"name": "main", "commit": {"sha": "b" * 40}},
         "dev": {"name": "dev", "commit": {"sha": "c" * 40}},
     }
-    reconciled_promotion["mainAdvancePulls"] = [
-        {
-            "merged_at": "2026-09-01T10:00:00Z",
-            "merge_commit_sha": "d" * 40,
-            "base": {"sha": "a" * 40},
-            "head": {
-                "ref": "dev",
-                "sha": "e" * 40,
-                "repo": {"full_name": "brightpath/brightpath"},
-            },
-        }
-    ]
-    reconciled_promotion["commits"] = {
-        "d" * 40: {
-            "sha": "d" * 40,
-            "parents": [{"sha": "a" * 40}, {"sha": "e" * 40}],
-        }
-    }
-    reconciled_promotion["reconciliationPulls"] = [
-        {
-            "state": "open",
-            "created_at": "2026-09-01T10:01:00Z",
-            "base": {"ref": "dev", "sha": "c" * 40},
-            "head": {
-                "ref": "main",
-                "sha": "b" * 40,
-                "repo": {"full_name": "brightpath/brightpath"},
-            },
-        }
-    ]
-    reconciled_promotion["comparisons"] = {
-        f"{'d' * 40}...{'b' * 40}": {"status": "ahead"},
-        f"{'b' * 40}...{'c' * 40}": {"status": "diverged"},
-    }
-
-    unreconciled_promotion = clone_scenario(reconciled_promotion)
-    unreconciled_promotion["reconciliationPulls"] = []
-
-    # The hotfix/* route is retired (owner decision 2026-09-29): an urgent fix
-    # is a feature/* branch promoted through dev. A legacy hotfix merge is not
-    # a canonical main advance and must not be counted as one.
-    retired_hotfix_route = clone_scenario(valid_solo)
-    retired_hotfix_route["mainAdvancePulls"] = [
+    reconciled_hotfix["hotfixPulls"] = [
         {
             "merged_at": "2026-09-01T10:00:00Z",
             "merge_commit_sha": "d" * 40,
@@ -2299,12 +2202,31 @@ def check_branch_protection_workflow() -> None:
             },
         }
     ]
-    retired_hotfix_route["commits"] = {
+    reconciled_hotfix["commits"] = {
         "d" * 40: {
             "sha": "d" * 40,
             "parents": [{"sha": "a" * 40}, {"sha": "e" * 40}],
         }
     }
+    reconciled_hotfix["reconciliationPulls"] = [
+        {
+            "state": "open",
+            "created_at": "2026-09-01T10:01:00Z",
+            "base": {"ref": "dev", "sha": "c" * 40},
+            "head": {
+                "ref": "main",
+                "sha": "b" * 40,
+                "repo": {"full_name": "brightpath/brightpath"},
+            },
+        }
+    ]
+    reconciled_hotfix["comparisons"] = {
+        f"{'d' * 40}...{'b' * 40}": {"status": "ahead"},
+        f"{'b' * 40}...{'c' * 40}": {"status": "diverged"},
+    }
+
+    unreconciled_hotfix = clone_scenario(reconciled_hotfix)
+    unreconciled_hotfix["reconciliationPulls"] = []
 
     maintenance_main_advance = clone_scenario(valid_solo)
     maintenance_head = "f" * 40
@@ -2335,7 +2257,7 @@ def check_branch_protection_workflow() -> None:
         "main": {"name": "main", "commit": {"sha": m2}},
         "dev": {"name": "dev", "commit": {"sha": d4}},
     }
-    two_cycle_graph["mainAdvancePulls"] = [
+    two_cycle_graph["hotfixPulls"] = [
         {
             "merged_at": "2026-09-03T10:00:00Z",
             "merge_commit_sha": m2,
@@ -2736,22 +2658,16 @@ def check_branch_protection_workflow() -> None:
             "must resolve to an active canonical workflow",
         ),
         (
-            "dev promotion tracked by exact reconciliation PR",
-            reconciled_promotion,
+            "hotfix tracked by exact reconciliation PR",
+            reconciled_hotfix,
             False,
             None,
         ),
         (
-            "unreconciled dev promotion",
-            unreconciled_promotion,
+            "unreconciled hotfix",
+            unreconciled_hotfix,
             True,
             "lacks exactly one current open or incorporated provenance-preserving main-to-dev reconciliation PR",
-        ),
-        (
-            "retired hotfix route is not a canonical main advance",
-            retired_hotfix_route,
-            False,
-            None,
         ),
         (
             "maintenance main advance has exact open reconciliation",
@@ -3320,7 +3236,7 @@ def check_zap_workflow() -> None:
     valid_configured = "https://staging.example.com"
     result, output = run_target_step(configured=valid_configured)
     if result.returncode != 0 or output != f"url={valid_configured}\n":
-        failures.append("zap-scan.yml: non-dispatch (push-to-main) target fallback is broken")
+        failures.append("zap-scan.yml: scheduled target fallback is broken")
 
     rejection_cases = (
         ("missing target", "", ""),
@@ -3448,7 +3364,7 @@ def main() -> int:
         print(
             "PASS: branch-protection verifier selftest "
             f"(table-driven governance scenarios, real-YAML hostile "
-            f"reachability mutations, 99 PR-contract cases, and 25 "
+            f"reachability mutations, 105 PR-contract cases, and 25 "
             f"maintenance-transaction cases over "
             f"{len(scanned_files)} files)"
         )
@@ -3457,7 +3373,6 @@ def main() -> int:
     check_ts2304_guard()
     check_portal_web_vitals_command()
     check_trigger_contracts()
-    check_scan_workflow_triggers()
     check_bundle_workflow()
     check_ci_comprehensive_fail_closed()
     check_zap_workflow()

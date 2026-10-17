@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import control_plane as control  # noqa: E402
+from engineering_graph_runtime import initialize
 
 
 MANDATORY_FIXTURE_FILES = {
@@ -2422,6 +2423,7 @@ class ControlPlaneTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.base = Path(tempfile.mkdtemp(prefix="masterpiece-control-")).resolve()
+        initialize(self.base)
         self.original_central_commands = control.MANDATORY_CENTRAL_COMMANDS
         self.original_artifact_paths = control.MANDATORY_ARTIFACT_PATHS
         control.MANDATORY_CENTRAL_COMMANDS = FIXTURE_CENTRAL_COMMANDS

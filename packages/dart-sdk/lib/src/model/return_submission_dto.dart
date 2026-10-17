@@ -83,12 +83,10 @@ class _$ReturnSubmissionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'feedback':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.feedback = valueDes;
           break;
         default:

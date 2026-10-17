@@ -99,25 +99,19 @@ class _$LabMaintenancePageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LabMaintenanceListItemResponseDto),
-                    ]),
-                  )
-                  as BuiltList<LabMaintenanceListItemResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LabMaintenanceListItemResponseDto),
+            ]),
+          ) as BuiltList<LabMaintenanceListItemResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LabMaintenancePageMetaResponseDto,
-                    ),
-                  )
-                  as LabMaintenancePageMetaResponseDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LabMaintenancePageMetaResponseDto),
+          ) as LabMaintenancePageMetaResponseDto;
           result.meta.replace(valueDes);
           break;
         default:

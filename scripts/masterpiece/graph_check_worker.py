@@ -26,12 +26,14 @@ CHECKS = {
                          "scripts.masterpiece.test_graph_controller", "scripts.masterpiece.test_graph_handoffs",
                          "scripts.masterpiece.test_graph_bootstrap", "scripts.masterpiece.test_graph_workspace",
                          "scripts.masterpiece.test_graph_admission", "scripts.masterpiece.test_graph_scopes",
+                         "scripts.masterpiece.test_graph_feature_semantics", "scripts.masterpiece.test_graph_reservations",
                          "scripts.masterpiece.test_graph_completion", "scripts.masterpiece.test_graph_dashboard",
                          "scripts.masterpiece.test_graph_execution", "scripts.masterpiece.test_graph_integration",
                          "scripts.masterpiece.test_graph_product_tasks", "scripts.masterpiece.test_graph_product_declarations",
                          "scripts.masterpiece.test_graph_product_execution", "scripts.masterpiece.test_graph_blueprint_capture", "scripts.masterpiece.test_graph_blueprint_initial",
                          "scripts.masterpiece.test_graph_product_compact", "scripts.masterpiece.test_graph_product_generated", "scripts.masterpiece.test_graph_generated",
                          "scripts.masterpiece.test_graph_agent_topology",
+                         "scripts.masterpiece.test_graph_agent_execution",
                          "scripts.masterpiece.test_graph_ge_bridge",
                          "scripts.masterpiece.test_graph_git_publication",
                          "scripts.masterpiece.test_control_plane",
@@ -109,6 +111,8 @@ class LiveViewer:
         self.observed_during_suite = False
         self.all_views_observed_during_suite = False
         self.observed_views_during_suite = set()
+        self.last_view_states = {}
+        self.last_collection_state = None
         self.current_build_only = True
         self.explicit_freshness = True
         self.errors = []
@@ -241,6 +245,19 @@ class LiveViewer:
                     raise ValueError(f"viewer {name} labeled unbounded data stale")
                 if self.suite_started and state == "observed":
                     self.observed_views_during_suite.add(name)
+            # Retain only bounded scheduling metadata, never observer values or paths.
+            self.last_view_states = {
+                name: {"state": slot["state"], "schedule": slot.get("schedule")
+                       if slot.get("schedule") in ("blocked", "collecting", "cooling", "queued", "scheduled") else None}
+                for name, slot in views.items()
+            }
+            collection = payload.get("collection")
+            collection = collection if isinstance(collection, dict) else {}
+            active, remaining = collection.get("expensive_active"), collection.get("initial_round_remaining")
+            self.last_collection_state = {
+                "expensive_active": active if active in ("graph", "overview", "authority") else None,
+                "initial_round_remaining": remaining if type(remaining) is int and 0 <= remaining <= 3 else None,
+            }
             self.samples += 1
             if self.suite_started:
                 self.observed_during_suite = True
@@ -278,6 +295,13 @@ class LiveViewer:
         if self.monitor is not None:
             self.monitor.join(timeout=VIEWER_HTTP_TIMEOUT_SECONDS + 1)
         self._stop()
+        missing = sorted(set(VIEWER_VIEWS) - self.observed_views_during_suite)
+        if missing:
+            diagnostic = {"missing_views": missing,
+                          "last_views": {name: self.last_view_states.get(name) for name in missing},
+                          "collection": self.last_collection_state}
+            self.errors.append("viewer views were never observed during suite: "
+                               + json.dumps(diagnostic, sort_keys=True, separators=(",", ":")))
         report = {
             "schema_version": 1,
             "state": "FAILED",
@@ -325,6 +349,7 @@ class Result(unittest.TextTestResult):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.successes = []
+        self.completed = []
 
     def startTest(self, test):
         self.case_started = time.monotonic()
@@ -333,6 +358,7 @@ class Result(unittest.TextTestResult):
     def stopTest(self, test):
         elapsed = round(time.monotonic() - self.case_started, 6)
         super().stopTest(test)
+        self.completed.append(test.id())
         self.stream.writeln('GRAPH_CASE_TIMING ' + json.dumps({'test': test.id(), 'elapsed_seconds': elapsed}, sort_keys=True))
 
     def addSuccess(self, test):
@@ -359,16 +385,19 @@ def result_fields(result):
 
 
 def validate_module_report(value, args, index, planned, code):
-    fields = {"schema_version", "check", "attempt", "binding", "module_index", "planned", "successes", *MODULE_COUNTERS}
+    fields = {"schema_version", "check", "attempt", "binding", "module_index", "planned", "successes", "completed", *MODULE_COUNTERS}
     if (not isinstance(value, dict) or set(value) != fields or type(value['schema_version']) is not int
             or value['schema_version'] != 1 or value['check'] != args.check or value['attempt'] != args.attempt
             or value['binding'] != args.binding or type(value['module_index']) is not int or value['module_index'] != index
-            or value['planned'] != planned or not isinstance(value['successes'], list)
+            or value['planned'] != planned or not isinstance(value['completed'], list)
+            or value['completed'] != planned or not isinstance(value['successes'], list)
             or any(not isinstance(item, str) for item in value['successes'])
             or value['successes'] != sorted(set(value['successes'])) or not set(value['successes']) <= set(planned)
             or any(type(value[key]) is not int or value[key] < 0 for key in MODULE_COUNTERS)
             or value['tests_run'] != len(planned)
-            or len(value['successes']) + sum(value[key] for key in MODULE_COUNTERS[1:]) != len(planned)):
+            # Each completed parent can report multiple adverse subtests; class
+            # cleanup can also fail after every method succeeded. Keep raw counts.
+            or len(value['successes']) + sum(value[key] for key in MODULE_COUNTERS[1:]) < len(planned)):
         raise ValueError('missing, altered or incomplete fixed module result')
     passed = value['successes'] == planned and all(value[key] == 0 for key in MODULE_COUNTERS[1:])
     if code != (0 if passed else 1):
@@ -379,11 +408,13 @@ def validate_module_report(value, args, index, planned, code):
 class ModuleResults:
     def __init__(self, reports, planned):
         self.successes = sorted(item for report in reports for item in report['successes'])
+        self.completed = sorted(item for report in reports for item in report['completed'])
         self.testsRun = sum(report['tests_run'] for report in reports)
         for attribute, key in (("failures", "failures"), ("errors", "errors"), ("skipped", "skipped"),
                                ("expectedFailures", "expected_failures"), ("unexpectedSuccesses", "unexpected_successes")):
             setattr(self, attribute, [None] * sum(report[key] for report in reports))
-        if sorted(item for report in reports for item in report['planned']) != planned or len(self.successes) != len(set(self.successes)):
+        if (sorted(item for report in reports for item in report['planned']) != planned
+                or self.completed != planned or len(self.successes) != len(set(self.successes))):
             raise ValueError('fixed module union omitted or duplicated registered tests')
 
     def wasSuccessful(self):
@@ -575,6 +606,7 @@ def main(argv=None):
               **result_fields(result)}
     if args.module_index is not None:
         report['module_index'] = args.module_index
+        report['completed'] = sorted(result.completed)
     if viewer_report is not None:
         report["viewer_coexistence"] = viewer_report
     # Exclusive creation: an existing result cannot be silently overwritten.

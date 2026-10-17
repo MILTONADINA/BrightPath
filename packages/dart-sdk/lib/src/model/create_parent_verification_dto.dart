@@ -104,32 +104,26 @@ class _$CreateParentVerificationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'parent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.parentId = valueDes;
           break;
         case r'student_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.studentId = valueDes;
           break;
         case r'verification_method':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateParentVerificationDtoVerificationMethodEnum,
-                    ),
-                  )
-                  as CreateParentVerificationDtoVerificationMethodEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CreateParentVerificationDtoVerificationMethodEnum,
+            ),
+          ) as CreateParentVerificationDtoVerificationMethodEnum;
           result.verificationMethod = valueDes;
           break;
         default:

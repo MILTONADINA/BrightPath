@@ -84,14 +84,12 @@ class _$ImportCourseUnitsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'units':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CourseUnitImportRowDto),
-                    ]),
-                  )
-                  as BuiltList<CourseUnitImportRowDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CourseUnitImportRowDto),
+            ]),
+          ) as BuiltList<CourseUnitImportRowDto>;
           result.units.replace(valueDes);
           break;
         default:

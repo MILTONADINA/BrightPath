@@ -128,48 +128,38 @@ class _$CreateDelegationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'delegate_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.delegateId = valueDes;
           break;
         case r'permission_scope':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DelegationPermissionScopeDto),
-                  )
-                  as DelegationPermissionScopeDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DelegationPermissionScopeDto),
+          ) as DelegationPermissionScopeDto;
           result.permissionScope.replace(valueDes);
           break;
         case r'start_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.startDate = valueDes;
           break;
         case r'end_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.endDate = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reason = valueDes;
           break;
         default:

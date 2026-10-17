@@ -87,14 +87,12 @@ class _$BulkCreateDepartmentsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'departments':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(BulkDepartmentItemDto),
-                    ]),
-                  )
-                  as BuiltList<BulkDepartmentItemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(BulkDepartmentItemDto),
+            ]),
+          ) as BuiltList<BulkDepartmentItemDto>;
           result.departments.replace(valueDes);
           break;
         default:

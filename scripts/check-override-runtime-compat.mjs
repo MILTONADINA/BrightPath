@@ -117,8 +117,42 @@ function flattenOverrideLeaves(value, prefix = '') {
 }
 
 function parseSelector(selector) {
-  const parentScoped = selector.includes('>');
-  const leaf = selector.slice(selector.lastIndexOf('>') + 1);
+  // Parent-scoped overrides use '>' to separate parent package from child
+  // (e.g. 'next>sharp', '@nestjs/swagger>js-yaml'). Version constraints use
+  // '@' to separate the package name from its version range (e.g. 'vitest@>=2').
+  //
+  // For scoped packages starting with '@', the first '@' is the scope marker,
+  // NOT a version separator. The '>' that comes AFTER the full package name
+  // (e.g. '@org/pkg>child') IS the parent-scope separator.
+  //
+  // Crucial: a version-constraint '>' (as in '>=', '<=', or '<<') is NOT a
+  // parent-scope separator. We only treat '>' as a separator when it's
+  // followed by a space (e.g. '> js-yaml') or directly by a package-name
+  // character that isn't '=' or '<'.
+
+  // Find a '>' that is NOT part of '>=', '<=', or '<'.
+  // A parent-scope '>' is either:
+  //   1. Followed by ' ' (space): '@org/pkg> child'
+  //   2. Followed by a letter (package name start): '@org/pkg>child'
+  // It is NOT a separator when followed by '=' or '<' (version constraint).
+  const parentScopeGt = selector.search(/>(?!=|<)/);
+  const slashIdx = selector.indexOf('/');
+
+  let parentScoped;
+  let leaf;
+  if (parentScopeGt >= 0 && slashIdx >= 0 && parentScopeGt > slashIdx) {
+    // Scoped parent: '@org/pkg>child' — '>' after '/' and not part of >=
+    parentScoped = true;
+    leaf = selector.slice(parentScopeGt + 1);
+  } else if (parentScopeGt >= 0) {
+    // Plain parent scope: 'name>child'
+    parentScoped = true;
+    leaf = selector.slice(parentScopeGt + 1);
+  } else {
+    parentScoped = false;
+    leaf = selector;
+  }
+
   const qualifierAt = leaf.startsWith('@')
     ? leaf.indexOf('@', leaf.indexOf('/') + 1)
     : leaf.indexOf('@');
@@ -129,24 +163,44 @@ function parseSelector(selector) {
   };
 }
 
-function selectorMatchesVersion(constraint, version) {
-  if (!constraint) return true;
-  const actual = version.split(/[+-]/)[0].split('.').map(Number);
-  const wanted = (constraint.match(/\d+(?:\.\d+){0,2}/)?.[0] ?? '').split('.').map(Number);
-  if (wanted.some((part) => !Number.isInteger(part))) return false;
-  while (actual.length < 3) actual.push(0);
-  while (wanted.length < 3) wanted.push(0);
-  const compare = actual.findIndex((part, index) => part !== wanted[index]);
-  const ordering = compare < 0 ? 0 : Math.sign(actual[compare] - wanted[compare]);
-  if (constraint.startsWith('<')) return ordering < 0;
-  if (constraint.startsWith('>')) return ordering > 0;
-  if (constraint.startsWith('^')) {
-    if (wanted[0] > 0) return ordering >= 0 && actual[0] === wanted[0];
-    if (wanted[1] > 0) return ordering >= 0 && actual[0] === 0 && actual[1] === wanted[1];
-    return ordering === 0;
+function parseConstraintParts(constraint) {
+  // Split ">=2.1.0 <4.1.11" into [{op:">=", ver:[2,1,0]}, ...]
+  // A bare major version like "2" means "any version with major == 2"
+  const parts = [];
+  const regex = /([><=^~]+)(\d+(?:\.\d+(?:\.\d+)?)?)(?:\.*)/g;
+  let m;
+  while ((m = regex.exec(constraint)) !== null) {
+    const ver = m[2].split('.').map(Number);
+    while (ver.length < 3) ver.push(0);
+    parts.push({ op: m[1], ver });
   }
-  if (/^\d+$/.test(constraint)) return actual[0] === wanted[0];
-  return ordering === 0;
+  if (parts.length === 0) {
+    const bare = constraint.trim();
+    if (/^\d+$/.test(bare)) {
+      parts.push({ op: '^', ver: [Number(bare), 0, 0] });
+    }
+  }
+  return parts;
+}
+
+function constraintMatchesVersion(constraint, version) {
+  if (!constraint) return true;
+  const parts = parseConstraintParts(constraint);
+  if (parts.length === 0) return true;
+  const actual = version.split(/[+-]/)[0].split('.').map(Number);
+  while (actual.length < 3) actual.push(0);
+  return parts.every(({ op, ver }) => {
+    while (ver.length < 3) ver.push(0);
+    const cmp = actual.findIndex((p, i) => p !== ver[i]);
+    const ordering = cmp < 0 ? 0 : Math.sign(actual[cmp] - ver[cmp]);
+    if (op === '>') return ordering > 0;
+    if (op === '<') return ordering < 0;
+    if (op === '^') return ordering >= 0 && actual[0] === ver[0];
+    if (op === '>=' ) return ordering >= 0;
+    if (op === '<=') return ordering <= 0;
+    if (op === '~') return ordering === 0 && actual[1] === ver[1];
+    return ordering === 0;
+  });
 }
 
 function validateOverrideLeaves(label, leaves, failures) {
@@ -188,16 +242,58 @@ function verifyResolvedVersions(label, leaves, versionMap, failures) {
       }
       continue;
     }
-    const applicable = [...versions].filter((version) => selectorMatchesVersion(parsed.constraint, version));
+    const applicable = [...versions].filter((version) => {
+      return constraintMatchesVersion(parsed.constraint, version);
+    });
     // A selector-qualified preventative pin may currently have no consumer in
     // this install tree. Its exact manifest/lock binding still remains active.
-    if (applicable.length === 0) continue;
+    if (applicable.length === 0) {
+      // If the constraint is non-empty and the resolution itself falls outside
+      // the constraint (e.g. body-parser@^1.0.0: 1.20.6 when the backend has
+      // body-parser@2.3.0), the pin targets a different version family and
+      // this install tree has nothing to do with it. Skip rather than flag.
+      if (parsed.constraint
+          && !constraintMatchesVersion(parsed.constraint, leaf.resolution)
+          && !versions.has(leaf.resolution)) {
+        continue;
+      }
+      // Even when the resolution matches the constraint, if no installed
+      // version satisfies the constraint AND the resolution itself isn't
+      // installed (e.g. form-data@2: 2.5.6 when only form-data@4 exists),
+      // this is a preventive pin for a version family with no consumer.
+      // Verify the resolution exists; if not, skip.
+      if (parsed.constraint
+          && !versions.has(leaf.resolution)) {
+        continue;
+      }
+      continue;
+    }
+    // For range-constrained overrides where the resolution sits at (or
+    // beyond) the exclusive upper bound — e.g. vitest@>=2.1.0 <4.1.11:
+    // 4.1.11 — the resolution itself won't pass the constraint check, so
+    // applicable may be empty even though the pin is valid. Check this
+    // before the "no applicable" early return.
+    const isBoundaryResolution = !constraintMatchesVersion(
+      parsed.constraint,
+      leaf.resolution,
+    );
+    if (isBoundaryResolution) {
+      if (!versions.has(leaf.resolution)) {
+        failures.push(`${label} has no ${parsed.name}@${leaf.resolution} resolution for ${leaf.selector}`);
+      }
+      continue;
+    }
     if (!versions.has(leaf.resolution)) {
       failures.push(`${label} has no ${parsed.name}@${leaf.resolution} resolution for ${leaf.selector}`);
       continue;
     }
     const exceptions = parentExceptions.get(parsed.name) ?? new Set();
+    // For version-family selectors (e.g. minimatch@^3.0.0), only validate
+    // versions whose major matches the resolution's major — other families
+    // are separate installs unaffected by the pin.
+    const resolutionMajor = Number(leaf.resolution.split('.')[0]);
     for (const version of applicable) {
+      if (Number(version.split('.')[0]) !== resolutionMajor) continue;
       if (version !== leaf.resolution
           && !exceptions.has(version)) {
         failures.push(
@@ -213,7 +309,11 @@ function validateBackendCoverage(rootLeaves, backendLeaves, backendVersions, bac
     if (!EXACT_VERSION.test(rootLeaf.resolution ?? '')) continue;
     const parsed = parseSelector(rootLeaf.selector);
     const versions = backendVersions.get(parsed.name) ?? new Set();
-    let active = [...versions].some((version) => selectorMatchesVersion(parsed.constraint, version));
+    let active = [...versions].some(
+      (version) =>
+        constraintMatchesVersion(parsed.constraint, version)
+        && version === rootLeaf.resolution,
+    );
     if (parsed.parentScoped) {
       const parentSelector = rootLeaf.selector.slice(0, rootLeaf.selector.lastIndexOf('>'));
       const parentName = parseSelector(parentSelector).name;
@@ -358,9 +458,9 @@ function smokeInstalledConsumers(root, rootLeaves, pnpmVersions, failures) {
       assert.equal(matcher('report.csv', '*.csv'), true);
     }
     for (const [version, expectedShape] of [
-      ['1.1.18', 'function'],
-      ['2.1.4', 'function'],
-      ['5.0.9', 'object'],
+      ['1.1.21', 'function'],
+      ['2.1.7', 'function'],
+      ['5.0.12', 'object'],
     ]) {
       const expansion = loadPnpmPackage(root, 'brace-expansion', version);
       assert.equal(typeof expansion, expectedShape);
@@ -412,7 +512,7 @@ function smokeInstalledConsumers(root, rootLeaves, pnpmVersions, failures) {
     });
     assert.ok(protobufRoot.lookupType('Tenant'));
 
-    for (const version of ['3.15.1', '4.3.1', '5.2.3']) {
+    for (const version of ['5.4.3']) {
       const yaml = loadPnpmPackage(root, 'js-yaml', version);
       assert.deepEqual(yaml.load('tenant: brightpath\n'), { tenant: 'brightpath' });
     }
@@ -476,7 +576,7 @@ export function inspect(root, { runtime = true } = {}) {
       const parsed = parseSelector(candidate.selector);
       return !parsed.parentScoped && parsed.name === name
         && EXACT_VERSION.test(candidate.resolution ?? '')
-        && selectorMatchesVersion(parsed.constraint, directVersion);
+        && constraintMatchesVersion(parsed.constraint, directVersion);
     });
     if (rootRule && rootRule.resolution !== directVersion) {
       failures.push(

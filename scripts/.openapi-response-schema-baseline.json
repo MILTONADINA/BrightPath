@@ -195,7 +195,6 @@
     "GET /api/v1/assessments 200 AssessmentsReadController_findAll",
     "GET /api/v1/assessments/{id} 200 AssessmentsReadController_findOne",
     "GET /api/v1/assessments/{id}/grades 200 AssessmentsReadController_findGrades",
-    "GET /api/v1/assessments/{id}/statistics 200 AssessmentsReadController_getStatistics",
     "GET /api/v1/assets 200 AssetsController_findAll",
     "GET /api/v1/assets/categories 200 AssetCategoriesController_getCategories",
     "GET /api/v1/assets/inventory 200 AssetInventoryController_list",

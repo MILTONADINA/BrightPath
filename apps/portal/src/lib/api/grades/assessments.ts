@@ -4,7 +4,7 @@
 
 import { backendApi } from '../backendApi';
 import { fetchAllNumberedRows, fetchAllRows } from '../pagination';
-import type { Assessment, AssessmentStatus, GradeStatistics } from './core';
+import type { Assessment, AssessmentStatus, AssessmentGradeStatistics } from './core';
 
 type CreateAssessmentInput = Omit<
   Assessment,
@@ -68,8 +68,8 @@ export async function deleteAssessment(id: string): Promise<void> {
 
 export async function getAssessmentStatistics(
   assessmentId: string
-): Promise<GradeStatistics> {
-  const { data } = await backendApi.get<GradeStatistics>(
+): Promise<AssessmentGradeStatistics> {
+  const { data } = await backendApi.get<AssessmentGradeStatistics>(
     `/assessments/${assessmentId}/statistics`
   );
   return data;

@@ -96,23 +96,19 @@ class _$BulkImportErrorsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(BulkImportJobErrorResponseDto),
-                    ]),
-                  )
-                  as BuiltList<BulkImportJobErrorResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(BulkImportJobErrorResponseDto),
+            ]),
+          ) as BuiltList<BulkImportJobErrorResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BulkImportErrorsMetaDto),
-                  )
-                  as BulkImportErrorsMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BulkImportErrorsMetaDto),
+          ) as BulkImportErrorsMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

@@ -125,52 +125,40 @@ class _$StudentStatementSummaryResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'totalInvoiced':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.totalInvoiced = valueDes;
           break;
         case r'totalPaid':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.totalPaid = valueDes;
           break;
         case r'totalOutstanding':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.totalOutstanding = valueDes;
           break;
         case r'currencies':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.currencies.replace(valueDes);
           break;
         case r'byCurrency':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(StatementCurrencyTotalResponseDto),
-                    ]),
-                  )
-                  as BuiltList<StatementCurrencyTotalResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(StatementCurrencyTotalResponseDto),
+            ]),
+          ) as BuiltList<StatementCurrencyTotalResponseDto>;
           result.byCurrency.replace(valueDes);
           break;
         default:

@@ -96,23 +96,19 @@ class _$FinanceQuarantinePageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(FinanceQuarantineRowDto),
-                    ]),
-                  )
-                  as BuiltList<FinanceQuarantineRowDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(FinanceQuarantineRowDto),
+            ]),
+          ) as BuiltList<FinanceQuarantineRowDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(FinanceQuarantinePageMetaDto),
-                  )
-                  as FinanceQuarantinePageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FinanceQuarantinePageMetaDto),
+          ) as FinanceQuarantinePageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

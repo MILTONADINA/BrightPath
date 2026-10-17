@@ -86,6 +86,12 @@ def create(directory, owner, identifier, seq, reviewer, proposal, *, repair=None
             value = graph.build()
             binding = runtime.binding(value)
             policy.candidate(proposal, value, binding, record, current)
+            from scripts.masterpiece import graph_admission
+            if 'ordered_setup' in proposal:
+                if not graph_admission._native_ordered(directory, proposal):
+                    raise graph.GraphError('fresh ordered scope requires its real finite-stage producer')
+            elif proposal['task'] != CAPTURE_TASK and repair is None:
+                graph_admission.proposal_task_start(directory, proposal, current=True, fresh=True)
             if proposal["task"] == CAPTURE_TASK:
                 from scripts.masterpiece import graph_blueprint_capture as blueprint_capture
                 blueprint_capture.scope_provenance(directory, proposal)
@@ -113,7 +119,7 @@ def create(directory, owner, identifier, seq, reviewer, proposal, *, repair=None
             if proposal['kind'] == 'PRODUCT_RECOVERY_PROPOSAL_V1':
                 request.update(kind='PRODUCT_INVERSE_V1', exclusions=policy.PRODUCT_EXCLUSIONS)
         elif repair is None:
-            eligible(directory, proposal, review_round=request.get("product_authority", {}).get("reference", review_round))
+            eligible(directory, proposal, review_round=policy.canonical_review_reference(request, review_round))
         else:
             request["repair"] = repairs.validate(directory, proposal, record, value, current, repair)
         raw = json.dumps(request, sort_keys=True, separators=(",", ":"))
@@ -163,6 +169,9 @@ def inspect(directory, row):
     observation_binding = source_binding(request) if "recovery" in request else None
     current = workspace.snapshot(graph.ROOT)
     conformance = workspace.compare(proposal["baseline"], proposal["capsule"], current)
+    if 'task_start' in proposal:
+        from scripts.masterpiece import graph_admission
+        graph_admission.proposal_task_start(directory, proposal, current=conformance['state'] == 'NOT_APPLIED')
     if policy.product_request(request):
         from scripts.masterpiece import graph_admission
         graph_admission.replay_product(directory, request, current=conformance["state"] == "NOT_APPLIED")
@@ -176,7 +185,7 @@ def inspect(directory, row):
         elif "repair" in request:
             repairs.replay(directory, request, proposal, record, graph.build(), current, row["id"])
         else:
-            eligible(directory, proposal, review_round=request.get("product_authority", {}).get("reference"))
+            eligible(directory, proposal, review_round=policy.canonical_review_reference(request))
     if row["response"] is None:
         state = "SCOPE_REVIEW_PENDING"
     elif not policy.review(graph.strict_json(row["response"]), request, row["request_sha"]):

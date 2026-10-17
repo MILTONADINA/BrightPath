@@ -53,6 +53,8 @@ import 'package:brightpath_api/src/model/approve_refund_dto.dart';
 import 'package:brightpath_api/src/model/assess_library_fine_dto.dart';
 import 'package:brightpath_api/src/model/assessment_roster_response_dto.dart';
 import 'package:brightpath_api/src/model/assessment_roster_student_dto.dart';
+import 'package:brightpath_api/src/model/assessment_statistics_response_dto.dart';
+import 'package:brightpath_api/src/model/assessments_read_controller_get_statistics200_response.dart';
 import 'package:brightpath_api/src/model/asset_transfer_item_dto.dart';
 import 'package:brightpath_api/src/model/assign_asset_dto.dart';
 import 'package:brightpath_api/src/model/assign_competency_instructor_dto.dart';
@@ -1047,6 +1049,8 @@ part 'serializers.g.dart';
   AssessLibraryFineDto,
   AssessmentRosterResponseDto,
   AssessmentRosterStudentDto,
+  AssessmentStatisticsResponseDto,
+  AssessmentsReadControllerGetStatistics200Response,
   AssetTransferItemDto,
   AssignAssetDto,
   AssignCompetencyInstructorDto,

@@ -78,12 +78,10 @@ class _$EnableMfaDtoSerializer implements PrimitiveSerializer<EnableMfaDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'method':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(EnableMfaDtoMethodEnum),
-                  )
-                  as EnableMfaDtoMethodEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EnableMfaDtoMethodEnum),
+          ) as EnableMfaDtoMethodEnum;
           result.method = valueDes;
           break;
         default:

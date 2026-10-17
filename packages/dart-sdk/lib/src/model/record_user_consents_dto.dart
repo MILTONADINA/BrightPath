@@ -85,14 +85,12 @@ class _$RecordUserConsentsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'consents':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(RecordUserConsentDto),
-                    ]),
-                  )
-                  as BuiltList<RecordUserConsentDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(RecordUserConsentDto),
+            ]),
+          ) as BuiltList<RecordUserConsentDto>;
           result.consents.replace(valueDes);
           break;
         default:

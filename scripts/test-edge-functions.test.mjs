@@ -45,7 +45,7 @@ test('runner freezes dependencies and exposes only declared runtime capabilities
         BRIGHTPATH_SECRET_SENTINEL: 'must-not-reach-test',
       },
     });
-    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.status, 0, result.stderr ?? '');
     const args = (await readFile(harness.argsPath, 'utf8')).trim().split('\n');
     assert.equal(args[0], 'test');
     assert(args.includes('--frozen'));
@@ -145,7 +145,7 @@ test('exact JUnit mode literalizes names without expanding permissions or leakin
   const harness = await fakeDenoHarness();
   try {
     const name = 'scope / [a-z]+ (x|y)? {2} .* ^ $ \\ --allow-all';
-    const result = spawnSync(runner, ['--junit-exact', name, fixture], {
+    const result = spawnSync('bash', [runner, '--junit-exact', name, fixture], {
       cwd: repoRoot,
       encoding: 'utf8',
       env: {
@@ -154,7 +154,7 @@ test('exact JUnit mode literalizes names without expanding permissions or leakin
         BRIGHTPATH_SECRET_SENTINEL: 'must-not-leak',
       },
     });
-    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.status, 0, result.stderr ?? '');
     const args = (await readFile(harness.argsPath, 'utf8')).trim().split('\n');
     const filter = args[args.indexOf('--filter') + 1];
     assert(filter.startsWith('/^') && filter.endsWith('$/'));

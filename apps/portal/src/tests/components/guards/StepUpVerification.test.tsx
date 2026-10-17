@@ -106,7 +106,7 @@ describe('StepUpVerification', () => {
 
   it('calls onCancel when Cancel button clicked in send step', async () => {
     vi.resetModules();
-    vi.mock('@/lib/auth/otpService', () => ({
+    vi.doMock('@/lib/auth/otpService', () => ({
       otpService: {
         isPhoneVerified: vi.fn().mockResolvedValue(false),
         sendOTP: vi.fn(),

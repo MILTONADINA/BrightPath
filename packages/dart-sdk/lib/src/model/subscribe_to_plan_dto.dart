@@ -90,21 +90,17 @@ class _$SubscribeToPlanDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'planId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.planId = valueDes;
           break;
         case r'startTrial':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.startTrial = valueDes;
           break;
         default:

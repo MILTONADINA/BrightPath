@@ -500,12 +500,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    MarkableAttendanceClassesResponseDto,
-                  ),
-                )
-                as MarkableAttendanceClassesResponseDto;
+              rawResponse,
+              specifiedType: const FullType(
+                MarkableAttendanceClassesResponseDto,
+              ),
+            ) as MarkableAttendanceClassesResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

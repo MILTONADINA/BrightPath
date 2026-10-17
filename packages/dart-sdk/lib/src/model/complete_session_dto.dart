@@ -92,21 +92,17 @@ class _$CompleteSessionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'summary':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.summary = valueDes;
           break;
         case r'recommendations':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.recommendations = valueDes;
           break;
         default:

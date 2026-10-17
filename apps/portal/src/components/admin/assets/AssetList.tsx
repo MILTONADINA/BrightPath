@@ -11,13 +11,12 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from '@/components/ui/button';
-import { Tables } from '@/types/database.types';
+import type { Asset } from '@/hooks/useAssets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatStoredFeeMoney } from '@/lib/fee-currency';
 import { Box, useTheme } from "@mui/material";
 import type { Theme } from "@mui/material/styles";
 
-type Asset = Tables<'assets'>;
 
 interface AssetListProps {
     assets?: Asset[];

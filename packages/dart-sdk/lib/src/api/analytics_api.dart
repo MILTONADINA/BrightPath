@@ -560,12 +560,11 @@ class AnalyticsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AnalyticsControllerGetDashboardStats200Response,
-                  ),
-                )
-                as AnalyticsControllerGetDashboardStats200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsControllerGetDashboardStats200Response,
+              ),
+            ) as AnalyticsControllerGetDashboardStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -649,12 +648,11 @@ class AnalyticsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AnalyticsControllerGetFinancialTrends200Response,
-                  ),
-                )
-                as AnalyticsControllerGetFinancialTrends200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsControllerGetFinancialTrends200Response,
+              ),
+            ) as AnalyticsControllerGetFinancialTrends200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -727,12 +725,11 @@ class AnalyticsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AnalyticsControllerGetInsights200Response,
-                  ),
-                )
-                as AnalyticsControllerGetInsights200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsControllerGetInsights200Response,
+              ),
+            ) as AnalyticsControllerGetInsights200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -805,12 +802,11 @@ class AnalyticsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AnalyticsControllerRefreshInsights201Response,
-                  ),
-                )
-                as AnalyticsControllerRefreshInsights201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsControllerRefreshInsights201Response,
+              ),
+            ) as AnalyticsControllerRefreshInsights201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1066,12 +1062,11 @@ class AnalyticsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response,
-                  ),
-                )
-                as AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response,
+              ),
+            ) as AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

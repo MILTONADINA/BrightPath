@@ -65,12 +65,28 @@ def is_capture_task(node):
             and not any(payload.get(k) for k in ("candidate_ids", "requirement_ids", "acceptance_ids")))
 
 
+EXACT_EXTENSIONLESS_INPUTS = frozenset({
+    '.npmrc', 'apps/portal/.typecheck-baseline',
+    'apps/portal/.typecheck-diagnostics-baseline',
+})
+
+
 def exact_path(value, root, error):
+    """Strict write/declaration path; read-only material leaves add no writes."""
+    return _exact_path(value, root, error, read_only=False)
+
+
+def exact_input_path(value, root, error):
+    """Only the three declared material leaves additionally qualify for reads."""
+    return _exact_path(value, root, error, read_only=True)
+
+
+def _exact_path(value, root, error, *, read_only):
     if (not isinstance(value, str) or not value or "\\" in value
             or any(char in value for char in "*?[]\x00\n\r")):
         raise error("task path must be an exact repository-relative file")
     path = PurePosixPath(value)
-    if path.is_absolute() or (not path.suffix and value not in {"packages/dart-sdk/mobile/.openapi-generator/FILES", "packages/dart-sdk/mobile/.openapi-generator/VERSION"}) or any(part in {".", "..", ".git"} for part in path.parts) or str(path) != value:
+    if path.is_absolute() or (not path.suffix and value not in {"packages/dart-sdk/mobile/.openapi-generator/FILES", "packages/dart-sdk/mobile/.openapi-generator/VERSION"} and not (read_only and value in EXACT_EXTENSIONLESS_INPUTS)) or any(part in {".", "..", ".git"} for part in path.parts) or str(path) != value:
         raise error("unsafe or broad task path")
     target = root / value
     if any(root.joinpath(*path.parts[:n]).is_symlink() for n in range(1, len(path.parts) + 1)):

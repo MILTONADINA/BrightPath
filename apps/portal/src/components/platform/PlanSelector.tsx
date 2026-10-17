@@ -11,16 +11,13 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { Database } from "@/integrations/supabase/types";
-
-type SubscriptionPlan =
-  Database["public"]["Tables"]["subscription_plans"]["Row"];
+import type { SubscriptionPlanData } from "@/lib/api/financial/subscription-management";
 
 interface PlanSelectorProps {
-  plans: SubscriptionPlan[] | undefined;
+  plans: SubscriptionPlanData[] | undefined;
   isLoading: boolean;
   onCreatePlan: () => void;
-  onEditPlan: (plan: SubscriptionPlan) => void;
+  onEditPlan: (plan: SubscriptionPlanData) => void;
   onDeletePlan: (planId: string) => void;
 }
 
@@ -63,7 +60,7 @@ export function PlanSelector({
           {isLoading ? (
             <p>Loading plans...</p>
           ) : plans && plans.length > 0 ? (
-            plans.map((plan: SubscriptionPlan) => (
+            plans.map((plan: SubscriptionPlanData) => (
               <Card key={plan.id} sx={{ overflow: "hidden" }}>
                 <CardHeader sx={{ bgcolor: "action.hover" }}>
                   <Box
@@ -78,7 +75,7 @@ export function PlanSelector({
                         {plan.name}
                       </CardTitle>
                       <Badge
-                        variant={plan.is_active ? "default" : "secondary"}
+                        variant="default"
                       >
                         {plan.tier}
                       </Badge>
@@ -129,26 +126,20 @@ export function PlanSelector({
                         Price:
                       </Box>
                       <Box component="span" sx={{ fontWeight: 600 }}>
-                        {plan.monthly_price}/month (currency unavailable)
+                        {plan.price_monthly}/month ({plan.currency})
                       </Box>
-                    </Box>
-                    <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                      <Box component="span" sx={{ color: "text.secondary" }}>
-                        Classes:
-                      </Box>
-                      <span>{plan.max_classes || 0}</span>
                     </Box>
                     <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                       <Box component="span" sx={{ color: "text.secondary" }}>
                         Students:
                       </Box>
-                      <span>{plan.max_students || 0}</span>
+                      <span>{plan.max_students ?? "—"}</span>
                     </Box>
                     <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                       <Box component="span" sx={{ color: "text.secondary" }}>
-                        Teachers:
+                        Staff:
                       </Box>
-                      <span>{plan.max_teachers || 0}</span>
+                      <span>{plan.max_staff ?? "—"}</span>
                     </Box>
                   </Box>
                 </CardContent>

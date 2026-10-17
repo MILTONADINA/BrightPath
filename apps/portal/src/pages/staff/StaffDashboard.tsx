@@ -96,7 +96,7 @@ export default function StaffDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Teachers</CardTitle>
             <PeopleIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats?.teachers || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats?.teaching || 0}</Box></CardContent>
         </Card>
       </Box>
 

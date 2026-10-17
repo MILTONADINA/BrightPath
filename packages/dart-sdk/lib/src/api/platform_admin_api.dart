@@ -931,12 +931,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformControllerGetPaymentIssues200Response,
-                  ),
-                )
-                as PlatformControllerGetPaymentIssues200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformControllerGetPaymentIssues200Response,
+              ),
+            ) as PlatformControllerGetPaymentIssues200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1009,12 +1008,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformControllerGetPlatformMetrics200Response,
-                  ),
-                )
-                as PlatformControllerGetPlatformMetrics200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformControllerGetPlatformMetrics200Response,
+              ),
+            ) as PlatformControllerGetPlatformMetrics200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1105,12 +1103,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformControllerGetPlatformRevenue200Response,
-                  ),
-                )
-                as PlatformControllerGetPlatformRevenue200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformControllerGetPlatformRevenue200Response,
+              ),
+            ) as PlatformControllerGetPlatformRevenue200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1183,12 +1180,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformControllerGetPlatformStats200Response,
-                  ),
-                )
-                as PlatformControllerGetPlatformStats200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformControllerGetPlatformStats200Response,
+              ),
+            ) as PlatformControllerGetPlatformStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1835,12 +1831,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformInsightsControllerGetDashboardMetrics200Response,
-                  ),
-                )
-                as PlatformInsightsControllerGetDashboardMetrics200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformInsightsControllerGetDashboardMetrics200Response,
+              ),
+            ) as PlatformInsightsControllerGetDashboardMetrics200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1913,12 +1908,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformInsightsControllerGetMrr200Response,
-                  ),
-                )
-                as PlatformInsightsControllerGetMrr200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformInsightsControllerGetMrr200Response,
+              ),
+            ) as PlatformInsightsControllerGetMrr200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2554,12 +2548,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformRevenueControllerGetMonthlyRevenue200Response,
-                  ),
-                )
-                as PlatformRevenueControllerGetMonthlyRevenue200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformRevenueControllerGetMonthlyRevenue200Response,
+              ),
+            ) as PlatformRevenueControllerGetMonthlyRevenue200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2632,12 +2625,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformRevenueControllerGetOutstanding200Response,
-                  ),
-                )
-                as PlatformRevenueControllerGetOutstanding200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformRevenueControllerGetOutstanding200Response,
+              ),
+            ) as PlatformRevenueControllerGetOutstanding200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2710,12 +2702,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformRevenueControllerGetPaymentIssues200Response,
-                  ),
-                )
-                as PlatformRevenueControllerGetPaymentIssues200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformRevenueControllerGetPaymentIssues200Response,
+              ),
+            ) as PlatformRevenueControllerGetPaymentIssues200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2788,12 +2779,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformRevenueControllerGetRevenueByCountry200Response,
-                  ),
-                )
-                as PlatformRevenueControllerGetRevenueByCountry200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformRevenueControllerGetRevenueByCountry200Response,
+              ),
+            ) as PlatformRevenueControllerGetRevenueByCountry200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2866,12 +2856,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformRevenueControllerGetRevenueByPlan200Response,
-                  ),
-                )
-                as PlatformRevenueControllerGetRevenueByPlan200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformRevenueControllerGetRevenueByPlan200Response,
+              ),
+            ) as PlatformRevenueControllerGetRevenueByPlan200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2944,12 +2933,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformRevenueControllerGetTopTenants200Response,
-                  ),
-                )
-                as PlatformRevenueControllerGetTopTenants200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformRevenueControllerGetTopTenants200Response,
+              ),
+            ) as PlatformRevenueControllerGetTopTenants200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3259,12 +3247,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformSubscriptionPlanMutationResponseDto,
-                  ),
-                )
-                as PlatformSubscriptionPlanMutationResponseDto;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformSubscriptionPlanMutationResponseDto,
+              ),
+            ) as PlatformSubscriptionPlanMutationResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3678,12 +3665,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformTenantsControllerGetAllPlans200Response,
-                  ),
-                )
-                as PlatformTenantsControllerGetAllPlans200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformTenantsControllerGetAllPlans200Response,
+              ),
+            ) as PlatformTenantsControllerGetAllPlans200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3756,12 +3742,11 @@ class PlatformAdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PlatformTenantsControllerGetSubscriptionPlans200Response,
-                  ),
-                )
-                as PlatformTenantsControllerGetSubscriptionPlans200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformTenantsControllerGetSubscriptionPlans200Response,
+              ),
+            ) as PlatformTenantsControllerGetSubscriptionPlans200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

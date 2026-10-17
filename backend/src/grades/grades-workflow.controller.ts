@@ -23,6 +23,7 @@ import { PublishAssessmentsDto } from './dto/publish-assessments.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from './grades-require-tenant.helper';
 import { authorizedAssessmentRoles } from './grades-assessment-route-caller.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
@@ -58,7 +59,7 @@ export class GradesWorkflowController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     await this.ownership.assertCanMutate(
       id,
       tenantId,
@@ -81,7 +82,7 @@ export class GradesWorkflowController {
     @Body() dto: PublishBulkGradesDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     await this.ownership.assertCanMutateMany(
       dto.ids,
       tenantId,
@@ -104,7 +105,7 @@ export class GradesWorkflowController {
     @Body() dto: PublishAssessmentsDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.publishByAssessments(
       dto.assessmentIds,
       tenantId,
@@ -129,7 +130,7 @@ export class GradesWorkflowController {
       req.organizationScope,
       'Tenant-wide authority is required to configure grading systems',
     );
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.setupGradingSystems(dto, tenantId, req.user.sub);
   }
 }

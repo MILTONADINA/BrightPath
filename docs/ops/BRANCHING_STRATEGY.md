@@ -74,8 +74,11 @@ Its `source_type` is `Repository`, its source is
 `MILTONADINA/BrightPath`, and `current_user_can_bypass` is `never`. Its ref
 condition includes exactly
 `refs/heads/main` and `refs/heads/dev`, has no exclusions or bypass actors, and
-requires the repository's declared PR checks with each context source-bound to
-GitHub Actions App ID `15368`. Required checks may be listed only when their
+requires the repository's declared PR checks. Ordinary workflow contexts are
+source-bound to GitHub Actions App ID `15368`; the required custom
+`PR specification contract` status is bound to the dedicated attestation App
+ID configured as `PR_SPEC_APP_ID`, which must differ from `15368`.
+Required checks may be listed only when their
 workflow job is reachable for pull requests to both protected branches; a
 path-filtered job is not a universal required check. Additional active branch
 rulesets and all active push rulesets are rejected, including inherited ones;
@@ -173,8 +176,29 @@ workflows retain an unfiltered `pull_request` event (no `types`, path, or
 branch-exclusion narrowing).
 
 An ordinary PR is rejected if its head changes an Actions workflow or a
-governance executable under `scripts/`/`.claude/semgrep/`. This prevents the
+governance executable under `scripts/`/`.claude/semgrep/`. The sole script
+namespace exception is a canonical path under `scripts/masterpiece/` in an
+ordinary v3 PR. Its implementation bytes may enter the authenticated RED-to-GREEN
+mutation; graph tests, including `test_*.py`, remain immutable between those
+trees and may enter only in the pre-RED proof-test setup. The exception does not
+admit `scripts/ci-local-gates.sh`, default-owned PR/governance checkers, another
+`scripts/` path, or a workflow. A namespace match is not graph task or scope
+approval; the graph-owned publisher must separately replay its exact task,
+scope, joined checks, and completion before publication. This prevents the
 subject from replacing broader enforcement and presenting its own success.
+For a graph PR, the Local gates job checks out the exact PR head and fetches
+the exact PR base. The gate discovers exactly one changed
+`scripts/masterpiece/test_*.py` from that diff; its single
+`# BRIGHTPATH-GRAPH-PROOF-TEST: <module.Class.test_method>` marker selects one
+unittest case. The immutable test must fail at RED and pass at GREEN. The gate
+emits one selected path/case/blob/base/head/result receipt per run, which v3
+binds to the manifest proof and authenticated RED/GREEN job logs. To mirror
+this locally, set `GRAPH_PROOF_BASE_SHA` and `GRAPH_PROOF_HEAD_SHA` to those
+exact commits before running `bash scripts/ci-local-gates.sh`; without them,
+the graph proof is explicitly unobserved locally. The runner ignores ordinary
+test output when determining the unittest result; arbitrary Python test code
+is not sandboxed, so immutable pre-RED source and independent graph-owner
+review remain the trust boundary.
 Root changes use only `scripts/branch-governance-maintenance.mjs` and the exact
 policy in `.github/branch-governance-root.json`. Version 2 deliberately uses
 two GitHub-signed commits on one short-lived
@@ -284,7 +308,8 @@ exact command digest. Git's recursive RED/GREEN trees derive and bind the count
 and SHA-256 of every unchanged tracked blob, so a future gate input cannot fall
 outside a hand-maintained path list. Known workflow, script, config, baseline,
 lock, test, masterpiece-workflow, and AI-adapter inputs are additionally
-classified as immutable and may not be part of the RED-to-GREEN mutation. Every
+classified as immutable, except the exact `scripts/masterpiece/` graph
+implementation mutation described above. Every
 implementation file is bound by path, status, before/after Git blob SHA,
 before/after byte SHA-256, and an aggregate mutation digest.
 

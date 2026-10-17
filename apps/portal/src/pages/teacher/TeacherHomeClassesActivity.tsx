@@ -23,14 +23,13 @@ interface ClassItem {
   gradeLevel?: string;
   subject?: string;
   studentCount: number;
-  [key: string]: unknown;
 }
 
 interface ActivityItem {
   id: string;
   action: string;
   created_at: string;
-  metadata?: { description?: string };
+  metadata?: { description?: string } | null;
 }
 
 interface PerformanceItem {

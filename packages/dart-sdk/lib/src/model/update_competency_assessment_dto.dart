@@ -131,43 +131,35 @@ class _$UpdateCompetencyAssessmentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'theory_result':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UpdateCompetencyAssessmentDtoTheoryResultEnum,
-                    ),
-                  )
-                  as UpdateCompetencyAssessmentDtoTheoryResultEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UpdateCompetencyAssessmentDtoTheoryResultEnum,
+            ),
+          ) as UpdateCompetencyAssessmentDtoTheoryResultEnum;
           result.theoryResult = valueDes;
           break;
         case r'practical_result':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UpdateCompetencyAssessmentDtoPracticalResultEnum,
-                    ),
-                  )
-                  as UpdateCompetencyAssessmentDtoPracticalResultEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UpdateCompetencyAssessmentDtoPracticalResultEnum,
+            ),
+          ) as UpdateCompetencyAssessmentDtoPracticalResultEnum;
           result.practicalResult = valueDes;
           break;
         case r'assessment_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.assessmentDate = valueDes;
           break;
         case r'feedback':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.feedback = valueDes;
           break;
         default:

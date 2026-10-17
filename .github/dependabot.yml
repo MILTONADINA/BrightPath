@@ -1,6 +1,4 @@
 version: 2
-# Owner decision 2026-09-29: every ecosystem updates monthly with at most two
-# open Dependabot PRs, always targeting dev.
 updates:
   # Enable version updates for npm
   - package-ecosystem: "npm"
@@ -8,8 +6,9 @@ updates:
     target-branch: "dev"
     schedule:
       interval: "monthly"
+      day: "monday"
       time: "09:00"
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 1
     reviewers:
       - "MILTONADINA"
     assignees:
@@ -52,7 +51,8 @@ updates:
     target-branch: "dev"
     schedule:
       interval: "monthly"
-    open-pull-requests-limit: 2
+      day: "monday"
+    open-pull-requests-limit: 0
     reviewers:
       - "MILTONADINA"
     labels:
@@ -67,8 +67,9 @@ updates:
     target-branch: "dev"
     schedule:
       interval: "monthly"
+      day: "monday"
       time: "09:00"
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 1
     reviewers:
       - "MILTONADINA"
     assignees:
@@ -91,8 +92,9 @@ updates:
     target-branch: "dev"
     schedule:
       interval: "monthly"
+      day: "monday"
       time: "09:00"
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 0
     reviewers:
       - "MILTONADINA"
     assignees:

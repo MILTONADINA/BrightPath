@@ -609,8 +609,15 @@ class ReferenceTests(unittest.TestCase):
              patch.object(scopes.workspace, 'compare', return_value={'state': 'NOT_APPLIED'}), \
              patch.object(scopes.policy, 'candidate'), \
              patch.object(scopes, 'witness', return_value='synthetic-witness'):
-            request = scopes.create('/private/synthetic-store', active['owner'], active['id'], 0,
-                                    'synthetic-separate-reviewer', proposal)
+            # Native consultation is outside this synthetic authority fixture.
+            # Isolate only that prerequisite during creation; semantic authority,
+            # scope replay and revocation below still use their real logic.
+            with patch('scripts.masterpiece.graph_admission.proposal_task_start',
+                       autospec=True, return_value=None) as native_start:
+                request = scopes.create('/private/synthetic-store', active['owner'], active['id'], 0,
+                                        'synthetic-separate-reviewer', proposal)
+            native_start.assert_called_once_with(Path('/private/synthetic-store'), proposal,
+                                                 current=True, fresh=True)
             self.assertEqual(request['state'], 'SCOPE_REVIEW_PENDING')
             self.assertFalse(request['implementation_authority'])
             row = scopes.opened(self.db)
@@ -1200,6 +1207,25 @@ class CentralVerificationTests(unittest.TestCase):
             with self.assertRaisesRegex(self.c.ContractError, 'central verification failed'):
                 self.execute()
         self.assertFalse((self.directory / 'receipt.json').exists())
+
+
+class LifecycleOptimizationGuardTests(unittest.TestCase):
+    def test_empty_retained_inventory_refuses_under_optimized_python(self):
+        script = r'''
+import tempfile
+from scripts.masterpiece import graph_lifecycle as life
+with tempfile.TemporaryDirectory() as directory:
+    life.retained_inventory(directory)
+'''
+        result = subprocess.run(
+            [sys.executable, '-O', '-c', script],
+            cwd=Path(__file__).resolve().parents[2],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('GraphError: lifecycle evidence tree must contain at least one file', result.stderr)
 
 
 if __name__ == "__main__":

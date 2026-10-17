@@ -5,6 +5,7 @@
 from pathlib import Path
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -103,6 +104,23 @@ def main() -> int:
     require(
         "python3 scripts/check-semgrep-errors.py" in semgrep_workflow,
         "registry Semgrep ratchet must reject new partial-scan errors",
+        failures,
+    )
+    scan = run_block(semgrep_workflow, "Run registry Semgrep scan")
+    command = next(line for line in scan.splitlines() if line.strip().startswith("semgrep scan "))
+    arguments = shlex.split(command)
+    exclusions = [arguments[index + 1] for index, value in enumerate(arguments) if value == "--exclude"]
+    require(
+        sorted(exclusions) == [
+            "apps/portal/src/integrations/supabase/types.ts",
+            "apps/portal/src/types/database.types.ts",
+        ],
+        "registry Semgrep must exclude exactly the custom scan's two generated type maps",
+        failures,
+    )
+    require(
+        json.loads((ROOT / "scripts/semgrep-errors-baseline.json").read_text())["total"] == 0,
+        "generated parser debt must not replenish the zero Semgrep error baseline",
         failures,
     )
     require(

@@ -10,7 +10,7 @@ import { letterFromScale } from "@/lib/grades/letter-from-scale";
 interface GradeWithDetails {
   id: string;
   marks_obtained: number;
-  grade: string;
+  letter_grade?: string | null;
   remarks: string | null;
   assessments: {
     id: string;

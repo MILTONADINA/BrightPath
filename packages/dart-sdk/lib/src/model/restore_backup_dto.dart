@@ -110,39 +110,31 @@ class _$RestoreBackupDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'exportedAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.exportedAt = valueDes;
           break;
         case r'tenantId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.tenantId = valueDes;
           break;
         case r'tables':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(JsonObject),
-                  )
-                  as JsonObject;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(JsonObject),
+          ) as JsonObject;
           result.tables = valueDes;
           break;
         case r'metadata':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BackupMetadataDto),
-                  )
-                  as BackupMetadataDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BackupMetadataDto),
+          ) as BackupMetadataDto;
           result.metadata.replace(valueDes);
           break;
         default:

@@ -16,7 +16,7 @@ export interface ActivityWithDetails {
     description?: string;
     [key: string]: unknown;
   } | null;
-  created_at: string | null;
+  created_at: ActivityFeedItem['created_at'];
   profiles: {
     full_name: string | null;
     avatar_url: string | null;

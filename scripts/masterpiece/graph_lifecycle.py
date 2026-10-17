@@ -1252,7 +1252,7 @@ def retained_inventory(path):
     if not os.path.lexists(path):
         return {'absent': True, 'files': {}}
     canonical.require_real_directory(path, 'lifecycle retained evidence')
-    result = {}; total = 0
+    result = {}; total = 0; count = 0
     for parent, dirs, names in os.walk(path, followlinks=False):
         for name in dirs:
             canonical.require_real_directory(Path(parent) / name, 'lifecycle evidence subdirectory')
@@ -1260,8 +1260,11 @@ def retained_inventory(path):
             target = Path(parent) / name; pin = file_pin(target)
             result[str(target.relative_to(path))] = pin
             total += pin['bytes']
+            count += 1
             if len(result) > 4096 or total > 512 * 1024 * 1024:
                 fail('complete lifecycle recovery inventory exceeds explicit bound')
+    if count < 1:
+        fail(f"lifecycle evidence tree must contain at least one file, found {count}")
     return {'absent': False, 'files': result}
 
 

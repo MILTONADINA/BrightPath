@@ -84,14 +84,12 @@ class _$BulkImportStudentsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'students':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CreateStudentDto),
-                    ]),
-                  )
-                  as BuiltList<CreateStudentDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CreateStudentDto),
+            ]),
+          ) as BuiltList<CreateStudentDto>;
           result.students.replace(valueDes);
           break;
         default:

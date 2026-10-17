@@ -82,14 +82,10 @@ class _$SyncClassroomDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'courses':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.courses.replace(valueDes);
           break;
         default:

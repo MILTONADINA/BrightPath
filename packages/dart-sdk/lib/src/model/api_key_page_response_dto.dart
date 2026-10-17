@@ -112,38 +112,31 @@ class _$ApiKeyPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ApiKeyViewDto),
-                    ]),
-                  )
-                  as BuiltList<ApiKeyViewDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(ApiKeyViewDto)]),
+          ) as BuiltList<ApiKeyViewDto>;
           result.items.replace(valueDes);
           break;
         case r'total':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.total = valueDes;
           break;
         case r'pageInfo':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ApiKeyPageInfoDto),
-                  )
-                  as ApiKeyPageInfoDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ApiKeyPageInfoDto),
+          ) as ApiKeyPageInfoDto;
           result.pageInfo.replace(valueDes);
           break;
         case r'enforcement':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ApiKeyEnforcementDto),
-                  )
-                  as ApiKeyEnforcementDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ApiKeyEnforcementDto),
+          ) as ApiKeyEnforcementDto;
           result.enforcement.replace(valueDes);
           break;
         default:

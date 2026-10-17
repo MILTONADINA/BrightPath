@@ -75,12 +75,10 @@ class _$ImportLogDtoSerializer implements PrimitiveSerializer<ImportLogDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'job_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.jobId = valueDes;
           break;
         default:

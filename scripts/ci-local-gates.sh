@@ -1481,6 +1481,13 @@ echo "     are separately ratcheted as PROCESS rather than mechanical proof."
 echo "     INV-VERIFY-056: blueprint bytes, classifications, candidates,"
 echo "     dispositions, and semantic-review provenance are exact; mutable work may"
 echo "     remain explicitly incomplete, but incomplete work cannot freeze an anchor."
+# GE-TOOL-PARITY-004 (INV-VERIFY-052): the graph recipe below is invoked with
+# exactly the modules registered in graph_check_worker.CHECKS, each once. Its own
+# guard refuses any other inventory, and test_graph_integration.CiGraphContractTests
+# reads this whole checked-in command to fail on drift in either direction. The
+# number after the label is the minimum total test count and must equal the
+# registered planned count (49 projection + 1571 runtime): that test fails until
+# it is raised with new tests, and lowering it is a deliberate edit.
 node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
   node --test scripts/check-masterpiece-lifecycle.test.mjs && \
   node scripts/check-masterpiece-lifecycle.mjs && \
@@ -1488,7 +1495,7 @@ node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-t
   node scripts/check-release-authority-readiness.mjs && \
   python_test_floor 'blueprint reconciliation mutation proofs' 23 \
     scripts/masterpiece/test_blueprint_reconciliation.py && \
-  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 470 \
+  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 1620 \
     scripts/masterpiece/test_engineering_graph.py \
     scripts/masterpiece/test_engineering_graph_runtime.py \
     scripts/masterpiece/test_graph_authorities.py \
@@ -1498,6 +1505,8 @@ node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-t
     scripts/masterpiece/test_graph_workspace.py \
     scripts/masterpiece/test_graph_admission.py \
     scripts/masterpiece/test_graph_scopes.py \
+    scripts/masterpiece/test_graph_feature_semantics.py \
+    scripts/masterpiece/test_graph_reservations.py \
     scripts/masterpiece/test_graph_completion.py \
     scripts/masterpiece/test_graph_dashboard.py \
     scripts/masterpiece/test_graph_execution.py \

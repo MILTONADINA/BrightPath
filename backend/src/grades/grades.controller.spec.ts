@@ -585,6 +585,137 @@ describe('GradesController', () => {
   });
 
   // =========================================================================
+  describe('getStudentDetailed (R7-08)', () => {
+    it('passes learnerOnly=true when ?learnerOnly=true', async () => {
+      const mockReq = {
+        params: { studentId: 'student-123' },
+        query: { learnerOnly: 'true', page: '2', limit: '20', termId: 'term-1' },
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+      };
+
+      await controller.getStudentDetailed(
+        'student-123',
+        mockReq,
+      );
+
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        'student-123',
+        'tenant-1',
+        'term-1',
+        true,
+        { page: 2, limit: 20 },
+      );
+    });
+
+    it('passes learnerOnly=false when ?learnerOnly=false', async () => {
+      const mockReq = {
+        params: { studentId: 'student-123' },
+        query: { learnerOnly: 'false', page: '1', limit: '10' },
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+      };
+
+      await controller.getStudentDetailed('student-123', mockReq);
+
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        'student-123',
+        'tenant-1',
+        undefined,
+        false,
+        { page: 1, limit: 10 },
+      );
+    });
+
+    it('defaults learnerOnly=false when param is missing', async () => {
+      const mockReq = {
+        params: { studentId: 'student-123' },
+        query: { page: '1', limit: '10' },
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+      };
+
+      await controller.getStudentDetailed('student-123', mockReq);
+
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        'student-123',
+        'tenant-1',
+        undefined,
+        false,
+        { page: 1, limit: 10 },
+      );
+    });
+
+    it('passes undefined page/limit when pagination params are absent', async () => {
+      const mockReq = {
+        params: { studentId: 'student-123' },
+        query: {},
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+      };
+
+      await controller.getStudentDetailed('student-123', mockReq);
+
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        'student-123',
+        'tenant-1',
+        undefined,
+        false,
+        { page: undefined, limit: undefined },
+      );
+    });
+
+    it('extracts tenantId from req.user.tenant_id', async () => {
+      const mockReq = {
+        params: { studentId: 'student-456' },
+        query: {},
+        user: { sub: 'user-2', tenant_id: 'tenant-99' },
+      };
+
+      await controller.getStudentDetailed('student-456', mockReq);
+
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        'student-456',
+        'tenant-99',
+        undefined,
+        false,
+        { page: undefined, limit: undefined },
+      );
+    });
+
+    it('falls back to empty string when tenant_id is missing', async () => {
+      const mockReq = {
+        params: { studentId: 'student-456' },
+        query: {},
+        user: { sub: 'user-2' },
+      };
+
+      await controller.getStudentDetailed('student-456', mockReq);
+
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        'student-456',
+        '',
+        undefined,
+        false,
+        { page: undefined, limit: undefined },
+      );
+    });
+
+    it('passes termId through when provided', async () => {
+      const mockReq = {
+        params: { studentId: 'student-123' },
+        query: { termId: 'term-xyz' },
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+      };
+
+      await controller.getStudentDetailed('student-123', mockReq);
+
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        'student-123',
+        'tenant-1',
+        'term-xyz',
+        false,
+        { page: undefined, limit: undefined },
+      );
+    });
+  });
+
   // R7-07 — bulk array-body validation pipe
   // A top-level array body bypasses the global ValidationPipe, so the bulk
   // grade endpoints route their body through BulkGradesArrayPipe instead.

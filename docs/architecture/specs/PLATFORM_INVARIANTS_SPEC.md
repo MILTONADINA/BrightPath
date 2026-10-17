@@ -7638,6 +7638,9 @@ completion. The separately reviewed GRAPH-WAL-TRANSITION-V1 storage operation in
 ENGINEERING_GRAPH.md must preserve historical evidence, current scoped authority,
 transaction isolation and FULL durability while permitting reader/writer
 coexistence. Ordinary connections cannot silently change or adopt journal mode.
+Store identity is the attempt database's canonical path and inode. A recorded
+device number is history only, because macOS renumbers devices at mount time
+and the store must survive reboots; a copied or re-created store still refuses.
 Immutable publication and same-intent reconciliation must survive interruption;
 known source/control/evidence revocation must refuse before the mode switch,
 not merely after it. At initial intent, mode switch, normal result and historical-only
@@ -7747,11 +7750,20 @@ completion-authority changes. The finite independently reviewed setup continuati
 MUST preserve actual per-stage scope approvals, exact original/after-image and
 outside/Git/index custody, one writer, terminal sealed stage evidence and final
 combined current verification. It MUST NOT relabel historical origin passes as
-current checks or authorize any product effect through setup ownership. The final
-source binding MUST have current joined checks and independent TASKS, ADMISSION
-and core-capability evidence before new dispatch. Absent or incompatible
-producers, partial installation, stale receipts or declaration-only activation
-MUST refuse.
+current checks or authorize any product effect through setup ownership. The final source binding MUST have current joined
+checks and independent TASKS, ADMISSION and core-capability evidence before new
+dispatch. Absent or incompatible producers, partial installation, stale receipts
+or declaration-only activation MUST refuse. The portal compatibility repair
+MUST acquire its own exact product task/requirement/AC/path authority; related
+family labels and setup ownership MUST NOT grant those writes. TASKS may
+prospectively own the exact PORTAL_SENTRY_SDK_COMPAT_SPEC.md supporting
+specification and PRODUCT_REQUIREMENT_REGISTER.csv for the reviewed new
+requirement/AC rows, together with BLUEPRINT_RECONCILIATION.json for consequent
+catalogue/register byte-pin and manifest_id refresh only. Atomic publication
+MUST retain canonical generated companions and every existing candidate
+disposition, approved outcome, Blueprint byte, independent review and owner
+decision. Neighbouring paths and ADMISSION catalogue publication remain
+refused, and a declaring capsule cannot author its newly reserved leaves.
 
 A named Astra/Luna agent topology is a declared coordination projection, not
 proof that a model, human or worker is active. Astra may select and challenge
@@ -7861,7 +7873,19 @@ requiring already-renewed pre-change approval. Each explicitly named fixed check
 attempt and execution link MUST commit atomically before launch. Lost acknowledgement
 MUST NOT reapply files, launch the next check or turn a report without durable
 admission into PASS. Ordinary/repair generation must remain unchanged; inverse
-checks bind only the generation derived from validated restoration. Local execution
+checks bind only the generation derived from validated restoration. The finite,
+independently reviewed agent-launch metadata revalidation in ENGINEERING_GRAPH.md
+MAY append one CHECK_REVALIDATED successor check segment after an explicitly
+authorized seven-file operator installation. It MUST preserve original scope,
+application/check events and attempt meanings, require a different current source
+binding, keep the inverse epoch unchanged, bind exact old/new metadata and all
+source images, and explicitly retain the missing-original-index limitation.
+Only the reviewed raw index and semantically redundant exclude rule may differ;
+ordinary admission/inverse restrictions remain unchanged. Fresh same-segment
+joined Projection/Runtime evidence is mandatory; old-segment or standalone checks
+MUST NOT supply completion. Full current workspace/control/source replay MUST
+precede recovered check reservation, reuse and successful admission. The shared
+Python command retains existing logical ownership across coding-client handoffs. Local execution
 and recovery MUST NOT grant task completion or sweep authority. Real Git/SQLite/
 process boundaries and the four fixed GE-EXECUTION cases enforce this under gate [41].
 Execution replay MUST reject malformed table constraints, payloads, impossible

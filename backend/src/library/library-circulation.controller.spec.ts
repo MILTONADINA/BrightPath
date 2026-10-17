@@ -4,7 +4,11 @@ import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { LibraryLegacyCirculationGuard } from './library-circulation-mode.guard';
-import { BadRequestException, ParseEnumPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  ParseEnumPipe,
+} from '@nestjs/common';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { DECORATORS } from '@nestjs/swagger';
 import {
@@ -140,61 +144,66 @@ describe('LibraryCirculationController', () => {
   // BRANCH COVERAGE — null/undefined tenant_id
   // =========================================================================
   describe('branch: borrowBook with no tenant_id and no sub', () => {
-    it('should fall back to empty strings', async () => {
+    it('rejects a missing tenant before borrowing', () => {
       getSvc().borrowBook = jest.fn().mockResolvedValue({});
-      await controller.borrowBook(
-        { dueDate: '2024-12-31', bookId: 'b1', borrowerId: 'br1' } as any,
-        { user: {} } as any,
-      );
-      expect(getSvc().borrowBook).toHaveBeenCalledWith(
-        expect.objectContaining({ tenantId: '', issuedBy: '' }),
-      );
+      expect(() =>
+        controller.borrowBook(
+          {
+            dueDate: '2024-12-31',
+            bookId: 'b1',
+            borrowerId: 'br1',
+            borrowerType: 'student',
+          },
+          noTenantReq(),
+        ),
+      ).toThrow(ForbiddenException);
+      expect(getSvc().borrowBook).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: returnBook with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('rejects a missing tenant before returning', () => {
       getSvc().returnBook = jest.fn().mockResolvedValue({});
-      await controller.returnBook('bor1', noTenantReq());
-      expect(getSvc().returnBook).toHaveBeenCalledWith('bor1', '', 'u1');
+      expect(() => controller.returnBook('bor1', noTenantReq())).toThrow(
+        ForbiddenException,
+      );
+      expect(getSvc().returnBook).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findBorrowings with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('rejects a missing tenant before listing', () => {
       getSvc().findBorrowings = jest.fn().mockResolvedValue([]);
-      await controller.findBorrowings(noTenantReq());
-      expect(getSvc().findBorrowings).toHaveBeenCalledWith(
-        '',
-        'u1',
-        expect.any(Object),
+      expect(() => controller.findBorrowings(noTenantReq())).toThrow(
+        ForbiddenException,
       );
+      expect(getSvc().findBorrowings).not.toHaveBeenCalled();
     });
   });
 
   // Branch coverage — req.user undefined
   it('borrowBook with undefined req.user', () => {
     getSvc().borrowBook = jest.fn().mockResolvedValue({});
-    controller.borrowBook({ dueDate: '2024-12-31' } as any, reqNoUser());
-    expect(getSvc().borrowBook).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: '', issuedBy: '' }),
+    expect(() => controller.borrowBook({} as never, reqNoUser())).toThrow(
+      ForbiddenException,
     );
+    expect(getSvc().borrowBook).not.toHaveBeenCalled();
   });
 
   it('returnBook with undefined req.user', () => {
     getSvc().returnBook = jest.fn().mockResolvedValue({});
-    controller.returnBook('bor1', reqNoUser());
-    expect(getSvc().returnBook).toHaveBeenCalledWith('bor1', '', '');
+    expect(() => controller.returnBook('bor1', reqNoUser())).toThrow(
+      ForbiddenException,
+    );
+    expect(getSvc().returnBook).not.toHaveBeenCalled();
   });
 
   it('findBorrowings with undefined req.user', () => {
     getSvc().findBorrowings = jest.fn().mockResolvedValue([]);
-    controller.findBorrowings(reqNoUser());
-    expect(getSvc().findBorrowings).toHaveBeenCalledWith(
-      '',
-      '',
-      expect.any(Object),
+    expect(() => controller.findBorrowings(reqNoUser())).toThrow(
+      ForbiddenException,
     );
+    expect(getSvc().findBorrowings).not.toHaveBeenCalled();
   });
 
   // branch coverage — borrowBook with valid user

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import * as libraryApi from '@/lib/api/library';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
@@ -67,6 +68,24 @@ describe('api/library', () => {
       const result = await fetchBookById('bk1');
       expect(mockGet).toHaveBeenCalledWith('/library/books/bk1');
       expect(result.title).toBe('Chemistry');
+    });
+  });
+
+  describe('legacy fines are read-only', () => {
+    it('does not expose the removed pay and waive operations', () => {
+      expect(libraryApi).not.toHaveProperty('payFine');
+      expect(libraryApi).not.toHaveProperty('waiveFine');
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('continues to fetch fines through the supported list route', async () => {
+      const fines = [{ id: 'fine-1', amount: '25.00', status: 'pending' }];
+      mockGet.mockResolvedValue({ data: fines, meta: { page: 1, limit: 100, hasMore: false } });
+      expect(await libraryApi.fetchFines({ studentId: 'student-1', status: 'pending' })).toEqual(fines);
+      expect(mockGet).toHaveBeenCalledWith('/library/fines', {
+        params: { page: 1, limit: 100, studentId: 'student-1', status: 'pending' },
+      });
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

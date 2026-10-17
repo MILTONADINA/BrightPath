@@ -127,7 +127,3 @@ export async function fetchReservations(studentId?: string) {
 export async function fetchFines(params?: { studentId?: string; status?: 'pending' | 'paid' | 'waived' }) {
     return fetchLibraryRows<LibraryFine>('/library/fines', { studentId: params?.studentId, status: params?.status });
 }
-
-export async function payFine(fineId: string) { const { data } = await backendApi.post(`/library/fines/${fineId}/pay`); return data; }
-
-export async function waiveFine(fineId: string, reason: string) { const { data } = await backendApi.post(`/library/fines/${fineId}/waive`, { reason }); return data; }

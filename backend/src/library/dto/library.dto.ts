@@ -414,9 +414,14 @@ export class CreateLibraryTitleDto extends LibraryTitleFieldsDto {
 }
 
 export class ReviseLibraryTitleDto extends LibraryTitleFieldsDto {
-  @ApiProperty({ description: 'The title version this edit was made against' })
+  @ApiProperty({
+    description: 'The title version this edit was made against',
+    minimum: 1,
+    maximum: 2147483647,
+  })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiPropertyOptional({ maxLength: 500 })
@@ -467,9 +472,14 @@ export class RegisterLibraryCopyDto extends LibraryIntentDto {
 }
 
 export class RetireLibraryCopyDto extends LibraryIntentDto {
-  @ApiProperty({ description: 'The copy custody version this retirement saw' })
+  @ApiProperty({
+    description: 'The copy custody version this retirement saw',
+    minimum: 1,
+    maximum: 2147483647,
+  })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ maxLength: 500 })
@@ -510,9 +520,14 @@ export class RegisterLibraryLicenceDto extends LibraryIntentDto {
 }
 
 export class ChangeLibraryLicenceDto extends LibraryIntentDto {
-  @ApiProperty({ description: 'The licence version this change saw' })
+  @ApiProperty({
+    description: 'The licence version this change saw',
+    minimum: 1,
+    maximum: 2147483647,
+  })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiPropertyOptional({ maxLength: 200 })
@@ -570,10 +585,13 @@ export class CreateReservationDto extends LibraryIntentDto {
 
   @ApiPropertyOptional({
     description: 'Custody version the (possibly offline) claimant saw',
+    minimum: 1,
+    maximum: 2147483647,
   })
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version?: number;
 }
 
@@ -607,10 +625,13 @@ export class CommitLibraryLoanDto extends LibraryIntentDto {
 
   @ApiPropertyOptional({
     description: 'Custody version the (possibly offline) claimant saw',
+    minimum: 1,
+    maximum: 2147483647,
   })
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version?: number;
 }
 
@@ -656,9 +677,14 @@ export class RecordLibraryLossDto extends LibraryIntentDto {
 }
 
 export class ReviewLibraryLossDto extends LibraryIntentDto {
-  @ApiProperty({ description: 'The loss version this review saw' })
+  @ApiProperty({
+    description: 'The loss version this review saw',
+    minimum: 1,
+    maximum: 2147483647,
+  })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ enum: ['CONFIRM', 'CORRECT'] })

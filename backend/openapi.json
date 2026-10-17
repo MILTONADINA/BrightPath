@@ -28900,14 +28900,6 @@
         "operationId": "LibraryFinesController_findFines",
         "parameters": [
           {
-            "name": "studentId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "status",
             "required": false,
             "in": "query",
@@ -28940,6 +28932,15 @@
             "schema": {
               "minimum": 1,
               "type": "number"
+            }
+          },
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],
@@ -78242,7 +78243,9 @@
           },
           "expected_version": {
             "type": "number",
-            "description": "The title version this edit was made against"
+            "description": "The title version this edit was made against",
+            "minimum": 1,
+            "maximum": 2147483647
           },
           "title": {
             "type": "string",
@@ -78373,7 +78376,9 @@
           },
           "expected_version": {
             "type": "number",
-            "description": "The copy custody version this retirement saw"
+            "description": "The copy custody version this retirement saw",
+            "minimum": 1,
+            "maximum": 2147483647
           },
           "reason": {
             "type": "string",
@@ -78651,7 +78656,9 @@
           },
           "expected_version": {
             "type": "number",
-            "description": "Custody version the (possibly offline) claimant saw"
+            "description": "Custody version the (possibly offline) claimant saw",
+            "minimum": 1,
+            "maximum": 2147483647
           }
         },
         "required": [
@@ -78846,7 +78853,9 @@
           },
           "expected_version": {
             "type": "number",
-            "description": "The licence version this change saw"
+            "description": "The licence version this change saw",
+            "minimum": 1,
+            "maximum": 2147483647
           },
           "entitlement_ref": {
             "type": "string",
@@ -79064,7 +79073,9 @@
           },
           "expected_version": {
             "type": "number",
-            "description": "Custody version the (possibly offline) claimant saw"
+            "description": "Custody version the (possibly offline) claimant saw",
+            "minimum": 1,
+            "maximum": 2147483647
           }
         },
         "required": [
@@ -79645,7 +79656,9 @@
           },
           "expected_version": {
             "type": "number",
-            "description": "The loss version this review saw"
+            "description": "The loss version this review saw",
+            "minimum": 1,
+            "maximum": 2147483647
           },
           "decision": {
             "type": "string",

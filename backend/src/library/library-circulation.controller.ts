@@ -41,8 +41,8 @@ import {
 import { LIB_CAP } from './library-organization-scope.helper';
 import { LegacyCirculationRoute } from './library-circulation-mode.guard';
 import { libraryActor } from './library.helper';
+import { requireLibraryTenantId } from './library-require-tenant.helper';
 import { LibraryRoute, LibraryReturnResponse } from './library-money.swagger';
-
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
 @Controller('library')
@@ -56,7 +56,7 @@ export class LibraryCirculationController {
   borrowBook(@Body() data: BorrowBookDto, @Req() req: Request) {
     return this.libraryService.borrowBook({
       ...data,
-      tenantId: req.user?.tenant_id ?? '',
+      tenantId: requireLibraryTenantId(req.user?.tenant_id),
       issuedBy: req.user?.sub ?? '',
     });
   }
@@ -70,7 +70,7 @@ export class LibraryCirculationController {
   ) {
     return this.libraryService.returnBook(
       borrowingId,
-      req.user?.tenant_id ?? '',
+      requireLibraryTenantId(req.user?.tenant_id),
       req.user?.sub ?? '',
     );
   }
@@ -105,7 +105,7 @@ export class LibraryCirculationController {
     @Query() query: ListLegacyLibraryBorrowingsQueryDto = {},
   ) {
     return this.libraryService.findBorrowings(
-      req.user?.tenant_id ?? '',
+      requireLibraryTenantId(req.user?.tenant_id),
       req.user?.sub ?? '',
       { ...query, borrowerId, bookId, borrowerType, status },
     );

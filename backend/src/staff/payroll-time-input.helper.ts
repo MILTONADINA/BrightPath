@@ -1,3 +1,4 @@
+import { readWorkLeaveSet } from './work-and-leave-complete-read.helper';
 import { readTimesheetEntries } from './work-and-leave-json.helper';
 import {
   approvedMinutesTotal,
@@ -77,21 +78,27 @@ export class PayrollTimeInputHelper {
               };
             }
             const source = await this.payrollSource(tx, actor, subject, dto);
-            const existing = await tx.payroll_time_inputs.findMany({
-              where: {
-                ...scope,
-                cohort_id: dto.cohort_id,
-                staff_id: dto.staff_id,
-              },
-              select: {
-                id: true,
-                cohort_id: true,
-                staff_id: true,
-                source_kind: true,
-                adjusts_id: true,
-              },
-              take: 50,
-            });
+            const existing = await readWorkLeaveSet(
+              'payroll inputs of the employee in the cohort',
+              50,
+              (take) =>
+                tx.payroll_time_inputs.findMany({
+                  where: {
+                    ...scope,
+                    cohort_id: dto.cohort_id,
+                    staff_id: dto.staff_id,
+                  },
+                  select: {
+                    id: true,
+                    cohort_id: true,
+                    staff_id: true,
+                    source_kind: true,
+                    adjusts_id: true,
+                  },
+                  orderBy: { id: 'asc' },
+                  take,
+                }),
+            );
             const plan = planPayrollTimeInput({
               cohort_id: dto.cohort_id,
               staff_id: dto.staff_id,
@@ -148,6 +155,7 @@ export class PayrollTimeInputHelper {
           const row = await this.prisma.payroll_time_inputs.findFirst({
             where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
           });
+          if (row) classifyReplay(row.request_digest, digest);
           return row
             ? { id: row.id, source_kind: row.source_kind, replayed: true }
             : null;
@@ -186,13 +194,15 @@ export class PayrollTimeInputHelper {
         where: { id: version.timesheet_id, tenant_id: actor.tenantId },
         select: { current_version: true },
       });
+      // A version whose head row is missing is an integrity fault, never a
+      // current version: refuse rather than admit it as unsuperseded.
+      if (!head) throw this.k.notFound();
       return {
         kind: 'TIMESHEET',
         id: version.id,
         state: version.state,
         staff_id: version.staff_id,
-        superseded:
-          version.version < (head?.current_version ?? version.version),
+        superseded: version.version < head.current_version,
         quantity: String(
           approvedMinutesTotal(readTimesheetEntries(version.entries)),
         ),

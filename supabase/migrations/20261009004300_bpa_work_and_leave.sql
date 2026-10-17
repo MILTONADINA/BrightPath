@@ -48,8 +48,12 @@
 -- ledger opening, shown as "not confirmed by policy", never as entitlement.
 --
 -- The later column/table contract step ships separately with its own mutation
--- proof. Rollback is manual: see the end of file. It drops what this file adds,
--- but it does not restore the legacy policies it dropped.
+-- proof. Rollback is manual: see the end of file. It drops every object this
+-- file adds (tables, trigger, indexes including the three composite unique
+-- indexes, columns, constraints, functions, the feature flag and the btree_gist
+-- extension, which this file introduces). It does not restore the legacy
+-- policies this file dropped, and it does not remove the backfilled rows other
+-- than by dropping the tables that hold them.
 -- ============================================================================
 
 CREATE SCHEMA IF NOT EXISTS extensions;
@@ -1200,8 +1204,10 @@ ON CONFLICT (key) DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- Rollback (manual; the expanded schema may also simply stay, per the rollout
--- plan "disable the flag, keep the schema"). Legacy tables are untouched except
--- for the additive staff_leave_requests columns, trigger and indexes below.
+-- plan "disable the flag, keep the schema"). The legacy leave tables keep their
+-- data; this file changes staff_leave_requests (columns, trigger, indexes,
+-- constraints) and replaces the policies of both legacy leave tables, all
+-- undone or noted below.
 --
 --   DROP TABLE IF EXISTS public.payroll_time_inputs, public.performance_responses,
 --     public.performance_assessment_versions, public.performance_assessments,
@@ -1223,6 +1229,11 @@ ON CONFLICT (key) DO NOTHING;
 --     DROP COLUMN IF EXISTS version, DROP COLUMN IF EXISTS organization_id;
 --   DROP POLICY IF EXISTS staff_leave_requests_no_client_access ON public.staff_leave_requests;
 --   DROP POLICY IF EXISTS staff_leave_balances_no_client_access ON public.staff_leave_balances;
+--   DROP INDEX IF EXISTS public.staff_leave_requests_tenant_id_id_uq,
+--     public.staff_tenant_org_id_uq, public.organizations_tenant_id_id_uq;
+--   (run after the tables and staff_leave_requests_scope_fk above are gone: they
+--    are the foreign-key targets of these indexes)
+--   DROP EXTENSION IF EXISTS btree_gist;
 --   (the dropped tenant-wide policies are the ones in 20260404000002_close_rls_gaps.sql;
 --    restore them only together with a role gate -- see the lockdown note above)
 --   DELETE FROM public.feature_flags WHERE key = 'staff.hr.enabled';

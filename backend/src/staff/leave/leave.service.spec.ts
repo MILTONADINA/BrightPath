@@ -1774,20 +1774,16 @@ describe('r124 LeaveService scoped query and validation regressions', () => {
     ).resolves.toMatchObject({ data: [] });
   });
 
-  it('retains the canonical pagination DTO validation including its page and sort guards', async () => {
+  it('keeps the limit guard and refuses the unimplemented sort, page and before parameters', async () => {
     await expect(
-      validates(LeaveRequestQueryDto, {
-        limit: '100',
-        page: '100000',
-        sort: 'created_at:desc',
-      }),
-    ).resolves.toMatchObject({ limit: 100, page: 100000 });
+      validates(LeaveRequestQueryDto, { limit: '100' }),
+    ).resolves.toMatchObject({ limit: 100 });
     for (const query of [
       { limit: '101' },
       { limit: '0' },
-      { page: '100001' },
-      { page: '0' },
-      { sort: 'created_at;delete' },
+      { page: '1' },
+      { sort: 'created_at:desc' },
+      { before: 'cursor' },
     ]) {
       await expect(
         validates(LeaveRequestQueryDto, query),

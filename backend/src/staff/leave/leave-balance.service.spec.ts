@@ -140,6 +140,35 @@ describe('LeaveBalanceService', () => {
     });
   });
 
+  it('refuses to plan a policy version from a truncated history', async () => {
+    const w = createWorld();
+    w.db.intercept = (call) =>
+      call.table === 'leave_policy_versions' &&
+      call.op === 'findMany' &&
+      call.inTxn
+        ? Array.from({ length: 101 }, (_, i) => ({
+            id: randomUUID(),
+            version: 101 - i,
+            effective_from: new Date('2026-01-01'),
+            effective_to: null,
+          }))
+        : undefined;
+
+    await expect(
+      w.balance.publishPolicy(T, ADMIN, {
+        organization_id: O1,
+        expected_version: 101,
+        effective_from: '2027-01-01',
+        leave_types: [
+          { code: 'annual', label: 'Annual', half_days_allowed: false },
+        ],
+        authority_ref: 'SIGNED-1',
+        intent_id: intent(),
+      } as D.LeavePolicyDto),
+    ).rejects.toThrow('Cannot answer this request completely');
+    expect(w.rows('leave_policy_versions')).toEqual([]);
+  });
+
   it('confirms a balance only when a policy version supplied it', async () => {
     const w = createWorld();
     await w.balance.publishPolicy(T, ADMIN, {

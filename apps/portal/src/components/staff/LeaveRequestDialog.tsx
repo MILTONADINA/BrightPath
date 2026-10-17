@@ -31,7 +31,6 @@ const leaveSchema = z.object({
     // R38-05: wire field is `total_days` to match the backend DTO whitelist.
     total_days: z.number().min(1, 'Must request at least 1 day'),
     reason: z.string().min(10, 'Reason must be at least 10 characters'),
-    attachment_url: z.string().url().optional().or(z.literal('')),
 });
 
 type LeaveFormData = z.infer<typeof leaveSchema>;
@@ -69,16 +68,9 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
 
     const onSubmit = async (data: LeaveFormData) => {
         try {
-            // An untouched attachment field carries '' (zod allows the empty literal).
-            // The backend marks attachment_url @IsOptional() @IsUrl(); @IsOptional()
-            // only skips null/undefined, so '' would reach @IsUrl() and 400 every
-            // no-attachment submission (the common case). Strip the blank to undefined
-            // so the field is omitted and @IsOptional() correctly skips @IsUrl().
-            const payload = {
-                ...data,
-                attachment_url: data.attachment_url || undefined,
-            };
-            await createRequest.mutateAsync(payload as CreateLeaveRequestInput);
+            // The wire body is exactly the CreateLeaveRequestDto fields the form
+            // collects; the backend rejects any other key (forbidNonWhitelisted).
+            await createRequest.mutateAsync(data as CreateLeaveRequestInput);
             onOpenChange(false);
             form.reset({ staff_id: staffId });
         } catch {
@@ -168,16 +160,6 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
                         {form.formState.errors.reason && (
                             <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.reason.message}</Box>
                         )}
-                    </Box>
-
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        <Label htmlFor="attachment_url">Attachment URL (if applicable)</Label>
-                        <Input
-                            id="attachment_url"
-                            {...form.register('attachment_url')}
-                            placeholder="https://..."
-                        />
-                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Medical certificate, invitation letter, etc.</Box>
                     </Box>
 
                     <DialogFooter>

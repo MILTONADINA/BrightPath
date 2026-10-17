@@ -1,3 +1,4 @@
+import { readWorkLeaveSet } from './work-and-leave-complete-read.helper';
 import type { employment_term_versions } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import {
@@ -128,11 +129,16 @@ export class EmploymentTermVersionHelper {
             classifyReplay(prior.request_digest, digest);
             return { ...this.apiTerm(prior), replayed: true };
           }
-          const history = await tx.employment_term_versions.findMany({
-            where: { ...scope, staff_id: staffId },
-            orderBy: { version: 'desc' },
-            take: 200,
-          });
+          const history = await readWorkLeaveSet(
+            'employment term history',
+            200,
+            (take) =>
+              tx.employment_term_versions.findMany({
+                where: { ...scope, staff_id: staffId },
+                orderBy: { version: 'desc' },
+                take,
+              }),
+          );
           const plan = planTermChange(
             history.map((r) => this.termView(r)),
             {
@@ -212,6 +218,7 @@ export class EmploymentTermVersionHelper {
         });
       return this.k.withReplay(attempt, async () => {
         const row = await byIntent();
+        if (row) classifyReplay(row.request_digest, digest);
         return row ? { ...this.apiTerm(row), replayed: true } : null;
       });
     }, STALE_TERMS);
@@ -284,11 +291,16 @@ export class EmploymentTermVersionHelper {
               replayed: true,
             };
           }
-          const history = await tx.employment_term_versions.findMany({
-            where: { ...scope, staff_id: staffId },
-            orderBy: { version: 'desc' },
-            take: 200,
-          });
+          const history = await readWorkLeaveSet(
+            'employment term history',
+            200,
+            (take) =>
+              tx.employment_term_versions.findMany({
+                where: { ...scope, staff_id: staffId },
+                orderBy: { version: 'desc' },
+                take,
+              }),
+          );
           const target = history.find((r) => r.version === version);
           const bound = target
             ? await tx.employment_notice_acknowledgements.findMany({

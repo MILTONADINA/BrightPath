@@ -608,6 +608,7 @@ describe('graph-work-and-leave acceptance', () => {
     const bereaved = await w.leave.createRequest(
       {
         tenant_id: T,
+        intent_id: intent(),
         staff_id: S1,
         leave_type: 'annual',
         start_date: '2026-05-04T00:00:00Z',
@@ -622,6 +623,7 @@ describe('graph-work-and-leave acceptance', () => {
     const other = await w.leave.createRequest(
       {
         tenant_id: T,
+        intent_id: intent(),
         staff_id: S1,
         leave_type: 'annual',
         start_date: '2026-05-05T00:00:00Z',
@@ -700,7 +702,7 @@ describe('graph-work-and-leave acceptance', () => {
     const winner = race[0].status === 'fulfilled' ? bereaved : other;
     const cancelledByOwner = await w.leave.cancel(
       String(winner.id),
-      {},
+      { intent_id: intent() },
       actor(U1),
     );
     // (the requester sees their own request, never the table's bookkeeping)
@@ -717,7 +719,8 @@ describe('graph-work-and-leave acceptance', () => {
       '1.00',
     );
     await refused(
-      () => w.leave.cancel(String(winner.id), {}, actor(U1)),
+      () =>
+        w.leave.cancel(String(winner.id), { intent_id: intent() }, actor(U1)),
       409,
       'LEAVE.REQUEST.TERMINAL',
     );
@@ -737,6 +740,7 @@ describe('graph-work-and-leave acceptance', () => {
     const trip = await w.leave.createRequest(
       {
         tenant_id: T,
+        intent_id: intent(),
         staff_id: S1,
         leave_type: 'annual',
         start_date: '2026-06-01T00:00:00Z',
@@ -798,7 +802,7 @@ describe('graph-work-and-leave acceptance', () => {
     // the cancellation response never carries the requester's free text
     const cancelledByManager = await w.leave.cancel(
       String(trip.id),
-      {},
+      { intent_id: intent() },
       actor(ADMIN),
     );
     expect(cancelledByManager).toMatchObject({ status: 'cancelled' });
@@ -1521,6 +1525,7 @@ describe('graph-work-and-leave acceptance', () => {
     const req = await w.leave.createRequest(
       {
         tenant_id: T,
+        intent_id: intent(),
         staff_id: S2,
         leave_type: 'annual',
         start_date: '2026-06-01T00:00:00Z',
@@ -1559,6 +1564,7 @@ describe('graph-work-and-leave acceptance', () => {
     const visit = await w.leave.createRequest(
       {
         tenant_id: T,
+        intent_id: intent(),
         staff_id: S2,
         leave_type: 'annual',
         start_date: '2026-08-03T00:00:00Z',
@@ -1919,6 +1925,7 @@ describe('graph-work-and-leave acceptance (supporting scenarios)', () => {
       const r = await w.leave.createRequest(
         {
           tenant_id: T,
+          intent_id: intent(),
           staff_id: S1,
           leave_type: 'annual',
           start_date: `2027-${month}-${day}T00:00:00Z`,

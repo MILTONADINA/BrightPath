@@ -1,3 +1,4 @@
+import { readWorkLeaveSet } from './work-and-leave-complete-read.helper';
 import {
   readCriterionCodes,
   readAssessmentSources,
@@ -150,10 +151,8 @@ export class PerformanceAssessmentHelper {
         where: { id: row.timesheet_id, tenant_id: scope.tenant_id },
         select: { current_version: true },
       });
-      return {
-        version: head?.current_version ?? source.version,
-        verified: true,
-      };
+      if (!head) throw this.k.notFound();
+      return { version: head.current_version, verified: true };
     }
     if (source.kind === 'LEAVE_REQUEST_VERSION') {
       const row = await tx.leave_request_versions.findFirst({
@@ -165,7 +164,8 @@ export class PerformanceAssessmentHelper {
         where: { id: row.leave_request_id, tenant_id: scope.tenant_id },
         select: { version: true },
       });
-      return { version: head?.version ?? source.version, verified: true };
+      if (!head) throw this.k.notFound();
+      return { version: head.version, verified: true };
     }
     return { version: source.version, verified: false };
   }
@@ -341,6 +341,7 @@ export class PerformanceAssessmentHelper {
             await this.prisma.performance_assessment_versions.findFirst({
               where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
             });
+          if (row) classifyReplay(row.request_digest, digest);
           return row
             ? {
                 assessment_id: row.assessment_id,
@@ -406,18 +407,23 @@ export class PerformanceAssessmentHelper {
         },
         actor.userId,
       );
-      const responses = await this.prisma.performance_responses.findMany({
-        where: { ...scope, assessment_id: head.id },
-        select: {
-          id: true,
-          assessment_version: true,
-          kind: true,
-          body: true,
-          created_at: true,
-        },
-        orderBy: { created_at: 'asc' },
-        take: 50,
-      });
+      const responses = await readWorkLeaveSet(
+        'assessment responses',
+        50,
+        (take) =>
+          this.prisma.performance_responses.findMany({
+            where: { ...scope, assessment_id: head.id },
+            select: {
+              id: true,
+              assessment_version: true,
+              kind: true,
+              body: true,
+              created_at: true,
+            },
+            orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+            take,
+          }),
+      );
       return {
         assessment_id: head.id,
         version: version.version,
@@ -498,6 +504,7 @@ export class PerformanceAssessmentHelper {
         const row = await this.prisma.performance_responses.findFirst({
           where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
         });
+        if (row) classifyReplay(row.request_digest, digest);
         return row ? { id: row.id, kind: row.kind, replayed: true } : null;
       });
     });

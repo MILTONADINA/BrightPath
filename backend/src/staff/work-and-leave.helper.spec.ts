@@ -169,6 +169,16 @@ describe('WorkAndLeaveHelper', () => {
       await expect(
         w.helper.createTermVersion(actor(ADMIN), S1, dto),
       ).resolves.toMatchObject({ id: first.id, replayed: true });
+      duplicateIntentOnce(w);
+      await refused(
+        () =>
+          w.helper.createTermVersion(actor(ADMIN), S1, {
+            ...dto,
+            reason: 'Changed under the race',
+          }),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
     });
 
     it('reports a lost race on the version as a stale base, and an unknown duplicate as a conflict', async () => {
@@ -419,6 +429,16 @@ describe('WorkAndLeaveHelper', () => {
       await expect(
         w.helper.draftSchedule(actor(ADMIN), dto),
       ).resolves.toMatchObject({ id: first.id, replayed: true });
+      duplicateIntentOnce(w);
+      await refused(
+        () =>
+          w.helper.draftSchedule(actor(ADMIN), {
+            ...dto,
+            effective_from: '2026-04-06',
+          }),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
     });
 
     it('reports a lost draft race as a stale base', async () => {
@@ -722,6 +742,16 @@ describe('WorkAndLeaveHelper', () => {
       await expect(
         w.helper.recordManualObservation(actor(U1), dto),
       ).resolves.toMatchObject({ id: first.id, replayed: true });
+      duplicateIntentOnce(w);
+      await refused(
+        () =>
+          w.helper.recordManualObservation(actor(U1), {
+            ...dto,
+            uncertainty_seconds: 60,
+          }),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
     });
 
     it('corrects an existing observation once and refuses an unknown original', async () => {
@@ -996,6 +1026,16 @@ describe('WorkAndLeaveHelper', () => {
       await expect(
         w.helper.recordAssessment(actor(HOD), dto),
       ).resolves.toMatchObject({ replayed: true });
+      duplicateIntentOnce(w);
+      await refused(
+        () =>
+          w.helper.recordAssessment(actor(HOD), {
+            ...dto,
+            reasons: 'Changed under the race',
+          }),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
     });
 
     it('refuses an unknown employee, criteria version or assessment to correct', async () => {
@@ -1183,6 +1223,23 @@ describe('WorkAndLeaveHelper', () => {
         recorded.assessment_id,
       );
       expect(seen.evidence).toEqual(recorded.source_versions);
+      // a version whose head row has vanished is refused, never verified against
+      // the version the caller named
+      answer(w, 'timesheets', 'findFirst', null);
+      await refused(
+        () =>
+          w.helper.recordAssessment(
+            actor(HOD),
+            assess({
+              assessment_id: recorded.assessment_id,
+              expected_version: 1,
+              sources: [
+                { kind: 'TIMESHEET_VERSION', id: versionId, version: 1 },
+              ],
+            }),
+          ),
+        404,
+      );
     });
 
     it('records an assessment correction that links the prior version, and loses a swap cleanly', async () => {
@@ -1297,6 +1354,18 @@ describe('WorkAndLeaveHelper', () => {
           dto,
         ),
       ).resolves.toMatchObject({ replayed: true });
+      duplicateIntentOnce(w);
+      await refused(
+        () =>
+          w.helper.respondToAssessment(
+            actor(U1),
+            made.assessment_id,
+            'RESPONSE',
+            { ...dto, body: 'Changed under the race' },
+          ),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
       // the assessor, a peer, an unknown assessment and a future version
       for (const who of [HOD, U2]) {
         await refused(
@@ -1418,6 +1487,50 @@ describe('WorkAndLeaveHelper', () => {
       await expect(
         w.helper.admitPayrollTimeInput(actor(ADMIN), dto),
       ).resolves.toMatchObject({ id: first.id, replayed: true });
+      duplicateIntentOnce(w);
+      await refused(
+        () =>
+          w.helper.admitPayrollTimeInput(actor(ADMIN), {
+            ...dto,
+            policy_ref: 'CALC-2',
+          }),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
+    });
+
+    it('fails closed when the head of the timesheet version is missing', async () => {
+      const w = createWorld();
+      const version = await approvedVersion(w);
+      answer(w, 'timesheets', 'findFirst', null);
+
+      await refused(
+        () => w.helper.admitPayrollTimeInput(actor(ADMIN), input(version)),
+        404,
+      );
+      expect(w.rows('payroll_time_inputs')).toEqual([]);
+    });
+
+    it('refuses to decide on a truncated read of the inputs already in the cohort', async () => {
+      const w = createWorld();
+      const version = await approvedVersion(w);
+      answer(
+        w,
+        'payroll_time_inputs',
+        'findMany',
+        Array.from({ length: 51 }, () => ({
+          id: randomUUID(),
+          cohort_id: cohort,
+          staff_id: S1,
+          source_kind: 'LEAVE',
+          adjusts_id: null,
+        })),
+      );
+
+      await expect(
+        w.helper.admitPayrollTimeInput(actor(ADMIN), input(version)),
+      ).rejects.toThrow('Cannot answer this request completely');
+      expect(w.rows('payroll_time_inputs')).toEqual([]);
     });
 
     it('refuses an unknown source, an unknown adjusted input, a source of another employee and another school', async () => {

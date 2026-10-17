@@ -1,3 +1,4 @@
+import { readWorkLeaveSet } from './work-and-leave-complete-read.helper';
 import type { work_schedule_versions } from '@prisma/client';
 import {
   assertScheduleIsPlanOnly,
@@ -87,11 +88,16 @@ export class WorkScheduleHelper {
               classifyReplay(prior.request_digest, digest);
               return { ...this.apiSchedule(prior), replayed: true };
             }
-            const history = await tx.work_schedule_versions.findMany({
-              where: { ...scope, staff_id: dto.staff_id },
-              orderBy: { version: 'desc' },
-              take: 200,
-            });
+            const history = await readWorkLeaveSet(
+              'work schedule history',
+              200,
+              (take) =>
+                tx.work_schedule_versions.findMany({
+                  where: { ...scope, staff_id: dto.staff_id },
+                  orderBy: { version: 'desc' },
+                  take,
+                }),
+            );
             const plan = planScheduleDraft(
               history.map((r) => scheduleView(r)),
               {
@@ -129,6 +135,7 @@ export class WorkScheduleHelper {
           });
         return this.k.withReplay(attempt, async () => {
           const row = await byIntent();
+          if (row) classifyReplay(row.request_digest, digest);
           return row ? { ...this.apiSchedule(row), replayed: true } : null;
         });
       },
@@ -185,11 +192,16 @@ export class WorkScheduleHelper {
         };
         try {
           return await this.prisma.$transaction(async (tx) => {
-            const history = await tx.work_schedule_versions.findMany({
-              where: { ...scope, staff_id: draft.staff_id },
-              orderBy: { version: 'desc' },
-              take: 200,
-            });
+            const history = await readWorkLeaveSet(
+              'work schedule history',
+              200,
+              (take) =>
+                tx.work_schedule_versions.findMany({
+                  where: { ...scope, staff_id: draft.staff_id },
+                  orderBy: { version: 'desc' },
+                  take,
+                }),
+            );
             const plan = planSchedulePublish(
               history.map((r) => scheduleView(r)),
               draft.version,

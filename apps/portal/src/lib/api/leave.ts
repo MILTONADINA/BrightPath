@@ -81,7 +81,6 @@ export interface CreateLeaveRequestInput {
   // input itself has to carry `total_days`.
   total_days: number;
   reason: string;
-  attachment_url?: string;
 }
 
 // ============================================

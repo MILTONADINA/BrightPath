@@ -152,9 +152,9 @@ describe('LeaveRequestDialog', () => {
     expect(screen.getByText('Reason *')).toBeTruthy();
   });
 
-  it('renders Attachment URL field', () => {
+  it('does not render the retired Attachment URL field', () => {
     wrap(<LeaveRequestDialog open={true} onOpenChange={vi.fn()} staffId={STAFF_ID} />);
-    expect(screen.getByText('Attachment URL (if applicable)')).toBeTruthy();
+    expect(screen.queryByText('Attachment URL (if applicable)')).toBeNull();
   });
 
   it('renders Cancel and Submit buttons', () => {
@@ -180,52 +180,31 @@ describe('LeaveRequestDialog', () => {
     expect(document.getElementById('days_requested')).toBeNull();
   });
 
-  // An untouched attachment field carries '' under the zod schema. The backend
-  // marks attachment_url @IsOptional() @IsUrl(); @IsOptional() only skips
-  // null/undefined, so '' would reach @IsUrl() and 400 every no-attachment
-  // submission. onSubmit must strip the blank to undefined so the field is omitted.
-  it('strips a blank attachment_url to undefined on submit (no-attachment is the common case)', async () => {
+  // CreateLeaveRequestDto has no attachment_url and the backend rejects unknown
+  // keys (forbidNonWhitelisted), so the dialog neither renders nor sends it.
+  it('does not render an attachment field', () => {
+    wrap(<LeaveRequestDialog open={true} onOpenChange={vi.fn()} staffId={STAFF_ID} />);
+    expect(document.getElementById('attachment_url')).toBeNull();
+  });
+
+  it('submits only CreateLeaveRequestDto fields, never attachment_url', async () => {
     wrap(<LeaveRequestDialog open={true} onOpenChange={vi.fn()} staffId={STAFF_ID} />);
 
-    // Pick a leave type (controlled select via the mock button).
     fireEvent.click(screen.getByTestId('pick-annual'));
-
-    // Fill the required date + reason fields. Dates auto-calc total_days.
     fireEvent.change(document.getElementById('start_date')!, { target: { value: '2026-07-01' } });
     fireEvent.change(document.getElementById('end_date')!, { target: { value: '2026-07-05' } });
     fireEvent.change(document.getElementById('reason')!, {
       target: { value: 'Family vacation overseas' },
     });
-    // attachment_url is intentionally left untouched ('').
 
     fireEvent.click(screen.getByText('Submit Request'));
 
     await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1));
     const payload = mutateAsyncSpy.mock.calls[0][0];
-    expect(payload.attachment_url).toBeUndefined();
-    // Sanity: the rest of the payload still flows through.
+    expect(Object.keys(payload).sort()).toEqual(
+      ['end_date', 'leave_type', 'reason', 'staff_id', 'start_date', 'total_days'],
+    );
     expect(payload.leave_type).toBe('annual');
     expect(payload.staff_id).toBe(STAFF_ID);
-  });
-
-  it('forwards a real attachment_url unchanged on submit', async () => {
-    wrap(<LeaveRequestDialog open={true} onOpenChange={vi.fn()} staffId={STAFF_ID} />);
-
-    fireEvent.click(screen.getByTestId('pick-annual'));
-    fireEvent.change(document.getElementById('start_date')!, { target: { value: '2026-07-01' } });
-    fireEvent.change(document.getElementById('end_date')!, { target: { value: '2026-07-05' } });
-    fireEvent.change(document.getElementById('reason')!, {
-      target: { value: 'Medical leave with certificate' },
-    });
-    fireEvent.change(document.getElementById('attachment_url')!, {
-      target: { value: 'https://storage.example.com/docs/cert.pdf' },
-    });
-
-    fireEvent.click(screen.getByText('Submit Request'));
-
-    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1));
-    expect(mutateAsyncSpy.mock.calls[0][0].attachment_url).toBe(
-      'https://storage.example.com/docs/cert.pdf',
-    );
   });
 });

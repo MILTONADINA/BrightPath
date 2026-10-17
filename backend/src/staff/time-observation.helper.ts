@@ -159,6 +159,7 @@ export class TimeObservationHelper {
           const row = await this.prisma.time_observations.findFirst({
             where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
           });
+          if (row) classifyReplay(row.request_digest, digest);
           return row ? { ...apiRow(row), replayed: true } : null;
         });
       },

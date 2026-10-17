@@ -289,11 +289,16 @@ export async function publishLeavePolicy(
         classifyReplay(prior.request_digest, digest);
         return { id: prior.id, version: prior.version, replayed: true };
       }
-      const history = await tx.leave_policy_versions.findMany({
-        where: { tenant_id: tenantId, organization_id: org.id },
-        orderBy: { version: 'desc' },
-        take: 100,
-      });
+      const history = await readWorkLeaveSet(
+        'leave policy history',
+        100,
+        (take) =>
+          tx.leave_policy_versions.findMany({
+            where: { tenant_id: tenantId, organization_id: org.id },
+            orderBy: { version: 'desc' },
+            take,
+          }),
+      );
       const plan = planPolicyVersion(
         history.map((h) => ({
           id: h.id,

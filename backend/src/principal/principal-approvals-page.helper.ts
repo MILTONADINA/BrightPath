@@ -3,7 +3,44 @@ import {
   decodeCreatedAtCursor,
 } from '../common/keyset-pagination.helper';
 import type { PrincipalApprovalsPageQueryDto } from './dto/principal-approvals-page.dto';
-import type { PendingLeaveRequest } from './principal-approvals-list.service';
+
+/** An assessment awaiting principal sign-off. */
+export interface PendingAssessment {
+  id: string;
+  name: string;
+  type: string;
+  max_marks: number;
+  due_date: Date | null;
+  is_published: boolean;
+  created_at: Date;
+  terms: { name: string } | null;
+}
+
+/**
+ * A staff leave request awaiting approval: the leave category and dates only
+ * (FR-012, SC-005). The free-text reason is the requester's and the deciding
+ * manager's, never a dashboard widget's.
+ */
+export interface PendingLeaveRequest {
+  id: string;
+  start_date: Date;
+  end_date: Date;
+  leave_type: string;
+  reason_category: string | null;
+  status: string;
+  created_at: Date;
+  staff: { profiles: { full_name: string } | null } | null;
+}
+
+/** A recent tenant communication for the principal dashboard. */
+export interface RecentCommunication {
+  id: string;
+  subject: string | null;
+  channel: string;
+  status: string;
+  created_at: string | null;
+  metadata: Record<string, unknown> | null;
+}
 
 export const APPROVALS_DEFAULT_LIMIT = 25;
 export const APPROVALS_MAX_LIMIT = 100;

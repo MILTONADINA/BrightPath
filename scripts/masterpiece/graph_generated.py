@@ -228,7 +228,8 @@ def fixed_worker(root, run, request):
     for relative in ('packages/dart-sdk/lib', 'packages/dart-sdk/mobile/lib'):
         if (work / relative).exists():
             results = list(p for p in (work / relative).rglob('*') if not p.is_dir() or p.is_symlink())
-            assert len(results) >= FLOOR_TREE_MIN, f"tree walk over {relative} must find at least one file"
+            if len(results) < FLOOR_TREE_MIN:
+                raise graph.GraphError(f"tree walk over {relative} must find at least one file")
             names.update(str(p.relative_to(work)) for p in results)
     names.update(METADATA)
     names.update('packages/dart-sdk/mobile/' + name for name in MOBILE_FILES)

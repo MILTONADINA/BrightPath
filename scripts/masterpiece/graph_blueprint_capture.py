@@ -744,7 +744,8 @@ def stage_subject(cwd, request, files):
     write_new(subject / "REQUEST.json", {k: v for k, v in request.items() if k not in {"context", "detector", "tool"}})
     write_new(subject / "INVENTORY.json", request["subject"])
     files = [p for p in sorted(subject.rglob("*"), reverse=True)]
-    assert len(files) >= FLOOR_TREE_MIN, "tree must contain at least one file or directory"
+    if len(files) < FLOOR_TREE_MIN:
+        raise graph.GraphError("tree must contain at least one file or directory")
     for p in files:
         p.chmod(0o500 if p.is_dir() else 0o400)
     subject.chmod(0o500)

@@ -1301,5 +1301,31 @@ class SyntheticCapture:
         pass
 
 
+class OptimizationGuardTests(unittest.TestCase):
+    def test_empty_migration_inventory_refuses_under_optimized_python(self):
+        script = r'''
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+from scripts.masterpiece import engineering_graph as graph
+from scripts.masterpiece import graph_product_execution as product
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory)
+    (root / 'supabase/migrations/tests').mkdir(parents=True)
+    captured = {'tools': {name: {'path': '/bin/true'} for name in ('node', 'pnpm', 'python3')}}
+    with patch.object(product, 'classes', return_value=('migration',)):
+        product.surface_steps(root, root, captured, {})
+'''
+        result = subprocess.run(
+            [sys.executable, '-O', '-c', script],
+            cwd=Path(__file__).resolve().parents[2],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('GraphError: empty canonical migration case inventory', result.stderr)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

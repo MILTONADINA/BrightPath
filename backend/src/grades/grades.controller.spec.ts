@@ -589,14 +589,16 @@ describe('GradesController', () => {
     it('passes learnerOnly=true when ?learnerOnly=true', async () => {
       const mockReq = {
         params: { studentId: 'student-123' },
-        query: { learnerOnly: 'true', page: '2', limit: '20', termId: 'term-1' },
+        query: {
+          learnerOnly: 'true',
+          page: '2',
+          limit: '20',
+          termId: 'term-1',
+        },
         user: { sub: 'user-1', tenant_id: 'tenant-1' },
       };
 
-      await controller.getStudentDetailed(
-        'student-123',
-        mockReq,
-      );
+      await controller.getStudentDetailed('student-123', mockReq);
 
       expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
         'student-123',
